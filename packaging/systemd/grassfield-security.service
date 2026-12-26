@@ -71,10 +71,6 @@ UnsetEnvironment=GTK_USE_PORTAL
 # when a Qt process starts: the same wait as GTK_USE_PORTAL above, gate P5). This process keeps Omarchy's gtk3, its value before the
 # ADR (Hyprland imports the session's value into the systemd user manager, and Environment= wins over it).
 Environment=QT_QPA_PLATFORMTHEME=gtk3
-# No input method in the process that takes the passwords (docs/specs/security.md, "Password fields"): Qt composes dead keys and Compose
-# sequences itself, from the keys the compositor gives it. The session's own value (packaging/uwsm/env-grassfield) is for the other
-# windows. Seen on Hyprland 0.57 with fcitx5 running, also just after a browser it wrote for was gone: "ê" and "ï" in a password.
-Environment=QT_IM_MODULES=compose
 # GF-115: the root is loaded by path from the system tree only; `qs.*` resolves from /usr/share/grassfield/shell, the
 # UI root's directory, so the security modules keep their place. Every `qs ipc` caller names this same path.
 ExecStart=/usr/bin/qs -n -p /usr/share/grassfield/shell/security.qml

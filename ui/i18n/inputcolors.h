@@ -4,6 +4,8 @@
 // (Grassfield.Ui's Appearance.highlight and highlightText), read when a field takes the focus, so that they follow the appearance.
 #pragma once
 
+#include "inputsecrets.h"
+
 #include <QColor>
 #include <QGuiApplication>
 #include <QObject>
@@ -15,12 +17,11 @@ namespace GrassfieldInput
 {
 inline void followColors(QQmlEngine *engine)
 {
-    // A process without an input method (grassfield-security.service, which draws the lock and the password sheets) has no such text: its
-    // palette stays the platform theme's, so that nothing on the lock follows the appearance.
-    if (!engine || !qGuiApp || qgetenv("QT_IM_MODULES") == "compose")
+    if (!engine || !qGuiApp)
         return;
     QObject::connect(qGuiApp, &QGuiApplication::focusObjectChanged, engine, [engine](QObject *focused) {
-        if (!focused)
+        // A password field holds back a dot, whose colour says nothing: the lock, whose only field it is, never follows the appearance.
+        if (!focused || SecretFields::holdsSecret(focused))
             return;
         const QObject *appearance = engine->singletonInstance<QObject *>("Grassfield.Ui", "Appearance");
         if (!appearance)

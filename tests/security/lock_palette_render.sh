@@ -85,7 +85,7 @@ run() { # <dir>: the probe's last line
     -u GRASSFIELD_VISUAL_FIXTURES GRASSFIELD_DEV=1 LOCK_RENDER_OUT="$dir/out" HOME="$dir/home" XDG_RUNTIME_DIR="$dir/runtime" \
     XDG_CACHE_HOME="$dir/home/.cache" XDG_CONFIG_HOME="$dir/home/.config" XDG_DATA_HOME="$dir/home/.local/share" \
     XDG_STATE_HOME="$dir/home/.local/state" GRASSFIELD_STATE_HOME="$dir/home/state" GRASSFIELD_CONFIG_HOME="$dir/home/config" \
-    QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH="$dir/ui:$root/.dev/build/qml" GRASSFIELD_LANG=en QT_IM_MODULES=compose \
+    QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH="$dir/ui:$root/.dev/build/qml" GRASSFIELD_LANG=en \
     timeout 150 qs -p "$dir/cfg" --no-color >"$dir/log" 2>&1 || true
   grep -m1 -E "lock-render: (DONE|ERROR)" "$dir/log" || echo "lock-render: no verdict"
 }
