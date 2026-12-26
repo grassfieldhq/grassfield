@@ -50,7 +50,7 @@ MemosApp::MemosApp(const QString &storeDir, std::function<QHash<QString, Frame>(
     // without this the next attempt came only with the next edit, a focus loss or Quit.
     m_retryTimer.setSingleShot(true);
     connect(&m_retryTimer, &QTimer::timeout, this, [this] {
-        if (dirty())
+        if (dirty() || !m_saveError.isEmpty())
             save();
     });
     // Moving a window tells the client nothing on Wayland: its position is read now and then, and written when it changed.
@@ -134,6 +134,11 @@ QVariantList MemosApp::open(int defaultWidth, int defaultHeight)
     for (const Memo &m : std::as_const(m_memos))
         out.append(toMap(m));
     m_frameTimer.start();
+    if (m_store.lockDue()) {
+        m_saveError = failureText(m_store.whyNot());
+        m_retryTimer.start(m_retryMs);
+        emit saveStateChanged();
+    }
     return out;
 }
 
@@ -353,7 +358,7 @@ bool MemosApp::saveNow()
     // After any write already on the worker (the queue keeps the order), then this one; the caller waits (Quit, SIGTERM).
     QMetaObject::invokeMethod(m_worker, [this, &r, &snapshot, generation] { r = write(snapshot, generation); }, Qt::BlockingQueuedConnection);
     finishWrite(r, sequence);
-    return r.ok;
+    return r.ok || !dirty();
 }
 
 void MemosApp::finishWrite(const WriteResult &r, quint64 sequence)

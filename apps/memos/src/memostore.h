@@ -90,8 +90,9 @@ enum class WriteFailure {
 // The store's lock (M4 of the 2026-11 audit): `memos.lock` in the store directory, held for the process's life, so two
 // Memos processes never both rewrite the file (the D-Bus single-instance name is not there without a session bus). A lock
 // left by a process that is gone (a crash, a SIGKILL) is stale and taken over. Returns null when another live process
-// holds it; `holder` then names that process's pid.
-std::unique_ptr<QLockFile> lockStore(const QString &dir, qint64 *holder = nullptr);
+// holds it; `holder` then names that process's pid, and `taken` is true. Null with `taken` false: the lock itself could not be
+// written (a full disk), nobody has the store.
+std::unique_ptr<QLockFile> lockStore(const QString &dir, qint64 *holder = nullptr, bool *taken = nullptr);
 
 // One forward step: the document of schema n (the key) made into schema n + 1. A step returns false when it cannot.
 using Migrations = std::map<int, std::function<bool(QJsonObject &)>>;
@@ -115,6 +116,13 @@ public:
     bool readOnly() const { return m_state == OpenState::Newer || m_state == OpenState::Unreadable; }
     // The memos read, oldest first.
     const QList<Memo> &memos() const { return m_memos; }
+
+    // The store's lock could not be written at launch (a full disk): the memos are read, and each save first takes the lock, so
+    // nothing is written without it.
+    void lockAtSave() { m_lockDue = true; }
+    bool lockDue() const { return m_lockDue; }
+    // Why nothing can be written there now.
+    WriteFailure whyNot() const { return classify(0); }
 
     // Writes these memos (atomically, 0600); false when read only or on an error (errorString(), no memo text).
     bool save(const QList<Memo> &memos);
@@ -152,6 +160,8 @@ private:
     QList<Memo> m_memos;
     QString m_error;
     WriteFailure m_failure = WriteFailure::None;
+    bool m_lockDue = false;
+    std::unique_ptr<QLockFile> m_lock; // only the one a save took (lockAtSave)
     std::function<bool()> m_beforeCommit;
 };
 
