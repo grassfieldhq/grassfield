@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../apps/settings/qml/Keyboard.js" as Keyboard
 
 // Settings > Keyboard (ADR-0031 amendment): the Grassfield-owned keyboard.lua (only the keys chosen, the rules of
@@ -68,15 +69,23 @@ TestCase {
     Component {
         id: fakeBackend
         QtObject {
+            signal fileChanged(string path)
+            signal finished(string tag, bool ok, string output)
+            function watch(path: string): bool {
+                return true;
+            }
             property string configFile: "/home/u/.config/grassfield/grassfield.json"
+            property string homeDir: "/home/u"
             property string bindingsFile: "/nowhere/bindings.lua"
             property var files: ({})
             property var writes: []
-            // ADR-0045: a command on PATH (none here) and Omarchy's read-only checks (recorded nowhere: no answer comes).
+            // ADR-0045: a command on PATH (none here) and the read-only queries (recorded; a test answers with finished()).
             function hasCommand(name: string): bool {
                 return false;
             }
+            property var queries: []
             function readOnlyQuery(argv: var, tag: string): void {
+                queries.push(argv.join(" ") + " > " + tag);
             }
             function readText(path: string): var {
                 return {exists: files[path] !== undefined, ok: files[path] !== undefined, text: files[path] ?? ""};
@@ -120,6 +129,180 @@ TestCase {
         compare(page.sources.length, 2);
     }
 
+    function test_modifierVectors() {
+        const request = new XMLHttpRequest();
+        request.open("GET", Qt.resolvedUrl("../fixtures/modifier-vectors.json"), false);
+        request.send();
+        const vectors = JSON.parse(request.responseText);
+        verify(vectors.length > 20);
+        for (const v of vectors) {
+            const got = Keyboard.modifierOptions(v.current, v.caps, v.super);
+            compare(got, {options: v.options, capsBy: v.capsBy, superBy: v.superBy}, JSON.stringify(v));
+            // What is in effect with the choices tells the options without them: a choice never reads as somebody else's.
+            const bare = Keyboard.modifierOptions(Keyboard.withoutChoices(v.options, v.caps, v.super), v.caps, v.super);
+            compare([bare.capsBy, bare.superBy], [v.capsBy, v.superBy], JSON.stringify(v));
+        }
+    }
+
+    function test_modifierChoicesInTheFile() {
+        const text = Keyboard.serialize({rate: 15, caps: "swap_ctrl", superKey: "swap_alt"});
+        verify(text.indexOf("  modifier_caps = \"swap_ctrl\",\n  modifier_super = \"swap_alt\",\n") >= 0);
+        compare(Keyboard.parse(text), {rate: 15, caps: "swap_ctrl", superKey: "swap_alt"});
+        for (const bad of ["caps:none", "constructor", "", "ctrl,altwin:swap_alt_win"]) {
+            compare(Keyboard.parse("  modifier_caps = \"" + bad + "\",\n  modifier_super = \"" + bad + "\",\n"), {}, bad);
+            compare(Keyboard.serialize({caps: bad, superKey: bad}).indexOf("="), -1, bad);
+        }
+        compare(Keyboard.parseOptions('{"option": "input:kb_options", "str": "compose:caps", "set": true }'), "compose:caps");
+        compare(Keyboard.parseOptions('{"option": "input:kb_options", "str": "[[EMPTY]]", "set": false }'), "");
+        for (const bad of ["no such option", "", "null", "[]", '{"int": 3}', '{"str": 3}', JSON.stringify({str: "a".repeat(2000)})])
+            compare(Keyboard.parseOptions(bad), null, bad.slice(0, 40));
+    }
+
+    function test_modifierKeys() {
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        backend.files = {"/etc/vconsole.conf": "XKBLAYOUT=fr\n", "/home/u/.config/grassfield/keyboard.lua": "return {\n  repeat_rate = 15,\n}\n"};
+        const store = createTemporaryObject(fakeStore, testCase);
+        const page = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/KeyboardPage.qml")), testCase,
+            {backend: backend, store: store, width: 700, height: 900});
+        const query = "hyprctl -j getoption input:kb_options > keyboard.options";
+        const answer = options => backend.finished("keyboard.options", true, JSON.stringify({option: "input:kb_options", str: options, set: true}));
+        compare(backend.queries, [query]);
+        const caps = named(page, "Caps Lock key", "picked");
+        const swap = named(page, "Swap Alt and Super", "toggled");
+        verify(caps.enabled && swap.enabled, "nothing is known against them before the answer");
+
+        // Omarchy's Compose on Caps Lock is no obstacle.
+        answer("compose:caps,shift:both_capslock_cancel");
+        verify(caps.enabled && swap.enabled);
+        compare(caps.value, "");
+        caps.picked("swap_ctrl");
+        compare(Keyboard.parse(backend.writes[0].text), {rate: 15, caps: "swap_ctrl"});
+        swap.toggled(true);
+        compare(Keyboard.parse(backend.writes[1].text), {rate: 15, caps: "swap_ctrl", superKey: "swap_alt"});
+        compare(caps.value, "swap_ctrl");
+        verify(swap.checked);
+        // The options are asked for again once the session has read its configuration again; its own additions are not an obstacle.
+        compare(backend.queries.length, 1);
+        tryCompare(backend, "queries", [query, query]);
+        answer("shift:both_capslock_cancel,ctrl:nocaps,compose:lctrl,altwin:swap_lalt_lwin");
+        verify(caps.enabled && swap.enabled && swap.checked);
+
+        // An option of the person's own that has the key wins: the choice is shown as not applied, and the group names it.
+        answer("caps:super,altwin:menu_win");
+        verify(!caps.enabled && !swap.enabled && !swap.checked);
+        compare(caps.value, "");
+        verify(texts(page).some(t => t.indexOf("caps:super, altwin:menu_win") >= 0));
+        answer("ctrl:swap_lwin_lctl");
+        verify(texts(page).some(t => t.endsWith(": ctrl:swap_lwin_lctl.")), "one option that has both is named once");
+
+        // Back to how the keys are: the lines leave the file.
+        answer("compose:caps");
+        caps.picked("");
+        swap.toggled(false);
+        compare(Keyboard.parse(backend.writes[backend.writes.length - 1].text), {rate: 15});
+        backend.finished("keyboard.options", false, "");
+        verify(caps.enabled && swap.enabled);
+    }
+
+    // A second choice, answered before Hyprland has read its configuration again: what the first one added is nobody else's, and the
+    // options are asked for again until they have changed.
+    function test_modifierKeysWaitForTheSession() {
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        backend.files = {"/home/u/.config/grassfield/keyboard.lua": "return {\n  modifier_caps = \"ctrl\",\n}\n"};
+        const page = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/KeyboardPage.qml")), testCase,
+            {backend: backend, store: createTemporaryObject(fakeStore, testCase), width: 700, height: 900});
+        const answer = options => backend.finished("keyboard.options", true, JSON.stringify({str: options}));
+        const caps = named(page, "Caps Lock key", "picked");
+        answer("shift:both_capslock_cancel,ctrl:nocaps");
+        verify(caps.enabled);
+        caps.picked("escape");
+        verify(caps.enabled, "at once");
+        compare(caps.value, "escape");
+        for (const asked of [2, 3]) {
+            tryVerify(() => backend.queries.length === asked);
+            answer("shift:both_capslock_cancel,ctrl:nocaps");
+            verify(caps.enabled, "while the session still has the old one");
+        }
+        tryVerify(() => backend.queries.length === 4);
+        answer("shift:both_capslock_cancel,caps:escape");
+        verify(caps.enabled);
+        compare(caps.value, "escape");
+        wait(Tokens.settingsInputReloadMs * 4);
+        compare(backend.queries.length, 4, "answered: not asked again");
+        // A choice an option of the person's own has already made changes nothing in the options: one answer ends it.
+        answer("caps:super");
+        verify(!caps.enabled);
+    }
+
+    // Accents (R-6.14.12): the key is the one of the options in effect, and follows them; every example is a line of the system's own
+    // Compose table.
+    function test_accents() {
+        compare(Keyboard.composeKeys("shift:both_capslock_cancel, compose:caps"), ["caps"]);
+        compare(Keyboard.composeKeys("omarchy:shift_caps_compose,compose:menu-altgr,compose:menu-altgr"), ["shift-caps", "menu-altgr"]);
+        compare(Keyboard.composeKeys("compose:nowhere,ctrl:nocaps"), []);
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        const page = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/KeyboardPage.qml")), testCase,
+            {backend: backend, store: createTemporaryObject(fakeStore, testCase), width: 700, height: 900});
+        const shown = () => {
+            const row = rowTitled(page, "Compose key");
+            return row.visible ? row.valueText : "";
+        };
+        compare(shown(), "", "nothing is said before Hyprland has answered");
+        for (const [options, name] of [["compose:caps,shift:both_capslock_cancel", "Caps Lock"], ["omarchy:shift_caps_compose", "Shift+Caps Lock"],
+                ["ctrl:nocaps,compose:lctrl", "Left Ctrl"], ["caps:escape,compose:rctrl", "Right Ctrl"], ["compose:ralt,compose:menu-altgr", "Right Alt, AltGr+Menu"], ["", "None"]]) {
+            backend.finished("keyboard.options", true, JSON.stringify({str: options}));
+            compare(shown(), name, options);
+            compare(rowTitled(page, "Examples").visible, options !== "", options);
+        }
+    }
+
+    function test_accentExamples() {
+        const request = new XMLHttpRequest();
+        request.open("GET", "file:///usr/share/X11/locale/en_US.UTF-8/Compose", false);
+        request.send();
+        if (request.responseText === "")
+            skip("libX11's Compose table is not installed");
+        const names = {"'": "apostrophe", "`": "grave", ",": "comma", "~": "asciitilde", "\"": "quotedbl", "=": "equal", "<": "less", "-": "minus"};
+        const table = {};
+        for (const line of request.responseText.split("\n")) {
+            const m = /^<Multi_key>((?:\s*<\w+>)+)\s*:\s*"([^"]+)"/.exec(line);
+            if (m)
+                table[m[1].replace(/\s/g, "")] = m[2];
+        }
+        for (const e of Keyboard.COMPOSE_EXAMPLES)
+            compare(table[e.keys.map(k => "<" + (names[k] ?? k) + ">").join("")], e.result);
+    }
+
+    function rowTitled(item: var, title: string): var {
+        if (item.title === title && item.valueText !== undefined)
+            return item;
+        for (let i = 0; i < item.children.length; ++i) {
+            const found = rowTitled(item.children[i], title);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    // The control of a page with this accessible name and this signal; every text under an item.
+    function named(item: var, name: string, signal: string): var {
+        if (item.accessibleName === name && typeof item[signal] === "function")
+            return item;
+        for (let i = 0; i < item.children.length; ++i) {
+            const found = named(item.children[i], name, signal);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    function texts(item: var): var {
+        let out = typeof item.text === "string" ? [item.text] : [];
+        for (let i = 0; i < item.children.length; ++i)
+            out = out.concat(texts(item.children[i]));
+        return out;
+    }
+
     SignalSpy {
         id: changedSpy
         signalName: "changed"
@@ -131,7 +314,7 @@ TestCase {
         const sheet = createTemporaryObject(comp, testCase, {width: 700, height: 900});
         changedSpy.target = sheet;
         changedSpy.clear();
-        sheet.openWith([{layout: "us", variant: ""}], {names: {}, all: []});
+        sheet.openWith([{layout: "us", variant: ""}], {names: {}, all: []}, "Ctrl+Alt+Space");
         sheet.add({layout: "fr", variant: "bepo"});
         compare(sheet.sources, [{layout: "us", variant: ""}, {layout: "fr", variant: "bepo"}]);
         compare(sheet.selected, 1);
@@ -175,7 +358,7 @@ TestCase {
         changedSpy.target = sheet;
         changedSpy.clear();
         // A single non-Latin layout (/etc/vconsole.conf): shown as the session applies it, U.S. first; nothing is written.
-        sheet.openWith([{layout: "ru", variant: ""}], {names: {}, all: []});
+        sheet.openWith([{layout: "ru", variant: ""}], {names: {}, all: []}, "Ctrl+Alt+Space");
         compare(sheet.sources, [{layout: "us", variant: ""}, {layout: "ru", variant: ""}]);
         compare(changedSpy.count, 0);
         // The last Latin source cannot be removed; another one can.
@@ -210,7 +393,7 @@ TestCase {
         const sheet = createTemporaryObject(comp, testCase, {width: 700, height: 900});
         changedSpy.target = sheet;
         changedSpy.clear();
-        sheet.openWith([{layout: "us", variant: ""}, {layout: "ru", variant: ""}, {layout: "fr", variant: ""}], {names: {}, all: []});
+        sheet.openWith([{layout: "us", variant: ""}, {layout: "ru", variant: ""}, {layout: "fr", variant: ""}], {names: {}, all: []}, "Ctrl+Alt+Space");
         const list = findChild(sheet, "inputSourceList");
         verify(list);
         const row = list.height / sheet.sources.length;

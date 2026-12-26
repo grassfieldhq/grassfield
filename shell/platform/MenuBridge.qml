@@ -176,6 +176,11 @@ Singleton {
         return it ? Logic.popupModel(it.children) : [];
     }
 
+    // The shortcuts of the shown window's menus in the latest tree (Logic.shortcutRows); `rev` as popupModel's.
+    function shortcutRows(rev: int): var {
+        return rev >= 0 && root.menus.length > 0 ? Logic.shortcutRows(root.items) : [];
+    }
+
     // The menu bar's overflow menu (Logic.overflowModel): the titles the bar had no room for, each with its menu as a
     // submenu, in the latest tree; `rev` as popupModel's.
     function overflowModel(menus: var, rev: int): var {

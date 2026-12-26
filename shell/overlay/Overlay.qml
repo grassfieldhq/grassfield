@@ -596,6 +596,8 @@ Variants {
                     return stackPopup;
                 case "forcequit":
                     return forceQuit;
+                case "shortcuts":
+                    return shortcutSheet;
                 case "sharePicker":
                     return sharePicker;
                 case "confirm":
@@ -736,6 +738,11 @@ Variants {
         Component {
             id: forceQuit
             ForceQuitPanel {}
+        }
+
+        Component {
+            id: shortcutSheet
+            ShortcutSheet {}
         }
 
         Component {

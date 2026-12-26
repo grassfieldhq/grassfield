@@ -16,6 +16,7 @@ check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi;
 
 cat >"$tmp/run.lua" <<'LUA'
 local repo, with_event = arg[1], arg[2] == "event"
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
 local binds, gestures, dispatched = {}, {}, {}
 local function proxy(path)
   return setmetatable({}, { __index = function(_, k)
@@ -90,6 +91,7 @@ desc="every shell key sends a gfkey/1 event: Search, Overview, the switcher (wit
 check bash -c 'for want in "SUPER + SPACE	dsp.event	gfkey/1 search toggle" "CTRL + UP	dsp.event	gfkey/1 overview toggle" \
     "SUPER + CTRL + LEFT	dsp.event	gfkey/1 windows tile left" "XF86AudioRaiseVolume	dsp.event	gfkey/1 volume up" \
     "CTRL + F8	dsp.event	gfkey/1 menubar open status" "SUPER + ALT + ESCAPE	dsp.event	gfkey/1 menubar panel forcequit" \
+    "SUPER + F1	dsp.event	gfkey/1 menubar panel shortcuts" \
     "SUPER + M	dsp.event	gfkey/1 windows minimize" "SUPER + ALT + 3	dsp.event	gfkey/1 stages activate 3"; do
     grep -qxF "bind	$want" <<<"$1" || { echo "missing: $want"; exit 1; }; done
   grep -qE "^bind	SUPER \+ TAB	dsp.event	gfkey/1 switcher next [0-9]+$" <<<"$1" &&

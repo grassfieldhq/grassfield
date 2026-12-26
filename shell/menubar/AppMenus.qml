@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.platform
+import qs.platform.shortcuts
 import qs.services
 import "model"
 
@@ -12,7 +13,10 @@ import "model"
 Singleton {
     id: root
 
-    readonly property AppMenuModel model: AppMenuModel {}
+    readonly property AppMenuModel model: AppMenuModel {
+        id: menuModel
+        own: KeyTable.own(menuModel.shortcutIds)
+    }
 
     // The Window menu opens: whether its window fits half of its output (Full Screen Tile, ADR-0036 D57), and whether it is
     // of fixed size (ADR-0040 step 1b), is read again from the plugin; the menu follows when the reply comes.

@@ -95,7 +95,8 @@ top-level menus (Left/Right).
   visible top-level menus in its order (disabled ones dimmed, not opened), then the T0 Window menu. The T0 File menu
   (desktop entry actions) gives way to the app's own menus; those actions stay in the Dock menu. A title opens popup
   kind `appbridge` and sends `about-to-show`; opening a first-level submenu sends `about-to-show` once per open menu; a
-  new revision that changes the open submenu reopens it. Items: plain-text labels, the app's shortcut text
+  new revision that changes the open submenu reopens it. The Shortcut Sheet (menubar.md) reads the same tree and sends
+  `about-to-show` once for each title when it opens. Items: plain-text labels, the app's shortcut text
   (`Control` → `Ctrl`, first shortcut), check mark for checkmark/radio items that are on, disabled items dimmed,
   hidden items left out, separators collapsed, a submenu the app has not filled shown disabled. Choosing an item closes
   the menu, then sends `activate` once the item's window has the keyboard back (macOS runs a menu's action after the menu

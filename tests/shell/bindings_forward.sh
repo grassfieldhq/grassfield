@@ -14,20 +14,17 @@ check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi;
 
 cat >"$tmp/run.lua" <<'LUA'
 local repo = arg[1]
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
 local binds, dispatched, timers, active = {}, {}, {}, nil
-local current = ""
 local function proxy(path)
   return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end,
                             __call = function(_, ...) return { dsp = path, args = { ... } } end })
 end
 hl = setmetatable({
   bind = function(keys, d, opts)
-    -- A key bound twice is a clash: across the loaded files always, within a file only for the two intended pairs (the window
-    -- cycling binds run a second action on the same chord).
-    local first = binds[keys]
-    assert(first == nil or (first.file == current and (keys == "ALT + TAB" or keys == "ALT + SHIFT + TAB")),
-           "duplicate bind across the loaded files: " .. keys)
-    binds[keys] = first or { d = d, opts = opts or {}, file = current }
+    -- A key bound twice is a clash, across the loaded files and within one (window cycling runs its two steps in one bind).
+    assert(binds[keys] == nil, "duplicate bind across the loaded files: " .. keys)
+    binds[keys] = { d = d, opts = opts or {} }
   end,
   dispatch = function(d) dispatched[#dispatched + 1] = d end,
   timer = function(fn) timers[#timers + 1] = fn end,
@@ -36,9 +33,7 @@ hl = setmetatable({
   gesture = function() end,
 }, { __index = function() return function() end end })
 hl.dsp = proxy("dsp")
-current = "bindings"
 dofile(repo .. "/config/hypr/grassfield/bindings.lua")
-current = "forwarding"
 dofile(repo .. "/config/hypr/grassfield/forwarding.lua")
 
 local function press(keys, class)
@@ -126,6 +121,7 @@ LUA
 cat >"$tmp/sources.lua" <<'LUA'
 -- Input sources: bindings.lua reads the layout count omarchy.lua left in package.loaded, once per parse.
 local repo, kb_layout = arg[1], arg[2]
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
 local binds, locks = {}, {}
 local function proxy(path)
   return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end,
@@ -159,8 +155,8 @@ check bash -c 'grep -q "Ctrl+1" "$1/apps/files/qml/BrowserWindow.qml" && grep -q
 desc="Files and Preview menus show the chord the user presses (Super+1..4, Super+Up, Super+9; Open is Cmd+O, decision F-4), not the Ctrl one they accept"
 check bash -c 'f="$1/apps/files/qml/GlobalMenu.qml"; p="$1/apps/preview/qml/GlobalMenu.qml"; for k in 1 2 3 4 Up; do grep -q "shortcut: \"Super+$k\"" "$f" || exit 1; done; grep -q "shortcut: \"Super+9\"" "$p" && grep -q "shortcut: \"Ctrl+O\"" "$f" && ! grep -q "shortcut: \"Ctrl+\(1\|2\|3\|4\|Up\|Down\|9\)\"" "$f" "$p"' _ "$root"
 
-desc="Settings > Keyboard lists forwarding.lua (page reads it, parser accepts word_key lines)"
-check bash -c 'grep -q "forwarding.lua" "$1/apps/settings/qml/KeyboardPage.qml" && grep -q "word_key" "$1/apps/settings/qml/Bindings.js"' _ "$root"
+desc="Settings > Keyboard lists forwarding.lua (its table reads it, parser accepts word_key lines)"
+check bash -c 'grep -q "forwarding.lua" "$1/apps/settings/qml/ShortcutTable.qml" && grep -q "word_key" "$1/ui/Grassfield/Ui/Chords.js"' _ "$root"
 
 f2=$(sed -n 's/^menubar-f2 //p' <<<"$out")
 f8=$(sed -n 's/^menubar-f8 //p' <<<"$out")
@@ -168,7 +164,7 @@ desc="R7-A11Y-02: Ctrl+F8 (Move focus to status menus) is bound, and runs exactl
 want=$(sed -e 's/^Focus the menu bar | /Focus the status menus | /' -e "s/ menubar open system\$/ menubar open status/" <<<"$f2")
 check bash -c '[[ $1 == *"| gfkey/1 menubar open system" && $2 == *"| gfkey/1 menubar open status" && $2 == "$3" ]]' _ "$f2" "$f8" "$want"
 desc="R7-A11Y-02: Settings > Keyboard lists Ctrl+F8 (a literal bind() line, its description listed for translation, with a French text)"
-check bash -c 'grep -qx "bind(\"CTRL + F8\", \"Focus the status menus\", shell(\"menubar\", \"open status '"''"'\"))" "$1/config/hypr/grassfield/bindings.lua" && grep -qF "QT_TRANSLATE_NOOP(\"Bindings\", \"Focus the status menus\")" "$1/apps/settings/qml/Bindings.js" && grep -A1 -F "<source>Focus the status menus</source>" "$1/translations/grassfield_fr.ts" | grep -qF "<translation>Activer les menus d’état</translation>"' _ "$root"
+check bash -c 'grep -qx "bind(\"CTRL + F8\", \"Focus the status menus\", shell(\"menubar\", \"open status '"''"'\"))" "$1/config/hypr/grassfield/bindings.lua" && grep -qF "QT_TRANSLATE_NOOP(\"Bindings\", \"Focus the status menus\")" "$1/ui/Grassfield/Ui/Chords.js" && grep -A1 -F "<source>Focus the status menus</source>" "$1/translations/grassfield_fr.ts" | grep -qF "<translation>Activer les menus d’état</translation>"' _ "$root"
 
 desc="GF-106 / GF-064: Show Desktop on Super+F3 and the zoom keys (Super+Alt+8, =, -) reach the shell, and none of them clashes with another bind"
 check bash -c 'f="$1/config/hypr/grassfield/bindings.lua"; for k in "SUPER + F3" "SUPER + ALT + code:17" "SUPER + ALT + code:21" "SUPER + ALT + code:20"; do [ "$(grep -c "^bind(\"$k\"" "$f")" = 1 ] || exit 1; done; grep -q "shell(\"windows\", \"showDesktop\")" "$f" && grep -q "shell(\"zoom\", \"toggle\")" "$f"' _ "$root"
@@ -189,6 +185,7 @@ check bash -c '! grep -rq "grp:ctrl_space_toggle" "$1/config"' _ "$root"
 # without it: a mapped exclusive layer holds the keys.
 cat >"$tmp/holder.lua" <<'LUA'
 local repo, holder, layer_exclusive = arg[1], arg[2], arg[3] == "1"
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
 local binds, dispatched = {}, {}
 local function proxy(path)
   return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end,

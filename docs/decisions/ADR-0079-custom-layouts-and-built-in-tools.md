@@ -9,7 +9,8 @@ ADR-0007 (the plugin contract), ADR-0020 (settings), ADR-0066 (capture), ADR-006
 **Security-sensitive in part (R12).** Stay Awake (section 3.4) keeps the idle lock from engaging, and editable shortcuts
 (section 6) write a file the compositor's configuration reads. Both need the dedicated security review before they ship.
 
-Nothing in this ADR is built. "To read" and "not verified" mark what a spike must settle first.
+Lots 8 to 12 are built on the branch of 2026-12-25; the specs named below say what each one does and what is still to be checked on a
+real compositor. "To read" and "not verified" below are the words of the design, before the code.
 
 ## Context
 
@@ -45,7 +46,9 @@ There is no "tools" app, no tools page and no new background service. A function
 subject: windows to the capsule's menu, the Window menu and Settings › Windows; files to Files; pixels to Capture; text to
 Search; the machine's state to Quick Settings; keys to Settings › Keyboard. Every one is also a command of Search (ADR-0067).
 
-- No new dependency, language, daemon or top-level directory. A tool that cannot be built without one is left out.
+- No new dependency, language, daemon or top-level directory. A tool that cannot be built without one is left out. (As built:
+  Settings links libxkbcommon, which hyprland and qt6-base already need, to name a letter as Hyprland finds it, § 6; nothing more is
+  installed.)
 - No product or feature name of Microsoft in a visible string: `tests/ci/ui_names.py` gains the distinctive ones (PowerToys,
   FancyZones, Snap Layouts, Snap Assist, PowerRename, ZoomIt, Crop And Lock, Mouse Without Borders) in lot 8.
 - "As Windows does" is no more a reason than "as macOS does" (`CLAUDE.md` section 2). The cahier's non-goal « devenir un clone de

@@ -1,3 +1,4 @@
 module qs.platform.shortcuts
 singleton Shortcuts 1.0 Shortcuts.qml
+singleton KeyTable 1.0 KeyTable.qml
 GestureFollower 1.0 GestureFollower.qml

@@ -2,7 +2,6 @@ import QtQuick
 import QtTest
 import Grassfield.Ui as Ui
 import "../../apps/settings/qml/Store.js" as Store
-import "../../apps/settings/qml/Bindings.js" as Bindings
 import "../../apps/settings/qml/SysInfo.js" as SysInfo
 
 // grassfield-settings logic: JSON merge/validation, ConfigStore refusal of malformed files, parsers.
@@ -463,79 +462,6 @@ TestCase {
         compare(t.store.value("appearance"), "dark");
         verify(t.store.set("appearance", "light"));
         compare(JSON.parse(t.backend.text), {version: 1, appearance: "light"});
-    }
-
-    function test_bindingsParse() {
-        const lua = [
-            '-- comment bind("A", "no", x)',
-            'bind("SUPER + Q", "Close window", hl.dsp.window.close())',
-            'bind("SUPER + W", "Close window", hl.dsp.window.close())',
-            'bind("SUPER + W", "Close window", hl.dsp.window.close())',
-            'bind("ALT + TAB", "Next window", a)',
-            'bind("SUPER + mouse:272", "Move window", b, { mouse = true })',
-            'bind("CTRL + code:" .. tostring(space + 9), "Switch to Space " .. space, c)',
-            'bind("XF86AudioMute", "Mute", d)',
-            'bind("SUPER + CTRL + F", "Say \\"hi\\"", e)',
-            'local x = 1'
-        ].join("\n");
-        const list = Bindings.parse(lua);
-        compare(list.length, 6);
-        compare(list[0], {keys: "Super + Q", description: "Close window"});
-        compare(list[1].keys, "Super + W");
-        compare(list[2], {keys: "Alt + Tab", description: "Next window"});
-        compare(list[3].keys, "Super + Left Mouse Button");
-        compare(list[4], {keys: "XF86AudioMute", description: "Mute"});
-        compare(list[5], {keys: "Super + Ctrl + F", description: 'Say "hi"'});
-    }
-
-    function test_bindingsParseRealFile() {
-        const xhr = new XMLHttpRequest();
-        xhr.open("GET", Qt.resolvedUrl("../../config/hypr/grassfield/bindings.lua"), false);
-        xhr.send();
-        const list = Bindings.parse(xhr.responseText);
-        verify(list.length > 20, "found " + list.length);
-        verify(list.some(b => b.keys === "Super + Space" && b.description === "Search"));
-        // The app switcher shortcuts are literal bind lines (the Keyboard page shows them); the key above Tab is bound by
-        // keycode (AZERTY) and shown under a layout-independent name.
-        verify(list.some(b => b.keys === "Super + Tab" && b.description === "Switch application"));
-        verify(list.some(b => b.keys === "Super + Shift + Tab" && b.description === "Switch to the previous application"));
-        verify(list.some(b => b.keys === "Super + Key above Tab" && b.description === "Next window of the application"));
-    }
-
-    // Every literal description and key name of the real bindings file is listed for translation (Keyboard page).
-    function test_bindingsTranslatable() {
-        const xhr = new XMLHttpRequest();
-        xhr.open("GET", Qt.resolvedUrl("../../config/hypr/grassfield/bindings.lua"), false);
-        xhr.send();
-        let text = xhr.responseText;
-        // The keys forwarded to the application (forwarding.lua) are listed on the same page.
-        xhr.open("GET", Qt.resolvedUrl("../../config/hypr/grassfield/forwarding.lua"), false);
-        xhr.send();
-        text += "\n" + xhr.responseText;
-        const list = Bindings.parse(text);
-        verify(list.some(b => b.keys === "Alt + Left" && b.description === "Previous word"), "word_key lines are parsed");
-        verify(list.some(b => b.keys === "Super + [" && b.description === "Back"));
-        for (const [keys, description] of [["Super + C", "Copy"], ["Super + V", "Paste"], ["Super + X", "Cut"], ["Super + A", "Select all"],
-                                           ["Super + Z", "Undo"], ["Super + Shift + Z", "Redo"]])
-            verify(list.some(b => b.keys === keys && b.description === description), "editing key listed: " + keys);
-        verify(list.some(b => b.keys === "Super + Backspace" && b.description === "Delete to the beginning of the line"));
-        const names = Object.keys(Bindings.NAMES).map(k => Bindings.NAMES[k]);
-        for (const b of list) {
-            verify(Bindings.DESCRIPTIONS.indexOf(b.description) >= 0, "not listed in Bindings.DESCRIPTIONS: " + b.description);
-            for (const key of b.keys.split(" + ")) {
-                const named = names.indexOf(key) >= 0;
-                verify(named || /^([A-Z0-9]|F[0-9]+|XF86\w+|code:\d+)$/.test(key), "key without a translatable name: " + key);
-            }
-        }
-        compare(Bindings.translateKeys("Super + Shift + Q", k => k === "Shift" ? "Maj" : k), "Super + Maj + Q");
-        // Internal feature names of the file are shown under their UI names (renamed 2026-10-18), and the lexicon's words
-        // (cahier R-4.8.5, lot 6): The Feed, Stop an App, Activity.
-        compare(Bindings.uiName("Next Space"), "Next Desktop");
-        compare(Bindings.uiName("Previous Space"), "Previous Desktop");
-        compare(Bindings.uiName("Notification Center"), "The Feed");
-        compare(Bindings.uiName("Force Quit Applications"), "Stop an App");
-        compare(Bindings.uiName("Activity Monitor"), "Activity");
-        compare(Bindings.uiName("Search"), "Search");
     }
 
     function test_sysInfo() {

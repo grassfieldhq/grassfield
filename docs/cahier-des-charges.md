@@ -612,6 +612,7 @@ D1b n'attend pas les lots 8 à 12 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-73 | 25 déc. | Dispositions avancées et outils intégrés : avant ou après la 1.0 | **Avant la 1.0** : les lots 8 à 12 (§ 12) s'ajoutent aux conditions de la 1.0 publique (ADR-0079, qui amende la règle de sortie de l'ADR-0068). |
 | Q-74 | 25 déc. | Éditeur de zones et dispositions pendant le glisser | **Oui, rouverts et pris**. Les refus d'octobre (ADR-0036) mesuraient Grassfield à un autre système, ce que l'ADR-0068 a aboli : la barre pendant le glisser (T1b) pour garder à la barre de menus son rôle macOS, l'éditeur de zones (W30) parce qu'il n'était au cœur d'aucune des deux références (R-6.14.2 à R-6.14.4). |
 | Q-75 | 25 déc. | Outils à écarter | **Cinq écartés** : éditeur de registre, éditeur du fichier hosts, éditeur de variables d'environnement, suggestions de paquets dans le terminal, clavier et souris partagés entre ordinateurs (§ 10). |
+| Q-76 | 26 déc. | Verrouiller pendant l'enregistrement d'un raccourci | **Accepté** : tant que le champ de Réglages enregistre (dix secondes au plus, et seulement quand il a le clavier), Super+Ctrl+Q arrive au champ, qui répond « déjà pris par Verrouiller », et ne verrouille pas l'écran (R-6.14.11 ; `docs/specs/settings.md`). |
 
 Toutes les questions de direction sont tranchées.
 

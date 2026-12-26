@@ -9,9 +9,9 @@ import qs.lib
 
 // The session configuration read again (ADR-0031 and its amendment). Hyprland reads the files Settings writes for the session
 // (displays.conf and a display trial through config/hypr/grassfield/displays.lua; mouse-trackpad.lua and keyboard.lua through
-// grassfield/input.lua and bindings.lua) only when it parses its configuration, so a choice made in Settings applies when the
+// grassfield/input.lua and bindings.lua; shortcuts.lua, the person's own keys, through grassfield/shortcuts.lua) only when it parses its configuration, so a choice made in Settings applies when the
 // shell asks it to read the configuration again: the request `reload` on the request socket, one connection per request (as
-// the blur push), never a `hyprctl` process. Displays.qml asks for it during a trial; the two input files are watched here and
+// the blur push), never a `hyprctl` process. Displays.qml asks for it during a trial; the three input files are watched here and
 // a change is applied once the writes settle. In a dev session the files are the dev configuration directory's and the socket
 // is the nested Hyprland's.
 Singleton {
@@ -25,6 +25,7 @@ Singleton {
 
     readonly property string mouseTrackpadPath: Mode.configDir + "/mouse-trackpad.lua"
     readonly property string keyboardPath: Mode.configDir + "/keyboard.lua"
+    readonly property string shortcutsPath: Mode.configDir + "/shortcuts.lua"
 
     // ADR-0041 step 2b (I-2's residual): a reload asked while pacman holds its database lock (/var/lib/pacman/db.lck: a
     // transaction may be rewriting the Lua tree Hyprland would read) waits for the lock to go, polled every
@@ -132,6 +133,13 @@ Singleton {
 
     FileView {
         path: root.keyboardPath
+        printErrors: false
+        watchChanges: true
+        onFileChanged: inputSettle.restart()
+    }
+
+    FileView {
+        path: root.shortcutsPath
         printErrors: false
         watchChanges: true
         onFileChanged: inputSettle.restart()

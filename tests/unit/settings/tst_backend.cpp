@@ -183,6 +183,42 @@ private:
 
 // ---- queries: one answer per request ----
 
+// Keyboard Shortcuts…: main.cpp hands over the compositor's side (shortcutinhibitor.h); without it the field records all the same, and
+// is told that the session's shortcuts do not wait.
+TEST_F(BackendTest, ShortcutsWaitOnlyThroughTheHolder)
+{
+    Backend backend;
+    EXPECT_FALSE(backend.holdShortcuts(true));
+    QList<bool> asked;
+    backend.setShortcutHolder([&asked](bool on) {
+        asked.append(on);
+        return on;
+    });
+    EXPECT_TRUE(backend.holdShortcuts(true));
+    EXPECT_FALSE(backend.holdShortcuts(false));
+    EXPECT_EQ(asked, (QList<bool>{true, false}));
+}
+
+// Keyboard Shortcuts…: a letter by the session's first layout (keylabel.h), whichever is in use.
+TEST_F(BackendTest, AKeyIsNamedByItsLayout)
+{
+    Backend backend;
+    EXPECT_EQ(backend.keyLabel("us", "", 24), "q");
+    EXPECT_EQ(backend.keyLabel("fr", "", 24), "a");
+    EXPECT_EQ(backend.keyLabel("fr", "bepo", 24), "b");
+    EXPECT_EQ(backend.keyLabel("fr", "", 11), QString::fromUtf8("é"));
+    EXPECT_EQ(backend.keyLabel("fr", "", 34), "dead_circumflex");
+    EXPECT_EQ(backend.keyLabel("fr", "", 36), "Return");
+    EXPECT_EQ(backend.keyLabel("fr", "", 65), "space");
+    // What is no layout is no answer, and nothing outside xkb's own directory is named.
+    for (const char *layout : {"", "nosuchlayout", "../us", "/etc/passwd", "us,fr", "US", "us\n"})
+        EXPECT_EQ(backend.keyLabel(layout, "", 24), "") << layout;
+    EXPECT_EQ(backend.keyLabel("fr", "../x", 24), "");
+    for (const int code : {-1, 0, 7, 256, 100000})
+        EXPECT_EQ(backend.keyLabel("us", "", code), "") << code;
+    EXPECT_EQ(backend.keyLabel("us", "", 25), "w");
+}
+
 // The regression of 0a336de: WallpaperPage counts one finished per thumbnail request (thumbBusy, two at a time). A click on a
 // tile asks again for a thumbnail still in flight (it updates Recents); when that second request got no answer of its own, the
 // count stayed one too high, and after two such clicks no thumbnail loaded until the page was opened again.

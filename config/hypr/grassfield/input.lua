@@ -25,6 +25,8 @@
 --   repeat_delay         integer 100..3000  milliseconds before a held key repeats
 --   kb_layout            "us" or "us,fr"    1 to 4 xkb layouts
 --   kb_variant           ",bepo"            one field per layout, each empty or an xkb variant
+--   modifier_caps        "swap_ctrl" | "ctrl" | "escape"   what the Caps Lock key does (M.modifier_options)
+--   modifier_super       "swap_alt"         the left Alt and Super keys change places
 -- A Latin layout always comes first (M.latin_first, Omarchy's guard: the bindings resolve against the first layout).
 -- With two layouts or more, bindings.lua binds Ctrl+Space (previous input source) and Ctrl+Option+Space (next) for ALL keyboards;
 -- no xkb group option is set (an xkb group option would switch only the keyboard being typed on).
@@ -204,6 +206,74 @@ function M.settings(path)
     out.secondary_click = saved.secondary_click
   end
   return out
+end
+
+-- Modifier keys (Settings > Keyboard; cahier des charges R-6.14.11, ADR-0079 section 6): the two choices as xkb options, from this
+-- list alone, added after the options the session already has. Those are the person's, or Omarchy's, and stay as they are: only the
+-- Compose key moves when it is on Caps Lock and Caps Lock gets another role, and never goes. An option that already gives these keys
+-- a role wins: the choice is then left out and Settings says which one it is. Settings' Keyboard.js holds the same rules
+-- (tests/fixtures/modifier-vectors.json).
+local CAPS_ROLES = { swap_ctrl = true, ctrl = "ctrl:nocaps", escape = "caps:escape" }
+local COMPOSE_ON_CAPS = { ["compose:caps"] = true, ["omarchy:shift_caps_compose"] = true }
+
+-- These name the keys without giving one a role: a light, both Shifts together, the server's own keys.
+local function no_role(token)
+  return token:match("^shift:") or token:match("^grp_led:") or token:match("^terminate:")
+end
+
+local function takes_caps(token)
+  return not no_role(token) and not COMPOSE_ON_CAPS[token]
+    and (token:find("caps", 1, true) or token:find("ctrl", 1, true) or token == "lv3:switch") and true or false
+end
+
+-- The left Alt and Super: an option about the right-hand keys ("lv3:ralt_switch") leaves them alone.
+local function takes_super(token)
+  if no_role(token) or token:match("^%w+:r") then return false end
+  local name = token:gsub("%-altgr$", "")
+  return (name:find("alt", 1, true) or name:find("win", 1, true)) and true or false
+end
+
+-- The options with the choices added; then, for each, the option that already has its keys, else "".
+function M.modifier_options(current, caps, super)
+  local kept, compose, caps_by, super_by = {}, nil, "", ""
+  for field in ((current or "") .. ","):gmatch("([^,]*),") do
+    local token = field:match("^%s*(.-)%s*$")
+    if token ~= "" then
+      kept[#kept + 1] = token
+      if COMPOSE_ON_CAPS[token] then compose = token end
+      if caps_by == "" and takes_caps(token) then caps_by = token end
+      if super_by == "" and takes_super(token) then super_by = token end
+    end
+  end
+  if CAPS_ROLES[caps] and caps_by == "" then
+    for i = #kept, 1, -1 do
+      if COMPOSE_ON_CAPS[kept[i]] then table.remove(kept, i) end
+    end
+    if caps == "swap_ctrl" and compose == "compose:caps" then
+      -- Caps Lock was Compose: that is what the left Ctrl becomes.
+      kept[#kept + 1] = "ctrl:nocaps"
+      kept[#kept + 1] = "compose:lctrl"
+    else
+      kept[#kept + 1] = caps == "swap_ctrl" and "ctrl:swapcaps" or CAPS_ROLES[caps]
+      if compose then kept[#kept + 1] = "compose:rctrl" end
+    end
+  end
+  if super == "swap_alt" and super_by == "" then
+    kept[#kept + 1] = "altwin:swap_lalt_lwin"
+  end
+  return table.concat(kept, ","), caps_by, super_by
+end
+
+-- Called once the person's own input.lua was read (session.lua, dev.lua): its options are the ones added to.
+function M.apply_modifiers(keyboard_path)
+  local saved = read_table(keyboard_path or M.keyboard_path())
+  if not saved or not (CAPS_ROLES[saved.modifier_caps] or saved.modifier_super == "swap_alt") then return end
+  local ok, current = pcall(hl.get_config, "input.kb_options")
+  if not ok or type(current) ~= "string" then current = "" end
+  local options = M.modifier_options(current, saved.modifier_caps, saved.modifier_super)
+  if options ~= current then
+    hl.config({ input = { kb_options = options } })
+  end
 end
 
 function M.apply(path, keyboard_path)

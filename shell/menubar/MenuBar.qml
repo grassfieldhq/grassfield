@@ -53,9 +53,13 @@ Scope {
                 bar.popup(kind);
         }
 
-        // Centered panels without a bar anchor: forcequit (Popups refuses a kind its Overlay does not draw).
+        // Centered panels without a bar anchor: forcequit, shortcuts (Popups refuses a kind its Overlay does not draw). The
+        // Shortcut Sheet's key closes it too.
         function panel(kind: string, screen: string): void {
-            Popups.open(kind, screen, 0, 0, "center", {});
+            if (kind === "shortcuts" && Popups.kind === kind)
+                Popups.close();
+            else
+                Popups.open(kind, screen, 0, 0, "center", {});
         }
 
         // Test hook: refused outside a dev session (VisualFixtures.dev), like every read-only hook below (SEC-04).

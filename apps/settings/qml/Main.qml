@@ -74,7 +74,7 @@ Window {
         {id: "fingerprint", group: 4, title: qsTr("Fingerprint & Key"), icon: "fingerprint", keywords: qsTr("fingerprint reader enrol finger security key fido2 sudo administrator unlock password")},
         // Q-59, ADR-0077: the accounts of this computer.
         {id: "users", group: 4, title: qsTr("Users"), icon: "people", keywords: qsTr("users accounts people person add new remove delete administrator admin standard password picture photo full name login")},
-        {id: "keyboard", group: 5, title: qsTr("Keyboard"), icon: "keyboard", keywords: qsTr("shortcuts keys bindings dictation voice typing speech model voxtype")},
+        {id: "keyboard", group: 5, title: qsTr("Keyboard"), icon: "keyboard", keywords: qsTr("shortcuts keys bindings modifier caps lock swap accents compose dictation voice typing speech model voxtype")},
         {id: "mouse", group: 5, title: qsTr("Mouse"), icon: "mouse", keywords: qsTr("pointer tracking speed scrolling natural wheel bluetooth")},
         {id: "trackpad", group: 5, title: qsTr("Trackpad"), icon: "trackpad", keywords: qsTr("touchpad pointer tracking speed scrolling natural tap click secondary right click gestures swipe pinch")},
         {id: "printers", group: 5, title: qsTr("Printers"), icon: "printer", keywords: qsTr("printer printing print queue cups paper size default printer add remove airprint ipp everywhere")},
@@ -1508,15 +1508,16 @@ Window {
         KeyboardPage {
             backend: root.backend
             store: cfg
-            onShortcutsRequested: list => keyboardShortcuts.openWith(list, root.backend.bindingsFile)
-            onSourcesRequested: (sources, layouts) => inputSources.openWith(sources, layouts)
+            onShortcutsRequested: keyboardShortcuts.openShortcuts()
+            onSourcesRequested: (sources, layouts, nextKeys) => inputSources.openWith(sources, layouts, nextKeys)
             onSetupRequested: id => terminalSetup.openFor(id)
         }
     }
 
-    // Keyboard: the shortcuts, read-only; Input Sources and the layout to add (the page writes each change).
+    // Keyboard: the shortcuts and the person's own keys; Input Sources and the layout to add (the page writes each change).
     KeyboardShortcutsSheet {
         id: keyboardShortcuts
+        backend: root.backend
     }
 
     InputSourcesSheet {

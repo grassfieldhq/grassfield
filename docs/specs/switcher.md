@@ -35,8 +35,9 @@ keyboard has Command (ADR-0002). The form is Grassfield's own (UI audit of 2026-
   is bound by keycode (`code:49`, the key above Tab: grave on a US layout, a different symbol on AZERTY), so it works on
   every layout; Settings > Keyboard shows it as "Key above Tab" (fr: "Touche au-dessus de Tab"). ALT+TAB keeps cycling
   windows of the active stage (ST10).
-- **SW9** Settings > Keyboard lists the shortcuts: the binds are literal `bind("KEYS", "Description", ...)` lines that
-  `apps/settings/qml/Bindings.js` parses, with their descriptions and fr strings.
+- **SW9** Settings > Keyboard lists the shortcuts: the binds are literal lines that `ui/Grassfield/Ui/Chords.js` parses, with their
+  descriptions and fr strings. The switcher's own keys are `fixed` (docs/specs/settings.md, "Shortcuts, modifier keys and accents"): the
+  release of the modifier that holds them ends the switch, so they do not change.
 
 ## Key handling (decision, verified on Hyprland 0.56.2 Lua and in nested)
 

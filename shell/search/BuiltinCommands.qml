@@ -55,6 +55,7 @@ Scope {
             saver: qsTr("Start Screen Saver"), saverWords: [qsTr("screensaver")],
             trashOpen: qsTr("Open Trash"), trashOpenWords: [qsTr("trash"), qsTr("bin")],
             showDesktop: qsTr("Show Desktop"), showDesktopWords: [qsTr("desktop"), qsTr("hide all windows")],
+            shortcuts: qsTr("Shortcut Sheet"), shortcutsWords: [qsTr("keyboard shortcuts"), qsTr("keys")],
             volumeUp: qsTr("Volume Up"), volumeUpWords: [qsTr("louder"), qsTr("sound")],
             volumeDown: qsTr("Volume Down"), volumeDownWords: [qsTr("quieter"), qsTr("sound")],
             mute: qsTr("Mute"), unmute: qsTr("Unmute"), muteWords: [qsTr("silence"), qsTr("sound")],
@@ -125,6 +126,7 @@ Scope {
             startSaver: () => root.startSaver(),
             // The keys' own request, answered in process (platform/shortcuts): the volume keys, with their on-screen feedback, and Show Desktop.
             showDesktop: () => Shortcuts.deliver({target: "windows", fn: "showDesktop", args: []}),
+            shortcuts: () => Popups.openCentered("shortcuts", {}, root.screenName),
             volume: direction => Shortcuts.deliver({target: "volume", fn: direction, args: []}),
             media: verb => verb === "toggle" ? Media.togglePlaying() : verb === "next" ? Media.next() : Media.previous()
         };

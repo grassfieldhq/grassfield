@@ -145,10 +145,11 @@ TestCase {
         verify(!/\bMaterial \{/.test(popover), "no menu glass of its own");
     }
 
-    // Each dialog kind's shape: Force Quit and an app's About are sheets, the others alerts.
+    // Each dialog kind's shape: Force Quit, the Shortcut Sheet and an app's About are sheets, the others alerts.
     function test_everyDialogKindHasItsShape_data() {
         return [
             {tag: "forcequit", file: "ForceQuitPanel.qml", sheet: true},
+            {tag: "shortcuts", file: "ShortcutSheet.qml", sheet: true},
             {tag: "appabout", file: "AppAboutPanel.qml", sheet: true},
             {tag: "confirm", file: "ConfirmDialog.qml", sheet: false},
             {tag: "notice", file: "NoticeDialog.qml", sheet: false}

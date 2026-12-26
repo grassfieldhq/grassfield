@@ -191,6 +191,22 @@ TEST(QueryGuard, OnlyXdgTerminalExecPrintIdIsAQuery)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("-e"), QStringLiteral("sh")}));
 }
 
+// Keyboard > Modifier Keys asks Hyprland for the keyboard options it runs with; every other word of hyprctl's changes something or
+// reads what the pane does not need.
+TEST(QueryGuard, OnlyTheKeyboardOptionsAreAskedOfHyprctl)
+{
+    const auto hyprctl = [](const QStringList &args) { return QStringList{QStringLiteral("hyprctl")} + args; };
+    const QString options = QStringLiteral("input:kb_options");
+    EXPECT_TRUE(isReadOnlyQuery(hyprctl({QStringLiteral("-j"), QStringLiteral("getoption"), options})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("getoption"), options})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("-j"), QStringLiteral("getoption"), QStringLiteral("input:kb_layout")})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("-j"), QStringLiteral("getoption"), options, QStringLiteral("x")})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("-j"), QStringLiteral("eval"), options})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("--batch"), QStringLiteral("getoption"), options})));
+    EXPECT_FALSE(isReadOnlyQuery(hyprctl({QStringLiteral("reload")})));
+}
+
 // Wi-Fi and Bluetooth are read over D-Bus now: the only queries left are Sound's, the About pane's.
 TEST(QueryGuard, NoNetworkOrBluetoothCommandIsAQuery)
 {

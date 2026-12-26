@@ -578,8 +578,8 @@
         <translation>%1×</translation>
     </message>
     <message>
-        <source>Super + Alt + 8 turns zoom on or off, Super + Alt + = and Super + Alt + - change the level. The screen is magnified around the pointer.</source>
-        <translation>Super + Alt + 8 active ou désactive le zoom, Super + Alt + = et Super + Alt + - changent le niveau. L’écran est agrandi autour du pointeur.</translation>
+        <source>%1 turns zoom on or off, %2 and %3 change the level. The screen is magnified around the pointer.</source>
+        <translation>%1 active ou désactive le zoom, %2 et %3 changent le niveau. L’écran est agrandi autour du pointeur.</translation>
     </message>
     <message>
         <source>Magnify the screen.</source>
@@ -2742,52 +2742,16 @@
         <translation>-</translation>
     </message>
     <message>
-        <source>8</source>
-        <translation>8</translation>
-    </message>
-    <message>
-        <source>9</source>
-        <translation>9</translation>
-    </message>
-    <message>
-        <source>U</source>
-        <translation>U</translation>
-    </message>
-    <message>
-        <source>I</source>
-        <translation>I</translation>
-    </message>
-    <message>
-        <source>J</source>
-        <translation>J</translation>
-    </message>
-    <message>
-        <source>K</source>
-        <translation>K</translation>
-    </message>
-    <message>
-        <source>O</source>
-        <translation>O</translation>
-    </message>
-    <message>
-        <source>P</source>
-        <translation>P</translation>
-    </message>
-    <message>
-        <source>L</source>
-        <translation>L</translation>
-    </message>
-    <message>
-        <source>5</source>
-        <translation>5</translation>
-    </message>
-    <message>
         <source>Left Mouse Button</source>
         <translation>Bouton gauche de la souris</translation>
     </message>
     <message>
         <source>Right Mouse Button</source>
         <translation>Bouton droit de la souris</translation>
+    </message>
+    <message>
+        <source>Dedicated key</source>
+        <translation>Touche dédiée</translation>
     </message>
     <message>
         <source>Terminal</source>
@@ -2926,10 +2890,6 @@
         <translation>Fenêtre précédente</translation>
     </message>
     <message>
-        <source>Raise window</source>
-        <translation>Mettre la fenêtre au premier plan</translation>
-    </message>
-    <message>
         <source>Switch application</source>
         <translation>Changer d’application</translation>
     </message>
@@ -2994,22 +2954,6 @@
         <translation>Zoom arrière</translation>
     </message>
     <message>
-        <source>Bring Plateau 1 forward</source>
-        <translation>Mettre le plateau 1 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 2 forward</source>
-        <translation>Mettre le plateau 2 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 3 forward</source>
-        <translation>Mettre le plateau 3 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 4 forward</source>
-        <translation>Mettre le plateau 4 au premier plan</translation>
-    </message>
-    <message>
         <source>Calculator</source>
         <translation>Calculatrice</translation>
     </message>
@@ -3034,6 +2978,18 @@
         <translation>Musique</translation>
     </message>
     <message>
+        <source>Switch to Desktop 1 to 9</source>
+        <translation>Passer au bureau 1 à 9</translation>
+    </message>
+    <message>
+        <source>Bring Plateau 1 to 4 forward</source>
+        <translation>Mettre le plateau 1 à 4 au premier plan</translation>
+    </message>
+    <message>
+        <source>Ctrl and the same digit in the application</source>
+        <translation>Ctrl et le même chiffre dans l’application</translation>
+    </message>
+    <message>
         <source>The Feed</source>
         <translation>Le Fil</translation>
     </message>
@@ -3050,8 +3006,52 @@
         <translation>Luminosité du clavier +</translation>
     </message>
     <message>
+        <source>Insert</source>
+        <translation>Inser</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Début</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>Fin</translation>
+    </message>
+    <message>
+        <source>Page Up</source>
+        <translation>Page préc.</translation>
+    </message>
+    <message>
+        <source>Page Down</source>
+        <translation>Page suiv.</translation>
+    </message>
+    <message>
+        <source>Print Screen</source>
+        <translation>Impr. écran</translation>
+    </message>
+    <message>
         <source>Emoji &amp; Characters</source>
         <translation>Émojis et caractères</translation>
+    </message>
+    <message>
+        <source>Screenshot of the screen</source>
+        <translation>Capture de l’écran</translation>
+    </message>
+    <message>
+        <source>Screenshot of a selection</source>
+        <translation>Capture d’une sélection</translation>
+    </message>
+    <message>
+        <source>Capture text from the screen</source>
+        <translation>Capturer du texte à l’écran</translation>
+    </message>
+    <message>
+        <source>Stop the screen recording</source>
+        <translation>Arrêter l’enregistrement de l’écran</translation>
+    </message>
+    <message>
+        <source>Shortcut Sheet</source>
+        <translation>Aide-mémoire des raccourcis</translation>
     </message>
     <message>
         <source>Find the pointer</source>
@@ -4165,6 +4165,18 @@
         <translation>masquer toutes les fenêtres</translation>
     </message>
     <message>
+        <source>Shortcut Sheet</source>
+        <translation>Aide-mémoire des raccourcis</translation>
+    </message>
+    <message>
+        <source>keyboard shortcuts</source>
+        <translation>raccourcis clavier</translation>
+    </message>
+    <message>
+        <source>keys</source>
+        <translation>touches</translation>
+    </message>
+    <message>
         <source>Volume Up</source>
         <translation>Augmenter le volume</translation>
     </message>
@@ -4959,6 +4971,17 @@
     <message>
         <source>No apps from this source in this category.</source>
         <translation>Aucune app de cette source dans cette catégorie.</translation>
+    </message>
+</context>
+<context>
+    <name>ChordField</name>
+    <message>
+        <source>Press, then press the new keys.</source>
+        <translation>Appuyez, puis tapez les nouvelles touches.</translation>
+    </message>
+    <message>
+        <source>Press the new keys</source>
+        <translation>Nouvelles touches</translation>
     </message>
 </context>
 <context>
@@ -10141,8 +10164,8 @@
         <translation>Ajoutez une méthode de saisie pour écrire avec une autre disposition.</translation>
     </message>
     <message>
-        <source>Drag an input source to change the order: the first one is used at login. Press Control-Space to select the next input source.</source>
-        <translation>Faites glisser une méthode de saisie pour changer l’ordre&#xa0;: la première est utilisée à l’ouverture de session. Appuyez sur Contrôle-Espace pour sélectionner la méthode de saisie suivante.</translation>
+        <source>Drag an input source to change the order: the first one is used at login. Press %1 to select the next input source.</source>
+        <translation>Faites glisser une méthode de saisie pour changer l’ordre&#xa0;: la première est utilisée à l’ouverture de session. Appuyez sur %1 pour sélectionner la méthode de saisie suivante.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -10222,6 +10245,58 @@
         <translation>Clavier</translation>
     </message>
     <message>
+        <source>Right Alt</source>
+        <translation>Alt droit</translation>
+    </message>
+    <message>
+        <source>Left Super</source>
+        <translation>Super gauche</translation>
+    </message>
+    <message>
+        <source>Right Super</source>
+        <translation>Super droit</translation>
+    </message>
+    <message>
+        <source>Menu</source>
+        <translation>Menu</translation>
+    </message>
+    <message>
+        <source>Left Ctrl</source>
+        <translation>Ctrl gauche</translation>
+    </message>
+    <message>
+        <source>Right Ctrl</source>
+        <translation>Ctrl droit</translation>
+    </message>
+    <message>
+        <source>Caps Lock</source>
+        <translation>Verr. maj</translation>
+    </message>
+    <message>
+        <source>Shift+Caps Lock</source>
+        <translation>Maj+Verr. maj</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Inser</translation>
+    </message>
+    <message>
+        <source>Print Screen</source>
+        <translation>Impr. écran</translation>
+    </message>
+    <message>
+        <source>Scroll Lock</source>
+        <translation>Arrêt défil</translation>
+    </message>
+    <message>
+        <source>AltGr+%1</source>
+        <translation>AltGr+%1</translation>
+    </message>
+    <message>
         <source>The change could not be saved: %1.</source>
         <translation>Le changement n’a pas pu être enregistré&#xa0;: %1.</translation>
     </message>
@@ -10278,6 +10353,42 @@
         <translation>Raccourcis clavier…</translation>
     </message>
     <message>
+        <source>Modifier Keys</source>
+        <translation>Touches de modification</translation>
+    </message>
+    <message>
+        <source>What is dimmed is already set by your Hyprland configuration: %1.</source>
+        <translation>Ce qui est grisé est déjà réglé par votre configuration Hyprland&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Caps Lock key</source>
+        <translation>Touche Verr. maj</translation>
+    </message>
+    <message>
+        <source>No Change</source>
+        <translation>Inchangée</translation>
+    </message>
+    <message>
+        <source>Swap with Left Ctrl</source>
+        <translation>Échanger avec Ctrl gauche</translation>
+    </message>
+    <message>
+        <source>Ctrl</source>
+        <translation>Ctrl</translation>
+    </message>
+    <message>
+        <source>Esc</source>
+        <translation>Échap</translation>
+    </message>
+    <message>
+        <source>Swap Alt and Super</source>
+        <translation>Échanger Alt et Super</translation>
+    </message>
+    <message>
+        <source>The left Alt and Super keys change places.</source>
+        <translation>Les touches Alt et Super de gauche échangent leurs places.</translation>
+    </message>
+    <message>
         <source>Text Input</source>
         <translation>Saisie de texte</translation>
     </message>
@@ -10296,6 +10407,30 @@
     <message>
         <source>The menu appears once there are two input sources.</source>
         <translation>Le menu apparaît dès qu’il y a deux méthodes de saisie.</translation>
+    </message>
+    <message>
+        <source>Accents</source>
+        <translation>Accents</translation>
+    </message>
+    <message>
+        <source>To type an accented letter or a symbol, press the Compose key and release it, then type the characters one after the other.</source>
+        <translation>Pour saisir une lettre accentuée ou un symbole, appuyez sur la touche Compose et relâchez-la, puis tapez les caractères l’un après l’autre.</translation>
+    </message>
+    <message>
+        <source>Compose key</source>
+        <translation>Touche Compose</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucune</translation>
+    </message>
+    <message>
+        <source>Your Hyprland configuration sets no Compose key.</source>
+        <translation>Votre configuration Hyprland ne définit aucune touche Compose.</translation>
+    </message>
+    <message>
+        <source>Examples</source>
+        <translation>Exemples</translation>
     </message>
     <message>
         <source>Dictation</source>
@@ -10322,10 +10457,6 @@
         <translation>Raccourci</translation>
     </message>
     <message>
-        <source>Ctrl+Super+X</source>
-        <translation>Ctrl+Super+X</translation>
-    </message>
-    <message>
         <source>Speech model</source>
         <translation>Modèle vocal</translation>
     </message>
@@ -10345,16 +10476,52 @@
 <context>
     <name>KeyboardShortcutsSheet</name>
     <message>
+        <source>Keys that do not change</source>
+        <translation>Touches qui ne changent pas</translation>
+    </message>
+    <message>
         <source>Keyboard Shortcuts</source>
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
-        <source>Shortcuts are read-only here. They are defined in %1.</source>
-        <translation>Les raccourcis sont en lecture seule ici. Ils sont définis dans %1.</translation>
+        <source>The shortcuts could not be read.</source>
+        <translation>Les raccourcis n’ont pas pu être lus.</translation>
     </message>
     <message>
-        <source>The shortcuts file could not be read: %1</source>
-        <translation>Le fichier des raccourcis n’a pas pu être lu&#xa0;: %1</translation>
+        <source>Your own shortcuts could not be read, so every shortcut has its default keys. A change here replaces them.</source>
+        <translation>Vos propres raccourcis n’ont pas pu être lus&#xa0;: chaque raccourci a ses touches par défaut. Une modification ici les remplace.</translation>
+    </message>
+    <message>
+        <source>Click the keys of a shortcut, then press the new ones.</source>
+        <translation>Cliquez sur les touches d’un raccourci, puis tapez les nouvelles.</translation>
+    </message>
+    <message>
+        <source>Reset All</source>
+        <translation>Tout réinitialiser</translation>
+    </message>
+    <message>
+        <source>The keys you chose are now taken, so it has its default keys.</source>
+        <translation>Les touches que vous aviez choisies sont maintenant prises&#xa0;: il a ses touches par défaut.</translation>
+    </message>
+    <message>
+        <source>Reset %1</source>
+        <translation>Réinitialiser %1</translation>
+    </message>
+    <message>
+        <source>Reset to default</source>
+        <translation>Revenir aux touches par défaut</translation>
+    </message>
+    <message>
+        <source>Add…</source>
+        <translation>Ajouter…</translation>
+    </message>
+    <message>
+        <source>Keys of %1: %2</source>
+        <translation>Touches de %1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>A shortcut can’t use this key.</source>
+        <translation>Un raccourci ne peut pas utiliser cette touche.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -11480,10 +11647,6 @@
         <translation>Empreinte et clé</translation>
     </message>
     <message>
-        <source>shortcuts keys bindings dictation voice typing speech model voxtype</source>
-        <translation>raccourcis touches clavier dictée dictée vocale saisie vocale modèle vocal voxtype</translation>
-    </message>
-    <message>
         <source>version system hardware processor memory computer name graphics serial</source>
         <translation>version système matériel processeur mémoire nom ordinateur graphisme série</translation>
     </message>
@@ -11558,6 +11721,10 @@
     <message>
         <source>users accounts people person add new remove delete administrator admin standard password picture photo full name login</source>
         <translation>utilisateurs comptes personnes ajouter nouveau supprimer administrateur admin standard mot de passe photo image nom complet identifiant users accounts</translation>
+    </message>
+    <message>
+        <source>shortcuts keys bindings modifier caps lock swap accents compose dictation voice typing speech model voxtype</source>
+        <translation>raccourcis touches clavier modification verr maj verrouillage majuscules échanger accents composer dictée dictée vocale saisie vocale modèle vocal voxtype</translation>
     </message>
     <message>
         <source>Mouse</source>
@@ -17272,6 +17439,83 @@
     <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutColumns</name>
+    <message>
+        <source>No shortcut found</source>
+        <translation>Aucun raccourci trouvé</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutSheet</name>
+    <message>
+        <source>Shortcut Sheet</source>
+        <translation>Aide-mémoire des raccourcis</translation>
+    </message>
+    <message>
+        <source>%1 does not share its shortcuts.</source>
+        <translation>%1 ne communique pas ses raccourcis.</translation>
+    </message>
+    <message>
+        <source>Grassfield</source>
+        <translation>Grassfield</translation>
+    </message>
+    <message>
+        <source>In every app</source>
+        <translation>Dans toutes les apps</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutTable</name>
+    <message>
+        <source>The change could not be saved: %1.</source>
+        <translation>La modification n’a pas pu être enregistrée&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Add Super, Ctrl or Alt to %1.</source>
+        <translation>Ajoutez Super, Ctrl ou Alt à %1.</translation>
+    </message>
+    <message>
+        <source>%1 belongs to the apps. Add Super or Alt.</source>
+        <translation>%1 appartient aux applications. Ajoutez Super ou Alt.</translation>
+    </message>
+    <message>
+        <source>%1 opens a console. Choose other keys.</source>
+        <translation>%1 ouvre une console. Choisissez d’autres touches.</translation>
+    </message>
+    <message>
+        <source>This shortcut already has %1.</source>
+        <translation>Ce raccourci a déjà %1.</translation>
+    </message>
+    <message>
+        <source>%1 is used by “%2”.</source>
+        <translation>%1 est utilisé par «&#xa0;%2&#xa0;».</translation>
+    </message>
+    <message>
+        <source>%1 is used by your own additions to the session.</source>
+        <translation>%1 est utilisé par vos propres ajouts à la session.</translation>
+    </message>
+    <message>
+        <source>%1 is used by Omarchy for “%2”.</source>
+        <translation>%1 est utilisé par Omarchy pour «&#xa0;%2&#xa0;».</translation>
+    </message>
+    <message>
+        <source>%1 is used by Omarchy.</source>
+        <translation>%1 est utilisé par Omarchy.</translation>
+    </message>
+    <message>
+        <source>A shortcut can’t use this key.</source>
+        <translation>Un raccourci ne peut pas utiliser cette touche.</translation>
+    </message>
+    <message>
+        <source>“%1” uses these keys now. Change it first.</source>
+        <translation>«&#xa0;%1&#xa0;» utilise ces touches maintenant. Changez-le d’abord.</translation>
     </message>
 </context>
 <context>

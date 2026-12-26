@@ -410,7 +410,7 @@ TestCase {
     function test_theVisibleWordIsPlateausNeverStages() {
         const visible = /(?:qsTr\(|QT_TRANSLATE_NOOP\(\s*"[^"]*"\s*,)\s*"([^"]*)"/g;
         const files = ["shell/plateaus/Plateaus.qml", "shell/plateaus/Tier.qml", "shell/overlay/controlcenter/PlateausToggle.qml",
-            "apps/settings/qml/DesktopPage.qml", "apps/settings/qml/WindowsPage.qml", "apps/settings/qml/Bindings.js"];
+            "apps/settings/qml/DesktopPage.qml", "apps/settings/qml/WindowsPage.qml", "ui/Grassfield/Ui/Chords.js"];
         for (const f of files) {
             const text = read(f);
             verify(text.length > 0, f + " read");
@@ -421,11 +421,11 @@ TestCase {
         verify(read("shell/overlay/controlcenter/PlateausToggle.qml").indexOf("qsTr(\"Plateaus\")") > 0, "the Quick Settings tile");
         verify(read("apps/settings/qml/WindowsPage.qml").indexOf("title: qsTr(\"Plateaus\")") > 0, "the Settings row (Windows, split from Desktop & Dock)");
         const lua = read("config/hypr/grassfield/bindings.lua");
-        const bind = /bind\("[^"]*",\s*"([^"]*)"/g;
+        const bind = /(?:bind|keep|fixed)\("[^"]*",\s*"([^"]*)"/g;
         let b;
         while ((b = bind.exec(lua)) !== null)
             verify(!/\bStages?\b/i.test(b[1]), "a shortcut's description: " + b[1]);
-        verify(lua.indexOf("\"Bring Plateau \" .. n .. \" forward\"") > 0);
+        verify(lua.indexOf("series(\"SUPER + ALT + \", 1, 4, \"Bring Plateau %d forward\"") > 0);
         verify(lua.indexOf("bind(\"SUPER + ALT + P\", \"Focus the plateaus\", shell(\"stages\", \"keyboard\"))") > 0, "the keyboard's way in");
         verify(/qsTr\("plateaus"\)/.test(read("shell/search/Search.qml")), "Search finds the Settings page by the word");
         verify(/keywords: qsTr\("[^"]*\bplateaus\b[^"]*"\)/.test(read("apps/settings/qml/Main.qml")), "and so does Settings' own search");
