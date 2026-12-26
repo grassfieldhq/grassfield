@@ -34,7 +34,7 @@ curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh
 curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh.sha256
 sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 ```
-Checksum: `SHA256: 10acb261337034941e2aeb7882b17a149e9b131bb79620ebae5714d015d89cde` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256`; the site and the README will carry it at the announcement (SITE.PLACEHOLDER, README.PLACEHOLDER).
+Checksum: `SHA256: 5d327ec763473de6f8a965f5faa370fff17927f6288580d860b75a7d50817114` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256`; the site and the README will carry it at the announcement (SITE.PLACEHOLDER, README.PLACEHOLDER).
 
 **What each form protects against, and what it does not**
 - *The one line* runs whatever the host serves at that moment. You rely on the TLS connection to the host and on the host
@@ -144,7 +144,7 @@ sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 Limite connue : la seule somme publiée aujourd'hui est servie par le même hôte que le script ; elle protège d'un téléchargement
 abîmé, pas d'un hôte compromis. Une copie indépendante (site, README) viendra avec l'annonce.
 
-Somme de contrôle : `SHA256: 10acb261337034941e2aeb7882b17a149e9b131bb79620ebae5714d015d89cde` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) ; le site et le README la porteront à l'annonce (SITE.PLACEHOLDER, README.PLACEHOLDER).
+Somme de contrôle : `SHA256: 5d327ec763473de6f8a965f5faa370fff17927f6288580d860b75a7d50817114` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) ; le site et le README la porteront à l'annonce (SITE.PLACEHOLDER, README.PLACEHOLDER).
 
 **Ce que chaque forme protège, et ce qu'elle ne protège pas**
 - *La ligne unique* exécute ce que l'hôte sert à cet instant. Vous vous appuyez sur la connexion TLS vers l'hôte et sur l'hôte
