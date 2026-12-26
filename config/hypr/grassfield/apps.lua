@@ -83,12 +83,12 @@ local RULES = {
   -- window whose title only mentions the phrase (Preview showing "Picture-in-Picture.png", a Files folder of that name) could
   -- be pinned over every desktop. Here the title is a browser's own PiP window title exactly (Firefox "Picture-in-Picture",
   -- Chromium "Picture in picture") and the class one of the browsers Omarchy's browser.lua names (its chromium- and
-  -- firefox-based patterns), with the Flatpak Firefox (windows.lua lists it).
+  -- firefox-based patterns), with the Ubuntu Snap and Flatpak Firefox (windows.lua lists them).
   { source = "pip.lua", name = "gf-app-pip",
     omarchy_match = { title = "(Picture.?in.?[Pp]icture)" },
     narrowed = "title anchored to a browser's PiP window title; class one of browser.lua's browsers",
     match = {
-      class = "^((google-)?[cC]hrom(e|ium)|[bB]rave-browser|[mM]icrosoft-edge|Vivaldi-stable|helium|[fF]irefox|zen|librewolf|org\\.mozilla\\.firefox)$",
+      class = "^((google-)?[cC]hrom(e|ium)|[bB]rave-browser|[mM]icrosoft-edge|Vivaldi-stable|helium|[fF]irefox|firefox_firefox|zen|librewolf|org\\.mozilla\\.firefox)$",
       title = "^Picture[- ]in[- ][Pp]icture$",
     },
     pin = true, keep_aspect_ratio = true },

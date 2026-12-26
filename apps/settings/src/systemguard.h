@@ -138,8 +138,11 @@ bool isRevealInFiles(const QStringList &argv, const QString &home);
 //                                                                       security-fido2, omarchy-setup-security-sshd, omarchy-drive-
 //                                                                       password, omarchy-hibernation-setup, omarchy-hibernation-
 //                                                                       remove, omarchy-voxtype-install, omarchy-voxtype-remove
-//                                                                       (4.0.6) or omarchy-install-dictation-voxtype, omarchy-
-//                                                                       remove-dictation-voxtype (4.5)
+//                                                                       (4.0.6), omarchy-install-dictation-voxtype, omarchy-
+//                                                                       remove-dictation-voxtype (4.5), or omarchy-security-
+//                                                                       fingerprint --terminal|--disable, omarchy-security-
+//                                                                       fido2, omarchy-security-fido2 --disable, omarchy-
+//                                                                       security-sshd (4.6)
 //   omarchy-voxtype-model                                               Keyboard > Dictation > Language Model… (it opens Omarchy's
 //                                                                       floating terminal itself)
 // Exactly these argument vectors, nothing else.

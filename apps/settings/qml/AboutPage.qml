@@ -38,7 +38,7 @@ SettingsPage {
     readonly property var packages: ["hyprland", "quickshell", "quickshell-git"]
 
     function collect(): var {
-        const osRelease = root.backend.readText("/etc/os-release").text;
+        const osRelease = SysInfo.osReleaseText(path => root.backend.readText(path));
         return {
             omarchy: SysInfo.osReleaseValue(osRelease, "VERSION_ID") || SysInfo.osLabel(osRelease)
         };
