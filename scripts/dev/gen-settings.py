@@ -200,7 +200,7 @@ function validate(path, value) {
         return ok ? "" : path + ": expected at most 12 absolute paths without control or bidirectional characters";
     }
     case "zoneIds": {
-        // The World Clock's cities by their tzdata zone ("Asia/Tokyo"): at most 12, each once (shell/services/WorldClockLogic.js zoneList).
+        // The World Clock's cities by their tzdata zone ("Asia/Tokyo"): at most 12, each once (shell/widgets/WorldClockLogic.js zoneList).
         const ok = Array.isArray(value) && value.length <= 12 && value.every((v, i) => typeof v === "string" && ZONE_ID.test(v) && value.indexOf(v) === i);
         return ok ? "" : path + ": expected at most 12 different time zone names (Area/City)";
     }

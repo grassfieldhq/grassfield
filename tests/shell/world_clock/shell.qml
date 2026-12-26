@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.services
+import qs.widgets
 import qs.overlay
 
 // The real WorldClock singleton and the World Clock popover (docs/specs/menubar.md item 6, "World Clock"), offscreen

@@ -1,10 +1,10 @@
 import QtQuick
 import QtTest
 import Grassfield.Ui
-import "../../shell/services/WorldClockLogic.js" as Logic
+import "../../shell/widgets/WorldClockLogic.js" as Logic
 import "../../shell/widgets/Weather.js" as Weather
 
-// The World Clock (shell/services/WorldClockLogic.js; docs/specs/menubar.md item 6, "World Clock"): the stored list, a row's
+// The World Clock (shell/widgets/WorldClockLogic.js; docs/specs/menubar.md item 6, "World Clock"): the stored list, a row's
 // distance and day, its daylight on the strip, and the weather request and answer. Pure, headless; no clock is read.
 TestCase {
     name: "WorldClockLogic"

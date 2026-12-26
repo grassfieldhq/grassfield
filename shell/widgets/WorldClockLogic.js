@@ -1,5 +1,5 @@
 .pragma library
-.import "../widgets/Weather.js" as Weather
+.import "Weather.js" as Weather
 
 // The World Clock (docs/specs/menubar.md item 6, "World Clock"): the list of cities, the arithmetic of a row (its distance
 // from your own time, its day, its daylight) and the weather request and answer. Pure functions, no I/O and no clock: the

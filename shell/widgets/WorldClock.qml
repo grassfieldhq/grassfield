@@ -6,8 +6,9 @@ import Quickshell.Io
 import Grassfield.Ui
 import Grassfield.I18n
 import qs.lib
+import qs.services
 import "WorldClockLogic.js" as Logic
-import "../widgets/Weather.js" as Weather
+import "Weather.js" as Weather
 
 // The World Clock (docs/specs/menubar.md item 6, "World Clock"): your own city (the system's time zone, DayPhase.zone) and
 // the cities of menubar.worldClockZones, each with its wall time (Grassfield.I18n's TimeZones, tzdata through QTimeZone),

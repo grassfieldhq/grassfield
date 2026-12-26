@@ -119,9 +119,11 @@ namespace gf::gfc {
     }
 
     std::string titlebarMenuJson(std::string_view windowAddress, int x, int y) {
-        std::string out = windowEventJson("titlebar-menu", windowAddress);
-        out.pop_back(); // the closing brace
-        out += std::format(R"(,"x":{},"y":{}}})", x, y);
+        std::string out;
+        appendHeader(out, "titlebar-menu");
+        out += R"(,"address":")";
+        out += jsonEscape(windowAddress);
+        out += std::format(R"(","x":{},"y":{}}})", x, y);
         return out;
     }
 

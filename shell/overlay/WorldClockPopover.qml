@@ -6,6 +6,7 @@ import Grassfield.Ui
 import qs.platform
 import qs.services
 import qs.overlay.controlcenter
+import qs.widgets
 import "../menubar/ClockFormat.js" as ClockFormat
 import "../widgets/Weather.js" as Weather
 
