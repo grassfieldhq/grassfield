@@ -21,6 +21,11 @@ ScrollPage {
     property var facts: ({})
     readonly property string factsPackage: root.app.package ? root.app.package : (root.app.packages && root.app.packages.length > 0 ? root.app.packages[0] : "")
 
+    // Nothing to show of an app the Store does not have, or not yet (a page asked for before the lists are read): Main.qml says
+    // which, on an empty page.
+    readonly property bool known: root.app.id !== undefined
+    flickable.visible: root.known
+
     signal linkRequested(string url)
     signal uninstallRequested(var app)
     signal detailsRequested(string id)

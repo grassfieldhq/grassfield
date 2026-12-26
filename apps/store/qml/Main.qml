@@ -571,6 +571,7 @@ Window {
         x: sidebar.width
         width: parent.width - sidebar.width
         height: parent.height
+        readonly property bool unknownApp: pageLoader.page === "app" && pageLoader.item !== null && !((pageLoader.item as ProductPage)?.known ?? true)
 
         Loader {
             id: pageLoader
@@ -595,6 +596,7 @@ Window {
             // Nothing read yet, or an empty page of the Store while the first lists are still being fetched.
             readonly property bool waiting: root.backend.loading && root.sections.length === 0
                 || pageLoader.page === "section" && root.listState === "loading" && !root.backend.catalog.inUse
+                || detail.unknownApp && (root.backend.loading || root.backend.refreshing)
             property bool delayed: false
 
             anchors.fill: parent
@@ -614,6 +616,14 @@ Window {
                 busy: loadingNote.visible
                 text: qsTr("Loading apps…")
             }
+        }
+
+        // An app's page the Store has nothing for, once its lists are read.
+        StateMessage {
+            objectName: "unknownApp"
+            anchors.fill: parent
+            visible: detail.unknownApp && !loadingNote.waiting
+            text: qsTr("The Store doesn’t have this app.")
         }
 
         // How an operation ended (the latest result that says something), pacman's lock left behind, an app that could not

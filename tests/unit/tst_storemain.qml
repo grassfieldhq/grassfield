@@ -732,6 +732,20 @@ TestCase {
         }
     }
 
+    // A page asked for before the lists are read (a launch with --page): the loading note alone, then the app, or that there is none.
+    function test_anAppNotThereYet() {
+        const t = make({startPage: "app:org.example.Later"});
+        const note = find(t.win.contentItem, i => i.objectName === "unknownApp");
+        tryVerify(() => note.visible);
+        verify(!t.win.page.flickable.visible, "no empty page under it");
+        t.backend.refreshing = true;
+        verify(!note.visible, "still loading");
+        t.backend.refreshing = false;
+        t.win.openPage("app:org.example.Paint");
+        tryVerify(() => t.win.page.flickable.visible);
+        verify(!note.visible);
+    }
+
     // What an app without a launcher is, is said once it is known; the licence is one, wherever it stands (audit 2, A6-05).
     function test_notDescribedYet() {
         const t = make({startPage: "app:org.example.Tool"});

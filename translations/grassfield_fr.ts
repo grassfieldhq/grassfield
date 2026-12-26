@@ -12572,6 +12572,10 @@
         <translation>Chargement des apps…</translation>
     </message>
     <message>
+        <source>The Store doesn’t have this app.</source>
+        <translation>Le Store n’a pas cette app.</translation>
+    </message>
+    <message>
         <source>“%1”: %2</source>
         <translation>«&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
     </message>
