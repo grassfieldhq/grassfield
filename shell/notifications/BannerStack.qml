@@ -49,7 +49,7 @@ Item {
     property var cards: []
     // Ids for the rows below.
     property int nextUid: 1
-    readonly property var fields: ["nid", "appName", "appIcon", "image", "summary", "bodyHtml", "time", "urgency", "actionsJson"]
+    readonly property var fields: ["nid", "appName", "appIcon", "image", "summary", "bodyHtml", "time", "urgency", "actionsJson", "origin", "replyTo"]
 
     // Brings `rows` in line with the model. Rows that left it start their exit (an empty queued slot just goes); rows that
     // are new are inserted in the model's order; the others take the model's new field values (an update in place).
@@ -268,6 +268,8 @@ Item {
                 required property real time
                 required property int urgency
                 required property string actionsJson
+                required property string origin
+                required property string replyTo
                 required property bool queued
                 required property bool demoting
                 required property bool gone
@@ -477,6 +479,8 @@ Item {
                         time: slot.time
                         urgency: slot.urgency
                         actionsJson: slot.actionsJson
+                        origin: slot.origin
+                        replyTo: slot.replyTo
                     }
                 }
             }

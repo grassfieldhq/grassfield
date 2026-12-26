@@ -8,10 +8,14 @@
 //   GRASSFIELD_DEV=1                 development run (ADR-0019): refused on the owner's default session bus and on any bus with
 //                                    the systemd user manager; it must be given its own XDG_CONFIG_HOME
 //   GRASSFIELD_CONNECT_PLUGIN_DIR    development run only: the engine's plugins (default: Qt's plugin folder, kdeconnect/)
+//   GRASSFIELD_CONNECT_SOCKET        development run only: the socket to the shell (default: $XDG_RUNTIME_DIR/grassfield/connect.sock;
+//                                    a development run without it has none)
 // Exit status: 0 stopped by a signal, 1 the session bus closed (the unit restarts it), 2 environment error, 3 refused.
 
 #include "Log.h"
+#include "PhoneNotes.h"
 #include "Service.h"
+#include "Shell.h"
 #include "Wake.h"
 
 #include "BusLoss.h"
@@ -121,8 +125,13 @@ int main(int argc, char** argv) {
             return log(QStringLiteral("development run: not started: %1").arg(argv.first()));
         QProcess::startDetached(QStringLiteral("systemd-run"), QStringList{QStringLiteral("--user"), QStringLiteral("--collect"), QStringLiteral("--quiet"), QStringLiteral("--")} + argv);
     });
-    Engine  engine(bus, config);
-    Service service(engine, notices);
+    Grants     grants(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation));
+    Engine     engine(bus, config, grants);
+    Activities activities;
+    Transfers  transfers(bus, engine, activities);
+    Sender     sender(engine, notices, activities, transfers, QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/grassfield/connect"));
+    Service    service(engine, notices, sender);
+    PhoneNotes notes(engine, notices);
 
     // Two engines that start at the same moment can leave one listing a device it does not serve: it is started again, once.
     bool restarted = false;
@@ -140,6 +149,18 @@ int main(int argc, char** argv) {
     if (!bus.registerObject(QLatin1String(kConnectPath), &service, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)
         || !bus.registerService(QLatin1String(kConnectService)))
         return stop(2, QStringLiteral("%1 is already served on this bus").arg(QLatin1String(kConnectService)));
+
+    if (!transfers.serve())
+        log(QStringLiteral("another program shows the progress of transfers in this session"));
+
+    const QString socket = dev ? qEnvironmentVariable("GRASSFIELD_CONNECT_SOCKET") : qEnvironmentVariable("XDG_RUNTIME_DIR") + QStringLiteral("/grassfield/connect.sock");
+    ShellLink     link(socket);
+    Shell         shell(bus, engine, link, activities, transfers, sender, notices);
+    if (!socket.isEmpty() || !dev) {
+        // Connect still works from Settings and Files without it.
+        if (const QString error = link.listen(); !error.isEmpty())
+            log(QStringLiteral("no socket for the shell: %1").arg(error));
+    }
 
     Wake wake([&engine] { engine.refresh(); });
     if (!dev)

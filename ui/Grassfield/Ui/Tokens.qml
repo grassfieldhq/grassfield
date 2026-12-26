@@ -1086,6 +1086,10 @@ QtObject {
     readonly property int notificationLineGap: 0
     // a banner stays this long before it leaves for the Feed, ms (requirement N2: default 5 s) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationBannerTimeout: 5000
+    // an answer typed in a notification says "Sending…" at most this long, ms, then its field comes back with the text: as long as a banner stays, so the wait and its end are seen on the same card (R-6.14.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Answering in the notification]
+    readonly property int notificationReplyWait: notificationBannerTimeout
+    // the longest answer typed in a notification, characters: what grassfield-connect sends to a phone (PhoneNotes::kMaxReply), so nothing typed is cut on the way (R-6.14.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Answering in the notification]
+    readonly property int notificationReplyMaxLength: 4000
     // a banner's body shows up to this many lines (the banner's anatomy in the spec's opening section: body up to 4 lines) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationBannerBodyLines: 4
     // banners shown at once; older banners wait in the queue, so the column never covers the screen at 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]

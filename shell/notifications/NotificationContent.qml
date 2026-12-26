@@ -3,8 +3,8 @@ import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
 
-// Icon, title, relative time, sanitized body and action buttons of one notification. Used by
-// banners and by the Notification Center rows. Pure presentation: actions are reported through
+// Icon, title, relative time, sanitized body, the field that answers it and the action buttons of one notification. Used by
+// banners and by the Notification Center rows. Pure presentation: actions and answers are reported through
 // signals (the host decides what they do).
 Item {
     id: root
@@ -28,17 +28,46 @@ Item {
     property bool moreOpen: false
     // Space kept free at the right of the title row (the Center's remove button).
     property real trailingReserve: 0
+    // The device the notification comes from, "" for this computer: said in words under the text ("WhatsApp on Pixel 9").
+    property string origin: ""
+    // What the field that answers it says while it is empty, "" for a notification that takes no answer (or not now).
+    property string replyTo: ""
+    readonly property bool takesReply: live && replyTo !== ""
+    // Gives the text typed before, asked when the field is made (it is made again after an answer that nobody took).
+    property var replyDraft: () => ""
+    // The answer is on its way: "Sending…" in the field's place.
+    property bool replySending: false
 
     signal actionTriggered(string actionId)
+    // The field was pressed, its text changed, Return or the button beside it sent it, Escape left it.
+    signal replyEntered
+    signal replyEdited(string text)
+    signal replySent(string text)
+    signal replyLeft
     // The set of focusable action buttons changed (the sender's actions went away, More revealed the rest): the Center's focus
     // resolver (NotificationList.resolveFocus) re-checks where the keyboard focus is.
     signal controlsChanged
     // The Flow of action buttons (null unless the entry is live and has buttons).
     readonly property var actionFlow: actionLoader.item
 
-    // The focusable items of this content in Tab order, usable or not: {role: "action:<id>" or "more", item}.
+    // The field that answers the notification, null while there is none, and its button.
+    readonly property TextField replyField: replyLoader.item ? (replyLoader.item as ReplyRow).field : null
+
+    // The keyboard goes to the field, after what was typed there before.
+    function focusReply(): void {
+        const field = root.replyField;
+        if (!field)
+            return;
+        field.forceActiveFocus();
+        field.cursorPosition = field.length;
+    }
+
+    // The focusable items of this content in Tab order, usable or not: {role: "reply", "send", "action:<id>" or "more", item}.
     function focusItems(): var {
         const out = [];
+        const row = replyLoader.item as ReplyRow;
+        if (row)
+            out.push({role: "reply", item: row.field}, {role: "send", item: row.button});
         const flow = root.actionFlow;
         if (!flow)
             return out;
@@ -145,6 +174,60 @@ Item {
             font.weight: Tokens.typographyMenuWeight
         }
 
+        Text {
+            objectName: "origin"
+            width: parent.width
+            visible: root.origin !== ""
+            //: Where a phone's notification comes from: %1 is the app (WhatsApp), %2 the device (Pixel 9)
+            text: root.appName !== "" ? qsTr("%1 on %2").arg(root.appName).arg(root.origin) : root.origin
+            textFormat: Text.PlainText
+            color: Appearance.colors.textSecondary
+            elide: Text.ElideRight
+            topPadding: Tokens.spacingXs
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyCaptionSize
+            font.weight: Tokens.typographySmallWeight
+        }
+
+        Loader {
+            id: replyLoader
+            width: parent.width
+            active: root.takesReply && !root.replySending
+            visible: active
+            sourceComponent: ReplyRow {}
+            onItemChanged: root.controlsChanged()
+        }
+
+        // In the field's place, as tall: the card does not move.
+        Item {
+            objectName: "sending"
+            width: parent.width
+            visible: root.takesReply && root.replySending
+            height: Tokens.spacingSm + Tokens.controlToolButtonCompactSize
+
+            Row {
+                y: Tokens.spacingSm
+                height: parent.height - y
+                spacing: Tokens.spacingSm
+
+                Spinner {
+                    anchors.verticalCenter: parent.verticalCenter
+                    running: root.replySending
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Sending…")
+                    textFormat: Text.PlainText
+                    color: Appearance.colors.textSecondary
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyCalloutSize
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
+                }
+            }
+        }
+
         // No delegate exists unless the notification is live and has buttons: a sender's labels
         // never instantiate for dead, expired or restored entries.
         Loader {
@@ -234,6 +317,68 @@ Item {
                 thumbCanvas.drawnFrom = url;
                 // The full picture is not needed any more (`drawn` lets thumbImage's source go).
             }
+        }
+    }
+
+    // The field that answers the notification and its button: Return sends, Escape leaves the field with its text. A text too
+    // long for it scrolls; Shift+Return does nothing more: an answer is one line.
+    component ReplyRow: Item {
+        id: replyRow
+
+        readonly property TextField field: input
+        readonly property ToolButton button: sender
+
+        implicitHeight: Tokens.spacingSm + Tokens.controlToolButtonCompactSize
+
+        TextField {
+            id: input
+            objectName: "replyField"
+            y: Tokens.spacingSm
+            width: parent.width - sender.width - Tokens.spacingXs
+            height: Tokens.controlToolButtonCompactSize
+            fieldRadius: height / 2
+            leftPadding: Tokens.spacingMd
+            rightPadding: Tokens.spacingMd
+            placeholderText: root.replyTo
+            accessibleName: root.replyTo
+            maximumLength: Tokens.notificationReplyMaxLength
+            Component.onCompleted: text = root.replyDraft()
+            onPressed: root.replyEntered()
+            onTextEdited: root.replyEdited(text)
+            // Every key it takes stays in it: the card under it clears itself on Backspace and opens on Return.
+            Keys.onPressed: event => {
+                switch (event.key) {
+                case Qt.Key_Return:
+                case Qt.Key_Enter:
+                    event.accepted = true;
+                    if (!event.isAutoRepeat)
+                        root.replySent(text);
+                    break;
+                case Qt.Key_Escape:
+                    event.accepted = true;
+                    root.replyLeft();
+                    break;
+                case Qt.Key_Backspace:
+                case Qt.Key_Delete:
+                    event.accepted = length === 0;
+                    break;
+                }
+            }
+        }
+
+        ToolButton {
+            id: sender
+            anchors.right: parent.right
+            y: Tokens.spacingSm
+            compact: true
+            capsule: true
+            dimsWithWindow: false
+            enabled: input.text.trim() !== ""
+            iconName: "paperplane"
+            accessibleName: qsTr("Send")
+            // The banner's surface is as large as the banner: a tooltip would be cut by it.
+            tooltip: ""
+            onClicked: root.replySent(input.text)
         }
     }
 

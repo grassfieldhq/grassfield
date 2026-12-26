@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Grassfield Connect: a computer's screen and a phone standing on one green horizon line, which joins them (ADR-0093, the grammar of
+       the own app icons of ADR-0040). CC-BY-SA-4.0, see branding/LICENSES.md. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6F8F6"/>
+      <stop offset="1" stop-color="#DCE4DE"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4A4F59"/>
+      <stop offset="1" stop-color="#2B2E35"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4EEE6"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="104" height="104" rx="23.4" fill="url(#tile)"/>
+  <rect x="12.5" y="12.5" width="103" height="103" rx="22.9" fill="none" stroke="#FFFFFF" stroke-opacity=".35"/>
+  <rect x="27" y="37" width="52" height="40" rx="5" fill="url(#body)"/>
+  <rect x="31.5" y="41.5" width="43" height="31" rx="1.5" fill="url(#glass)"/>
+  <path d="M48 77H58L60 87H46Z" fill="#2B2E35"/>
+  <rect x="75" y="47" width="28" height="42" rx="6" fill="#EAEFEB"/>
+  <rect x="78" y="50" width="22" height="37" rx="4.5" fill="url(#body)"/>
+  <rect x="81" y="53.5" width="16" height="30" rx="2" fill="url(#glass)"/>
+  <path d="M26 90H102" fill="none" stroke="#4FB36B" stroke-width="7" stroke-linecap="round"/>
+</svg>

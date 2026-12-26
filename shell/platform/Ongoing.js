@@ -111,6 +111,16 @@ function end(state, id) {
     return {items: items, seq: state.seq};
 }
 
+// Without the activities of one source: "" the applications' (the menu bridge), "connect" those of Grassfield Connect.
+function without(state, source) {
+    const items = {};
+    for (const id of Object.keys(state.items)) {
+        if ((state.items[id].source || "") !== source)
+            items[id] = state.items[id];
+    }
+    return {items: items, seq: state.seq};
+}
+
 // Oldest first.
 function ordered(state) {
     return Object.keys(state.items).map(k => state.items[k]).sort((a, b) => a.seq - b.seq);

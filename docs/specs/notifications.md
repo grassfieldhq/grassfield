@@ -82,14 +82,50 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   header, Show Less, the focus following), `tests/unit/tst_notifcenter.qml` (the head's Tab stops), `tst_glassclasses.qml`,
   `tst_motionroles.qml`, `tests/shell/reduce_motion_wiring.sh`, `tests/shell/focus_ring_wiring.sh`.
 
+## Answering in the notification
+A message is answered where it shows, in its banner or its card in the Feed (cahier des charges R-6.14.7; ADR-0093, lot C2).
+
+- **When there is a field**: the sender offers it, with an action named `inline-reply` (the server's capability of that name;
+  Quickshell's `Notification.hasInlineReply`). Grassfield Connect sends it for a phone's messages whose app takes an answer
+  (docs/specs/connect.md, CN-11); an app of this computer that offers it (Telegram Desktop) gets the same field. A sender that
+  offers none shows no field, and nothing says that there could be one. No field either while the previews of its app are hidden
+  (`Notifications.answerable`): one does not answer what is not shown.
+- **The field** (`NotificationContent.ReplyRow`): under the text, the shared `TextField` as a capsule, its placeholder the
+  sender's (hint `x-kde-reply-placeholder-text`: "Reply to Arthur"), and a paper plane (accessible name "Send") that is dim until
+  something is typed. Return sends, Escape leaves the field. What was typed stays in the field when it is left, when the card is
+  made again and in the Feed after the banner has gone (`Notifications.drafts`; in memory, gone with the notification).
+- **The keyboard** goes to a banner only for this, and only after a press on it: on the field, or on a card that takes an answer
+  and has nothing to open (`Notifications.clickAnswers`; one with a `default` action opens it, as N4 says). `Banners.qml` then
+  holds a focus grab of the compositor on its surface (`KeyboardGrab`, `hyprland_focus_grab_v1`; an `OnDemand` layer alone gets the keyboard at the
+  next move of the pointer only: ADR-0012). It ends with the answer, Escape, the banner's end, another surface that takes the
+  keyboard, the lock, or a click anywhere else, which goes where it was aimed. Except after such a click, the window that had
+  the keyboard gets it back (`FocusReturn`, surface "reply"). The banner does not time out while
+  an answer is typed or on its way. In the Feed the field is a Tab stop after the card and its x (roles
+  `reply` and `send` of the focus invariant); Escape there goes back to the card, a second one closes the Feed.
+- **After Return**: a sender that keeps its notification (`resident`, as Connect's) shows "Sending…" in the field's place until it
+  closes or changes the notification; when nothing is heard for `notification.replyWait`, the field comes back with its text. The
+  notification of any other sender goes, as after an action. An answer has at most `notification.replyMaxLength` characters.
+- **A conversation goes on**: a new message that replaces a notification which takes answers, once its banner has gone, comes as
+  news: a banner, the sound, the top of the Feed. While its banner is there or the Feed is open it changes in place, so that
+  nothing typed is lost.
+- **Where it comes from**: a notification with the hint `x-kde-origin-name` says it in words under its text, "WhatsApp on Pixel
+  9" (`History.originOf`: one plain line of at most 64 characters); kept in the history file.
+- **What leaves by itself is not dismissed**: a notification that falls out of the history (200 entries, its age) is reported as
+  expired, not as dismissed by the person, so a phone keeps its own. A dismissal by the person (the x, a drag, Clear All) is
+  passed on, and Connect dismisses it on the phone.
+- Tests: `tests/unit/tst_notifhistory.qml` (origin, placeholder, the file), `tests/shell/notif_reply` (the real singleton and the
+  real banner stack: the field, Return, Escape, the draft, "Sending…", a conversation that goes on, what is expired and what is
+  dismissed), `tests/shell/notif_center_list` (the Tab stops).
+
 ## Purpose and non-goals
 Single `org.freedesktop.Notifications` server for the session (Quickshell `Quickshell.Services.Notifications`),
 banners, history (ADR-0004), the Feed, Calm (Q-42), the notification sound (§ Sound, Q-38). Non-goals: a sound per app or
-per notification (the sender's sound-file and sound-name hints are not played), cross-device sync.
+per notification (the sender's sound-file and sound-name hints are not played). A phone's notifications come through Grassfield
+Connect (docs/specs/connect.md), as any sender's.
 
 ## Functional requirements
 1. N1 Server registers `org.freedesktop.Notifications`; capabilities: body, body-markup (sanitized subset),
-   actions, icon-static, persistence, inline-reply only if Quickshell supports it.
+   actions, icon-static, persistence, inline-reply (§ Answering in the notification).
 2. N2 Banner per notification; timeout = hint/expire_timeout, default 5 s; `urgency=critical` never auto-expires.
 3. N3 Hover pauses the timeout; drag right > 30 % width or × button dismisses (calls `dismiss()`).
 4. N4 Clicking the banner invokes the `default` action if present and focuses the sender window if known.

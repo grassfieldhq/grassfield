@@ -5,8 +5,14 @@
 #   XDG_CONFIG_DIRS  a kdeconnect.notifyrc that silences its own pairing question, whose Accept button would skip the code (D3)
 #   PATH             an xdg-open that opens nothing for the engine: a sender can ask for its file to be opened on arrival
 # The programs it starts (a browser for a shared link) inherit both, without effect: that xdg-open passes every other caller on.
+#
+# And one library, KDE's own (package kio), that says how a job goes, so that a transfer shows in the menu bar and can be stopped (CN-10).
+# The engine names it in its sources, but uses it only by its presence, and Arch links without what no symbol needs. The loader brings
+# it in for the engine alone: LD_PRELOAD would go on to the browser.
 set -euo pipefail
 export PATH=/usr/lib/grassfield/connect:${PATH:-/usr/bin}
 export XDG_CONFIG_DIRS=/usr/share/grassfield/connect:${XDG_CONFIG_DIRS:-/etc/xdg}
 # --replace: another start of the engine (an application's D-Bus call) runs without this environment.
-exec /usr/bin/kdeconnectd --replace
+engine=(/usr/bin/kdeconnectd --replace)
+[[ ! -x /usr/bin/ld.so ]] || engine=(/usr/bin/ld.so --preload libKF6KIOWidgets.so.6 --argv0 /usr/bin/kdeconnectd "${engine[@]}")
+exec "${engine[@]}"

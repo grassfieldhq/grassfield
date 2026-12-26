@@ -1,4 +1,12 @@
-# Read by the engine's notifications through XDG_CONFIG_DIRS, in the Grassfield session only (grassfield-connect-engine). The pairing
-# question is Settings > Connect's, which shows the code to compare (ADR-0093 D3).
+# Read by the engine's notifications through XDG_CONFIG_DIRS, in the Grassfield session only (grassfield-connect-engine): what
+# Grassfield Connect says itself. Everything else the engine says stays.
+# The pairing question is Settings > Connect's, which shows the code to compare (ADR-0093 D3).
 [Event/pairingRequest]
+Action=
+
+# A phone's notifications come under their own app's name, answered in place (PhoneNotes.h).
+[Event/notification]
+Action=
+
+[Event/batteryLow]
 Action=

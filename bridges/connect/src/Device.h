@@ -31,6 +31,7 @@ namespace gf::connect {
         qint64       lastSeen = 0; // seconds since the epoch, 0 unknown
         QStringList  supported;    // the engine's plugins that this device can use
         PluginStates plugins;
+        QStringList  granted;      // the permissions Grassfield keeps itself (Permission::whileUnlocked)
 
         bool operator==(const Device&) const = default;
     };
@@ -38,6 +39,8 @@ namespace gf::connect {
     // One line of at most `max` characters: no control, format (a direction override would reorder the sentence around a name)
     // or private character, blanks joined.
     QString cleanText(const QString& text, qsizetype max);
+    // The same for a text of several lines: at most `lines` of them, none empty.
+    QString cleanLines(const QString& text, qsizetype max, qsizetype lines);
 
     QString kindOf(const QString& engineType);
     // The verification code when it has the form the engine makes ("D8A69204"), else "".

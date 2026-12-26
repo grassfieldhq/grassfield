@@ -18,6 +18,7 @@ SettingsPage {
     // Main.qml opens the sheets; they read this page and hand the answers back.
     signal deviceRequested(string id)
     signal pairRequested(string id)
+    signal clipboardRequested(string id, string name)
     signal addressRequested
 
     title: qsTr("Connect")
@@ -38,6 +39,9 @@ SettingsPage {
     readonly property bool pairingSent: root.pairingStep > 0
     // The devices whose question was shown already, until they stop asking.
     property var offered: []
+    // The devices with a question pending in the last reading, or asked from here since: one that is paired in the next was just
+    // paired, and its clipboard is asked about (CN-7).
+    property var pendingBefore: []
 
     readonly property string turningNow: (root.backend.pendingActions ?? {})["connect.turn.act"] ?? ""
     readonly property bool turning: root.turningNow !== ""
@@ -60,6 +64,10 @@ SettingsPage {
         System.syncModel(pairedModel, Connect.paired(root.devices), "device");
         System.syncModel(nearbyModel, Connect.nearby(root.devices), "device");
         root.offer();
+        const paired = Connect.justPaired(root.devices, root.pendingBefore).find(d => d.usable.indexOf("clipboard") >= 0 && !d.allowed.clipboard);
+        root.pendingBefore = Connect.pending(root.devices).concat(root.pairingSent ? root.pendingBefore : []);
+        if (paired)
+            root.clipboardRequested(paired.id, paired.name);
     }
 
     function deviceOf(id: string): var {
@@ -92,6 +100,8 @@ SettingsPage {
 
     function pair(id: string): void {
         root.pairingStep = root.system.act("connect pair", Connect.pair(id), "connect.act") ? 1 : 0;
+        if (root.pairingStep === 1)
+            root.pendingBefore = root.pendingBefore.concat([id]);
     }
 
     function answer(id: string, yes: bool): void {

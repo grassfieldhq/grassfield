@@ -7,6 +7,9 @@
 //   grassfield-clipboard-helper --apply-clears --state <dir> [--cleared-at <ms>] [--pinned-cleared-at <ms>]
 //                                      carries out the settings' clears not carried out yet (the history being off), then exits
 //   grassfield-clipboard-helper --thumbnail <png|jpeg|webp> <max px>  the image worker: one image on stdin, a PNG on stdout
+//   grassfield-clipboard-helper --announce --display <absolute socket>  for Grassfield Connect (announcer.h, ADR-0093 D4): says that
+//                                      something was copied; records nothing. Its lines: S, L and O as below, C (the clipboard
+//                                      changed), P <pid> <kind> (the approved copy is there, written by that process)
 //
 // The display is only ever the socket named by --display: WAYLAND_DISPLAY and WAYLAND_SOCKET are removed from the environment
 // first and never read (libwayland's own lookup takes WAYLAND_SOCKET first, whatever name it is given).
@@ -30,6 +33,7 @@
 // shell's end (PR_SET_PDEATHSIG) and a closed stdout, except while the helper serves the clipboard: it then keeps serving it
 // until another client takes it (Helper::keepSelection), so the clipboard survives a shell restart.
 // stdout is non-blocking: lines wait in a queue while the shell is busy (B-14), the helper never stops for it.
+#include "announcer.h"
 #include "helper.h"
 #include "thumbnail.h"
 
@@ -55,6 +59,17 @@ namespace
 {
 int g_signalPipe[2] = {-1, -1};
 pid_t g_parent = 0;
+
+// Tied to the shell that started it: told when it dies, and run behind it. False: the shell is gone already.
+bool followShell()
+{
+    g_parent = ::getppid();
+    ::prctl(PR_SET_PDEATHSIG, SIGTERM);
+    if (::getppid() != g_parent || g_parent == 1)
+        return false;
+    ::setpriority(PRIO_PROCESS, 0, 10);
+    return true;
+}
 
 // The shell is gone: the helper ends, unless it keeps the clipboard it serves.
 void shellGone(Helper *helper)
@@ -143,8 +158,9 @@ void onSignal(int)
 class Commands : public QObject
 {
 public:
-    explicit Commands(Helper *helper)
-        : m_helper(helper)
+    Commands(std::function<void(const QByteArray &line)> command, std::function<void()> gone)
+        : m_command(std::move(command))
+        , m_gone(std::move(gone))
     {
         ::fcntl(0, F_SETFL, ::fcntl(0, F_GETFL) | O_NONBLOCK);
         m_notifier = new QSocketNotifier(0, QSocketNotifier::Read, this);
@@ -159,7 +175,7 @@ private:
             const ssize_t n = ::read(0, chunk, sizeof chunk);
             if (n == 0) {
                 m_notifier->setEnabled(false);
-                shellGone(m_helper); // the shell closed our stdin
+                m_gone(); // the shell closed our stdin
                 return;
             }
             if (n < 0)
@@ -169,17 +185,44 @@ private:
             while ((at = m_buffer.indexOf('\n')) >= 0) {
                 const QByteArray line = m_buffer.left(at);
                 m_buffer.remove(0, at + 1);
-                m_helper->command(line);
+                m_command(line);
             }
             if (m_buffer.size() > 1024 * 1024)
                 m_buffer.clear(); // no command is that long
         }
     }
 
-    Helper *m_helper;
+    std::function<void(const QByteArray &line)> m_command;
+    std::function<void()> m_gone;
     QSocketNotifier *m_notifier;
     QByteArray m_buffer;
 };
+
+// The display is a choice of the caller: there is no default.
+bool namedDisplay(const QByteArray &display)
+{
+    if (!display.isEmpty() && display.at(0) == '/')
+        return true;
+    std::fprintf(stderr, "grassfield-clipboard-helper: --display needs an absolute socket path (there is no default)\n");
+    return false;
+}
+
+// It holds nothing, so any end is the same: SIGTERM and SIGINT keep their default action.
+int announce(int argc, char **argv, const QByteArray &display)
+{
+    if (!namedDisplay(display))
+        return 2;
+    if (!followShell())
+        return 0;
+    QCoreApplication app(argc, argv);
+    const auto quit = [](int code) { QCoreApplication::exit(code); };
+    Output output([quit] { quit(0); });
+    Announcer announcer(display, [&output](const QByteArray &line) { output.write(line); }, quit);
+    if (const int failed = announcer.start())
+        return failed;
+    Commands commands([&announcer](const QByteArray &line) { announcer.command(line); }, [quit] { quit(0); });
+    return app.exec();
+}
 
 int usage()
 {
@@ -188,7 +231,8 @@ int usage()
                          "       grassfield-clipboard-helper --clear-pinned --state <dir>\n"
                          "       grassfield-clipboard-helper --clear-history --state <dir>\n"
                          "       grassfield-clipboard-helper --apply-clears --state <dir> [--cleared-at <ms>] [--pinned-cleared-at <ms>]\n"
-                         "       grassfield-clipboard-helper --thumbnail <png|jpeg|webp> <max px>\n");
+                         "       grassfield-clipboard-helper --thumbnail <png|jpeg|webp> <max px>\n"
+                         "       grassfield-clipboard-helper --announce --display <absolute socket>\n");
     return 2;
 }
 } // namespace
@@ -205,6 +249,9 @@ int main(int argc, char **argv)
         QCoreApplication app(argc, argv);
         return Thumbnail::runWorker(QByteArray(argv[2]), QByteArray(argv[3]).toInt());
     }
+
+    if (argc == 4 && std::strcmp(argv[1], "--announce") == 0 && std::strcmp(argv[2], "--display") == 0)
+        return announce(argc, argv, QByteArray(argv[3]));
 
     Helper::Options options;
     bool clearPinned = false;
@@ -258,17 +305,10 @@ int main(int argc, char **argv)
     }
     if (!options.runtimeDir.startsWith(QLatin1Char('/')))
         return usage();
-    if (options.display.isEmpty() || options.display.at(0) != '/') {
-        std::fprintf(stderr, "grassfield-clipboard-helper: --display needs an absolute socket path (there is no default)\n");
+    if (!namedDisplay(options.display))
         return 2;
-    }
-
-    // told when the shell dies, and runs behind it
-    g_parent = ::getppid();
-    ::prctl(PR_SET_PDEATHSIG, SIGTERM);
-    if (::getppid() != g_parent || g_parent == 1)
+    if (!followShell())
         return 0;
-    ::setpriority(PRIO_PROCESS, 0, 10);
 
     QCoreApplication app(argc, argv);
     options.program = QCoreApplication::applicationFilePath();
@@ -307,7 +347,7 @@ int main(int argc, char **argv)
         return failed;
     }
     helper.leaveShellUnit();
-    Commands commands(&helper);
+    Commands commands([&helper](const QByteArray &line) { helper.command(line); }, [&helper] { shellGone(&helper); });
     const int code = app.exec();
     helper.cleanup();
     return code;

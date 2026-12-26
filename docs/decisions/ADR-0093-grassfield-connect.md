@@ -123,7 +123,7 @@ Each is one or more pull requests, with its security review. The first gives val
 | Lot | Content | To prove first |
 |---|---|---|
 | **C1** | `grassfield-connect`, the policy, the firewall helper, Settings › Connect (turn on, pair, permissions). Gives notifications, files, battery and media | a real Android phone through Omarchy's firewall |
-| **C2** | The clipboard through our filters; devices in Quick Settings; "Send to <device>" in Files and by dropping on a device; transfers in In Progress; a phone's notification under its own app's name, with a reply | the clipboard on Hyprland |
+| **C2** | The clipboard through our filters; devices in Quick Settings; "Send to <device>" in Files; transfers in In Progress; a phone's notification under its own app's name, with a reply | the clipboard on Hyprland |
 | **C3** | Calls: the capsule at an incoming call, answer, decline, hang up, the sound on the computer | the Telephony service with a real phone; the sound's quality |
 | **C4** | Continue and resume between Grassfield computers | which apps can say what they show |
 | **C5** | An iPhone's notifications without an app | a spike with BlueZ and a real iPhone |
@@ -223,6 +223,42 @@ start its daemon: the firewall is closed then, and ours takes its place when it 
 - With the real ufw, polkit, pkexec and pacman in a container, `tests/integration/connect_helper.sh`, 16 checks: the password of `on`, none for
   `off`, the twelve rules, the person's own rule kept.
 - **Not verified**: a real phone; Hyprland; the rules loaded in a running kernel (a container may not); Bluetooth; an update of KDE Connect.
+
+## Lot C2 as built
+
+**D2, the socket.** `connect/1`, one JSON object a line, in the runtime folder (docs/specs/connect.md). The shell is told that it can connect by a file
+beside the socket, so that a session without Connect pays nothing. The activities of a transfer use the words of ADR-0052 over this socket:
+the public bus interface `org.grassfield.Ongoing1` ties an activity to an application's scope, which a service has not.
+
+**D4, the clipboard.** Off until the person answers a question put **once, right after the pairing**: a clipboard carries passwords and private text, so no
+default of ours turns it on, and a switch deep in a sheet would leave the feature unknown. `grassfield-clipboard-helper --announce`, a process of its own,
+says that a copy was made; the shell judges it with ADR-0034's filters; the service then asks the engine to send. The engine's plugin is loaded only while
+the session is unlocked, and a shell that is not there counts as locked.
+
+**The reply.** The service, not the engine, shows a phone's notifications: the engine shows them all under "KDE Connect", with the app's name as the title.
+The field belongs to Grassfield's notifications and serves any application of this computer that offers an answer. The buttons a phone's app
+puts on its notification are not shown: the engine keeps them to itself (nothing on its bus lists them).
+
+**Files.** Files talks to `org.grassfield.Connect1` and never starts it. A folder is packed as a zip archive by `bsdtar`, which `pacman` already brings.
+**Not built: dropping items on a device in Quick Settings.** The panel closes at the first press outside it, so it cannot be open while something is
+dragged. "Send Files…" in the panel and Share in Files do the same work.
+
+**Transfers.** The bench of ADR's first draft saw no progress because Arch's `kdeconnectd` does not report any: its sources name KDE's job library
+(`KIOWidgets`), whose mere presence makes jobs known, and Arch links without a library no symbol of which is used. Our wrapper brings the library in
+through the loader (`ld.so --preload`), for the engine alone and not for the browser it may start. Without `/usr/bin/ld.so` the engine starts as before and
+no transfer shows. The service then answers as `org.kde.kuiserver`, to the engine only. A package update that links the library again changes nothing.
+
+**An old phone app**: the engine refuses it and only writes so in its journal. Settings cannot say it, except by "no device found" and its advice.
+
+### Evidence for C2
+
+- With the real engine (26.12.0) and the pretend phone, `tests/integration/connect_carry.sh`, 24 checks: the clipboard both ways and nothing once off or
+  locked; a message with its answer, the answer received by the phone, dismissals both ways; a file of 32 MB and a folder sent, one received; the activity of a
+  transfer and its Stop.
+- The shell's real services and Quick Settings over a pretend service (`tests/shell/connect_link.sh`); the field in the real banners and the real Feed
+  (`tests/shell/notif_reply`).
+- **Not verified**: a real phone, so no answer to WhatsApp, Messenger or an SMS has been tried; Hyprland, so the keyboard's way into a banner
+  (`hyprland_focus_grab_v1`) is read in its sources, not seen; the clipboard helper under Hyprland's data control (it ran under sway's).
 
 ### The reply in the bubble (R-6.14.7, for C2)
 

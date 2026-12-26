@@ -8,6 +8,7 @@ namespace gf::connect {
         static const QList<Permission> list{
             {QStringLiteral("notifications"), true, {QStringLiteral("kdeconnect_notifications")}},
             {QStringLiteral("files"), true, {QStringLiteral("kdeconnect_share")}},
+            {QStringLiteral("clipboard"), false, {QStringLiteral("kdeconnect_clipboard")}, true},
             {QStringLiteral("media"), true, {QStringLiteral("kdeconnect_mpriscontrol"), QStringLiteral("kdeconnect_mprisremote")}},
             {QStringLiteral("volume"), false, {QStringLiteral("kdeconnect_systemvolume")}},
             {QStringLiteral("mirror"), false, {QStringLiteral("kdeconnect_sendnotifications")}},
@@ -28,8 +29,7 @@ namespace gf::connect {
 
     const QStringList& reviewedClosed() {
         static const QStringList list{
-            QStringLiteral("kdeconnect_clipboard"),         QStringLiteral("kdeconnect_connectivity_report"),
-            QStringLiteral("kdeconnect_contacts"),          QStringLiteral("kdeconnect_digitizer"),
+            QStringLiteral("kdeconnect_connectivity_report"), QStringLiteral("kdeconnect_contacts"), QStringLiteral("kdeconnect_digitizer"),
             QStringLiteral("kdeconnect_findthisdevice"),    QStringLiteral("kdeconnect_lockdevice"),
             QStringLiteral("kdeconnect_mmtelephony"),       QStringLiteral("kdeconnect_mousepad"),
             QStringLiteral("kdeconnect_pausemusic"),        QStringLiteral("kdeconnect_ping"),
@@ -54,7 +54,7 @@ namespace gf::connect {
             out.insert(plugin, true);
         for (const Permission& p : permissions()) {
             for (const QString& plugin : p.plugins)
-                out.insert(plugin, recorded.value(plugin, p.atPairing));
+                out.insert(plugin, !p.whileUnlocked && recorded.value(plugin, p.atPairing));
         }
         return out;
     }

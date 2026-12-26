@@ -4,6 +4,7 @@
 
 #include "Engine.h"
 #include "Notices.h"
+#include "Sender.h"
 
 #include <QDBusContext>
 #include <QTimer>
@@ -21,11 +22,12 @@ namespace gf::connect {
         Q_CLASSINFO("D-Bus Interface", "org.grassfield.Connect1")
 
       public:
-        Service(Engine& engine, Notices& notices, QObject* parent = nullptr);
+        Service(Engine& engine, Notices& notices, Sender& sender, QObject* parent = nullptr);
 
         static constexpr int kMaxAddresses = 16;
         // Several changes at once (a device that connects sends six signals) are one Changed.
         static constexpr int kChangedMs = 100;
+        static constexpr int kBatteryLow = 15; // percent
 
       public slots:
         Q_SCRIPTABLE QString State() const;
@@ -35,6 +37,7 @@ namespace gf::connect {
         Q_SCRIPTABLE void    Unpair(const QString& device);
         Q_SCRIPTABLE void    SetPermission(const QString& device, const QString& permission, bool on);
         Q_SCRIPTABLE void    Ring(const QString& device);
+        Q_SCRIPTABLE void    SendFiles(const QString& device, const QStringList& paths);
         Q_SCRIPTABLE void    AddAddress(const QString& address);
         Q_SCRIPTABLE void    RemoveAddress(const QString& address);
 
@@ -45,9 +48,12 @@ namespace gf::connect {
         // The answer to the call being served, given once the engine has answered.
         Engine::Done answer();
         void         refuse(const char* error);
+        void         watchBatteries();
 
-        Engine&  m_engine;
-        Notices& m_notices;
+        Engine&       m_engine;
+        Notices&      m_notices;
+        Sender&       m_sender;
+        QSet<QString> m_low; // the devices whose battery was said to be low
         QTimer   m_changed;
     };
 

@@ -62,12 +62,27 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    // Never the keyboard, but while an answer is typed in a banner. Then the compositor's focus grab gives it at once (an
+    // OnDemand surface alone would wait for the pointer to move: ADR-0012), and ends it with a click anywhere else, which goes
+    // where it was aimed.
+    WlrLayershell.keyboardFocus: win.replying ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     WlrLayershell.namespace: "grassfield-banners"
     // qmllint disable missing-type
     mask: Region {
         item: stack.inputItem
     }
+    readonly property bool replying: win.visible && Notifications.replyKey !== ""
+    onVisibleChanged: {
+        if (!win.visible)
+            Notifications.endReply(false);
+    }
+
+    KeyboardGrab {
+        windows: [win]
+        active: win.replying
+        onCleared: Notifications.endReply(false)
+    }
+
     BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && win.visible ? blur : null
     // qmllint enable missing-type
 

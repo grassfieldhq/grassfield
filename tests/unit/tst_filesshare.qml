@@ -2,11 +2,12 @@ import QtQuick
 import QtTest
 import "../../apps/files/qml/ShareLogic.js" as ShareLogic
 
-// Files' Share menu (apps/files/qml/ShareLogic.js; ADR-0045 OC-13, docs/specs/files.md FP-20): which selections LocalSend
-// takes (local files and folders only: no Trash, Applications, network or search location), the paths decoded from Files'
-// URLs, and the argument vector, Omarchy's own invocation (omarchy-menu-share) with one argument per item. The menus and the
-// send through the stand-in FilesApp are tests/unit/tst_filesbrowser.qml (test_shareSendsWithLocalSend); FilesApp's check of
-// the vector is C++ (FilesApp::sendWithLocalSend).
+// Files' Share menu (apps/files/qml/ShareLogic.js; ADR-0045 OC-13, ADR-0093, docs/specs/files.md FP-20): which selections can be
+// sent (local files and folders only: no Trash, Applications, network or search location), the paths decoded from Files' URLs,
+// the paired devices in the menu, and the argument vector, Omarchy's own invocation (omarchy-menu-share) with one argument per
+// item. The menus and the sends through the stand-in FilesApp are tests/unit/tst_filesbrowser.qml (test_shareSendsWithLocalSend,
+// test_shareSendsToAPairedDevice); FilesApp's check of the vector is C++ (FilesApp::sendWithLocalSend), and so is what Connect
+// says (tests/unit/files/tst_connectdevices.cpp).
 TestCase {
     name: "FilesShare"
 
@@ -55,16 +56,33 @@ TestCase {
             verify(p.startsWith("/"), p);
     }
 
+    readonly property var texts: ({device: "Send to “%1”", localSend: "Send with LocalSend…"})
+    readonly property var phone: ({id: "a".repeat(32), name: "Pixel 9"})
+
     function test_menuItems() {
-        compare(ShareLogic.menuItems(false, true, "Send with LocalSend…"), [], "nothing to share with");
-        compare(ShareLogic.menuItems(true, true, "Send with LocalSend…"), [{id: "localsend", text: "Send with LocalSend…", enabled: true}]);
-        compare(ShareLogic.menuItems(true, false, "Send with LocalSend…")[0].enabled, false, "dimmed for a selection LocalSend cannot take");
+        compare(ShareLogic.menuItems([], false, true, texts), [], "nothing to share with");
+        compare(ShareLogic.menuItems(undefined, true, true, texts), [{id: "localsend", text: "Send with LocalSend…", enabled: true}]);
+        compare(ShareLogic.menuItems([], true, false, texts)[0].enabled, false, "dimmed for a selection LocalSend cannot take");
         // A development session (security review LOW 2): shown, dimmed, never sent (systemd-run --user would open LocalSend on
         // the owner's real desktop).
-        compare(ShareLogic.menuItems(true, true, "Send with LocalSend…", true), [{id: "localsend", text: "Send with LocalSend…", enabled: false}]);
-        compare(ShareLogic.menuItems(true, true, "Send with LocalSend…", false)[0].enabled, true);
+        compare(ShareLogic.menuItems([], true, true, texts, true), [{id: "localsend", text: "Send with LocalSend…", enabled: false}]);
+        compare(ShareLogic.menuItems([], true, true, texts, false)[0].enabled, true);
         verify(ShareLogic.maySend(["file:///home/u/a.txt"], null, false));
         verify(!ShareLogic.maySend(["file:///home/u/a.txt"], null, true), "never in a development session");
         verify(!ShareLogic.maySend(["trash:/a.txt"], null, false));
+    }
+
+    function test_pairedDevices() {
+        const device = {id: "device:" + phone.id, text: "Send to “%1”", name: "Pixel 9", enabled: true};
+        compare(ShareLogic.menuItems([phone], false, true, texts), [device], "without LocalSend too");
+        const both = ShareLogic.menuItems([phone, {id: "b".repeat(32), name: "Tablet"}], true, true, texts);
+        compare(both.map(i => i.name || i.text), ["Pixel 9", "Tablet", "Send with LocalSend…"], "the paired devices first");
+        verify(ShareLogic.menuItems([phone], true, false, texts).every(i => !i.enabled), "a selection that cannot be sent");
+        verify(ShareLogic.menuItems([phone], true, true, texts, true).every(i => !i.enabled), "a development session");
+        compare(ShareLogic.deviceOf(device.id), phone.id);
+        compare(ShareLogic.deviceOf("localsend"), "");
+        compare(ShareLogic.localPaths(["file:///home/u/a%20b.txt", "file:///home/u/Folder/", "file:///home/u/a%20b.txt"]), ["/home/u/a b.txt", "/home/u/Folder"]);
+        compare(ShareLogic.localPaths(["trash:/a.txt"]), null);
+        compare(ShareLogic.localPaths([]), null);
     }
 }

@@ -6,7 +6,7 @@
 const SET = "/usr/lib/grassfield/grassfield-connect-set";
 
 // The permissions the service knows, in the order the device's sheet lists them (bridges/connect/src/Policy.cpp).
-const PERMISSIONS = ["notifications", "files", "media", "volume", "mirror"];
+const PERMISSIONS = ["notifications", "files", "clipboard", "media", "volume", "mirror"];
 const PAIRINGS = ["none", "asked", "asking", "paired"];
 const KINDS = ["phone", "tablet", "laptop", "desktop", "tv"];
 const WAYS = ["open", "closed", "none", "other", "missing"];
@@ -103,6 +103,21 @@ function nearby(devices) {
 function asking(devices, offered) {
     const d = devices.find(x => x.pairing === "asking" && offered.indexOf(x.id) < 0);
     return d ? d.id : "";
+}
+
+// The devices whose question was pending in `before` (ids) and that are paired now: a pairing just made.
+function justPaired(devices, before) {
+    return devices.filter(d => d.pairing === "paired" && before.indexOf(d.id) >= 0);
+}
+
+// The devices with a question pending, from either side.
+function pending(devices) {
+    return devices.filter(d => d.pairing === "asked" || d.pairing === "asking").map(d => d.id);
+}
+
+// What a paired device has not: said in its sheet (R-6.14.6). Nothing while it is not known yet.
+function missing(device) {
+    return device && device.usable.length > 0 ? PERMISSIONS.filter(p => device.usable.indexOf(p) < 0) : [];
 }
 
 function glyph(kind) {

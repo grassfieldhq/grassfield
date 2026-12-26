@@ -24,6 +24,10 @@ namespace gf::connect {
         // policyFor() of a device, written to its file; false when it cannot be written.
         bool applyPolicy(const QString& id) const;
 
+        // The engine's own automatic sending of the clipboard, off: it would send a copied password (ADR-0093 D4). Read by its plugin
+        // when it is loaded, so written before. False when it cannot be.
+        bool quietClipboard(const QString& id) const;
+
       private:
         QString deviceFile(const QString& id) const;
 

@@ -148,16 +148,22 @@ Singleton {
         root.send(["E"]);
     }
 
-    function decide(seq: string): void {
-        const yes = Logic.mayRecord({
-            enabled: root.enabled,
+    // Whether a copy made now is one the person may keep, here or on a device of theirs (Connect.qml): never while the session is
+    // locked or asks for a password, nor from a protected password manager. `helperLocked`: the lock as the asking helper reads it.
+    function trusted(helperLocked: bool): bool {
+        return Logic.mayRecord({
+            enabled: true,
             locked: SessionState.locked,
-            helperLocked: root.helperLocked,
+            helperLocked: helperLocked,
             authorizing: root.authorizing,
             authorizingGrace: root.authorizingGrace,
             activeClass: Compositor.focusedAppId,
             protectedClasses: root.protectedClasses
         });
+    }
+
+    function decide(seq: string): void {
+        const yes = root.enabled && root.trusted(root.helperLocked);
         root.send(yes ? ["Y", seq, Compositor.focusedAppId] : ["N", seq]);
     }
 

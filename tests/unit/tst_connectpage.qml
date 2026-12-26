@@ -71,6 +71,10 @@ TestCase {
         SettingsQml.ConnectDeviceSheet {}
     }
     Component {
+        id: clipboardComp
+        SettingsQml.ConnectClipboardSheet {}
+    }
+    Component {
         id: spyComp
         SignalSpy {}
     }
@@ -148,7 +152,8 @@ TestCase {
 
     function test_actionsRefuseWhatIsNotOne() {
         compare(Connect.pair("x"), null);
-        compare(Connect.allow(phone, "clipboard", true), null);
+        compare(Connect.allow(phone, "clipboard", true), {op: "connect.allow", id: phone, permission: "clipboard", on: true});
+        compare(Connect.allow(phone, "pointer", true), null);
         compare(Connect.allow(phone, "files", 1), {op: "connect.allow", id: phone, permission: "files", on: false});
         compare(Connect.address(" 10.0.0.7 ", true), {op: "connect.address", address: "10.0.0.7", on: true});
         for (const bad of ["", "a b", "a\nb", "x".repeat(254)])
@@ -312,10 +317,68 @@ TestCase {
         sheet.openFor(phone);
         verify(says(sheet, "64 %, charging"));
         verify(says(sheet, "Send files and links here"));
-        verify(!says(sheet, "volume"), "only what the device can use");
+        verify(!says(sheet, "Change this computer’s volume"), "only what the device can use");
         t.page.allow(phone, "files", true);
         compare(lastOp(t), {op: "connect.allow", id: phone, permission: "files", on: true});
         t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel")]));
         verify(!sheet.shown, "unpaired from the other side");
+    }
+
+    // R-6.14.6: what a device has not is said, once it is known what it has.
+    function test_aDeviceSaysWhatItHasNot() {
+        const paired = more => [device(phone, "Pixel", Object.assign({pairing: "paired"}, more))];
+        const t = make("on open", paired({usable: ["notifications", "files", "clipboard", "media", "volume"], allowed: {}}));
+        const sheet = createTemporaryObject(deviceComp, testCase, {page: t.page});
+        sheet.openFor(phone);
+        verify(says(sheet, "Its app does not offer: this computer’s notifications."));
+        verify(says(sheet, "sent from its KDE Connect app"), "a phone's own copies need a tap there");
+        t.backend.finished("connect.state", true, stateOf(paired({kind: "laptop", usable: ["files", "clipboard", "media", "volume", "mirror"]})));
+        verify(says(sheet, "Its app does not offer: its notifications."));
+        verify(!says(sheet, "sent from its KDE Connect app"));
+        t.backend.finished("connect.state", true, stateOf(paired({usable: []})));
+        verify(says(sheet, "shown once it is connected"));
+        verify(!says(sheet, "does not offer"));
+    }
+
+    // CN-7: the clipboard is asked about once, right after a pairing, whoever asked for it.
+    function test_theClipboardIsAskedAboutAfterAPairing() {
+        const all = {usable: ["files", "clipboard"], allowed: {files: true}};
+        const now = (id, more) => device(id, id === phone ? "Pixel" : "Desk", Object.assign({}, all, more));
+        const t = make("on open", [now(phone, {}), now(desk, {pairing: "paired"})]);
+        const spy = createTemporaryObject(spyComp, testCase, {target: t.page, signalName: "clipboardRequested"});
+        const read = devices => t.backend.finished("connect.state", true, stateOf(devices));
+        read([now(phone, {}), now(desk, {pairing: "paired"})]);
+        compare(spy.count, 0, "a device paired before is not asked about");
+        // From here, the other device accepting before the question was even read back.
+        t.page.pair(phone);
+        t.backend.finished("connect.act", true, "");
+        read([now(phone, {pairing: "paired"}), now(desk, {pairing: "paired"})]);
+        compare(spy.count, 1);
+        compare(spy.signalArguments[0][0], phone);
+        compare(spy.signalArguments[0][1], "Pixel");
+        read([now(phone, {pairing: "paired"}), now(desk, {pairing: "paired"})]);
+        compare(spy.count, 1, "once");
+        // The device asked, and was answered here.
+        read([now(phone, {pairing: "asking"})]);
+        read([now(phone, {pairing: "paired"})]);
+        compare(spy.count, 2);
+        // A question refused, then one of a device that has no clipboard, or that is allowed already.
+        read([now(phone, {pairing: "asking"})]);
+        read([now(phone, {})]);
+        read([now(phone, {pairing: "asking"})]);
+        read([now(phone, {pairing: "paired", usable: ["files"]})]);
+        read([now(phone, {pairing: "asking"})]);
+        read([now(phone, {pairing: "paired", allowed: {files: true, clipboard: true}})]);
+        compare(spy.count, 2);
+
+        const sheet = createTemporaryObject(clipboardComp, testCase);
+        const yes = createTemporaryObject(spyComp, testCase, {target: sheet, signalName: "share"});
+        sheet.openFor(phone, "Pixel");
+        verify(says(sheet, "Share the clipboard with “Pixel”?"));
+        sheet.cancel();
+        compare(yes.count, 0);
+        sheet.openFor(phone, "Pixel");
+        sheet.confirm();
+        compare(yes.signalArguments[0][0], phone);
     }
 }

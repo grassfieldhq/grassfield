@@ -55,6 +55,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/applicationchooser.cpp ${GF_FILES_SRC}/applicationchooser.h
     ${GF_FILES_SRC}/kiopromptlogic.cpp ${GF_FILES_SRC}/kiopromptlogic.h
     ${GF_FILES_SRC}/fskind.cpp ${GF_FILES_SRC}/fskind.h
+    ${GF_FILES_SRC}/connectdevices.cpp ${GF_FILES_SRC}/connectdevices.h
     ${GF_FILES_SRC}/workers.cpp ${GF_FILES_SRC}/workers.h
     ${CMAKE_CURRENT_LIST_DIR}/../ongoing.h)
 set_target_properties(grassfield-files-core PROPERTIES AUTOMOC ON POSITION_INDEPENDENT_CODE ON)

@@ -45,6 +45,7 @@ namespace grassfield::apps {
 class OngoingPublisher;
 }
 class PlacesModel;
+class ConnectDevices;
 class KioPrompts;
 
 // Application services for the QML windows. Every file operation is a KIO job (copy, move, trash,
@@ -68,6 +69,7 @@ class FilesApp : public QObject
     Q_PROPERTY(bool dark READ dark NOTIFY appearanceChanged)
     Q_PROPERTY(bool devSession READ devSession CONSTANT)
     Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY appearanceChanged)
+    Q_PROPERTY(QVariantList connectDevices READ connectDevices NOTIFY connectDevicesChanged)
     // accessibility.increaseContrast and accessibility.textSize (1 to 1.3), as the Store reads them (ADR-0039 step 23).
     Q_PROPERTY(bool increaseContrast READ increaseContrast NOTIFY appearanceChanged)
     Q_PROPERTY(qreal textScale READ textScale NOTIFY appearanceChanged)
@@ -354,6 +356,10 @@ public:
     // the send. `argv` is ShareLogic.js's vector, Omarchy's own invocation followed by the items; anything else is refused.
     Q_INVOKABLE bool localSendAvailable() const;
     Q_INVOKABLE void sendWithLocalSend(const QStringList &argv);
+    // Share > Send to a device paired with this computer (Grassfield Connect, connectdevices.h): [{id, name}] of those that take
+    // files now, and the send of local paths (ShareLogic.localPaths).
+    QVariantList connectDevices();
+    Q_INVOKABLE void sendToDevice(const QString &id, const QStringList &paths);
     // Rename N Items (RenameLogic): options {mode, find, replaceWith, addText, where, format, customFormat, startAt}. The
     // preview is the new names; renameItems returns "" or why nothing was renamed. Local items: all renamed or none (a
     // failure part-way puts back what was done), ONE undo step; items on a server are renamed one by one through KIO.
@@ -539,6 +545,7 @@ signals:
     void focusWindowChanged();
     void activityChanged();
     void operationFailed(const QString &message);
+    void connectDevicesChanged();
     // Files wrote the tags of `urls` (every listing reads them again).
     void tagsChanged(const QList<QUrl> &urls);
     void tagRevisionChanged();
@@ -614,6 +621,7 @@ private:
     QTimer m_progressTimer;
     // Each job of the Copy window is also an ongoing activity in the menu bar, with Stop (ADR-0052).
     grassfield::apps::OngoingPublisher *m_ongoing = nullptr;
+    ConnectDevices *m_connect = nullptr; // made when a browser window first asks
     void publishJobs();
     // `source`'s amounts, speed and percent are `tracked`'s (the same job, or the copy a paste runs inside).
     void followAmounts(KJob *tracked, KJob *source);

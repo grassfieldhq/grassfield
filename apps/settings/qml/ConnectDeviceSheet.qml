@@ -1,9 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Connect.js" as Connect
 
 // Connect > a paired device (docs/specs/connect.md): its state, Make It Ring, what it may do (R-6.14.4: one switch per permission,
-// written at once and kept by the service; only the permissions this device can use) and Unpair…. Live: it reads the pane's device,
+// written at once and kept by the service; only the permissions this device can use, and under them what it has not, R-6.14.6) and Unpair…. Live: it reads the pane's device,
 // so a switch shows what the service recorded.
 Sheet {
     id: root
@@ -25,12 +26,24 @@ Sheet {
 
     function titleOf(permission: string): string {
         return permission === "notifications" ? qsTr("Show its notifications here") : permission === "files" ? qsTr("Send files and links here")
+            : permission === "clipboard" ? qsTr("Share the clipboard")
             : permission === "media" ? qsTr("Control what is playing") : permission === "volume" ? qsTr("Change this computer’s volume") : qsTr("Receive this computer’s notifications");
     }
 
     function lineOf(permission: string): string {
-        return permission === "files" ? qsTr("Files go to Downloads, links open in the browser, text goes to the clipboard.") : permission === "media" ? qsTr("Each of the two controls the other’s music and videos.")
+        return permission === "files" ? qsTr("Files go to Downloads, links open in the browser, text goes to the clipboard.")
+            : permission === "clipboard" ? (root.handheld ? qsTr("What you copy here can be pasted there, except passwords. What you copy there is sent from its KDE Connect app.")
+                                                          : qsTr("What you copy on one can be pasted on the other, except passwords."))
+            : permission === "media" ? qsTr("Each of the two controls the other’s music and videos.")
             : permission === "mirror" ? qsTr("Their whole text is sent to the device.") : "";
+    }
+
+    // A phone's system lets no app read its clipboard in the background: its copies need a tap there.
+    readonly property bool handheld: root.device !== null && (root.device.kind === "phone" || root.device.kind === "tablet")
+
+    function shortOf(permission: string): string {
+        return permission === "notifications" ? qsTr("its notifications") : permission === "files" ? qsTr("files and links") : permission === "clipboard" ? qsTr("the clipboard")
+            : permission === "media" ? qsTr("what is playing") : permission === "volume" ? qsTr("this computer’s volume") : qsTr("this computer’s notifications");
     }
 
     // Unpaired from the other side meanwhile.
@@ -86,11 +99,14 @@ Sheet {
             }
 
             Text {
+                readonly property var missing: Connect.missing(root.device)
+
                 textFormat: Text.PlainText
-                visible: root.device !== null && root.device.usable.length === 0
+                visible: root.device !== null && (root.device.usable.length === 0 || missing.length > 0)
                 width: parent.width
                 height: visible ? implicitHeight : 0
-                text: qsTr("What this device may do is shown once it is connected.")
+                text: missing.length > 0 ? qsTr("Its app does not offer: %1.").arg(missing.map(p => root.shortOf(p)).join(qsTr(", ", "between the items of a list")))
+                    : qsTr("What this device may do is shown once it is connected.")
                 wrapMode: Text.Wrap
                 color: Appearance.windowSecondary
                 lineHeightMode: Text.FixedHeight

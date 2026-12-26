@@ -6,7 +6,9 @@
 // Notification history model (pure, unit-tested): ADR-0004 limits, persistence format, grouping.
 //
 // Entry: {key, nid, appName, appIcon, summary, body, time (ms), urgency (0 low, 1 normal, 2 critical),
-//         transient, resident, actions: [{id, text}], restored}
+//         transient, resident, actions: [{id, text}], restored, origin, replyTo}
+// origin is the device a notification comes from ("" this computer); replyTo is what the field that answers it says while it is
+// empty ("" it takes no answer: a live notification only).
 // nid is the id of the live notification (-1 when restored from disk: not actionable).
 
 const MAX_ENTRIES = 200;
@@ -57,7 +59,8 @@ function serialize(entries, now, opts) {
         body: textKept(e.appName) ? e.body : "",
         time: e.time,
         urgency: e.urgency,
-        actions: textKept(e.appName) ? (e.actions || []).map(a => a.text) : []
+        actions: textKept(e.appName) ? (e.actions || []).map(a => a.text) : [],
+        origin: e.origin || undefined
     }));
     return JSON.stringify({version: FORMAT_VERSION, notifications: stored}, null, 1) + "\n";
 }
@@ -115,7 +118,9 @@ function parse(text, now, maxAgeMs) {
             transient: false,
             resident: false,
             actions: Array.isArray(raw.actions) ? raw.actions.filter(a => typeof a === "string").map(a => ({id: "", text: a})) : [],
-            restored: true
+            restored: true,
+            origin: originOf({"x-kde-origin-name": raw.origin}),
+            replyTo: ""
         });
     }
     return prune(entries, now, maxAgeMs);
@@ -193,6 +198,26 @@ function bannerSound(fresh, urgency, hints) {
         return false;
     const quiet = hints && typeof hints === "object" ? hints["suppress-sound"] : undefined;
     return !(quiet === true || quiet === "true" || (typeof quiet === "number" && quiet !== 0));
+}
+
+// The name of the device a notification comes from (the hint x-kde-origin-name, which grassfield-connect sets for a phone's:
+// docs/specs/connect.md), one plain line, "" for none.
+const MAX_ORIGIN = 64;
+
+function originOf(hints) {
+    const name = hints && typeof hints === "object" ? hints["x-kde-origin-name"] : undefined;
+    return typeof name === "string" ? bounded(name.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").trim(), MAX_ORIGIN) : "";
+}
+
+// What the field that answers a notification says while it is empty: the hint x-kde-reply-placeholder-text, else the label of
+// its inline-reply action; `fallback` when it has neither.
+function replyHint(label, hints, fallback) {
+    const hint = hints && typeof hints === "object" ? hints["x-kde-reply-placeholder-text"] : undefined;
+    for (const text of [hint, label]) {
+        if (typeof text === "string" && text.trim() !== "")
+            return bounded(text.replace(/\s+/g, " ").trim(), MAX_LINE);
+    }
+    return fallback;
 }
 
 // The longest title, app name and action label kept, and the longest body kept (the sanitizer's own limit): a sender may

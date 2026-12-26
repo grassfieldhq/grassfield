@@ -18,17 +18,20 @@ namespace gf::connect {
         QString     id;
         bool        atPairing;
         QStringList plugins;
+        // Its choice is in Grassfield's own file (Grants.h), and its plugins are open only while the session is unlocked: they are
+        // written closed whenever the engine starts.
+        bool        whileUnlocked = false;
     };
 
-    // The permissions of lot C1, in the order the pane shows them: notifications, files, media, volume, mirror.
+    // In the order the pane shows them: notifications, files, clipboard, media, volume, mirror.
     const QList<Permission>& permissions();
     const Permission*        permission(const QString& id);
 
     // Open for every paired device, without a switch: its battery, and making it ring.
     const QStringList& alwaysOpen();
 
-    // Reviewed and kept closed: no switch yet, and one opened elsewhere is closed again (the clipboard waits for lot C2 and its
-    // password filters, calls for lot C3; the pointer, the keyboard, the commands and the lock act on this computer).
+    // Reviewed and kept closed: no switch, and one opened elsewhere is closed again (the pointer, the keyboard, the commands and the
+    // lock act on this computer).
     const QStringList& reviewedClosed();
 
     // The state to write for every plugin of `installed` and every one named above: a permission keeps what was recorded and

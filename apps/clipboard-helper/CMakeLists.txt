@@ -27,7 +27,7 @@ foreach(proto ext-data-control-v1 hyprland-lock-notify-v1)
 endforeach()
 
 add_executable(grassfield-clipboard-helper
-    src/main.cpp src/helper.cpp src/helper.h src/cliplogic.cpp src/cliplogic.h src/diskstore.cpp src/diskstore.h
+    src/main.cpp src/announcer.cpp src/announcer.h src/helper.cpp src/helper.h src/cliplogic.cpp src/cliplogic.h src/diskstore.cpp src/diskstore.h
     src/thumbnail.cpp src/thumbnail.h src/wlclient.cpp src/wlclient.h ${GF_PROTO_SOURCES})
 target_include_directories(grassfield-clipboard-helper PRIVATE src ${GF_PROTO_DIR})
 target_link_libraries(grassfield-clipboard-helper PRIVATE Qt6::Core Qt6::Gui PkgConfig::WAYLAND_CLIENT)

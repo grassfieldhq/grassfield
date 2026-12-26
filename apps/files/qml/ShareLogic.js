@@ -1,9 +1,10 @@
 .pragma library
 
-// Files' Share menu (ADR-0045 OC-13, docs/specs/files.md FP-20): which selection can be sent with LocalSend and the argument
-// vector that sends it, pure for the tests (tests/unit/tst_filesshare.qml). The send itself is FilesApp.sendWithLocalSend
-// (C++), which runs nothing but this vector and checks it again: the same program and options, then paths that are absolute
-// and exist on this computer.
+// Files' Share menu (ADR-0045 OC-13, ADR-0093, docs/specs/files.md FP-20): which selection can be sent, to a device paired with
+// this computer (Grassfield Connect) or with LocalSend, and the argument vector of the latter, pure for the tests
+// (tests/unit/tst_filesshare.qml). The sends themselves are FilesApp's (C++): sendToDevice asks Connect, and sendWithLocalSend
+// runs nothing but this vector and checks it again: the same program and options, then paths that are absolute and exist on
+// this computer.
 //
 // The invocation is Omarchy's own (bin/omarchy-menu-share of Omarchy v4.0.6, the Omarchy menu's Share > File and Folder):
 // `systemd-run --user --quiet --collect localsend --headless send <paths...>`: LocalSend in a transient unit of the user's
@@ -52,9 +53,9 @@ function canSend(urls, where) {
     return true;
 }
 
-// The argument vector that sends `urls` with LocalSend, or null when one of them is not a local item (canSend). The same
-// item twice is sent once (a selection never holds it twice; the C++ side keeps the order it gets).
-function sendArgv(urls) {
+// The local paths of `urls`, each once, in their order (a selection never holds one twice); null when one of them is not a local
+// item (canSend).
+function localPaths(urls) {
     if (!canSend(urls, null))
         return null;
     const paths = [];
@@ -63,19 +64,35 @@ function sendArgv(urls) {
         if (paths.indexOf(p) < 0)
             paths.push(p);
     }
-    return LOCALSEND_ARGV.concat(paths);
+    return paths;
 }
 
-// The Share menu (the toolbar's Share button, and the item menu's Share…): LocalSend first: the
-// nearby-device way to share. Shown only when LocalSend is installed (`installed`, FilesApp.localSendAvailable at the time the
-// menu is built); enabled only for a selection canSend takes, and never in a development session (`dev`): there
-// `systemd-run --user` would start LocalSend in the user's service manager, on the owner's real desktop (security review of
-// OC-13, LOW 2). The item stays shown, dimmed, so the nested session still shows the menu as it is; FilesApp refuses the
-// send too. Empty when there is nothing to share with.
-function menuItems(installed, sendable, text, dev) {
-    if (!installed)
-        return [];
-    return [{id: "localsend", text: text, enabled: sendable === true && dev !== true}];
+// The argument vector that sends `urls` with LocalSend, or null when one of them is not a local item.
+function sendArgv(urls) {
+    const paths = localPaths(urls);
+    return paths === null ? null : LOCALSEND_ARGV.concat(paths);
+}
+
+const DEVICE = "device:";
+
+// The Share menu (the toolbar's Share button, and the item menu's Share…): the paired devices in reach first (`devices`,
+// FilesApp.connectDevices: one click sends), then LocalSend, for any other. LocalSend is shown only when it is installed
+// (`installed`, FilesApp.localSendAvailable at the time the menu is built). Everything is enabled only for a selection canSend
+// takes, and never in a development session (`dev`): it would reach the owner's own devices, and `systemd-run --user` would
+// start LocalSend in the user's service manager, on the owner's real desktop (security review of OC-13, LOW 2). The items
+// stay shown, dimmed, so the nested session still shows the menu as it is; FilesApp refuses the sends too. Empty when there
+// is nothing to share with. `texts`: {device: "Send to “%1”", localSend: "Send with LocalSend…"}.
+function menuItems(devices, installed, sendable, texts, dev) {
+    const enabled = sendable === true && dev !== true;
+    const items = (devices || []).map(d => ({id: DEVICE + d.id, text: texts.device, name: d.name, enabled: enabled}));
+    if (installed)
+        items.push({id: "localsend", text: texts.localSend, enabled: enabled});
+    return items;
+}
+
+// The device of a Share menu's item, "" for any other item.
+function deviceOf(id) {
+    return String(id).startsWith(DEVICE) ? String(id).substring(DEVICE.length) : "";
 }
 
 // Whether a send may run: a selection canSend takes, outside a development session.

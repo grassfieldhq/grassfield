@@ -1,0 +1,11 @@
+[Desktop Entry]
+# Gives Grassfield Connect its name and its icon where its transfers and its notices show (ADR-0093); Settings holds the rest.
+Type=Application
+Name=Connect
+Name[fr]=Connect
+Comment=Phones, tablets and other computers
+Comment[fr]=Téléphones, tablettes et autres ordinateurs
+Exec=grassfield-settings --section=connect
+Icon=org.grassfield.Connect
+Terminal=false
+NoDisplay=true

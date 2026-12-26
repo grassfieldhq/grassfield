@@ -6,12 +6,17 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
-- New: Settings › Connect (owner decisions Q-73 to Q-76, ADR-0093, lot C1). Pair an Android phone, a tablet or another computer over
+- New: Settings › Connect (owner decisions Q-73 to Q-76, ADR-0093, lots C1 and C2). Pair an Android phone, a tablet or another computer over
   your own network, without an account or a cloud: its notifications show here, files and links come to Downloads and to the browser, each controls
   the other's music, its battery is shown and it can be made to ring. **Off by default**: turning it on installs KDE Connect and opens the
   firewall to private networks only, with an administrator's password; turning it off closes the firewall again. Both devices show the
   same code before they are paired, and each device has its own permissions; what would control this computer stays closed.
-  The clipboard, replies in a notification and calls come in the next lots.
+  - A message of the phone shows under its own app's name, "on “Pixel”", and is **answered in its notification** when the app on the
+    phone takes an answer (WhatsApp, Messenger, an SMS app); dismissed here, it is dismissed there. The same field serves an application
+    of this computer that offers it.
+  - The clipboard is shared both ways if you say so after pairing: never a password manager's copy, never while the session is locked.
+  - Files › Share sends files and folders to a paired device; a transfer shows in the menu bar with its progress and Stop.
+  - Quick Settings shows the paired devices, their battery, Make It Ring, Send Clipboard and Send Files….
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.

@@ -47,8 +47,8 @@ Browse and manage files on KDE Frameworks KIO (owner decision D6): the feature i
 `grassfield-files`, app id `org.grassfield.Files`; never "Finder"). Trash, mounts, network protocols and thumbnailers
 are KIO/Solid's, never reimplemented. Non-goals for v1: an indexed search (the shell Search covers files; the tag
 search walks one folder tree, F16), named tags created in Files (only the colour tags are set here; tags of other
-applications are shown, kept and searchable), sharing services of its own (the Share menu offers LocalSend, Omarchy's,
-since ADR-0045 OC-13: see "Share menu" below), a built-in viewer (Space
+applications are shown, kept and searchable), sharing services of its own (the Share menu offers Connect's paired devices and
+LocalSend, Omarchy's: see "Share menu" below), a built-in viewer (Space
 starts Glance of `grassfield-preview`, see `docs/specs/preview.md`). Recents and Group By arrived with PR 2 ("Views and
 selection").
 
@@ -360,7 +360,7 @@ installed (not built here).
 - No job-tracker service (kuiserver): progress shows in the status bar (jobs run with `HideProgressInfo`).
 - Compositor plugin absent (nested dev): no titlebar; the window still works (title in the toolbar).
 - Icon theme missing a name: generic MIME icon, then `text-x-generic` / `folder`.
-- LocalSend (`localsend`) or `systemd-run` not on PATH: no Share button in the toolbar and no Share… in the item menu (looked up when
+- No paired device that takes files, and LocalSend (`localsend`) or `systemd-run` not on PATH: no Share button in the toolbar and no Share… in the item menu (looked up when
   a window opens or becomes active and when a menu is built); a send that cannot start says so in the window's banner.
 
 ## Automated tests · Manual verification steps
@@ -465,8 +465,8 @@ installed (not built here).
   report); a type without
   a plugin keeps its MIME icon. The Network place (kio-extras smb/sftp workers) lists MTP devices and SMB shares; the
   "Apple Devices" entry is hidden (§14).
-- Sharing is LocalSend only (Share > Send with LocalSend…, ADR-0045 OC-13): no Mail, Messages or nearby-device sheet of
-  Grassfield's own. LocalSend opens its own window to pick the device; the receiving device must be running LocalSend
+- Sharing is the paired devices of Connect (ADR-0093) and LocalSend (Share > Send with LocalSend…, ADR-0045 OC-13): no Mail or
+  Messages. LocalSend opens its own window to pick the device; the receiving device must be running LocalSend
   (and reachable on the local network: Omarchy's firewall opens LocalSend's port 53317 on this machine). Only local files
   and folders can be sent (not the Trash, Applications, a server's items or a search of a server). Not in the File menu
   (macOS has Share… there too). The send was not run in the cloud session that built it (no LocalSend there).
@@ -584,7 +584,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-17 | Back/forward capsule, title, ••• Action menu, search circle | done (lot 5, F1 match) | Finder-Home | — | — | — |
 | FP-18 | View switcher group (4 views; a single view popup ⌃ when the window is narrow) | done (PR 2: measured, 161 x 36; the pop-up while searching or where the title has no room) | Finder-Home, Finder-Search | — | — | 2 |
 | FP-19 | Group By toolbar button (grid ⌃) | done (PR 2) | Finder-Home | FolderModel sections | — | 2 |
-| FP-20 | Share button | done (ADR-0045 OC-13): a bare glyph before Tags while LocalSend is installed; its menu, which the item menu's Share… after Copy opens where that menu was (macOS 13 and later), starts with "Send with LocalSend…" (where macOS puts AirDrop) | Finder-Home | LocalSend (Omarchy's `omarchy-menu-share` invocation) | no Mail, Messages or other services; no Share… in the File menu | — |
+| FP-20 | Share button | done (ADR-0045 OC-13, ADR-0093 lot C2): a bare glyph before Tags while a paired device can take files or LocalSend is installed; its menu, which the item menu's Share… after Copy opens where that menu was (macOS 13 and later), starts with "Send to “Pixel”" for each paired device in reach, then "Send with LocalSend…" | Finder-Home | LocalSend (Omarchy's `omarchy-menu-share` invocation) | no Mail, Messages or other services; no Share… in the File menu | — |
 | FP-21 | Tags toolbar button (tag the selection) | done (combined PR 3–5): the colour tags and Tags… from the toolbar button; glyph measured on Finder-Search (18 pt) | Finder-Home | `user.xdg.tags` (F16) | — | 5 |
 | FP-22 | Search field expands to the full width while searching | done (combined PR 3–5): the field takes the toolbar's free width while a search is shown, the title keeping its room | Finder-Gallery, Finder-Search | — | — | 3 |
 | FP-23 | View > Hide/Show Toolbar ⌥⌘T, Sidebar ⌃⌘S, Path Bar ⌥⌘P, Status Bar ⌘/ (path and status bars hidden by default) | done (PR 2) except Hide Toolbar (the toolbar holds the window controls when the sidebar is hidden) | Finder-Home (no bars), Finder-Search (path bar) | QSettings | — | 2 |
@@ -1060,10 +1060,18 @@ macOS: the Finder is the first Dock tile, cannot be removed, and opens every fol
 - **Folders opened by the shell** (desktop double-click, Dock Trash, Search "Show in folder", Apps `revealExecutable`, any `gio open` / `xdg-open` of a folder) open in Grassfield Files in a REAL session (`GRASSFIELD_SESSION=1`, not dev), whatever the user's default handler is. `Apps.folderAware` / `AppLaunch.folderAwareArgv` rewrite `gio open T...` and `xdg-open T` into `bash shell/services/open-real.sh <opener> T...`, started through the app-scope launch path (`Apps.scoped`, uwsm-app): every folder target (a directory, a `file:` URL of one, `trash:/` or `trash:///`) goes to one `grassfield-files` process, every other target to the opener the shell asked for (files keep the user's default handler). Without `grassfield-files` on PATH everything goes to the opener. `gtk-launch`, `gio trash` and the like are unchanged. A dev session keeps the dev open policy (ADR-0011, `scripts/dev/open-policy.sh`).
 - Tests: `tests/shell/open_real.sh` (the script with fake Files, gio and xdg-open), `tests/unit/tst_applaunch.qml` (`folderAwareArgv`), `tests/unit/tst_dockmodel.qml`.
 
-## Share menu (ADR-0045 OC-13, LocalSend)
+## Share menu (ADR-0093 lot C2, Connect; ADR-0045 OC-13, LocalSend)
+
+**Connect's devices come first** (cahier R-6.14, docs/specs/connect.md CN-9): "Send to “Pixel”" « Envoyer à « Pixel » » for each paired device in reach that takes files,
+then a separator and LocalSend. Files and folders on this computer only, as for LocalSend, and up to 500 of them. `ConnectDevices`
+(`src/connectdevices.cpp`) reads `org.grassfield.Connect1` `State` and follows its `Changed`; it is made when a window first asks for its Share button, and never starts the
+service: with Connect off there is nothing and no Share button for it. A send is one `SendFiles` call; the progress and Stop are the menu bar's (In Progress), a refusal
+is a line in the window's banner. In a development session the items are dimmed and `FilesApp::sendToDevice` refuses. Tests:
+`tests/unit/files/tst_connectdevices.cpp`, `tst_filesshare.qml`, `tst_filesbrowser.qml` `test_shareSendsToAPairedDevice`.
+
 
 macOS: the toolbar's Share button and the item menu's Share open the sharing services, nearby-device sharing first. Here the
-one service is LocalSend, which Omarchy installs (`install/omarchy-base.packages`) and offers in its own Share menu.
+second service is LocalSend, which Omarchy installs (`install/omarchy-base.packages`) and offers in its own Share menu.
 
 - **Where:** a Share button, a bare glyph (`ViewGlyph` "share": a tray open at the top and a rising arrow) before Tags in the
   toolbar, and Share… « Partager… » after Copy / Copy as Pathname in the item menu (and the Action menu), which opens the

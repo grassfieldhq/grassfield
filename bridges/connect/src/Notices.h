@@ -16,6 +16,18 @@ namespace gf::connect {
     // Whether a click may open a received file: never one that would run something (a program, a script, a launcher).
     bool opensSafely(const QString& path);
 
+    // One notification as it is sent. Every text is plain: `body` is escaped here.
+    struct Post {
+        QString     app;
+        QString     icon;
+        QString     title;
+        QString     body;
+        QStringList actions;
+        QVariantMap hints;
+        int         timeoutMs = -1;
+        uint        replaces  = 0;
+    };
+
     class Notices : public QObject {
         Q_OBJECT
 
@@ -29,8 +41,21 @@ namespace gf::connect {
         void pairingEnded(const QString& id);
         // Files that arrive together make one notification: it is sent once none came for kTogetherMs.
         void fileReceived(const QString& id, const QString& deviceName, const QString& path);
+        // One sentence and its detail, nothing to click.
+        void say(const QString& title, const QString& body);
+
+        // `sent` gets the number the server gave; it is not called when nothing was sent.
+        void post(const Post& post, const std::function<void(uint number)>& sent);
+        void close(uint number);
 
         static constexpr int kTogetherMs = 1200;
+
+        // Why a notification closed (org.freedesktop.Notifications).
+        static constexpr uint kDismissed = 2;
+
+      signals:
+        void replied(uint number, const QString& text);
+        void closed(uint number, uint reason);
 
       private slots:
         void onAction(uint number, const QString& action);

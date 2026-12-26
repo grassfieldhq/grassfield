@@ -76,4 +76,15 @@ namespace gf::connect {
         return file.status() == QSettings::NoError;
     }
 
+    bool EngineConfig::quietClipboard(const QString& id) const {
+        const QString folder = m_folder + QLatin1Char('/') + id + QStringLiteral("/kdeconnect_clipboard");
+        if (!isDeviceId(id) || !QDir().mkpath(folder))
+            return false;
+        QSettings file(folder + QStringLiteral("/config"), QSettings::IniFormat);
+        file.setValue(QStringLiteral("autoShare"), false);
+        file.setValue(QStringLiteral("sendPassword"), false);
+        file.sync();
+        return file.status() == QSettings::NoError;
+    }
+
 } // namespace gf::connect

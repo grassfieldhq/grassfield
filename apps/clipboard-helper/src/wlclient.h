@@ -60,8 +60,9 @@ public:
     static constexpr int kMaxRecreations = 5;
     static constexpr qint64 kRecreateWindowMs = 60 * 1000;
     bool capturing() const { return m_device != nullptr; }
-    // Requests `mime` of `offer`; returns the read end (non-blocking, close-on-exec) or -1.
-    int receive(Offer *offer, const QByteArray &mime);
+    // Requests `mime` of `offer`; returns the read end (non-blocking, close-on-exec) or -1. `named`: through a socket on which
+    // recvmsg(2) says which process wrote (SCM_CREDENTIALS), a pipe otherwise.
+    int receive(Offer *offer, const QByteArray &mime, bool named = false);
     void release(Offer *offer);
     // Becomes the selection owner offering `types`. False without a device.
     bool setSelection(const QList<QByteArray> &types);

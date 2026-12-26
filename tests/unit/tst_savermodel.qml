@@ -155,7 +155,7 @@ TestCase {
         const banners = source("shell/notifications/Banners.qml");
         verify(banners.indexOf("&& !Notifications.bannersHeld") >= 0, "the banner window is not shown while held");
         const n = source("shell/notifications/Notifications.qml");
-        verify(n.indexOf("onBannersHeldChanged: syncBannerTimers()") >= 0, "the timers follow the hold");
+        verify(/onBannersHeldChanged: \{\s*if \(bannersHeld\)\s*endReply\(false\);\s*syncBannerTimers\(\);\s*\}/.test(n), "the timers follow the hold, and an answer being typed gives the keyboard back");
         verify(n.indexOf("const n = root.bannersHeld ? 0 : Math.min(bannerStore.count, Tokens.notificationBannerMaxVisible);") >= 0, "no banner times out while held");
     }
 }

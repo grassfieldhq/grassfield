@@ -17,6 +17,8 @@
     <method name="Unpair"><arg name="device" type="s" direction="in"/></method>
     <method name="SetPermission"><arg name="device" type="s" direction="in"/><arg name="permission" type="s" direction="in"/><arg name="on" type="b" direction="in"/></method>
     <method name="Ring"><arg name="device" type="s" direction="in"/></method>
+    <!-- Absolute paths of files and folders, at most 500. A folder arrives as a zip archive. -->
+    <method name="SendFiles"><arg name="device" type="s" direction="in"/><arg name="paths" type="as" direction="in"/></method>
     <method name="AddAddress"><arg name="address" type="s" direction="in"/></method>
     <method name="RemoveAddress"><arg name="address" type="s" direction="in"/></method>
     <signal name="Changed"/>

@@ -78,7 +78,7 @@ glyph is Grassfield's own symbol (no Apple or Microsoft artwork).
 ## Purpose and non-goals
 Purpose: recent copies (text with its formatting, images, files) searchable in Search, pinned when they are worth keeping,
 put back on the clipboard or pasted into the frontmost app in one step, private by construction. Non-goals: sync between
-machines (nothing leaves the machine), suggested actions (deprecated by Microsoft), the emoji, GIF and symbol tabs Windows
+machines (Grassfield Connect's, below: the history itself never leaves the machine), suggested actions (deprecated by Microsoft), the emoji, GIF and symbol tabs Windows
 shows in the same panel (not the clipboard), colours (no shared colour type on Linux), image types other than PNG, JPEG and
 WebP, link previews or any network access, the primary selection, Share (no Linux equivalent), Search views for ⌘1 to ⌘3
 (Grassfield's Search has none).
@@ -119,6 +119,13 @@ WebP, link previews or any network access, the primary selection, Share (no Linu
 | Close | Esc (clears the query first, as Search), Super+Ctrl+V | click outside |
 
 **Components (UI audit of 2026-12-12, K6, K11).** Emoji & Characters is the one `Popover` without a tail (it opens at the pointer). The keyboard's cell wears the selection ring on the cell's own edge (it was a full accent square); the pointer's cell the hover ink, at once and fading out (Q-46); the glyph keeps the text colour.
+
+## Grassfield Connect's copies (`--announce`, ADR-0093 D4)
+`grassfield-clipboard-helper --announce` is a second, separate mode of the helper, for docs/specs/connect.md CN-7. It says that a copy was made and by which
+process, never what: it asks for no data. `shell/services/Connect.qml` runs it only while a paired device in reach may have the clipboard, whether the history is on or
+off. Each copy is judged as the history's is (PV-1, PV-2, PV-3, the same function, `Clipboard.trusted`); a refused one is told to Connect as "changed", so that nothing older is sent in its
+place. The history knows nothing of it: a copy that arrives from a device is recorded, when the history is on, as any other copy. Tests: `tests/shell/clipboard_helper.sh` section 11,
+`tests/shell/connect_link.sh`.
 
 ## Privacy requirements
 | ID | Requirement |

@@ -41,6 +41,7 @@ WallClock 1.0 WallClock.qml
 singleton WallTicker 1.0 WallTicker.qml
 DisplayArrival 1.0 DisplayArrival.qml
 singleton Clipboard 1.0 Clipboard.qml
+singleton Connect 1.0 Connect.qml
 singleton TilingHover 1.0 TilingHover.qml
 singleton TilingSuggest 1.0 TilingSuggest.qml
 singleton NotResponding 1.0 NotResponding.qml

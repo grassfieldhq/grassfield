@@ -234,9 +234,28 @@ TestCase {
         const xhr = new XMLHttpRequest();
         xhr.open("GET", Qt.resolvedUrl("../../shell/notifications/Notifications.qml"), false);
         xhr.send();
-        verify(/if \(timeout !== null\) \{\s*showBanner\(entry, timeout\);[\s\S]{0,400}History\.bannerSound\(isNew, entry\.urgency, n\.hints\)\)\s*Sounds\.playNotice\("notification", calm && !recordingCalm && NotificationPrefs\.allowedIn\(Settings\.calmAllowedApps, entry\.appName\)\)/.test(xhr.responseText),
+        verify(/if \(isNew\)\s*announce\(entry, timeout, n\);\s*else if \(timeout !== null\)\s*showBanner\(entry, timeout\);/.test(xhr.responseText), "a replacement is not announced");
+        verify(/if \(timeout === null\)\s*return;\s*showBanner\(entry, timeout\);[\s\S]{0,400}History\.bannerSound\(true, entry\.urgency, n\.hints\)\)\s*Sounds\.playNotice\("notification", calm && !recordingCalm && NotificationPrefs\.allowedIn\(Settings\.calmAllowedApps, entry\.appName\)\)/.test(xhr.responseText),
                "the sound with the banner; through Calm only for one of its allowed apps (Q-42)");
-        verify(/extraHints: \["suppress-sound"\]/.test(xhr.responseText));
+        verify(/extraHints: \["suppress-sound",/.test(xhr.responseText));
+    }
+
+    // Answering in the notification (R-6.14.7): where a notification comes from, and what the field of its answer says.
+    function test_originAndReply() {
+        compare(History.originOf({"x-kde-origin-name": "Pixel 9"}), "Pixel 9");
+        compare(History.originOf({"x-kde-origin-name": " Pixel\n9\u0007 "}), "Pixel 9", "one line");
+        compare(History.originOf({"x-kde-origin-name": "x".repeat(500)}).length, History.MAX_ORIGIN);
+        for (const hints of [undefined, null, "Pixel", {}, {"x-kde-origin-name": 9}])
+            compare(History.originOf(hints), "");
+        compare(History.replyHint("Reply", {}, "Answer"), "Reply", "the action's own label");
+        compare(History.replyHint("Reply", {"x-kde-reply-placeholder-text": "Reply to Aline…"}, "Answer"), "Reply to Aline…");
+        compare(History.replyHint("", undefined, "Answer"), "Answer", "never empty: an empty one says there is no answer");
+        compare(History.replyHint(" \n", {"x-kde-reply-placeholder-text": " "}, "Answer"), "Answer");
+        compare(History.replyHint("Reply\nnow", {}, "Answer"), "Reply now");
+        // The history keeps where it came from; an answer needs the sender, which is gone after a restart.
+        const kept = History.parse(History.serialize([entry("a", "WhatsApp", now - 5, {origin: "Pixel 9", replyTo: "Reply"})], now), now)[0];
+        compare(kept.origin, "Pixel 9");
+        compare(kept.replyTo, "");
     }
 
     // GF-114 / DT-07: only local files, the image data the app sent and theme names; never a URL to fetch.

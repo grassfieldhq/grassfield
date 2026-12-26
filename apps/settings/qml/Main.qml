@@ -1103,10 +1103,12 @@ Window {
                     connectPair.openFor(id);
             }
             onAddressRequested: connectAddress.openEmpty()
+            // The sheet with the code closes in the same reading, and gives the keyboard back first.
+            onClipboardRequested: (id, name) => Qt.callLater(() => connectClipboard.openFor(id, name))
         }
     }
 
-    // Connect: a device's sheet, the code to compare, Unpair… and Add Address…; the page acts on the answers.
+    // Connect: a device's sheet, the code to compare, the clipboard's question, Unpair… and Add Address…; the page acts on the answers.
     ConnectDeviceSheet {
         id: connectDevice
         page: root.pageItem as ConnectPage
@@ -1121,6 +1123,11 @@ Window {
     UnpairDeviceSheet {
         id: unpairDevice
         onUnpair: id => (root.pageItem as ConnectPage)?.unpair(id)
+    }
+
+    ConnectClipboardSheet {
+        id: connectClipboard
+        onShare: id => (root.pageItem as ConnectPage)?.allow(id, "clipboard", true)
     }
 
     ConnectAddressSheet {
@@ -1770,7 +1777,7 @@ Window {
 
     // Every sheet of the window. Each gives the keyboard focus back, when it closes, to what had it as the sheet appeared (the
     // page's button that opened it; Sheet.open shows the sheet before it moves the focus into its panel): focusBack.
-    readonly property list<Item> sheets: [batteryInfo, wifiPassword, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice, connectDevice, connectPair, unpairDevice, connectAddress,
+    readonly property list<Item> sheets: [batteryInfo, wifiPassword, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice, connectDevice, connectPair, unpairDevice, connectClipboard, connectAddress,
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
         volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,

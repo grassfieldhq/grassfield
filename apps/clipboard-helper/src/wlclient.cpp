@@ -281,13 +281,18 @@ void WaylandClipboard::deviceFinished(void *data, ext_data_control_device_v1 *)
     });
 }
 
-int WaylandClipboard::receive(Offer *offer, const QByteArray &mime)
+int WaylandClipboard::receive(Offer *offer, const QByteArray &mime, bool named)
 {
     if (!offer || m_failed)
         return -1;
     int fds[2];
-    if (::pipe2(fds, O_CLOEXEC) != 0)
+    if (named ? ::socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, fds) != 0 : ::pipe2(fds, O_CLOEXEC) != 0)
         return -1;
+    if (const int on = 1; named && ::setsockopt(fds[0], SOL_SOCKET, SO_PASSCRED, &on, sizeof on) != 0) {
+        ::close(fds[0]);
+        ::close(fds[1]);
+        return -1;
+    }
     // Only our end is non-blocking: the source app gets a blocking write end, as every app expects (a non-blocking one made a
     // writer give up on a full pipe, and the copy looked complete at 64 KiB).
     ::fcntl(fds[0], F_SETFL, ::fcntl(fds[0], F_GETFL) | O_NONBLOCK);

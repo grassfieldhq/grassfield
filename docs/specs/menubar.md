@@ -77,7 +77,7 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      Known limitation: unlike the screen-sharing indicator it is not pinned in the corner when the bar hides over a full-screen
      window; it comes back with the bar.
    - Ongoing activities ("In Progress", ADR-0052; host: docs/specs/menu-bridge.md MB18): one item per activity an application
-     published through `org.grassfield.Ongoing1`, right of the third-party items, at most `ongoing.barMax` (3, the most recently
+     published through `org.grassfield.Ongoing1` (or Grassfield Connect through its own socket, docs/specs/connect.md), right of the third-party items, at most `ongoing.barMax` (3, the most recently
      started). The item is the kind's heavy glyph (`clock`, `transfer`, `record`, `download`, `phone`, `activity`) and, when there
      is one, its time (a countdown rounded up, or the elapsed time, m:ss and h:mm:ss) or its percent, in tabular figures; the
      time moves every `ongoing.tickMs`. A click opens popup kind `ongoing` (`shell/overlay/OngoingPopover.qml`, `ongoing.popoverWidth`

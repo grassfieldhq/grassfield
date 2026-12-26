@@ -7,6 +7,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDateTime>
 #include <QDeadlineTimer>
+#include <QTimer>
 #include <QUrl>
 
 #include <algorithm>
@@ -23,6 +24,9 @@ namespace gf::connect {
         const QString kBattery    = QStringLiteral("org.kde.kdeconnect.device.battery");
         const QString kShare      = QStringLiteral("org.kde.kdeconnect.device.share");
         const QString kRing       = QStringLiteral("org.kde.kdeconnect.device.findmyphone");
+        const QString kClipboard  = QStringLiteral("org.kde.kdeconnect.device.clipboard");
+        const QString kNotes      = QStringLiteral("org.kde.kdeconnect.device.notifications");
+        const QString kNote       = QStringLiteral("org.kde.kdeconnect.device.notifications.notification");
         const QString kProperties = QStringLiteral("org.freedesktop.DBus.Properties");
         constexpr int kTimeoutMs  = 5000;
         // The protocol gives a pairing 30 s: one that ends about then was not answered, one that ends before was refused.
@@ -39,10 +43,17 @@ namespace gf::connect {
             return isDeviceId(id) ? id : QString();
         }
 
+        // A phone's notification as the engine numbers it: becomes a part of a D-Bus path.
+        bool isNumber(const QString& number) {
+            return !number.isEmpty() && number.size() <= 10 && std::all_of(number.cbegin(), number.cend(), [](QChar c) { return c >= QLatin1Char('0') && c <= QLatin1Char('9'); });
+        }
+
+        QString notePath(const QString& id, const QString& number) { return kDevices + id + QStringLiteral("/notifications/") + number; }
+
         bool failed(const QDBusMessage& reply) { return reply.type() == QDBusMessage::ErrorMessage; }
     }
 
-    Engine::Engine(const QDBusConnection& bus, const EngineConfig& config, QObject* parent) : QObject(parent), m_bus(bus), m_config(config) {}
+    Engine::Engine(const QDBusConnection& bus, const EngineConfig& config, Grants& grants, QObject* parent) : QObject(parent), m_bus(bus), m_config(config), m_grants(grants) {}
 
     void Engine::start() {
         const QString any;
@@ -52,17 +63,26 @@ namespace gf::connect {
             m_bus.connect(kService, any, kDevice, QLatin1String(signal), this, SLOT(onDeviceSignal(QDBusMessage)));
         m_bus.connect(kService, any, kBattery, QStringLiteral("refreshed"), this, SLOT(onBattery(QDBusMessage)));
         m_bus.connect(kService, any, kShare, QStringLiteral("shareReceived"), this, SLOT(onShare(QDBusMessage)));
+        for (const char* signal : {"notificationPosted", "notificationRemoved"})
+            m_bus.connect(kService, any, kNotes, QLatin1String(signal), this, SLOT(onNote(QDBusMessage)));
+        m_bus.connect(kService, any, kNote, QStringLiteral("ready"), this, SLOT(onNote(QDBusMessage)));
         m_bus.connect(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"), QStringLiteral("org.freedesktop.DBus"), QStringLiteral("NameOwnerChanged"),
                       {kService}, QString(), this, SLOT(onOwner(QString, QString, QString)));
-        if (m_bus.interface()->isServiceRegistered(kService).value())
-            connected();
+        const QDBusReply<QString> owner = m_bus.interface()->serviceOwner(kService);
+        if (owner.isValid() && !owner.value().isEmpty())
+            onOwner(kService, {}, owner.value());
     }
 
     void Engine::onOwner(const QString&, const QString& before, const QString& now) {
         if (!before.isEmpty())
             lost();
-        if (!now.isEmpty())
-            connected();
+        m_owner = now;
+        m_pid   = 0;
+        if (now.isEmpty())
+            return;
+        const QDBusReply<uint> pid = m_bus.interface()->servicePid(now);
+        m_pid                      = pid.isValid() ? pid.value() : 0;
+        connected();
     }
 
     void Engine::connected() {
@@ -184,6 +204,7 @@ namespace gf::connect {
         const bool waiting  = now.pairing == Pairing::Asked || now.pairing == Pairing::AskedByPeer;
         now.code            = waiting ? codeOf(properties.value(QStringLiteral("verificationKey")).toString()) : QString();
         now.plugins         = m_config.recorded(id);
+        now.granted         = m_grants.of(id);
         if (before.reachable && !now.reachable)
             now.lastSeen = QDateTime::currentSecsSinceEpoch();
         if (!now.reachable || now.pairing != Pairing::Paired)
@@ -197,6 +218,11 @@ namespace gf::connect {
         m_devices.insert(id, now);
         if (now.pairing == Pairing::Paired && now.reachable)
             readBattery(id);
+        // A pairing that ended or never came leaves no choice behind.
+        if (before.pairing != Pairing::None && now.pairing == Pairing::None && m_grants.forget(id))
+            m_devices[id].granted.clear();
+        if (now.pairing == Pairing::Paired)
+            applyGrants(id, [](const QString&) {});
         if (before.pairing != Pairing::Paired && now.pairing == Pairing::Paired && now.plugins != policyFor(now.plugins, m_config.installedPlugins())) {
             // Paired without us (KDE Connect's own window or command): closed as soon as it is seen.
             log(QStringLiteral("a device was paired outside Grassfield: its policy is written now"));
@@ -290,6 +316,18 @@ namespace gf::connect {
             emit fileReceived(id, url.toLocalFile());
     }
 
+    void Engine::onNote(const QDBusMessage& message) {
+        const QString id     = idOf(message.path());
+        const bool    ready  = message.member() == QLatin1String("ready");
+        const QString number = ready ? message.path().section(QLatin1Char('/'), -1) : message.arguments().value(0).toString();
+        if (!device(id) || !isNumber(number))
+            return;
+        if (message.member() == QLatin1String("notificationRemoved"))
+            emit noteGone(id, number);
+        else
+            emit notePosted(id, number);
+    }
+
     // ---- what Grassfield asks ------------------------------------------------------------------------------------------------
 
     void Engine::write(const QString& id, const PluginStates& states, const Done& done) {
@@ -319,7 +357,11 @@ namespace gf::connect {
 
     void Engine::writePolicy(const QString& id, bool fresh, const Done& done) {
         const PluginStates recorded = m_config.recorded(id);
-        PluginStates       wanted   = policyFor(fresh ? PluginStates() : recorded, m_config.installedPlugins());
+        if (fresh && !m_grants.forget(id))
+            return done(QStringLiteral("failed"));
+        if (fresh && m_devices.contains(id))
+            m_devices[id].granted.clear();
+        PluginStates wanted = policyFor(fresh ? PluginStates() : recorded, m_config.installedPlugins());
         wanted.removeIf([&recorded](const PluginStates::iterator& it) { return recorded.contains(it.key()) && recorded.value(it.key()) == it.value(); });
         write(id, wanted, done);
     }
@@ -361,8 +403,18 @@ namespace gf::connect {
     void Engine::setPermission(const QString& id, const QString& name, bool on, Done done) {
         const Device*     known  = device(id);
         const Permission* wanted = permission(name);
-        if (!known || known->pairing != Pairing::Paired || !wanted)
+        // What Grassfield keeps itself can be chosen while the codes are compared: it opens once the device is paired.
+        if (!known || !wanted || (known->pairing != Pairing::Paired && !(wanted->whileUnlocked && known->pairing != Pairing::None)))
             return done(QStringLiteral("unknown"));
+        if (wanted->whileUnlocked) {
+            if (!m_grants.set(id, name, on))
+                return done(QStringLiteral("failed"));
+            m_devices[id].granted = m_grants.of(id);
+            return applyGrants(id, [this, done](const QString& error) {
+                emit changed();
+                done(error);
+            });
+        }
         PluginStates states;
         for (const QString& plugin : wanted->plugins)
             states.insert(plugin, on);
@@ -373,10 +425,106 @@ namespace gf::connect {
     }
 
     void Engine::ring(const QString& id, Done done) {
-        const Device* known = device(id);
-        if (!known || known->pairing != Pairing::Paired || !known->reachable)
+        if (!ready(id))
             return done(QStringLiteral("unknown"));
         act(kDevices + id + QStringLiteral("/findmyphone"), kRing, QStringLiteral("ring"), {}, done);
+    }
+
+    const Device* Engine::ready(const QString& id) const {
+        const Device* known = device(id);
+        return known && known->pairing == Pairing::Paired && known->reachable ? known : nullptr;
+    }
+
+    // ---- the clipboard, files, notifications ---------------------------------------------------------------------------------
+
+    void Engine::setUnlocked(bool unlocked) {
+        if (unlocked == m_unlocked)
+            return;
+        m_unlocked            = unlocked;
+        const QStringList ids = m_devices.keys();
+        for (const QString& id : ids)
+            applyGrants(id, [](const QString&) {});
+    }
+
+    void Engine::applyGrants(const QString& id, const Done& done) {
+        const Device* known = device(id);
+        if (!m_running || !known || known->pairing != Pairing::Paired)
+            return done({});
+        const PluginStates recorded = m_config.recorded(id);
+        PluginStates       wanted;
+        for (const Permission& p : permissions()) {
+            if (!p.whileUnlocked)
+                continue;
+            bool open = m_unlocked && known->granted.contains(p.id);
+            if (open && p.id == QLatin1String("clipboard") && !m_config.quietClipboard(id)) {
+                log(QStringLiteral("the clipboard stays closed: the engine's own sending cannot be turned off"));
+                open = false;
+            }
+            for (const QString& plugin : p.plugins) {
+                if (recorded.value(plugin, true) != open)
+                    wanted.insert(plugin, open);
+            }
+        }
+        // The session can lock while the engine is still opening it: looked at again, against what it wrote.
+        write(id, wanted, [this, id, done, unlocked = m_unlocked](const QString& error) {
+            if (unlocked != m_unlocked)
+                applyGrants(id, [](const QString&) {});
+            done(error);
+        });
+    }
+
+    void Engine::sendClipboard(const QString& id, Done done) {
+        const Device* known = ready(id);
+        if (!known || !m_unlocked || !known->granted.contains(QStringLiteral("clipboard")))
+            return done(QStringLiteral("unknown"));
+        settled([this, id, done] { act(kDevices + id + QStringLiteral("/clipboard"), kClipboard, QStringLiteral("sendClipboard"), {}, done); },
+                [done] { done(QStringLiteral("unknown")); });
+    }
+
+    void Engine::settled(const std::function<void()>& then, const std::function<void()>& changed) {
+        const auto round = [this](const std::function<void()>& next) {
+            call(kRoot, kDaemon, QStringLiteral("announcedName"), {}, [next](const QDBusMessage&) { next(); });
+        };
+        round([this, round, then, changed, copy = m_clipboard] {
+            QTimer::singleShot(kSettleMs, this, [this, round, then, changed, copy] {
+                round([this, then, changed, copy] { copy == m_clipboard && m_unlocked ? then() : changed(); });
+            });
+        });
+    }
+
+    void Engine::sendClipboardToAll() {
+        const QStringList ids = m_devices.keys();
+        for (const QString& id : ids)
+            sendClipboard(id, [](const QString&) {});
+    }
+
+    void Engine::shareFiles(const QString& id, const QStringList& paths, Done done) {
+        const Device* known = ready(id);
+        if (!known || !allowed(known->plugins, *permission(QStringLiteral("files"))))
+            return done(QStringLiteral("unknown"));
+        QStringList urls;
+        for (const QString& path : paths)
+            urls.append(QString::fromLatin1(QUrl::fromLocalFile(path).toEncoded()));
+        act(kDevices + id + QStringLiteral("/share"), kShare, QStringLiteral("shareUrls"), {urls}, done);
+    }
+
+    void Engine::readNote(const QString& id, const QString& number, NoteRead read) {
+        if (!device(id) || !isNumber(number))
+            return read({});
+        call(notePath(id, number), kProperties, QStringLiteral("GetAll"), {kNote}, [read](const QDBusMessage& reply) {
+            read(failed(reply) ? QVariantMap() : qdbus_cast<QVariantMap>(reply.arguments().value(0)));
+        });
+    }
+
+    void Engine::replyToNote(const QString& id, const QString& replyId, const QString& text, Done done) {
+        if (!ready(id))
+            return done(QStringLiteral("unknown"));
+        act(kDevices + id + QStringLiteral("/notifications"), kNotes, QStringLiteral("sendReply"), {replyId, text}, done);
+    }
+
+    void Engine::dismissNote(const QString& id, const QString& number) {
+        if (ready(id) && isNumber(number))
+            act(notePath(id, number), kNote, QStringLiteral("dismiss"), {}, [](const QString&) {});
     }
 
     void Engine::refresh() {

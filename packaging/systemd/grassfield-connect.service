@@ -36,8 +36,9 @@ MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallErrorNumber=EPERM
-MemoryHigh=64M
-MemoryMax=128M
+# A folder that is sent is packed by bsdtar in this unit: what it writes counts here until it is on the disk.
+MemoryHigh=128M
+MemoryMax=256M
 TasksMax=16
 
 [Install]

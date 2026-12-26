@@ -362,6 +362,12 @@ TestCase {
         function sendWithLocalSend(argv: var): void {
             fakeApp.localSent = fakeApp.localSent.concat([argv]);
         }
+        // Share > Send to a paired device (ADR-0093): those in reach, and what was sent.
+        property var connectDevices: []
+        property var deviceSent: []
+        function sendToDevice(id: string, paths: var): void {
+            fakeApp.deviceSent = fakeApp.deviceSent.concat([[id, paths]]);
+        }
         property QtObject applicationChooser: QtObject {
             id: fakeChooser
             signal opened(int id, var request)
@@ -875,6 +881,37 @@ TestCase {
         verify(tab.itemMenu(folder).find(i => i.id === "share") === undefined, "nothing to share with: no Share");
         compare(tab.shareMenu(folder), [], "and an empty Share menu");
         fakeApp.localSendInstalled = true;
+        folder.selected = [];
+    }
+
+    // Share > Send to “Pixel 9” (ADR-0093): the paired devices in reach come first, the toolbar's Share button follows them while the
+    // window is open, a click sends the selection, and nothing leaves the Trash.
+    function test_shareSendsToAPairedDevice() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const folder = tab.folder;
+        folder.isApplications = false;
+        folder.selected = [0];
+        fakeApp.devSession = false;
+        browser.localSendShown = false;
+        verify(!browser.shareShown, "nothing to share with");
+        fakeApp.connectDevices = [{id: "a".repeat(32), name: "Pixel 9"}];
+        verify(browser.shareShown, "a device came in reach");
+        const menu = tab.shareMenu(folder);
+        compare(menu[0].name, "Pixel 9");
+        compare(menu[1].id, "localsend", "LocalSend after the paired devices");
+        fakeApp.deviceSent = [];
+        tab.runAction(menu[0].id, folder);
+        compare(fakeApp.deviceSent, [["a".repeat(32), ["/sandbox"]]]);
+        folder.isTrash = true;
+        tab.runAction(menu[0].id, folder);
+        compare(fakeApp.deviceSent.length, 1, "nothing from the Trash");
+        folder.isTrash = false;
+        fakeApp.connectDevices = [];
+        verify(!browser.shareShown, "it went away");
+        browser.localSendShown = true;
+        fakeApp.devSession = true;
         folder.selected = [];
     }
 

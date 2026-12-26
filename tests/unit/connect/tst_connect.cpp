@@ -1,8 +1,10 @@
 // Unit tests of grassfield-connect (bridges/connect/src): the permission policy, the engine's files, another machine's text, the
-// addresses, what a click may open, and the service against a fake engine on a private bus (skipped without a dbus-daemon).
+// addresses, what a click may open, the socket to the shell, and the service against a fake engine on a private bus (skipped without a dbus-daemon).
 // The real engine with a pretend phone is tests/integration/connect_engine.sh.
 
+#include "PhoneNotes.h"
 #include "Service.h"
+#include "Shell.h"
 
 #include <QCoreApplication>
 #include <QDBusConnection>
@@ -14,12 +16,15 @@
 #include <QDBusVirtualObject>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QEventLoop>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocalSocket>
 #include <QMetaMethod>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QXmlStreamReader>
 
@@ -101,6 +106,8 @@ namespace {
     TEST(Policy, UsableIsWhatTheDeviceSupports) {
         EXPECT_EQ(usable({QStringLiteral("kdeconnect_mprisremote"), QStringLiteral("kdeconnect_share"), QStringLiteral("kdeconnect_mousepad")}),
                   (QStringList{QStringLiteral("files"), QStringLiteral("media")}));
+        // The clipboard is never open when the engine starts, whatever the engine's file says.
+        EXPECT_FALSE(policyFor({{QStringLiteral("kdeconnect_clipboard"), true}}, kKnownPlugins).value(QStringLiteral("kdeconnect_clipboard"), true));
         EXPECT_EQ(permission(QStringLiteral("mousepad")), nullptr);
     }
 
@@ -147,6 +154,45 @@ namespace {
         const QTemporaryDir dir;
         writeFile(dir.path() + QStringLiteral("/kdeconnect/") + kPhone, "a file where the folder goes");
         EXPECT_FALSE(EngineConfig(dir.path(), dir.path()).applyPolicy(kPhone));
+    }
+
+    TEST(EngineConfig, TurnsTheEnginesOwnClipboardSendingOff) {
+        const QTemporaryDir dir;
+        const EngineConfig  config(dir.path(), dir.path());
+        const QString       path = dir.path() + QStringLiteral("/kdeconnect/") + kPhone + QStringLiteral("/kdeconnect_clipboard/config");
+        writeFile(path, "[General]\nautoShare=true\nsendPassword=true\nother=1\n");
+        ASSERT_TRUE(config.quietClipboard(kPhone));
+        QFile file(path);
+        ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+        const QByteArray text = file.readAll();
+        EXPECT_TRUE(text.contains("autoShare=false") && text.contains("sendPassword=false") && text.contains("other=1")) << text.toStdString();
+        EXPECT_FALSE(config.quietClipboard(QStringLiteral("../../x")));
+    }
+
+    TEST(Grants, KeepsWhatThePersonChose) {
+        const QTemporaryDir dir;
+        const QString       clipboard = QStringLiteral("clipboard");
+        {
+            Grants grants(dir.path());
+            EXPECT_TRUE(grants.of(kPhone).isEmpty());
+            EXPECT_TRUE(grants.set(kPhone, clipboard, true));
+            EXPECT_TRUE(grants.set(kLaptop, clipboard, true));
+            EXPECT_TRUE(grants.set(kLaptop, clipboard, false));
+        }
+        const QString path = dir.path() + QStringLiteral("/grassfield/connect.json");
+        EXPECT_EQ(QFile::permissions(path) & (QFile::ReadGroup | QFile::ReadOther | QFile::WriteGroup | QFile::WriteOther), QFile::Permissions());
+        Grants again(dir.path());
+        EXPECT_EQ(again.of(kPhone), QStringList{clipboard});
+        EXPECT_TRUE(again.of(kLaptop).isEmpty());
+        EXPECT_TRUE(again.forget(kPhone));
+        EXPECT_TRUE(Grants(dir.path()).of(kPhone).isEmpty());
+
+        // Only what is a choice of ours, in a version we know.
+        writeFile(path, ("{\"version\":1,\"granted\":{\"" + kPhone + "\":[\"files\",\"mousepad\",\"clipboard\"],\"../x\":[\"clipboard\"]}}").toUtf8());
+        EXPECT_EQ(Grants(dir.path()).of(kPhone), QStringList{clipboard});
+        EXPECT_TRUE(Grants(dir.path()).of(QStringLiteral("../x")).isEmpty());
+        writeFile(path, ("{\"version\":2,\"granted\":{\"" + kPhone + "\":[\"clipboard\"]}}").toUtf8());
+        EXPECT_TRUE(Grants(dir.path()).of(kPhone).isEmpty());
     }
 
     // ---- another machine's text -------------------------------------------------------------------------------------------------
@@ -238,6 +284,8 @@ namespace {
         QString introspect(const QString&) const override { return {}; }
 
         bool handleMessage(const QDBusMessage& call, const QDBusConnection& bus) override {
+            if (call.path().startsWith(QLatin1String("/JobViewServer")))
+                return false;
             const QVariantList args = call.arguments();
             const QString      path = call.path(), id = path.section(QLatin1Char('/'), 4, 4);
             calls.append(path.section(QLatin1Char('/'), 3) + QLatin1Char(' ') + call.member() + (args.isEmpty() ? QString() : QLatin1Char(' ') + args.value(0).toString()));
@@ -260,6 +308,12 @@ namespace {
             if (!peers.contains(id) || hidden.contains(id))
                 return bus.send(call.createErrorReply(QDBusError::UnknownObject, QStringLiteral("no such object")));
             Peer& peer = peers[id];
+            if (call.member() == QLatin1String("GetAll") && path.contains(QLatin1String("/notifications/")))
+                return bus.send(call.createReply(notes.value(path.section(QLatin1Char('/'), -1))));
+            if (call.member() == QLatin1String("sendReply"))
+                replies.append(args.value(0).toString() + QLatin1Char(' ') + args.value(1).toString());
+            if (call.member() == QLatin1String("shareUrls"))
+                shared.append(args.value(0).toStringList());
             if (call.member() == QLatin1String("GetAll") && path.endsWith(QLatin1String("/battery")))
                 return bus.send(call.createReply(QVariantMap{{QStringLiteral("charge"), 64}, {QStringLiteral("isCharging"), true}}));
             if (call.member() == QLatin1String("GetAll"))
@@ -296,6 +350,24 @@ namespace {
             m_bus.send(signal);
         }
 
+        // A notification appears on the phone, changes there, or leaves it.
+        void post(const QString& number, const QVariantMap& properties, bool update = false) {
+            notes.insert(number, properties);
+            const QString plugin = QStringLiteral("/notifications");
+            if (update)
+                say(kPhone, QStringLiteral("org.kde.kdeconnect.device.notifications.notification"), QStringLiteral("ready"), {}, plugin + QLatin1Char('/') + number);
+            else
+                say(kPhone, QStringLiteral("org.kde.kdeconnect.device.notifications"), QStringLiteral("notificationPosted"), {number}, plugin);
+        }
+        void takeAway(const QString& number) {
+            say(kPhone, QStringLiteral("org.kde.kdeconnect.device.notifications"), QStringLiteral("notificationRemoved"), {number}, QStringLiteral("/notifications"));
+        }
+        void reach(const QString& id, bool reachable) {
+            peers[id].reachable = reachable;
+            say(id, QStringLiteral("org.kde.kdeconnect.device"), QStringLiteral("reachableChanged"), {reachable});
+        }
+        bool open(const QString& plugin) const { return states.value(kPhone).value(plugin); }
+
         // The calls that reached a device's own object, in order, without the reads.
         QStringList acts() const {
             QStringList out = calls;
@@ -306,7 +378,9 @@ namespace {
         QMap<QString, Peer>         peers;
         QMap<QString, PluginStates> states;
         QSet<QString>               hidden, refuse, leaves; // leaves: gone when it is asked about
-        QStringList                 calls, addresses;
+        QStringList                 calls, addresses, replies;
+        QList<QStringList>          shared;
+        QMap<QString, QVariantMap>  notes; // by number
         bool                        forgets = false; // answers, and writes nothing
 
       private:
@@ -328,7 +402,8 @@ namespace {
         bool    handleMessage(const QDBusMessage& call, const QDBusConnection& bus) override {
             if (call.member() == QLatin1String("Notify")) {
                 shown.append(call.arguments());
-                return bus.send(call.createReply(uint(shown.size())));
+                const uint replaced = call.arguments().value(1).toUInt();
+                return bus.send(call.createReply(replaced ? replaced : uint(shown.size())));
             }
             closed.append(call.arguments().value(0).toUInt());
             return bus.send(call.createReply());
@@ -357,7 +432,13 @@ namespace {
         }
 
         void TearDown() override {
+            shell.reset();
+            link.reset();
+            notes.reset();
             service.reset();
+            sender.reset();
+            transfers.reset();
+            activities.reset();
             client.reset();
             notices.reset();
             for (const char* name : {"engine", "connect", "user"})
@@ -373,8 +454,19 @@ namespace {
             if (running)
                 engineArrives();
             notices = std::make_unique<Notices>(*m_connectBus, [this](const QStringList& argv) { launched.append(argv); });
-            client  = std::make_unique<Engine>(*m_connectBus, EngineConfig(m_dir.path(), m_dir.path()));
-            service = std::make_unique<Service>(*client, *notices);
+            grants     = std::make_unique<Grants>(m_dir.path());
+            client     = std::make_unique<Engine>(*m_connectBus, EngineConfig(m_dir.path(), m_dir.path()), *grants);
+            activities = std::make_unique<Activities>();
+            transfers  = std::make_unique<Transfers>(*m_connectBus, *client, *activities);
+            sender     = std::make_unique<Sender>(*client, *notices, *activities, *transfers, m_dir.path() + QStringLiteral("/cache"));
+            service    = std::make_unique<Service>(*client, *notices, *sender);
+            notes      = std::make_unique<PhoneNotes>(*client, *notices);
+            ASSERT_TRUE(transfers->serve());
+            ASSERT_TRUE(QDir(m_dir.path()).mkpath(QStringLiteral("run")));
+            QFile::setPermissions(m_dir.path() + QStringLiteral("/run"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+            link  = std::make_unique<ShellLink>(m_dir.path() + QStringLiteral("/run/connect.sock"));
+            shell = std::make_unique<Shell>(*m_connectBus, *client, *link, *activities, *transfers, *sender, *notices);
+            ASSERT_EQ(link->listen(), QString());
             ASSERT_TRUE(m_connectBus->registerObject(QLatin1String(kConnectPath), service.get(), QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals));
             ASSERT_TRUE(m_connectBus->registerService(QLatin1String(kConnectService)));
             client->start();
@@ -410,6 +502,18 @@ namespace {
             return waitFor([&] { return shown().value(QLatin1String("pairing")).toString() == state; });
         }
 
+        // The notification server says that a notification was answered, or closed.
+        void serverSays(const char* signal, const QVariantList& arguments) {
+            QDBusMessage message = QDBusMessage::createSignal(QStringLiteral("/org/freedesktop/Notifications"), QStringLiteral("org.freedesktop.Notifications"), QLatin1String(signal));
+            message.setArguments(arguments);
+            m_engineBus->send(message);
+        }
+        void paired() {
+            engine->peers[kPhone].state = 3;
+            start();
+            ASSERT_TRUE(waitFor([this] { return engine->states.value(kPhone).size() == 31 && client->device(kPhone) && client->device(kPhone)->battery == 64; }));
+        }
+
         QTemporaryDir                  m_dir;
         QProcess                       m_daemon;
         QString                        m_address;
@@ -417,7 +521,14 @@ namespace {
         std::unique_ptr<FakeEngine>    engine;
         FakeNotices                    server;
         std::unique_ptr<Notices>       notices;
+        std::unique_ptr<Grants>        grants;
         std::unique_ptr<Engine>        client;
+        std::unique_ptr<Activities>    activities;
+        std::unique_ptr<Transfers>     transfers;
+        std::unique_ptr<Sender>        sender;
+        std::unique_ptr<PhoneNotes>    notes;
+        std::unique_ptr<ShellLink>     link;
+        std::unique_ptr<Shell>         shell;
         std::unique_ptr<Service>       service;
         QList<QStringList>             launched;
     };
@@ -444,7 +555,7 @@ namespace {
         EXPECT_EQ(paired.value(QLatin1String("code")).toString(), QString());
         EXPECT_TRUE(paired.value(QLatin1String("charging")).toBool());
         EXPECT_EQ(paired.value(QLatin1String("allowed")).toObject(),
-                  (QJsonObject{{QStringLiteral("notifications"), true}, {QStringLiteral("files"), true}, {QStringLiteral("media"), true}, {QStringLiteral("volume"), false}, {QStringLiteral("mirror"), false}}));
+                  (QJsonObject{{QStringLiteral("notifications"), true}, {QStringLiteral("files"), true}, {QStringLiteral("clipboard"), false}, {QStringLiteral("media"), true}, {QStringLiteral("volume"), false}, {QStringLiteral("mirror"), false}}));
     }
 
     TEST_F(OnABus, NothingIsAskedWhenThePolicyCannotBeWritten) {
@@ -612,6 +723,344 @@ namespace {
         start();
         ASSERT_TRUE(waitFor([this] { return state().value(QLatin1String("devices")).toArray().size() == Engine::kMaxShown; }));
         EXPECT_EQ(shown().value(QLatin1String("pairing")).toString(), QStringLiteral("asking"));
+    }
+
+    // ---- the phone's notifications --------------------------------------------------------------------------------------------------
+
+    QVariantMap message(const QString& key, const QString& title, const QString& text, bool answered = true) {
+        return {{QStringLiteral("internalId"), key},    {QStringLiteral("appName"), QStringLiteral("WhatsApp")}, {QStringLiteral("title"), title},
+                {QStringLiteral("text"), text},         {QStringLiteral("dismissable"), true},                   {QStringLiteral("silent"), false},
+                {QStringLiteral("hasIcon"), false},     {QStringLiteral("iconPath"), QString()},                 {QStringLiteral("isConversation"), false},
+                {QStringLiteral("replyId"), answered ? QStringLiteral("r-") + key : QString()}};
+    }
+
+    TEST(PhoneNotes, ReadsWhatThePhoneSays) {
+        QVariantMap said = message(QStringLiteral("k"), QStringLiteral(" Kofi\u202E "), QStringLiteral("Hello\n\n<b>you</b>"));
+        const auto  note = noteText(said);
+        ASSERT_TRUE(note);
+        EXPECT_EQ(note->title, QStringLiteral("Kofi"));
+        EXPECT_EQ(note->body, QStringLiteral("Hello\n<b>you</b>"));
+        said[QStringLiteral("isConversation")] = true;
+        said[QStringLiteral("text")]           = QStringLiteral("<b>Kofi</b>\nHello &amp; &lt;welcome&gt;<br/><b>Ada</b>\nThanks &amp;lt;<br/>");
+        EXPECT_EQ(noteText(said)->body, QStringLiteral("Kofi: Hello & <welcome>\nAda: Thanks &lt;"));
+        said[QStringLiteral("title")] = QString();
+        EXPECT_EQ(noteText(said)->title, QStringLiteral("WhatsApp"));
+        said[QStringLiteral("text")] = QString();
+        EXPECT_FALSE(noteText(said));
+        EXPECT_FALSE(noteText({}));
+        EXPECT_LE(cleanLines(QString(9000, QLatin1Char('a')) + QStringLiteral("\nb"), 2000, 24).size(), 2000);
+        EXPECT_EQ(cleanLines(QStringLiteral("a\nb\nc"), 100, 2), QStringLiteral("a\nb"));
+    }
+
+    TEST_F(OnABus, AMessageIsAnsweredFromItsNotification) {
+        paired();
+        engine->post(QStringLiteral("1"), message(QStringLiteral("a"), QStringLiteral("Kofi"), QStringLiteral("Are you <there>?")));
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
+        const QVariantList shown = server.shown.first();
+        const QVariantMap  hints = qdbus_cast<QVariantMap>(shown.value(6));
+        EXPECT_EQ(shown.value(0).toString(), QStringLiteral("WhatsApp"));
+        EXPECT_EQ(shown.value(3).toString(), QStringLiteral("Kofi"));
+        EXPECT_EQ(shown.value(4).toString(), QStringLiteral("Are you &lt;there&gt;?"));
+        EXPECT_EQ(shown.value(5).toStringList(), (QStringList{QStringLiteral("inline-reply"), QStringLiteral("Reply")}));
+        EXPECT_EQ(hints.value(QStringLiteral("x-kde-origin-name")).toString(), QStringLiteral("Ama's phone"));
+        EXPECT_EQ(hints.value(QStringLiteral("x-kdeconnect-source-device")).toString(), QStringLiteral("Ama's phone"));
+        EXPECT_EQ(hints.value(QStringLiteral("x-kde-reply-placeholder-text")).toString(), QStringLiteral("Reply to Kofi"));
+        EXPECT_TRUE(hints.value(QStringLiteral("resident")).toBool());
+
+        // A failure says so and leaves the message there.
+        engine->refuse.insert(QStringLiteral("sendReply"));
+        serverSays("NotificationReplied", {1u, QStringLiteral("On my way")});
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 2; }));
+        EXPECT_EQ(server.shown.at(1).value(3).toString(), QStringLiteral("Your reply to Kofi was not sent"));
+        EXPECT_TRUE(server.closed.isEmpty());
+
+        engine->refuse.clear();
+        engine->replies.clear();
+        serverSays("NotificationReplied", {1u, QStringLiteral("  ")});
+        serverSays("NotificationReplied", {99u, QStringLiteral("nobody")});
+        serverSays("NotificationReplied", {1u, QStringLiteral(" On my way\n")});
+        ASSERT_TRUE(waitFor([this] { return server.closed == QList<uint>{1u}; }));
+        EXPECT_EQ(engine->replies, QStringList{QStringLiteral("r-a On my way")});
+        // The server says that it closed: not a reason to dismiss it on the phone.
+        serverSays("NotificationClosed", {1u, 3u});
+        // The phone's app posts the conversation again with the answer in it: nothing new.
+        engine->post(QStringLiteral("1"), message(QStringLiteral("a"), QStringLiteral("Kofi"), QStringLiteral("Are you there?\nYou: On my way")), true);
+        EXPECT_FALSE(waitFor([this] { return server.shown.size() > 2; }, 300));
+        EXPECT_FALSE(engine->acts().join(QLatin1Char(' ')).contains(QStringLiteral(" dismiss")));
+    }
+
+    TEST_F(OnABus, ANotificationFollowsThePhone) {
+        paired();
+        QVariantMap old = message(QStringLiteral("old"), QStringLiteral("Seen"), QStringLiteral("already"));
+        old[QStringLiteral("silent")] = true;
+        engine->post(QStringLiteral("1"), old);
+        engine->post(QStringLiteral("2"), message(QStringLiteral("b"), QStringLiteral("News"), QStringLiteral("one"), false));
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
+        EXPECT_TRUE(server.shown.first().value(5).toStringList().isEmpty());
+        EXPECT_FALSE(qdbus_cast<QVariantMap>(server.shown.first().value(6)).contains(QStringLiteral("resident")));
+        ASSERT_TRUE(waitFor([this] { return client->device(kPhone) != nullptr; }));
+
+        engine->post(QStringLiteral("2"), message(QStringLiteral("b"), QStringLiteral("News"), QStringLiteral("two"), false), true);
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 2; }));
+        EXPECT_EQ(server.shown.at(1).value(1).toUInt(), 1u); // the same one, changed
+        engine->post(QStringLiteral("2"), message(QStringLiteral("b"), QStringLiteral("News"), QStringLiteral("two"), false), true);
+        EXPECT_FALSE(waitFor([this] { return server.shown.size() > 2; }, 200));
+
+        // The phone goes and comes back with a new number for the same one: dismissed here, it is dismissed there.
+        engine->reach(kPhone, false);
+        ASSERT_TRUE(waitFor([this] { return !client->device(kPhone)->reachable; }));
+        engine->reach(kPhone, true);
+        QVariantMap back = message(QStringLiteral("b"), QStringLiteral("News"), QStringLiteral("two"), false);
+        back[QStringLiteral("silent")] = true;
+        engine->post(QStringLiteral("7"), back);
+        ASSERT_TRUE(waitFor([this] { return !engine->calls.filter(QStringLiteral("/notifications/7 GetAll")).isEmpty(); }));
+        waitFor([] { return false; }, 50);
+        serverSays("NotificationClosed", {1u, 2u});
+        ASSERT_TRUE(waitFor([this] { return !engine->calls.filter(QStringLiteral("/notifications/7 dismiss")).isEmpty(); }));
+
+        // Dismissed on the phone, it leaves here.
+        engine->post(QStringLiteral("8"), message(QStringLiteral("c"), QStringLiteral("Bank"), QStringLiteral("x"), false));
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 3; }));
+        waitFor([] { return false; }, 50);
+        engine->takeAway(QStringLiteral("8"));
+        ASSERT_TRUE(waitFor([this] { return server.closed == QList<uint>{3u}; }));
+
+        // The permission taken away takes what it showed with it.
+        engine->post(QStringLiteral("9"), message(QStringLiteral("d"), QStringLiteral("Chat"), QStringLiteral("y"), false));
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 4; }));
+        waitFor([] { return false; }, 50);
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("notifications"), false}), QString());
+        EXPECT_TRUE(waitFor([this] { return server.closed.contains(4u); }));
+    }
+
+    // ---- the shell --------------------------------------------------------------------------------------------------------------
+
+    TEST(ShellRequest, OnlyWhatIsKnown) {
+        const QByteArray id = kPhone.toLatin1();
+        EXPECT_TRUE(shellRequest(R"({"type":"hello","v":"connect/1"})"));
+        EXPECT_FALSE(shellRequest(R"({"type":"hello","v":"connect/2"})"));
+        EXPECT_FALSE(shellRequest(R"({"type":"lock"})"));
+        EXPECT_FALSE(shellRequest(R"({"type":"lock","locked":0})"));
+        EXPECT_FALSE(shellRequest(R"({"type":"lock","locked":false})")->locked);
+        EXPECT_EQ(shellRequest(R"({"type":"copied","pid":42})")->pid, 42);
+        EXPECT_EQ(shellRequest("{\"type\":\"ring\",\"seq\":3,\"device\":\"" + id + "\"}")->seq, 3);
+        EXPECT_FALSE(shellRequest("{\"type\":\"ring\",\"seq\":-3,\"device\":\"" + id + "\"}"));
+        EXPECT_FALSE(shellRequest(R"({"type":"ring","device":"../../x"})"));
+        EXPECT_FALSE(shellRequest(R"({"type":"ongoing-action","id":"0123456789abcdef","action":"Stop it"})"));
+        EXPECT_TRUE(shellRequest(R"({"type":"ongoing-action","id":"0123456789abcdef","action":"stop"})"));
+        for (const char* bad : {"", "[]", "{", "\"hello\"", R"({"type":"unlock"})"})
+            EXPECT_FALSE(shellRequest(bad)) << bad;
+    }
+
+    // The shell's end of the socket.
+    class FakeShell {
+      public:
+        explicit FakeShell(const QString& path) { m_socket.connectToServer(path); }
+        void say(const QByteArray& line) { m_socket.write(line + '\n'); }
+        bool hello() {
+            say(R"({"type":"hello","v":"connect/1"})");
+            return last(QStringLiteral("state"));
+        }
+        // The last line of a type once one has come and `matches` it.
+        bool last(const QString& type, const std::function<bool(const QJsonObject&)>& matches = {}) {
+            return waitFor([&] {
+                m_buffer += m_socket.readAll();
+                while (m_buffer.contains('\n')) {
+                    const QJsonObject line = QJsonDocument::fromJson(m_buffer.left(m_buffer.indexOf('\n'))).object();
+                    m_buffer.remove(0, m_buffer.indexOf('\n') + 1);
+                    lines[line.value(QLatin1String("type")).toString()] = line;
+                }
+                return lines.contains(type) && (!matches || matches(lines.value(type)));
+            });
+        }
+        bool connected() const { return m_socket.state() == QLocalSocket::ConnectedState; }
+        QHash<QString, QJsonObject> lines;
+
+      private:
+        QLocalSocket m_socket;
+        QByteArray   m_buffer;
+    };
+
+    TEST_F(OnABus, TellsTheShellAboutThePairedDevicesOnly) {
+        engine->peers.insert(kLaptop, {QStringLiteral("Stranger"), QStringLiteral("laptop"), 0, true});
+        paired();
+        const QString path = m_dir.path() + QStringLiteral("/run/connect.sock");
+        EXPECT_TRUE(QFile::exists(m_dir.path() + QStringLiteral("/run/connect-ready")));
+        EXPECT_EQ(QFile::permissions(path) & (QFile::ReadGroup | QFile::ReadOther | QFile::WriteGroup | QFile::WriteOther), QFile::Permissions());
+        FakeShell first(path);
+        ASSERT_TRUE(first.hello());
+        const QJsonArray devices = first.lines.value(QStringLiteral("state")).value(QLatin1String("devices")).toArray();
+        ASSERT_EQ(devices.size(), 1);
+        EXPECT_EQ(devices.first().toObject().value(QLatin1String("name")).toString(), QStringLiteral("Ama's phone"));
+        EXPECT_EQ(devices.first().toObject().value(QLatin1String("battery")).toInt(), 64);
+        EXPECT_EQ(devices.first().toObject().value(QLatin1String("can")).toArray(), (QJsonArray{QStringLiteral("ring"), QStringLiteral("files")}));
+
+        first.say("{\"type\":\"ring\",\"seq\":5,\"device\":\"" + kPhone.toLatin1() + "\"}");
+        ASSERT_TRUE(first.last(QStringLiteral("answer"), [](const QJsonObject& a) { return a.value(QLatin1String("seq")).toInt() == 5; }));
+        EXPECT_EQ(first.lines.value(QStringLiteral("answer")).value(QLatin1String("error")).toString(), QString());
+        first.say("{\"type\":\"ring\",\"seq\":6,\"device\":\"" + kLaptop.toLatin1() + "\"}");
+        ASSERT_TRUE(first.last(QStringLiteral("answer"), [](const QJsonObject& a) { return a.value(QLatin1String("error")).toString() == QLatin1String("unknown"); }));
+
+        // One shell; and one that talks nonsense is sent away.
+        FakeShell second(path);
+        EXPECT_TRUE(waitFor([&second] { return !second.connected(); }));
+        EXPECT_TRUE(first.connected());
+        for (int i = 0; i <= ShellLink::kMaxBadLines; ++i)
+            first.say("nonsense");
+        EXPECT_TRUE(waitFor([&first] { return !first.connected(); }));
+        link.reset();
+        EXPECT_FALSE(QFile::exists(m_dir.path() + QStringLiteral("/run/connect-ready")));
+    }
+
+    TEST_F(OnABus, TheClipboardIsOpenOnlyWhileTheSessionIsUnlocked) {
+        const QString plugin = QStringLiteral("kdeconnect_clipboard");
+        paired();
+        EXPECT_FALSE(engine->open(plugin));
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("clipboard"), true}), QString());
+        EXPECT_TRUE(shown().value(QLatin1String("allowed")).toObject().value(QLatin1String("clipboard")).toBool());
+        EXPECT_FALSE(engine->open(plugin)); // nobody has said that the session is unlocked
+
+        const auto sent = [this] { return engine->calls.filter(QStringLiteral("/clipboard sendClipboard")).size(); };
+        {
+            FakeShell shell(m_dir.path() + QStringLiteral("/run/connect.sock"));
+            ASSERT_TRUE(shell.hello());
+            shell.say(R"({"type":"copied","pid":42})");
+            shell.say(R"({"type":"lock","locked":false})");
+            ASSERT_TRUE(waitFor([&] { return engine->open(plugin); }));
+            QFile config(m_dir.path() + QStringLiteral("/kdeconnect/") + kPhone + QStringLiteral("/kdeconnect_clipboard/config"));
+            ASSERT_TRUE(config.open(QIODevice::ReadOnly));
+            EXPECT_TRUE(config.readAll().contains("autoShare=false"));
+
+            shell.say(R"({"type":"copied","pid":42})");
+            ASSERT_TRUE(waitFor([&] { return sent() == 1; })); // and the copy made while it was locked was not
+            // A newer copy came before it left: neither goes (the new one is announced in its turn, if it may be).
+            shell.say(R"({"type":"copied","pid":42})");
+            shell.say(R"({"type":"changed"})");
+            EXPECT_FALSE(waitFor([&] { return sent() > 1; }, 200));
+            // What the engine itself put there is not sent back.
+            ASSERT_EQ(client->pid(), QCoreApplication::applicationPid());
+            shell.say("{\"type\":\"copied\",\"pid\":" + QByteArray::number(client->pid()) + "}");
+            EXPECT_FALSE(waitFor([&] { return sent() > 1; }, 200));
+
+            shell.say(R"({"type":"lock","locked":true})");
+            ASSERT_TRUE(waitFor([&] { return !engine->open(plugin); }));
+            shell.say(R"({"type":"lock","locked":false})");
+            ASSERT_TRUE(waitFor([&] { return engine->open(plugin); }));
+        }
+        // A shell that went away is a locked one.
+        ASSERT_TRUE(waitFor([&] { return !engine->open(plugin); }));
+
+        // Unpaired, the choice goes with it.
+        EXPECT_EQ(call(QStringLiteral("Unpair"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("none")));
+        EXPECT_TRUE(Grants(m_dir.path()).of(kPhone).isEmpty());
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("clipboard"), true}), QStringLiteral("Unknown"));
+    }
+
+    // Chosen while the codes are compared, it holds once the device is paired.
+    TEST_F(OnABus, TheClipboardCanBeChosenWhilePairing) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("media"), false}), QStringLiteral("Unknown"));
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("clipboard"), true}), QString());
+        client->setUnlocked(true);
+        engine->move(kPhone, 3);
+        EXPECT_TRUE(waitFor([this] { return engine->open(QStringLiteral("kdeconnect_clipboard")); }));
+    }
+
+    // ---- files -------------------------------------------------------------------------------------------------------------------
+
+    TEST_F(OnABus, SendsFilesAndPacksFolders) {
+        paired();
+        const QString file = m_dir.path() + QStringLiteral("/out/a #1.txt"), folder = m_dir.path() + QStringLiteral("/out/@Photos");
+        writeFile(file, "hello");
+        writeFile(folder + QStringLiteral("/b.txt"), "b");
+        const QString method = QStringLiteral("SendFiles");
+        EXPECT_EQ(call(method, {kPhone, QStringList{file}}), QString());
+        ASSERT_EQ(engine->shared.size(), 1);
+        EXPECT_EQ(engine->shared.first(), QStringList{QString::fromLatin1(QUrl::fromLocalFile(file).toEncoded())});
+        EXPECT_EQ(call(method, {kPhone, QStringList{}}), QStringLiteral("Invalid"));
+        EXPECT_EQ(call(method, {kPhone, QStringList{QStringLiteral("a.txt")}}), QStringLiteral("Invalid"));
+        EXPECT_EQ(call(method, {kPhone, QStringList{file, m_dir.path() + QStringLiteral("/none")}}), QStringLiteral("Invalid"));
+        EXPECT_EQ(call(method, {kPhone, QStringList{QStringLiteral("/dev/null")}}), QStringLiteral("Invalid"));
+        EXPECT_EQ(call(method, {kLaptop, QStringList{file}}), QStringLiteral("Unknown"));
+
+        if (QStandardPaths::findExecutable(QStringLiteral("bsdtar")).isEmpty())
+            GTEST_SKIP() << "no bsdtar here";
+        FakeShell shell(m_dir.path() + QStringLiteral("/run/connect.sock"));
+        ASSERT_TRUE(shell.hello());
+        EXPECT_EQ(call(method, {kPhone, QStringList{folder, file}}), QString());
+        ASSERT_TRUE(waitFor([this] { return engine->shared.size() == 2; }));
+        ASSERT_EQ(engine->shared.at(1).size(), 2);
+        const QString archive = QUrl(engine->shared.at(1).at(1)).toLocalFile();
+        EXPECT_TRUE(archive.endsWith(QStringLiteral("/@Photos.zip"))) << archive.toStdString();
+        ASSERT_TRUE(QFile::exists(archive));
+        QProcess list;
+        list.start(QStringLiteral("bsdtar"), {QStringLiteral("-tf"), archive});
+        list.waitForFinished();
+        EXPECT_EQ(list.readAll(), "@Photos/\n@Photos/b.txt\n");
+        ASSERT_TRUE(shell.last(QStringLiteral("ongoing-end")));
+        EXPECT_EQ(shell.lines.value(QStringLiteral("ongoing")).value(QLatin1String("title")).toString(), QStringLiteral("Packing “@Photos”"));
+        // It leaves the disk once nothing is being sent.
+        emit transfers->sent();
+        EXPECT_FALSE(QFile::exists(archive));
+    }
+
+    TEST_F(OnABus, ATransferIsShownAndCanBeStopped) {
+        paired();
+        FakeShell shell(m_dir.path() + QStringLiteral("/run/connect.sock"));
+        ASSERT_TRUE(shell.hello());
+        const auto ask = [this](QDBusConnection& bus, const QString& path, const QString& interface, const QString& member, const QVariantList& arguments) {
+            QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.JobViewServer"), path, interface, member);
+            message.setArguments(arguments);
+            const QDBusPendingCall pending = bus.asyncCall(message);
+            waitFor([&pending] { return pending.isFinished(); });
+            return pending.reply();
+        };
+        const QString root = QStringLiteral("/JobViewServer"), ui = QStringLiteral("org.kde.kuiserver"), server = QStringLiteral("org.kde.JobViewServerV2"), view = QStringLiteral("org.kde.JobViewV3");
+        // Any other program keeps its own progress window.
+        EXPECT_TRUE(ask(*m_userBus, root, ui, QStringLiteral("requiresJobTracker"), {}).arguments().value(0).toBool());
+        EXPECT_EQ(ask(*m_userBus, root, server, QStringLiteral("requestView"), {QStringLiteral("x"), 1, QVariantMap()}).type(), QDBusMessage::ErrorMessage);
+        EXPECT_FALSE(ask(*m_engineBus, root, ui, QStringLiteral("requiresJobTracker"), {}).arguments().value(0).toBool());
+
+        const QDBusMessage opened = ask(*m_engineBus, root, server, QStringLiteral("requestView"), {QStringLiteral("org.kde.kdeconnect"), 1, QVariantMap()});
+        const QString      path   = opened.arguments().value(0).value<QDBusObjectPath>().path();
+        ASSERT_EQ(path, root + QStringLiteral("/1"));
+        QVariantMap state{{QStringLiteral("title"), QStringLiteral("Envoi vers Ama's phone")}, {QStringLiteral("totalFiles"), 3u}, {QStringLiteral("totalBytes"), quint64(300000000)},
+                          {QStringLiteral("processedBytes"), quint64(75000000)}};
+        ask(*m_engineBus, path, view, QStringLiteral("update"), {state});
+        EXPECT_NE(ask(*m_userBus, path, view, QStringLiteral("terminate"), {0u, QString(), QVariantMap()}).type(), QDBusMessage::ReplyMessage);
+        ASSERT_TRUE(shell.last(QStringLiteral("ongoing")));
+        const QJsonObject shown = shell.lines.value(QStringLiteral("ongoing"));
+        EXPECT_EQ(shown.value(QLatin1String("title")).toString(), QStringLiteral("Sending to “Ama's phone”"));
+        EXPECT_EQ(shown.value(QLatin1String("subtitle")).toString(), QStringLiteral("3 files, 75.0 MB of 300.0 MB"));
+        EXPECT_DOUBLE_EQ(shown.value(QLatin1String("progress")).toDouble(), 0.25);
+        EXPECT_EQ(shown.value(QLatin1String("kind")).toString(), QStringLiteral("transfer"));
+
+        QEventLoop stopped;
+        ASSERT_TRUE(m_engineBus->connect(QString(), path, view, QStringLiteral("cancelRequested"), &stopped, SLOT(quit())));
+        QTimer::singleShot(0, &stopped, [&] {
+            shell.say("{\"type\":\"ongoing-action\",\"id\":\"" + shown.value(QLatin1String("id")).toString().toLatin1() + "\",\"action\":\"stop\"}");
+        });
+        QTimer::singleShot(3000, &stopped, [&stopped] { stopped.exit(1); });
+        EXPECT_EQ(stopped.exec(), 0);
+        ask(*m_engineBus, path, view, QStringLiteral("terminate"), {0u, QString(), QVariantMap()});
+        EXPECT_TRUE(shell.last(QStringLiteral("ongoing-end")));
+    }
+
+    TEST_F(OnABus, ALowBatteryIsSaidOnce) {
+        paired();
+        EXPECT_TRUE(server.shown.isEmpty());
+        for (int i = 0; i < 3; ++i) {
+            const_cast<Device*>(client->device(kPhone))->battery  = 12 - i;
+            const_cast<Device*>(client->device(kPhone))->charging = false;
+            emit client->changed();
+        }
+        ASSERT_TRUE(waitFor([this] { return !server.shown.isEmpty(); }));
+        EXPECT_FALSE(waitFor([this] { return server.shown.size() > 1; }, 200));
+        EXPECT_EQ(server.shown.first().value(3).toString(), QStringLiteral("“Ama's phone” is low on battery"));
     }
 
 } // namespace

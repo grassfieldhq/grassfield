@@ -413,6 +413,9 @@ package_grassfield-desktop() {
   install -m755 -t "$pkgdir/usr/lib/grassfield/" "$root/packaging/connect/grassfield-connect-engine" "$root/packaging/connect/grassfield-connect-helper"
   install -Dm755 "$root/packaging/connect/xdg-open" "$pkgdir/usr/lib/grassfield/connect/xdg-open"
   install -Dm644 "$root/packaging/connect/kdeconnect.notifyrc" "$pkgdir/usr/share/grassfield/connect/kdeconnect.notifyrc"
+  # Its name and its icon, where its transfers and its notices show (not an application of its own: NoDisplay).
+  install -Dm644 "$root/packaging/connect/org.grassfield.Connect.desktop" "$pkgdir/usr/share/applications/org.grassfield.Connect.desktop"
+  install -Dm644 "$root/branding/icons/apps/org.grassfield.Connect.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.grassfield.Connect.svg"
   install -Dm644 "$root/packaging/connect/org.grassfield.connect.policy" "$pkgdir/usr/share/polkit-1/actions/org.grassfield.connect.policy"
   # Software Update (ADR-0033 c and "Step 3"; OPUS SECURITY REVIEW for these root programs): grassfield-channel-helper (the
   # program of the first polkit action below, run by grassfield-channel-set through pkexec), grassfield-update-helper (the

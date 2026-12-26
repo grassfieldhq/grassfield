@@ -3,6 +3,7 @@
 #include "archivelogic.h"
 #include "appscope.h"
 #include "chromecaps.h"
+#include "connectdevices.h"
 #include "autoappearance.h"
 #include "controlsside.h"
 #include "density.h"
@@ -2395,6 +2396,27 @@ void FilesApp::sendWithLocalSend(const QStringList &argv)
     process.setStandardInputFile(QProcess::nullDevice());
     if (!process.startDetached())
         emit operationFailed(tr("LocalSend couldn’t be started."));
+}
+
+QVariantList FilesApp::connectDevices()
+{
+    if (!m_connect) {
+        m_connect = new ConnectDevices(QDBusConnection::sessionBus(), this);
+        connect(m_connect, &ConnectDevices::changed, this, &FilesApp::connectDevicesChanged);
+        connect(m_connect, &ConnectDevices::failed, this, &FilesApp::operationFailed);
+    }
+    return m_connect->devices();
+}
+
+void FilesApp::sendToDevice(const QString &id, const QStringList &paths)
+{
+    // As LocalSend's: a development session may see the user's own devices, and never sends them anything.
+    if (devSession()) {
+        emit operationFailed(tr("Not sent: a development session doesn’t send files to your devices."));
+        return;
+    }
+    if (!paths.isEmpty() && m_connect)
+        m_connect->send(id, paths);
 }
 
 namespace

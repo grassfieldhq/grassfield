@@ -224,7 +224,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
      and hands a new PNG of mode 0600 from the runtime folder to `SetIconFile`, removed once answered. Read in a dev session (a
      canned list from `GRASSFIELD_ACCOUNTS_FIXTURE` in the visual tests, ADR-0019); never changed there.
    - Connect (owner decisions Q-73 to Q-76 of 2026-12-26, ADR-0093, docs/specs/connect.md; R12: security-sensitive; `ConnectPage.qml`,
-     `ConnectPairSheet.qml`, `ConnectDeviceSheet.qml`, `UnpairDeviceSheet.qml`, `ConnectAddressSheet.qml`, `Connect.js`, the Backend's
+     `ConnectPairSheet.qml`, `ConnectClipboardSheet.qml`, `ConnectDeviceSheet.qml`, `UnpairDeviceSheet.qml`, `ConnectAddressSheet.qml`, `Connect.js`, the Backend's
      `connectbus.h`; `tests/unit/tst_connectpage.qml`, `tests/unit/settings/tst_connectbus.cpp`, `tests/visual/connect-pane.sh`): a sidebar pane
      after Bluetooth (fr « Connect », the symbol `phone`) with the line under its heading. One switch, Connect, runs
      `/usr/lib/grassfield/grassfield-connect-set on` or `off`; read without a word, the same command says whether it is on and what stands
@@ -233,10 +233,10 @@ groups other than the administrator right (user accounts are the Users pane sinc
      take a few minutes."; a failure keeps its reason under the switch. On, a row says what is missing, with its button: KDE Connect
      removed (Install…), the firewall closed (Open…), another firewall (the ports to open, no button). My Devices: the paired devices, connected
      ones first, each opening its sheet: status or last seen, battery, "This device may" with one switch per permission the
-     device can use, Make It Ring, Unpair… (asked first). Nearby Devices: Pair…, or Answer… for a device that asks; none found: Search Again; the
+     device can use, one line for what its app does not offer (R-6.14.6), Make It Ring, Unpair… (asked first). Nearby Devices: Pair…, or Answer… for a device that asks; none found: Search Again; the
      footnote says what to install on the other device. Devices by Address: Add Address… (a host name or an IP address) and Remove. The
      pairing sheet shows the code of both screens; a device that asks opens it by itself once, and Return there means Don't Pair; it says a
-     refusal, no answer in time, a device gone, with Try Again. The pane reads `connect.state` on the session bus (the service's `State`; not
+     refusal, no answer in time, a device gone, with Try Again. Right after a pairing made here, one question, "Share the clipboard with “Pixel”?" (Share, Not Now), for a device that can (lot C2). The pane reads `connect.state` on the session bus (the service's `State`; not
      running is an answer, not an error) and follows its `Changed` and its coming and going (`Backend.followBus("connect")`, `connectSignals`);
      every device id, address and permission is checked again in C++ before a call (`connect.*` ops). Read in a dev session from
      `GRASSFIELD_CONNECT_FIXTURE` only (ADR-0019); never changed there.

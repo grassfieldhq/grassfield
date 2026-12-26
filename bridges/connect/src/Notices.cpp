@@ -38,14 +38,32 @@ namespace gf::connect {
     Notices::Notices(const QDBusConnection& bus, Launch launch, QObject* parent) : QObject(parent), m_bus(bus), m_launch(std::move(launch)) {
         m_bus.connect(kName, kPath, kName, QStringLiteral("ActionInvoked"), this, SLOT(onAction(uint, QString)));
         m_bus.connect(kName, kPath, kName, QStringLiteral("NotificationClosed"), this, SLOT(onClosed(uint, uint)));
+        m_bus.connect(kName, kPath, kName, QStringLiteral("NotificationReplied"), this, SIGNAL(replied(uint, QString)));
     }
 
     void Notices::send(const QString& title, const QString& body, const QStringList& actions, int timeoutMs, const std::function<void(uint)>& sent) {
+        // Kept out of what a device receives of this computer's notifications: it is about a device.
+        const QVariantMap hints{{QStringLiteral("x-kdeconnect-source-device"), QStringLiteral("connect")}};
+        post({tr("Connect"), QStringLiteral("org.grassfield.Connect"), title, body, actions, hints, timeoutMs, 0}, sent);
+    }
+
+    void Notices::say(const QString& title, const QString& body) {
+        send(title, body, {}, -1, [](uint) {});
+    }
+
+    void Notices::close(uint number) {
+        QDBusMessage message = QDBusMessage::createMethodCall(kName, kPath, kName, QStringLiteral("CloseNotification"));
+        message.setArguments({number});
+        message.setAutoStartService(false);
+        m_bus.asyncCall(message);
+    }
+
+    void Notices::post(const Post& post, const std::function<void(uint)>& sent) {
         if (!m_bus.interface()->isServiceRegistered(kName).value())
             return;
         QDBusMessage message = QDBusMessage::createMethodCall(kName, kPath, kName, QStringLiteral("Notify"));
         // The body is markup to the server: a device or file name is only text.
-        message.setArguments({tr("Connect"), 0u, QStringLiteral("grassfield-connect"), title, body.toHtmlEscaped(), actions, QVariantMap(), timeoutMs});
+        message.setArguments({post.app, post.replaces, post.icon, post.title, post.body.toHtmlEscaped(), post.actions, post.hints, post.timeoutMs});
         auto* watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(message), this);
         connect(watcher, &QDBusPendingCallWatcher::finished, this, [sent](QDBusPendingCallWatcher* done) {
             done->deleteLater();
@@ -66,10 +84,7 @@ namespace gf::connect {
     void Notices::pairingEnded(const QString& id) {
         if (!m_pairing.contains(id))
             return;
-        QDBusMessage message = QDBusMessage::createMethodCall(kName, kPath, kName, QStringLiteral("CloseNotification"));
-        message.setArguments({m_pairing.take(id)});
-        message.setAutoStartService(false);
-        m_bus.asyncCall(message);
+        close(m_pairing.take(id));
     }
 
     void Notices::fileReceived(const QString& id, const QString& deviceName, const QString& path) {
@@ -111,7 +126,8 @@ namespace gf::connect {
             click(action);
     }
 
-    void Notices::onClosed(uint number, uint) {
+    void Notices::onClosed(uint number, uint reason) {
+        emit closed(number, reason);
         m_clicks.remove(number);
         m_pairing.removeIf([number](const QHash<QString, uint>::iterator& it) { return it.value() == number; });
     }

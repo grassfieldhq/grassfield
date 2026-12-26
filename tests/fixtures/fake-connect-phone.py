@@ -5,7 +5,9 @@ spikes/connect). It connects, then does what its standard input says and prints 
 
 usage: fake-connect-phone.py HOST DEVICE_ID FOLDER
   DEVICE_ID  the computer's own id (org.kde.kdeconnect.daemon.selfId)
-  FOLDER     keeps the phone's id and certificate: the same folder is the same phone
+  FOLDER     keeps the phone's id and certificate: the same folder is the same phone; what the computer sends goes to its "received"
+
+The variable GF_PHONE_PAUSE makes it stop for so many seconds in the middle of each file it receives.
 
 One command a line: pair | accept | unpair | battery N | notify | call | file NAME open|quiet | send TYPE JSON | quit
 """
@@ -53,6 +55,27 @@ def serve(listener, context, content):
     with context.wrap_socket(raw, server_side=True) as link:
         link.sendall(content)
     listener.close()
+
+
+def fetch(host, port, size, target):
+    """The side that receives a file opens the connection, and is the TLS client."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    context.load_cert_chain(target.parent.parent / "cert.pem", target.parent.parent / "key.pem")
+    content, pause = bytearray(), float(os.environ.get("GF_PHONE_PAUSE", 0))
+    with context.wrap_socket(socket.create_connection((host, port), 10)) as link:
+        while len(content) < size:
+            data = link.recv(65536)
+            if not data:
+                break
+            content += data
+            if len(content) > size // 2 and pause:
+                time.sleep(pause)
+                pause = 0
+    target.parent.mkdir(exist_ok=True)
+    target.write_bytes(content)
+    print("received", target.name, len(content), flush=True)
 
 
 def main():
@@ -122,6 +145,9 @@ def main():
                 line, pending = pending.split(b"\n", 1)
                 got = json.loads(line)
                 print("<<", got["type"], json.dumps(got["body"])[:300], flush=True)
+                if got["type"] == "kdeconnect.share.request" and "port" in got.get("payloadTransferInfo", {}):
+                    target = Path(sys.argv[3]) / "received" / Path(got["body"]["filename"]).name
+                    threading.Thread(target=fetch, args=(host, got["payloadTransferInfo"]["port"], got["payloadSize"], target), daemon=True).start()
 
 
 if __name__ == "__main__":

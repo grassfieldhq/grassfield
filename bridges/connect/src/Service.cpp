@@ -22,11 +22,12 @@ namespace gf::connect {
         return name.match(address).hasMatch();
     }
 
-    Service::Service(Engine& engine, Notices& notices, QObject* parent) : QObject(parent), m_engine(engine), m_notices(notices) {
+    Service::Service(Engine& engine, Notices& notices, Sender& sender, QObject* parent) : QObject(parent), m_engine(engine), m_notices(notices), m_sender(sender) {
         m_changed.setSingleShot(true);
         m_changed.setInterval(kChangedMs);
         connect(&m_changed, &QTimer::timeout, this, &Service::Changed);
         connect(&m_engine, &Engine::changed, this, [this] {
+            watchBatteries();
             if (!m_changed.isActive())
                 m_changed.start();
         });
@@ -56,11 +57,23 @@ namespace gf::connect {
     Engine::Done Service::answer() {
         setDelayedReply(true);
         return [bus = connection(), call = message()](const QString& error) {
-            if (error.isEmpty())
-                bus.send(call.createReply());
-            else
-                bus.send(call.createErrorReply(QStringLiteral("org.grassfield.Connect1.Error.") + (error == QLatin1String("unknown") ? QStringLiteral("Unknown") : QStringLiteral("Failed")), error));
+            const QString kind = error == QLatin1String("unknown") ? QStringLiteral("Unknown") : error == QLatin1String("invalid") ? QStringLiteral("Invalid") : QStringLiteral("Failed");
+            bus.send(error.isEmpty() ? call.createReply() : call.createErrorReply(QStringLiteral("org.grassfield.Connect1.Error.") + kind, error));
         };
+    }
+
+    // The engine's own notice is silenced (kdeconnect.notifyrc): it comes under the engine's name.
+    void Service::watchBatteries() {
+        for (const Device& device : m_engine.devices()) {
+            if (device.pairing != Pairing::Paired || device.battery < 0)
+                continue;
+            if (device.battery > kBatteryLow || device.charging) {
+                m_low.remove(device.id);
+            } else if (!m_low.contains(device.id)) {
+                m_low.insert(device.id);
+                m_notices.say(tr("“%1” is low on battery").arg(device.name), tr("%1 % left.").arg(device.battery));
+            }
+        }
     }
 
     void Service::refuse(const char* error) { sendErrorReply(QStringLiteral("org.grassfield.Connect1.Error.Invalid"), QLatin1String(error)); }
@@ -76,6 +89,8 @@ namespace gf::connect {
     void Service::SetPermission(const QString& device, const QString& permission, bool on) { m_engine.setPermission(device, permission, on, answer()); }
 
     void Service::Ring(const QString& device) { m_engine.ring(device, answer()); }
+
+    void Service::SendFiles(const QString& device, const QStringList& paths) { m_sender.send(device, paths, answer()); }
 
     void Service::AddAddress(const QString& address) {
         const QStringList now = m_engine.addresses();

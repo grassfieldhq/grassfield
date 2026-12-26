@@ -1,0 +1,130 @@
+#include "ShellLink.h"
+
+#include "EngineConfig.h"
+#include "Log.h"
+#include "Safety.h"
+
+#include <QFile>
+#include <QJsonDocument>
+#include <QRegularExpression>
+
+namespace gf::connect {
+
+    std::optional<ShellRequest> shellRequest(const QByteArray& line) {
+        using Kind = ShellRequest::Kind;
+        static const QHash<QString, Kind> kinds{{QStringLiteral("hello"), Kind::Hello},          {QStringLiteral("lock"), Kind::Lock},
+                                                {QStringLiteral("changed"), Kind::Changed},
+                                                {QStringLiteral("copied"), Kind::Copied},        {QStringLiteral("ring"), Kind::Ring},
+                                                {QStringLiteral("send-clipboard"), Kind::SendClipboard},
+                                                {QStringLiteral("choose-files"), Kind::ChooseFiles},     {QStringLiteral("ongoing-action"), Kind::Action}};
+        const QJsonObject object = QJsonDocument::fromJson(line).object();
+        const auto        kind   = kinds.constFind(object.value(QStringLiteral("type")).toString());
+        if (kind == kinds.cend())
+            return std::nullopt;
+        ShellRequest request;
+        request.kind = *kind;
+        request.seq = object.value(QStringLiteral("seq")).toInt();
+        if (request.seq < 0)
+            return std::nullopt;
+        switch (request.kind) {
+            case Kind::Hello:
+                if (object.value(QStringLiteral("v")).toString() != QLatin1String("connect/1"))
+                    return std::nullopt;
+                break;
+            case Kind::Lock:
+                if (!object.value(QStringLiteral("locked")).isBool())
+                    return std::nullopt;
+                request.locked = object.value(QStringLiteral("locked")).toBool();
+                break;
+            case Kind::Changed: break;
+            case Kind::Copied: request.pid = object.value(QStringLiteral("pid")).toInt(); break;
+            case Kind::Action: {
+                static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[0-9a-f]{16}")));
+                static const QRegularExpression action(QRegularExpression::anchoredPattern(QStringLiteral("[a-z][a-z0-9-]{0,31}")));
+                request.id     = object.value(QStringLiteral("id")).toString();
+                request.action = object.value(QStringLiteral("action")).toString();
+                if (!id.match(request.id).hasMatch() || !action.match(request.action).hasMatch())
+                    return std::nullopt;
+                break;
+            }
+            default:
+                request.device = object.value(QStringLiteral("device")).toString();
+                if (!isDeviceId(request.device))
+                    return std::nullopt;
+        }
+        return request;
+    }
+
+    ShellLink::ShellLink(const QString& path, QObject* parent) : QObject(parent), m_path(path) {
+        m_server.setSocketOptions(QLocalServer::UserAccessOption);
+        connect(&m_server, &QLocalServer::newConnection, this, &ShellLink::arrived);
+    }
+
+    ShellLink::~ShellLink() {
+        // The server deletes the socket with itself, when the members that would hear of it are gone.
+        if (m_shell)
+            m_shell->disconnect(this);
+        if (m_server.isListening())
+            QFile::remove(m_path.chopped(5) + QStringLiteral("-ready"));
+    }
+
+    QString ShellLink::listen() {
+        namespace guard = gf::menubridge;
+        if (!guard::fitsSocketPath(m_path) || !m_path.endsWith(QStringLiteral(".sock")))
+            return QStringLiteral("no place for the socket");
+        if (const QString error = guard::prepareSocketDirectory(m_path); !error.isEmpty())
+            return error;
+        // This service is alone on its bus name (main.cpp), so what is there is left from a run that was killed.
+        QLocalServer::removeServer(m_path);
+        if (!m_server.listen(m_path))
+            return m_server.errorString();
+        QFile::setPermissions(m_path, QFile::ReadOwner | QFile::WriteOwner);
+        QFile ready(m_path.chopped(5) + QStringLiteral("-ready"));
+        if (!ready.open(QIODevice::WriteOnly | QIODevice::Truncate) || ready.write("connect/1\n") < 0)
+            return QStringLiteral("cannot tell the shell");
+        return {};
+    }
+
+    void ShellLink::arrived() {
+        while (QLocalSocket* socket = m_server.nextPendingConnection()) {
+            connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
+            if (m_shell) {
+                socket->disconnectFromServer();
+                continue;
+            }
+            m_shell = socket;
+            m_buffer.clear();
+            m_bad = 0;
+            connect(socket, &QLocalSocket::readyRead, this, &ShellLink::read);
+            connect(socket, &QLocalSocket::disconnected, this, [this, socket] {
+                if (m_shell != socket)
+                    return;
+                m_shell.clear();
+                emit left();
+            });
+        }
+    }
+
+    void ShellLink::read() {
+        m_buffer += m_shell->readAll();
+        qsizetype end = 0;
+        while (m_shell && (end = m_buffer.indexOf('\n')) >= 0) {
+            const QByteArray line = m_buffer.left(end);
+            m_buffer.remove(0, end + 1);
+            if (const auto request = shellRequest(line))
+                emit requested(*request);
+            else if (++m_bad > kMaxBadLines)
+                break;
+        }
+        if (m_shell && (m_bad > kMaxBadLines || m_buffer.size() > kMaxLine)) {
+            log(QStringLiteral("the shell sent what is not understood: disconnected"));
+            m_shell->disconnectFromServer();
+        }
+    }
+
+    void ShellLink::send(const QJsonObject& line) {
+        if (m_shell)
+            m_shell->write(QJsonDocument(line).toJson(QJsonDocument::Compact) + '\n');
+    }
+
+} // namespace gf::connect

@@ -2375,6 +2375,10 @@
 <context>
     <name>Banner</name>
     <message>
+        <source>%1 on %2</source>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
         <source>Dismiss notification</source>
         <translation>Ignorer la notification</translation>
     </message>
@@ -3631,6 +3635,10 @@
         <translation>Envoyer avec LocalSend…</translation>
     </message>
     <message>
+        <source>Send to “%1”</source>
+        <translation>Envoyer à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
         <source>Not sent: a development session doesn’t start LocalSend (it would open on the real desktop).</source>
         <translation>Non envoyé&#xa0;: une session de développement ne démarre pas LocalSend (il s’ouvrirait sur le vrai bureau).</translation>
     </message>
@@ -4847,6 +4855,25 @@
     </message>
 </context>
 <context>
+    <name>ConnectClipboardSheet</name>
+    <message>
+        <source>Share the clipboard with “%1”?</source>
+        <translation>Partager le presse-papiers avec «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>What you copy on one can be pasted on the other. A copied password never leaves this computer. You can change this at any time.</source>
+        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Un mot de passe copié ne quitte jamais cet ordinateur. Vous pourrez changer d’avis à tout moment.</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Partager</translation>
+    </message>
+    <message>
+        <source>Not Now</source>
+        <translation>Plus tard</translation>
+    </message>
+</context>
+<context>
     <name>ConnectDeviceSheet</name>
     <message>
         <source>Done</source>
@@ -4859,6 +4886,10 @@
     <message>
         <source>Send files and links here</source>
         <translation>Envoyer des fichiers et des liens ici</translation>
+    </message>
+    <message>
+        <source>Share the clipboard</source>
+        <translation>Partager le presse-papiers</translation>
     </message>
     <message>
         <source>Control what is playing</source>
@@ -4877,12 +4908,44 @@
         <translation>Les fichiers vont dans Téléchargements, les liens s’ouvrent dans le navigateur, le texte va dans le presse-papiers.</translation>
     </message>
     <message>
+        <source>What you copy here can be pasted there, except passwords. What you copy there is sent from its KDE Connect app.</source>
+        <translation>Ce que vous copiez ici peut être collé là-bas, sauf les mots de passe. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect.</translation>
+    </message>
+    <message>
+        <source>What you copy on one can be pasted on the other, except passwords.</source>
+        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre, sauf les mots de passe.</translation>
+    </message>
+    <message>
         <source>Each of the two controls the other’s music and videos.</source>
         <translation>Chacun des deux pilote la musique et les vidéos de l’autre.</translation>
     </message>
     <message>
         <source>Their whole text is sent to the device.</source>
         <translation>Leur texte entier est envoyé à l’appareil.</translation>
+    </message>
+    <message>
+        <source>its notifications</source>
+        <translation>ses notifications</translation>
+    </message>
+    <message>
+        <source>files and links</source>
+        <translation>les fichiers et les liens</translation>
+    </message>
+    <message>
+        <source>the clipboard</source>
+        <translation>le presse-papiers</translation>
+    </message>
+    <message>
+        <source>what is playing</source>
+        <translation>la lecture en cours</translation>
+    </message>
+    <message>
+        <source>this computer’s volume</source>
+        <translation>le volume de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>this computer’s notifications</source>
+        <translation>les notifications de cet ordinateur</translation>
     </message>
     <message>
         <source>Status</source>
@@ -4917,6 +4980,15 @@
         <translation>Cet appareil peut</translation>
     </message>
     <message>
+        <source>Its app does not offer: %1.</source>
+        <translation>Son app ne propose pas&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>, </source>
+        <comment>between the items of a list</comment>
+        <translation>, </translation>
+    </message>
+    <message>
         <source>What this device may do is shown once it is connected.</source>
         <translation>Ce que cet appareil peut faire s’affiche une fois qu’il est connecté.</translation>
     </message>
@@ -4927,6 +4999,64 @@
     <message>
         <source>Unpair…</source>
         <translation>Dissocier…</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectDevices</name>
+    <message>
+        <source>Nothing was sent: the device isn’t connected any more.</source>
+        <translation>Rien n’a été envoyé&#xa0;: l’appareil n’est plus connecté.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent to “%1”: at most 500 files and folders that you can read can be sent at once.</source>
+        <translation>Rien n’a été envoyé à «&#xa0;%1&#xa0;»&#xa0;: on peut envoyer au plus 500 fichiers et dossiers à la fois, et seulement ceux que vous pouvez lire.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent to “%1”: it isn’t connected any more.</source>
+        <translation>Rien n’a été envoyé à «&#xa0;%1&#xa0;»&#xa0;: il n’est plus connecté.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent to “%1”. Try again.</source>
+        <translation>Rien n’a été envoyé à «&#xa0;%1&#xa0;». Réessayez.</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectList</name>
+    <message>
+        <source>Not connected</source>
+        <translation>Non connecté</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Connecté</translation>
+    </message>
+    <message>
+        <source>Ring</source>
+        <translation>Faire sonner</translation>
+    </message>
+    <message>
+        <source>Send Clipboard</source>
+        <translation>Envoyer le presse-papiers</translation>
+    </message>
+    <message>
+        <source>Nothing to send</source>
+        <translation>Rien à envoyer</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>Envoyé</translation>
+    </message>
+    <message>
+        <source>Send Files…</source>
+        <translation>Envoyer des fichiers…</translation>
+    </message>
+    <message>
+        <source>“%1” did not answer.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas répondu.</translation>
+    </message>
+    <message>
+        <source>Connect Settings…</source>
+        <translation>Réglages Connect…</translation>
     </message>
 </context>
 <context>
@@ -7394,6 +7524,10 @@
     <message>
         <source>Make Links</source>
         <translation>Créer des liens</translation>
+    </message>
+    <message>
+        <source>Not sent: a development session doesn’t send files to your devices.</source>
+        <translation>Pas envoyé&#xa0;: une session de développement n’envoie pas de fichiers à vos appareils.</translation>
     </message>
     <message numerus="yes">
         <source>Rename %n Items</source>
@@ -12261,6 +12395,19 @@
 <context>
     <name>NotificationContent</name>
     <message>
+        <source>%1 on %2</source>
+        <extracomment>Where a phone&apos;s notification comes from: %1 is the app (WhatsApp), %2 the device (Pixel 9)</extracomment>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>Sending…</source>
+        <translation>Envoi…</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Envoyer</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>Plus</translation>
     </message>
@@ -12278,6 +12425,10 @@
     <message>
         <source>Another program is showing them instead.</source>
         <translation>Un autre programme les affiche à sa place.</translation>
+    </message>
+    <message>
+        <source>%1 on %2</source>
+        <translation>%1 sur %2</translation>
     </message>
     <message>
         <source>Close</source>
@@ -12325,6 +12476,10 @@
     <message>
         <source>now</source>
         <translation>à l’instant</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Répondre</translation>
     </message>
     <message>
         <source>Notification</source>
@@ -14202,6 +14357,10 @@
         <translation>Bluetooth</translation>
     </message>
     <message>
+        <source>Connect</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
         <source>Sound</source>
         <translation>Son</translation>
     </message>
@@ -14240,6 +14399,10 @@
     <message>
         <source>Auto</source>
         <translation>Automatique</translation>
+    </message>
+    <message>
+        <source>%1 devices</source>
+        <translation>%1 appareils</translation>
     </message>
     <message>
         <source>Airplane Mode</source>
@@ -21897,6 +22060,129 @@
     <message>
         <source>Received from “%1”</source>
         <translation>Reçu de «&#xa0;%1&#xa0;»</translation>
+    </message>
+</context>
+<context>
+    <name>gf::connect::PhoneNotes</name>
+    <message>
+        <source>Reply</source>
+        <translation>Répondre</translation>
+    </message>
+    <message>
+        <source>Reply to %1</source>
+        <translation>Répondre à %1</translation>
+    </message>
+    <message>
+        <source>Your reply to %1 was not sent</source>
+        <translation>Votre réponse à %1 n’a pas été envoyée</translation>
+    </message>
+    <message>
+        <source>“%1” is not connected.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas connecté.</translation>
+    </message>
+    <message>
+        <source>The phone did not take it.</source>
+        <translation>Le téléphone ne l’a pas acceptée.</translation>
+    </message>
+</context>
+<context>
+    <name>gf::connect::Sender</name>
+    <message>
+        <source>Nothing was sent to “%1”</source>
+        <translation>Rien n’a été envoyé à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>A folder could not be packed. There may not be enough space on this computer.</source>
+        <translation>Un dossier n’a pas pu être compressé. Il manque peut-être de la place sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>It is not connected any more.</source>
+        <translation>Il n’est plus connecté.</translation>
+    </message>
+    <message>
+        <source>Packing “%1”</source>
+        <translation>Compression de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>To send to “%1”</source>
+        <translation>Pour l’envoyer à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+</context>
+<context>
+    <name>gf::connect::Service</name>
+    <message>
+        <source>“%1” is low on battery</source>
+        <translation>La batterie de «&#xa0;%1&#xa0;» est faible</translation>
+    </message>
+    <message>
+        <source>%1 % left.</source>
+        <translation>Il reste %1&#xa0;%.</translation>
+    </message>
+</context>
+<context>
+    <name>gf::connect::Shell</name>
+    <message>
+        <source>Send to “%1”</source>
+        <translation>Envoyer à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Envoyer</translation>
+    </message>
+    <message>
+        <source>The files were not sent to “%1”</source>
+        <translation>Les fichiers n’ont pas été envoyés à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>It did not take them.</source>
+        <translation>Il ne les a pas acceptés.</translation>
+    </message>
+    <message>
+        <source>It is not connected.</source>
+        <translation>Il n’est pas connecté.</translation>
+    </message>
+</context>
+<context>
+    <name>gf::connect::Transfers</name>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n fichier</numerusform>
+            <numerusform>%n fichiers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>a number of files, then the amount sent</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Receiving files</source>
+        <translation>Réception de fichiers</translation>
+    </message>
+    <message>
+        <source>Sending files</source>
+        <translation>Envoi de fichiers</translation>
+    </message>
+    <message>
+        <source>Receiving from “%1”</source>
+        <translation>Réception de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Sending to “%1”</source>
+        <translation>Envoi à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
     </message>
 </context>
 <context>

@@ -6,6 +6,7 @@
 
 #include "Device.h"
 #include "EngineConfig.h"
+#include "Grants.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -25,12 +26,15 @@ namespace gf::connect {
         // refused or did not answer).
         using Done = std::function<void(const QString& error)>;
 
-        Engine(const QDBusConnection& bus, const EngineConfig& config, QObject* parent = nullptr);
+        Engine(const QDBusConnection& bus, const EngineConfig& config, Grants& grants, QObject* parent = nullptr);
 
         // Follows the engine from now on. Call it after the policy was written for the devices paired already.
         void start();
 
         bool          running() const { return m_running; }
+        // The engine's connection ("" when it is not there) and its process: what comes from it is told apart from any other program's.
+        QString       owner() const { return m_owner; }
+        qint64        pid() const { return m_pid; }
         QString       computerName() const { return m_computerName; }
         // Paired devices first, then by name; at most kMaxShown devices that are not paired.
         QList<Device> devices() const;
@@ -42,6 +46,24 @@ namespace gf::connect {
         void unpair(const QString& id, Done done);
         void setPermission(const QString& id, const QString& permission, bool on, Done done);
         void ring(const QString& id, Done done);
+
+        // The clipboard goes neither way while the session is locked, nor until the shell has said that it is not (R-6.14.4).
+        void setUnlocked(bool unlocked);
+        // Sends what the clipboard holds now: the engine takes no text (ADR-0093 D4). The caller has checked what that is; it is not
+        // sent when the clipboard changed meanwhile (clipboardChanged).
+        void sendClipboard(const QString& id, Done done);
+        void sendClipboardToAll();
+        void clipboardChanged() { ++m_clipboard; }
+        static constexpr int kSettleMs = 30;
+        // Local files, each an absolute path that was checked.
+        void shareFiles(const QString& id, const QStringList& paths, Done done);
+
+        // A phone's notifications, by the engine's own number.
+        using NoteRead = std::function<void(const QVariantMap& properties)>; // empty when it is gone
+        void readNote(const QString& id, const QString& number, NoteRead read);
+        void replyToNote(const QString& id, const QString& replyId, const QString& text, Done done);
+        void dismissNote(const QString& id, const QString& number);
+
         // Look at the network again (after a wake, a change of network, or when the pane opens).
         void refresh();
 
@@ -56,6 +78,9 @@ namespace gf::connect {
         void pairingAsked(const QString& id);
         void pairingEnded(const QString& id);
         void fileReceived(const QString& id, const QString& path);
+        // A phone's notification is there, or changed; or is gone from the phone.
+        void notePosted(const QString& id, const QString& number);
+        void noteGone(const QString& id, const QString& number);
         // The engine lists a device it does not serve (two engines started at the same moment, ADR-0093 Evidence).
         void confused();
 
@@ -65,6 +90,7 @@ namespace gf::connect {
         void onDaemonSignal(const QDBusMessage& message);
         void onBattery(const QDBusMessage& message);
         void onShare(const QDBusMessage& message);
+        void onNote(const QDBusMessage& message);
 
       private:
         using Answer = std::function<void(const QDBusMessage& reply)>;
@@ -83,16 +109,27 @@ namespace gf::connect {
         void write(const QString& id, const PluginStates& states, const Done& done);
         // `fresh`: a device about to be paired starts from the values at pairing, whatever an earlier pairing left.
         void writePolicy(const QString& id, bool fresh, const Done& done);
+        // Opens or closes the plugins of the permissions Grassfield keeps itself, when they are not as they should be now.
+        void applyGrants(const QString& id, const Done& done);
+        const Device* ready(const QString& id) const; // paired and reachable, or null
+        // `then` once the engine has certainly read the clipboard too, else `changed`: it keeps the copy before until its event loop has
+        // gone round, and that copy may be a password.
+        void settled(const std::function<void()>& then, const std::function<void()>& changed);
 
         QDBusConnection        m_bus;
         EngineConfig           m_config;
+        Grants&                m_grants;
         QHash<QString, Device> m_devices;
         QHash<QString, qint64> m_askedAt;  // when this computer asked (monotonic ms); no entry once cancelled here
         QSet<QString>          m_reading;
         QSet<QString>          m_readAgain;
         QStringList            m_addresses;
         QString                m_computerName;
-        bool                   m_running = false;
+        QString                m_owner;
+        qint64                 m_pid      = 0;
+        bool                   m_running  = false;
+        bool                   m_unlocked = false;
+        quint64                m_clipboard = 0; // one more at each change of the clipboard
     };
 
 } // namespace gf::connect
