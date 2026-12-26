@@ -504,7 +504,7 @@ FocusScope {
         visible: othersRow.cells.length > 0
         clip: true
         activeFocusOnTab: true
-        Accessible.role: Accessible.Button
+        Accessible.role: Accessible.Button // button-ok: a row of the table, the sum of what it leaves out
         Accessible.name: {
             const parts = [othersRow.cells[0] ?? ""];
             for (let i = 1; i < othersRow.cells.length; i++) {
@@ -563,7 +563,7 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         horizontalAlignment: otherCell.modelData.numeric ? Text.AlignRight : Text.AlignLeft
                         text: othersRow.cells[otherCell.index] ?? ""
-                        color: Appearance.colors.text
+                        color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
                         font.features: otherCell.modelData.numeric ? {"tnum": 1} : {}
