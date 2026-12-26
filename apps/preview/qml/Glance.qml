@@ -51,6 +51,9 @@ Window {
             case "office":
                 c = Qt.size(Tokens.previewGlancePdfWidth, Tokens.previewGlancePdfHeight);
                 break;
+            case "archive":
+                c = Qt.size(Tokens.previewGlanceMediaWidth, Tokens.previewGlanceTextHeight);
+                break;
             case "text":
                 c = Qt.size(Tokens.previewGlanceTextWidth, Tokens.previewGlanceTextHeight);
                 break;
@@ -279,11 +282,11 @@ Window {
     }
 
     // Nothing here answers to Up and Down: a card, a sound, a film, a picture that fits.
-    readonly property bool upDownFree: content.info.kind !== "text" && content.info.kind !== "pdf" && win.view?.fitMode !== false
+    readonly property bool upDownFree: !["text", "pdf", "archive"].includes(content.info.kind) && win.view?.fitMode !== false
 
     // The header's button (Ctrl+O): the Viewer for a content that shows, Files for the rest and for the documents of an office application.
     function openCurrent(): void {
-        if (content.info.ok === true && content.info.office !== true)
+        if (content.info.ok === true && !content.elsewhere)
             win.backend.openInPreview(win.current);
         else if (content.info.ok === true) {
             if (!content.opener.open())
@@ -471,6 +474,7 @@ Window {
 
         Button {
             id: openButton
+            focusPolicy: Qt.TabFocus // a click leaves the keyboard with the content
             objectName: "glanceOpenButton"
             anchors {
                 right: parent.right
@@ -481,8 +485,8 @@ Window {
             capsule: true
             visible: text !== ""
             // While an item is read, the button of its kind: no other name for a moment.
-            text: content.info.office === true ? (content.card?.openText ?? content.opener.openText)
-                : content.info.ok === true || (content.info.pending === true && !["folder", "office", "unsupported"].includes(content.info.kind)) ? qsTr("Open with Viewer") : (content.card?.openText ?? "")
+            text: content.elsewhere ? (content.card?.openText ?? content.opener.openText)
+                : content.info.ok === true || (content.info.pending === true && !["folder", "office", "archive", "unsupported"].includes(content.info.kind)) ? qsTr("Open with Viewer") : (content.card?.openText ?? "")
             // Space closes the Glance, never presses this button.
             activeFocusOnTab: false
             onClicked: win.openCurrent()

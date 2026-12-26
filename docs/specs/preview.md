@@ -114,7 +114,8 @@ single instance.
    for the screen it entered, requested as a fixed size (minimum = maximum, which Hyprland applies to floating windows,
    centred) and released after `motion.normal` (1200x800 PNG on 1920x1080: 1134x796).
    Space and Ctrl+W close it, and Esc once nothing is left to go back from (P17); Left/Right move through the files, fitted into the same
-   window, and stop at the ends; Up/Down do too where nothing scrolls (a picture, a film, a sound, a card);
+   window, and stop at the ends; Up/Down do too where nothing scrolls (a picture, a film, a sound, a card); a long text, a document and an
+   archive's list have the keyboard as soon as they show;
    + / - / 0 zoom; Ctrl+O or the button opens the full viewer (`grassfield-preview -- <files>`, detached) and quits.
    The Hyprland rule `gf-glance` (`config/hypr/grassfield/windows.lua`) floats and centers it and tags it
    `grassfield-client-chrome` so the compositor plugin draws no titlebar; it keeps Hyprland's border and shadow and, in the
@@ -263,6 +264,13 @@ single instance.
     one with a password, a web page named `.xls` keep their card, with a sentence. **Never outside the sandbox**: without LibreOffice,
     bubblewrap, user namespaces, a scope of the user's systemd (a dev run does without the scope), or on a processor without a list of refused
     calls (x86-64 and ARM64 have one), the card says that the content does not show.
+19. P19 Archives (R-6.13.5, R-6.13.6, ADR-0089): the archives Files expands, and rar, cab, disc images, cpio, rpm, jar, apk and comic books. The
+    card shows at once with "Reading the archive…", then `ArchiveView.qml` takes its place: how many files and folders it holds and what they weigh
+    once expanded, then its items in their folders, folders first, by name, each with its size. The list scrolls with the keys; the button is
+    "Open with Files". `ArchiveContents` asks `bsdtar` for the list, in the sandbox of P18 without a scope: it sees `/usr` and the archive, writes nowhere, and expands
+    nothing. **Bounds**: 8 s, 12 MiB of list, 50 000 items read and 2 000 shown, 512 MiB of data and 10 s of processor; past one of them the end of the list
+    says there is more. A damaged archive shows what could be read, and says so. One under a password shows its names if they aren't
+    hidden too.
 
 **Components (UI audit of 2026-12-12, K1, K2, K6).** The page thumbnails and the Viewer's file plates are `SidebarRow` plates: the accent for the current one while the window is key, the inactive selection while it is not. The Viewer's Info is the one `Popover`, a tail's height under the toolbar, its tail pointing at the Info button. Glance's close hovers with the hover ink at `material.hoverOpacity` (Q-46).
 
@@ -289,6 +297,8 @@ single instance.
 | P18 the command of the sandbox, the settings, the first bytes, the list of refused calls installed in a child and tried, the descriptors and the bounds of the command, the deadline, the size, cancel, the pages kept and removed | `tests/unit/preview/tst_officepreview.cpp` (gtest) | L0 |
 | P18 the walls (no file, variable or network of the user's, nothing written but 256 MiB in memory, no namespace, no capability) and LibreOffice behind them | `tests/unit/preview/tst_officepreview.cpp` (TheWallsHold, LibreOfficeMakesThePages; skipped without bubblewrap, user namespaces or LibreOffice) | L0 |
 | P18 the card, its line, the pages in its place, the button, a late answer, leaving | `tests/unit/tst_previewglance.qml` | L0 |
+| P19 how a listing is read (names with any byte, links, devices, folders left out, twice the same, a cut one, the bounds), real archives of five formats, one cut, one empty, one under a password, the walls, a listing that never ends | `tests/unit/preview/tst_archivecontents.cpp` (gtest; the real ones skipped without bubblewrap or user namespaces) | L0 |
+| P19 the card, the list in its place, what is missing said, the keys, leaving; P7 a long text that scrolls with the keys | `tests/unit/tst_previewglance.qml` | L0 |
 | P18 the memory of the scope (`MemoryMax`) in a real session | on the owner's machine | L2 (owner) |
 | P16 through `uwsm-app` (does the pipe hold?), P17 full screen under Hyprland, both with Orca | on the owner's machine | L2 (owner) |
 | lint | `scripts/dev/qmllint.sh` (covers `apps/**`) and `check-textformat.py` | L0 |

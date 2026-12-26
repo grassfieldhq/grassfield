@@ -81,6 +81,16 @@ TestCase {
         function cancelPages() {
             calls.push("no pages");
         }
+        // What an archive holds (ADR-0089).
+        property int contentsAsked: 0
+        signal contentsReady(int request, var contents, string error)
+        function requestContents(i) {
+            calls.push("contents " + i);
+            return ++contentsAsked;
+        }
+        function cancelContents() {
+            calls.push("no contents");
+        }
     }
 
     // Stand-in for the window the header acts on: the calls a drag or a double-click makes.
@@ -161,6 +171,9 @@ TestCase {
         backendItem.files = [{name: "a.png", path: "/x/a.png", url: "file:///x/a.png", kind: "image"}, {name: name, path: "/x/" + name, url: "file:///x/" + name, kind: card ? card.kind : "image"}];
         glance.current = 0;
         glance.current = 1;
+        // The keys go to this window, not to the test's own.
+        glance.requestActivate();
+        tryVerify(() => glance.contentItem.activeFocus);
     }
 
     function cardOf(): var {
@@ -257,6 +270,83 @@ TestCase {
         backendItem.calls = [];
         glance.current = 0;
         tryVerify(() => backendItem.calls.includes("no pages"));
+    }
+
+    readonly property var archive: ({kind: "archive", archive: true, action: "open", mimeType: "", type: "Zip archive", weight: "4 MB"})
+
+    // ADR-0089: the card with a line, then what the archive holds in its place; Files opens it.
+    function test_anArchiveShowsWhatItHolds() {
+        show("Trip.zip", archive);
+        const button = findChild(header(), "glanceOpenButton");
+        tryVerify(() => findChild(glance.contentItem, "cardProgress") !== null);
+        verify(findChild(glance.contentItem, "cardProgress").visible);
+        compare(findChild(cardOf(), "cardNote").text, "Reading the archive…");
+        compare(button.text, "Open with Files");
+        backendItem.contentsReady(backendItem.contentsAsked - 1, {rows: []}, "");
+        verify(cardOf() !== null, "the answer to an earlier item changes nothing");
+
+        const rows = [{name: "Trip", depth: 0, folder: true, size: "", icon: ""}, {name: "a.jpg", depth: 1, folder: false, size: "2 KB", icon: ""}];
+        backendItem.contentsReady(backendItem.contentsAsked, {rows: rows, files: 1, folders: 1, weight: "2 KB", more: 0, left: ""}, "");
+        tryVerify(() => cardOf() === null);
+        tryVerify(() => findChild(glance.contentItem, "archiveItems") !== null);
+        const list = findChild(glance.contentItem, "archiveItems");
+        tryCompare(list, "count", 2);
+        compare(findChild(list, "archiveSummary").text, "1 file · 1 folder · 2 KB when expanded");
+        tryVerify(() => list.itemAtIndex(1) !== null);
+        compare(list.itemAtIndex(0).Accessible.name, "Trip, folder");
+        compare(list.itemAtIndex(1).Accessible.name, "a.jpg, 2 KB");
+        compare(findChild(list, "archiveRest").text, "");
+        compare(button.text, "Open with Files");
+        backendItem.calls = [];
+        button.clicked();
+        compare(backendItem.calls.join(","), "open 1");
+    }
+
+    function test_whatIsMissingFromAnArchiveIsSaid_data() {
+        return [
+            {tag: "one row more", more: 1, left: "", text: "And 1 more item"},
+            {tag: "rows more", more: 12, left: "", text: "And 12 more items"},
+            {tag: "too long to read", more: 3, left: "more", text: "This archive holds more: only its beginning was read."},
+            {tag: "damaged", more: 0, left: "broken", text: "The rest of this archive can’t be read: it may be damaged."}
+        ];
+    }
+
+    // The keys go through a long list, to its end and back.
+    function test_whatIsMissingFromAnArchiveIsSaid(data) {
+        show("Trip.zip", archive);
+        tryVerify(() => findChild(glance.contentItem, "cardProgress") !== null);
+        const rows = [];
+        for (let i = 0; i < 100; i++)
+            rows.push({name: "f" + i, depth: 0, folder: false, size: "1 KB", icon: ""});
+        backendItem.contentsReady(backendItem.contentsAsked, {rows: rows, files: 100, folders: 0, weight: "100 KB", more: data.more, left: data.left}, "");
+        tryVerify(() => findChild(glance.contentItem, "archiveItems") !== null);
+        const list = findChild(glance.contentItem, "archiveItems");
+        tryCompare(list, "count", 100);
+        compare(findChild(list, "archiveSummary").text, "100 files · 100 KB when expanded");
+        compare(findChild(list, "archiveRest").text, data.text);
+        verify(list.activeFocus, "it has the keyboard as soon as it shows");
+        const top = list.contentY;
+        keyClick(Qt.Key_Down);
+        verify(list.contentY > top);
+        for (let i = 0; i < 40; i++)
+            keyClick(Qt.Key_PageDown);
+        verify(list.atYEnd);
+        for (let i = 0; i < 40; i++)
+            keyClick(Qt.Key_PageUp);
+        compare(list.contentY, top);
+    }
+
+    function test_anArchiveThatCannotBeReadSaysWhy() {
+        show("Trip.zip", archive);
+        tryVerify(() => findChild(glance.contentItem, "cardProgress") !== null);
+        backendItem.contentsReady(backendItem.contentsAsked, {}, "This archive is empty.");
+        compare(findChild(cardOf(), "cardNote").text, "This archive is empty.");
+        verify(!findChild(glance.contentItem, "cardProgress").visible);
+        backendItem.calls = [];
+        show("Trip.zip", archive);
+        tryVerify(() => backendItem.calls.includes("contents 1"));
+        glance.current = 0;
+        tryVerify(() => backendItem.calls.includes("no contents"), 2000, "leaving stops the reading");
     }
 
     function test_aFolderSaysWhatItHolds() {
@@ -372,6 +462,33 @@ TestCase {
         verify(!glance.upDownFree, "a picture larger than its window scrolls");
         keyClick(Qt.Key_Down);
         compare(glance.current, 0);
+    }
+
+    // A long text scrolls with the keys at once, and again after the contact sheet (R-6.13.9): it never had the keyboard.
+    function test_aLongTextScrollsWithTheKeys() {
+        const lines = [];
+        for (let i = 0; i < 400; i++)
+            lines.push("line " + i);
+        show("long.txt", {ok: true, kind: "text", text: lines.join("\n")});
+        const loader = findChild(glance.contentItem, "contentLoader");
+        tryVerify(() => loader.item !== null && loader.item.edit !== undefined);
+        tryVerify(() => loader.item.edit.height > 2 * glance.height);
+        const scrolled = () => loader.item.scrolled;
+        verify(!scrolled());
+        keyClick(Qt.Key_Down);
+        verify(scrolled());
+        keyClick(Qt.Key_Up);
+        verify(!scrolled());
+        keyClick(Qt.Key_PageDown);
+        verify(scrolled());
+        keyClick(Qt.Key_PageUp);
+        keyClick(Qt.Key_G);
+        verify(glance.sheetShown);
+        keyClick(Qt.Key_Escape);
+        verify(!glance.sheetShown);
+        keyClick(Qt.Key_Down);
+        verify(scrolled());
+        compare(glance.current, 1);
     }
 
     // Full screen: the content takes the screen, the header leaves once the pointer rests and comes back with it.

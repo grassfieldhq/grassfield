@@ -31,8 +31,9 @@ Item {
         return opener.open();
     }
 
-    // Its pages are being made (an office document, ADR-0085): the card says so with a line, then gives them its place.
-    property bool preparing: false
+    // What is being made of it (the pages of an office document, the list of an archive), "" for nothing: the card says so with a line, then gives it
+    // its place.
+    property string preparing: ""
 
     // The folder's size: summed up on the backend's worker while the card shows it.
     property int weighing: 0
@@ -68,7 +69,7 @@ Item {
     readonly property string kindText: DisplayName.text(root.info.type ?? "")
     readonly property string sizeText: !root.isFolder ? (root.info.weight ?? "")
         : root.count === "" ? "" : qsTr("%1 · %2", "how many items a folder holds, then their size").arg(root.count).arg(root.weighing !== 0 ? qsTr("Calculating…") : root.folderWeight)
-    readonly property string note: root.failed ? qsTr("Files could not be started.") : root.preparing ? qsTr("Preparing the pages…") : (root.info.error ?? "")
+    readonly property string note: root.failed ? qsTr("Files could not be started.") : root.preparing !== "" ? root.preparing : (root.info.error ?? "")
 
     Accessible.role: Accessible.StaticText
     Accessible.name: [DisplayName.text(root.info.name ?? ""), root.kindText, root.sizeText, changed.visible ? changed.text : "", root.note].filter(t => t !== "").join(", ")
@@ -147,7 +148,7 @@ Item {
         Item {
             width: parent.width
             height: Tokens.spacingSm + line.height
-            visible: root.preparing && !root.failed
+            visible: root.preparing !== "" && !root.failed
 
             HorizonProgress {
                 id: line
@@ -158,7 +159,7 @@ Item {
                 }
                 width: Tokens.previewCardIconSize
                 indeterminate: true
-                accessibleName: qsTr("Preparing the pages…")
+                accessibleName: root.preparing
             }
         }
 

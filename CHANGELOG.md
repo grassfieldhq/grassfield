@@ -8,6 +8,8 @@ Format: one section per version, newest first.
 
 - New, Files: pause a copy or a move and let it go on, in its window or from the menu bar. Several copies can go one at a time: Move Up and Start Now set
   their order. The window says the speed, and View > Show Transfers brings it back when it was closed.
+- New, Glance: Space on an archive shows what it holds: its items in their folders, their sizes, and what it weighs once expanded.
+- Fixed, Glance: a long text scrolls with the arrow and Page keys at once. It never had the keyboard.
 - New, Files: an archive can be opened as a folder, without being expanded (Open as Folder in its menu). Items are opened, copied or dragged out of it.
   Files Settings > Archives says what opening an archive does.
 - New, Files: your own actions. A script or a program in the Actions folder (File > Quick Actions > Open Actions Folder) is listed under Quick Actions

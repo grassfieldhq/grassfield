@@ -20,6 +20,7 @@
 class QProcess;
 class FolderStyleStore;
 
+#include "archivecontents.h"
 #include "officepreview.h"
 #include "previewlogic.h"
 #include "shortcutstyle.h"
@@ -120,6 +121,7 @@ public:
     // Without `ok`, what the item's card says (ItemCard.qml, ADR-0083): icon (image://typeicon), weight (its size as Files writes it),
     // changed (its date), action and mimeType (preview::Opener), and for a folder items and first ([{name, kind, token, icon}]).
     // `office`: a document whose pages requestPages() can make (its first `mostPages`); it has its card until they are there.
+    // `archive`: what it holds is asked with requestContents(); it has its card until it is there.
     // `chunks`: a long text in pieces of whole lines (TextView lays out only the pieces on screen, P7).
     // Synchronous (the tests; Glance's first file before its window is sized).
     Q_INVOKABLE QVariantMap inspect(int index) const;
@@ -131,6 +133,10 @@ public:
     // the answer comes as pagesReady(), unless another request or cancelPages() takes its place.
     Q_INVOKABLE int requestPages(int index);
     Q_INVOKABLE void cancelPages();
+    // What an archive holds (`archive` in what inspect says), listed in the sandbox (archivecontents.h, ADR-0089). Its number; the answer comes as
+    // contentsReady(), unless another request or cancelContents() takes its place.
+    Q_INVOKABLE int requestContents(int index);
+    Q_INVOKABLE void cancelContents();
     // The first lines of a text file for its sidebar thumbnail (at most 12 lines of 40 characters, control characters
     // replaced); "" for any other kind, an unreadable file or an empty one. Synchronous (tests).
     Q_INVOKABLE QString textSnippet(int index) const;
@@ -206,6 +212,8 @@ signals:
     void inspected(int request, const QVariantMap &info);
     // `pages`: the PDF of the document's first pages; "" with `error` when they could not be made.
     void pagesReady(int request, const QString &pages, const QString &error);
+    // `contents`: what ArchiveContents::done says; empty with `error` when the archive can't be read.
+    void contentsReady(int request, const QVariantMap &contents, const QString &error);
     // `text`: the folder's size, as Files writes it; `complete` false: at least that (preview::kMeasureLimitMs).
     void weighed(int request, const QString &text, bool complete);
     void snippetsChanged();
@@ -278,6 +286,7 @@ private:
     // Inspections and snippets: one worker each (one at a time: the newest inspection is the one that counts), the last
     // inspection asked, the snippets read and those on their way (by token).
     OfficePreview m_office;
+    ArchiveContents m_archive;
     QThreadPool m_inspectPool;
     QThreadPool m_snippetPool;
     std::atomic_int m_lastInspect{0};
@@ -289,7 +298,7 @@ private:
 };
 
 // image://typeicon/<name>/<name>…: the first of these names the current icon theme has (preview::iconNames). On the window's thread,
-// the only one QIcon may be used on: a card has at most six.
+// the only one QIcon may be used on: a card has at most six, and the list of an archive as many as it has kinds of files in sight.
 class TypeIconProvider : public QQuickImageProvider
 {
 public:

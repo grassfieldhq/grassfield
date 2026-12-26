@@ -212,6 +212,7 @@ PreviewApp::PreviewApp(const QStringList &paths, const QStringList &errors, bool
     connect(&m_office, &OfficePreview::done, this, [this](int request, const QString &pages, const QString &error) {
         emit pagesReady(request, pages.isEmpty() ? QString() : QUrl::fromLocalFile(pages).toString(), error);
     });
+    connect(&m_archive, &ArchiveContents::done, this, &PreviewApp::contentsReady);
     m_inspectPool.setMaxThreadCount(1);
     m_snippetPool.setMaxThreadCount(1);
     m_weighPool.setMaxThreadCount(1);
@@ -495,6 +496,16 @@ void PreviewApp::cancelPages()
     m_office.cancel();
 }
 
+int PreviewApp::requestContents(int index)
+{
+    return m_archive.request(pathAt(index));
+}
+
+void PreviewApp::cancelContents()
+{
+    m_archive.cancel();
+}
+
 int PreviewApp::requestInspect(int index)
 {
     const int request = ++m_lastInspect;
@@ -760,6 +771,9 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
             out[QStringLiteral("office")] = true;
             out[QStringLiteral("mostPages")] = preview::office::kMaxPages;
         }
+        return out;
+    case preview::Kind::Archive:
+        out[QStringLiteral("archive")] = true;
         return out;
     case preview::Kind::Folder:
     case preview::Kind::Unsupported:

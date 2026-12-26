@@ -27,7 +27,10 @@ gigabytes of nothing.
    address, goes through what decides for any file (`LaunchGuard`): a program is never opened from there. Without the copy KIO's own helper would fetch the item, and offer
    to send back changes that have nowhere to go.
 5. **The archive's download marks** go on what is copied or opened out of it. When that fails for an item to be opened, it isn't.
-6. Opening an archive still expands it. The habit stays; the setting is there for those who prefer the other.
+6. **Glance lists an archive** without KIO: it has no worker, and the list alone is wanted. `bsdtar -tv` gives it inside the sandbox of ADR-0085 and ADR-0087 (`apps/confine.h`),
+   with its own bounds (`docs/specs/preview.md`, P19). Files doesn't use this list: it would be a second way to say what an archive holds, which could
+   not open or copy an item.
+7. Opening an archive still expands it. The habit stays; the setting is there for those who prefer the other.
 
 ## Set aside
 

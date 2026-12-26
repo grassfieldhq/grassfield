@@ -12,6 +12,7 @@
 #include <QLocale>
 #include <QMimeDatabase>
 #include <QRegularExpression>
+#include <QSet>
 #include <QImageReader>
 #include <QSettings>
 #include <QTextBlock>
@@ -139,6 +140,22 @@ static bool isPlaylist(const QMimeType &mime, const QString &path)
     return looksLikePlaylist(path);
 }
 
+// What bsdtar lists: the archives Files expands, and a few it doesn't. Not every zip: a book or a document holds parts no one looks for.
+static bool isArchiveType(const QString &name)
+{
+    static const QSet<QString> types = {
+        QStringLiteral("application/zip"), QStringLiteral("application/x-7z-compressed"), QStringLiteral("application/x-tar"),
+        QStringLiteral("application/x-compressed-tar"), QStringLiteral("application/x-bzip-compressed-tar"),
+        QStringLiteral("application/x-bzip2-compressed-tar"), QStringLiteral("application/x-xz-compressed-tar"),
+        QStringLiteral("application/x-lzma-compressed-tar"), QStringLiteral("application/x-zstd-compressed-tar"),
+        QStringLiteral("application/vnd.rar"), QStringLiteral("application/x-rar"), QStringLiteral("application/vnd.ms-cab-compressed"),
+        QStringLiteral("application/vnd.efi.iso"), QStringLiteral("application/x-cd-image"), QStringLiteral("application/x-cpio"),
+        QStringLiteral("application/java-archive"), QStringLiteral("application/x-java-archive"), QStringLiteral("application/vnd.android.package-archive"),
+        QStringLiteral("application/vnd.comicbook+zip"), QStringLiteral("application/vnd.comicbook-rar"), QStringLiteral("application/x-cb7"),
+        QStringLiteral("application/x-rpm"), QStringLiteral("application/x-lha")};
+    return types.contains(name);
+}
+
 Kind classify(const QString &path)
 {
     if (QFileInfo(path).isDir())
@@ -151,6 +168,8 @@ Kind classify(const QString &path)
     // Before the text: RTF and the flat OpenDocument types are text too, and nobody reads them as such.
     if (office::formatOf(name))
         return Kind::Office;
+    if (isArchiveType(name))
+        return Kind::Archive;
     if (isPlaylist(mime, path))
         return Kind::Text;
     if (name.startsWith(QLatin1String("image/")))
@@ -361,6 +380,7 @@ QString kindName(Kind kind)
     case Kind::Audio: return QStringLiteral("audio");
     case Kind::Video: return QStringLiteral("video");
     case Kind::Office: return QStringLiteral("office");
+    case Kind::Archive: return QStringLiteral("archive");
     case Kind::Folder: return QStringLiteral("folder");
     case Kind::Unsupported: break;
     }

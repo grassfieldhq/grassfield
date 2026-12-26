@@ -2147,6 +2147,29 @@
     </message>
 </context>
 <context>
+    <name>ArchiveContents</name>
+    <message>
+        <source>This file cannot be read.</source>
+        <translation>Ce fichier ne peut pas être lu.</translation>
+    </message>
+    <message>
+        <source>This archive can’t be read safely on this computer, so its content is not shown.</source>
+        <translation>Cette archive ne peut pas être lue sans risque sur cet ordinateur&#xa0;: son contenu n’est donc pas affiché.</translation>
+    </message>
+    <message>
+        <source>This archive takes too long to read.</source>
+        <translation>Cette archive est trop longue à lire.</translation>
+    </message>
+    <message>
+        <source>This archive can’t be read: it may be damaged, or protected by a password.</source>
+        <translation>Cette archive ne peut pas être lue&#xa0;: elle est peut-être endommagée, ou protégée par un mot de passe.</translation>
+    </message>
+    <message>
+        <source>This archive is empty.</source>
+        <translation>Cette archive est vide.</translation>
+    </message>
+</context>
+<context>
     <name>ArchiveJob</name>
     <message>
         <source>There isn’t enough space on the disk: “%1” was stopped.</source>
@@ -2191,6 +2214,68 @@
     <message>
         <source>“%1” couldn’t be expanded safely.</source>
         <translation>«&#xa0;%1&#xa0;» n’a pas pu être décompressé en toute sécurité.</translation>
+    </message>
+</context>
+<context>
+    <name>ArchiveView</name>
+    <message>
+        <source>1 file</source>
+        <translation>1 fichier</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n fichier</numerusform>
+            <numerusform>%n fichiers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 folder</source>
+        <translation>1 dossier</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n folders</source>
+        <translation>
+            <numerusform>%n dossier</numerusform>
+            <numerusform>%n dossiers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 when expanded</source>
+        <comment>the size of what an archive holds</comment>
+        <translation>%1 une fois décompressée</translation>
+    </message>
+    <message>
+        <source>The rest of this archive can’t be read: it may be damaged.</source>
+        <translation>La suite de cette archive ne peut pas être lue&#xa0;: elle est peut-être endommagée.</translation>
+    </message>
+    <message>
+        <source>This archive holds more: only its beginning was read.</source>
+        <translation>Cette archive contient plus d’éléments&#xa0;: seul son début a été lu.</translation>
+    </message>
+    <message>
+        <source>And 1 more item</source>
+        <translation>Et 1 autre élément</translation>
+    </message>
+    <message numerus="yes">
+        <source>And %n more items</source>
+        <translation>
+            <numerusform>Et %n autre élément</numerusform>
+            <numerusform>Et %n autres éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Contents of %1: %2</source>
+        <translation>Contenu de %1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>%1, folder</source>
+        <translation>%1, dossier</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>a file&apos;s name, then its size</comment>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -5038,6 +5123,14 @@
     <message>
         <source>Nothing to show</source>
         <translation>Rien à afficher</translation>
+    </message>
+    <message>
+        <source>Preparing the pages…</source>
+        <translation>Préparation des pages…</translation>
+    </message>
+    <message>
+        <source>Reading the archive…</source>
+        <translation>Lecture de l’archive…</translation>
     </message>
 </context>
 <context>
@@ -10455,10 +10548,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Files could not be started.</source>
         <translation>Impossible de lancer Fichiers.</translation>
-    </message>
-    <message>
-        <source>Preparing the pages…</source>
-        <translation>Préparation des pages…</translation>
     </message>
     <message>
         <source>%1 · %2</source>

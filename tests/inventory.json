@@ -987,6 +987,7 @@
  {"path": "tests/unit/preview/tst_previewapp.cpp", "layer": "logic"},
  {"path": "tests/unit/preview/tst_glanceinput.cpp", "layer": "logic"},
  {"path": "tests/unit/preview/tst_itemcard.cpp", "layer": "logic"},
+ {"path": "tests/unit/preview/tst_archivecontents.cpp", "layer": "logic"},
  {"path": "tests/unit/preview/tst_officepreview.cpp", "layer": "logic"},
  {"path": "tests/unit/screenshot/tst_annotations.cpp", "layer": "logic"},
  {"path": "tests/unit/screenshot/tst_document.cpp", "layer": "logic"},
