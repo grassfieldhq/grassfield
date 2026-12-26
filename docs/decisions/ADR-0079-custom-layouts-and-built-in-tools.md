@@ -106,7 +106,8 @@ Reduce Motion it fades in at most `motion.reducedMax`.
 **2.5 Windows return with their display.** Today, when a display comes back, nothing moves (TL11, a known limitation). The tile
 record now keeps the identity of the display the window left and its zone there. When that display returns, each window that is
 still where the removal put it goes back to its zone; a window moved, tiled or closed since stays as it is. To read first: which
-workspaces Hyprland 0.56 and 0.57 give back to a returning output by themselves.
+workspaces Hyprland 0.56 and 0.57 give back to a returning output by themselves. (Read in 0.56.2, 2026-12-25: all those of the output
+that left, by its connector name. The return is therefore the desktop's, with its windows: docs/specs/tiling.md TL41.)
 
 **2.6 Cost.** The shared edge resizes every window along it, up to 7 beside the dragged one with 8 zones. The gate of ADR-0036
 (D34 final: 1 ms of plugin work per frame, 1.25 times Hyprland's own resize) applies unchanged and is measured with 8 windows. If

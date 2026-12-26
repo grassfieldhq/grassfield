@@ -757,9 +757,19 @@ Singleton {
     readonly property bool canCustomLayouts: Capabilities.has("tiling-custom-layouts")
     readonly property string ownLayouts: WindowLayouts.payload(Settings.windowLayouts)
 
+    // Only from a settings file that was read and says something: before the first read, and while the file is missing, empty or
+    // malformed, the set is empty, which would free every window tiled in a layout of the person's own. A turn after the file is
+    // good again: the store says so before it takes the values.
+    readonly property bool layoutsKnown: Settings.validRead && !Settings.emptyFile
+    onLayoutsKnownChanged: Qt.callLater(root.pushLayouts)
+    // The last set sent (tests/shell/layout_strip_service.d reads it).
+    property string layoutsSent: ""
+
     function pushLayouts(): void {
-        if (root.canCustomLayouts && dispatchRequest(Minimized.layoutsCall(root.ownLayouts)))
-            console.info("grassfield: compositor layouts:", Settings.windowLayouts.length);
+        if (!root.canCustomLayouts || !root.layoutsKnown || !dispatchRequest(Minimized.layoutsCall(root.ownLayouts)))
+            return;
+        root.layoutsSent = root.ownLayouts;
+        console.info("grassfield: compositor layouts:", Settings.windowLayouts.length);
     }
 
     // The layouts during a drag (docs/specs/tiling.md TL39, TL40): the plugin takes the active layout of the desktop each display

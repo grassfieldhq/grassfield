@@ -1297,6 +1297,34 @@ TEST(TilingGather, AStrayWindowComesBackCentredAtItsSize) {
     EXPECT_EQ(gatheredFrame(Rect{0, 0, 0.2, 0.2}, area).h, 1) << "never smaller than 1 x 1";
 }
 
+// TL41: a display is told by its serial whatever its connector (the rule of ui/Grassfield/Ui/DisplayRole.js), and it gets its
+// Desktops back when it returns on another one; Hyprland does so itself on the same connector.
+TEST(TilingReturn, IdentityFollowsTheShellsRule) {
+    EXPECT_EQ(displayIdentity("DP-1", "Dell", "U2720Q", "ABC"), "s:Dell|U2720Q|ABC");
+    EXPECT_EQ(displayIdentity("DP-3", "Dell", "U2720Q", "ABC"), "s:Dell|U2720Q|ABC");
+    EXPECT_EQ(displayIdentity("DP-1", "Dell", "U2720Q", ""), "m:Dell|U2720Q|DP-1");
+    EXPECT_EQ(displayIdentity("HEADLESS-2", "", "", ""), "n:HEADLESS-2");
+    EXPECT_EQ(displayIdentity("DP-1", "Dell", "", "ABC"), "n:DP-1");
+}
+
+TEST(TilingReturn, OneDisplayComesBackOnAnotherConnector) {
+    const std::vector<Display> gone{{"HDMI-A-1", "s:LG|TV|7"}, {"DP-3", "s:Dell|U2720Q|ABC"}};
+    const Display              laptop{"eDP-1", "s:BOE|Panel|1"};
+    const Display              now{"DP-5", "s:Dell|U2720Q|ABC"};
+    EXPECT_EQ(returnsAs(gone, now, std::vector<Display>{laptop, now}), std::optional<size_t>{1});
+    EXPECT_EQ(returnsAs(gone, now, {}), std::optional<size_t>{1});
+    EXPECT_EQ(returnsAs(gone, Display{"DP-3", "s:Dell|U2720Q|ABC"}, {}), std::nullopt) << "the same connector: Hyprland's own";
+    EXPECT_EQ(returnsAs(gone, Display{"DP-3", "s:Dell|Other|9"}, {}), std::nullopt) << "another display on that connector";
+    EXPECT_EQ(returnsAs({}, now, {}), std::nullopt);
+}
+
+TEST(TilingReturn, TwinsAreNeverTakenForOneAnother) {
+    const Display now{"DP-5", "s:Dell|U2720Q|0"};
+    EXPECT_EQ(returnsAs(std::vector<Display>{{"DP-3", "s:Dell|U2720Q|0"}, {"DP-4", "s:Dell|U2720Q|0"}}, now, {}), std::nullopt) << "which of the two left?";
+    EXPECT_EQ(returnsAs(std::vector<Display>{{"DP-3", "s:Dell|U2720Q|0"}}, now, std::vector<Display>{{"DP-4", "s:Dell|U2720Q|0"}, now}), std::nullopt)
+        << "its twin is connected";
+}
+
 TEST(TilingMoveTo, OutputNamesAreStrict) {
     EXPECT_TRUE(outputNameOk("GF-REF"));
     EXPECT_TRUE(outputNameOk("DP-1.2_a"));

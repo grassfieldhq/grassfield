@@ -146,6 +146,8 @@ TEST_F(DragLayouts, ADroppedWindowJoinsTheLayoutItCompletes) {
     EXPECT_FALSE(layoutMate(book.records(), placementOf("user-1", 0b001), "eDP-1", 1, 9).has_value()) << "another output";
     EXPECT_FALSE(layoutMate(book.records(), placementOf("thirds", 0b001), "DP-1", 1, 9).has_value()) << "another layout";
     EXPECT_FALSE(layoutMate(book.records(), placementOf("user-1", 0b001), "DP-1", 1, 1).has_value()) << "itself";
+    const std::vector<uint64_t> away{1};
+    EXPECT_FALSE(layoutMate(book.records(), placementOf("user-1", 0b001), "DP-1", 1, 9, away).has_value()) << "in an inactive stage";
     // A member of its group holds the zone: the instance is full there, though the member asked first does not hold it.
     const auto group = book.joinGroup(1);
     book.placed(2, box, box, 0, placementOf("user-1", 0b001), "DP-1", 1, group);

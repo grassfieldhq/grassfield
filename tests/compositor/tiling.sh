@@ -150,6 +150,9 @@
 #   gather         (without the shell too) a headless output made, the window placed on its area with GF-REF's Desktop kept,
 #                  the output removed: the plugin logs it and centres it across GF-REF's work area; again while the foreign
 #                  locker holds the lock: it stays off every output until the unlock, then comes back (review of 7096305)
+#   return         (TL41, lot 8d; without the shell too) a headless output made and its Desktop shown, the window tiled in its left
+#                  half; the output removed, then made again under its name: Hyprland gives the Desktop back and the window is in
+#                  the left half there again, its record Tiled. Under another connector: only a real display can show it.
 # Gate C1 (integrator re-reviews of 439e1f2 and 20b62e3; always run, last): a window that UNMAPS while the plugin's titlebar
 # drag holds it, the window object alive (its Desktop and layout space are gone: Window.cpp:750, :2639). A closed window is
 # no test: Hyprland unmaps and frees it in one step and the titlebar's destructor drops the drag. The victim is
@@ -447,6 +450,7 @@ cleanup() {
   fi
   for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done
   nestctl output remove GF-GATHER >/dev/null 2>&1 || true # the gather case's output, if it was left behind
+  nestctl output remove GF-RETURN >/dev/null 2>&1 || true # and the return case's
   restore_plugin
 }
 trap cleanup EXIT
@@ -2987,6 +2991,41 @@ if [[ -n $(geometry) ]] && nestctl output create headless "$gather_out" >>"$log"
 else
   nestctl output remove "$gather_out" >>"$log" 2>&1 || true
   say "SKIP: gather case (no foot window, or no headless output)"
+fi
+
+# TL41 (lot 8d): a tiled window goes with its display and comes back to its place with it.
+return_out=GF-RETURN
+return_state() { nestctl grassfield-tiling 2>/dev/null | jq -r --arg a "${raddr#0x}" '.outputs[] | .name as $o | .windows[] | select(.address == $a) | "\($o) \(.state) \(.place // "-")"'; }
+return_left() { # the foot window in the left half of output $1's work area (2 px: margins aside, the plugin's own box is what counts)
+  local x y w _h _a ax ay aw _ah
+  read -r x y w _h _a < <(geometry)
+  read -r ax ay aw _ah < <(area_of "$1")
+  say "  foot at $x,$y width $w; $1 work area $ax,$ay width $aw; record: $(return_state)"
+  [[ -n ${x:-} && -n ${ax:-} ]] && (( x >= ax && x + w <= ax + aw / 2 + 2 && w > aw / 2 - 40 )) && [[ $(return_state) == "$1 tiled left" ]]
+}
+if [[ -n $(geometry) ]] && nestctl output create headless "$return_out" >>"$log" 2>&1; then
+  sleep 1.5
+  raddr=$(geometry | awk '{print $5}')
+  check "return: the window out of zoom and full screen first" fs_clear "$raddr"
+  nestctl dispatch "hl.plugin.grassfield.move_to(\"$raddr\", \"$return_out\")" >>"$log" 2>&1
+  sleep 0.8
+  nestctl dispatch "hl.plugin.grassfield.tile(\"$raddr\", \"left\")" >>"$log" 2>&1
+  sleep 0.8
+  check "return: the window in the left half of $return_out" return_left "$return_out"
+  nestctl output remove "$return_out" >>"$log" 2>&1
+  sleep 1.5
+  check "return: its display gone, the window in the left half of $out (TL11)" return_left "$out"
+  nestctl output create headless "$return_out" >>"$log" 2>&1
+  sleep 4.5 # the wait for a menu bar at most (3 s), the shell not running
+  check "return: its display back, the window in the left half of $return_out again (TL41)" return_left "$return_out"
+  nestctl output remove "$return_out" >>"$log" 2>&1
+  sleep 1.5
+  check "return: Hyprland alive at the end" alive
+  nestctl dispatch "hl.plugin.grassfield.tile(\"$raddr\", \"previous\")" >>"$log" 2>&1
+  declare -F free_foot >/dev/null && free_foot
+else
+  nestctl output remove "$return_out" >>"$log" 2>&1 || true
+  say "SKIP: return case (no foot window, or no headless output)"
 fi
 
 c1_cases
