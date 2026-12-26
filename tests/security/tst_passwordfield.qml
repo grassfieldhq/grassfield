@@ -9,7 +9,7 @@ import Grassfield.Ui
 // can be selected, copied or cut, by keys or the mouse; shown with the default copyable true (the polkit sheet's visible
 // answers), the field keeps Qt's own behaviour.
 Item {
-    id: top
+    id: stage
     width: 400
     height: 200
 
@@ -34,6 +34,12 @@ Item {
         y: 100
         width: 300
         height: 30
+    }
+
+    LockMessage {
+        id: line
+        y: 180
+        hint: "Or touch the reader"
     }
 
     // A window that never gets the keyboard (a sheet's, before the click that gives it).
@@ -143,7 +149,7 @@ Item {
             verify(!inner().cursorVisible, "read-only while an attempt is checked");
             secret.busy = false;
             verify(inner().cursorVisible);
-            const held = createTemporaryObject(heldWindow, top);
+            const held = createTemporaryObject(heldWindow, stage);
             const field = held.held;
             field.forceActiveFocus();
             verify(field.activeFocus || field.focus);
@@ -216,13 +222,11 @@ Item {
         }
 
         function test_theLastLineIsTheHint() {
-            const line = Qt.createQmlObject("import Grassfield.Ui\nLockMessage { hint: 'Or touch the reader' }", other.parent);
             compare(line.text, "Or touch the reader");
             line.capsLock = true;
             verify(line.text !== "Or touch the reader");
             line.message = "Wrong";
             compare(line.text, "Wrong");
-            line.destroy();
         }
 
         function test_defaultRevealKeepsQtBehaviour() {

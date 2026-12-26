@@ -12,7 +12,7 @@ ShellRoot {
     readonly property string language: Translator.language
 
     SecretSheet {
-        id: sheet
+        id: realSheet
     }
 
     Secret.SecretSheetModel {
@@ -23,7 +23,7 @@ ShellRoot {
         id: button
         text: "x"
         onClicked: {
-            console.log("context: button=" + sheet.sentence());
+            console.log("context: button=" + realSheet.sentence());
             model.request = {id: "p1", serial: 1, kind: "password", passwordNew: true, strength: true, waited: false, arrivedAt: new Date(), choice: null,
                 requester: {role: "keyring", name: "", desktopId: "", icon: "", path: "", identified: true, onBehalf: true},
                 texts: {title: "", message: "", description: "", warning: "", continueLabel: "", cancelLabel: ""}};
@@ -33,8 +33,8 @@ ShellRoot {
     }
 
     Component.onCompleted: {
-        console.log("context: bound=" + sheet.bound);
-        console.log("context: direct=" + sheet.sentence());
+        console.log("context: bound=" + realSheet.bound);
+        console.log("context: direct=" + realSheet.sentence());
         button.activate();
         Qt.exit(0);
     }

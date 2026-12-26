@@ -300,12 +300,14 @@ Singleton {
         // A key of LockClient.js IPC, and whether the lease is wanted.
         required property string call
         required property bool held
+        // It changed while a call ran: said again when that one ends.
+        property bool again: false
 
         function send(): void {
             if (root.securityRoot === "")
                 return;
             if (proc.running) {
-                proc.again = true;
+                lease.again = true;
                 return;
             }
             proc.command = Client.command(lease.call, root.securityRoot, [Client.inhibitSeconds(lease.held)]);
@@ -315,10 +317,9 @@ Singleton {
         onHeldChanged: lease.send()
 
         readonly property Process proc: Process {
-            property bool again: false
             onRunningChanged: {
-                if (!running && again) {
-                    again = false;
+                if (!running && lease.again) {
+                    lease.again = false;
                     Qt.callLater(lease.send);
                 }
             }
