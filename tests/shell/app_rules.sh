@@ -144,7 +144,7 @@ for line in open(listing, encoding="utf-8"):
             if title.fullmatch(t) or title.search(t):
                 print("  gf-app-pip: the title %r is matched" % t)
                 bad = 1
-        for c in ("chromium", "google-chrome", "Brave-browser", "firefox", "org.mozilla.firefox", "librewolf", "zen"):
+        for c in ("chromium", "google-chrome", "Brave-browser", "firefox", "firefox_firefox", "org.mozilla.firefox", "librewolf", "zen"):
             if not cls.fullmatch(c) or not cls.search(c):
                 print("  gf-app-pip: the class %r is not matched" % c)
                 bad = 1

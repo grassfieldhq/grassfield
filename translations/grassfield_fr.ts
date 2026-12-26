@@ -177,8 +177,8 @@
         <translation>Détails dans Réglages</translation>
     </message>
     <message>
-        <source>Built for Omarchy · based on Arch Linux</source>
-        <translation>Conçu pour Omarchy · basé sur Arch Linux</translation>
+        <source>Built for Omarchy · based on %1</source>
+        <translation>Conçu pour Omarchy · basé sur %1</translation>
     </message>
 </context>
 <context>
