@@ -15,6 +15,7 @@ TestCase {
             "thumbnailSeconds": ["integer", 5, null],
             "thumbnailSide": ["string", "right", ["right", "left"]],
             "freeze": ["boolean", false, null],
+            "colorFormat": ["string", "hex", ["hex", "rgb", "hsl", "oklch"]],
             "hideDesktopIcons": ["boolean", false, null],
             "systemAudio": ["boolean", false, null],
             "recordCalm": ["boolean", false, null],

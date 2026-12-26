@@ -27,6 +27,7 @@ TestCase {
             showDesktop: "Show Desktop", showDesktopWords: [], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
+            subtitleCapture: "Capture", pickColor: "Pick Color", pickColorWords: ["color picker"], ruler: "Ruler", rulerWords: ["measure"],
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
             activeLayout: "Active Layout", nextLayout: "Next Layout", editLayouts: "Edit Layouts…", layoutWords: ["zones"],
             nextDisplay: "Move Window to Next Display", previousDisplay: "Move Window to Previous Display", displayWords: ["monitor"],
@@ -135,9 +136,18 @@ TestCase {
         compare(Commands.find(r2, "sys.media.toggle").title, "Play");
     }
 
+    function test_captureToolsNeedAnIdleHelper() {
+        const r = reg(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses));
+        verify(runId(r, "capture.color") && runId(r, "capture.ruler"));
+        compare(calls, ["tool:color", "tool:ruler"]);
+        const busy = reg(Builtin.captureCommands(words(), {idle: false}, {tool: rec("tool")}, refuses));
+        compare(Commands.match(busy, "ruler").length, 0, "a recording runs: the screen cannot be frozen");
+    }
+
     function test_nothingRunsWhileLocked() {
         locked = true;
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses)
+            .concat(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses))
             .concat(Builtin.windowCommands(words(), ctx(), winAct(), refuses))
             .concat(Builtin.toggleCommands(words(), togState(), togAct(), refuses)));
         for (const e of r.entries)
@@ -337,6 +347,7 @@ TestCase {
 
     function test_allIdsAreValidAndDistinct() {
         const all = Builtin.systemCommands(words(), sysState(), sysAct(), refuses)
+            .concat(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses))
             .concat(Builtin.windowCommands(words(), ctx(), winAct(), refuses))
             .concat(Builtin.toggleCommands(words(), togState(), togAct(), refuses));
         const r = Commands.build([all]);

@@ -77,6 +77,10 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
      the largest display picture supported is 8K (7680 x 4320, 33 Mpx, within the 50 Mpx limit below), 126 MiB raw, and a
      PNG of anything but noise is under half of that; the helper wraps it for rsvg-convert (a third more) within its 1 GiB
      address-space limit.
+   - The frozen screen (ADR-0066 A5) is the one picture the shell decodes itself: the capture helper's own frames
+     (`$XDG_RUNTIME_DIR/grassfield/frozen/<n>.ppm`, 0600 in 0700 folders, written by grim from the compositor's pixels, a
+     binary PPM: a header of three numbers and the bytes). They are nobody else's file: the shell builds the path itself and
+     never takes it from the state file.
 
 **Hangs.** A batch runs under `timeout -k 2 60 setpriv --pdeathsig KILL`. After 20 s the helper starts no new item: it
 answers `later` for the rest, and ThemeIcons asks for those again first. So a batch of big photos ends in time rather

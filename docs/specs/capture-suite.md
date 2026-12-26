@@ -240,6 +240,50 @@ The existing keys and the toolbar keep their behaviour, and the toolbar grows:
 - **Freeze Screen** on: the toolbar's frame and window modes, and Shift-Super-4, work on the frozen frames with the loupe.
   Slurp stays the fallback without a shell.
 
+**The frozen screen, as built** (slices A5 and A6; `shell/capture/CaptureFrozen.qml` holds the windows, the lock and the answer,
+`FrozenView.qml` one display's picture and choice, `FrozenLoupe.qml` the loupe, `CaptureFrozen.js` the pure decisions):
+- **Entry.** The option is "Freeze the Screen First" (`capture.freeze`), offered for a picture of an area or a window. A Delay
+  wins over it (the row is then unavailable): what is awaited is not on the screen yet. The toolbar runs `selection --freeze`
+  or `window --freeze`; the keys' `selection` follows the setting (`stored_freeze`), a second press cancels, and with no shell to
+  acknowledge the shot nothing is grabbed and slurp's crosshair is used.
+- **The state.** The helper's state carries `mode` ("selection" or "window") beside the frames. The shell reads a frame only at
+  the path it builds itself (`frozen/<n>.ppm` in the helper's own folder), all frames or none, 16 at most
+  (`CaptureFile.frames`); a frozen state it cannot show is cancelled, so the helper never waits for nothing.
+- **The surface.** One Overlay window for each display (`grassfield-capture-frozen`), the picture at the display's size, drawn
+  pixel for pixel where the window has the picture's size in device pixels. All are Exclusive while they show: the compositor
+  gives the pointer to Exclusive layers only, so each display must hold one for the pointer to cross. The keyboard is given back
+  before they unmap (`KeyboardRelease`), and the focus returns to the window that had it (`FocusReturn`).
+- **The choice.** A drag takes an area; a click takes the window under the pointer as it was when the picture appeared, else the
+  display (in the window mode only a window can be taken). Keys: the arrows move the point by one device pixel, ten with Shift;
+  Space starts an area and ends it; Return takes what the point is on; Esc cancels.
+- **The loupe.** `capture.loupeSize` 136 at x8, with the pixel grid (`capture.loupeGrid`), the pixel looked at framed in the
+  middle, and under it the pixel's place, or the picture's size in pixels while an area is drawn. It keeps
+  `capture.readoutOffset` from the pointer, turns over at the display's edges and shows on the display looked at last. Past the
+  picture's edge the glass is black. Its plate takes the Mist's opaque form: the compositor blurs what is behind a window, not
+  a picture in the same window.
+- **The tools of the frozen screen** (ADR-0079 § 3.2, R-6.14.7: Pick Color and Ruler; `FrozenTool.qml`, `FrozenToolBar.qml`,
+  `FrozenPixels.js`). Two buttons of the capture toolbar, after the areas, and two commands of Search start them
+  (`Capture.startTool`; Search asks in the shell, `CaptureState.toolWanted`); no key and no request from outside starts them. They need an idle helper: a recording or a
+  countdown owns its state, so the buttons are disabled and Search does not list them meanwhile.
+  - The helper's `freeze` grabs the frames as for a screenshot (the state's `kind` is "tool") and saves nothing whatever the answer.
+    Once every display has read its frame the shell answers with a cancel, so the frames leave the disk at once and the tool stays
+    as long as it is used. A frozen screen for a tool that the shell did not ask for (it restarted meanwhile) is cancelled. A capture
+    started over a tool ends it first: the helper is told to take its picture once the tool is off the screen (`CaptureState.frozenReady`).
+  - Values are read in the frame's own bytes, one device pixel, never on the screen. A window hidden from screen sharing
+    (`no_screen_share`) is black in the frame, as in every capture: neither tool shows its colours or its edges.
+  - **Pick Color**: the loupe says the colour under the point, with a disc of it; a click or Return copies it, the loupe says
+    "Copied" for `capture.copiedMs`, and the tool closes. The bar chooses the form, kept as `capture.colorFormat`: `#2F6FD4`,
+    `rgb(47, 111, 212)`, `hsl(217, 66%, 51%)` or `oklch(0.556 0.169 259.4)`, never with the language's decimal comma.
+  - **Ruler**: two lines through the point show the room round it, each up to the first pixel that differs from the point's own by
+    more than 16 of 255 in one channel (a gradient's step is no edge, a hairline is one). A drag, or Space twice, measures between
+    two points, each brought to an edge at most `capture.rulerSnap` away; the distance stays until the next click. The loupe says
+    it in device pixels ("320 × 150 px") and, where the display is scaled, in logical ones ("256 × 120 logical").
+  - The bar shows on every display (Close, the two tools, the forms): Tab reaches its buttons and the pointer never has to change
+    display to find it. The two tools work on the same picture, so changing tool freezes nothing again.
+  - Not built: a history of colours, the angle between two points, copying a distance. The decision asks for none.
+- **Closing.** The lock, a security sheet that may hold the keyboard (`SessionState.securityKeyboard`) and any other
+  full-attention surface close it and cancel the capture; so do Ctrl-Super-Esc and the helper's own 120 s limit.
+
 ### 3.2 Floating thumbnail
 **Placement and lifetime**
 - A card (the picture itself with a rounded clip, a device-pixel rim and a shadow, no plate around it; sizes on whole device
@@ -403,8 +447,8 @@ gitleaks.
 | A2 | `CaptureThumbnails.qml`: model, placement per display and side, timer and hover pause, stack of 3, hidden while locked and during `shooting`, click opens Preview (Annotate after B3). | A1, C2 | Unit `tst_capturethumbs.qml`; L1: a card after a fake result at scale 1.25 (screenshot); the card unmapped before a fake `shooting` is acknowledged; peak memory of a 4K result with `sourceSize`. |
 | A3 | Thumbnail actions: drag out, Copy, Show in Files, Move to Trash, Close, edge dismiss, with path checks against the Save-to folders (resolved as `CaptureLocation.js` and the helper's `destination()` resolve them), never the folder the result names. | A2 | Unit: each action maps to an argv vector; a result path that is a link, a folder, or outside every Save-to folder is refused, including a forged result that names its own folder. L1: trash fixture moved (isolated home). |
 | A4 | Toolbar mode Capture Text and Shift-Super-2. It lands with its helper. **Built** (the key and the keypad's 2 in `system.lua`; glyph `capture-text`). | C3 | Unit `tst_capturemodel.qml`: modes, order, arrows, `helperArgs` for `text`; session_services: the key is bound to `grassfield-capture text`. |
-| A5 | Freeze surface: the frozen frames shown at device pixels, the choice sent through `choose`. | C4, A1 | Unit: logical-to-device mapping at 1.25; the `choose` argv; Esc sends `--cancel`. L1: frozen surface screenshot. |
-| A6 | Loupe ×8 with pixel grid and readout. | A5 | Unit: loupe geometry and clamping at edges. L1: loupe screenshot. |
+| A5 | Freeze surface: the frozen frames shown at device pixels, the choice sent through `choose`. **Built** (§ 3.1; L1 NOT VERIFIED: the `frozen` phase of `tests/visual/capture-suite.sh` was written without a compositor to run it). | C4, A1 | Unit: logical-to-device mapping at 1.25; the `choose` argv; Esc sends `--cancel`. L1: frozen surface screenshot. |
+| A6 | Loupe ×8 with pixel grid and readout. **Built** (§ 3.1; drawn in `tst_capturefrozen.qml` on a GPU scene graph only; L1 NOT VERIFIED). | A5 | Unit: loupe geometry and clamping at edges. L1: loupe screenshot. |
 | A7 | Toolbar mode Capture Scrolling Area, landing with its helper, and the scroll plate: frame, live strip, Done (`choose --done`), Cancel. | C5, C6 | Unit `tst_capturemodel.qml` for the mode and `helperArgs`; plate model; L1: plate with a fake helper writing strips. |
 | A8 | Options batch: Remember Last Selection switch, Capture Previous Area, Hide Desktop Icons, Calm (Do Not Disturb before lot 6, Quiet before Q-42) while recording, 3 s timer, Show Floating Thumbnail. **Built** in the shell (`capture.rememberSelection` is the one new key). The helper's `--timer` list still stops at 10 (lane C: add `3` to `TIMERS`, usage text and its L0 test). | C8 | Unit: `menuModel` rows and checks per mode, `choice` mapping; DND restored after a recording; desktop icons hidden while the phase is not idle. |
 | A9 | Recording card: first frame (from B20), duration, Play, Trim and Save as GIF buttons. | A3, B20 | Unit: card model for a recording result; L1 screenshot. |

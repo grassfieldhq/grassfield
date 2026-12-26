@@ -63,6 +63,9 @@ Scope {
             statePlaying: qsTr("Playing"), statePaused: qsTr("Paused"),
             nextTrack: qsTr("Next Track"), nextTrackWords: [qsTr("skip"), qsTr("next song")],
             previousTrack: qsTr("Previous Track"), previousTrackWords: [qsTr("previous song"), qsTr("back")],
+            subtitleCapture: qsTr("Capture"),
+            pickColor: qsTr("Pick Color"), pickColorWords: [qsTr("color picker"), qsTr("eyedropper"), qsTr("hexadecimal")],
+            ruler: qsTr("Ruler"), rulerWords: [qsTr("measure"), qsTr("distance"), qsTr("pixels")],
             tileWord: qsTr("window"),
             tileFmt: qsTr("Move Window: %1"),
             arrangeFmt: qsTr("Arrange Windows: %1"),
@@ -119,6 +122,12 @@ Scope {
             volume: direction => Shortcuts.deliver({target: "volume", fn: direction, args: []}),
             media: verb => verb === "toggle" ? Media.togglePlaying() : verb === "next" ? Media.next() : Media.previous()
         };
+        const stateCapture = {
+            idle: CaptureState.phase === "idle"
+        };
+        const actCapture = {
+            tool: name => CaptureState.toolWanted(name)
+        };
         const ctx = {
             hasTarget: top !== null && hyprTop !== null,
             canTile: Compositor.canTile && !inFull,
@@ -158,6 +167,7 @@ Scope {
             nightLight: on => NightShift.setOn(on)
         };
         return Builtin.systemCommands(t, stateSystem, actSystem, refuses)
+            .concat(Builtin.captureCommands(t, stateCapture, actCapture, refuses))
             .concat(Builtin.windowCommands(t, ctx, actWindow, refuses))
             .concat(Builtin.layoutCommands(t, {canArrange: Compositor.canArrange, canEditLayouts: Layouts.canEdit, miniatures: Miniatures.open.length, sets: WindowSets.sets, canSaveSet: WindowSets.canAdd}, {
                 nextLayout: () => Layouts.cycle(root.screenName !== "" ? root.screenName : Compositor.activeScreenName, false),

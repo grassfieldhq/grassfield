@@ -1709,6 +1709,9 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
     (`capture-text`). All four stay whatever the kind, so the bar keeps its width and nothing moves under the pointer when
     the kind changes: a video is of the whole screen or an area, so One Window and Text in an Area are disabled for a video,
     and both video areas while a recording runs;
+  - **the frozen screen's tools** (ADR-0079 § 3.2; `docs/specs/capture-suite.md` § 3.1): a group of two buttons, Pick Color
+    (`eyedropper`) and Ruler (`ruler`), named for a screen reader and in their tooltips. Each closes the toolbar and starts;
+    both are disabled while the helper is not idle;
   - **Options**: a single-button group, its caption and a chevron (`capture.toolbarChevronSize`), pressed in while its menu
     is open;
   - the action, Capture or Record (the shared primary `Button`, a push button on the groups' middle line).
@@ -1763,6 +1766,14 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
   menu bar's and Quick Settings' Calm indicators follow the person's own setting only. A shot started by a key (Shift-Super-3 or 4) with Hide Icons on the Desktop
   on is acknowledged to the helper only once the icons' surface has presented two frames since they were hidden, or after 400 ms. The toolbar's mode Capture Text (after Selected Portion) draws the same frame and
   runs `grassfield-capture text --geometry`; Shift-Super-2 and the keypad's 2 run `grassfield-capture text` (ADR-0066 A4).
+  Options also offers **Freeze the Screen First** (« Figer l’écran d’abord », `capture.freeze`) for a picture of an area or a
+  window: SC9a. It is unavailable while a Delay is set.
+- SC9a The frozen screen (ADR-0066 A5 and A6; as built in `docs/specs/capture-suite.md` § 3.1, "The frozen screen, as built").
+  With the option on and no Delay, the toolbar draws no frame and tints no window: Capture runs `selection --freeze` or
+  `window --freeze`, the helper grabs every display, and the choice is made on the pictures, with the loupe. Shift-Super-4
+  and Print do the same (the plain `selection`, without another option): a second press, or Esc, cancels; without a shell to
+  show the pictures they use the live crosshair of SC1. It never opens under the lock or while a security sheet may hold the
+  keyboard, and both close it.
 - SC10 The action hides the toolbar first, then (once its surface has given the keyboard back and gone,
   `focusReturn.releaseHoldMs` and a moment for the window's focus to return) runs `grassfield-capture` with the mode and the
   options (`shell/capture/CaptureModel.js` helperArgs): `screen [--output <the display clicked>] | window --geometry <the

@@ -1210,7 +1210,8 @@ ShellRoot {
             {target: switcher, close: () => switcher.cancel()},
             {target: root.captureSurface, close: () => root.captureSurface.hide()},
             {target: layoutEditor, close: () => layoutEditor.hide()},
-            {target: partPicker, close: () => partPicker.hide()}
+            {target: partPicker, close: () => partPicker.hide()},
+            {target: root.captureSurface ? root.captureSurface.frozen : null, close: () => root.captureSurface.frozen.answer("")}
         ]
     }
 

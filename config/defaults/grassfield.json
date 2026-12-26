@@ -173,6 +173,7 @@
     "thumbnailSeconds": 5,
     "thumbnailSide": "right",
     "freeze": false,
+    "colorFormat": "hex",
     "hideDesktopIcons": false,
     "systemAudio": false,
     "recordCalm": false,

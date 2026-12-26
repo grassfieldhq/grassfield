@@ -255,6 +255,8 @@
     {"name": "capture thumbnail on the left", "path": "capture.thumbnailSide", "stored": "left", "read": "left", "valid": true},
     {"name": "capture thumbnail on the top is the default", "path": "capture.thumbnailSide", "stored": "top", "default": true, "valid": false},
     {"name": "capture freeze on", "path": "capture.freeze", "stored": true, "read": true, "valid": true},
+    {"name": "Pick Color copies oklch()", "path": "capture.colorFormat", "stored": "oklch", "read": "oklch", "valid": true},
+    {"name": "Pick Color in a form that does not exist is the default", "path": "capture.colorFormat", "stored": "cmyk", "default": true, "valid": false},
     {"name": "capture hides the desktop icons", "path": "capture.hideDesktopIcons", "stored": true, "read": true, "valid": true},
     {"name": "capture records the system audio", "path": "capture.systemAudio", "stored": true, "read": true, "valid": true},
     {"name": "capture system audio as a number is the default", "path": "capture.systemAudio", "stored": 1, "default": true, "valid": false},

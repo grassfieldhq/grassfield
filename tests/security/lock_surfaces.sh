@@ -8,9 +8,9 @@
 #             AppsController.show, Overview.show, Notifications.toggleCenter/openWidgetGallery, Dock.enterKeyboardMode,
 #             the four window commands (IPC target "windows"), Switcher.step, the exit cover (ExitCover.cover), Emoji &
 #             Symbols (Emoji.toggle, and Emoji.place once the pointer's answer came), the capture toolbar (Capture.show,
-#             and the capture it triggered once the toolbar is gone);
+#             and the capture it triggered once the toolbar is gone), the frozen screen (CaptureFrozen.follow);
 #   closing   each surface closes when the lock engages (Popups, Search, Apps, Notification Center, Overview, Dock keyboard
-#             mode, Switcher, the capture toolbar);
+#             mode, Switcher, the capture toolbar, the frozen screen);
 #   routes    every IPC action that opens a surface goes through that entry point (search toggle, apps toggle/open,
 #             overview toggle/open, notifications toggleCenter, menubar open/panel, dock keyboard), and the screen corners
 #             call those IPC actions;
@@ -175,6 +175,25 @@ expect("shell/capture/Capture.qml: the capture runs only if the session is still
        and len(re.findall(r"CaptureState\.run\(", code(capture))) == 1)
 expect("shell/capture/Capture.qml: only show() opens the toolbar (one open = true)", len(re.findall(r"\bopen\s*=\s*true\b", code(capture))) == 1
        and re.search(r"\bopen\s*=\s*true\b", code(function(capture, "show") or "")) is not None)
+# ADR-0066 A5: the frozen screen, the helper's pictures over every display. One place shows it (follow), which refuses while locked
+# first and shows nothing while a security sheet may hold the keyboard; the lock and such a sheet close it; its surfaces are
+# Exclusive only while it shows.
+frozen = read("shell/capture/CaptureFrozen.qml")
+frozen_code = code(frozen)
+follow_frozen = code(function(frozen, "follow") or "")
+first_decision("shell/capture/CaptureFrozen.qml", "follow", 'if (CaptureState.phase === "frozen" && SessionState.refuses("frozen capture"))', lines=1)
+expect("shell/capture/CaptureFrozen.qml: only follow() shows the frozen screen, and not while a security sheet may hold the keyboard",
+       len(re.findall(r"\bsession\s*=\s*(?!=|\s|null\b)", frozen_code)) == 1
+       and re.search(r"if\s*\(next\s*!==\s*null\s*&&\s*!SessionState\.securityKeyboard\)\s*\{[\s\S]*?\bsession\s*=\s*next;", follow_frozen) is not None)
+first_decision("shell/capture/Capture.qml", "startTool", R, text=capture, lines=2)
+expect("shell/capture/CaptureFrozen.qml: a tool that let the helper go still closes: only follow() may leave it open",
+       len(re.findall(r"\breleased\s*=\s*true\b", frozen_code)) == 1 and re.search(r"function close\(\)[^{]*\{\s*session\s*=\s*null;", frozen_code) is not None)
+expect("shell/capture/CaptureFrozen.qml: a security sheet closes it",
+       re.search(r"onSecurityKeyboardChanged\(\)[^{]*\{\s*if\s*\(SessionState\.securityKeyboard\)\s*root\.answer\(\"\"\);", frozen_code) is not None)
+expect("shell/capture/CaptureFrozen.qml: Exclusive only while it shows", len(re.findall(r"WlrKeyboardFocus\.Exclusive", frozen_code)) == 1
+       and re.search(r"keyboardFocus:\s*win\.shown\s*\?\s*WlrKeyboardFocus\.Exclusive\s*:\s*WlrKeyboardFocus\.None", frozen_code) is not None)
+expect("shell/capture/Capture.qml gives the frozen screen the lock state",
+       re.search(r"CaptureFrozen\s*\{\s*id:\s*frozenScreen\s*controller:\s*root\s*locked:\s*root\.locked\s*\}", code(capture)) is not None)
 # Opus re-review of the ADR-0045 security fixes (MINOR): the toolbar's per-display keyboard hand-over maps a surface as
 # Exclusive, which takes the keyboard from a polkit or secret sheet open over it. While SessionState.authorizing nothing is
 # made Exclusive: the toolbar asks for the keyboard only through holdsKeyboard, which is set true in followKeyboard after the
@@ -306,6 +325,7 @@ closes("shell/desktop/IconsView.qml", r"target:\s*SessionState.*?onLockedChanged
 closes("shell/desktop/DesktopWidgets.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?scope\.closeMenu\(\)", "closes the widget menu when the session locks")
 closes("shell/services/Emoji.qml", r"target:\s*SessionState.*?onLockedChanged.*?root\.placing\s*=\s*false;.*?root\.cancelInsert\(\"locked\"\)", "stops placing the panel and drops a waiting insertion when the session locks")
 closes("shell/capture/Capture.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*hide\(\);\s*\}", "closes the toolbar when the session locks")
+closes("shell/capture/CaptureFrozen.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*close\(\);\s*\}", "closes the frozen screen when the session locks")
 
 # IPC actions route through the refusing entry points.
 def route(path, target, name, pattern):
@@ -867,7 +887,7 @@ for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.q
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
   shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
-  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/WindowSets.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
+  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/WindowSets.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/capture/CaptureFrozen.qml shell/services/PopupKinds.js \
   shell/services/LockClient.qml; do
   mkdir -p "$mut/$(dirname "$f")"
   cp "$root/$f" "$mut/$f"
@@ -1007,6 +1027,13 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/polkit/AuthDialogModel.qml#before.isCompleted !== true)#true)' \
   'shell/security/polkit/AuthDialogModel.qml#liveReplaced().some(f => pamTalks(f))#false' \
   'shell/capture/Capture.qml#SessionState.refuses("capture")#false' \
+  'shell/capture/CaptureFrozen.qml#        if (CaptureState.phase === "frozen" && SessionState.refuses("frozen capture"))#        if (false)' \
+  'shell/capture/Capture.qml#SessionState.refuses("screen tool")#false' \
+  'shell/capture/CaptureFrozen.qml#        if (locked)\n            close();#        ;' \
+  'shell/capture/CaptureFrozen.qml#        if (next !== null && !SessionState.securityKeyboard)#        if (next !== null)' \
+  'shell/capture/CaptureFrozen.qml#            if (SessionState.securityKeyboard)\n                root.answer("");#            ;' \
+  'shell/capture/CaptureFrozen.qml#win.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None#WlrKeyboardFocus.Exclusive' \
+  'shell/capture/Capture.qml#        controller: root\n        locked: root.locked#        controller: root' \
   'shell/capture/CaptureToolbar.qml#            if (win.sheetOpen) {\n                win.holdsKeyboard = false;\n                return;\n            }\n#' \
   'shell/capture/CaptureToolbar.qml#                win.holdsKeyboard = win.wantsKeyboard && !win.sheetOpen;#                win.holdsKeyboard = win.wantsKeyboard;' \
   'shell/capture/CaptureToolbar.qml#                keyHandover.stop();\n                if (win.remapping) {#                if (win.remapping) {' \

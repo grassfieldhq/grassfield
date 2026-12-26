@@ -16,7 +16,7 @@ TestCase {
             clipboard: "Clipboard", preview: "Viewer", timer: "Delay", none: "None", three: "3 Seconds", five: "5 Seconds",
             ten: "10 Seconds", microphone: "Microphone", micNone: "None", micDefault: "Built-in Microphone", options: "Options",
             showThumbnail: "Show a Thumbnail Afterwards", rememberSelection: "Keep the Last Area", showPointer: "Include the Pointer",
-            hideDesktopIcons: "Hide Icons on the Desktop", recordCalm: "Calm While Recording", previousArea: "Capture the Last Area Again"
+            freeze: "Freeze the Screen First", hideDesktopIcons: "Hide Icons on the Desktop", recordCalm: "Calm While Recording", previousArea: "Capture the Last Area Again"
         })
 
     function test_modesInOrder() {
@@ -158,7 +158,8 @@ TestCase {
         const rows = Model.menuModel("selection", {location: "documents", timer: "5", microphone: "default", showPointer: false}, labels);
         compare(ids(rows), ["#Destination", "location:screenshots", "location:desktop", "location:documents*", "location:clipboard",
             "location:preview", "-", "#Delay", "timer:none", "timer:3", "timer:5*", "timer:10", "-", "#Options",
-            "showThumbnail:toggle*", "rememberSelection:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle", "-", "previous:run"]);
+            "showThumbnail:toggle*", "rememberSelection:toggle*", "showPointer:toggle", "freeze:toggle", "hideDesktopIcons:toggle", "-",
+            "previous:run"]);
         compare(rows[1].text, "Screenshots", "a screenshot's default folder by its name");
         compare(rows[10].text, "5 Seconds");
         compare(rows[9].text, "3 Seconds");
@@ -184,9 +185,9 @@ TestCase {
     function test_menuOptionsPerMode() {
         const only = (mode, o) => ids(Model.menuModel(mode, o || {}, labels)).filter(r => /toggle|run/.test(r));
         compare(only("screen"), ["showThumbnail:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle"]);
-        compare(only("window"), ["showThumbnail:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle"]);
-        compare(only("selection"), ["showThumbnail:toggle*", "rememberSelection:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle",
-            "previous:run"]);
+        compare(only("window"), ["showThumbnail:toggle*", "showPointer:toggle", "freeze:toggle", "hideDesktopIcons:toggle"]);
+        compare(only("selection"), ["showThumbnail:toggle*", "rememberSelection:toggle*", "showPointer:toggle", "freeze:toggle",
+            "hideDesktopIcons:toggle", "previous:run"]);
         compare(only("recordScreen"), ["showThumbnail:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle", "recordCalm:toggle"]);
         compare(only("recordSelection"), ["showThumbnail:toggle*", "rememberSelection:toggle*", "showPointer:toggle",
             "hideDesktopIcons:toggle", "recordCalm:toggle"]);
@@ -208,6 +209,26 @@ TestCase {
         compare(row.id, "previous:run");
         compare(row.enabled, false, "no new frame is kept while Remember Last Selection is off");
         compare(Model.menuModel("selection", {}, labels).slice(-1)[0].enabled, true);
+    }
+
+    // Freeze the Screen First (ADR-0066 A5): a picture of an area or of a window, and never with a Delay.
+    function test_freezes() {
+        for (const mode of ["screen", "text", "recordScreen", "recordSelection", "nonsense"])
+            verify(!Model.freezes(mode, {freeze: true}), mode);
+        for (const mode of ["selection", "window"]) {
+            verify(Model.freezes(mode, {freeze: true, timer: "none"}), mode);
+            verify(!Model.freezes(mode, {freeze: true, timer: "3"}), mode + " with a Delay: the countdown wins");
+            verify(!Model.freezes(mode, {freeze: "true"}) && !Model.freezes(mode, {}) && !Model.freezes(mode, null), "only a boolean true");
+        }
+        compare(Model.freezeArgs("selection", {location: "documents", showPointer: true}), ["selection", "--freeze", "--save", "documents", "--pointer"]);
+        compare(Model.freezeArgs("window", {location: "nowhere", timer: "none"}), ["window", "--freeze", "--save", "screenshots"]);
+        compare(Model.freezeArgs("selection", null), ["selection", "--freeze", "--save", "screenshots"]);
+        const row = o => Model.menuModel("selection", o, labels).find(r => r.id === "freeze:toggle");
+        compare(row({freeze: true, timer: "none"}).checked, true);
+        compare(row({freeze: true, timer: "none"}).enabled, true);
+        compare(row({freeze: true, timer: "5"}).enabled, false, "with a Delay the row says it does not apply");
+        compare(Model.choice("freeze:toggle", {}), {key: "freeze", value: true});
+        compare(Model.choice("freeze:toggle", {freeze: true}), {key: "freeze", value: false});
     }
 
     function test_previousArgs() {
@@ -238,7 +259,7 @@ TestCase {
         compare(Model.choice("previous:run", o), {action: "previous"}, "an action, not a setting");
         compare(Model.choice("previous:toggle", o), null);
         compare(Model.choice("showThumbnail:on", o), null);
-        compare(Model.choice("freeze:toggle", o), null, "only the toggles the menu holds");
+        compare(Model.choice("systemAudio:toggle", o), null, "only the toggles the menu holds");
         compare(Model.choice("constructor:toggle", o), null, "an inherited name is no toggle");
         compare(Model.choice("toString:toggle", o), null);
         compare(Model.choice("__proto__:toggle", o), null);
