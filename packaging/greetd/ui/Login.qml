@@ -51,7 +51,7 @@ QtObject {
     readonly property string unavailable: qsTr("The login service is not available.")
     readonly property string needsMore: qsTr("This account asks for more than a password. This screen cannot answer that.")
     readonly property string needsName: qsTr("The login service asked for something other than the password. This screen cannot answer that.")
-    readonly property string noAccount: qsTr("No account was given to this screen. Nothing can be signed in.")
+    readonly property string noAccount: qsTr("This screen doesn’t know which account to open. Restart the computer.")
     // A failure in the StateMessage voice (what happened, what to do), the service's own words behind Show Details.
     readonly property string refused: qsTr("Signing in was refused for this account. Try again later, or ask the computer’s administrator.")
     readonly property string serviceFailed: qsTr("The login service stopped this attempt. Try again; if it happens again, restart the computer.")

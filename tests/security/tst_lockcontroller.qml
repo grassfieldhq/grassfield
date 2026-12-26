@@ -268,7 +268,7 @@ TestCase {
         pam.startResult = false;
         verify(ctl.submit("pw"));
         compare(ctl.lockState, "locked");
-        compare(ctl.message, "Authentication error");
+        compare(ctl.message, "The password could not be checked. Try again.");
         verify(!ctl.holdsSecret);
         compare(unlockSpy.count, 0);
     }
@@ -279,7 +279,7 @@ TestCase {
         tryCompare(ctl, "lockState", "locked", 1000);
         compare(pam.aborts, 1);
         verify(!ctl.holdsSecret);
-        compare(ctl.message, "Authentication timed out");
+        compare(ctl.message, "The password check didn’t answer. Try again.");
         ctl.pamCompleted("success"); // stale result after the timeout
         compare(ctl.lockState, "locked");
         compare(unlockSpy.count, 0);

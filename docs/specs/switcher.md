@@ -114,7 +114,7 @@ Motion: the panel fades in and grows from `switcher.fadeScale` (ref `motion.aler
 curve; Reduce Motion: the fade alone, within `motion.reducedMax`. The ring moves with the selection at once (a selection is
 not a motion).
 
-Accessibility: panel `Accessible.List` "Application Switcher", each tile a `Button` named after the app, `focused` on the
+Accessibility: panel `Accessible.List` "App Switcher", each tile a `Button` named after the app, `focused` on the
 selection. Contrast: the app name is primary text on material (role `switcher app name on material`); the ring holds 3.5:1 on
 the Mist by its colour rule. Tests: `tests/unit/tst_selectionroles.qml` (`test_theSwitcherWearsTheHorizonRing`, the form read
 as source and its tokens), `tests/unit/tst_radiusroles.qml` (the corners).

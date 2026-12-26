@@ -94,7 +94,7 @@ SettingsPage {
 
     SettingsGroup {
         caption: qsTr("Tiling")
-        footnote: qsTr("Needs the Grassfield compositor extension.")
+        footnote: qsTr("Needs the Grassfield window extension.")
 
         SettingsRow {
             title: qsTr("Drag windows to left or right edge of screen to tile")
@@ -164,7 +164,7 @@ SettingsPage {
     }
 
     SettingsGroup {
-        footnote: qsTr("Needs the Grassfield compositor extension. The Plateaus switch is also in Quick Settings.")
+        footnote: qsTr("Needs the Grassfield window extension. The Plateaus switch is also in Quick Settings.")
 
         SettingsRow {
             // cahier des charges section 6.5 and R-4.8.2: the window groups staged on plates in tiers, each with its name.
@@ -202,8 +202,8 @@ SettingsPage {
             subtitle: root.repairing ? qsTr("It is built in the background. This can take a few minutes; you can go on working.")
                 : root.repaired === "failed" && root.extensionState !== "ready" ? (root.extension.tools === "missing" ? qsTr("The tools that build it are missing. Install them, then repair it.") : qsTr("The repair did not work. Restart your computer, then try again."))
                 : root.repaired === "loaded" || root.repaired === "built" || root.extensionState === "ready" ? ""
-                : root.extensionState === "missing" ? qsTr("Install the grassfield-compositor package to get window titlebars, minimize and global menus.")
-                : qsTr("Window titlebars, minimize and global menus are off until it is repaired.")
+                : root.extensionState === "missing" ? qsTr("Install the grassfield-compositor package to get window title bars, minimize and global menus.")
+                : qsTr("Window title bars, minimize and global menus are off until it is repaired.")
             dotColor: root.repairing || root.extensionState === "ready" ? "transparent" : Appearance.colors.statusWarn
 
             Spinner {
@@ -226,7 +226,7 @@ SettingsPage {
                 anchors.verticalCenter: parent.verticalCenter
                 push: true
                 text: qsTr("Repair")
-                Accessible.name: qsTr("Repair the compositor extension")
+                Accessible.name: qsTr("Repair the window extension")
                 onClicked: root.repair()
             }
 
@@ -241,10 +241,10 @@ SettingsPage {
         }
 
         SettingsRow {
-            title: qsTr("Rebuild the compositor extension after Hyprland updates")
-            subtitle: qsTr("Window titlebars, minimize and global menus need it. After an update of Hyprland, Grassfield builds it again in the background.")
+            title: qsTr("Rebuild the window extension after Hyprland updates")
+            subtitle: qsTr("Window title bars, minimize and global menus need it. After an update of Hyprland, Grassfield builds it again in the background.")
             Toggle {
-                accessibleName: qsTr("Rebuild the compositor extension after Hyprland updates")
+                accessibleName: qsTr("Rebuild the window extension after Hyprland updates")
                 checked: root.store.value("windows.rebuildExtension")
                 onToggled: c => root.store.set("windows.rebuildExtension", c)
             }

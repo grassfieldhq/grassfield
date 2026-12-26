@@ -1891,8 +1891,8 @@ QString awaitActivation(BusCaller &bus, const Activation &a, int deadlineMs, int
     }
     if (known)
         return failedActivation(bus, a, heard);
-    return a.vpn ? QCoreApplication::translate("SystemBus", "the VPN's state could not be read: it may still be connecting")
-                 : QCoreApplication::translate("SystemBus", "the network's state could not be read: it may still be joining");
+    return a.vpn ? QCoreApplication::translate("SystemBus", "the VPN’s state could not be read: it may still be connecting")
+                 : QCoreApplication::translate("SystemBus", "the network’s state could not be read: it may still be joining");
 }
 
 QString awaitJoin(BusCaller &bus, const QString &profile, const QString &active, int deadlineMs, int pollMs)
@@ -2256,7 +2256,7 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
             // Only once Omarchy's own setup has run (the page asks it first; security review of ADR-0045, L-4): before it, no key
             // is authorized and Omarchy's firewall denies incoming connections.
             if (!QFileInfo(sshSetUpFile).isFile())
-                return QCoreApplication::translate("SystemBus", "Omarchy's SSH setup has not run");
+                return QCoreApplication::translate("SystemBus", "Omarchy’s SSH setup has not run");
             const BusReply enable = bus.call(kSystemd, kSystemdPath, kSystemdManager, QStringLiteral("EnableUnitFiles"), {units, false, false}, kPrivilegedMs);
             if (!enable.ok)
                 return fail(enable.error);

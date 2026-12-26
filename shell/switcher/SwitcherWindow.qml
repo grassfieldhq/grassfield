@@ -150,7 +150,7 @@ Variants {
             opacity: win.shown ? 1 : 0
             scale: win.shown || Appearance.reduceMotion ? 1 : Tokens.switcherFadeScale
             Accessible.role: Accessible.List
-            Accessible.name: qsTr("Application Switcher")
+            Accessible.name: qsTr("App Switcher")
 
             Behavior on opacity {
                 NumberAnimation {

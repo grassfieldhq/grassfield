@@ -114,7 +114,7 @@ Sheet {
         case "again":
             return qsTr("Lift your finger and rest it on the sensor again, a little differently each time.");
         case "edges":
-            return qsTr("Adjust your grip to capture the edges of your fingerprint.");
+            return qsTr("Tilt your finger a little so its edges are read too.");
         case "retry":
             return qsTr("That touch was not read. Rest your finger on the sensor again.");
         case "short":

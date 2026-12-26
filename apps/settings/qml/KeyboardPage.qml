@@ -268,7 +268,7 @@ SettingsPage {
         SettingsRow {
             visible: root.voxtype
             title: qsTr("Shortcut")
-            valueText: MenuShortcut.label(qsTr("Ctrl+Super+X"), Appearance.shortcutStyle)
+            valueText: MenuShortcut.label(qsTr("Super+Ctrl+X"), Appearance.shortcutStyle)
         }
 
         SettingsRow {

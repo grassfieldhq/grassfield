@@ -84,7 +84,7 @@ int main(int argc, char *argv[])
                                         QStringLiteral("page"));
     parser.addOption(pageOption);
     const QCommandLineOption removableOption(QStringLiteral("removable"),
-                                             QObject::tr("Print, as JSON, the installed apps by application entry and whether the Store may uninstall each."));
+                                             QObject::tr("Print, as JSON, the installed apps by app entry and whether the Store may uninstall each."));
     parser.addOption(removableOption);
     const QCommandLineOption translationsOption(QStringLiteral("translations"),
                                                 QObject::tr("Print, as JSON, the installed apps whose translation into this language can be installed."),

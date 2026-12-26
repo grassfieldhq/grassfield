@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The degraded-mode notice "Compositor extension not loaded" (review of ff5f888): a loaded plugin can answer the hello
+# The degraded-mode notice "Window extension not loaded" (review of ff5f888): a loaded plugin can answer the hello
 # seconds after the 1.5 s timeout at a start, so the notice waits until the extension is known to be absent
 # (Capabilities.helloAbsentMs without a reply, or an unload) and never shows for a moment at a normal start. An unload
 # posts it at once, a load withdraws it. Needs the plugin build (just plugin-build).

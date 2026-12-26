@@ -115,9 +115,9 @@ Search (step 2)
   documents « … » »), else "No apps in the Store open “…” documents." A malformed type opens nothing. A second launch
   hands its page to the running Store (one Store per user, SD35).
 - SR7. AUR results (only when the AUR source is turned on, ADR-0037 ST2/ST7) appear after Return in their own section "From
-  the AUR (not reviewed)" (« Depuis l'AUR (non vérifié) »), with votes and the out-of-date flag: the AUR's search by name,
+  the AUR (not reviewed)" (« Depuis l’AUR (non vérifié) »), with votes and the out-of-date flag: the AUR's search by name,
   the most voted first (at most 50), the names a repository has left out (their own pages install them). Until Return,
-  one line says "Press Return to search the AUR too." (« Appuyez sur Entrée pour chercher aussi dans l'AUR. »); then
+  one line says "Press Return to search the AUR too." (« Appuyez sur Entrée pour chercher aussi dans l’AUR. »); then
   "Searching the AUR…", or why there is nothing: offline, fewer than two characters, too many results ("type more of the
   name"), the AUR unavailable, or "The AUR has nothing for “…”". An answer for an older query is dropped.
 - SR7b. Flathub apps (only when Flathub is turned on, ST2) are part of the local search (their AppStream is in the user's
@@ -175,7 +175,7 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   says "Too late to stop: the installation is finishing…" (« Trop tard pour arrêter : l’installation se termine… »).
   The button follows the network: it is read again when the connection goes or comes back (A6-20).
 - SR14. "Install" opens the confirmation sheet; its default button is "Install" (« Installer »). For the AUR the button is
-  "Install from the AUR" (« Installer depuis l'AUR ») and the default is Cancel: Return and Esc close the sheet, the
+  "Install from the AUR" (« Installer depuis l’AUR ») and the default is Cancel: Return and Esc close the sheet, the
   install takes a click or Tab and Space (common rule 3: the build runs the package's script before any password; the
   integrator's decision at 3b2's review). It lists: source, licence, sizes, every package the plan adds (from `pacman -S
   --print` as the user), for a setup first what it changes (our catalog's text) and that Omarchy's recipe (named, with its

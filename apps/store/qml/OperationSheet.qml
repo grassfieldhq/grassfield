@@ -154,7 +154,7 @@ Sheet {
                     parts.push(qsTr("It can no longer reach:") + "\n" + lines.less.join("\n"));
             }
             if ((root.plan.unknown || []).length > 0)
-                parts.push(qsTr("What this update lets %1 reach could not be read.").arg((root.plan.unknown || []).join(", ")));
+                parts.push(qsTr("Can’t tell what “%1” can reach after this update.").arg((root.plan.unknown || []).join(", ")));
             parts.push(root.app.id === "store:flatpak-updates" ? qsTr("They’re updated in your own folder, for you alone, without administrator rights.")
                                                                : qsTr("It’s updated in your own folder, for you alone, without administrator rights."));
             return parts.join("\n\n");
@@ -219,12 +219,12 @@ Sheet {
             if (root.updateThen)
                 return qsTr("Some packages are newer in the repositories than on this computer, and installing one of them alone could break the others. Grassfield updates your system first, as Settings does, then installs “%1”.").arg(root.appName)
                     + "\n\n" + root.updateNote;
-            return qsTr("The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings > General > Updates, then try again.");
+            return qsTr("The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings › General › Updates, then try again.");
         case "outdated":
             if (root.updateThen)
                 return qsTr("The version of “%1” your system knows is no longer in the repositories. Grassfield updates your system first, as Settings does, then installs it.").arg(root.appName)
                     + "\n\n" + root.updateNote;
-            return qsTr("Your system needs to be updated before you can install apps. Update it in Settings > General > Updates, then get the app again.");
+            return qsTr("Your system needs to be updated before you can install apps. Update it in Settings › General › Updates, then get the app again.");
         case "busy":
             return qsTr("Try again when it has finished.");
         case "offline":

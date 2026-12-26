@@ -173,7 +173,7 @@ Sheet {
                     title: qsTr("Remove this account")
                     subtitle: root.removal === "self" ? qsTr("This is the account you are using.")
                         : root.removal === "signedIn" ? qsTr("This person is logged in. They must log out first.")
-                        : root.removal === "unknown" ? qsTr("Whether this person is logged in cannot be read.")
+                        : root.removal === "unknown" ? qsTr("Can’t tell whether this person is logged in.")
                         : root.removal === "lastAdmin" ? qsTr("This is the only administrator account.")
                         : ""
 

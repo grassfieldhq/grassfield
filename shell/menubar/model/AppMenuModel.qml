@@ -111,7 +111,7 @@ QtObject {
             "bottom-left": qsTr("Bottom Left"),
             "bottom-right": qsTr("Bottom Right"),
             "fill": qsTr("Fill"),
-            "center": qsTr("Center"),
+            "center": qsTr("Centre"),
             "previous": qsTr("Return to Previous Size")
         })
 

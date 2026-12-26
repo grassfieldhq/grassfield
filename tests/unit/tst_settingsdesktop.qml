@@ -201,7 +201,7 @@ TestCase {
         verify(position.inline);
         position.picked("left");
         compare(last(t.store), {"dock.position": "left"});
-        const toggles = [["Minimize windows into app icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening apps", "dock.animateOpening"], ["Show indicators for open apps", "dock.showIndicators"], ["Show only the windows of the current desktop", "dock.currentDesktopOnly"], ["Show recent apps in Dock", "dock.showRecents"], ["Show End Task in Dock menus", "dock.endTask"]];
+        const toggles = [["Minimize windows into app icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening apps", "dock.animateOpening"], ["Show indicators for open apps", "dock.showIndicators"], ["Show only the windows of the current desktop", "dock.currentDesktopOnly"], ["Show recent apps in Dock", "dock.showRecents"], ["Show “Stop” in Dock menus", "dock.endTask"]];
         for (const [name, key] of toggles) {
             const toggle = named(t.page.contentItem, name);
             verify(toggle, name);
@@ -324,7 +324,7 @@ TestCase {
     // double-click action offers Fill first.
     function test_windowsRows() {
         const t = make(true);
-        const rows = [["Drag windows to left or right edge of screen to tile", "windows.tilingEdges"], ["Drag windows to menu bar to fill screen", "windows.tilingMenuBar"], ["Hold Alt key while dragging windows to tile", "windows.tilingOptionDrag"], ["Tiled windows have margins", "windows.tilingMargins"], ["Show layouts when hovering over the zoom button", "windows.tilingLayouts"], ["Suggest windows to fill the rest of a layout", "windows.tilingSuggestions"], ["Bring tile groups forward together", "windows.tilingGroups"], ["Rebuild the compositor extension after Hyprland updates", "windows.rebuildExtension"]];
+        const rows = [["Drag windows to left or right edge of screen to tile", "windows.tilingEdges"], ["Drag windows to menu bar to fill screen", "windows.tilingMenuBar"], ["Hold Alt key while dragging windows to tile", "windows.tilingOptionDrag"], ["Tiled windows have margins", "windows.tilingMargins"], ["Show layouts when hovering over the zoom button", "windows.tilingLayouts"], ["Suggest windows to fill the rest of a layout", "windows.tilingSuggestions"], ["Bring tile groups forward together", "windows.tilingGroups"], ["Rebuild the window extension after Hyprland updates", "windows.rebuildExtension"]];
         let above = -1;
         for (const [name, key] of rows) {
             const toggle = named(t.page.contentItem, name);
@@ -341,7 +341,7 @@ TestCase {
         }
         const group = find(t.page.contentItem, i => i.caption === "Tiling" && i.footnote !== undefined);
         verify(group);
-        compare(group.footnote, "Needs the Grassfield compositor extension.");
+        compare(group.footnote, "Needs the Grassfield window extension.");
         const action = named(t.page.contentItem, "Window title bar double-click action");
         compare(action.model.map(m => m.id), ["fill", "zoom", "minimize", "none"]);
         compare(action.model.map(m => m.text), ["Fill", "Zoom", "Minimize", "No Action"], "the action names (parity matrix M40)");

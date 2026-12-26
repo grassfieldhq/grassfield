@@ -92,7 +92,7 @@ TEST(Inspection, AnOwnProcessHeaderAndTabs)
     EXPECT_EQ(valueOf(i->statisticsRows(), QStringLiteral("Threads:")), QStringLiteral("2"));
     EXPECT_EQ(valueOf(i->statisticsRows(), QStringLiteral("Voluntary Context Switches:")), QStringLiteral("42"));
     EXPECT_EQ(valueOf(i->statisticsRows(), QStringLiteral("Read Calls:")), QStringLiteral("31"));
-    EXPECT_EQ(valueOf(i->statisticsRows(), QStringLiteral("Nice:")), QStringLiteral("-5"));
+    EXPECT_EQ(valueOf(i->statisticsRows(), QStringLiteral("Priority (nice):")), QStringLiteral("-5"));
     EXPECT_EQ(valueOf(i->statisticsRows(), QStringLiteral("Scheduler Policy:")), QStringLiteral("Normal"));
     EXPECT_EQ(valueOf(i->statisticsRows(), QStringLiteral("Unit:")), QStringLiteral("app-Hyprland-foot@1a2b3c4d.service"));
     EXPECT_EQ(valueOf(i->statisticsRows(), QStringLiteral("Command:")), QStringLiteral("/usr/bin/worker --quiet"));
@@ -138,7 +138,7 @@ TEST(Inspection, AnotherOwnersProcess)
         EXPECT_EQ(valueOf(i->statisticsRows(), QString::fromLatin1(label)), dash()) << label;
     i->setTab(QStringLiteral("files"));
     EXPECT_TRUE(i->files().isEmpty());
-    EXPECT_EQ(i->filesNote(), QStringLiteral("The open files of another user's process can't be read."));
+    EXPECT_EQ(i->filesNote(), QStringLiteral("The open files of another user’s process can’t be read."));
     auto *actions = qobject_cast<ProcessActions *>(i->actions());
     EXPECT_FALSE(actions->canQuit()); // AM57: Quit disabled, with AM50's reason
     EXPECT_EQ(actions->refusal(), QStringLiteral("You can only quit your own processes."));

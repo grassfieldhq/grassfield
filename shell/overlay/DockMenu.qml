@@ -122,7 +122,7 @@ PopupMenu {
         const items = [];
         // An app that does not respond says so first, greyed out.
         if (notResponding.length > 0)
-            items.push({id: "notResponding", text: qsTr("Application Not Responding"), enabled: false}, {separator: true});
+            items.push({id: "notResponding", text: qsTr("App Not Responding"), enabled: false}, {separator: true});
         // The app's windows come first (a check on the front window, a mark on minimized ones), grouped under their desktops'
         // names when they are on several (R-4.2.5), then a separator.
         if (windowRows.length > 0) {
@@ -169,7 +169,7 @@ PopupMenu {
                 items.push({id: "tileGroup", ref: ref, members: g.members, text: root.tileGroupText(g)});
         }
         // Option (Alt) variants, live while the menu is open: Hide becomes Hide Others, Quit becomes Force Quit.
-        // An app that does not respond offers Force Quit without Option; End Task follows when Settings shows it (AM63).
+        // An app that does not respond offers Stop without Option; an app that responds has it under Quit when Settings says so (AM63).
         for (const id of Launch.quitRows({alt: altHeld, hung: notResponding.length > 0, endTask: Settings.dockEndTask, fixed: info.fixed === true})) {
             if (id === "hideOthers")
                 items.push({id: id, text: qsTr("Hide Others"), enabled: Compositor.othersCount(appId(), Compositor.topologyRevision) > 0});
@@ -178,7 +178,7 @@ PopupMenu {
             else if (id === "quit")
                 items.push({id: id, text: qsTr("Quit")});
             else if (id === "endtask")
-                items.push({id: id, text: qsTr("End Task")});
+                items.push({id: id, text: qsTr("Stop")});
             else
                 items.push({id: id, text: qsTr("Stop")});
         }
@@ -334,7 +334,7 @@ PopupMenu {
                 Popups.close();
                 return;
             }
-            Popups.confirm(qsTranslate("DockMenu", "Stop “%1”?").arg(Apps.nameFor(appId)), qsTranslate("DockMenu", "Unsaved changes in this application will be lost."), qsTranslate("DockMenu", "Stop"), "forcequit", {pid: pids[0], pids: pids, cls: root.appClasses}, true);
+            Popups.confirm(qsTranslate("DockMenu", "Stop “%1”?").arg(Apps.nameFor(appId)), qsTranslate("DockMenu", "Unsaved changes in this app will be lost."), qsTranslate("DockMenu", "Stop"), "forcequit", {pid: pids[0], pids: pids, cls: root.appClasses}, true);
             return;
         }
         Popups.close();

@@ -911,10 +911,54 @@ Interface words are part of the design (cahier R-4.8.5). FR / EN:
 | Focus (the Screenshot tool that dims all but a box) | Halo | Halo |
 | Emoji & Symbols | Émojis et caractères… | Emoji & Characters… |
 
+**One thing, one word** (audit of 2026-12-26, A7-31). What a person meets in two places has one name in each language; the words of the last
+column are not shown any more. `tests/ci/ui_names.py` (`HOUSE`) refuses those that can be told by a program.
+
+| Thing | French | English | Not |
+|---|---|---|---|
+| A program | app | app | application (but the folder « Applications » of the disk keeps its name) |
+| Sleep | mettre en veille, la veille, la mise en veille | sleep | suspendre l’activité, suspension |
+| Open and close a session | ouvrir / fermer la session, l’ouverture de session | log in, log out | se connecter, déconnexion |
+| The login screen and the moment | écran de connexion ; à la prochaine connexion | login screen, next login | |
+| « Connexion » alone | the network, a server | connection | a session |
+| A network that wants a name or a code | s’identifier, « Identifiez-vous » | sign in | connexion à faire |
+| Bluetooth | jumeler | pair | associer |
+| The way a keyboard writes | méthode de saisie | input source | source de saisie |
+| Undo taken back | Rétablir | Redo | Refaire |
+| The button that ends a sheet whose changes are already made | Terminé | Done | « OK » for “Done” (« OK » is “OK”: something was only read) |
+| Turn a picture | Pivoter à gauche, pivoter | Rotate Left | Faire pivoter |
+| What someone or an app may do | autorisation | permission | privilège, permission (in French) |
+| End an app that no longer answers | Arrêter | Stop | Fin de tâche, End Task |
+| The same picture on two displays | en miroir | mirrored | recopie |
+| The Feed, in a sentence | le Fil | the Feed | « Le Fil » after a word |
+| Settings, in a sentence | dans Réglages ; « Réglages › Général » | in Settings; Settings › General | dans les Réglages ; “>” |
+| A page of Settings, in a menu | Réglages du son… | Sound Settings… | Réglages Son… |
+| Search, in a sentence | la Recherche | Search | Recherche (alone) |
+| The Store | le Store | the Store | la Boutique |
+| Light of the keys | luminosité du clavier | keyboard brightness | rétroéclairage |
+| The chip that calculates | processeur | CPU | CPU (in French) |
+| Where sound goes | périphérique | device | appareil (that one is Bluetooth's and USB's) |
+| Make a package or the extension | construire | build | compiler |
+| Two files of one name | Conserver les deux | Keep Both | garder les deux |
+| Windows side by side | Disposer | Arrange | Organiser |
+| A search kept in Files | recherche enregistrée | saved search | dossier intelligent, Smart Folder |
+| Films and clips | Vidéos | Videos | Movies |
+| Films the screen | Filmer | Record | Enregistrer (it is “Save”) |
+| A change that failed | La modification n’a pas pu être enregistrée. | The change could not be saved. | Le changement n’a pas pu… |
+| Keys | Super first: Super+Ctrl+T ; Ctrl, Entrée, Échap | Super+Ctrl+T; Ctrl, Return, Esc | Contrôle, Retour ; Ctrl+Super+… |
+| Hyprland | d’Hyprland | of Hyprland | de Hyprland |
+| The net | Internet | the internet | internet (in French) |
+| Units | ko, Mo, Go (1000) | kB, MB, GB | KB |
+
+English is spelt as in Britain: colour, centre, grey, favourites, catalogue, licence, behaviour, cancelled, recognise. "Title bar" and "start-up"
+are written so. A name of a button in a sentence stands between « » (“ ” in English): « Choisissez « Annuler » ». Sentences are those a
+person would say: a verb, no noun piled on a noun, nothing a person of twelve would have to look up.
+
 **States and casing.** States are in sentence case. A noun phrase, or a state line among controls (a list or menu row, a
 tile), takes no full stop ("No results", "Wi-Fi is off"). Prose (a view's message, a note, a notice, a detail line, a
 footnote) is full sentences that each end with a full stop ("This folder is empty.", "This computer is offline."). Use …
-for work under way, and the typographic ’ “ ” (`tests/ci/typographic_apostrophes.py`). Offline always reads "This computer
+for work under way, and the typographic ’ “ ” in both languages, in the QML, the C++, the polkit messages and the catalogue
+(`tests/ci/typographic_apostrophes.py`). Offline always reads "This computer
 is offline". A visible string never names a daemon, a protocol or a command.
 
 English is the source language of the strings (`qsTr`), French the first translation. Generic words (File, Edit, View,

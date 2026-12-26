@@ -130,7 +130,7 @@ Most repairs are typed in a **text console**. Press **Ctrl+Alt+F3**, type your u
 - **Windows have lost their title bars** (after an update of Hyprland). Grassfield's window extension must be built again: click the
   notice that says so, or choose Repair in Settings › Windows, or type `grassfield-compositor-rebuild` in a terminal. It takes a few
   minutes; then log out and back in if the bars are not there yet. Meanwhile Super+W closes a window and Super+M puts it away. In
-  Settings › Windows, "Rebuild the compositor extension after Hyprland updates" does it by itself the next time.
+  Settings › Windows, "Rebuild the window extension after Hyprland updates" does it by itself the next time.
 - **An update made things worse.** Restart and pick a snapshot of before in the start menu (Limine), or remove Grassfield (above).
 
 To report what happened: Settings › General › About › Create Diagnostic Report…, or `grassfield-report` in a terminal. It writes one

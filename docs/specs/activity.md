@@ -2,7 +2,7 @@
 Decision record: `docs/decisions/ADR-0038-activity-monitor.md` (owner questions AQ1 to AQ7, decisions AD1 to AD31). The row-by-row
 comparison and the evidence of the kernel facts (probes A0 to A10) are private notes; what they led to is in the ADR. The app is "Activity" / « Activité » (the Grassfield lexicon, cahier des charges R-4.8.5 and
 `docs/design-system.md` section 13, lot 6 of ADR-0068; "Activity Monitor" / « Moniteur d'activité » before, owner AQ1); this
-spec says "the app". Its quit sheet's Force Quit button is **Stop** (« Arrêter »), and "This app can't stop itself."; the
+spec says "the app". Its quit sheet's Force Quit button is **Stop** (« Arrêter »), and "This app can’t stop itself."; the
 Keyboard page shows the bindings file's "Activity Monitor" as "Activity". Internal names, kept (R-4.8.3): `apps/activity`,
 `grassfield-activity`, `org.grassfield.Activity`, `forceQuit()` and the sheet's `force` button id.
 
@@ -328,7 +328,7 @@ items (Settings does it); a background collector; any network access.
 - **AM52** Quit: a process owning windows (projection) → IPC `activity quit <pid>` to the shell (AM61); `ok`, the process
   gone or its windows gone from the projection → nothing more (the app may ask to save); `no-windows` → `SIGTERM` through
   AM51's descriptor; `refused`, none of these within 10 s (`qs` starting included; ADR-0038 AD49 as amended), or no
-  projection for a process of an app unit → the sheet stays with "The process couldn't be quit safely." and only Cancel
+  projection for a process of an app unit → the sheet stays with "The process couldn’t be quit safely." and only Cancel
   and Force Quit. A process without windows → `SIGTERM` through AM51's descriptor; one that is still there 5 s later
   (`ProcessActions::kStillThereMs`) is said: "“%1” did not quit. Stop it?", Cancel and Stop (audit of 2026-12-26, A5-57: Quit did
   nothing and said nothing; a command run in a terminal too). A command run in a terminal (a controlling
@@ -364,7 +364,7 @@ items (Settings does it); a background collector; any network access.
   (SIGUSR2), Stop (SIGSTOP), Continue (SIGCONT); Cancel and Send; the descriptor path of AM51. For a session process AM54's
   second sheet comes before the signal, and Stop is not in the pop-up at all: a stopped compositor or shell freezes the
   screen and the lock before sleep (review of e3882de). Stop is not offered for the app itself either. Step 2c: the sheet
-  "Choose a signal to send to “%1” (PID %2).", Terminate chosen first; an error shows "The signal couldn't be sent.".
+  "Choose a signal to send to “%1” (PID %2).", Terminate chosen first; an error shows "The signal couldn’t be sent.".
 - **AM56** Dev guard (ADR-0019): in a dev session AM52 to AM55 and AM68 act only on a process a dev root names or one of
   its descendants; any other is refused with one "dev guard" journal line and the sheet says "Development session: only the
   nested session's processes can be quit." A root is a pid record of `scripts/dev/pidfile.sh` (the pid in a file, its
@@ -436,12 +436,12 @@ items (Settings does it); a background collector; any network access.
   (`dock.tileGraph*`), the horizon line and the counter unchanged. The app removes the file when the icon is chosen and when it
   quits. Step 3 (AD50): a live writer is one that owns one of the app's windows now; the graph is drawn on a dark plate
   with the dark palette's graph colours; off screen with a graph chosen, the app reads the system's files alone.
-- **AM63** End Task (owner, AQ5; AD27): Settings > Desktop & Dock gains the switch "Show End Task in Dock menus" (fr
-  « Afficher Fin de tâche dans les menus du Dock »), key `dock.endTask` in `grassfield.json` (boolean, default false; schema
+- **AM63** Stop in the Dock's menu ("End Task" before the lexicon; owner, AQ5; AD27): Settings > Desktop & Dock gains the switch "Show “Stop” in Dock menus" (fr
+  « Afficher « Arrêter » dans les menus du Dock »), key `dock.endTask` in `grassfield.json` (boolean, default false; schema
   and settings contract). While it is on, the Dock menu of a running app (not the Files tile, a folder or the Trash) shows
-  "End Task" (fr « Fin de tâche ») right after Quit (or after Force Quit when the app does not respond); it runs the menu's
+  "Stop" (fr « Arrêter ») right after Quit; it runs the menu's
   existing Option + Force Quit: the confirmation "Stop “%1”?" (lexicon R-4.8.5), then `Power.run("forcequit")` on every process of the
-  app. With Option held, the menu shows Force Quit as today and no End Task (the two would do the same). The Force Quit panel
+  app. With Option held, and for an app that does not respond, the menu has Stop in Quit's place and no second one. The Force Quit panel
   is unchanged. Step 3 (AD51): `Launch.quitRows`; the switch is the Dock group's last.
 - **AM64** Ctrl+Shift+Esc (owner, AQ6; AD28): `bind("CTRL + SHIFT + ESCAPE", "Activity Monitor", launch("activity"))` in
   `config/hypr/grassfield/bindings.lua`; `packaging/bin/grassfield-launch-key` gains the kind `activity`
@@ -492,7 +492,7 @@ items (Settings does it); a background collector; any network access.
   Mode" for every process of that unit while the unit's `cpu.weight` (read from its cgroup) is the low value, so a change
   made elsewhere shows too. Unavailable items are disabled, as macOS's menu items are, with no reason shown
   (no menu here shows a tooltip; decided under the owner's rule, ADR-0038 AD54); choosing the item when the unit no longer
-  applies says why in a sheet ("This process isn't running as an app.", "This process is part of your session."). Side effect (ADR-0038 g): the first weight set makes systemd enable
+  applies says why in a sheet ("This process isn’t running as an app.", "This process is part of your session."). Side effect (ADR-0038 g): the first weight set makes systemd enable
   the `cpu` controller in `app.slice` and `app-graphical.slice`, so contended apps then share the processor app by app;
   step 4 records whether systemd turns it off again when no weight is set.
 - **AM69** Window > Login Items… opens Settings on General > Login Items (`grassfield-settings --section=login` through the
@@ -586,8 +586,8 @@ utilisé »; « (ne répond pas) » as the panel « Arrêter une app ». Sizes a
 | Efficiency Mode outside an app unit or for a session process | the item disabled, AM68's reasons |
 | The app's own row | Quit closes its window; Stop and signals refused ("This app can’t stop itself.") |
 | Dev session, a process outside the nested session | AM56's message |
-| Open Files and Ports of another owner's process (step 2d) | "The open files of another user's process can't be read."; the Quit button disabled with AM50's tooltip |
-| Open Files and Ports of an own process that is not dumpable | "The open files of this process can't be read." |
+| Open Files and Ports of another owner's process (step 2d) | "The open files of another user’s process can’t be read."; the Quit button disabled with AM50's tooltip |
+| Open Files and Ports of an own process that is not dumpable | "The open files of this process can’t be read." |
 
 ## Acceptance criteria (each mapped to a test; level)
 | ID | Criterion | Test | Level |
@@ -616,7 +616,7 @@ utilisé »; « (ne répond pas) » as the panel « Arrêter une app ». Sizes a
 | A-N1 | nested: a SIGSTOP'd foot shows "(Not Responding)" (the ANR stand-in path of ADR-0035), Quit through the shell closes a foot window, the Dock tile graph draws and goes at quit | `tests/apps/activity_nested.sh` (the files and IPC side, written at step 5, run by the integrator) + `just shot activity` (the drawing) | L1 |
 | A-N2 | dev guard: an action on a process outside the nested session is refused | the refusal through the window: A-W2's dev-guard case (`tests/apps/activity_actions.sh`); `activity_nested.sh` checks the nested app runs as a dev session | L1 |
 | A-I1 | `ipc_inventory.sh` lists `activity quit` and finds its caller: its real-session caller scan (today `config/hypr/grassfield/`, `packaging/bin/`, `packaging/shims/`, `packaging/session-bin/` and the screen corners, `ipc_inventory.sh:850`) is extended to the apps' sources that build `shellIpcArgs()` calls (review of e3882de) | `tests/security/ipc_inventory.sh` | L0 |
-| A-D1 | End Task: absent while `dock.endTask` is off, after Quit when on, absent with Option held and on the Files tile, folders and the Trash; the same confirmation and pids as Option + Force Quit | `tests/unit/tst_docklaunch.qml` (with `Launch.js`) for the menu model too | L0 |
+| A-D1 | Stop: absent while `dock.endTask` is off, after Quit when on, once only with Option held and for a hung app, absent on the Files tile, folders and the Trash; the same confirmation and pids as Option + Force Quit | `tests/unit/tst_docklaunch.qml` (with `Launch.js`) for the menu model too | L0 |
 | A-K1 | `grassfield-launch-key activity` starts the desktop id through uwsm, nothing in a nested dev session; the binding exists once | `tests/shell/launch_keys.sh`, `tests/shell/session_input.sh` | L0 |
 | A-P | AM-P1 to AM-P4, per tab | `tests/apps/activity_cost.sh` | L1 (and L2 on the owner's machine) |
 | A-E | Efficiency Mode on a test scope (`systemd-run --user --scope --slice=app-graphical.slice --unit=app-grassfield-activitytest-<8 hex>.scope`, named as uwsm names a launch) sets and reverts the weight; prints the `cpu` controller's state before, during and after | `tests/apps/activity_efficiency.sh` with the case `EfficiencyLive.*` (L2: the owner's user manager; skipped outside it) | L2 |

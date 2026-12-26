@@ -351,7 +351,7 @@ desc="R7-A11Y-02: Ctrl+F8 (Move focus to status menus) is bound, and runs exactl
 want=$(sed -e 's/^Focus the menu bar | /Focus the status menus | /' -e "s/ menubar open system\$/ menubar open status/" <<<"$f2")
 check bash -c '[[ $1 == *"| gfkey/1 menubar open system" && $2 == *"| gfkey/1 menubar open status" && $2 == "$3" ]]' _ "$f2" "$f8" "$want"
 desc="R7-A11Y-02: Settings > Keyboard lists Ctrl+F8 (a literal bind() line, its description listed for translation, with a French text)"
-check bash -c 'grep -qx "bind(\"CTRL + F8\", \"Focus the status menus\", shell(\"menubar\", \"open status '"''"'\"))" "$1/config/hypr/grassfield/bindings.lua" && grep -qF "QT_TRANSLATE_NOOP(\"Bindings\", \"Focus the status menus\")" "$1/ui/Grassfield/Ui/Bindings.js" && grep -A1 -F "<source>Focus the status menus</source>" "$1/translations/grassfield_fr.ts" | grep -qF "<translation>Activer les menus d’état</translation>"' _ "$root"
+check bash -c 'grep -qx "bind(\"CTRL + F8\", \"Focus the status menus\", shell(\"menubar\", \"open status '"''"'\"))" "$1/config/hypr/grassfield/bindings.lua" && grep -qF "QT_TRANSLATE_NOOP(\"Bindings\", \"Focus the status menus\")" "$1/ui/Grassfield/Ui/Bindings.js" && grep -A1 -F "<source>Focus the status menus</source>" "$1/translations/grassfield_fr.ts" | grep -qF "<translation>Aller aux menus d’état</translation>"' _ "$root"
 
 desc="GF-106: Show Desktop on Super+F3 reaches the shell (the zoom keys: tests/shell/key_layouts.py)"
 check bash -c 'grep -q "^bind(\"SUPER + F3\", \"Show Desktop\", shell(\"windows\", \"showDesktop\"))" "$1/config/hypr/grassfield/bindings.lua"' _ "$root"

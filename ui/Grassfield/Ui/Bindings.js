@@ -32,11 +32,11 @@ const NAMES = {
 // the end). A plain string is one that is shown under another name (UI_NAMES).
 // tests/unit/tst_settingsstore.qml checks that every description of the real session's binds is listed here.
 const GROUPS = [
-    {id: "apps", title: QT_TRANSLATE_NOOP("Bindings", "Applications"), items: [
-        QT_TRANSLATE_NOOP("Bindings", "Quit the application"),
+    {id: "apps", title: QT_TRANSLATE_NOOP("Bindings", "Apps"), items: [
+        "Quit the application",
         QT_TRANSLATE_NOOP("Bindings", "Hide app"),
-        QT_TRANSLATE_NOOP("Bindings", "Switch application"),
-        QT_TRANSLATE_NOOP("Bindings", "Switch to the previous application"),
+        "Switch application",
+        "Switch to the previous application",
         QT_TRANSLATE_NOOP("Bindings", "Terminal"),
         QT_TRANSLATE_NOOP("Bindings", "Apps"),
         QT_TRANSLATE_NOOP("Bindings", "Search"),
@@ -49,7 +49,7 @@ const GROUPS = [
         "Activity Monitor",
         "Force Quit Applications"
     ]},
-    {id: "commands", title: QT_TRANSLATE_NOOP("Bindings", "In the Application"), items: [
+    {id: "commands", title: QT_TRANSLATE_NOOP("Bindings", "In the App"), items: [
         QT_TRANSLATE_NOOP("Bindings", "New"),
         QT_TRANSLATE_NOOP("Bindings", "Open"),
         QT_TRANSLATE_NOOP("Bindings", "Save"),
@@ -57,11 +57,11 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Find"),
         QT_TRANSLATE_NOOP("Bindings", "Print"),
         QT_TRANSLATE_NOOP("Bindings", "Reload"),
-        QT_TRANSLATE_NOOP("Bindings", "Settings of the application"),
-        QT_TRANSLATE_NOOP("Bindings", "Zoom in in the application"),
-        QT_TRANSLATE_NOOP("Bindings", "Zoom out in the application"),
-        QT_TRANSLATE_NOOP("Bindings", "Actual size in the application"),
-        QT_TRANSLATE_NOOP("Bindings", "Tab or view 1 to 9 in the application"),
+        "Settings of the application",
+        "Zoom in in the application",
+        "Zoom out in the application",
+        "Actual size in the application",
+        "Tab or view 1 to 9 in the application",
         QT_TRANSLATE_NOOP("Bindings", "Back"),
         QT_TRANSLATE_NOOP("Bindings", "Forward")
     ]},
@@ -70,7 +70,7 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Minimize window"),
         QT_TRANSLATE_NOOP("Bindings", "Zoom (fill the screen)"),
         QT_TRANSLATE_NOOP("Bindings", "Full screen"),
-        QT_TRANSLATE_NOOP("Bindings", "Next window of the application"),
+        "Next window of the application",
         QT_TRANSLATE_NOOP("Bindings", "Next window"),
         QT_TRANSLATE_NOOP("Bindings", "Previous window"),
         QT_TRANSLATE_NOOP("Bindings", "Move window"),
@@ -100,9 +100,9 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Tile the window to the bottom-left quarter"),
         QT_TRANSLATE_NOOP("Bindings", "Tile the window to the bottom-right quarter"),
         QT_TRANSLATE_NOOP("Bindings", "Fill the screen with the window"),
-        QT_TRANSLATE_NOOP("Bindings", "Center the window"),
+        "Center the window",
         QT_TRANSLATE_NOOP("Bindings", "Return the window to its previous size"),
-        QT_TRANSLATE_NOOP("Bindings", "Toggle floating/tiling"),
+        "Toggle floating/tiling",
         QT_TRANSLATE_NOOP("Bindings", "Arrange the windows left and right"),
         QT_TRANSLATE_NOOP("Bindings", "Arrange the windows right and left"),
         QT_TRANSLATE_NOOP("Bindings", "Arrange the windows top and bottom"),
@@ -182,7 +182,7 @@ const DESCRIPTIONS = GROUPS.reduce((all, g) => all.concat(g.items), []);
 
 // Descriptions of the bindings file that carry an internal feature name (Space, Notification Center) are shown under
 // their UI name (renamed 2026-10-18), and those the Grassfield lexicon renames under its word (cahier R-4.8.5,
-// docs/design-system.md section 13: The Feed, Stop an App, Activity); the file itself keeps the internal wording.
+// docs/design-system.md section 13: The Feed, Stop an App, Activity, app for application); the file itself keeps the internal wording.
 const UI_NAMES = {
     "Next Space": QT_TRANSLATE_NOOP("Bindings", "Next Desktop"),
     "Move the window to the previous Space": QT_TRANSLATE_NOOP("Bindings", "Move the window to the previous Desktop"),
@@ -190,7 +190,18 @@ const UI_NAMES = {
     "Previous Space": QT_TRANSLATE_NOOP("Bindings", "Previous Desktop"),
     "Notification Center": QT_TRANSLATE_NOOP("Bindings", "The Feed"),
     "Force Quit Applications": QT_TRANSLATE_NOOP("Bindings", "Stop an App"),
-    "Activity Monitor": QT_TRANSLATE_NOOP("Bindings", "Activity")
+    "Activity Monitor": QT_TRANSLATE_NOOP("Bindings", "Activity"),
+    "Center the window": QT_TRANSLATE_NOOP("Bindings", "Centre the window"),
+    "Toggle floating/tiling": QT_TRANSLATE_NOOP("Bindings", "Switch between floating and tiled"),
+    "Quit the application": QT_TRANSLATE_NOOP("Bindings", "Quit the app"),
+    "Switch application": QT_TRANSLATE_NOOP("Bindings", "Switch app"),
+    "Switch to the previous application": QT_TRANSLATE_NOOP("Bindings", "Switch to the previous app"),
+    "Settings of the application": QT_TRANSLATE_NOOP("Bindings", "Settings of the app"),
+    "Zoom in in the application": QT_TRANSLATE_NOOP("Bindings", "Zoom in in the app"),
+    "Zoom out in the application": QT_TRANSLATE_NOOP("Bindings", "Zoom out in the app"),
+    "Actual size in the application": QT_TRANSLATE_NOOP("Bindings", "Actual size in the app"),
+    "Tab or view 1 to 9 in the application": QT_TRANSLATE_NOOP("Bindings", "Tab or view 1 to 9 in the app"),
+    "Next window of the application": QT_TRANSLATE_NOOP("Bindings", "Next window of the app")
 };
 
 function uiName(description) {

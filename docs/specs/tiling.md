@@ -512,7 +512,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   without the plugin the rows show the existing footnote and do nothing. The settings contract (ADR-0020) and the schema
   in `config/schema/` gain the keys in the same commit.
   As built (step 5, ADR-0036 D36-D39): the Windows group lists the seven switches in this order, then "Rebuild the
-  compositor extension after Hyprland updates", under the footnote "Needs the Grassfield compositor extension."; the Alt
+  compositor extension after Hyprland updates", under the footnote "Needs the Grassfield window extension."; the Alt
   row names the key as the menus do (`keyboard.shortcutStyle`: "Hold ⌥ key…" in the macOS style); the double-click
   choice is Fill, Zoom, Minimize, No Action (macOS 27's names). The shell pushes `tilingEdges`, `tilingMenuBar`, `tilingOptionDrag` and
   `tilingMargins` with `window-tiling`, `tilingLayouts` with `tile-hover`, `tilingSuggestions` with `tiling-layouts`, and
@@ -733,7 +733,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
 
 ## Degraded behavior (plugin missing, unloaded, or a feature missing)
 - No plugin: every window stays where it is; no tiling menu items, no popover, no suggestions, no groups, no handle; the
-  keys do nothing; Settings shows the tiling rows with the "needs the Grassfield compositor extension" footnote; Hyprland's
+  keys do nothing; Settings shows the tiling rows with the "needs the Grassfield window extension" footnote; Hyprland's
   drags move windows as usual (C2).
 - Unload during a drag, a popover or suggestions: the plugin removes its listeners, the preview and its timer, posts empty
   capabilities; the shell closes the popover and the overlay; windows keep their boxes; groups are forgotten; a drag of

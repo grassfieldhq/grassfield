@@ -224,7 +224,7 @@ TestCase {
         state.signIn = true;
         t.backend.finished("wifi.state", true, JSON.stringify(state));
         verify(row.signIn);
-        verify(row.status.indexOf("Sign-in needed") === 0);
+        verify(row.status.indexOf("This network wants you to sign in.") === 0);
     }
 
     // JoinNetworkSheet: Join waits for what the network needs; the password leaves the form with the request.
@@ -1610,7 +1610,7 @@ TestCase {
         t.backend.finished("audio.status", true, wpctlStatus);
         t.backend.finished("audio.names", true, wpctlNames);
         compare(picker.model.map(m => m.id), ["", "alsa_output.pci-0000_00_1f.3.analog-stereo", "alsa_output.pci-0000_00_1f.3.hdmi-stereo"]);
-        compare(picker.model[0].text, "Selected Sound Output Device");
+        compare(picker.model[0].text, "Chosen Sound Output Device");
         compare(picker.model[2].text, "HDMI [Main]");
         picker.picked("alsa_output.pci-0000_00_1f.3.hdmi-stereo");
         compare(t.store.value("sound.effectsOutput"), "alsa_output.pci-0000_00_1f.3.hdmi-stereo");

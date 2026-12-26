@@ -558,7 +558,7 @@ display shows it (7-14).
 
 ### macOS reference behavior
 No alert. After a few seconds without event processing the pointer becomes the wait cursor over the app's windows; the app's
-Dock menu shows "Application Not Responding" and Force Quit in place of Quit; Force Quit Applications lists the app with
+Dock menu shows "App Not Responding" and Force Quit in place of Quit; Force Quit Applications lists the app with
 "(Not Responding)" in red; the system never kills an app on its own.
 
 ### Functional requirements
@@ -574,10 +574,10 @@ Dock menu shows "Application Not Responding" and Force Quit in place of Quit; Fo
 - NR2 the shell marks that pid as not responding while one of its stand-ins lives: Stop an App (Force Quit before lot 6;
   cahier R-4.8.5: its button and the Dock's item say Stop, fr « Arrêter ») lists the app with "(Not
   Responding)" (destructive colour); the selection follows a window, not a row: the user's choice is kept, and before the
-  user moves it the panel selects the first such app and never moves away from the app shown; the app's Dock menu starts with a disabled "Application Not Responding" item and offers "Force
+  user moves it the panel selects the first such app and never moves away from the app shown; the app's Dock menu starts with a disabled "App Not Responding" item and offers "Force
   Quit" in place of "Quit", for the marked processes only (Option + Force Quit: all of the app's); the app menu keeps "Quit"
   (owner decision Q16). At the confirmation a pid that no longer owns a window of the chosen class (pid reuse) is not
-  killed, and a notice says "The application had already quit."; the others are.
+  killed, and a notice says "The app had already quit."; the others are.
 - NR3 the mark clears within 1 s of the stand-in's end (the app answered, closed, or was killed): the shell waits for the
   stand-ins with one util-linux `waitpid` (pidfds, no polling; `kill -0` every 250 ms only where waitpid is missing)
   (adr/shell-core-ADR-0035-waitpid.md, `tests/shell/not_responding_wait`).
@@ -1534,7 +1534,7 @@ nothing is accepted silently.
 - BT2 (10-4 to 10-7, 10-10, 10-11) each Agent1 method is one form of the secret sheet: the device's glyph, "The Bluetooth
   device “Name” asks to connect" (the UI audit of 2026-12-09, section 10.5; "Connection Request from “Name”" before), "Device
   address: <address>" (kept on the sheet: a device names itself, its address tells two apart), then Grassfield's sentence:
-  - `RequestPinCode`: "Enter the device's PIN code.", a PIN field (1 to 16 letters and digits), Cancel / Connect;
+  - `RequestPinCode`: "Enter the device’s PIN code.", a PIN field (1 to 16 letters and digits), Cancel / Connect;
   - `RequestPasskey`: "Enter the code shown on the device.", a code field (6 digits), Cancel / Connect;
   - `DisplayPinCode`, `DisplayPasskey`: "Type this code on the device, then press Return on it.", the code large, for a
     passkey "Digits typed on the device: N of 6" updated on each `DisplayPasskey` of the same code without touching the

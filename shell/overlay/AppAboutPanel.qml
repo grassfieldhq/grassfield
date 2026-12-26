@@ -43,7 +43,7 @@ Dialog {
             text: Apps.displayGenericName(root.entry) !== "" ? qsTr("Type: %1").arg(Apps.displayGenericName(root.entry)) : ""
         },
         Line {
-            text: qsTr("Application ID: %1").arg(Popups.data.appId ? Popups.data.appId : "")
+            text: qsTr("App ID: %1").arg(Popups.data.appId ? Popups.data.appId : "")
         },
         Line {
             visible: text !== ""

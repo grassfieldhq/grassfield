@@ -90,7 +90,7 @@ QString Efficiency::reason() const
         return QString();
     if (m_target->own && m_target->session)
         return tr("This process is part of your session.");
-    return tr("This process isn't running as an app.");
+    return tr("This process isn’t running as an app.");
 }
 
 void Efficiency::setTarget(std::optional<Target> target)
@@ -132,7 +132,7 @@ void Efficiency::set(bool on)
         return;
     }
     if (!efficiencyEligible(cgroup) || isSessionProcess(cgroup)) {
-        emit finished(tr("This process isn't running as an app."));
+        emit finished(tr("This process isn’t running as an app."));
         return;
     }
     // AM56: in a development session, only a process the nested session started.
@@ -141,7 +141,7 @@ void Efficiency::set(bool on)
         if (!underDevRoot(m_procRoot, target.pid, target.start, ppid, roots)) {
             qInfo().noquote() << "dev guard: Efficiency Mode of pid" << target.pid
                               << "refused: it descends from no process GRASSFIELD_ACTIVITY_DEV_ROOTS names";
-            emit finished(tr("Development session: only the nested session's processes can be changed."));
+            emit finished(tr("Development session: only the nested session’s processes can be changed."));
             return;
         }
     }
@@ -162,7 +162,7 @@ void Efficiency::callWith(const QString &unit, quint64 weight, bool on)
         emit changed();
         if (!error.isEmpty())
             qInfo().noquote() << "Efficiency Mode of" << unit << "failed:" << error;
-        emit finished(error.isEmpty() ? QString() : on ? tr("Efficiency Mode couldn't be turned on.") : tr("Efficiency Mode couldn't be turned off."));
+        emit finished(error.isEmpty() ? QString() : on ? tr("Efficiency Mode couldn’t be turned on.") : tr("Efficiency Mode couldn’t be turned off."));
     });
 }
 

@@ -27,9 +27,9 @@ TestCase {
         compare(Store.getBlockText("aurProtected", "aur"), "The system, Omarchy or Grassfield uses this name, so the Store doesn’t build it from the AUR.");
         compare(Store.getBlockText("listsMissing", "aur"), "Omarchy’s package lists can’t be read, so the Store installs nothing from the AUR.");
         compare(Store.getBlockText("repository", "aur"), "A repository has this package: the Store installs it from there, from its own page.");
-        compare(Store.getBlockText("aurUnchecked", "aur"), "Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        compare(Store.getBlockText("aurUnchecked", "aur"), "Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.");
         compare(Store.getBlockText("omarchyChanged", "aur"), Store.getBlockText("aurUnchecked", "aur"));
-        compare(Store.getBlockText("omarchyChanged", "setup"), "This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        compare(Store.getBlockText("omarchyChanged", "setup"), "This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.");
         compare(Store.uninstallReasonText("aurOff", "aur"), "Turn on the AUR in the Store’s settings to uninstall it from the Store.");
         compare(Store.aurLine({votes: 1, outOfDate: false}), "1 vote");
         compare(Store.aurLine({votes: 120, outOfDate: true}), "120 votes · Flagged out of date");
@@ -168,7 +168,7 @@ TestCase {
         compare(Store.changeLines(undefined), {more: [], less: []});
         compare(Store.asksForMoreText({asksForMore: false, permissionChanges: changes}), "");
         compare(Store.asksForMoreText({name: "x"}), "");
-        compare(Store.asksForMoreText({asksForMore: true, permissionsUnknown: true}), "What this update can reach couldn’t be checked.");
+        compare(Store.asksForMoreText({asksForMore: true, permissionsUnknown: true}), "Can’t tell what this update can reach.");
         compare(Store.asksForMoreText({asksForMore: true, permissionChanges: changes.slice(0, 3)}),
                 "Asks for more: The internet and your local network, Downloads (read and write), Your home folder (read and write)");
         compare(Store.asksForMoreText({asksForMore: true, permissionChanges: changes.slice(0, 3).concat([{change: "added", key: "x11", name: "", level: 1},
@@ -215,7 +215,7 @@ TestCase {
         compare(Store.resultText({kind: "install", outcome: "terminalDidNotOpen"}), "The terminal did not open.");
         verify(Store.canTryAgain({outcome: "terminalDidNotOpen"}));
         compare(Store.resultText({kind: "install", outcome: "omarchyChanged"}),
-                "This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+                "This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.");
         verify(!Store.canTryAgain({outcome: "omarchyChanged"}), "trying again changes nothing until the catalog has");
         compare(Store.getBlockText("omarchyChanged"), Store.resultText({outcome: "omarchyChanged"}));
         compare(Store.uninstallReasonText("omarchyChanged"), Store.resultText({outcome: "omarchyChanged"}));

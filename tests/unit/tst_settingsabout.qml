@@ -173,11 +173,11 @@ TestCase {
         verify(!row(t.win, "Computer").visible);
         verify(named(t.win, "aboutHeading").visible);
         // Graphics is not known yet: no line for it; lspci's late answer fills it in and the window grows to fit.
-        verify(!row(t.win, "Graphics").visible);
+        verify(!row(t.win, "Graphics card").visible);
         const before = t.win.height;
         t.backend.finished("facts.lspci", true, testCase.lspci);
-        verify(row(t.win, "Graphics").visible);
-        compare(row(t.win, "Graphics").value, "Intel Iris Xe Graphics");
+        verify(row(t.win, "Graphics card").visible);
+        compare(row(t.win, "Graphics card").value, "Intel Iris Xe Graphics");
         // The column lays out at the next polish.
         tryVerify(() => t.win.height > before);
         compare(t.win.height, t.win.maximumHeight);
@@ -191,7 +191,7 @@ TestCase {
         verify(t.win.visible);
         verify(row(t.win, "Processor").visible);
         verify(!row(t.win, "Memory").visible);
-        verify(!row(t.win, "Graphics").visible);
+        verify(!row(t.win, "Graphics card").visible);
         verify(row(t.win, "Computer").visible);
     }
 
@@ -211,7 +211,7 @@ TestCase {
         testCase.answer(t);
         compare(row(t.win, "Processor").value, "AMD Ryzen 7 7840U", "the processor's name alone (the About window's value column, ADR-0040 ID-19)");
         compare(row(t.win, "Memory").value, "32 GB");
-        compare(row(t.win, "Graphics").value, "Intel Iris Xe Graphics");
+        compare(row(t.win, "Graphics card").value, "Intel Iris Xe Graphics");
         verify(text(t.win, "Version 1.0.0-rc1"));
         verify(text(t.win, "Built for Omarchy · based on Arch Linux"));
         // A window of fixed size, the titlebar-only style.
@@ -264,7 +264,7 @@ TestCase {
         mouseMove(row(t.win, "Memory"), 4, 4);
         tryVerify(() => !tip.shown, 1000);
         // Other rows wrap as before and show no tooltip.
-        compare(find(row(t.win, "Graphics"), i => i.text === "Intel Iris Xe Graphics" && i.lineCount !== undefined).wrapMode, Text.Wrap);
+        compare(find(row(t.win, "Graphics card"), i => i.text === "Intel Iris Xe Graphics" && i.lineCount !== undefined).wrapMode, Text.Wrap);
     }
 
     function test_aLongProcessorNameIsCutInTheMiddle() {

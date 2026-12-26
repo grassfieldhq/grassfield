@@ -411,7 +411,7 @@ a terminal of the Grassfield session, as yourself (never with sudo; it refuses r
 make pkgconf` if it says they are missing), then log out and back in. `grassfield-compositor-rebuild --check` tells which
 build matches, and why your own build is not used when it is not (every directory from `~/.cache` down to it must be
 yours, not writable by group or others, and not a symlink). To have this done automatically after each Hyprland update, turn on
-Settings › Windows › "Rebuild the compositor extension after Hyprland updates" (the build then runs in the background and loads
+Settings › Windows › "Rebuild the window extension after Hyprland updates" (the build then runs in the background and loads
 itself when it can).
 A new `grassfield-compositor` package built for the new Hyprland also fixes it (`cd ~/workspace/grassfieldos/packaging/arch
 && makepkg -si`). To run without it: `sudo pacman -Rns grassfield-compositor`.

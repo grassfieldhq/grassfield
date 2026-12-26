@@ -36,7 +36,7 @@ Sheet {
 
                     SettingsRow {
                         required property var modelData
-                        title: modelData.isRoot ? qsTr("Startup Disk") : (modelData.name !== "" ? modelData.name : modelData.root)
+                        title: modelData.isRoot ? qsTr("Start-up Disk") : (modelData.name !== "" ? modelData.name : modelData.root)
                         // The mount point, the device and the file system ("/home · /dev/nvme0n1p3 · btrfs"); read-only when it is.
                         // What is free comes first, on a line of its own: beside the name it was cut before the disk's size (audit 2, A2a-38).
                         subtitle: qsTr("%1 available of %2").arg(root.sizeText(modelData.available)).arg(root.sizeText(modelData.total)) + "\n"

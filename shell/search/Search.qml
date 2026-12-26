@@ -712,9 +712,9 @@ Scope {
     // How a script run that ended with `code` is told (the runner's own refusals, exit 70 and 71, included).
     function scriptFailed(code: int): void {
         say(ScriptsJs.failureText(code, {
-            notRun: qsTr("This script can't run: the script runner isn't connected"),
+            notRun: qsTr("This script can’t run: the script runner isn’t connected"),
             refused: qsTr("This script was refused by the runner"),
-            noSandbox: qsTr("This script can't run: its sandbox isn't installed"),
+            noSandbox: qsTr("This script can’t run: its sandbox isn’t installed"),
             failed: qsTr("The script failed (code %1)")
         }), true);
     }

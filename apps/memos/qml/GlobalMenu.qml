@@ -147,7 +147,7 @@ Platform.MenuBar {
     }
 
     Platform.Menu {
-        title: qsTr("Color")
+        title: qsTr("Colour")
 
         Platform.MenuItem {
             text: qsTr("Gold")

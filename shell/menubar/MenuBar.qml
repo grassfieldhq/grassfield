@@ -1633,7 +1633,7 @@ Scope {
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
                             objectName: "menubar-app"
-                            accessibleName: qsTr("Application menu: %1").arg(win.appName)
+                            accessibleName: qsTr("App menu: %1").arg(win.appName)
                             active: win.isOpen("app")
                             onActivated: win.popup("app")
                             opensMenu: true

@@ -290,7 +290,7 @@ OwnPasswordResult changeOwnPassword(PasswdPeer &peer, const QString &current, co
                 if (sentRetype)
                     unknown();
                 else
-                    stop(QT_TRANSLATE_NOOP("Accounts", "the password service said too much"), false);
+                    stop(QT_TRANSLATE_NOOP("Accounts", "the password service answered in an unexpected way"), false);
                 break;
             }
         }
