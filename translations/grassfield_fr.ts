@@ -3670,6 +3670,14 @@
             <numerusform>Renommer %n éléments…</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Compare Folders…</source>
+        <translation>Comparer les dossiers…</translation>
+    </message>
+    <message>
+        <source>Shift+F3</source>
+        <translation>Maj+F3</translation>
+    </message>
     <message numerus="yes">
         <source>Compress %n Items</source>
         <translation>
@@ -4029,6 +4037,10 @@
     <message>
         <source>Files</source>
         <translation>Fichiers</translation>
+    </message>
+    <message>
+        <source>Show two folders, or select two, to compare them.</source>
+        <translation>Affichez deux dossiers, ou sélectionnez-en deux, pour les comparer.</translation>
     </message>
     <message>
         <source>Group By</source>
@@ -5039,6 +5051,136 @@
     <message>
         <source>Width of the column %1</source>
         <translation>Largeur de la colonne %1</translation>
+    </message>
+</context>
+<context>
+    <name>CompareWindow</name>
+    <message>
+        <source>Compare Folders</source>
+        <translation>Comparer les dossiers</translation>
+    </message>
+    <message>
+        <source>No difference</source>
+        <translation>Aucune différence</translation>
+    </message>
+    <message>
+        <source>1 difference</source>
+        <translation>1 différence</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n differences</source>
+        <translation>
+            <numerusform>%n différence</numerusform>
+            <numerusform>%n différences</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Only in “%1” (%2)</source>
+        <translation>Seulement dans «&#xa0;%1&#xa0;» (%2)</translation>
+    </message>
+    <message>
+        <source>Newer in “%1” (%2)</source>
+        <translation>Plus récent dans «&#xa0;%1&#xa0;» (%2)</translation>
+    </message>
+    <message>
+        <source>Different, or not read (%1)</source>
+        <translation>Différent, ou non lu (%1)</translation>
+    </message>
+    <message>
+        <source>All, the same ones too (%1)</source>
+        <translation>Tout, même ce qui est identique (%1)</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Read files of the same size</source>
+        <translation>Lire les fichiers de même taille</translation>
+    </message>
+    <message>
+        <source>Two files that hold the same are the same, whatever their dates</source>
+        <translation>Deux fichiers au contenu identique sont les mêmes, quelles que soient leurs dates</translation>
+    </message>
+    <message>
+        <source>Only for folders of this computer</source>
+        <translation>Seulement pour les dossiers de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Looking through the folders…</source>
+        <translation>Lecture des dossiers…</translation>
+    </message>
+    <message>
+        <source>Looking through the folders… 1 item</source>
+        <translation>Lecture des dossiers… 1 élément</translation>
+    </message>
+    <message numerus="yes">
+        <source>Looking through the folders… %Ln items</source>
+        <translation>
+            <numerusform>Lecture des dossiers… %Ln élément</numerusform>
+            <numerusform>Lecture des dossiers… %Ln éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reading the files… %1%</source>
+        <translation>Lecture des fichiers… %1 %</translation>
+    </message>
+    <message>
+        <source>Comparing…</source>
+        <translation>Comparaison…</translation>
+    </message>
+    <message>
+        <source>No item is the same in both.</source>
+        <translation>Aucun élément n’est identique dans les deux.</translation>
+    </message>
+    <message>
+        <source>1 item is the same in both.</source>
+        <translation>1 élément est identique dans les deux.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items are the same in both.</source>
+        <translation>
+            <numerusform>%Ln élément est identique dans les deux.</numerusform>
+            <numerusform>%Ln éléments sont identiques dans les deux.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Differences</source>
+        <translation>Différences</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>an item of two folders compared, and what is said of it</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>in %1</source>
+        <comment>the folder an item is in</comment>
+        <translation>dans %1</translation>
+    </message>
+    <message>
+        <source>Can’t be read: what it holds was not compared</source>
+        <translation>Illisible&#xa0;: son contenu n’a pas été comparé</translation>
+    </message>
+    <message>
+        <source>These folders hold the same.</source>
+        <translation>Ces dossiers ont le même contenu.</translation>
+    </message>
+    <message>
+        <source>No item is like this.</source>
+        <translation>Aucun élément dans ce cas.</translation>
+    </message>
+    <message>
+        <source>Compare Again</source>
+        <translation>Comparer à nouveau</translation>
+    </message>
+    <message>
+        <source>Show in Folders</source>
+        <translation>Afficher dans les dossiers</translation>
     </message>
 </context>
 <context>
@@ -7816,6 +7958,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Make Links</source>
         <translation>Créer des liens</translation>
     </message>
+    <message>
+        <source>Only two folders can be compared.</source>
+        <translation>Seuls deux dossiers se comparent.</translation>
+    </message>
     <message numerus="yes">
         <source>Rename %n Items</source>
         <translation>
@@ -8671,6 +8817,91 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Allow %1 during Calm</source>
         <translation>Autoriser %1 pendant Calme</translation>
+    </message>
+</context>
+<context>
+    <name>FolderCompare</name>
+    <message>
+        <source>These are the same folder.</source>
+        <translation>C’est le même dossier.</translation>
+    </message>
+    <message>
+        <source>One of these folders is inside the other.</source>
+        <translation>L’un de ces dossiers est à l’intérieur de l’autre.</translation>
+    </message>
+    <message>
+        <source>“%1” holds more than %L2 items. Compare folders inside it.</source>
+        <translation>«&#xa0;%1&#xa0;» contient plus de %L2 éléments. Comparez plutôt des dossiers qu’il contient.</translation>
+    </message>
+    <message>
+        <source>These two addresses lead to the same folder, or one is inside the other.</source>
+        <translation>Ces deux adresses mènent au même dossier, ou l’un est à l’intérieur de l’autre.</translation>
+    </message>
+    <message>
+        <source>Not there</source>
+        <translation>Absent</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Dossier</translation>
+    </message>
+    <message>
+        <source>Empty folder</source>
+        <translation>Dossier vide</translation>
+    </message>
+    <message>
+        <source>1 item</source>
+        <translation>1 élément</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items</source>
+        <translation>
+            <numerusform>%Ln élément</numerusform>
+            <numerusform>%Ln éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>how many items a folder holds, their size</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Link to “%1”</source>
+        <translation>Lien vers «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>a file&apos;s date, its size</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Newer: %1</source>
+        <comment>a file&apos;s date and size</comment>
+        <translation>Plus récent&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>the same</source>
+        <translation>identique</translation>
+    </message>
+    <message>
+        <source>only in “%1”</source>
+        <translation>seulement dans «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>newer in “%1”</source>
+        <translation>plus récent dans «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>different</source>
+        <translation>différent</translation>
+    </message>
+    <message>
+        <source>a folder and a file</source>
+        <translation>un dossier et un fichier</translation>
+    </message>
+    <message>
+        <source>can’t be read</source>
+        <translation>illisible</translation>
     </message>
 </context>
 <context>
@@ -9581,6 +9812,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Two Folders</source>
         <translation>Deux dossiers</translation>
+    </message>
+    <message>
+        <source>Compare Folders…</source>
+        <translation>Comparer les dossiers…</translation>
     </message>
     <message>
         <source>Hide Selection Card</source>

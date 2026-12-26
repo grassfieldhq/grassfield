@@ -117,7 +117,7 @@ TestCase {
         property var app: fakeApp
         property var manager: fakeManager
         property bool tabBarVisible: false
-        property var tab: ({canBack: false, canForward: false, segments: [], sortKey: 2, sortDescending: true, groupBy: 8, selection: () => [],
+        property var tab: ({canBack: false, canForward: false, segments: [], sortKey: 2, sortDescending: true, groupBy: 8, selection: () => [], pickedFolders: () => folderItem.rows.every(r => folderItem.isDirAt(r)) ? folderItem.selectedUrls() : [],
             listShown: false, iconsShown: true, canEnlargeIcons: true, canReduceIcons: true, listColumns: [{id: "tags"}], listColumnChoices: [{id: "size", text: "Size"}, {id: "tags", text: "Tags"}],
             toggleListColumn: id => fakeWin.toggled = id, resetListColumns: () => fakeWin.toggled = "default"})
         property string toggled: ""
@@ -129,6 +129,9 @@ TestCase {
         property var asked: []
         function toggleTwoFolders(): void {
             fakeWin.asked = fakeWin.asked.concat(["two"]);
+        }
+        function compareShown(): void {
+            fakeWin.asked = fakeWin.asked.concat(["compare"]);
         }
         function goToOtherFolder(): void {
             fakeWin.asked = fakeWin.asked.concat(["other"]);
@@ -264,6 +267,19 @@ TestCase {
         verify(two.checked, "the mark says what is shown");
         fakeWin.facing = null;
         verify(!two.checked && !other.enabled);
+        // View > Compare Folders…: two folders shown, or two selected.
+        fakeWin.facing = {};
+        const comparison = findAny(bar, "Compare Folders…");
+        verify(comparison.enabled);
+        comparison.triggered();
+        compare(fakeWin.asked, ["two", "other", "compare"]);
+        fakeWin.facing = null;
+        verify(!comparison.enabled);
+        test.select([1, 2], {1: true, 2: true});
+        verify(comparison.enabled);
+        test.select([1, 2], {1: true});
+        verify(!comparison.enabled, "a folder and a file");
+        test.select([], {});
     }
 
     // Edit > Copy and Move to the Other Folder; File > Open Beside.

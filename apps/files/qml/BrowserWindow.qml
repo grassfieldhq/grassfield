@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 import "Nav.js" as Nav
+import "PanelLogic.js" as PanelLogic
 import "TagColors.js" as TagColors
 import "TabsLogic.js" as TabsLogic
 
@@ -327,6 +328,47 @@ Window {
     Component {
         id: cardComponent
         CardWindow {}
+    }
+
+    Component {
+        id: compareComponent
+        CompareWindow {}
+    }
+
+    // View > Compare Folders… (Shift+F3): the two folders shown, or the two selected ones (docs/specs/files.md, "Comparing two folders").
+    function compareShown(): void {
+        const picked = browserWin.tab?.pickedFolders() ?? [];
+        if (picked.length === 2)
+            browserWin.compareFolders(picked[0], picked[1]);
+        else if (browserWin.panes.length === 2)
+            browserWin.compareFolders(browserWin.panes[0].targetFolder.url, browserWin.panes[1].targetFolder.url);
+        else
+            browserWin.showNotice(qsTr("Show two folders, or select two, to compare them."));
+    }
+    function compareFolders(left: url, right: url): void {
+        const why = browserWin.app.compareRefusal(left, right);
+        if (why !== "")
+            browserWin.showNotice(why);
+        else
+            browserWin.openOwnWindow(compareComponent, {app: browserWin.app, browser: browserWin, comparison: browserWin.app.compareFolders(left, right)});
+    }
+
+    // An item of a comparison, in the folder it is in on each side: face to face when it is in both.
+    function showCompared(left: string, right: string): void {
+        const inFolder = (tab, url) => {
+            if (url === "")
+                return;
+            tab.navigate(Qt.url(PanelLogic.parentUrl(url)), true);
+            tab.showItems([Qt.url(url)]);
+        };
+        if (left !== "" && right !== "" && browserWin.facing === null)
+            browserWin.makeBeside(Qt.url(PanelLogic.parentUrl(right)), null);
+        const sides = browserWin.facing !== null ? browserWin.panes : [browserWin.tab, browserWin.tab];
+        inFolder(sides[0], left);
+        inFolder(sides[1], right);
+        // The keyboard goes where the item is.
+        browserWin.selectTab(browserWin.tabs.indexOf(left !== "" ? sides[0] : sides[1]));
+        browserWin.requestActivate();
     }
 
     Component {
@@ -893,6 +935,12 @@ Window {
         sequence: "F3"
         enabled: !browserWin.keysHeld
         onActivated: browserWin.toggleTwoFolders()
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Shift+F3"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.compareShown()
         onActivatedAmbiguously: activated()
     }
     Shortcut {

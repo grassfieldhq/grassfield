@@ -514,6 +514,10 @@ public:
     // the send. `argv` is ShareLogic.js's vector, Omarchy's own invocation followed by the items; anything else is refused.
     Q_INVOKABLE bool localSendAvailable() const;
     Q_INVOKABLE void sendWithLocalSend(const QStringList &argv);
+    // Compare Folders (docs/specs/files.md, "Comparing two folders"): why these two can't be, "" when they can, and their comparison (a
+    // FolderCompare, the caller's).
+    Q_INVOKABLE QString compareRefusal(const QUrl &left, const QUrl &right) const;
+    Q_INVOKABLE QObject *compareFolders(const QUrl &left, const QUrl &right);
     // Rename N Items (docs/specs/files.md, "Renaming several items"): the names the sheet shows (a RenameBatch, the caller's), and the renames to
     // `names`, one for each of `urls`: "", or why nothing was renamed. Local items: all renamed or none (a failure part-way puts back what was
     // done), ONE undo step, in an order that lets one take the name another one leaves; items on a server are renamed one by one through KIO.

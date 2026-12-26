@@ -2339,6 +2339,12 @@ QtObject {
     readonly property int filesCardCommentMinWidth: 120
     // Files' Show Card window (docs/design-system.md section 13: Show Card): the Privilege pop-up hugs its widest choice but not below this, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § Functional requirements]
     readonly property int filesInfoPrivilegeMinWidth: 96
+    // Files' window that compares two folders: its width, px: a name with the folder it is in, and a date with a size in French for each folder (files.compareSideShare), without a cut (R-6.13.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Comparing two folders]
+    readonly property int filesCompareWidth: 880
+    // Files' window that compares two folders: its height, px: about fifteen rows between its choices and its buttons; the window grows [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Comparing two folders]
+    readonly property int filesCompareHeight: 540
+    // Files' window that compares two folders: the share of its width for what each folder has of an item, so that both columns are the same; the names take the rest [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Comparing two folders]
+    readonly property real filesCompareSideShare: 0.32
     // Files' settings window: its width, px: a question over two lines at most in French beside its pop-up button (files.settingsChoiceWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Settings]
     readonly property int filesSettingsWidth: 480
     // Files' settings window: never shorter than this on a small screen, px: its first two groups; the rest scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Settings]
