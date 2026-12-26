@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import "ClockHours.js" as ClockHours
 
 // Appearance state shared by every Grassfield surface. The shell (or an app) feeds
 // the user-facing settings in; surfaces only read the derived values below.
@@ -30,6 +31,19 @@ QtObject {
     property bool increaseContrast: false
     // Text size multiplier (1 to 1.3, Settings > Accessibility > Display): the tokens marked `textScale` follow it.
     property real textScale: 1
+    // How a time of day is written: "24", "12", else "auto", the region's (Settings > Date & Time, menubar.clockHours). Everything that
+    // writes a time asks timeText or dateTimeText, so that the menu bar, the widgets, Settings and the sheets agree.
+    property string clockHours: "auto"
+
+    // A time ("09:50", "9:50 AM"), and a date with its time, in the locale's short forms (`locale`: the session's by default).
+    function timeText(when: date, locale: var): string {
+        const l = locale ?? Qt.locale();
+        return l.toString(when, ClockHours.pattern(l.timeFormat(Locale.ShortFormat), appearance.clockHours));
+    }
+    function dateTimeText(when: date, locale: var): string {
+        const l = locale ?? Qt.locale();
+        return l.toString(when, ClockHours.pattern(l.dateTimeFormat(Locale.ShortFormat), appearance.clockHours));
+    }
     // Density (Settings > Appearance; cahier R-5.4): comfort | compact | dense. The tokens marked `density` (spacing, row and
     // bar heights, icon sizes) follow densityScale; a hit target never goes under Tokens.densityMinHit. Text follows
     // textScale, never density.

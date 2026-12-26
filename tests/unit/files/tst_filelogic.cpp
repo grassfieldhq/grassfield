@@ -1,7 +1,13 @@
 // Unit tests for apps/files/src/filelogic.{h,cpp} (gtest). Built and run by scripts/dev/test.sh.
+#include "clockhours.h"
 #include "filelogic.h"
 
 #include <QCollator>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QSet>
 
 #include <gtest/gtest.h>
@@ -54,6 +60,20 @@ QStringList urls(const QList<Segment> &segments)
     return out;
 }
 } // namespace
+
+// How a time is written: the rule of ui/Grassfield/Ui/ClockHours.js, held to the same vectors.
+TEST(ClockHours, Vectors)
+{
+    QFile file(QDir::cleanPath(QFileInfo(QStringLiteral(__FILE__)).absoluteDir().filePath(QStringLiteral("../../fixtures/clock-hours-vectors.json"))));
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly)) << qPrintable(file.fileName());
+    const QJsonArray vectors = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("vectors")).toArray();
+    ASSERT_GT(vectors.size(), 10);
+    for (const QJsonValue &value : vectors) {
+        const QJsonObject v = value.toObject();
+        EXPECT_EQ(grassfield::apps::clockPattern(v.value("pattern").toString(), v.value("hours").toString()), v.value("want").toString())
+            << qPrintable(v.value("pattern").toString() + " " + v.value("hours").toString());
+    }
+}
 
 TEST(SortKeys, NameIsNaturalAndCaseInsensitive)
 {
@@ -267,6 +287,17 @@ TEST(DateFormat, RelativeDays)
     const QDateTime old(QDate(2025, 3, 2), QTime(8, 30));
     EXPECT_EQ(formatDate(old, now, c), c.toString(old.date(), QLocale::ShortFormat) + " at " + c.toString(old.time(), QLocale::ShortFormat));
     EXPECT_EQ(formatDate(QDateTime(), now, c), "--");
+    // Settings > Date & Time > 24-hour time, over the region's own format (A2a-45).
+    const QLocale us(QLocale::English, QLocale::UnitedStates);
+    QJsonObject settings{{"menubar", QJsonObject{{"clockHours", "24"}}}};
+    EXPECT_TRUE(grassfield::apps::readClockHours(settings));
+    EXPECT_FALSE(grassfield::apps::readClockHours(settings)) << "no change, nothing to write again";
+    EXPECT_EQ(formatDate(QDateTime(QDate(2026, 10, 17), QTime(21, 5)), now, us), "Today at 21:05");
+    EXPECT_TRUE(grassfield::apps::shortDateTime(QDateTime(QDate(2026, 10, 17), QTime(21, 5)), us).endsWith("21:05"));
+    settings = {{"menubar", QJsonObject{{"clockHours", "rm -rf"}}}};
+    EXPECT_TRUE(grassfield::apps::readClockHours(settings));
+    EXPECT_EQ(grassfield::apps::clockHours(), "auto");
+    EXPECT_EQ(formatDate(QDateTime(QDate(2026, 10, 17), QTime(21, 5)), now, us), "Today at " + us.toString(QTime(21, 5), QLocale::ShortFormat));
 }
 
 TEST(PathSegments, InsideHome)

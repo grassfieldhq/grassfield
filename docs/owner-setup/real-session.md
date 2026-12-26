@@ -268,7 +268,7 @@ can run these; the ones marked (VM) are best done on a snapshot or a spare machi
       are Back and Forward (browser, Files). The menus of Files and Preview still print "Ctrl+1": that is the pending apps item.
 - [ ] Log Out, Restart, Shut Down (GF-025, on a snapshot or a spare session): open an editor with unsaved text, choose Log Out.
       The window gets a close request and its "Save changes?" dialog stays; the session does NOT end. After 15 s a notice says
-      "Can't log out now: <app> ..." with the button "Log Out Anyway". Save, then Log Out again: it ends at once. An app that quits
+      "Not logged out yet: Still open: <app> ..." with the button "Log Out Anyway". Save and close: it goes on by itself. An app that quits
       cleanly ends the session after about one second. Restart and Shut Down behave the same. Expected `echo $?`: not applicable
       (started by the shell); the log is `journalctl --user -b -t grassfield-shell | grep session-end`.
 - [ ] Omarchy update guard (GF-032, **VM or a disposable session only**: it must not touch your real Omarchy shell):

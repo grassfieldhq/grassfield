@@ -351,12 +351,13 @@ Window {
                 setupRequested: setup => terminalSetup.made().openFor(setup)
             }};
         case "general":
-            return {file: "GeneralPage.qml", follow: {updateCount: () => updateState.count}, on: openPane};
+            return {file: "GeneralPage.qml", given: machine, follow: {updateCount: () => updateState.count}, on: openPane};
         case "about":
             return {file: "AboutPage.qml", given: machine};
         case "software-update":
             return {file: "SoftwareUpdatePage.qml", given: {updates: updateState, store: cfg, system: sys}, on: {
                 infoRequested: topic => updateSheet.made().openFor(topic),
+                paneRequested: id => root.select(id),
                 endSessionRequested: action => (action === "restart" ? restartSheet : logOutSheet).made().open()
             }};
         case "storage":
@@ -1596,11 +1597,11 @@ Window {
         on: ({picked: source => inputSources.made().add(source)})
     }
 
-    // Software Update's (i) sheets, More Info… and the other updates.
+    // Updates' sheets: the release notes and the other updates.
     LazySheet {
         id: updateSheet
         file: "SoftwareUpdateSheet.qml"
-        given: ({updates: updateState, store: cfg})
+        given: ({updates: updateState})
     }
 
     // Software Update > Log Out…, Restart… (U14): asked first, in the words of the Grassfield menu; then the session ends the way

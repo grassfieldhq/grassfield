@@ -1,0 +1,18 @@
+[Desktop Entry]
+# Grassfield session's entry for Plain, Omarchy's text editor since 4.6 (/usr/share/grassfield/xdg is first in XDG_DATA_DIRS in that session
+# only, see packaging/uwsm/env-grassfield): same id as its own, so it stands for it there, with its name in French and Grassfield's
+# colours (packaging/bin/grassfield-plain). TryExec hides it when it is not installed. The rest is its own entry's.
+Type=Application
+Name=Text Editor
+Name[fr]=Éditeur de texte
+Comment=Edit config and text files
+Comment[fr]=Modifier des fichiers texte et de configuration
+Exec=/usr/lib/grassfield/grassfield-plain %f
+TryExec=/usr/bin/plain
+Icon=plain
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=text;editor;config;
+Keywords[fr]=texte;éditeur;configuration;bloc-notes;
+MimeType=text/plain;text/x-lua;text/css;text/x-shellscript;application/x-shellscript;application/json;application/toml;application/x-yaml;application/yaml;text/x-ini;application/x-desktop;text/x-systemd-unit;
+StartupWMClass=plain

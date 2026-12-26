@@ -55,6 +55,23 @@ GRASSFIELD_FILES_BIN=$tmp/bin/not-installed bash "$script" gio "$tmp/d"
 
 bash "$script" gio >/dev/null 2>&1; [[ $? == 1 ]]; check "nothing to open fails" $?
 
+# A click that opens nothing says so (A13-01): why, and what to do; nothing without a notification server.
+printf '#!/bin/sh\nexit "${FAKE_RC:-0}"\n' >"$tmp/bin/gio"; cp "$tmp/bin/gio" "$tmp/bin/xdg-open"
+printf '#!/bin/sh\n[ "$2" = filetype ] && { echo application/zip; exit 0; }\necho "$FAKE_DEFAULT"\n' >"$tmp/bin/xdg-mime"
+printf '#!/bin/sh\n[ -z "$FAKE_NO_SERVER" ]\n' >"$tmp/bin/busctl"
+printf '#!/bin/sh\necho "$*" >>"%s/notify.calls"\n' "$tmp" >"$tmp/bin/notify-send"
+chmod +x "$tmp/bin"/*
+: >"$tmp/dir with space/a b.zip"
+notice() { rm -f "$tmp/notify.calls"; env "$@" >/dev/null 2>&1; sleep 0.3; cat "$tmp/notify.calls" 2>/dev/null; }
+[[ $(notice LANG=C GRASSFIELD_LANG=en FAKE_RC=2 FAKE_DEFAULT= bash "$script" gio "file://$tmp/dir%20with%20space/a%20b.zip") == "-a Grassfield -- “a b.zip” could not be opened No app on this computer opens this kind of file. You can look for one in Grassfield Store." ]]
+check "no app for that kind of file: said, with the file's own name" $?
+[[ $(notice GRASSFIELD_LANG=fr FAKE_RC=2 FAKE_DEFAULT= bash "$script" gio "$tmp/dir with space/a b.zip") == *"Impossible d’ouvrir"*"a b.zip"*"Aucune app de cet ordinateur"* ]]; check "in French" $?
+[[ $(notice GRASSFIELD_LANG=en FAKE_RC=2 FAKE_DEFAULT=x.desktop bash "$script" gio "$tmp/gone.txt") == *"“gone.txt” could not be opened It is no longer where it was." ]]; check "a file that went away" $?
+[[ $(notice GRASSFIELD_LANG=en FAKE_RC=3 FAKE_DEFAULT=x.desktop bash "$script" xdg-open "$tmp/note.txt") == *"“note.txt” could not be opened The app that opens it did not start." ]]; check "xdg-open that found no tool" $?
+[[ -z $(notice FAKE_RC=1 FAKE_DEFAULT=x.desktop bash "$script" xdg-open "$tmp/note.txt") ]]; check "an app that ended with an error of its own is no failure to open" $?
+[[ -z $(notice FAKE_RC=0 bash "$script" gio "$tmp/note.txt") ]]; check "opened: nothing said" $?
+[[ -z $(notice FAKE_NO_SERVER=1 FAKE_RC=2 FAKE_DEFAULT= bash "$script" gio "$tmp/note.txt") ]]; check "no notification server: none is started" $?
+
 [[ $fails == 0 ]] && echo "open-real: PASS" && exit 0
 echo "FAIL: tests/shell/open_real.sh"
 exit 1

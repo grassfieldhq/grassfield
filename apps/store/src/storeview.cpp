@@ -1,5 +1,7 @@
 #include "storeview.h"
 
+#include "clockhours.h"
+
 #include <QCollator>
 #include <QDate>
 #include <QJsonArray>
@@ -523,7 +525,7 @@ QVariantMap updates(const QByteArray &json, const QList<StoreApp> &apps, const Q
         return unknown;
     const auto when = [&](const char *key) {
         const QDateTime t = QDateTime::fromString(o.value(QLatin1String(key)).toString(), Qt::ISODate);
-        return t.isValid() ? locale.toString(t.toLocalTime(), QLocale::ShortFormat) : QString();
+        return t.isValid() ? grassfield::apps::shortDateTime(t.toLocalTime(), locale) : QString();
     };
     const auto release = [&](const char *key) {
         const QJsonObject r = o.value(QLatin1String(key)).toObject();

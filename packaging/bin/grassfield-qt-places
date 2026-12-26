@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""The person's folders in the file window Qt draws itself (docs/specs/system-dialogs.md; usage audit of 24 December, A5-42).
+
+LibreOffice adds its own check boxes to Qt's file window, so Qt draws the window itself instead of asking for Grassfield's Open and Save
+panels (the KDE plugin of LibreOffice does the same). That window offered two places, the computer and the home folder. Qt keeps the
+places of that window for all applications in ~/.config/QtProject.conf ([FileDialog] shortcuts): this adds the desktop, documents,
+downloads, pictures, music and videos folders there, once, while the person has no list of their own yet. A list that exists, even an
+empty one, is theirs and is never touched; nor is anything else of the file.
+
+  grassfield-qt-places        run at each login by the session (config/hypr/grassfield/autostart.lua); it has nothing to do after the first
+"""
+import os
+import re
+import sys
+from pathlib import Path
+from urllib.parse import quote
+
+# Qt takes the list only with the width of its column (QFileDialogPrivate::restoreWidgetState, Qt 6.12), in pixels: room for
+# "Téléchargements".
+WIDTH = 160
+FOLDERS = ("DESKTOP", "DOCUMENTS", "DOWNLOAD", "PICTURES", "MUSIC", "VIDEOS")
+
+
+def folders(home, config):
+    """The person's folders that exist, in the order of the list, the home folder first (xdg-user-dirs' file, read and never run)."""
+    named = {}
+    try:
+        text = (config / "user-dirs.dirs").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    for key, value in re.findall(r'^\s*XDG_([A-Z]+)_DIR="([^"\n]*)"', text, re.M):
+        named[key] = value.replace("$HOME", str(home), 1) if value.startswith("$HOME") else value
+    out = [home]
+    for key in FOLDERS:
+        path = Path(named.get(key, ""))
+        if path.is_absolute() and path.is_dir() and path not in out:
+            out.append(path)
+    return out
+
+
+def with_places(text, urls):
+    """The file with the list added, or None when it has one already."""
+    new = ["shortcuts=" + ", ".join('"%s"' % u for u in urls)]
+    lines = text.splitlines()
+    section, at, width = None, None, False
+    for n, raw in enumerate(lines):
+        stripped = raw.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped
+            if section == "[FileDialog]":
+                at = n
+        elif section == "[FileDialog]" and re.match(r"shortcuts\s*=", stripped):
+            return None
+        elif section == "[FileDialog]" and re.match(r"sidebarWidth\s*=", stripped):
+            width = True
+    if not width:
+        new.append("sidebarWidth=%d" % WIDTH)
+    if at is None:
+        lines += ([""] if lines else []) + ["[FileDialog]"] + new
+    else:
+        lines[at + 1:at + 1] = new
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    home = Path(os.environ.get("HOME") or "/nonexistent")
+    if not home.is_dir() or os.geteuid() == 0:
+        return 0
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+    path = config / "QtProject.conf"
+    try:
+        text = path.read_text(encoding="utf-8") if path.exists() else ""
+    except (OSError, UnicodeDecodeError):
+        return 0
+    # "file:" is the computer, Qt's own first place.
+    new = with_places(text, ["file:"] + ["file://" + quote(str(p)) for p in folders(home, config)])
+    if new is None or path.is_symlink():
+        return 0
+    try:
+        config.mkdir(parents=True, exist_ok=True)
+        part = path.with_name(".QtProject.conf.%d" % os.getpid())
+        part.write_text(new, encoding="utf-8")
+        if path.exists():
+            os.chmod(part, path.stat().st_mode & 0o777)
+        os.replace(part, path)
+    except OSError as error:
+        print("grassfield-qt-places: %s" % error, file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

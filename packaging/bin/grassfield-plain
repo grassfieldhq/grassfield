@@ -1,0 +1,37 @@
+#!/bin/bash
+# Plain, Omarchy's text editor, in the colours of the session it opens in. Plain draws itself with Omarchy's current theme, a dark one
+# made for programming in most cases: a letter or a list opened in a black window in the middle of a light desktop (usage audit of 24
+# December, A13-16). In the Grassfield session it reads Grassfield's paper and inks instead (packaging/plain), light or dark as the
+# appearance is now (the Settings portal's colour scheme).
+#
+#   grassfield-plain [FILE...]     run by this session's entry for Plain (packaging/xdg/applications/plain.desktop)
+#
+# Plain reads one folder for its colours, ~/.local/state/omarchy/current/theme, and has no option for another: bubblewrap shows it
+# Grassfield's in that place, to this one process, and changes nothing else (same files, same rights, same network). Nothing of
+# Omarchy's is written, and Omarchy's session keeps its own look. Where that cannot be done (no bubblewrap, no answer from the
+# portal, a file of that very folder being edited), Plain opens as Omarchy ships it.
+set -u
+
+editor=/usr/bin/plain
+looks=/usr/share/grassfield/plain
+if [[ ${GRASSFIELD_DEV:-} == 1 && ${GRASSFIELD_SESSION:-} != 1 && $EUID != 0 ]]; then # test hooks (ADR-0019)
+  editor=${GRASSFIELD_PLAIN_EDITOR:-$editor} looks=${GRASSFIELD_PLAIN_LOOKS:-$looks}
+fi
+
+theme=$(readlink -e -- "$HOME/.local/state/omarchy/current/theme" 2>/dev/null) || theme=''
+[[ -n $theme && -d $theme ]] && command -v bwrap >/dev/null || exec "$editor" -- "$@"
+for file in "$@"; do
+  path=$(readlink -m -- "$file" 2>/dev/null) || path=$file
+  [[ $path != "$theme"/* ]] || exec "$editor" -- "$@"
+done
+
+answer=$(timeout 2 gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop \
+  --method org.freedesktop.portal.Settings.ReadOne org.freedesktop.appearance color-scheme 2>/dev/null) || answer=''
+case $answer in
+  *'uint32 1'*) look=$looks/dark ;;
+  *'uint32 2'*) look=$looks/light ;;
+  *) exec "$editor" -- "$@" ;;
+esac
+view=(bwrap --dev-bind / / --ro-bind "$look" "$theme")
+if [[ -r $look/colors.toml ]] && "${view[@]}" true 2>/dev/null; then exec "${view[@]}" "$editor" -- "$@"; fi
+exec "$editor" -- "$@"

@@ -21,7 +21,8 @@ What it does, in order (its own lock first: a second run answers `busy`):
   3. a sync of [grassfield] alone, under fakeroot, in its own database ($XDG_CACHE_HOME/grassfield/health-db) with
      checkupdates' --disable-sandbox-filesystem. A failure while online is counted: a second failure at least 15
      minutes after the first one is `blocking` (every `omarchy update` fails then, ADR-0033 a2); the first one answers
-     `failed` with `retryAt`, when the shell checks again;
+     `failed` with `retryAt`, when the shell checks again. A `blocking` answer still lists the system's updates, read with a
+     copy of pacman's configuration that lacks [grassfield] (`systemListed`: Settings' Update Without Grassfield, U47);
   4. `checkupdates --nocolor` with CHECKUPDATES_DB=$XDG_CACHE_HOME/grassfield/checkup-db (Omarchy's own checker,
      omarchy-update-available, uses checkupdates' default folder, so neither locks the other out);
   5. the result: the grassfield-desktop release (the packages [grassfield] lists are not counted as others), the
@@ -52,14 +53,17 @@ Output: {"version":1,"state":…,"channel":…,"checkedAt":…,"lastSuccessAt":�
          "downloadSize":N (only when known: the bytes `pacman -Sup` would download for the whole update, from the
          databases checkupdates synced; owner decision Q-40, Settings' list of what will change says it),
          "otherPackagesTruncated":true (only when cut),"retryAt":…,"episode":…,
+         "systemListed":true (only in a `blocking` answer whose omarchy, others and otherPackages were read without
+         [grassfield]),
          "rollout":{"descriptor":"ok|none|invalid|stale","cohort":N|null,"staged":{"version","security","offerAt"}|null,
                     "withdrawn":…|null,"security":true|false} (null when [grassfield] is not set up),
-         "toolkit":{"record":true|false,"packages":[{"name","installed","installedAt","built","moved"}]} (one entry per
-         tracked package pacman lists; built and moved null without a record, moved true when the record does not name
-         the package)}
+         "toolkit":{"record":true|false,"packages":[{"name","installed","installedAt","built","moved"}],
+                    "session":{"id","startedAt"}|null} (one entry per tracked package pacman lists; built and moved null
+         without a record, moved true when the record does not name the package; "ahead":true on an install time the
+         clock has not reached; session: when this Hyprland session started, on the clock as it is now)}
 At the 256 KiB cap the list of other updates is cut first, then the notes (notesError "unavailable"); the counts stay
 (ADR-0033 d.3.5).
-States: not-set-up, repair, blocking, up-to-date, available, failed (error offline|unavailable), update-running, busy.
+States: not-set-up, repair, blocking, up-to-date, available, failed (error offline|clock|unavailable), update-running, busy.
 """
 import argparse
 import calendar
@@ -111,6 +115,9 @@ TIMESTAMP = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z
 ROLLOUT_KEYS = {"schema", "channel", "arch", "cohorts", "generatedAt", "expiresAt", "releases"}
 RELEASE_KEYS = {"version", "importance", "state", "rollout"}
 RAMP_KEYS = {"startAt", "startPercent", "durationHours"}
+# An install time further ahead of the clock than this was written by another clock (A12-07).
+INSTALL_AHEAD = 600
+SIGNATURE = re.compile(r"^[0-9a-fA-F]+_[0-9]{1,11}_[0-9]+$")
 # Control characters except the line feed, and the bidirectional formatting characters: notes are plain text.
 UNSAFE = re.compile("[\x00-\x09\x0b-\x1f\x7f-\x9f‎‏‪-‮⁦-⁩]")
 
@@ -241,6 +248,34 @@ def install_time(name, version):
     return None
 
 
+def session_start(now):
+    """{"id": Hyprland's instance signature, "startedAt"}: when this session's compositor started, on the clock as it is
+    now; None outside a session. The signature's own time was read from the clock of that moment, which the network may
+    have corrected since (a dead clock battery, a clock left on local time by another system), so it cannot be compared
+    with the packages' dates; how long ago a process started does not change with the clock (A12-07)."""
+    signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or ""
+    if not SIGNATURE.match(signature):
+        return None
+    lock = read_text(os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/nonexistent", "hypr", signature, "hyprland.lock"), 256)
+    try:
+        pid = int((lock or "").split()[0])
+        # Field 22 of /proc/<pid>/stat, counted after the name, which may hold anything: ticks since the computer started.
+        ticks = int(read_text(f"/proc/{pid}/stat", 4096).rpartition(")")[2].split()[19])
+        ago = time.clock_gettime(time.CLOCK_BOOTTIME) - ticks / os.sysconf("SC_CLK_TCK")
+    except (AttributeError, IndexError, OSError, ValueError):
+        return None
+    return {"id": signature, "startedAt": iso(int(now - ago))} if 0 <= ago <= now else None
+
+
+def built_at():
+    """When this program was built (a package's files carry its build's date): the clock of a computer that runs it is
+    behind when it says an earlier day."""
+    try:
+        return os.stat(os.path.abspath(__file__)).st_mtime
+    except OSError:
+        return 0
+
+
 def servers(conf_text):
     """The Server values of the included file, in order (comments removed)."""
     out = []
@@ -255,6 +290,18 @@ def servers(conf_text):
 def sections(conf_text):
     """The number of [grassfield] sections of pacman.conf (comments and blanks removed, as pacman reads it)."""
     return sum(1 for line in conf_text.splitlines() if line.split("#", 1)[0].strip() == "[grassfield]")
+
+
+def without_section(conf_text, name):
+    """pacman.conf's text without its [name] sections (a header up to the next one; comments and blanks read as pacman does)."""
+    out, skip = [], False
+    for line in conf_text.splitlines(keepends=True):
+        text = line.split("#", 1)[0].strip()
+        if text.startswith("[") and text.endswith("]"):
+            skip = text == f"[{name}]"
+        if not skip:
+            out.append(line)
+    return "".join(out)
 
 
 COHORT_FORM = re.compile(r"^/cohort/([01][0-9])/\$arch$")
@@ -477,6 +524,18 @@ class Checker:
         self.result.update(state="failed", error=error, message=message, lastSuccessAt=iso(self.last_success()))
         return self.result
 
+    def clock_behind(self):
+        return self.now < built_at() - CLOCK_AHEAD
+
+    def unreached(self, message):
+        """The servers could not be used: no network; else a clock that is behind, with which no secure connection works and
+        no signature is valid yet (A12-07); else the servers themselves."""
+        if not self.offline and self.clock_behind():
+            self.failed("clock", message)
+            self.result["retryAt"] = iso(int(self.now) + BLOCKING_GAP)
+            return self.result
+        return self.failed("offline" if self.offline else "unavailable", message)
+
     def drop_grassfield(self):
         for db in (self.checkup, self.health):
             for name in ("grassfield.db", "grassfield.db.sig", "grassfield.files", "grassfield.files.sig"):
@@ -514,12 +573,15 @@ class Checker:
             now = self.installed(name)
             if now is None or not RECORD_VERSION.match(now):
                 continue
-            entry = {"name": name, "installed": now, "installedAt": iso(install_time(name, now)), "built": None, "moved": None}
+            at = install_time(name, now)
+            entry = {"name": name, "installed": now, "installedAt": iso(at), "built": None, "moved": None}
+            if at is not None and at > self.now + INSTALL_AHEAD:
+                entry["ahead"] = True
             if built is not None:
                 entry["built"] = built.get(name)
                 entry["moved"] = entry["built"] is None or compare_key(name, now) != compare_key(name, entry["built"])
             packages.append(entry)
-        return {"record": text is not None, "packages": packages}
+        return {"record": text is not None, "packages": packages, "session": session_start(self.now)}
 
     # -- steps
     def run(self):
@@ -596,10 +658,46 @@ class Checker:
         success (None: `available` or `up-to-date`); `grassfield`: the names [grassfield] lists."""
         rc, out, err = self.children.run(["checkupdates", "--nocolor"], env=child_env(CHECKUPDATES_DB=self.checkup))
         if rc not in (0, 2):
-            return self.failed("offline" if self.offline else "unavailable",
-                               (err.strip().splitlines() or ["checkupdates failed"])[-1][:200])
+            return self.unreached((err.strip().splitlines() or ["checkupdates failed"])[-1][:200])
+        self.split(out, state, grassfield, [])
+        gf = self.result["grassfield"]
+        self.result["state"] = state or ("available" if gf["available"] or self.result["omarchy"]["available"] else "up-to-date")
+        write_text(self.path("last-success"), str(int(self.now)))
+        self.result["lastSuccessAt"] = iso(int(self.now))
+        if gf["available"]:
+            self.notes(gf)
+        if state != "not-set-up" and ROLLOUT_MARKER in grassfield:
+            self.rollout(gf)
+        return self.result
+
+    def system_without_grassfield(self):
+        """`blocking` (U47): the system's updates while [grassfield] cannot be synced, as checkupdates reads them (its own
+        databases, fakeroot, nothing of the system touched) with a copy of pacman's configuration without that section,
+        since checkupdates takes no configuration. Nothing is added to the answer when this fails too."""
+        text = read_text(PACMAN_CONF, 1 << 20)
+        rc, dbpath, _ = self.children.run(["pacman-conf", "DBPath"], env=child_env())
+        if text is None or rc != 0 or not dbpath.strip():
+            return
+        config = self.path("system.conf")
+        write_text(config, without_section(text, "grassfield"))
+        local = os.path.join(self.checkup, "local")
+        if not os.path.lexists(local):
+            os.symlink(os.path.join(dbpath.strip(), "local"), local)
+        rc, _, _ = self.children.run(
+            ["fakeroot", "--", "pacman", "-Sy", "--disable-sandbox-filesystem", "--config", config, "--dbpath", self.checkup,
+             "--logfile", "/dev/null"], env=child_env())
+        if rc != 0:
+            return
+        rc, out, err = self.children.run(["pacman", "-Qu", "--config", config, "--dbpath", self.checkup], env=child_env())
+        if rc not in (0, 1) or (rc == 1 and err.strip()):  # 1 with no word of error: nothing to update
+            return
+        self.split(out, "blocking", set(), ["--config", config])
+        self.result["systemListed"] = True
+
+    def split(self, listed, state, grassfield, config):
+        """`<name> <installed> -> <available>` lines, split into the answer's grassfield, omarchy and others."""
         updates = {}
-        for line in out.splitlines():
+        for line in listed.splitlines():
             m = UPDATE_LINE.match(line.strip())
             if m:
                 updates[m.group(1)] = (m.group(2), m.group(3))
@@ -608,7 +706,7 @@ class Checker:
         gf = self.result["grassfield"]
         gf["installed"] = self.installed("grassfield-desktop")
         # Not set up: no Grassfield release is offered (its repository is not configured; another source's would not be ours).
-        if "grassfield-desktop" in updates and state != "not-set-up":
+        if "grassfield-desktop" in updates and state not in ("not-set-up", "blocking"):
             gf["installed"], gf["available"] = updates["grassfield-desktop"]
         om = self.result["omarchy"]
         om["installed"] = self.installed(omarchy)
@@ -616,7 +714,7 @@ class Checker:
             om["installed"], om["available"] = updates[omarchy]
         # Q-40: what the update would download, whole and for the two releases the pane names; nothing when pacman cannot
         # plan it from checkupdates' databases (the pane then says no size).
-        sizes = self.download_sizes() if updates else None
+        sizes = self.download_sizes(config) if updates else None
         if sizes is not None:
             self.result["downloadSize"] = sum(sizes.values())
             if gf["available"] and "grassfield-desktop" in sizes:
@@ -626,20 +724,12 @@ class Checker:
         others = sorted(n for n in updates if n not in grassfield and n != omarchy and not n.startswith("grassfield-"))
         self.result["others"] = len(others)
         self.result["otherPackages"] = [{"name": n, "installed": updates[n][0], "available": updates[n][1]} for n in others]
-        self.result["state"] = state or ("available" if gf["available"] or om["available"] else "up-to-date")
-        write_text(self.path("last-success"), str(int(self.now)))
-        self.result["lastSuccessAt"] = iso(int(self.now))
-        if gf["available"]:
-            self.notes(gf)
-        if state != "not-set-up" and ROLLOUT_MARKER in grassfield:
-            self.rollout(gf)
-        return self.result
 
-    def download_sizes(self):
+    def download_sizes(self, config):
         """Q-40: {name: bytes} of what `pacman -Sup` would download, planned from the databases checkupdates synced (its
-        `local` link is the system's), read only: pacman's --print takes no lock and needs no root. None when pacman fails
-        or prints a line that is not `<name> <bytes>`."""
-        rc, out, _ = self.children.run(["pacman", "-Sup", "--noconfirm", "--print-format", "%n %s", "--dbpath", self.checkup,
+        `local` link is the system's), read only: pacman's --print takes no lock and needs no root. `config`: pacman's
+        --config and its file, or nothing. None when pacman fails or prints a line that is not `<name> <bytes>`."""
+        rc, out, _ = self.children.run(["pacman", "-Sup", *config, "--noconfirm", "--print-format", "%n %s", "--dbpath", self.checkup,
                                         "--logfile", "/dev/null"], env=child_env())
         if rc != 0:
             return None
@@ -667,8 +757,8 @@ class Checker:
         return rc == 0
 
     def health_failed(self):
-        if self.offline:
-            return self.failed("offline", self.health_error)
+        if self.offline or self.clock_behind():
+            return self.unreached(self.health_error)
         text = read_text(self.path("failures"))
         try:
             value = json.loads(text)["first"] if text else None
@@ -680,6 +770,10 @@ class Checker:
         if first is not None and self.now - first >= BLOCKING_GAP:
             self.failed("unavailable", self.health_error)
             self.result.update(state="blocking", error=None, episode=first)
+            try:
+                self.system_without_grassfield()
+            except (Timeout, Missing, OSError):
+                pass  # the episode is the answer; the list is only more
             return self.result
         if first is None:
             first = int(self.now)

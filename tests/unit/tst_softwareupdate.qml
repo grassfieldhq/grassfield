@@ -108,6 +108,51 @@ TestCase {
         return answer(state, {toolkit: {record: true, packages: [{name: "qt6-base", installed: "6.12.0-1", installedAt: at, built: "6.11.2-1", moved: moved}]}});
     }
 
+    // A12-07: the clock was wrong at the login (1970, or an hour or two off) and was corrected since, or is still wrong.
+    function test_aClockThatWasWrongAsksForNoLogOut() {
+        const signature = "ab12cd_90000_77";   // 2 January 1970
+        const login = Logic.sessionStart(signature, Logic.timeOf("2026-10-28T12:00:00Z"));
+        compare(login, 90000000, "the session's id, whatever the clock said");
+        const packed = (at, extra) => answer("up-to-date", {toolkit: {record: true, session: {id: signature, startedAt: "2026-10-28T09:00:00Z"},
+            packages: [Object.assign({name: "qt6-base", installed: "6.12.0-1", installedAt: at, built: "6.12.0-1", moved: false}, extra || {})]}});
+        const before = packed("2026-10-27T11:00:00Z");
+        compare(Logic.sessionSince(before, signature, login), Logic.timeOf("2026-10-28T09:00:00Z"));
+        compare(Logic.toolkitReplaced(before, Logic.sessionSince(before, signature, login), {}), [], "yesterday's package is not this session's");
+        compare(Logic.news(null, before, login, Logic.sessionSince(before, signature, login)), []);
+        const during = packed("2026-10-28T09:30:00Z");
+        compare(Logic.news(null, during, login, Logic.sessionSince(during, signature, login)).map(n => n.id), ["toolkit " + login], "one replaced since is, under the session's own id");
+        // A clock two hours ahead at the login hid what was installed in those two hours.
+        const ahead = Logic.timeOf("2026-10-28T11:00:00Z");
+        verify(!Logic.toolkitLogout(during, ahead) && Logic.toolkitLogout(during, Logic.sessionSince(during, signature, ahead)));
+        // Another session's reading (the file of the last one) is not this one's; an older checker gives none.
+        compare(Logic.sessionSince(before, "ab12cd_1793180000_78", 5), 5);
+        compare(Logic.sessionSince(before, "", 5), 5);
+        compare(Logic.sessionSince(toolkitAnswer("up-to-date", "2026-10-28T11:00:00Z", false), signature, 5), 5);
+        compare(Logic.sessionSince(answer("up-to-date", {toolkit: {packages: [], session: {id: signature, startedAt: "junk"}}}), signature, 5), 5);
+        // The clock is still wrong: every package is dated later than now. Nothing was replaced.
+        const still = packed("2026-10-27T11:00:00Z", {ahead: true});
+        compare(Logic.toolkitReplaced(still, login, {}), []);
+        compare(Logic.toolkitAsked(Logic.withToolkitAsked(null, Logic.toolkitReplaced(still, login, {}))), {}, "nor is it recorded as asked for");
+    }
+
+    function test_aClockThatIsBehindIsToldOncePerSession() {
+        const behind = answer("failed", {error: "clock"});
+        const items = Logic.news(null, behind, 90000000);
+        compare(items.map(n => n.id), ["clock 90000000"]);
+        const told = Logic.withAnnounced(Logic.combine(Logic.normalize(null), behind), items);
+        compare(Logic.news(told, behind, 90000000), [], "once");
+        compare(Logic.news(told, behind, 90500000).length, 1, "the next session, still behind, is told again");
+        compare(Logic.view(told, false).error, "clock");
+        compare(Logic.news(null, answer("failed", {error: "unavailable"}), 90000000), []);
+    }
+
+    // A check dated by a clock that ran years ahead held every automatic check back until that date.
+    function test_aLastCheckFromTheFutureHoldsNothingBack() {
+        const day = 86400000, now = 1000 * day;
+        compare(Logic.nextAutomatic(now, now - 1000, 0, 60000, day, now), now - 1000 + day);
+        compare(Logic.nextAutomatic(now, now + 900 * day, 0, 60000, day, now), now + 60000);
+    }
+
     // U33 with U31: the end of an Update Now run that asks for a restart (or a log out) covers the toolkit's log out in this
     // session: its notice is not posted after it, in this session only (the integrator's review of b6fdedf).
     function test_aRunsRestartCoversTheToolkitsLogOut() {
@@ -668,5 +713,44 @@ TestCase {
         verify(!Logic.lowBattery(false, true, 5, 30), "on mains: checks");
         verify(!Logic.lowBattery(true, false, 0, 30), "no battery: checks");
         verify(!Logic.lowBattery(undefined, undefined, undefined, 30), "unknown: checks");
+    }
+
+    // U21, U47: what the pane lists: the last success whatever its state, or a `blocking` answer that read the system itself.
+    function test_whatThePaneLists() {
+        const openssl = [{name: "openssl", installed: "1-1", available: "2-1"}];
+        const fresh = Logic.combine(null, answer("up-to-date", {others: 1, otherPackages: openssl, downloadSize: 12}));
+        let v = Logic.view(fresh, false);
+        compare([v.kind, v.others, v.otherPackages.length, v.downloadSize, v.withoutGrassfield], ["up-to-date", 1, 1, 12, false]);
+        compare(Logic.releases(fresh), 0, "no badge for other packages (owner decision O3)");
+        compare(Logic.news(null, fresh, 0).length, 0, "nor a notice");
+        const before = Logic.combine(null, available("1.0.1-1"));
+        v = Logic.view(Logic.combine(before, answer("blocking", {episode: 1})), false);
+        compare([v.kind, v.grassfield.available, v.withoutGrassfield], ["blocking", "1.0.1-1", false], "nothing read since: the last success, as before");
+        v = Logic.view(Logic.combine(before, answer("blocking", {episode: 1, systemListed: true, others: 1, otherPackages: openssl})), false);
+        compare([v.kind, v.grassfield, v.others, v.withoutGrassfield], ["blocking", null, 1, true], "the system as read without Grassfield's repository");
+    }
+
+    function test_runsSettledByALaterCheck() {
+        const t = 1793000000000;
+        const at = (state, extra, ms) => Object.assign(answer(state, extra), {checkedAt: new Date(ms).toISOString()});
+        const run = (result, finishedAt) => ({phase: "done", result: result, finishedAt: finishedAt});
+        verify(Logic.runSettled(run("failed", t), at("up-to-date", {others: 0}, t + 1000)));
+        verify(!Logic.runSettled(run("failed", t), at("up-to-date", {others: 0}, t - 1000)), "an older check says nothing about it");
+        verify(!Logic.runSettled(run("failed", t), at("up-to-date", {others: 3}, t + 1000)), "something is left to install");
+        verify(!Logic.runSettled(run("done", t), at("up-to-date", {}, t + 1000)), "a restart stays due");
+        verify(!Logic.runSettled(run("bootimage", t), at("up-to-date", {}, t + 1000)), "startup files that could not be prepared stay so");
+        verify(!Logic.runSettled(run("failed", 0), at("up-to-date", {}, t)) && !Logic.runSettled(null, null) && !Logic.runSettled({phase: "installing", result: "", finishedAt: 0}, null));
+    }
+
+    // U48: the helper's own end says it until the computer restarts.
+    function test_startupFilesFailed() {
+        verify(Logic.startupFilesFailed("0\nsnapshot made\npackages 4\nbootimage failed\nrestart kernel\n"));
+        verify(!Logic.startupFilesFailed("0\npackages 4\n") && !Logic.startupFilesFailed("") && !Logic.startupFilesFailed(undefined));
+        const op = "0123456789abcdef0123456789abcdef";
+        const r = Logic.helperRun(op, "0\nbootimage failed\n");
+        compare([r.phase, r.result], ["done", "bootimage"]);
+        compare(Logic.runView(r, false, null, false).result, "bootimage");
+        compare(Logic.helperRun(op, "0\npackages 4\n").phase, "authorizing");
+        compare(Logic.helperRun("x", "0\nbootimage failed\n"), null);
     }
 }
