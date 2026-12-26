@@ -460,10 +460,32 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   - `tst_barhide.qml`: the indicator while the bar is away (7-14).
   - The indicator in a real share (Chromium) is the integrator's.
 
-### After rc6: a browser asked several times for one share (fix built, declined by the owner on 2026-11-08)
+### One choice for one share (audit of 2026-12-26, A11-05; URR-044, URR-045)
 
-Owner decision of 2026-11-08: Q14 stays as answered (the box opens unticked), so a browser that captures twice still
-shows the picker twice. This is an accepted known limitation of 1.0; the flag below stays false.
+- SP10 an app that asks to keep its choice only while it runs (the portal's persist_mode 1: every browser and every app made
+  with a browser's engine) gets xdph's token with the answer, though Remember this choice is not ticked: the answer has the `r`
+  flag. The browser shows its own preview with the first capture and gives the token back when the page starts: the picker opens
+  once, and the page has the picture at once. The token goes with the app; nothing is written in the permission store, and
+  Settings > Privacy > Screen Sharing lists nothing. The menu bar shows every share as before (SP8).
+- SP10a an app that asks for more (persist_mode 2, OBS's way) gets the token only from the box, which still opens unticked (Q14).
+  So does any app whose mode is not known for certain: the mode not read, or two apps waiting for a choice at once.
+- SP10b choosing another screen from the browser's own dialog opens the picker again: the browser asks without the token.
+- How the mode is known: xdph gives its picker neither the app nor the mode. `shell/services/SharePicker.qml` keeps
+  `busctl --user monitor` running, narrowed to the portal's `SelectSources` call to xdph and to xdph's own answers
+  (`SharePicker.js portalAsks`): at the moment of the answer, the only call xdph has not answered is the one the picker is for
+  (`untilItQuits`). It reads nothing else of the bus, dies with the shell and is started again 30 s after it ends.
+- **What was seen** (2026-12-26, Chromium 159, xdg-desktop-portal 1.22.1, xdph 1.5.0, Hyprland 0.57, a page that calls
+  `getDisplayMedia`, in a virtual machine without a graphics card). Before: Share in the browser's dialog closes the first
+  capture, starts the page's stream, and opens the picker a second time behind it; until that second answer the page has a stream
+  without one picture, which is the white preview of URR-045. After: one picker, and the page's first pictures within seconds.
+- **Still to be seen on real hardware**: Google Meet itself (an account), and a capture that goes through a graphics card's
+  buffers. The five steps for the owner are in `docs/testing/user-reported-regressions.md`, URR-045.
+- **Tests:** `tst_sharepicker.qml` (`test_aChoiceKeptUntilTheAppQuits`).
+
+### After rc6: a browser asked several times for one share (the box ticked beforehand: declined by the owner on 2026-11-08)
+
+Owner decision of 2026-11-08: Q14 stays as answered (the box opens unticked). The flag below stays false. The second picker is
+gone all the same since SP10 above, which leaves the box alone.
 - **Report (owner, rc6):** "when I select the screen to share, the selection prompt comes back several times before it finally
   takes; in Google Meet the preview shows white".
 - **Cause:** Chromium's WebRTC capturer (Chrome, Chromium, Electron) captures twice for one share: once for its own picker's
