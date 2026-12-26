@@ -138,6 +138,9 @@ items (Settings does it); a background collector; any network access.
 - **AM8** While the window is hidden or minimized no per-process sample is taken (AM-P3). Back on screen, the next sample
   comes at once; rates restart from it (no rate is drawn from a gap): its rate columns show "—", and the sample after it
   comes one second later rather than a whole interval (ADR-0038 AD35).
+  Away is judged after 3 s (`ShownWatch::kAwayMs`, `apps/shownwatch.h`; audit of 2026-12-26, A5-56): a window that changes size
+  or desktop is unexposed for an instant, and each change of view emptied the graphs. Choosing a view never asks the window to
+  show itself again, so its size stays the person's.
 - **AM9** View > Update Frequency: Very Often (1 sec), Often (2 sec), Normally (5 sec), default Normally; the choice is
   remembered and applies to every window of the app.
 
@@ -328,7 +331,9 @@ items (Settings does it); a background collector; any network access.
   gone or its windows gone from the projection → nothing more (the app may ask to save); `no-windows` → `SIGTERM` through
   AM51's descriptor; `refused`, none of these within 10 s (`qs` starting included; ADR-0038 AD49 as amended), or no
   projection for a process of an app unit → the sheet stays with "The process couldn't be quit safely." and only Cancel
-  and Force Quit. A process without windows → `SIGTERM` through AM51's descriptor. A command run in a terminal (a controlling
+  and Force Quit. A process without windows → `SIGTERM` through AM51's descriptor; one that is still there 5 s later
+  (`ProcessActions::kStillThereMs`) is said: "“%1” hasn’t quit. Stop it?", Cancel and Stop (audit of 2026-12-26, A5-57: Quit did
+  nothing and said nothing; a command run in a terminal too). A command run in a terminal (a controlling
   terminal, and a parent in the same app unit: not the process that started the unit) → `SIGTERM` (ADR-0038 AD43, the
   integrator's decision on the review of 1153365).
 - **AM53** Force Quit (the button "Stop", drawn as a destructive choice) → `SIGKILL` through AM51's descriptor. The quit sheet says
@@ -346,7 +351,10 @@ items (Settings does it); a background collector; any network access.
   being the same). An app is a process that owns a window (the projection, AM60), or, with no window, an app unit whose desktop
   entry is known (an app in the background); without the shell's projection only the second is known. A process belongs to the
   nearest window owner among itself and its ancestors, else to its unit's app, so an app started from a terminal is not the
-  terminal's; what belongs to no app is not listed. Two window owners of one app in one unit are one row. The row is the app's
+  terminal's; what belongs to no app is not listed by name: the last line, **Other programs**, holds the sum of it (audit of 2026-12-26, A13-07: the five apps
+  shown used 3 % while the processor stood at 60 %, and nothing said where the rest was). It is apart from the apps whatever the sort, in
+  the secondary text colour, without an icon; it cannot be quit: a click, Space or Enter shows the processes, and the search leaves it out.
+  Two window owners of one app in one unit are one row. The row is the app's
   own process: Quit, Force Quit, Inspect and Copy act on it, the quit sheet names the app ("Are you sure you want to quit
   “Firefox”?"), the button and the menu say "Quit App". The search keeps an app when its name or one of its processes matches.
   None open: "No app is open". The processes are one click away: Apps (`apps`) and Processes (`list`) are the first two choices
@@ -545,6 +553,7 @@ items (Settings does it); a background collector; any network access.
 | Ctrl+C, Ctrl+A | Copy, Select All |
 | Ctrl+1 to Ctrl+6 | the views: Processes, CPU Usage (Performance on CPU with its bars), CPU History (CPU's logical processors), GPU History (the first GPU), Performance, App History |
 | Ctrl+K | Clear CPU History |
+| Menu, Shift+F10 | the selected row's menu, under the row (audit of 2026-12-26, A8-29) |
 | Ctrl+W, Ctrl+Q | close the window (an Inspect window when it has the keyboard, step 2d), quit the app |
 | Up, Down, Home, End, Page Up, Page Down, Shift+arrows | move and extend the selection |
 | Left, Right | collapse and expand a tree row or group |
