@@ -203,6 +203,11 @@ Window {
     }
 
     Component {
+        id: sharedInfoComponent
+        SharedInfoWindow {}
+    }
+
+    Component {
         id: customizeComponent
         CustomizeFolderWindow {}
     }
@@ -245,6 +250,12 @@ Window {
     function showInfo(info: var): void {
         if (info && info.name !== undefined)
             browserWin.openOwnWindow(infoComponent, {app: browserWin.app, info: info, browser: browserWin});
+    }
+
+    // The card of several items (FolderModel.sharedInfo).
+    function showSharedInfo(info: var): void {
+        if (info && info.count > 0)
+            browserWin.openOwnWindow(sharedInfoComponent, {app: browserWin.app, info: info});
     }
 
     function confirm(title: string, message: string, confirmText: string, action: var): void {

@@ -383,6 +383,18 @@ public:
     Q_INVOKABLE void redo();
     // Recursive size through KIO::directorySize; callback(bytes, files, folders), bytes -1 on error.
     Q_INVOKABLE void directorySize(const QUrl &url, const QJSValue &callback);
+    // The same for several folders together.
+    Q_INVOKABLE void directorySizes(const QList<QUrl> &folders, const QJSValue &callback);
+
+    // The card of several items (E1.6): what they have in common on the disk (permissions, tags), read on a worker, since a
+    // selection has no bound. Returns a request number; sharedRead(request, result) then gives {local, owner, ownedByMe, group,
+    // access: [owner, group, others], editable, reason, groups, tagStates, tagsReason, tags, someTags}; a value the items do
+    // not share is "" or -1. `local` false: nothing is known of a remote item.
+    Q_INVOKABLE int readShared(const QList<QUrl> &urls);
+    // setAccess and setGroup for every item, on a worker; what could not be changed is counted in one message, and
+    // permissionsChanged follows for each item.
+    Q_INVOKABLE void setSharedAccess(const QList<QUrl> &urls, int who, int access);
+    Q_INVOKABLE void setSharedGroup(const QList<QUrl> &urls, const QString &group);
 
     // Tags (user.xdg.tags, TagLogic/TagStore). Only local files and folders on filesystems with user extended
     // attributes carry tags; tagsUnavailable() is "" when every item of `urls` can be tagged, else the reason shown in
@@ -558,6 +570,7 @@ signals:
     void recentFoldersChanged();
     void serversChanged();
     void permissionsChanged(const QUrl &url);
+    void sharedRead(int request, const QVariantMap &result);
     void jobsChanged();
 
 protected:
@@ -565,6 +578,8 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
+    void changeOwned(const QList<QUrl> &urls, std::function<bool(int fd, const struct stat &st)> change);
+    int m_sharedRequest = 0;
     // Opening the Gatekeeper way (open(), openWith() with the Terminal entry).
     // A RunProgram item: the sheet when LaunchGuard::plan asks, then the execute bit, the approval and the start.
     void requestRun(const QUrl &url, const LaunchGuard::Facts &facts);

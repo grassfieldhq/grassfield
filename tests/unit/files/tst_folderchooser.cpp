@@ -1002,6 +1002,46 @@ TEST(SelectionSize, AddsUpTheFilesAndSaysWhenFoldersAreLeftOut)
 }
 
 // Select All in a folder of thousands: one pass over the rows, whatever the number of items the types are found for.
+// What the card of several items starts from (E1.6): every selected item counts, not the first ten.
+TEST(SharedInfo, CountsWhatIsSelectedAndNamesTheFoldersToMeasure)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    for (int i = 0; i < 12; i++) {
+        QFile f(dir.filePath(QStringLiteral("f%1.txt").arg(i)));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write(QByteArray(100, 'x'));
+    }
+    ASSERT_TRUE(QDir(dir.path()).mkdir(QStringLiteral("sub")));
+    FolderModel model;
+    model.setUrl(QUrl::fromLocalFile(dir.path()));
+    QDeadlineTimer deadline(10000);
+    while ((model.loading() || model.count() < 13) && !deadline.hasExpired())
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    ASSERT_EQ(model.count(), 13);
+    EXPECT_TRUE(model.sharedInfo().isEmpty()) << "nothing selected";
+
+    model.selectAll();
+    const QVariantMap all = model.sharedInfo();
+    EXPECT_EQ(all.value(QStringLiteral("count")).toInt(), 13);
+    EXPECT_EQ(all.value(QStringLiteral("urls")).toList().size(), 13);
+    EXPECT_EQ(all.value(QStringLiteral("files")).toInt(), 12);
+    EXPECT_EQ(all.value(QStringLiteral("folders")).toInt(), 1);
+    EXPECT_EQ(all.value(QStringLiteral("bytes")).toLongLong(), 1200);
+    EXPECT_EQ(all.value(QStringLiteral("contents")).toString(), QStringLiteral("1 folder, 12 files"));
+    EXPECT_EQ(all.value(QStringLiteral("where")).toString(), QFileInfo(dir.path()).absoluteFilePath());
+    EXPECT_EQ(all.value(QStringLiteral("kind")).toString(), QString()) << "a folder and text files";
+    EXPECT_FALSE(all.value(QStringLiteral("modified")).toString().isEmpty());
+    const QVariantList measure = all.value(QStringLiteral("measure")).toList();
+    ASSERT_EQ(measure.size(), 1);
+    EXPECT_EQ(measure.first().toUrl(), QUrl::fromLocalFile(dir.filePath(QStringLiteral("sub"))));
+
+    model.selectUrls({QUrl::fromLocalFile(dir.filePath(QStringLiteral("f1.txt"))), QUrl::fromLocalFile(dir.filePath(QStringLiteral("f2.txt")))});
+    const QVariantMap files = model.sharedInfo();
+    EXPECT_FALSE(files.value(QStringLiteral("kind")).toString().isEmpty()) << "two text files share their kind";
+    EXPECT_TRUE(files.value(QStringLiteral("measure")).toList().isEmpty());
+}
+
 TEST(SelectionSize, OneMeasureForManyChanges)
 {
     QTemporaryDir dir;

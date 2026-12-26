@@ -13,6 +13,7 @@
 #include "recents.h"
 #include "runmode.h"
 #include "searchlogic.h"
+#include "sharedlogic.h"
 #include "taglogic.h"
 #include "tagsearch.h"
 #include "tagstore.h"
@@ -1597,6 +1598,61 @@ int FolderModel::findPrefix(const QString &prefix, int from) const
             return r;
     }
     return -1;
+}
+
+QVariantMap FolderModel::sharedInfo() const
+{
+    QVariantMap m;
+    const QList<int> rows = selectedRows();
+    if (rows.isEmpty())
+        return m;
+    QList<SharedLogic::Item> items;
+    items.reserve(rows.size());
+    QVariantList urls, measure;
+    qint64 bytes = 0;
+    // Search results can hold a folder and what is in it: what a selected folder contains is measured with the folder, once.
+    const auto inSelectedFolder = [this](const QUrl &url) {
+        if (!isSearch())
+            return false;
+        for (QUrl up = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash); up.path().size() > 1;
+             up = up.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash)) {
+            if (m_selected.contains(up))
+                return true;
+        }
+        return false;
+    };
+    const bool applications = isApplications();
+    for (int row : rows) {
+        const KFileItem item = itemAt(row);
+        if (item.isNull())
+            continue;
+        urls.append(item.url());
+        const QUrl parent = item.url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+        items.append({applications ? tr("Application") : item.mimeComment(),
+                      applications ? QString() : parent.isLocalFile() ? parent.toLocalFile() : parent.toDisplayString(), item.isDir(),
+                      item.time(KFileItem::CreationTime), item.time(KFileItem::ModificationTime)});
+        if (applications || inSelectedFolder(item.url()))
+            continue;
+        if (item.isDir())
+            measure.append(item.url());
+        else
+            bytes += qint64(item.size());
+    }
+    const SharedLogic::Common common = SharedLogic::common(items);
+    const QDateTime now = QDateTime::currentDateTime();
+    m[QStringLiteral("count")] = int(urls.size());
+    m[QStringLiteral("urls")] = urls;
+    m[QStringLiteral("measure")] = measure;
+    m[QStringLiteral("files")] = common.files;
+    m[QStringLiteral("folders")] = common.folders;
+    m[QStringLiteral("bytes")] = applications ? qint64(-1) : bytes;
+    m[QStringLiteral("kind")] = common.kind;
+    m[QStringLiteral("contents")] = applications ? QString() : SharedLogic::contents(common.files, common.folders);
+    m[QStringLiteral("where")] = common.where;
+    m[QStringLiteral("applications")] = applications;
+    m[QStringLiteral("created")] = applications ? QString() : SharedLogic::spanText(common.created, now);
+    m[QStringLiteral("modified")] = applications ? QString() : SharedLogic::spanText(common.modified, now);
+    return m;
 }
 
 QVariantMap FolderModel::info(int row) const

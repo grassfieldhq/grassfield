@@ -4608,10 +4608,36 @@
     </message>
 </context>
 <context>
+    <name>CardAccessRow</name>
+    <message>
+        <source>Group</source>
+        <translation>Groupe</translation>
+    </message>
+    <message>
+        <source>Privilege of %1</source>
+        <translation>Privilège de %1</translation>
+    </message>
+</context>
+<context>
     <name>CardShelf</name>
     <message>
         <source>Stories</source>
         <translation>Articles</translation>
+    </message>
+</context>
+<context>
+    <name>CardTags</name>
+    <message>
+        <source>Tags:</source>
+        <translation>Tags&#xa0;:</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Tags</source>
+        <translation>Tags</translation>
     </message>
 </context>
 <context>
@@ -7076,8 +7102,19 @@
         </translation>
     </message>
     <message>
+        <source>Some of these items are no longer there.</source>
+        <translation>Certains de ces éléments ne sont plus là.</translation>
+    </message>
+    <message>
         <source>A link keeps its own permissions: change the original item’s.</source>
         <translation>Un lien garde ses propres autorisations&#xa0;: modifiez celles de l’élément original.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The permissions of %n items couldn’t be changed.</source>
+        <translation>
+            <numerusform>Les autorisations de %n élément n’ont pas pu être changées.</numerusform>
+            <numerusform>Les autorisations de %n éléments n’ont pas pu être changées.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Only files and folders can be tagged.</source>
@@ -9307,14 +9344,6 @@
         <translation>tout le monde</translation>
     </message>
     <message>
-        <source>Group</source>
-        <translation>Groupe</translation>
-    </message>
-    <message>
-        <source>Privilege of %1</source>
-        <translation>Privilège de %1</translation>
-    </message>
-    <message>
         <source>Mode %1</source>
         <translation>Mode %1</translation>
     </message>
@@ -9415,18 +9444,6 @@
     <message>
         <source>Customize Folder…</source>
         <translation>Personnaliser le dossier…</translation>
-    </message>
-    <message>
-        <source>Tags:</source>
-        <translation>Tags&#xa0;:</translation>
-    </message>
-    <message>
-        <source>%1 (%2)</source>
-        <translation>%1 (%2)</translation>
-    </message>
-    <message>
-        <source>Tags</source>
-        <translation>Tags</translation>
     </message>
 </context>
 <context>
@@ -16229,6 +16246,151 @@
     <message>
         <source>Share</source>
         <translation>Partager</translation>
+    </message>
+</context>
+<context>
+    <name>SharedInfoWindow</name>
+    <message numerus="yes">
+        <source>%n items</source>
+        <translation>
+            <numerusform>%n élément</numerusform>
+            <numerusform>%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 Card</source>
+        <translation>Fiche de %1</translation>
+    </message>
+    <message>
+        <source>Calculating…</source>
+        <translation>Calcul en cours…</translation>
+    </message>
+    <message>
+        <source>%1 without the folders</source>
+        <translation>%1 sans les dossiers</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>Inconnue</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 for %n items</source>
+        <translation>
+            <numerusform>%1 pour %n élément</numerusform>
+            <numerusform>%1 pour %n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>several items: a value they do not share</comment>
+        <translation>Varie</translation>
+    </message>
+    <message>
+        <source>on some: %1</source>
+        <comment>tags that only some of the items have</comment>
+        <translation>sur certains&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1; %2</source>
+        <comment>the tags of all the items; those of some</comment>
+        <translation>%1&#xa0;; %2</translation>
+    </message>
+    <message>
+        <source>Kind:</source>
+        <translation>Type&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Taille&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Where:</source>
+        <translation>Emplacement&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Several folders</source>
+        <translation>Plusieurs dossiers</translation>
+    </message>
+    <message>
+        <source>Created:</source>
+        <translation>Création&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Modified:</source>
+        <translation>Modification&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Read &amp; Write</source>
+        <translation>Lecture et écriture</translation>
+    </message>
+    <message>
+        <source>Read only</source>
+        <translation>Lecture seule</translation>
+    </message>
+    <message>
+        <source>Write only</source>
+        <translation>Écriture seule</translation>
+    </message>
+    <message>
+        <source>No Access</source>
+        <translation>Aucun accès</translation>
+    </message>
+    <message>
+        <source>Sharing &amp; Permissions</source>
+        <translation>Partage et permissions</translation>
+    </message>
+    <message>
+        <source>Several owners</source>
+        <translation>Plusieurs propriétaires</translation>
+    </message>
+    <message>
+        <source>%1 (Me)</source>
+        <translation>%1 (moi)</translation>
+    </message>
+    <message>
+        <source>Several groups</source>
+        <translation>Plusieurs groupes</translation>
+    </message>
+    <message>
+        <source>everyone</source>
+        <translation>tout le monde</translation>
+    </message>
+</context>
+<context>
+    <name>SharedLogic</name>
+    <message>
+        <source>1 folder</source>
+        <extracomment>The number of folders in a selection.</extracomment>
+        <translation>1 dossier</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n folders</source>
+        <translation>
+            <numerusform>%n dossier</numerusform>
+            <numerusform>%n dossiers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 file</source>
+        <extracomment>The number of files in a selection.</extracomment>
+        <translation>1 fichier</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n fichier</numerusform>
+            <numerusform>%n fichiers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>1 the folders, 2 the files: &quot;1 folder, 64 files&quot;.</extracomment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1 – %2</source>
+        <extracomment>The first and the last date of several items.</extracomment>
+        <translation>%1 – %2</translation>
     </message>
 </context>
 <context>

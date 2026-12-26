@@ -12,6 +12,9 @@ Format: one section per version, newest first.
   "4.2 MB without the folders": the content of a folder is not measured).
 - New, Files: a drag of several items shows how many it carries, in every view, and a listing scrolls while files are held at
   its edge, so a drag reaches a folder that is not on screen.
+- New, Files: Show Card on several items opens one card for all of them (total size, first and last dates, the tags and
+  permissions they share, changed for all at once) in place of a window for each of the first ten. Fixed in the same card:
+  the last tag colours are no longer cut by the window's edge.
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.

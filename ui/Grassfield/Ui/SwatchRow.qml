@@ -38,6 +38,8 @@ FocusScope {
     // The pointer entered a swatch (a host menu moves its keyboard cursor there).
     signal hoveredSwatch(int index)
 
+    // What the discs alone take, for a host that decides where they fit.
+    readonly property real swatchesWidth: row.implicitWidth
     readonly property int markedIndex: root.hoveredIndex >= 0 ? root.hoveredIndex : root.currentIndex
     readonly property string captionText: !root.enabled || root.markedIndex < 0 || root.markedIndex >= root.model.length ? root.caption : root.model[root.markedIndex].name
 
