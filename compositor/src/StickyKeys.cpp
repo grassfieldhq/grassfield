@@ -17,6 +17,8 @@ namespace {
         gf::sticky::Held                 said;  // what the shell was told last (nothing holds at the start)
         gf::deferredFocus::CLater        later; // one look after the key (code of this library)
         std::vector<CHyprSignalListener> listeners;
+        WP<IKeyboard>                    watched; // the seat's keyboard, whose modifiers are followed
+        CHyprSignalListener              modifiers;
     };
 
     SState& S() {
@@ -32,8 +34,28 @@ namespace {
         return k && gf::sticky::chosen(k->m_currentRules.options);
     }
 
+    void lookAfter();
+
+    // With an input method (fcitx5, which Omarchy starts) the keys come back through a keyboard of its own, whose modifiers follow the key in a
+    // message of their own: one look after the key alone came too early at times, and a held key was not shown. Never called from
+    // the signal it replaces.
+    void watch(const SP<IKeyboard>& k) {
+        auto& s = S();
+        if (!k || s.watched.lock() == k)
+            return;
+        s.watched   = k;
+        s.modifiers = k->m_keyboardEvents.modifiers.listen([](const IKeyboard::SModifiersEvent& /*e*/) {
+            gf::guarded("sticky keys modifiers", [] {
+                if (on(keyboard()) || S().said != gf::sticky::Held{})
+                    lookAfter();
+            });
+        });
+    }
+
     void look() {
-        const auto k   = keyboard();
+        const auto k = keyboard();
+        if (on(k))
+            watch(k);
         const auto now = on(k) ? gf::sticky::held(k->m_modifiersState.latched, k->m_modifiersState.locked) : gf::sticky::Held{};
         if (now == S().said)
             return;
@@ -59,7 +81,10 @@ namespace gf::stickyKeys {
         auto& ev = bus->m_events;
         s.listeners.push_back(ev.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo& info) {
             gf::keyPath("sticky keys", [](const IKeyboard::SKeyEvent& /*e*/, Event::SCallbackInfo& /*info*/) {
-                if (on(keyboard()) || S().said != gf::sticky::Held{})
+                const auto k = keyboard();
+                if (on(k))
+                    watch(k);
+                if (on(k) || S().said != gf::sticky::Held{})
                     lookAfter();
             }, e, info);
         }));
@@ -69,6 +94,8 @@ namespace gf::stickyKeys {
 
     void stop() {
         S().listeners.clear();
+        S().modifiers.reset();
+        S().watched.reset();
         S().later.cancel();
         S().said = {};
     }

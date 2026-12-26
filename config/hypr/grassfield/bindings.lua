@@ -400,7 +400,7 @@ bind("SUPER + CTRL + V", "Clipboard history", shell("search", "clipboard"))
 -- closes it. The shell refuses it while the session is locked. Super+; is the key people bring from Windows (audit A13-04; fcitx5's quick
 -- phrases, which had it, have no key in this session: packaging/xdg-config/fcitx5).
 bind("SUPER + CTRL + SPACE", "Emoji & Characters", shell("emoji", "toggle"))
-bind("SUPER + semicolon", "Emoji & Characters", shell("emoji", "toggle"))
+also("SUPER + semicolon", "SUPER + CTRL + SPACE", "Emoji & Characters", shell("emoji", "toggle"))
 -- Apps: F4 (owner decision Q-36) and the dedicated Apps media key (docs/specs/apps.md A11).
 bind("F4", "Apps", shell("apps", "toggle"))
 bind("XF86LaunchA", "Apps", shell("apps", "toggle"))
@@ -497,7 +497,7 @@ bind("XF86PowerOff", "Power button", shell("power", "button"), { locked = true }
 
 -- Super alone, pressed and let go, opens Apps: the key that opens the menu of the applications on most other systems. Only a clean
 -- tap: no other key down before or during it, no click, less than half a second, and never over a full-screen window (a game). Settings >
--- Keyboard turns it off (super_alone = "off" in keyboard.lua).
+-- Keyboard turns it off (super_alone = "off" in keyboard.lua), and so does Sticky Keys (input.lua).
 local tap = { down = {}, count = 0 }
 if not (type(input) == "table" and input.super_alone and not input.super_alone()) then
   -- Sees every key before the binds do; keeps only whether one key went down and up alone, never which.

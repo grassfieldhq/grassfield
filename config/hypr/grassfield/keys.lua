@@ -23,11 +23,12 @@ local SIGNS = { minus = "-", equal = "=", plus = "+", slash = "/", comma = ",", 
   period = ".", semicolon = ";" }
 local MODS = { SUPER = true, CTRL = true, ALT = true, SHIFT = true }
 
--- One layout: { plain = { [code] = sign }, shifted = { [code] = sign }, at = { [sign] = code }, at_shift = { [sign] = code } }.
+-- One layout: { plain = { [code] = sign }, shifted = { [code] = sign }, at = { [sign] = code }, at_shift = { [sign] = code },
+-- every = { [sign] = { code... } } }: a few layouts give one sign on two keys, and Hyprland takes both.
 local function layout_of(name)
   for _, row in ipairs(data) do
     if (" " .. row[1] .. " "):find(" " .. name .. " ", 1, true) then
-      local out = { plain = {}, shifted = {}, at = {}, at_shift = {} }
+      local out = { plain = {}, shifted = {}, at = {}, at_shift = {}, every = {} }
       for level, sides in ipairs({ { out.plain, out.at }, { out.shifted, out.at_shift } }) do
         local i = 0
         for sign in row[level + 1]:gmatch(utf8.charpattern) do
@@ -36,6 +37,10 @@ local function layout_of(name)
           if code and sign ~= " " then
             sides[1][code] = sign
             if not sides[2][sign] then sides[2][sign] = code end
+            if level == 1 then
+              out.every[sign] = out.every[sign] or {}
+              table.insert(out.every[sign], code)
+            end
           end
         end
       end
@@ -85,8 +90,7 @@ function M.mark(chord)
   local sign = sign_of(key)
   taken[mods] = taken[mods] or {}
   for i, layout in ipairs(M.layouts) do
-    local at = tonumber(code) or (layout and sign and layout.at[sign])
-    if at then
+    for _, at in ipairs(code and { tonumber(code) } or (layout and sign and layout.every[sign]) or {}) do
       taken[mods][at] = taken[mods][at] or {}
       taken[mods][at][i] = true
     end

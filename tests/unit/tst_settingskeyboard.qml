@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../apps/settings/qml/Keyboard.js" as Keyboard
 
 // Settings > Keyboard (ADR-0031 amendment): the Grassfield-owned keyboard.lua (only the keys chosen, the rules of
@@ -163,6 +164,30 @@ TestCase {
         page.setSources([{layout: "fr", variant: ""}, {layout: "us", variant: "intl"}]);
         compare(Keyboard.parse(backend.writes[1].text), {rate: 15, sources: [{layout: "fr", variant: ""}, {layout: "us", variant: "intl"}]});
         compare(page.sources.length, 2);
+    }
+
+    // Sticky Keys keep Super for the next key: the switch of Super alone is off there, and says why.
+    function test_superAloneWaitsForStickyKeys() {
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/KeyboardPage.qml"));
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: createTemporaryObject(fakeStore, testCase), width: 700, height: 900});
+        const find = item => {
+            if (item instanceof Toggle && item.accessibleName === "Open Apps with the Super key")
+                return item;
+            for (const c of item.children || []) {
+                const hit = find(c);
+                if (hit)
+                    return hit;
+            }
+            return null;
+        };
+        const toggle = find(page);
+        verify(toggle !== null);
+        verify(toggle.checked && toggle.enabled);
+        page.choices = {stickyKeys: true};
+        verify(!toggle.checked && !toggle.enabled);
+        page.choices = {};
+        verify(toggle.checked && toggle.enabled);
     }
 
     // The list is what the compositor answers when the button is pressed (A3-06), an empty one when it does not.
