@@ -3,7 +3,9 @@
 //   helper  repository packages: pkexec grassfield-store-helper <verb> <op-id> <names> (b.1), a direct, waited-for child
 //           in a session of its own (no terminal's signal reaches it), while the Store holds Omarchy's update lock (opened
 //           close-on-exec: neither pkexec nor pacman inherits it); the helper's files in /run/grassfield-store/ say when it
-//           started and how it ended, and pacman's log gives the progress ("[ALPM] installed" lines against the plan)
+//           started, how much it downloaded, when it began to change packages (<op-id>.changing) and how it ended, and
+//           pacman's log gives the progress ("[ALPM] installed" lines against the plan). The repository installs that wait
+//           when it starts go with it in one request: one password for all of them, each named (A11-53)
 //   terminal  an Omarchy setup's recipe: omarchy-launch-floating-terminal-with-presentation "grassfield-store-run <op-id>
 //           <deadline> setup <recipe> [<arg>...]" (b.2), detached, or an AUR package's install or removal: "... aur
 //           omarchy-pkg-aur-add <name>" or "... aur omarchy-pkg-drop <name>" (step 3b2); the script runs as the user in
@@ -20,9 +22,11 @@
 // there (recover): done, still running (followed again), interrupted (a part there), or not finished. The Store never
 // signals pacman, the helper, the terminal or Omarchy's commands, except a web app command past its limit, and pkexec while
 // it still waits for the password (before the helper started, pkexec is the user's process), and flatpak when the user stops
-// an install.
+// an install. A repository install is stopped by asking: "cancel" on the helper's standard input, which the helper answers
+// while pacman only downloads, and never once packages change.
 #pragma once
 
+#include "flatpak.h"
 #include "plancheck.h"
 
 #include <QDateTime>
@@ -154,14 +158,20 @@ public:
         OperationRecord record;
         State state = State::Waiting;
         bool blocked = false; // waiting for the locks (another installation or an update)
-        int done = 0;         // the plan's packages pacman's log counted so far
+        int done = 0;         // the plan's packages pacman's log counted so far (of every app of the request)
+        // helper: the other repository installs of the same request (each its own app, its own plan, one password).
+        QList<OperationRecord> with;
+        qint64 received = -1;  // helper: the bytes pacman downloaded so far (<op-id>.received), -1 before the first
+        bool changing = false; // helper: pacman changes packages (<op-id>.changing): it can no longer be stopped
+        bool tooLate = false;  // it was asked to stop, and packages were changing already
+        std::optional<bool> ended; // once judged: whether it is done (its last state, for the menu bar)
     };
 
     // How the last operation of an app ended, while it says something (a failure; "done" is said by the button).
     struct Result {
         QString app, kind;
-        QString outcome; // cancelled, stopped, failed, interrupted, notFinished, lostTrack, timedOut, busy, unfinished,
-                         // outdated, refused, notApp, didNotStart, omarchyChanged, terminalDidNotOpen
+        QString outcome; // cancelled, stopped, failed, noSpace, connection, interrupted, notFinished, lostTrack, timedOut, busy,
+                         // unfinished, outdated, refused, notApp, didNotStart, omarchyChanged, terminalDidNotOpen
         int present = 0, total = 0;
         QString details; // pacman's message (the helper's log), pkexec's or Omarchy's output
         OperationRecord record;
@@ -176,8 +186,15 @@ public:
     // A failure's line goes (the user read it, or tries again).
     void dismiss(const QString &app);
     // The running Flatpak install or update stops (SD26, SU-09: SIGTERM, which ends flatpak at once and leaves nothing
-    // half-installed, S25; an update's refs done so far stay); false for anything else, which cannot be stopped.
+    // half-installed, S25; an update's refs done so far stay), or the running repository install while pacman only downloads
+    // (the helper is asked, and decides); the other apps of its request wait again. False for anything else, which cannot be
+    // stopped.
     bool stop(const QString &id);
+    // The results that say something to the user, for the next time the Store opens: written to store.json when no window
+    // showed them (keepResult), read back once by recover().
+    void keepResult(const QString &app);
+    // The waiting operations leave the queue with a result (`outcome`): the Store leaves, and they cannot run.
+    QStringList abandonWaiting(const QString &outcome);
     // SU-07: the quit waits for the workers (the state read after an operation, store.json's writes), `ms` at most.
     bool drain(int ms);
     // The record left in store.json by an earlier run of the Store, compared with what is there.
@@ -188,19 +205,26 @@ public:
     QList<Item> items() const;
     QHash<QString, Result> results() const { return m_results; }
     // [{id, app, name, kind, path, state: waiting | authorizing | opening | running | checking, blocked, done, total,
-    // stoppable}] for QML.
+    // stoppable, stopping, tooLate, received and size (bytes; only while pacman downloads, else -1), progress (0 to 1, -1
+    // when nothing says how far it is; 1 only once it is done)}] for QML.
     QVariantList list() const;
 
 signals:
     void changed();
-    // An operation ended (whatever its outcome): the system changed, read it again.
-    void finished(const QString &app);
+    // An operation ended, whatever its outcome (results() has it, unless it is done).
+    void finished(const QString &app, const QString &kind, const QString &name);
     // The last running operation ended and nothing waits.
     void idle();
 
 private:
     void startNext();
     void startHelper(Item &item);
+    // The records of a request: its own, and those that go with it.
+    static QList<OperationRecord> recordsOf(const Item &item);
+    // A result from how the request ended and what is there of this record's plan.
+    Result resultOf(const OperationRecord &record, std::optional<int> exitCode, int present, int total, const QString &details,
+                    bool lostTrack, bool didNotOpen) const;
+    void readHelperFiles(Item &item);
     void startWebApp(Item &item);
     void startTerminal(Item &item);
     // flatpak with `args`, its output kept for Details and counted for the progress.
@@ -216,11 +240,12 @@ private:
     void conclude(std::optional<int> exitCode, const QString &output);
     // store.json's record, written on the writer's thread (never on the click path), in order; `then` runs here once it is
     // on disk (an operation starts only after its record is written: the recovery needs it).
-    void writeRecord(const OperationRecord &record, std::function<void()> then = {});
+    void writeRecord(const Item &item, std::function<void()> then = {});
     void clearRecord();
     QString helperLog(const QString &id) const;
-    // The state after an operation, off the GUI thread; `then` runs back here with (present, total).
-    void readState(const OperationRecord &record, std::function<void(int, int)> then);
+    // The state after an operation, off the GUI thread; `then` runs back here with (present, total) for each record.
+    void readState(const QList<OperationRecord> &records, std::function<void(const QList<std::pair<int, int>> &)> then);
+    static std::pair<int, int> stateOf(const OperationRecord &record, const QString &pacman, const QString &applications, const FlatpakTools &flatpak);
     bool takeUpdateLock();
     void releaseUpdateLock();
 
@@ -237,7 +262,8 @@ private:
     int m_lockFd = -1;
     bool m_concluding = false;
     bool m_followOnly = false; // recover(): a helper of an earlier run is followed, not owned
-    bool m_stopping = false;   // stop(): the running Flatpak install was asked to stop
+    bool m_stopping = false;   // stop(): the running install was asked to stop
+    QString m_stopApp;         // the app it was stopped for (the others of its request wait again)
     bool m_idleStopped = false; // the running Flatpak operation printed nothing for flatpakIdleMs and was stopped (SU-09)
     QDateTime m_lastOutput;     // flatpak's last output (or its start)
     std::optional<int> m_firstExit; // a Flatpak removal's own exit code, while `--unused` runs after it

@@ -1,6 +1,7 @@
 // The apps the Store shows (ADR-0037 a, c; spec SR5-SR8): our catalog over AppStream over pacman, and the local search.
 #include "catalog.h"
 #include "storemodel.h"
+#include "storesearch.h"
 #include "storetest.h"
 
 #include <QDir>
@@ -177,6 +178,39 @@ TEST(StoreModel, Search)
     // Name prefixes before summaries: "steam" names Steam and is in no other name.
     EXPECT_EQ(ids(QStringLiteral("steam")).value(0), QStringLiteral("com.valvesoftware.Steam.desktop"));
     EXPECT_EQ(searchApps(m.apps, QStringLiteral("a"), QStringLiteral("en"), 2).size(), 2);
+}
+
+// A package of several apps is one app, the one that names the whole, found by the words of each (audit 2, A6-03: LibreOffice was
+// called "LibreOffice Base", and "word" did not find it).
+TEST(StoreModel, APackageOfSeveralApps)
+{
+    ModelInputs in;
+    const auto add = [&in](const char *id, const char *name, const char *package, const QStringList &keywords, const QStringList &types = {}) {
+        AppStreamComponent c;
+        c.id = QString::fromLatin1(id);
+        c.type = QStringLiteral("desktop-application");
+        c.name.en = QString::fromLatin1(name);
+        c.pkgname = QString::fromLatin1(package);
+        c.keywords = keywords;
+        c.mediaTypes = types;
+        in.appstream.append(c);
+    };
+    add("libreoffice-base.desktop", "LibreOffice Base", "libreoffice-fresh", {QStringLiteral("SQL")});
+    add("libreoffice-startcenter.desktop", "LibreOffice", "libreoffice-fresh", {});
+    add("libreoffice-writer.desktop", "LibreOffice Writer", "libreoffice-fresh", {QStringLiteral("Microsoft Word")}, {QStringLiteral("application/msword")});
+    add("org.kde.kwrite.desktop", "KWrite", "kate", {});
+    add("org.kde.kate.desktop", "Kate", "kate", {});
+    in.sync = {{QStringLiteral("extra"), QStringLiteral("libreoffice-fresh"), QStringLiteral("1"), true}, {QStringLiteral("extra"), QStringLiteral("kate"), QStringLiteral("1"), false}};
+    const QList<StoreApp> apps = buildModel(in);
+    ASSERT_EQ(apps.size(), 2);
+    EXPECT_EQ(apps.at(0).id, QStringLiteral("org.kde.kate.desktop"));
+    EXPECT_EQ(apps.at(1).id, QStringLiteral("libreoffice-startcenter.desktop"));
+    EXPECT_EQ(apps.at(1).name.en, QStringLiteral("LibreOffice"));
+    for (const char *query : {"word", "sql", "libreoffice writer"})
+        EXPECT_EQ(searchApps(apps, QString::fromLatin1(query), QStringLiteral("en")), QList<int>{1}) << query;
+    EXPECT_EQ(appsForType(apps, {QStringLiteral("application/msword")}), QList<int>{1});
+    EXPECT_EQ(mainApp({QStringLiteral("Avahi SSH Server Browser"), QStringLiteral("Avahi Zeroconf Browser")}, QStringLiteral("avahi")), 1) << "none names it: the shortest";
+    EXPECT_EQ(mainApp({}, QStringLiteral("x")), -1);
 }
 
 // The search by document type (ADR-0035 5c-3): the type asked first, then its parents in order; by name within each.
