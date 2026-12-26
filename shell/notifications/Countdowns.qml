@@ -158,7 +158,7 @@ Singleton {
             n: i.id,
             kind: i.kind,
             title: root.titleOf(i.kind, i.label),
-            subtitle: i.kind === "timer" ? qsTr("Until %1").arg(root.hourText(i.ends)) : qsTr("At %1").arg(root.hourText(i.ends)),
+            subtitle: i.kind === "timer" ? qsTr("Until %1").arg(root.hourText(i.ends)) : qsTr("For %1", "an hour").arg(root.hourText(i.ends)),
             started: i.started,
             ends: i.ends,
             actions: [{id: "stop", label: i.kind === "timer" ? qsTr("Stop") : qsTr("Delete")}]

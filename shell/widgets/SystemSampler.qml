@@ -82,7 +82,7 @@ Item {
             const now = Stats.parseNetwork(netFile.text());
             if (now === null)
                 return;
-            now.at = clock.elapsedMs();
+            now.at = root.clock.elapsedMs();
             if (root.lastNet !== null) {
                 root.netDown = Stats.rate(root.lastNet.received, now.received, now.at - root.lastNet.at);
                 root.netUp = Stats.rate(root.lastNet.sent, now.sent, now.at - root.lastNet.at);

@@ -21,8 +21,9 @@ Item {
     // True in the nested development session (GRASSFIELD_DEV=1): actions that reach the owner's real apps are suppressed.
     readonly property bool devSession: Mode.dev
 
-    // What a click on the widget opens, a function, or null: the host answers the click, Return and assistive technologies.
-    property var open: null
+    // The widget leads somewhere (`openRequested`: go there): the host answers the click, Return and assistive technologies.
+    property bool opens: false
+    signal openRequested
 
     // Inner padding of the tile (a token).
     readonly property real padding: Tokens.spacingLg

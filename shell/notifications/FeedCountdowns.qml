@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Window
 import Grassfield.Ui
 import qs.platform
-import qs.services
 
 // The clock's card in the Feed (docs/specs/notifications.md, "Timers and reminders"): one field that sets a timer or a
 // reminder in the same words as Search ("10 min pasta", "3 pm call Awa"), with what it understood under it as one types, then a row for
@@ -14,12 +13,12 @@ Item {
 
     property alias backdropRect: card.backdropRect
     readonly property alias plate: card
-    readonly property alias field: field
+    readonly property alias field: input
     // Where Shift+Tab comes in from the cards.
     readonly property Item lastStop: {
         const at = root.rows.length - 1;
         const row = at >= 0 && rowsView.count > at ? rowsView.itemAt(at) as WaitRow : null;
-        return row ? row.stop : field;
+        return row ? row.stop : input;
     }
 
     // {id, glyph, title, when}
@@ -30,14 +29,14 @@ Item {
     }
 
     // What Return would set, read again as one types.
-    readonly property var asked: Countdowns.read(field.text, true)
+    readonly property var asked: Countdowns.read(input.text, true)
     property bool refused: false
 
     function set(): void {
         if (root.asked === null)
             return;
         if (Countdowns.add(root.asked))
-            field.text = "";
+            input.text = "";
         else
             root.refused = true;
     }
@@ -46,7 +45,7 @@ Item {
         if (!Countdowns.fieldWanted)
             return;
         Countdowns.fieldWanted = false;
-        field.forceActiveFocus(Qt.TabFocusReason);
+        input.forceActiveFocus(Qt.TabFocusReason);
     }
     Component.onCompleted: Qt.callLater(root.takeRequest)
     Connections {
@@ -129,7 +128,7 @@ Item {
             onClicked: {
                 // The row goes with what it shows: the keyboard moves to the field.
                 if (end.activeFocus)
-                    field.forceActiveFocus(Qt.TabFocusReason);
+                    input.forceActiveFocus(Qt.TabFocusReason);
                 Countdowns.remove(row.modelData.id);
             }
         }
@@ -143,7 +142,7 @@ Item {
         spacing: Tokens.spacingXs
 
         SearchField {
-            id: field
+            id: input
             objectName: "countdownField"
             width: parent.width
             glyph: "clock"
@@ -159,7 +158,7 @@ Item {
             id: hint
             objectName: "countdownHint"
             width: parent.width
-            visible: field.activeFocus || field.text !== ""
+            visible: input.activeFocus || input.text !== ""
             leftPadding: Tokens.spacingSm
             rightPadding: Tokens.spacingSm
             wrapMode: Text.WordWrap

@@ -87,13 +87,17 @@ ShellRoot {
                 root.check("its sound is asked for", Sounds.lastArgv !== null && Sounds.lastArgv[0] === "pw-play" && /grassfield-alert-/.test(Sounds.lastArgv[Sounds.lastArgv.length - 1]));
                 root.check("the timer is in the bar, the far reminder is not", root.ongoing().map(i => i.kind).join() === "timer");
                 root.check("what waits is back", Countdowns.items.map(i => i.id).join() === "7,9");
-                root.check("one step ends it", b.length === 1 && (Notifications.invokeAction(b[0].key, "stop"), root.banners().length === 0) && Countdowns.ringing.length === 0);
+                if (b.length === 1)
+                    Notifications.invokeAction(b[0].key, "stop");
+                root.check("one step ends it", root.banners().length === 0 && Countdowns.ringing.length === 0);
                 root.check("the notice is gone from the Feed", Notifications.history.every(e => e.summary !== "Appeler Awa"));
                 root.check("a timer is set", Countdowns.add(Countdowns.read("minuteur 1 s thé", false)));
                 break;
             case 5:
                 root.check("the timer rang", b.length === 1 && b[0].summary === "Thé" && Countdowns.ringing.length === 1);
-                root.check("its x ends the ringing", b.length === 1 && (Notifications.dismissBanner(b[0].key), Countdowns.ringing.length === 0));
+                if (b.length === 1)
+                    Notifications.dismissBanner(b[0].key);
+                root.check("its x ends the ringing", Countdowns.ringing.length === 0);
                 break;
             case 7:
                 next.stop();

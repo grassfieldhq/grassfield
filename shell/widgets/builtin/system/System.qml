@@ -18,7 +18,8 @@ WidgetBase {
     readonly property bool haveSample: SystemSampler.haveSample
 
     // A click, or Return on the widget, opens Activity, which says what takes it all.
-    open: () => {
+    opens: true
+    onOpenRequested: {
         const activity = Apps.lookup("org.grassfield.Activity");
         if (activity && !root.devSession)
             Apps.open(activity, "");
