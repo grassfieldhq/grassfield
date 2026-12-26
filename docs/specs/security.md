@@ -1778,10 +1778,11 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   false means that another console is shown (Ctrl+Alt+F2, a login screen, another person's session), and asks for
   `Lock.lock("off-screen")`. `Active` is read once each time the monitor begins to listen. Coming back unlocks nothing. The
   compositor takes the lock while its console is not shown, and draws the lock when it is; `login-session` and
-  `grassfield-switch-user` wait for `LockedHint` before they show a session. With the keyboard (Ctrl+Alt+F1) nothing waits: a person
-  who comes back sooner than the security process hears logind (milliseconds; seconds if it is restarting at that moment) sees the
-  session until the lock comes. While the session is off the screen its lock leaves the fingerprint reader alone (`Lock.offScreen`: the
-  open attempt is dropped, the next starts when the session is back): the reader serves the session people see.
+  `grassfield-switch-user` wait for `LockedHint` before they show a session. With the keyboard (Ctrl+Alt+F1) nothing waits: who
+  comes back sooner than the security process hears logind (well under a second) sees the session until the lock comes, a moment
+  later; an absence that begins and ends while the process is restarting is not seen, and does not lock. While the session is off
+  the screen its lock leaves the fingerprint reader alone (`Lock.offScreen`: the open attempt is dropped, the next starts when the
+  session is back): the reader serves the session people see.
 - **A lock with no screen (SS-08).** `Lock.engage()` asks the compositor for the lock whatever the screen count:
   ext-session-lock allows a lock with no surface, and Quickshell adds a surface to the held lock for each screen that
   appears. A request kept back until a screen existed let an output that came up meanwhile show the desktop until the retry.
@@ -1825,7 +1826,8 @@ Fluidity (same audit):
   (RuntimeDirectory=, preserved) so the watch has it from the start.
 - The lock's ownership probe: a lock inherited at start whose surface holds the keyboard is probed every 100 ms only while
   the displays are on; while they are off for lack of input it is probed every second, the rate of any held lock (the
-  first input lights them and brings the 100 ms back). A lock surface that lost the keyboard keeps 100 ms. Before, a
+  first input lights them and brings the 100 ms back). A lock surface that lost the keyboard keeps 100 ms, except while another
+  console is on the screen (ADR-0082: none can have it then; back on the screen, 100 ms again). Before, a
   crash-restore kept ten Hyprland queries a second all night.
 - The crash-recovery marker is still written before the lock request (a crash while the lock surfaces are created must
   find "locked" at the restart; moving it after the request would lose that lock), but costs one write instead of two

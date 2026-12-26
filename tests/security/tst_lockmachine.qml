@@ -245,6 +245,11 @@ TestCase {
         compare(Machine.probeSuspected(true, false, true), false);
         verify(Machine.probeSuspected(true, true, "true"), "exact values only");
         verify(Machine.probeSuspected(true, undefined, true));
+        // Another console is on the screen (ADR-0082): no surface can have the keyboard; back on it, the sign counts again.
+        compare(Machine.probeSuspected(false, false, false, true), false);
+        compare(Machine.probeSuspected(false, true, false, true), false);
+        verify(Machine.probeSuspected(false, false, false, false));
+        verify(Machine.probeSuspected(false, false, false, "true"), "exact values only");
     }
 
     // Hyprland 0.56 `hyprctl -j monitors` shapes (verified in nested: LOCK stays after the lock

@@ -112,8 +112,8 @@ check test "$(cat "$tmp/log")" = "activate c3"
 desc="back: a session that is not locked is locked first, then shown"
 check test "$(log)" = "lock c3;activate c3;"
 : >"$tmp/active"; : >"$tmp/log"; : >"$tmp/locked"; touch "$tmp/slow"; sh "$pk/grassfield-switch-user" back 2>/dev/null
-desc="back: a session whose lock does not come is not shown"
-check test "$(log)" = "lock c3;"
+desc="back: a session whose lock does not come is not shown, a text login is"
+check test "$(log)" = "lock c3;console 2;"
 echo 'g7 963 greeter wayland seat0 online 7' >>"$tmp/sessions"; : >"$tmp/log"; sh "$pk/grassfield-switch-user" back 2>/dev/null
 desc="back: a login screen that waits is shown instead"
 check test "$(log)" = "lock c3;activate g7;"

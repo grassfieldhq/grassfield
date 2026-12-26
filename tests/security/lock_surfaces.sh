@@ -785,7 +785,7 @@ expect("fingerprint: going to sleep, or another console on the screen (ADR-0082)
        re.search(r"^\s*readonly property bool readerHeld: root\.sleepPending \|\| root\.offScreen$", lock, re.M) is not None
        and stmts(fp_held) == ["if (root.readerHeld) {", "if (fingerprintPam.active)", "fingerprintPam.abort();", "root.fingerprintEnded();", "fingerprintRetry.stop();",
                               "} else {", "fingerprintRetry.restart();", "}"]
-       and "if (root.readerHeld)" in stmts(fp_start) and len(re.findall(r"\boffScreen\b", lock)) == 2)
+       and "if (root.readerHeld)" in stmts(fp_start) and len(re.findall(r"\boffScreen\b", lock)) == 3)
 expect("fingerprint: a resume forgets the misses, drops the attempt open across the sleep and offers the reader once, to a lock only (not after MaxTries, not while unlocked)",
        re.search(r"function resumed\(\): void \{\s*root\.resumes \+= 1;\s*root\.fingerprintAfterResume\(\);\s*\}", lock) is not None
        and stmts(fp_resume)[:3] == ["root.fingerprintMisses = 0;", "if (!Machine.fingerprintOfferedOnResume(fingerprintFile.available, root.fingerprintSpent, controller.lockState))", "return;"]

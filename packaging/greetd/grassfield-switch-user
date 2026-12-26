@@ -5,7 +5,7 @@
 #
 #   grassfield-switch-user          show a login screen: one that already waits, else one of the consoles kept for it
 #   grassfield-switch-user back     the greetd of a console is gone: show a person's locked session again, else a login screen that
-#                                   waits (ExecStopPost)
+#                                   waits, else a text login (ExecStopPost)
 #
 # It takes nothing from who asks, reads nothing of theirs, and never touches a session: greetd authenticates (PAM) as at start, and a
 # session that is locked stays locked, whatever is on screen. What it runs is what greetd.service runs: the configuration
@@ -74,7 +74,8 @@ if [ $# -eq 1 ]; then
   done
   id=$(sessions Class=greeter | head -n 1)
   [ -n "$id" ] && exec loginctl activate "$id"
-  exit 0
+  # A text login, which logind starts on console 2 when it is shown: never an empty console, never an unlocked session.
+  exec chvt 2
 fi
 
 # A login screen already waits on another console (nobody logged in there yet, or that person logged out).

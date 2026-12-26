@@ -27,7 +27,7 @@ another console while the first session stayed on tty1, and a second person logg
    console, else gives one of the consoles 7, 8 and 9 to the next person: `grassfield-greetd@7.service`, greetd with the configuration
    the first one runs, on that console and without its autologin. logind starts a text login by itself on 1 to 6, hence 7. A login
    screen that does not come up in 25 s is stopped and the session that asked is shown again. When one of these greetd ends with
-   nothing on screen, a person's locked session is shown again (`ExecStopPost`), else a login screen that waits. Three things are the
+   nothing on screen, a person's locked session is shown again (`ExecStopPost`), else a login screen that waits, else a text login. Three things are the
    same as for the first login screen or stricter:
    - Hyprland is asked first whether it loads the login screen's configuration (`grassfield-greetd-start verify`); refused, nothing
      starts. The login screen itself (`greeter`) asks again when Hyprland, its configuration or a package has changed since the last

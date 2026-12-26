@@ -159,8 +159,8 @@ Singleton {
     // dropped (abort: never a success) and no new one starts. Only ever refuses an unlock; never unlocks or locks.
     property bool sleepPending: false
     // Set by Idle (LogindSession.away): another console is on the screen (ADR-0082). The reader is then left to the session people see: the
-    // open attempt is dropped and no new one starts until this one is back, so a finger never opens a lock nobody looks at. Only ever
-    // keeps the reader from being offered; nothing that locks or unlocks reads it.
+    // open attempt is dropped and no new one starts until this one is back, so a finger never opens a lock nobody looks at. The
+    // ownership check keeps its usual rate meanwhile (Machine.probeSuspected). Nothing that locks or unlocks reads it.
     property bool offScreen: false
     readonly property bool readerHeld: root.sleepPending || root.offScreen
     onReaderHeldChanged: {
@@ -1002,7 +1002,7 @@ Singleton {
     // Lock ownership check, only while holding a lock on Hyprland: one monitor query
     // (Quickshell.Hyprland IPC request, no hyprctl process) per second, every 100 ms while a takeover
     // is suspected (takeoverSuspected; a lock inherited at start whose surface holds the keyboard counts only while the
-    // displays are on: Machine.probeSuspected). Hyprland 0.56.2 emits no event when a session lock is taken
+    // displays are on, and neither sign while another console is on the screen: Machine.probeSuspected). Hyprland 0.56.2 emits no event when a session lock is taken
     // over or released (verified on its event socket), so a query is the only way to notice that the
     // session was unlocked under this lock. The answer is handled by checkOwnership() (monitorAnswers),
     // as are answers to anyone's query. A changed interval restarts the timer. A tick while Quickshell's
@@ -1013,7 +1013,7 @@ Singleton {
         // Answers this soon after the compositor confirmed the lock are not trusted (see checkOwnership).
         readonly property int verifyGraceMs: 500
 
-        interval: Machine.probeInterval(root.holding && root.hyprland && Machine.probeSuspected(root.focusedSurface !== null, root.inheritedLock, root.displaysOff))
+        interval: Machine.probeInterval(root.holding && root.hyprland && Machine.probeSuspected(root.focusedSurface !== null, root.inheritedLock, root.displaysOff, root.offScreen))
         repeat: true
         running: root.holding && root.hyprland && !devPause.running
         onTriggered: root.requestMonitors()
