@@ -127,11 +127,39 @@ TestCase {
         tryVerify(() => from.width === Math.floor(from.parent.width * Tokens.notificationSenderShare));
         content.sender = "Files";
         content.summary = "A title that needs the whole line to be read, word for word";
-        compare(from.width, 0, "the title goes first");
-        compare(stamp.text, "now");
+        // The title keeps its line and the sender takes one above it: it is never left out (A8-11).
+        const title = find(content, c => c.objectName === "notificationTitle");
+        verify(from.width > 0 && from.visible, "still named");
+        verify(from.y + from.height <= title.y + 1, "above the title");
+        compare(title.width, title.parent.width, "the title takes the whole width");
+        verify(!title.truncated, "in two lines at most, whole");
+        compare(stamp.text, " \u00b7 now");
+        compare(stamp.x, from.width, "the time after the name");
         content.summary = "Photo";
         content.sender = "Photo";
         compare(from.width, 0, "the title says it already");
         compare(stamp.text, "now");
+    }
+
+    // A8-11: two actions whose names do not fit side by side stand one under the other, whole.
+    function test_longActionsStack() {
+        content.imageSource = "";
+        content.live = true;
+        content.actionsJson = JSON.stringify([{id: "a", text: "Later"}, {id: "b", text: "Done"}]);
+        tryVerify(() => content.actionFlow !== null, 1000);
+        const buttons = () => content.focusItems().filter(f => f.role.startsWith("action:")).map(f => f.item);
+        tryCompare(content.actionFlow, "perRow", 2);
+        compare(buttons()[0].y, buttons()[1].y, "short names share the row");
+        content.actionsJson = JSON.stringify([{id: "a", text: "Remind me about this meeting later"}, {id: "b", text: "Mark this conversation as read"}]);
+        tryCompare(content.actionFlow, "perRow", 1);
+        tryVerify(() => buttons()[1].y >= buttons()[0].y + buttons()[0].height, 1000, "one under the other");
+        for (const b of buttons())
+            verify(b.width >= b.implicitWidth, "whole: " + b.width + " " + b.implicitWidth);
+        content.actionsJson = JSON.stringify([1, 2, 3, 4, 5, 6].map(n => ({id: "x" + n, text: "Choice " + n})));
+        content.moreOpen = true;
+        tryVerify(() => content.actionFlow.perRow >= 2, 1000);
+        content.moreOpen = false;
+        content.actionsJson = "[]";
+        content.live = false;
     }
 }

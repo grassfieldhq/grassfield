@@ -370,6 +370,9 @@ public:
     // Compress and Expand (ADR-0029, ArchiveJob): local items of one folder into a zip there; an archive next to itself.
     Q_INVOKABLE bool isArchive(const QUrl &url) const;
     Q_INVOKABLE void compress(const QList<QUrl> &urls, QObject *folder);
+    // "Use as Wallpaper": for one picture on this computer.
+    Q_INVOKABLE bool isPicture(const QUrl &url) const;
+    Q_INVOKABLE void useAsWallpaper(const QUrl &url) const;
     Q_INVOKABLE void expand(const QUrl &archive, QObject *folder);
     // Get Info's Sharing & Permissions (ADR-0028 option 1: the user's own items, no privilege). permissionsOf gives
     // {valid, mode, modeText, owner, group, isDir, editable, reason, groups (the user's groups), access: [owner, group,

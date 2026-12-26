@@ -16,7 +16,7 @@ const MANIFESTS = [
     {id: "battery", name: "Battery", version: "1.0.0", sizes: ["small", "medium"], contract: CONTRACT, permissions: ["battery"]},
     {id: "nowplaying", name: "Now Playing", version: "1.0.0", sizes: ["small", "medium"], contract: CONTRACT, permissions: ["media"]},
     {id: "system", name: "System", version: "1.0.0", sizes: ["small", "medium"], contract: CONTRACT, permissions: ["system"]},
-    {id: "weather", name: "Weather", version: "1.0.0", sizes: ["small", "medium"], contract: CONTRACT, permissions: ["weather"]}
+    {id: "weather", name: "Weather", version: "1.1.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: ["weather"]}
 ];
 
 // "" when the manifest is valid, otherwise the first problem found.

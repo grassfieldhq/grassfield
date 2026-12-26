@@ -127,8 +127,21 @@ Singleton {
             Qt.callLater(root.releaseHoldIfClosed);
     }
     function releaseHoldIfClosed(): void {
-        if (root.kind === "")
+        if (root.kind === "") {
             root.pointerHeld = false;
+            root.dragOut = false;
+        }
+    }
+
+    // A file is being dragged out of the open popup (a Dock stack's item, StackItemArea): the overlay covers the output, so it draws
+    // nothing and takes neither the pointer nor the keyboard until the drop, which lands on what is under it. The popup itself stays
+    // loaded: the drag is its item's.
+    property bool dragOut: false
+    function endDragOut(): void {
+        if (!root.dragOut)
+            return;
+        root.dragOut = false;
+        root.closeNow();
     }
 
     // True while the open popup's Overlay window is the one the compositor gave the keyboard to (the Wayland window is active:
@@ -264,6 +277,12 @@ Singleton {
         }
         kind = "";
         data = {};
+    }
+
+    // The menu bar's keyboard mode with no item left under its ring (BarNav): it closes, and only it.
+    function closeLostRing(): void {
+        if (root.kind === "barnav" && !root.data.button)
+            root.close();
     }
 
     // The fade of a closed popup has ended (the Overlay), or must end now: its payload goes.

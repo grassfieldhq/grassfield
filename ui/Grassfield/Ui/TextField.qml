@@ -42,6 +42,10 @@ T.TextField {
     opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
     Accessible.role: Accessible.EditableText
     Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.placeholderText
+    // Qt gives assistive technologies no name for a password text: the description, which it keeps, says which field it is.
+    Accessible.description: root.echoMode === TextInput.Normal ? "" : root.Accessible.name
+    // The caret, as the ring, only while the window has the keyboard (a sheet shown without it: PasswordField.keyboardHere).
+    cursorVisible: root.activeFocus && !root.readOnly && root.Window.active
 
     // A hidden or disabled field never takes input, whoever gives it the focus: every key but Tab, Backtab and Escape is
     // swallowed, on press and on release. (AppKit: such a field resigns first responder, and ending the edit commits it as
@@ -86,6 +90,6 @@ T.TextField {
         fieldRadius: root.fieldRadius
         color: root.fieldColor
         fieldBorder: root.fieldBorder
-        ringShown: root.activeFocus
+        ringShown: root.activeFocus && root.Window.active
     }
 }

@@ -102,18 +102,20 @@ TestCase {
         compare(list[1].ref, "w2");
     }
 
-    // Window tiling (docs/specs/tiling.md TL25), only with the plugin's "window-tiling": Fill, Center, Move & Resize (the
+    // Window tiling (docs/specs/tiling.md TL25), only with the plugin's "window-tiling": Center, Move & Resize (the
     // headed sections Halves, Quarters and, with "tiling-arrange", Arrange; then Return to Previous Size) and one Move to
     // <display> row per other output; disabled in full screen and for a zoomed window.
     function test_windowMenuTilingItems() {
         compare(ids(model.windowMenu(ctx({}))).indexOf("tile"), -1, "no tiling items without the capability");
         const items = model.windowMenu(ctx({canTile: true}));
-        compare(ids(items).join(","), "minimize,zoom,tile,tile,moveResize,fullscreen,moveMenu,bringAll,window,window");
-        compare(items.filter(i => i.id === "tile").map(i => i.place).join(","), "fill,center");
-        compare(items.find(i => i.place === "fill").shortcut, "Super+Ctrl+Return");
+        compare(ids(items).join(","), "minimize,zoom,tile,moveResize,fullscreen,moveMenu,bringAll,window,window");
+        compare(items.filter(i => i.id === "tile").map(i => i.place).join(","), "center");
+        // One row fills the screen, in its own words (A4-06: "Zoom" and "Fill" stood one under the other and did the same).
+        compare(items.filter(i => /fill|zoom/i.test(i.text || "")).map(i => i.text).join("|"), "Fill the Screen");
+        compare(items.find(i => i.id === "zoom").shortcut, "Super+Alt+F");
         compare(items.find(i => i.place === "center").shortcut, "Super+Ctrl+C");
-        // Order: Minimize, Zoom, Fill, Center, then a separator before Move & Resize and one after its section.
-        compare(items.slice(0, 7).map(i => i.separator ? "-" : i.id).join(","), "minimize,zoom,tile,tile,-,moveResize,-");
+        // Order: Minimize, Fill the Screen, Center, then a separator before Move & Resize and one after its section.
+        compare(items.slice(0, 6).map(i => i.separator ? "-" : i.id).join(","), "minimize,zoom,tile,-,moveResize,-");
         const sub = items.find(i => i.id === "moveResize").submenu.filter(i => !i.separator);
         compare(sub.map(i => i.header ? "[" + i.text + "]" : i.place).join(","),
                 "[Halves],left,right,top,bottom,[Quarters],top-left,top-right,bottom-left,bottom-right,previous");
@@ -125,9 +127,9 @@ TestCase {
         verify(sub.filter(i => i.header).every(i => i.id === undefined), "a header runs nothing");
         const full = model.windowMenu(ctx({canTile: true, fullscreen: true}));
         verify(full.find(i => i.id === "moveResize").submenu.filter(i => !i.separator && !i.header).every(i => !i.enabled), "no tiling in full screen");
-        verify(!full.find(i => i.place === "fill").enabled);
+        verify(!full.find(i => i.place === "center").enabled);
         const zoomed = model.windowMenu(ctx({canTile: true, maximized: true}));
-        verify(!zoomed.find(i => i.place === "fill").enabled, "no tiling for a zoomed window (the plugin refuses it, R13)");
+        verify(!zoomed.find(i => i.place === "center").enabled, "no tiling for a zoomed window (the plugin refuses it, R13)");
         verify(!zoomed.find(i => i.id === "moveResize").enabled);
     }
 
@@ -151,13 +153,13 @@ TestCase {
         verify(model.windowMenu(ctx({canTile: true, fixedSize: true, fullscreen: true})).find(i => i.id === "fullscreen").enabled);
         // Not of fixed size: as before.
         const free = model.windowMenu(ctx({canTile: true, fixedSize: false}));
-        verify(free.find(i => i.id === "zoom").enabled && free.find(i => i.id === "fullscreen").enabled && free.find(i => i.place === "fill").enabled);
+        verify(free.find(i => i.id === "zoom").enabled && free.find(i => i.id === "fullscreen").enabled && free.find(i => i.place === "center").enabled);
     }
 
     // Each tiling row has its glyph (TL25): a place its zone alone, an arrangement its zones with the window's own first.
     function test_windowMenuTilingGlyphs() {
         const items = model.windowMenu(ctx({canTile: true, canArrange: true}));
-        compare(JSON.stringify(items.find(i => i.place === "fill").glyph), JSON.stringify({zones: [[0, 0, 12, 12]], own: 0}));
+        compare(JSON.stringify(items.find(i => i.id === "zoom").glyph), JSON.stringify({zones: [[0, 0, 12, 12]], own: 0}));
         compare(JSON.stringify(items.find(i => i.place === "center").glyph.zones), JSON.stringify(Tokens.tilingGlyphCenter));
         const sub = items.find(i => i.id === "moveResize").submenu;
         compare(JSON.stringify(sub.find(i => i.place === "left").glyph.zones), JSON.stringify([Tokens.tilingLayoutLeftRight[0]]));
@@ -206,6 +208,13 @@ TestCase {
         compare(model.windowMenu(ctx({outputs: outputs})).filter(i => i.id === "moveToOutput").length, 0, "nothing without window-tiling");
     }
 
+    // A3-15: each row of the layout menu has a symbol of its own (three of them wore one empty rectangle).
+    function distinctSymbols(rows) {
+        const symbols = rows.map(r => r.iconName !== undefined ? r.iconName : JSON.stringify(r.glyph));
+        verify(symbols.every(s => s !== undefined && s !== JSON.stringify({zones: [], own: -1})), symbols.join(" "));
+        compare(new Set(symbols).size, symbols.length, symbols.join(" "));
+    }
+
     // The tiling popover (TL23, M19-M21): Move & Resize and Fill & Arrange as glyphs, Full Screen, Move to <display>.
     function test_tilingPopover() {
         const outputs = [{name: "DP-1", model: "LG UltraFine", builtIn: false}];
@@ -218,6 +227,7 @@ TestCase {
         compare(p.rows.map(i => i.id).join(","), "fullscreen,tile,moveToOutput");
         compare(p.rows[0].text, "Full Screen");
         compare(p.rows[1].text, "Floating");
+        distinctSymbols(model.tilingPopover({alt: false, tileable: true, canArrange: true, canSplit: true, fullscreen: false, outputs: outputs, spaces: [{id: 3}], windowSpaceId: 3, newSpaceId: 4}).rows);
         compare(p.rows[1].place, "previous");
         compare(p.rows[2].text, "Move to LG UltraFine");
         compare(p.rows[2].output, "DP-1");
@@ -333,7 +343,7 @@ TestCase {
         verify(!arrange("quarters").enabled, "Quarters greyed");
         verify(arrange("left-right").alternate.enabled, "Left & Quarters keeps the half for the window");
         verify(arrange("top-bottom").enabled);
-        verify(items.find(i => i.id === "tile" && i.place === "fill").enabled, "Fill stays");
+        verify(items.find(i => i.id === "zoom").enabled, "Fill the Screen stays");
         verify(items.find(i => i.id === "tile" && i.place === "center").enabled, "Center stays");
         compare(arrange("quarters").shortcut, model.windowMenu(ctx({canTile: true, canArrange: true})).find(i => i.id === "moveResize").submenu.find(i => i.layout === "quarters").shortcut,
                 "a greyed item keeps its key shown");
@@ -403,19 +413,19 @@ TestCase {
             const t = model.windowMenu(ctx(Object.assign({canTile: true, canSplit: true}, over))).find(i => i.id === "fullScreenTile");
             verify(!t.enabled && t.submenu.every(i => !i.enabled), JSON.stringify(over));
         }
-        verify(model.windowMenu(ctx({canTile: true, canSplit: true, splitBlocked: true})).find(i => i.place === "fill").enabled, "D47 greys the halves only");
+        verify(model.windowMenu(ctx({canTile: true, canSplit: true, splitBlocked: true})).find(i => i.place === "center").enabled, "D47 greys the halves only");
         // D57: a window that does not fit half of its output: Full Screen Tile greyed, the tiling items and Enter Full Screen stay.
         const wide = model.windowMenu(ctx({canTile: true, canSplit: true, splittable: false}));
         const wideTile = wide.find(i => i.id === "fullScreenTile");
         verify(!wideTile.enabled && wideTile.submenu.every(i => !i.enabled), "Full Screen Tile greyed");
-        verify(wide.find(i => i.place === "fill").enabled, "Fill stays");
+        verify(wide.find(i => i.id === "zoom").enabled, "Fill the Screen stays");
         verify(wide.find(i => i.id === "fullscreen").enabled, "Enter Full Screen stays");
         const split = model.windowMenu(ctx({canTile: true, canSplit: true, inSplit: true}));
-        compare(ids(split).join(","), "minimize,zoom,tile,tile,moveResize,exitSplit,moveMenu,bringAll,window,window");
+        compare(ids(split).join(","), "minimize,zoom,tile,moveResize,exitSplit,moveMenu,bringAll,window,window");
         compare(split.find(i => i.id === "exitSplit").text, "Exit Full Screen");
         verify(split.find(i => i.id === "exitSplit").enabled);
         verify(!split.find(i => i.id === "zoom").enabled, "no Zoom on a Split View Desktop");
-        verify(!split.find(i => i.place === "fill").enabled, "the Desktop places its windows");
+        verify(!split.find(i => i.place === "center").enabled, "the Desktop places its windows");
         verify(!split.find(i => i.id === "moveResize").enabled);
         verify(!split.find(i => i.id === "minimize").enabled, "D56: not minimized, as in full screen");
         verify(model.windowMenu(ctx({canTile: true, canSplit: true})).find(i => i.id === "minimize").enabled, "elsewhere Minimize stays");
@@ -435,7 +445,7 @@ TestCase {
         compare(lone.map(i => i.enabled).join(","), "true,true,false", "one window: nothing to keep, Replace greyed");
         compare(pop({canSplitRows: false, splitPair: true}).rows.map(i => i.id + ":" + i.text).join(","), "exitSplit:Exit Full Screen", "without the feature: as before");
         compare(pop({canSplitRows: true, splitPair: true, inSplit: false, fullscreen: true}).rows.map(i => i.id).join(","), "fullscreen", "in full screen: Exit Full Screen only");
-        verify(pop({canSplitRows: true, splitPair: true}).rows.every(i => i.glyph && i.glyph.own === -1 && i.glyph.zones.length === 0), "rows without a glyph");
+        distinctSymbols(rows);
         const menu = model.windowMenu(ctx({canTile: true, canSplit: true, inSplit: true, canSplitRows: true, splitPair: true}));
         const all = ids(menu);
         compare(all.slice(all.indexOf("exitSplit"), all.indexOf("exitSplit") + 3).join(","), "exitSplit,splitFullscreen,splitReplace");
@@ -471,14 +481,14 @@ TestCase {
     function test_windowMenuFullscreenAndZoomLabels() {
         const items = model.windowMenu(ctx({fullscreen: true, maximized: true}));
         compare(items.find(i => i.id === "fullscreen").text, "Exit Full Screen");
-        compare(items.find(i => i.id === "zoom").text, "Unzoom");
+        compare(items.find(i => i.id === "zoom").text, "Return to Previous Size");
     }
 
-    // ADR-0036 D78: Zoom is Fill, so a filled window says Unzoom too, of fixed size or not.
+    // ADR-0036 D78: Zoom is Fill, so a filled window goes back too, of fixed size or not.
     function test_windowMenuSaysUnzoomForAFilledWindow() {
-        compare(model.windowMenu(ctx({filled: true})).find(i => i.id === "zoom").text, "Unzoom");
-        compare(model.windowMenu(ctx({filled: false})).find(i => i.id === "zoom").text, "Zoom");
-        compare(model.windowMenu(ctx({})).find(i => i.id === "zoom").text, "Zoom", "an older shell context has no filled");
+        compare(model.windowMenu(ctx({filled: true})).find(i => i.id === "zoom").text, "Return to Previous Size");
+        compare(model.windowMenu(ctx({filled: false})).find(i => i.id === "zoom").text, "Fill the Screen");
+        compare(model.windowMenu(ctx({})).find(i => i.id === "zoom").text, "Fill the Screen", "an older shell context has no filled");
     }
 
     function test_windowMenuDisablesActionsWithoutFocusedWindow() {

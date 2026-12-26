@@ -110,6 +110,33 @@ function deviceKey(node, device) {
     return "node:" + name;
 }
 
+// ---- The volume keys and the output whose level counts (Audio.qml) ----
+// How far the volume goes once the person allows more than 100 % (sound.above100).
+const LOUDER_MAX = 1.5;
+
+// A default output that is no device: a speaker tuning's filter chain, EasyEffects. Its volume is the level that goes into the
+// processing, not the loudness (Omarchy's omarchy-audio-output-sink takes the same two families for devices).
+function processing(name) {
+    return typeof name === "string" && name !== "" && !/^(alsa_output|bluez_output)\./.test(name);
+}
+
+// A PipeWire node name as the shell takes it from a program's answer.
+function nodeName(name) {
+    return typeof name === "string" && /^[A-Za-z0-9_][A-Za-z0-9_.:@+-]{0,254}$/.test(name);
+}
+
+// The wpctl argument lists of one press of a volume key on `node`, in order ([] for an unknown key): 5 points, never above `max`;
+// up gives a muted output its sound back.
+function keyCommands(direction, node, max, muted) {
+    if (direction === "up")
+        return [["set-volume", "-l", String(max), node, "5%+"]].concat(muted ? [["set-mute", node, "0"]] : []);
+    if (direction === "down")
+        return [["set-volume", node, "5%-"]];
+    if (direction === "mute")
+        return [["set-mute", node, "toggle"]];
+    return [];
+}
+
 // One output as the router sees it: {node, key, name, priority, network, virtual, bluetooth, personal, display, takesSound}.
 // `node` and `device` are PipeWire property maps (the device's may be null or {}).
 function describe(node, device) {

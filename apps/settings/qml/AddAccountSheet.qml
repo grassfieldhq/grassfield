@@ -102,7 +102,7 @@ Sheet {
 
         function onFinished(tag: string, ok: bool, output: string): void {
             if (tag === "accounts.languages") {
-                root.languages = Users.accountLanguages(ok ? output : "", Qt.locale().name);
+                root.languages = Users.accountLanguages(ok ? output : "", Qt.uiLanguage || Qt.locale().name);
                 root.language = root.languages.length > 0 ? root.languages[0] : "";
             }
             if (tag !== root.tag)

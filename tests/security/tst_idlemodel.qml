@@ -267,6 +267,10 @@ TestCase {
         verify(!IdleModel.autoSleepArmed(true, undefined, false), "an unknown prevention is not 'not prevented'");
         verify(!IdleModel.autoSleepArmed(true, 0, false));
         verify(IdleModel.autoSleepArmed(true, false, undefined), "no inhibitor reported");
+        // An album goes on with the displays off (S2-23 of the audit of 2026-12-24): the computer does not sleep while it plays.
+        verify(!IdleModel.autoSleepArmed(true, false, false, true), "a player plays");
+        verify(IdleModel.autoSleepArmed(true, false, false, false), "none does");
+        verify(IdleModel.autoSleepArmed(true, false, false, "true"), "only an exact true");
     }
 
     // Grassfield suspends only in LOCKED with the lock secure (confirmed and verified); an exactly UNLOCKED session is locked

@@ -105,17 +105,17 @@ namespace {
         return std::format("{:x}", address);
     }
 
-    int unregisteredPid(uint64_t window);
+    gf::compat::X11Client unregisteredClient(uint64_t window);
 
     // Coalesced per window (spec FR24): a client can send set_address by the thousand, the shell gets the latest
-    // registration at most every 100 ms. Without a registration the event carries the window's Wayland client pid
-    // (unregisteredPid), so that the shell can ask the bridge for a menu that process registered otherwise.
+    // registration at most every 100 ms. Without a registration the event carries the window's client pid, and an X11 window's id
+    // (unregisteredClient), so that the shell can ask the bridge for a menu that process registered otherwise.
     void post(const am::Announcement& a) {
         if (!st().ready)
             return;
-        const int pid = a.registration.service.empty() ? unregisteredPid(a.window) : a.registration.pid;
+        const auto client = a.registration.service.empty() ? unregisteredClient(a.window) : gf::compat::X11Client{.pid = a.registration.pid};
         gf::ipc::postEvent(gf::events::Key{.channel = gf::events::Channel::Appmenu, .id = a.window},
-                           gf::gfc::appmenuJson(hexAddress(a.window), a.registration.service, a.registration.path, pid));
+                           gf::gfc::appmenuJson(hexAddress(a.window), a.registration.service, a.registration.path, static_cast<int>(client.pid), client.id));
     }
 
     void post(const std::optional<am::Announcement>& a) {
@@ -153,15 +153,17 @@ namespace {
 
     // A mapped Wayland window without a set_address registration: the pid of its client (wl_client_get_credentials).
     // Electron announces its menu through com.canonical.AppMenu.Registrar.RegisterWindow instead, and the bridge serves
-    // it to the windows of the registering process (ADR-0008 amendment 2026-10-25). 0 for an X11/XWayland window (its
-    // Wayland client is Xwayland, never served) and for a window that is not mapped (a clear).
-    int unregisteredPid(uint64_t window) {
+    // it to the windows of the registering process (ADR-0008 amendment 2026-10-25). An X11 application (Qt, Electron) registers
+    // the window's own X11 id there: its process and that id. Nothing for a window that is not mapped (a clear).
+    gf::compat::X11Client unregisteredClient(uint64_t window) {
         const auto w = mappedWindowByAddress(window);
-        if (!w || gf::compat::isX11(w))
-            return 0;
+        if (!w)
+            return {};
+        if (gf::compat::isX11(w))
+            return gf::compat::x11Client(w);
         const auto surface = w->resource();
         wl_client* client  = surface ? surface->client() : nullptr;
-        return client ? static_cast<int>(clientPid(client)) : 0;
+        return {.pid = client ? clientPid(client) : 0};
     }
 
     pid_t clientPid(wl_client* client) {

@@ -80,7 +80,7 @@ ShellRoot {
                 // Never OnDemand while idle (it would take the keyboard on hover): give up if it was not granted.
                 Timer {
                     id: armTimeout
-                    interval: 400 // Tokens.desktopIconFocusArmMs
+                    interval: 400 // Tokens.desktopIconFocusArmMs is 2000; shorter here, so that the scenarios do not wait
                     onTriggered: if (!desktop.hasKeys)
                         desktop.armed = false
                 }

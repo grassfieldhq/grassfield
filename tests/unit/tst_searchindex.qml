@@ -117,12 +117,13 @@ TestCase {
     function test_pages() {
         const list = SearchIndex.pages();
         verify(list.length >= 44, "every page of Settings: " + list.length);
-        const ids = new Set(), icons = new Set();
+        const ids = new Set(), icons = {};
         for (const p of list) {
             verify(!ids.has(p.id), "one id: " + p.id);
-            verify(!icons.has(p.icon), "one symbol, one meaning: " + p.icon);
+            // The two Keyboards are about the same thing and share the keyboard (audit 2, A2b-13).
+            verify(icons[p.icon] === undefined || icons[p.icon] === p.title, "one symbol, one meaning: " + p.icon);
             ids.add(p.id);
-            icons.add(p.icon);
+            icons[p.icon] = p.title;
             verify(p.title !== "" && p.keywords !== "", p.id);
             verify((p.group !== undefined) !== (p.parent !== undefined), p.id + ": a group or a hub");
             if (p.parent !== undefined)
@@ -130,6 +131,50 @@ TestCase {
             // Its own name finds it (two pages are named Keyboard: the sidebar's one comes first).
             verify(SearchIndex.matchPages(list, p.title).some(h => h.page.id === p.id && h.score === 100), p.id + " by its name");
         }
+    }
+
+    // The words people have for what helps them see, hear and move (audit 2, A8-22: 40 everyday French words tried, most led nowhere), in
+    // both languages: each leads to Accessibility, or to the pane that has the setting.
+    function test_accessibilityWords_data() {
+        return [
+            {tag: "gros caractères", to: "accessibility-display"}, {tag: "lire plus gros", to: "accessibility-display"}, {tag: "écrire plus gros", to: "accessibility-display"},
+            {tag: "taille des caractères", to: "accessibility-display"}, {tag: "large print", to: "accessibility-display"},
+            {tag: "malvoyant", to: "accessibility"}, {tag: "mal voir", to: "accessibility"}, {tag: "mal entendre", to: "accessibility"},
+            {tag: "aveugle", to: "accessibility-screen-reader"}, {tag: "lecteur d’écran", to: "accessibility-screen-reader"}, {tag: "screen reader", to: "accessibility-screen-reader"},
+            {tag: "text to speech", to: "accessibility-screen-reader"}, {tag: "synthèse vocale", to: "accessibility-screen-reader"},
+            {tag: "clavier à l’écran", to: "accessibility"}, {tag: "on-screen keyboard", to: "accessibility"}, {tag: "sous-titres", to: "accessibility"},
+            {tag: "tremblement", to: "accessibility"}, {tag: "daltonien", to: "accessibility"},
+            {tag: "gaucher", to: "mouse"}, {tag: "left-handed", to: "mouse"}, {tag: "double-clic", to: "mouse"}
+        ];
+    }
+    function test_accessibilityWords(data) {
+        const pages = SearchIndex.pages();
+        const first = SearchIndex.matchPages(pages.concat(SearchIndex.placesOf(pages)), data.tag)[0];
+        verify(first !== undefined, "something answers");
+        compare(first.page.id.split("#")[0], data.to);
+    }
+
+    // A setting with a name of its own has its own line, first (audit 2, A2b-20, A2b-26, A13-13, A13-14), and leads to its page.
+    function test_places() {
+        const pages = SearchIndex.pages();
+        const places = SearchIndex.placesOf(pages);
+        compare(places.length, SearchIndex.places().length, "each has its page");
+        for (const p of places) {
+            compare(p.id.split("#")[0], p.parent, p.id);
+            verify(p.id.split("#")[1] !== "" && SearchIndex.known(p.id), p.id);
+        }
+        compare(SearchIndex.placesOf(pages.filter(p => p.id !== "network")).filter(p => p.parent === "network"), [], "none without its page");
+        const best = q => SearchIndex.matchPages(pages.concat(places), q)[0].page.id;
+        compare(best("mot de passe"), "users#password");
+        compare(best("password"), "users#password");
+        compare(best("wifi password"), "wifi");
+        compare(best("économiseur"), "wallpaper#screen-saver");
+        compare(best("screen saver"), "wallpaper#screen-saver");
+        compare(best("mode avion"), "network#airplane");
+        compare(best("airplane mode"), "network#airplane");
+        compare(best("presse-papiers"), "search#clipboard");
+        compare(best("ajouter un compte"), "users#add");
+        verify(!SearchIndex.known("search#nothing"));
     }
 
     function test_available() {

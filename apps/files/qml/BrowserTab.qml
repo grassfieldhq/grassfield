@@ -1063,10 +1063,11 @@ FocusScope {
         const fresh = now - root.typeTime > Tokens.filesTypeaheadResetMs;
         root.typeBuffer = TypeAhead.extend(root.typeBuffer, text, now - root.typeTime, Tokens.filesTypeaheadResetMs);
         root.typeTime = now;
-        // A new search starts after the current item so repeating a letter cycles through matches.
+        // A new search starts after the current item, and so does a letter typed again quickly ("rr"): the same letter goes from one
+        // match to the next, as in the menus and the lists (TypeAhead).
         const current = model.currentRow;
-        const from = fresh && current >= 0 ? current + 1 : Math.max(0, current);
-        const row = model.findPrefix(root.typeBuffer, from);
+        const from = (fresh || TypeAhead.stepping(root.typeBuffer)) && current >= 0 ? current + 1 : Math.max(0, current);
+        const row = model.findPrefix(TypeAhead.needle(root.typeBuffer), from);
         if (row >= 0)
             model.select(row, 0);
     }
@@ -1154,6 +1155,8 @@ FocusScope {
             // The Finder's Services item, first-class here (owner report 2026-11-22): dimmed for a folder not on this computer.
             items.push({id: "terminal", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
         }
+        if (count === 1 && root.app.isPicture(model.selectedUrls()[0]))
+            items.push({id: "wallpaper", text: qsTr("Use as Wallpaper")});
         // Folders: Add to Sidebar (File menu, Ctrl+Super+T), dimmed when they are all there already.
         if (rows.every(r => model.isDirAt(r)))
             items.push({id: "addToSidebar", text: qsTr("Add to Sidebar"), shortcut: qsTr("Ctrl+Super+T"), enabled: root.sidebarCandidates().length > 0});
@@ -1439,6 +1442,9 @@ FocusScope {
             break;
         case "compress":
             root.app.compress(model.selectedUrls(), model);
+            break;
+        case "wallpaper":
+            root.app.useAsWallpaper(model.selectedUrls()[0]);
             break;
         case "alias":
             root.app.makeAlias(model.selectedUrls(), model);

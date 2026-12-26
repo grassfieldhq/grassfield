@@ -54,9 +54,10 @@ Singleton {
         return null;
     }
 
-    readonly property string iconName: {
-        if (wiredConnected)
-            return "network-wired";
+    // The network's glyph (the menu bar's item): the cable's while it carries the connection, else the Wi-Fi's.
+    readonly property string iconName: wiredConnected ? "network-wired" : wifiIconName
+    // The Wi-Fi's own glyph (its tile): the state of the radio alone, whatever the cable does (A4-21).
+    readonly property string wifiIconName: {
         if (!wifiEnabled || wifiDevice === null)
             return "wifi-off";
         if (wifiConnected === null)
@@ -271,6 +272,20 @@ Singleton {
     // the reason itself (rfkill's) goes to the journal (UI audit 2026-12-09, section 10.6).
     readonly property string airplaneNote: Rfkill.probed && !Rfkill.usable ? qsTr("Airplane Mode turns Wi-Fi and Bluetooth off one at a time on this computer.") : ""
     signal airplaneFallback(string why)
+
+    // Settings › Network › Airplane Mode (apps/settings, Backend::askShellAirplane) and Quick Settings' tile are one switch.
+    IpcHandler {
+        target: "network"
+
+        function airplane(state: string): string {
+            if (state !== "on" && state !== "off")
+                return "invalid";
+            if (!root.airplaneAvailable)
+                return "unavailable";
+            root.setAirplane(state === "on");
+            return "ok";
+        }
+    }
 
     function setAirplane(on: bool): void {
         if (guarded("airplane mode " + (on ? "on" : "off") + (rfkillMode ? " (rfkill)" : "")))

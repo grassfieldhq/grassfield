@@ -135,14 +135,15 @@ TestCase {
         const opened = [];
         hub.open.connect(id => opened.push(id));
         // Navigation rows of the one anatomy (SettingsRow): a monochrome symbol, the name, a chevron; one line, settings.rowHeight.
-        const rows = ["Zoom", "Display", "Motion", "Alerts", "Keyboard"].map(t => find(hub.contentItem, i => i.title === t && i.navigation === true));
+        const rows = ["Screen Reader", "Zoom", "Display", "Motion", "Alerts", "Keyboard"].map(t => find(hub.contentItem, i => i.title === t && i.navigation === true));
         rows.forEach((r, i) => verify(r, "row " + i));
         compare(rows[0].height, Tokens.settingsRowHeight);
         compare(rows[1].height, Tokens.settingsRowHeight + 1);
         compare(rows[1].mapToItem(hub.contentItem, 0, 0).y - rows[0].mapToItem(hub.contentItem, 0, 0).y, Tokens.settingsRowHeight);
         rows.forEach((r, i) => verify(r.symbol !== "", "row " + i + " has its symbol"));
+        compare(rows[5].symbol, "keyboard", "a keyboard, never a door key (audit 2, A2b-13)");
         rows.forEach(r => r.clicked());
-        compare(opened, ["accessibility-zoom", "accessibility-display", "accessibility-motion", "accessibility-alerts", "accessibility-keyboard"]);
+        compare(opened, ["accessibility-screen-reader", "accessibility-zoom", "accessibility-display", "accessibility-motion", "accessibility-alerts", "accessibility-keyboard"]);
     }
 
     // An object that lives as long as the test case (a page reads it until it is gone).
@@ -236,6 +237,8 @@ TestCase {
         compare(last(t.store), {"accessibility.reduceTransparency": true});
         const size = named(t.page.contentItem, "Text size");
         compare(size.value, "1");
+        // A pop-up, whose value is never cut, not segments that share the row (audit 2, A2b-12).
+        verify(size.inline === true, "a pop-up");
         size.picked("1.2");
         compare(last(t.store), {"accessibility.textSize": 1.2});
         // The pointer stays with the display.

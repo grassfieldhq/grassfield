@@ -17,6 +17,7 @@
 
 #include "chromecaps.h"
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
@@ -84,6 +85,7 @@ class Backend : public QObject
     // The diagnostic report (ADR-0053, /usr/lib/grassfield/grassfield-report) is installed (checked, not run): About shows
     // "Create Diagnostic Report…".
     Q_PROPERTY(bool reportTool READ reportTool CONSTANT)
+    Q_PROPERTY(bool fingerprintSetup READ fingerprintSetup CONSTANT)
     // The actions that may wait for a password and still run, tag -> what (polkit actions of busAct, omarchy-language of act:
     // one per tag, busjobs.h InFlight). A page shows its waiting state from it, also when it is opened again while the dialog
     // is up.
@@ -189,6 +191,12 @@ public:
     // GRASSFIELD_UPDATE_CHECK_CMD the checker, and its cache lies under the dev state (ADR-0033 "Dev sessions").
     Q_INVOKABLE void askShellToCheck(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
+    // Airplane Mode is the shell's (services/Connectivity.qml: it remembers which radios to bring back): it is asked to switch it,
+    // as Quick Settings' tile does. The answer ("ok", "unavailable") comes as finished(tag, ...).
+    Q_INVOKABLE void askShellAirplane(bool on, const QString &tag);
+    // Accessibility > Screen Reader > Install…: Orca, by Grassfield Store's own installer and polkit dialog (grassfield-store-helper,
+    // ADR-0037 b.1), one fixed package. False when nothing was started (a dev session, one already running).
+    Q_INVOKABLE bool installScreenReader(const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
     // /proc/locks, never by taking the lock (a test would make `omarchy update` say "already running"). The pane does not
     // wait on an `update-running` answer whose lock nobody holds any more (docs/specs/updates.md U41). False when the file is
@@ -223,6 +231,11 @@ public:
     Q_INVOKABLE void busQuery(const QString &what, const QString &tag);
     Q_INVOKABLE bool busAct(const QString &what, const QVariantMap &op, const QString &tag);
     Q_INVOKABLE void stopEnroll();
+    // The first fingerprint set-up without a terminal (audit 2, A11-57): Omarchy's helper for a desktop, behind Omarchy's own polkit
+    // action, with one finger as fprintd names it. Each line it says comes as progress(tag, line), its end as finished(tag, ...);
+    // stopEnroll() ends it (the helper finishes the step it is in). fingerprintSetup: the helper and its action are installed.
+    Q_INVOKABLE bool setUpFingerprint(const QString &finger, const QString &tag);
+    bool fingerprintSetup() const;
     // VPN > Add from File… (audit 2, A2a-09): `path`, a WireGuard or OpenVPN configuration file (systemguard.h vpnFileKind, at most
     // 1 MiB), handed to NetworkManager's own import, `nmcli connection import type <kind> file <path>` (no password in the session);
     // then finished(tag, ok, the new profile's uuid). A WireGuard file whose name cannot name a network interface is copied first
@@ -263,6 +276,9 @@ public:
     // Language & Region: the regions of the UI language, as [{name: "fr_CH", territory: "Suisse"}] sorted by the territory's
     // name (Qt's locale data: what region.formats can hold for this language).
     Q_INVOKABLE QVariantList regionLocales() const;
+    // The dates and the numbers of Settings itself follow `region.formats` too, as every app's (translationloader.h applyRegion):
+    // Main.qml calls it with the stored value, at the start and at every change.
+    Q_INVOKABLE void applyRegion(const QString &formats) const;
     // Language & Region: the languages Grassfield itself speaks, as catalogue names ("en", its source, and "fr" for
     // grassfield_fr.qm); and the names of languages in the app's language, one for each of `english` ("German" -> "allemand"; "Chinese
     // (Simplified)" -> its language alone; "" when iso-codes has none, and in English): iso-codes' own translations.
@@ -355,6 +371,11 @@ private:
     QHash<QString, QString> m_loggedFailures;
     QHash<QString, QTimer *> m_changeTimers;
     QSet<QString> m_changedMeanwhile;
+    // The fingerprint set-up under way (setUpFingerprint), null otherwise.
+    QPointer<QProcess> m_fingerprintSetup;
+    // How the running shell is called (runmode.h shellIpcArgs), and the environment for it; empty when this session has none, which
+    // is then said for `tag`.
+    QStringList shellIpc(const QString &tag, QProcessEnvironment *env);
     bool wallpaperAllowed(const QStringList &argv) const;
     void onPath(const QString &path);
     // What a process ends when it finishes: nothing, its query (m_queries) or its action (m_actions).

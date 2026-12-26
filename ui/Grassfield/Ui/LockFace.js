@@ -49,17 +49,17 @@ function clockFormat(localeTimeFormat, hours) {
 }
 
 // Lock-screen date pattern in the region's order (UI audit 2026-11-05 U24): `pattern` is the translated "dddd d MMMM";
-// where the region writes the month first (the first unquoted d or M of its short date format, "M/d/yy" in the US), it
-// becomes "dddd, MMMM d" ("Wednesday, November 5"); a day-first region ("dd/MM/yyyy": the UK, France) and a translated
-// pattern of another shape are left alone. The menu bar's rule (shell/menubar/ClockFormat.js monthFirst and orderDate),
-// repeated here: Grassfield.Ui imports no shell module, and a security module imports only lib, services, security and
-// Grassfield.Ui (tests/ci/import_graph.py).
-function datePattern(pattern, localeShortDate) {
+// where the region writes the month first in its LONG date format ("dddd, MMMM d, yyyy" in the US), it becomes "dddd, MMMM d"
+// ("Wednesday, November 5"); a day-first region ("dddd d MMMM yyyy": the UK, France, Canada in French, whose short format begins with
+// the year and says nothing, A12-10) and a translated pattern of another shape are left alone. The menu bar's rule
+// (shell/menubar/ClockFormat.js monthFirst and orderDate), repeated here: Grassfield.Ui imports no shell module, and a security
+// module imports only lib, services, security and Grassfield.Ui (tests/ci/import_graph.py).
+function datePattern(pattern, localeLongDate) {
     var p = String(pattern);
-    var bare = String(localeShortDate || "").replace(/'[^']*'/g, "");
-    var m = bare.indexOf("M");
-    var d = bare.indexOf("d");
-    if (m < 0 || (d >= 0 && d < m))
+    var runs = String(localeLongDate || "").replace(/'[^']*'/g, "").match(/d+|M+/g) || [];
+    var m = runs.findIndex(function (r) { return r[0] === "M"; });
+    var d = runs.findIndex(function (r) { return r[0] === "d" && r.length <= 2; });
+    if (m < 0 || d < 0 || d < m)
         return p;
     return p.replace(/^(d{4}) (d{1,2}) (M{3,4})$/, "$1, $3 $2");
 }

@@ -246,6 +246,20 @@ function vendorOf(id) {
     return known ?? (v.charAt(0).toUpperCase() + v.slice(1));
 }
 
+// The names the Grassfield session gives to launchers Omarchy puts in the person's own folder, where no entry of the session's can
+// stand for them (packaging/xdg does that for the others): btop wears the name of another system's program, beside Activity
+// (A6-23), and "Agent" says nothing (A13-17). `id` and `name` as in the entry; "" for any other, and for an entry the person renamed.
+function sessionName(id, name) {
+    const key = String(id).replace(/\.desktop$/, "") + "|" + String(name);
+    switch (key) {
+    case "Activity Monitor|Activity Monitor":
+        return qsTr("btop (terminal)", "the system monitor btop, which runs in the terminal");
+    case "omarchy-agent|Agent":
+        return qsTr("Coding Agent", "an AI agent that writes code in the terminal");
+    }
+    return "";
+}
+
 // Two installed apps can carry one Name (Grassfield Files and GNOME Files are both "Files", UX-11): no app is hidden, the names
 // are told apart. Grassfield's own app (id org.grassfield.*) keeps the plain name: it is the one the system itself opens; every
 // other app of a colliding name gets its vendor ("Files (GNOME)"), else its generic name when that differs,

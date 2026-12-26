@@ -34,16 +34,17 @@
 #include <QStorageInfo>
 #include <QTemporaryDir>
 #include <QTimeZone>
+#include <QUuid>
 #include <QDateTime>
 #include <QLocale>
 #include <QTimer>
 
 #include "busjobs.h"
 #include "mocatalog.h"
-#include "translationloader.h"
 #include "accounts.h"
 #include "qtbuscaller.h"
 #include "systemguard.h"
+#include "../../../ui/i18n/translationloader.h"
 
 
 #ifndef GRASSFIELD_DEV_BINDINGS
@@ -479,7 +480,7 @@ QString Backend::softwareUpdateFile() const
     return grassfield::apps::runmode::stateDir() + QStringLiteral("/software-update.json");
 }
 
-void Backend::askShellToCheck(const QString &tag)
+QStringList Backend::shellIpc(const QString &tag, QProcessEnvironment *env)
 {
     const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
     if (ipc.isEmpty()) {
@@ -490,16 +491,81 @@ void Backend::askShellToCheck(const QString &tag)
             fail(tag, QCoreApplication::translate("SystemBus", "this development session has no shell to ask"), refusal);
             emit finished(tag, false, QString());
         });
-        return;
+        return {};
     }
     // The running shell is named by its directory (-p), never by a configuration Quickshell would look up from QS_*.
-    QProcessEnvironment env = cLocaleEnvironment();
-    for (const QString &key : env.keys()) {
+    *env = cLocaleEnvironment();
+    for (const QString &key : env->keys()) {
         if (key.startsWith(QLatin1String("QS_")))
-            env.remove(key);
+            env->remove(key);
     }
+    return ipc;
+}
+
+void Backend::askShellToCheck(const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
     start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("update"), QStringLiteral("check"), QStringLiteral("user")}, tag,
           grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+void Backend::askShellAirplane(bool on, const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("network"), QStringLiteral("airplane"), on ? QStringLiteral("on") : QStringLiteral("off")}, tag, // i18n-ignore: the call's own words
+          grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+bool Backend::installScreenReader(const QString &tag)
+{
+    const QString what = QStringLiteral("install the screen reader"); // i18n-ignore: a log line
+    if (m_dev) {
+        qInfo().noquote() << "dev guard:" << what << "suppressed";
+        emit suppressed(what);
+        return false;
+    }
+    if (!beginAction(tag, what))
+        return false;
+    auto *p = new QProcess(this);
+    p->setProcessEnvironment(cLocaleEnvironment());
+    const auto over = [this, p, tag](const QString &reason, const QString &detail) {
+        endAction(tag);
+        if (!reason.isEmpty())
+            fail(tag, reason, detail);
+        emit finished(tag, reason.isEmpty() && p->exitStatus() == QProcess::NormalExit && p->exitCode() == 0, QString());
+        p->deleteLater();
+    };
+    connect(p, &QProcess::errorOccurred, this, [over, p](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart)
+            over(QCoreApplication::translate("SystemBus", "a program it needs is missing"), p->errorString());
+    });
+    // The helper's exit codes (its header); its own messages are in its log. No time limit: pacman runs in a system unit of its own and
+    // ends by itself.
+    connect(p, &QProcess::finished, this, [over](int code, QProcess::ExitStatus status) {
+        const QString detail = QStringLiteral("grassfield-store-helper: exit status %1").arg(code); // i18n-ignore: a log line
+        if (status != QProcess::NormalExit)
+            over(QCoreApplication::translate("SystemBus", "the installation was interrupted"), detail);
+        else if (code == 0 || code == 126) // done, or the password dialog was dismissed: the person knows
+            over(QString(), detail);
+        else if (code == 127)
+            over(QCoreApplication::translate("SystemBus", "the password was not accepted"), detail);
+        else if (code == 3)
+            over(QCoreApplication::translate("SystemBus", "another installation is still in progress"), detail);
+        else if (code == 4 || code == 5)
+            over(QCoreApplication::translate("SystemBus", "the system needs its updates first: open Updates and install them"), detail);
+        else
+            over(QCoreApplication::translate("SystemBus", "the package could not be downloaded or installed"), detail);
+    });
+    // The operation's name: 32 lowercase hexadecimal digits, made for this run (the helper refuses one used before).
+    p->start(QStringLiteral("/usr/bin/pkexec"), {QStringLiteral("/usr/lib/grassfield/grassfield-store-helper"), QStringLiteral("install"),
+                                                 QUuid::createUuid().toString(QUuid::Id128), QStringLiteral("orca")}, QIODevice::ReadOnly);
+    return true;
 }
 
 QString Backend::updateCheckerProgram()
@@ -901,8 +967,63 @@ QString Backend::setProxy(const QVariantMap &proxy, const QString &tag)
     return QString();
 }
 
+namespace {
+const QString kFingerprintHelper = QStringLiteral("/usr/bin/omarchy-setup-security-fingerprint-enroll");
+}
+
+bool Backend::fingerprintSetup() const
+{
+    return QFileInfo(kFingerprintHelper).isExecutable()
+        && QFileInfo::exists(QStringLiteral("/usr/share/polkit-1/actions/org.omarchy.setup-security-fingerprint-enroll.policy"));
+}
+
+bool Backend::setUpFingerprint(const QString &finger, const QString &tag)
+{
+    const QString what = QStringLiteral("set up the fingerprint"); // i18n-ignore: a log line
+    if (m_dev) {
+        qInfo().noquote() << "dev guard:" << what << "suppressed";
+        emit suppressed(what);
+        return false;
+    }
+    if (!grassfield::settings::isFingerName(finger) || !fingerprintSetup() || !beginAction(tag, what))
+        return false;
+    auto *p = new QProcess(this);
+    m_fingerprintSetup = p;
+    p->setProcessEnvironment(cLocaleEnvironment());
+    connect(p, &QProcess::readyReadStandardOutput, this, [this, p, tag] {
+        // One event per line; nothing the helper prints is longer than a name and a number.
+        while (p->canReadLine())
+            emit progress(tag, QString::fromLatin1(p->readLine(256)).trimmed());
+    });
+    const auto over = [this, p, tag](bool ok, const QString &reason) {
+        endAction(tag);
+        if (!ok)
+            fail(tag, reason, QString::fromUtf8(p->readAllStandardError()).trimmed().right(kMaxDetail));
+        emit finished(tag, ok, QString());
+        p->deleteLater();
+    };
+    connect(p, &QProcess::errorOccurred, this, [over](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart)
+            over(false, QCoreApplication::translate("SystemBus", "a program it needs is missing"));
+    });
+    connect(p, &QProcess::finished, this, [over](int code, QProcess::ExitStatus status) {
+        // 126: the password dialog was dismissed; 130: cancelled. The page's own word for a stop.
+        const bool stopped = status == QProcess::NormalExit && (code == 126 || code == 130);
+        const bool refused = status == QProcess::NormalExit && code == 127;
+        over(status == QProcess::NormalExit && code == 0,
+             stopped ? QStringLiteral("enroll-stopped") // i18n-ignore: a state the page reads, not shown
+                 : refused ? QCoreApplication::translate("SystemBus", "the password was not accepted")
+                           : QString());
+    });
+    p->start(QStringLiteral("/usr/bin/pkexec"), {kFingerprintHelper, QStringLiteral("enroll"), finger}, QIODevice::ReadWrite);
+    return true;
+}
+
 void Backend::stopEnroll()
 {
+    // Omarchy's set-up: a line on its input, or the end of it, cancels (root's process takes no signal of ours).
+    if (m_fingerprintSetup)
+        m_fingerprintSetup->closeWriteChannel();
     if (m_enrollStop)
         m_enrollStop->store(true);
 }
@@ -998,7 +1119,7 @@ namespace {
 const QVariantMap &systemCatalog(const QString &domain)
 {
     static QHash<QString, QVariantMap> read;
-    const QString name = QLocale().name();
+    const QString name = grassfield::i18n::uiLocale().name();
     const QString key = name + QLatin1Char('/') + domain;
     if (const auto it = read.constFind(key); it != read.cend())
         return *it;
@@ -1058,7 +1179,7 @@ QStringList Backend::languageNames(const QStringList &english) const
         if (shown.endsWith(QLatin1String(" moderne")))
             shown.chop(8);
         // French writes a language's name in lower case, iso-codes at the start of a line.
-        if (QLocale().language() == QLocale::French && !shown.isEmpty())
+        if (grassfield::i18n::uiLocale().language() == QLocale::French && !shown.isEmpty())
             shown[0] = shown.at(0).toLower();
         out << shown;
     }
@@ -1073,7 +1194,7 @@ QVariantMap Backend::zoneInfo(const QString &zone) const
     if (zone.isEmpty() || !tz.isValid())
         return {};
     const QDateTime now = QDateTime::currentDateTime();
-    const QLocale locale;
+    const QLocale locale = grassfield::i18n::uiLocale();
     const QLocale::Territory territory = tz.territory();
     return {{"longName", tz.displayName(now, QTimeZone::LongName, locale)},
             {"shortName", tz.displayName(now, QTimeZone::ShortName, locale)},
@@ -1093,7 +1214,7 @@ int Backend::zoneOffsetAt(const QString &zone, double ms) const
 QVariantMap Backend::layoutNames() const
 {
     // The app's language ("fr_FR", then "fr"); English is the source, so it has nothing to translate.
-    const QString name = QLocale().name();
+    const QString name = grassfield::i18n::uiLocale().name();
     if (name == QLatin1String("C") || name.startsWith(QLatin1String("en")))
         return {};
     // xkeyboard-config 2.45 and later name the catalogue after the major version, and keep the plain name beside it.
@@ -1113,9 +1234,9 @@ QVariantMap Backend::layoutNames() const
 
 QVariantList Backend::regionLocales() const
 {
-    // The default locale is the UI language (translationloader.h). A region's name carries the script only when it is not
+    // The regions of the UI language, never of the default locale's (which follows the region chosen). A region's name carries the script only when it is not
     // the one the language and territory imply ("sr_Latn_RS", but "fr_CH").
-    const QLocale ui;
+    const QLocale ui = grassfield::i18n::uiLocale();
     QList<QLocale> found;
     QStringList names;
     for (const QLocale &l : QLocale::matchingLocales(ui.language(), QLocale::AnyScript, QLocale::AnyTerritory)) {
@@ -1137,6 +1258,11 @@ QVariantList Backend::regionLocales() const
     for (int i : order)
         out << QVariantMap{{"name", names[i]}, {"territory", found[i].nativeTerritoryName()}};
     return out;
+}
+
+void Backend::applyRegion(const QString &formats) const
+{
+    grassfield::i18n::applyRegion(QJsonObject{{QStringLiteral("region"), QJsonObject{{QStringLiteral("formats"), formats}}}});
 }
 
 bool Backend::omarchyLanguage() const

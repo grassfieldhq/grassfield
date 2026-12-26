@@ -11,6 +11,7 @@ import "MenuBridge.js" as Logic
 import "Ongoing.js" as Ongoing
 import "Minimized.js" as Minimized
 import "QuickLook.js" as QuickLook
+import "WindowTiling.js" as WindowTiling
 
 // Global menus of applications (T1/T2, master-prompt §5.7, ADR-0008, docs/specs/menu-bridge.md).
 //
@@ -43,8 +44,9 @@ Singleton {
     property bool registrar: false
     property bool helloSent: false
 
-    // Hyprland window address (lowercase hex) -> {service, path, pid}, from the plugin's appmenu events. An entry with an
-    // empty service is a Wayland window without a set_address menu: {service: "", path: "", pid} (open-registered).
+    // Hyprland window address (lowercase hex) -> {service, path, pid, x11}, from the plugin's appmenu events. An entry with an
+    // empty service is a window without a set_address menu: {service: "", path: "", pid, x11} (open-registered), `x11` the id of an
+    // X11 window (0 for a Wayland one).
     property var registrations: ({})
     // Windows whose appmenu event was re-requested from the plugin (once each).
     property var queried: ({})
@@ -64,7 +66,7 @@ Singleton {
         const all = Hyprland.toplevels ? Hyprland.toplevels.values : [];
         for (let i = 0; i < all.length; i++) {
             if (Minimized.normalizeAddress(all[i].address) === root.window)
-                return all[i].wayland ? all[i].wayland.appId : "";
+                return all[i].wayland ? Compositor.appIdOf(all[i].wayland) : "";
         }
         return "";
     }
@@ -90,6 +92,13 @@ Singleton {
             root.screenSaverInhibited = false;
         }
     }
+
+    // The pictures applications send as raw pixels, as small files the bridge made and checked (ADR-0008 amendment 2026-12-25;
+    // docs/specs/security-images.md): the shell never loads the pixels themselves. Notification id -> file ("" refused), and
+    // the status items drawn from pixels ([{id, picture, name, path}], in the order they registered). Empty without a bridge: a
+    // notification then shows its app's icon, a status item the stand-in one.
+    property var notificationPictures: ({})
+    property var trayItems: []
 
     // Applications' ongoing activities (ADR-0052): Ongoing.js state built from the bridge's ongoing lines, drawn by the menu
     // bar (one item each) and its "ongoing" popover. Empty without a bridge. The bridge sends them redacted (no app, text or
@@ -248,7 +257,7 @@ Singleton {
     }
 
     function sameRegistration(a: var, b: var): bool {
-        return !!a && !!b && a.service === b.service && a.path === b.path && a.pid === b.pid;
+        return !!a && !!b && a.service === b.service && a.path === b.path && a.pid === b.pid && a.x11 === b.x11;
     }
 
     // Makes the bridge's open menu follow `window` and its registration.
@@ -264,7 +273,7 @@ Singleton {
         }
         if (wanted === "" || root.openedWindow !== "" || !socket.connected || !root.helloSent)
             return;
-        const line = reg.service === "" ? Logic.openRegisteredLine(wanted, reg.pid) : Logic.openLine(wanted, reg);
+        const line = reg.service === "" ? Logic.openRegisteredLine(wanted, reg.pid, reg.x11) : Logic.openLine(wanted, reg);
         if (line === "")
             return; // e.g. a plugin without the pid field: no T1/T2 menu
         send(line);
@@ -336,6 +345,10 @@ Singleton {
                 address = Compositor.quickLookFromDesktop ? "" : root.regularWindow;
             else if (appId !== "")
                 root.regularWindow = address;
+            // A panel or a question without menus of its own keeps the menus of the window that opened it.
+            const own = root.registrations[address];
+            if (address !== "" && !(own && own.service !== ""))
+                address = WindowTiling.ownerAddress(TilingLink.parents, address);
         }
         // A shell popup (menus) takes the keyboard: the bar keeps showing the app's menus meanwhile.
         if (address !== "" || !Popups.active)
@@ -355,7 +368,7 @@ Singleton {
         if (ev.service === "" && ev.pid === 0)
             delete next[ev.address];
         else
-            next[ev.address] = {service: ev.service, path: ev.path, pid: ev.pid};
+            next[ev.address] = {service: ev.service, path: ev.path, pid: ev.pid, x11: ev.x11};
         root.registrations = next;
         if (ev.address === root.window || ev.address === root.openedWindow)
             syncOpen();
@@ -393,6 +406,12 @@ Singleton {
             break;
         case "screensaver":
             root.applyScreensaver(msg);
+            break;
+        case "picture":
+            root.notificationPictures = Logic.withPicture(root.notificationPictures, msg.notification, msg.file);
+            break;
+        case "tray":
+            root.trayItems = msg.items;
             break;
         case "ongoing": {
             const item = Ongoing.parse(msg.msg);
@@ -459,6 +478,8 @@ Singleton {
             root.registrar = false;
             // The bridge is gone: what the applications set is unknown (it is replayed when a bridge connects).
             root.launcher = {};
+            root.notificationPictures = {};
+            root.trayItems = [];
             // ... and their idle inhibitors no longer count: the idle lock works again (fail closed).
             root.screenSaverInhibited = false;
             screensaverWatch.stop();
@@ -517,6 +538,13 @@ Singleton {
         function onActiveChanged(): void {
             if (!Popups.active)
                 root.updateFocus();
+        }
+    }
+    Connections {
+        target: TilingLink
+
+        function onParentsChanged(): void {
+            root.updateFocus();
         }
     }
     Component.onCompleted: updateFocus()

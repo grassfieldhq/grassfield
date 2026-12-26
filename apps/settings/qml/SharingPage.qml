@@ -117,6 +117,7 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "sharing.act"
+        what: qsTr("Remote Login could not be switched")
     }
 
     DevNote {

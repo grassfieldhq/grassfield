@@ -85,3 +85,19 @@ function headStep(at, forward, calmReady, clearReady, undoReady) {
         return order.slice(place + 1).find(s => ready[s]) || "firstCard";
     return order.slice(0, place).reverse().find(s => ready[s]) || "close";
 }
+
+// What a click on a card or a banner does (S1-16, S1-17). `c`: {own: the shell's own notice has something to do, action: the live
+// notification has a default action, app: the application it comes from is installed or open, windows: how many windows it has open,
+// feed: the click is in the Feed}. Returns {stay: nothing can be done, the card stays; run: run the notice's or the notification's
+// action; show: "window" (the application's last used one comes forward, unless it did by itself), "launch" or ""}.
+//   - a default action runs, and the application's window comes forward (an application without a window opens its own);
+//   - without one the application comes forward or starts, whatever other actions the notification has (they are its buttons);
+//   - from no application anyone knows and with nothing to run: a card of the Feed stays (it leads nowhere and would only be lost),
+//     a banner goes.
+function clickPlan(c) {
+    if (c.own)
+        return {stay: false, run: true, show: ""};
+    if (!c.action && !c.app)
+        return {stay: c.feed === true, run: false, show: ""};
+    return {stay: false, run: c.action === true, show: c.windows > 0 ? "window" : c.action ? "" : "launch"};
+}

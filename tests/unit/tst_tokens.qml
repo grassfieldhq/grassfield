@@ -48,9 +48,25 @@ TestCase {
     // GF-125: the compositor blur follows the transparency (docs/specs/ui.md "Material blur").
     function test_blurDefaultIsWhatTheConfigShips() {
         compare(Appearance.blurSize(Tokens.materialDefaultTransparency), 18, "looknfeel.lua ships size 18");
-        compare(Appearance.blurPasses(Tokens.materialDefaultTransparency), 3, "and 3 passes");
+        compare(Appearance.blurPasses(Tokens.materialDefaultTransparency), 2, "and 2 passes, the Balanced effects");
         compare(Appearance.compositorBlurSize, 18);
+        compare(Appearance.compositorBlurPasses, 2);
+    }
+
+    // A11-25, cahier des charges section 5.2: Full 3 passes, Balanced 2, Reduced no blur; Light Mist blurs less than Mist.
+    function test_theThreeEffects() {
+        compare(Appearance.effects, "balanced", "the default");
+        Appearance.effects = "full";
         compare(Appearance.compositorBlurPasses, 3);
+        verify(Appearance.blurPasses(0.05) < 3, "a nearly opaque material uses fewer passes");
+        Appearance.effects = "reduced";
+        compare(Appearance.compositorBlurPasses, 0);
+        verify(Appearance.effectiveTransparency > 0, "the tint and the grain stay");
+        Appearance.effects = "balanced";
+        Appearance.mistLevel = "light";
+        compare(Appearance.blurSize(0.25), Math.round(18 * 18 / 28));
+        Appearance.mistLevel = "mist";
+        compare(Appearance.blurSize(0.25), 18);
     }
 
     function test_blurGrowsWithTransparency() {
@@ -64,7 +80,6 @@ TestCase {
         compare(Appearance.blurSize(1), Tokens.materialBlurSizeMax);
         verify(Appearance.blurSize(0.05) < Appearance.blurSize(0.25), "a less transparent material blurs less");
         verify(Appearance.blurSize(0.6) > Appearance.blurSize(0.25), "a more transparent one blurs more");
-        verify(Appearance.blurPasses(0.05) < Appearance.blurPasses(0.25), "a nearly opaque material uses fewer passes");
         compare(Appearance.blurSize(-3), Tokens.materialBlurSizeMin);
         compare(Appearance.blurSize(9), Tokens.materialBlurSizeMax);
     }

@@ -7,7 +7,7 @@ import "../../shell/search/Files.js" as Files
 TestCase {
     name: "RecentItems"
 
-    readonly property var texts: ({applications: "Applications", documents: "Documents", clear: "Clear Menu"})
+    readonly property var texts: ({applications: "Applications", documents: "Documents", clear: "Clear Menu", none: "Nothing Recent Yet"})
 
     function lookup(id) {
         return id === "gone" ? null : {name: id.toUpperCase()};
@@ -62,8 +62,11 @@ TestCase {
         compare(doc.path, "/h/Docs/report.pdf");
         verify(rows.find(r => r.id === "recentClear").enabled);
         const empty = Logic.menu([], [], texts);
-        compare(empty.filter(r => !r.separator).map(r => r.id).join(","), "recentHeader,recentHeader,recentClear");
-        verify(!empty.find(r => r.id === "recentClear").enabled, "nothing to clear");
+        compare(empty.map(r => r.text + ":" + r.enabled).join(","), "Nothing Recent Yet:false", "said in words, no title over nothing (A4-03)");
+        const apps = Logic.menu([{id: "foot", name: "Foot"}], [], texts);
+        compare(apps.map(r => r.separator ? "-" : r.id).join(","), "recentHeader,recentApp,-,recentClear");
+        const docs = Logic.menu([], [{path: "/h/a.pdf", modified: 5}], texts);
+        compare(docs.map(r => r.separator ? "-" : r.text).join(","), "Documents,a.pdf,-,Clear Menu");
     }
 
     // REQ-DOCK-PAR-d6: recent documents of one application, for its Dock menu.

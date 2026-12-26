@@ -160,6 +160,13 @@ function fill(pattern, first, second) {
     return String(pattern).replace(/%([12])/g, (m, d) => (d === "1" ? String(first) : String(second)));
 }
 
+// What an app is for, beside its name in the Dock's label: its generic name, or "" when there is none or the name already says it
+// ("Calculator", "Text Editor" for "GNOME Text Editor").
+function trade(name, generic) {
+    const kind = String(generic || "").trim();
+    return kind === "" || String(name).toLowerCase().indexOf(kind.toLowerCase()) >= 0 ? "" : kind;
+}
+
 // The label of an app tile: its name, then how many windows it has (R-4.2.1), as one translated sentence (R-0.6, UI audit
 // 2026-12-09 § 10.2): `pattern` "%1 · %2" (the name, then the count), `count` the count already worded by the caller ("1 window",
 // or the %n plural "3 windows"). No window: the name alone.

@@ -531,6 +531,7 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "nightlight.act"
+        what: qsTr("Night Light could not be switched")
     }
 
     // The push buttons under the groups, right-aligned (Advanced…).
@@ -553,6 +554,7 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "display.brightness"
+        what: qsTr("The brightness could not be changed")
     }
 
     DevNote {

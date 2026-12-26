@@ -128,6 +128,7 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "accounts.act"
+        what: qsTr("The account could not be changed")
     }
 
     StateMessage {

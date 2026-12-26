@@ -1,6 +1,7 @@
 module qs.services
 singleton Settings 1.0 Settings.qml
 singleton SystemInfo 1.0 SystemInfo.qml
+singleton ScreenReader 1.0 ScreenReader.qml
 singleton Popups 1.0 Popups.qml
 singleton Power 1.0 Power.qml
 singleton DayPhase 1.0 DayPhase.qml
@@ -24,6 +25,7 @@ singleton TerminalTheme 1.0 TerminalTheme.qml
 singleton Brightness 1.0 Brightness.qml
 singleton BluetoothState 1.0 BluetoothState.qml
 singleton Media 1.0 Media.qml
+singleton InputUse 1.0 InputUse.qml
 singleton PointerTracker 1.0 PointerTracker.qml
 singleton SettingsApp 1.0 SettingsApp.qml
 singleton GlanceApp 1.0 GlanceApp.qml

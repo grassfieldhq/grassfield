@@ -245,15 +245,16 @@ TestCase {
         compare(a.width, rows[0].width - Tokens.settingsRowInset - a.x);
     }
 
-    // A long title wraps to two lines, then ends in an ellipsis; the tooltip says it whole.
+    // A long title wraps to three lines (audit 2, A8-08: two cut the longer French ones at 130 %), then ends in an ellipsis; the tooltip
+    // says it whole. One that would not fit beside its control goes above it, whole.
     function test_longTitleElidesWithATooltip() {
         const group = createTemporaryObject(groupComponent, testCase);
         group.width = 297;
         const row = createTemporaryObject(pickerRow, columnOf(group));
-        row.title = "Afficher les fenêtres de toutes les apps ouvertes sur ce bureau quand on clique sur une icône du Dock, même réduites";
+        row.title = "Afficher les fenêtres de toutes les apps ouvertes sur ce bureau quand on clique sur une icône du Dock, même réduites, sauf celles que l’on a rangées à la main dans un autre bureau de cet écran";
         waitForRendering(group);
         const title = findByName(row, "rowTitle");
-        verify(title.lineCount <= 2, "two lines at most: " + title.lineCount);
+        verify(title.lineCount <= 3, "three lines at most: " + title.lineCount);
         verify(title.truncated, "the end is an ellipsis");
         // The shared cut text (ElidedText): its whole title for assistive technology, and in the tooltip over the row.
         compare(title.Accessible.name, row.title);
@@ -312,6 +313,60 @@ TestCase {
         verify(title.mapToItem(row, 0, 0).x > symbol.x + symbol.width);
         mouseClick(row, Tokens.settingsRowInset + Tokens.controlCheckBoxSize / 2, row.height / 2);
         compare(row.toggledTo, [false]);
+    }
+
+    // R-5.4.3: a click anywhere on the row of one switch, or of one check box, is that control's (the switch is 16 px tall in a row of
+    // 38: a click on its name, in the gap or just above it did nothing). A row with more than one control keeps each to itself.
+    Component {
+        id: twoControlsRow
+        SettingsQml.SettingsRow {
+            title: "Two"
+            Toggle {
+                accessibleName: "Two"
+            }
+            Button {
+                text: "Options"
+            }
+        }
+    }
+
+    function test_theWholeRowIsTheControls() {
+        const group = createTemporaryObject(groupComponent, testCase);
+        const row = createTemporaryObject(plainRow, columnOf(group));
+        waitForRendering(group);
+        const toggle = findByName(row, "rowControls").visibleChildren[0];
+        const asked = [];
+        toggle.toggled.connect(value => asked.push(value));
+        mouseClick(row, Tokens.settingsRowInset + 4, row.height / 2);
+        mouseClick(row, row.width / 2, row.height / 2);
+        mouseClick(row, row.width - Tokens.settingsRowInset - 4, 4);
+        compare(asked, [true, true, true], "the name, the gap and above the switch");
+        mouseClick(row, row.width - Tokens.settingsRowInset - toggle.width / 2, row.height / 2);
+        compare(asked.length, 4, "the switch itself answers once");
+        toggle.enabled = false;
+        mouseClick(row, Tokens.settingsRowInset + 4, row.height / 2);
+        compare(asked.length, 4, "not while it is disabled");
+    }
+
+    function test_theWholeRowIsTheCheckBoxs() {
+        const group = createTemporaryObject(groupComponent, testCase);
+        const row = createTemporaryObject(checkRow, columnOf(group));
+        waitForRendering(group);
+        mouseClick(row, row.width / 2, row.height / 2);
+        compare(row.toggledTo, [false]);
+        row.checkEnabled = false;
+        mouseClick(row, row.width / 2, row.height / 2);
+        compare(row.toggledTo, [false], "not while the box is disabled");
+    }
+
+    function test_twoControlsKeepTheirClicks() {
+        const group = createTemporaryObject(groupComponent, testCase);
+        const row = createTemporaryObject(twoControlsRow, columnOf(group));
+        waitForRendering(group);
+        const asked = [];
+        findByName(row, "rowControls").visibleChildren[0].toggled.connect(value => asked.push(value));
+        mouseClick(row, Tokens.settingsRowInset + 4, row.height / 2);
+        compare(asked, []);
     }
 
     // A status line leads with its dot; an info button sits at the trailing end; the row is the action.

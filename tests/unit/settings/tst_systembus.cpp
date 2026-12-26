@@ -1565,12 +1565,15 @@ TEST(SystemBusGeneral, OnlyTheUsersOwnServicesAreListedAndSwitched)
     EXPECT_EQ(units, (QStringList{"sync.service", "backup.service", "mine.service"})); // not a package's, not a sub-folder's
     f.bus.calls.clear();
     EXPECT_EQ(runAction(f.bus, {{"op", "user.enable"}, {"unit", "backup.service"}, {"on", true}}, kOwn), QString());
-    EXPECT_EQ(f.bus.members(), (QStringList{"Manager.ListUnitFilesByPatterns", "Manager.EnableUnitFiles", "Manager.Reload"}));
+    EXPECT_EQ(f.bus.members(), (QStringList{"Manager.ListUnitFilesByPatterns", "Manager.EnableUnitFiles", "Manager.Reload", "Manager.StartUnit"}));
     EXPECT_EQ(f.bus.calls[1].args, (QVariantList{QStringList{"backup.service"}, false, false}));
+    EXPECT_EQ(f.bus.calls[3].args, (QVariantList{"backup.service", "replace"})); // and it runs now
     f.bus.calls.clear();
     EXPECT_EQ(runAction(f.bus, {{"op", "user.enable"}, {"unit", "sync.service"}, {"on", false}}, kOwn), QString());
     EXPECT_EQ(f.bus.calls[1].member, QStringLiteral("DisableUnitFiles"));
     EXPECT_EQ(f.bus.calls[1].args, (QVariantList{QStringList{"sync.service"}, false}));
+    EXPECT_EQ(f.bus.calls.last().member, QStringLiteral("StopUnit"));
+    EXPECT_EQ(f.bus.calls.last().args, (QVariantList{"sync.service", "replace"}));
     // A unit a package ships is never switched, nor one that is not there.
     f.bus.calls.clear();
     EXPECT_FALSE(runAction(f.bus, {{"op", "user.enable"}, {"unit", "pipewire.service"}, {"on", false}}, kOwn).isEmpty());
@@ -2012,6 +2015,9 @@ struct PrivacyFixture {
                 if (table == QLatin1String("devices") && id == QLatin1String("camera"))
                     return ok({QVariant::fromValue(PermissionTable{{"org.example.Meet", {"yes"}}, {"org.example.Photo", {"no"}}, {"org.example.Ask", {"ask"}}}),
                                variant(QVariant())});
+                // Screenshots at any time: an app allowed, and one the portal could not name.
+                if (table == QLatin1String("screenshot") && id == QLatin1String("screenshot"))
+                    return ok({QVariant::fromValue(PermissionTable{{"org.example.Essay", {"yes"}}, {"", {"yes"}}, {"../evil", {"yes"}}}), variant(QVariant())});
                 if (table == QLatin1String("screencast") && id == QLatin1String("00000000-1111-2222-3333-444444444444"))
                     return ok({QVariant::fromValue(PermissionTable{{"org.example.Meet", {"yes"}}}), variant(QVariant())});
                 if (table == QLatin1String("screencast") && id == QLatin1String("_0000_fake_0000_0000_"))
@@ -2057,6 +2063,10 @@ TEST(SystemBusPrivacy, TheStoreIsReadAsThePortalsReadIt)
     // Camera: only "yes" allows; "ask" asks every time.
     const auto camera = appsOf(r.json.value("camera").toArray());
     EXPECT_EQ(camera, (QList<QPair<QString, bool>>{{"org.example.Ask", false}, {"org.example.Meet", true}, {"org.example.Photo", false}}));
+    // Screenshots: every grant the portal goes by is listed, an unnamed app's too (audit 2, A10-13).
+    const auto screenshots = appsOf(r.json.value("screenshot").toArray());
+    EXPECT_EQ(screenshots, (QList<QPair<QString, bool>>{{"", true}, {"org.example.Essay", true}}));
+    EXPECT_TRUE(r.json.value("wallpaper").toArray().isEmpty());
     // No background table yet: empty, not an error.
     EXPECT_TRUE(r.json.value("background").toArray().isEmpty());
     // Saved selections: one per app and token, a legacy UUID and a current token (one beginning with _, as one in 32 does); a
@@ -2153,7 +2163,10 @@ TEST(SystemBusPrivacy, ASwitchSetsExactlyThatAppsGrant)
     EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "location"}, {"app", "org.example.Weather"}, {"on", true}}), QString());
     EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "camera"}, {"app", "org.example.Meet"}, {"on", false}}), QString());
     EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "background"}, {"app", "org.example.Sync"}, {"on", true}}), QString());
-    ASSERT_EQ(f.bus.calls.size(), 4);
+    EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "screenshot"}, {"app", "org.example.Essay"}, {"on", false}}), QString());
+    EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "screenshot"}, {"app", ""}, {"on", false}}), QString());
+    EXPECT_EQ(runAction(f.bus, {{"op", "privacy.allow"}, {"category", "wallpaper"}, {"app", "org.example.Essay"}, {"on", false}}), QString());
+    ASSERT_EQ(f.bus.calls.size(), 7);
     for (const Call &c : f.bus.calls) {
         EXPECT_EQ(c.service, kStore);
         EXPECT_EQ(c.member, QStringLiteral("SetPermission"));
@@ -2163,6 +2176,9 @@ TEST(SystemBusPrivacy, ASwitchSetsExactlyThatAppsGrant)
     EXPECT_EQ(f.bus.calls[1].args, (QVariantList{"location", true, "location", "org.example.Weather", QStringList{"EXACT", "0"}}));
     EXPECT_EQ(f.bus.calls[2].args, (QVariantList{"devices", true, "camera", "org.example.Meet", QStringList{"no"}}));
     EXPECT_EQ(f.bus.calls[3].args, (QVariantList{"background", true, "background", "org.example.Sync", QStringList{"yes"}}));
+    EXPECT_EQ(f.bus.calls[4].args, (QVariantList{"screenshot", true, "screenshot", "org.example.Essay", QStringList{"no"}}));
+    EXPECT_EQ(f.bus.calls[5].args, (QVariantList{"screenshot", true, "screenshot", "", QStringList{"no"}}));
+    EXPECT_EQ(f.bus.calls[6].args, (QVariantList{"wallpaper", true, "wallpaper", "org.example.Essay", QStringList{"no"}}));
     // Forgetting a saved selection deletes that entry only; one already gone is fine.
     f.bus.calls.clear();
     EXPECT_EQ(runAction(f.bus, {{"op", "privacy.forget"}, {"kind", "screencast"}, {"token", "00000000-1111-2222-3333-444444444444"}}), QString());
@@ -2185,7 +2201,8 @@ TEST(SystemBusPrivacy, BadValuesNeverReachTheStore)
     PrivacyFixture f;
     const QList<QVariantMap> bad{
         {{"op", "privacy.allow"}, {"category", "microphone"}, {"app", "org.example.Meet"}, {"on", true}},
-        {{"op", "privacy.allow"}, {"category", "camera"}, {"app", ""}, {"on", true}},
+        {{"op", "privacy.allow"}, {"category", "location"}, {"app", ""}, {"on", true}},
+        {{"op", "privacy.allow"}, {"category", "background"}, {"app", ""}, {"on", true}},
         {{"op", "privacy.allow"}, {"category", "camera"}, {"app", "../x"}, {"on", true}},
         {{"op", "privacy.allow"}, {"category", "camera"}, {"app", "org.example.Meet\n"}, {"on", true}},
         {{"op", "privacy.allow"}, {"category", "camera"}, {"app", "org.example.Meet"}, {"on", "true"}},

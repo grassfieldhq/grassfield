@@ -126,7 +126,10 @@ Scope {
     // The pages of Grassfield Settings the provider offers (REQ-SRCH-PRV-d1): every page Settings has on this machine, under its
     // own name and words (Grassfield.Ui SearchIndex, the list and the matcher of Settings' own search). A machine's pointing
     // devices are not known here: both pages are offered, and Settings opens the one it has.
-    readonly property var settingsPageList: SearchIndex.available(SearchIndex.pages(), {battery: Battery.present, mouse: true, trackpad: true})
+    readonly property var settingsPageList: {
+        const pages = SearchIndex.available(SearchIndex.pages(), {battery: Battery.present, mouse: true, trackpad: true});
+        return pages.concat(SearchIndex.placesOf(pages));
+    }
 
     function settingsHub(page: var): string {
         const hub = page.parent !== undefined ? settingsPageList.find(p => p.id === page.parent) : undefined;
@@ -301,7 +304,7 @@ Scope {
             // Restart, Shut Down and Log Out: no message, the dialog shows its countdown (ADR-0040 ID-21).
             restart: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to restart your computer now?"), "", qsTranslate("Search", "Restart"), "restart", {}, true, screenName),
             shutdown: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to shut down your computer now?"), "", qsTranslate("Search", "Shut Down"), "shutdown", {}, true, screenName),
-            logout: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to quit all apps and log out %1?").arg(SystemInfo.user), "", qsTranslate("Search", "Log Out"), "logout", {}, true, screenName)
+            logout: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to quit all apps and log out?"), "", qsTranslate("Search", "Log Out"), "logout", {}, true, screenName)
         }, lockAvailable),
         // S1, S3, S6: system extras, window commands for the window Search opened over, and the Control Center toggles.
         builtins.entries,

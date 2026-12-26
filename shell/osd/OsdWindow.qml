@@ -38,7 +38,7 @@ Variants {
         // The level line's colour: the horizon line's (colors.accentLine) where it holds 3.5:1 on the card's Mist, else the text
         // colour, as every ring and line on the Mist falls back (docs/design-system.md section 11).
         readonly property color lineColor: Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
-        readonly property bool levelKind: Osd.kind !== "inputsource"
+        readonly property bool levelKind: Osd.kind !== "inputsource" && Osd.kind !== "notice"
 
         screen: modelData
         // Mapped on the display the OSD shows on, empty and without input while hidden, for as long as shell.qml keeps this window
@@ -78,7 +78,7 @@ Variants {
             height: Tokens.osdHeight
             opacity: Osd.shown ? 1 : 0
             Accessible.role: Accessible.ProgressBar
-            Accessible.name: Osd.kind === "inputsource" ? qsTr("Input source %1").arg(Osd.label) : Osd.kind === "keyboard" ? qsTr("Keyboard brightness %1%").arg(Math.round(Osd.level * 100)) : Osd.kind === "brightness" ? qsTr("Brightness %1%").arg(Math.round(Osd.level * 100)) : qsTr("Volume %1%").arg(Math.round(Osd.level * 100))
+            Accessible.name: Osd.kind === "notice" ? Osd.label : Osd.kind === "inputsource" ? qsTr("Input source %1").arg(Osd.label) : Osd.kind === "keyboard" ? qsTr("Keyboard brightness %1%").arg(Math.round(Osd.level * 100)) : Osd.kind === "brightness" ? qsTr("Brightness %1%").arg(Math.round(Osd.level * 100)) : qsTr("Volume %1%").arg(Math.round(Osd.level * 100))
 
             Behavior on opacity {
                 NumberAnimation {
@@ -124,7 +124,7 @@ Variants {
                         verticalCenter: parent.verticalCenter
                     }
                     textFormat: Text.PlainText
-                    text: Osd.kind === "inputsource" ? Osd.label : Osd.kind === "keyboard" ? qsTr("Keyboard Brightness") : Osd.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
+                    text: Osd.kind === "inputsource" || Osd.kind === "notice" ? Osd.label : Osd.kind === "keyboard" ? qsTr("Keyboard Brightness") : Osd.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
                     maximumLineCount: 1
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
@@ -186,7 +186,7 @@ Variants {
                     readonly property string kind: Osd.kind
 
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width * (Osd.muted ? 0 : Osd.level)
+                    width: parent.width * (Osd.muted ? 0 : Math.min(1, Osd.level / Osd.full))
                     height: Tokens.osdLevelThickness
                     radius: height / 2
                     visible: width > 0

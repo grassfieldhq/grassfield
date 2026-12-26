@@ -59,6 +59,16 @@ Item {
     // sentence instead of "Weather unavailable" (UI audit 2026-12-09, section 10.6).
     readonly property bool offline: status === "unavailable" && (lastFailure === "no usable network" || (!Mode.dev && !Connectivity.fullyConnected))
 
+    // The service does not know the saved place (WeatherLogic.unknownPlace): a name to correct.
+    readonly property string unknownPlaceWhy: "unknown place"
+    readonly property bool placeUnknown: status === "unavailable" && lastFailure === unknownPlaceWhy
+
+    // An answer as the widget shows it, with this computer's clock for a report that does not say its place's.
+    function parse(text: string): var {
+        const now = new Date();
+        return WeatherLogic.parseReport(text, Tokens.widgetWeatherMaxBytes, Tokens.widgetWeatherHours, now.getTime(), -now.getTimezoneOffset());
+    }
+
     onUsersChanged: {
         if (users > 0) {
             lookUp.running = true;
@@ -188,11 +198,12 @@ Item {
         root.gotExit = false;
         joinTimer.stop();
         fetchTimeout.stop();
-        const parsed = root.fetchExit === 0 ? WeatherLogic.parseReport(root.fetchOut, Tokens.widgetWeatherMaxBytes, Tokens.widgetWeatherHours) : null;
+        const parsed = root.fetchExit === 0 ? root.parse(root.fetchOut) : null;
+        const unknown = parsed === null && WeatherLogic.unknownPlace(root.fetchOut);
         root.fetchOut = "";
         if (parsed !== null && !root.refetch)
             root.report = parsed;
-        root.finish(parsed !== null, root.timedOut ? "timed out" : root.fetchExit !== 0 ? "curl exit " + root.fetchExit : "unreadable answer");
+        root.finish(parsed !== null, root.timedOut ? "timed out" : unknown ? root.unknownPlaceWhy : root.fetchExit !== 0 ? "curl exit " + root.fetchExit : "unreadable answer");
     }
 
     Process {
@@ -253,6 +264,44 @@ Item {
         // qmllint disable signal-handler-parameters
         onExited: exitCode => root.canEditLocation = exitCode === 0
         // qmllint enable signal-handler-parameters
+    }
+
+    // A name looked up before it replaces the saved one: done("ok" | "unknown" | "unreachable"). One at a time; the last one asked wins.
+    // An empty name (the IP address's place) and a service that cannot be reached are no mistake of the person's: "ok", "unreachable".
+    property var checkDone: null
+    function checkPlace(name: string, done: var): void {
+        const query = WeatherLogic.locationQuery({name: WeatherLogic.cleanName(name), latitude: null, longitude: null});
+        const url = root.baseUrl === "" || query === "" ? "" : WeatherLogic.reportUrl(root.baseUrl, query);
+        const args = url === "" ? null : WeatherLogic.fetchArgs(url, Tokens.widgetWeatherFetchSeconds, Tokens.widgetWeatherMaxBytes);
+        checkProc.running = false;
+        if (args === null || (!Mode.dev && !Connectivity.fullyConnected)) {
+            done(query === "" ? "ok" : "unreachable");
+            return;
+        }
+        root.checkDone = done;
+        checkProc.command = args;
+        checkProc.running = true;
+    }
+
+    Process {
+        id: checkProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const done = root.checkDone;
+                root.checkDone = null;
+                if (done)
+                    done(WeatherLogic.unknownPlace(text) ? "unknown" : root.parse(text) !== null ? "ok" : "unreachable");
+            }
+        }
+    }
+
+    // The gallery is about to offer the widget: what it asks needs the saved place and Omarchy's command, looked for before any
+    // widget is shown.
+    function prepare(): void {
+        if (!root.canEditLocation)
+            lookUp.running = true;
+        if (!root.locationKnown)
+            locationFile.reload();
     }
 
     // Saves `name` as Omarchy's location (empty: back to the IP address's place). Returns false when nothing was run.

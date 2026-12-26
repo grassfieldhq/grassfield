@@ -1639,7 +1639,7 @@ namespace gf::tiling {
 
     // gfc1-reply: grassfield-tiling
     // The state, the reply of `hyprctl grassfield-tiling` (tests/ci/gfc_parity.py checks it against the ADR's reply line).
-    std::string stateJson(uint64_t generation, std::span<const StateOutput> outputs, const Suggestion* suggestion, std::span<const SplitDesk> splits, std::span<const uint64_t> unfit, std::span<const uint64_t> fixed, std::span<const WindowFit> unfitZones) {
+    std::string stateJson(uint64_t generation, std::span<const StateOutput> outputs, const Suggestion* suggestion, std::span<const SplitDesk> splits, std::span<const uint64_t> unfit, std::span<const uint64_t> fixed, std::span<const WindowFit> unfitZones, std::span<const WindowParent> parents) {
         std::string out{R"({"v":")"};
         out += gf::gfc::jsonEscape(gf::gfc::kVersion);
         out += std::format(R"(","type":"tiling","gen":{},"outputs":[)", generation);
@@ -1689,6 +1689,9 @@ namespace gf::tiling {
             appendNames(out, unfitZones[i].places);
             out += '}';
         }
+        out += R"(],"parents":[)";
+        for (size_t i = 0; i < parents.size(); ++i)
+            out += std::format(R"({}{{"address":"{:x}","parent":"{:x}","modal":{}}})", i == 0 ? "" : ",", parents[i].address, parents[i].parent, parents[i].modal);
         out += ']';
         if (!suggestion) {
             out += R"(,"suggestion":null})";

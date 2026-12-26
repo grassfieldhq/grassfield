@@ -123,6 +123,11 @@ Variants {
             id: passThrough
         }
 
+        // The screen zoom follows the keyboard here.
+        ZoomFollow {
+            screen: win.modelData
+        }
+
         KeyboardRelease {
             id: release
             shown: win.open
@@ -326,6 +331,7 @@ Variants {
                 if (!Notifications.galleryWanted)
                     return;
                 Notifications.galleryWanted = false;
+                panelItem.galleryFromDesktop = true;
                 panelItem.galleryOpen = true;
             }
 
@@ -382,6 +388,8 @@ Variants {
                 // Widgets: the gallery overlay, the context menu of a placed widget and the Weather widget's Edit Location…
                 // popover (ADR-0045 OC-14), which opens where the menu was.
                 property bool galleryOpen: false
+                // The gallery was opened from the desktop's menu, not from the button below.
+                property bool galleryFromDesktop: false
                 property var menuEntry: null
                 property var editEntry: null
                 property real menuX: 0
@@ -581,7 +589,10 @@ Variants {
                         backdropRect: panelItem.restRect
                         anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Edit Widgets")
-                        onClicked: panelItem.galleryOpen = true
+                        onClicked: {
+                            panelItem.galleryFromDesktop = false;
+                            panelItem.galleryOpen = true;
+                        }
                     }
 
                     // Close: the footer's Mist disc with the shared compact icon button on it, round, the one close symbol
@@ -682,6 +693,7 @@ Variants {
                 sourceComponent: WidgetGallery {
                     screenName: (win.modelData ? win.modelData.name : "")
                     surfaceHost: hostItem
+                    fromDesktop: panelItem.galleryFromDesktop
                     onClosed: {
                         panelItem.galleryOpen = false;
                         panelItem.forceActiveFocus();

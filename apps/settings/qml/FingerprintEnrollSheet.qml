@@ -10,6 +10,8 @@ import "Fingerprint.js" as Fingerprint
 // Backend.progress, EnrollStop, Release); it asks polkit first, so Grassfield's polkit sheet may come up before the reader
 // listens. Cancel, Esc and the window closing stop it (Backend.stopEnroll). The state machine is Fingerprint.js. Through
 // SystemService, so never in a dev session.
+// The first set-up is the same sheet (openSetup; audit 2, A11-57): the reader's software and the sign-in rules besides the finger, by
+// Omarchy's helper for a desktop (Backend.setUpFingerprint), which says each step in a line.
 Sheet {
     id: root
 
@@ -18,6 +20,11 @@ Sheet {
 
     // The enrolment ended (done or not): the pane reads the fingers again.
     signal ended
+    // The helper hands over to Omarchy's terminal set-up (a reader the computer keeps off until its owner agrees there).
+    signal terminalRequested
+
+    // The first set-up, not one more finger.
+    property bool setup: false
 
     property var enrolment: null
     readonly property string tag: "fprint.enroll"
@@ -25,20 +32,41 @@ Sheet {
     readonly property bool done: root.enrolment !== null && root.enrolment.phase === "done"
     readonly property bool failed: root.enrolment !== null && root.enrolment.phase === "failed"
 
-    title: qsTr("Add a Fingerprint")
-    confirmText: root.failed ? qsTr("Try Again") : qsTr("Done")
+    title: root.setup ? qsTr("Set Up Fingerprint") : qsTr("Add a Fingerprint")
+    confirmText: !root.failed ? qsTr("Done") : root.enrolment.message === "platform" ? qsTr("Open Terminal…") : qsTr("Try Again")
     confirmEnabled: root.done || root.failed
     showCancel: !root.done
     // Done closes; Try Again starts over with the same finger and keeps the sheet open.
     confirmHandler: () => {
+        if (root.failed && root.enrolment.message === "platform") {
+            root.terminalRequested();
+            return "";
+        }
         if (root.failed) {
-            root.begin(root.enrolment.finger, root.enrolment.stages);
+            if (root.setup)
+                root.beginSetup();
+            else
+                root.begin(root.enrolment.finger, root.enrolment.stages);
             return false;
         }
         return "";
     }
 
+    // The right index finger first, as Omarchy's own set-up proposes.
+    function openSetup(): void {
+        root.setup = true;
+        root.open();
+        root.beginSetup();
+    }
+
+    function beginSetup(): void {
+        root.enrolment = Fingerprint.startSetup(Fingerprint.FINGERS[0]);
+        if (!root.backend.setUpFingerprint(root.enrolment.finger, root.tag))
+            root.enrolment = Fingerprint.finish(root.enrolment, false, root.system.dev ? "" : qsTr("Another enrolment is still running."));
+    }
+
     function openFor(finger: string, stages: int): void {
+        root.setup = false;
         root.open();
         root.begin(finger, stages);
     }
@@ -59,6 +87,28 @@ Sheet {
         if (state === null)
             return "";
         switch (state.message) {
+        case "packages":
+            return qsTr("Installing the reader’s software. An administrator’s password is asked first.");
+        case "verify":
+            return qsTr("One more touch, to check that it is recognised.");
+        case "verify-again":
+            return qsTr("That touch was not recognised. Rest the same finger on the sensor again.");
+        case "fast":
+            return qsTr("A little slower: rest your finger on the sensor again.");
+        case "secure":
+            return qsTr("Turning your fingerprint on…");
+        case "ready":
+            return qsTr("Your fingerprint is ready: it unlocks this computer and approves administrator prompts.");
+        case "no-reader":
+            return qsTr("No fingerprint reader answers on this computer.");
+        case "no-packages":
+            return qsTr("The reader’s software could not be installed. Check the internet connection and install the waiting updates first.");
+        case "no-match":
+            return qsTr("The finger was not recognised, so nothing was turned on.");
+        case "not-secured":
+            return qsTr("The fingerprint is enrolled, but it could not be turned on. Your password still works everywhere.");
+        case "platform":
+            return qsTr("This computer keeps its reader off until you agree in Omarchy’s own set-up, which runs in Terminal.");
         case "place":
             return state.phase === "starting" ? qsTr("Getting the fingerprint reader ready…") : qsTr("Place your %1 on the sensor.").arg(root.fingerText(state.finger).toLowerCase());
         case "again":
@@ -114,7 +164,7 @@ Sheet {
 
         function onProgress(tag: string, status: string): void {
             if (tag === root.tag && root.shown)
-                root.enrolment = Fingerprint.step(root.enrolment, status);
+                root.enrolment = root.setup ? Fingerprint.setupStep(root.enrolment, status) : Fingerprint.step(root.enrolment, status);
         }
 
         function onFinished(tag: string, ok: bool, output: string): void {
@@ -198,7 +248,7 @@ Sheet {
                 }
 
                 Spinner {
-                    visible: root.enrolment !== null && root.enrolment.phase === "starting"
+                    visible: root.enrolment !== null && ["starting", "installing", "securing"].indexOf(root.enrolment.phase) >= 0
                     anchors.right: ring.left
                     anchors.rightMargin: Tokens.spacingMd
                     anchors.verticalCenter: ring.verticalCenter

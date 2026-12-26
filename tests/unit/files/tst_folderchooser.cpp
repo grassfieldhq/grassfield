@@ -85,6 +85,8 @@ TEST_F(FolderChooserTest, FilesOnlyWithoutAPanel)
     EXPECT_EQ(m_model.selectedCount(), 2);
 }
 
+// Type to select in a folder: the first letters of a name, without case and without accents (docs/specs/files.md, GF-105's rule), from
+// the row asked, round to the first one.
 TEST_F(FolderChooserTest, ThePanelsFilterDimsAndRefuses)
 {
     m_model.setChooser({{QStringLiteral("globs"), QStringList{QStringLiteral("*.txt"), QStringLiteral("*.pdf")}}, {QStringLiteral("single"), true}});
@@ -513,6 +515,38 @@ QStringList selectedNames(const FolderModel &model)
     return out;
 }
 } // namespace
+
+TEST(FolderFind, FindPrefixIgnoresCaseAndAccents)
+{
+    QTemporaryDir dir;
+    for (const char *name : {"Économies.ods", "Espagne.txt", "État civil.pdf", "zebre.txt", "Zèle.txt"}) {
+        QFile file(dir.filePath(QString::fromUtf8(name)));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    }
+    FolderModel model;
+    model.setUrl(QUrl::fromLocalFile(dir.path()));
+    ASSERT_TRUE(waitFor([&] { return !model.loading() && model.count() == 5; }));
+    const auto found = [&](const char *typed, int from = 0) {
+        const int row = model.findPrefix(QString::fromUtf8(typed), from);
+        return row < 0 ? QString() : model.nameAt(row);
+    };
+    EXPECT_EQ(found("eco"), QString::fromUtf8("Économies.ods"));
+    EXPECT_EQ(found("et"), QString::fromUtf8("État civil.pdf"));
+    EXPECT_EQ(found("éc"), QString::fromUtf8("Économies.ods"));
+    EXPECT_EQ(found("ESP"), QStringLiteral("Espagne.txt"));
+    EXPECT_EQ(found("zele"), QString::fromUtf8("Zèle.txt"));
+    EXPECT_TRUE(found("x").isEmpty());
+    // The same letter from the next row on: every name it begins, round to the first.
+    QStringList seen;
+    for (int from = 0, i = 0; i < 3; ++i) {
+        const int row = model.findPrefix(QStringLiteral("e"), from);
+        ASSERT_GE(row, 0);
+        seen << model.nameAt(row);
+        from = (row + 1) % model.count();
+    }
+    seen.removeDuplicates();
+    EXPECT_EQ(seen.size(), 3);
+}
 
 // The column view's wish (FolderModel::expectAlone): the folder its next column shows, selected alone once the column's
 // listing has it. Owner report 2026-11-07 ("in Columns view the selection sometimes goes back to the previous folder"): the

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+pragma Translator: "AccountPicker" // docs/specs/i18n.md
 import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui

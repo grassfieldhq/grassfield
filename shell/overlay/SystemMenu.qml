@@ -3,7 +3,7 @@ import Grassfield.Ui
 import qs.platform
 import qs.services
 
-// Grassfield menu (the Grassfield mark): About Grassfield, Settings, Keyboard Shortcuts, Recents (RecentItems), Stop an App, Sleep/Restart/Shut Down,
+// Grassfield menu (the Grassfield mark): About Grassfield, Settings, Help, Keyboard Shortcuts, Recents (RecentItems), Stop an App, Sleep/Restart/Shut Down,
 // Lock Screen, Log Out; the lexicon's words (cahier R-4.8.5, docs/design-system.md section 13).
 // About Grassfield and Settings… launch grassfield-settings (`--about` for the first; GRASSFIELD_SETTINGS_CMD overrides the
 // command in dev). Lock Screen engages the session lock.
@@ -18,6 +18,7 @@ PopupMenu {
         {separator: true},
         // Software Update's releases after the label (ADR-0033 U19).
         {id: "settings", text: qsTr("Settings…"), detail: SoftwareUpdate.menuDetail},
+        {id: "help", text: qsTr("Help")},
         {id: "shortcuts", text: qsTr("Keyboard Shortcuts"), shortcut: SessionConfig.menuShortcut("Keyboard shortcuts", "SUPER + slash", qsTr("Super+/"))},
         {separator: true},
         // Settings > Menu Bar > Recent items "None" hides the submenu.
@@ -29,7 +30,7 @@ PopupMenu {
         {id: "shutdown", text: qsTr("Shut Down…")},
         {separator: true},
         {id: "lock", text: qsTr("Lock Screen"), shortcut: SessionConfig.menuShortcut("Lock screen", "SUPER + CTRL + Q", qsTr("Super+Ctrl+Q"))},
-        {id: "logout", text: qsTr("Log Out %1…").arg(SystemInfo.user)}
+        {id: "logout", text: qsTr("Log Out…")}
     ]
 
     onCloseRequested: Popups.close()
@@ -58,6 +59,9 @@ PopupMenu {
             SettingsApp.open("grassfield-overlay");
             Popups.close();
             break;
+        case "help":
+            Popups.withPointer(byPointer, () => Popups.openCentered("help", {}));
+            break;
         case "shortcuts":
             Popups.withPointer(byPointer, () => Popups.openCentered("shortcuts", {}));
             break;
@@ -81,7 +85,7 @@ PopupMenu {
             SessionState.requestLock("menu");
             break;
         case "logout":
-            Popups.confirm(qsTranslate("SystemMenu", "Are you sure you want to quit all applications and log out %1?").arg(SystemInfo.user), "", qsTranslate("SystemMenu", "Log Out"), "logout", {}, true);
+            Popups.confirm(qsTranslate("SystemMenu", "Are you sure you want to quit all apps and log out?"), "", qsTranslate("SystemMenu", "Log Out"), "logout", {}, true);
             break;
         default:
             Popups.close();

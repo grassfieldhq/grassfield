@@ -121,10 +121,12 @@ TestCase {
         const row = seg.contentItem;
         const seg0 = row.children[0];
         compare(seg0.Accessible.role, Accessible.RadioButton);
-        compare(seg0.Accessible.checked, false);
-        compare(row.children[1].Accessible.checked, true);
+        // What a button tells assistive technology is its own state, written once a screen reader listens (none does here).
+        verify(seg0.checkable && !seg0.checked);
+        compare(row.children[1].checked, true);
         seg0.Accessible.pressAction();
         compare(tc.picks, ["a"]);
+        compare(seg0.checked, false, "the host owns the value");
     }
 
     function test_accessibilityPressIsGuarded() {

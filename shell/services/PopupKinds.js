@@ -5,8 +5,8 @@
 // Unit-tested in tests/unit/tst_popupkinds.qml, which also holds this list to the Overlay's.
 
 const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "ongoing", "nowplaying", "volume", "network", "battery",
-    "controlcenter", "dock", "dockstack", "forcequit", "confirm", "appabout", "notice", "tiling", "tilingSuggest", "sharePicker", "screenshare", "input",
-    "emoji", "barnav", "shortcuts"];
+    "controlcenter", "dock", "dockstack", "forcequit", "confirm", "appabout", "notice", "tiling", "tilingSuggest", "sharePicker", "screenshare", "inputuse", "statusmore", "input",
+    "emoji", "barnav", "shortcuts", "help"];
 
 function known(kind) {
     return kinds.indexOf(kind) >= 0;
@@ -46,7 +46,7 @@ function fadesOut(kind) {
 
 // The kinds drawn as a Dialog (shell/overlay/Dialog.qml): an alert or a sheet, each with its own corner. tests/unit/
 // tst_overlayblur.qml holds this list to the Overlay's components: a new kind built on Dialog that is not here fails it.
-const dialogs = ["forcequit", "confirm", "appabout", "notice", "sharePicker", "shortcuts"];
+const dialogs = ["forcequit", "confirm", "appabout", "notice", "sharePicker", "shortcuts", "help"];
 
 // Whether a popup of `kind` enters by the Overlay's sprout (owner decision Q-54; docs/design-system.md section 8): every kind the
 // Overlay draws but the dialogs (an alert's entrance, from motion.alertFrom), the bar's keyboard mode (`barnav`: nothing drawn)
@@ -112,4 +112,26 @@ function countdownMessage(action, seconds) {
 // tests/unit/tst_popupkinds.qml.
 function releaseRunsRow(y, barHeight) {
     return y >= barHeight;
+}
+
+// Whether the pointer moved since `last` ({x, y}): one pixel or more. A surface that maps under a pointer at rest, or swaps the
+// popup under it, reports the pointer again without any motion; walking the bar's menus with Left and Right then went back to the
+// title under the pointer (audit of 2026-12-25, docs/specs/menubar.md 2a). `last` is null before the first report on the
+// surface: that one counts as a motion only when the pointer opened the popup (`byPointer`).
+function pointerMoved(last, x, y, byPointer) {
+    if (last === null || last === undefined)
+        return byPointer === true;
+    return Math.abs(x - last.x) >= 1 || Math.abs(y - last.y) >= 1;
+}
+
+// The top of a popup centred on the output (a dialog, a sheet): raised a little (`raise`, a share of the output's height), and
+// never over the menu bar: `margin` under it, whatever its height. {output, popup, raise, bar, margin} in px.
+function centredTop(m) {
+    return Math.max(m.bar + m.margin, (m.output - m.popup) / 2 - m.output * m.raise);
+}
+
+// The most a list inside a centred popup may be tall so that the popup fits between the menu bar and the bottom edge: `wanted`, or
+// what is left once the rest of the popup (`chrome`) has its place; never under `least`.
+function listRoom(m) {
+    return Math.max(m.least, Math.min(m.wanted, m.output - m.bar - 2 * m.margin - m.chrome));
 }

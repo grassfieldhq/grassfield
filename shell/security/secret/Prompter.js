@@ -340,6 +340,19 @@ function parsePrompt(m) {
     };
 }
 
+// Whether `next` is the question `last` (answered with a password just before) asked again because that password was refused: the same
+// program, which the bridge identified, asks for a password of the same kind in the same words, and now with a warning. The words are
+// the caller's, the program is the bridge's: another program can never pass for it, and one that repeats itself only gets back what it
+// was just given.
+function sameAsked(last, next) {
+    if (!isObject(last) || !isObject(next) || last.kind !== "password" || next.kind !== "password" || last.passwordNew !== false || next.passwordNew !== false)
+        return false;
+    const a = last.requester, b = next.requester;
+    const same = (x, y, keys) => keys.every(k => x[k] === y[k]);
+    return isObject(a) && isObject(b) && b.identified === true && same(a, b, ["role", "name", "desktopId", "path", "identified"])
+        && isObject(last.texts) && isObject(next.texts) && same(last.texts, next.texts, ["title", "message", "description"]) && next.texts.warning !== "";
+}
+
 // The requester object the bridge resolved from the caller's credentials (a gcr prompt's, a kio request's): exactly its
 // keys, the right types, within the caps, consistent with its role (only "app" has a name; identified for all but
 // "unidentified"; on behalf of others for keyring, gnupg, ssh, disk and kio). The requester read, or a string saying what is

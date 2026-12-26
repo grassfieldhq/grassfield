@@ -158,10 +158,13 @@ T.Control {
                 hoverEnabled: true
                 // One tab stop for the whole control (the arrow keys move inside it).
                 focusPolicy: Qt.NoFocus
+                // The button's own state, which is what it tells assistive technology (it writes over what is set there). The host owns
+                // the value: a click asks for it, and the state is the value's again.
+                checkable: true
+                checked: segment.selected
+                onToggled: segment.checked = Qt.binding(() => segment.selected)
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: segment.modelData.text
-                Accessible.checkable: true
-                Accessible.checked: segment.selected
                 Accessible.onPressAction: if (segment.visible && segment.enabled && root.visible && root.enabled)
                     root.picked(segment.modelData.id)
                 Accessible.onToggleAction: if (segment.visible && segment.enabled && root.visible && root.enabled)

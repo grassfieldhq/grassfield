@@ -1165,6 +1165,28 @@ TestCase {
         compare(WallpaperConfig.stillOf({shown: {}}, "constructor", prep), null);
     }
 
+    // A4-45: the luminance by cells comes with the prepared picture, from the helper's answer to the record of the next start.
+    function test_theGridComesWithThePicture() {
+        const grid = {cols: 2, rows: 1, min: [0, 0.6], max: [0.1, 0.9]};
+        compare(WallpaperConfig.gridStats(grid), grid);
+        for (const bad of [null, undefined, [], {cols: 2, rows: 1, min: [0], max: [0, 1]}, {cols: 2, rows: 1, min: [0, 2], max: [0, 1]}, {cols: 0, rows: 0, min: [], max: []}, {cols: 2, rows: 1, min: ["0", "1"], max: [0, 1]}])
+            compare(WallpaperConfig.gridStats(bad), null, JSON.stringify(bad));
+        const pic = {kind: "picture", color: "", url: "file://" + prep + "/0123456789abcdef0123456789abcdef.jpg", strip: stripStats, image: null, grid: grid, mean: "#112233", video: ""};
+        const kept = WallpaperConfig.withShown({}, "eDP-1", pic, {artwork: "meadow", variant: "dark"});
+        compare(WallpaperConfig.stillOf(kept, "eDP-1", prep).grid, grid);
+        // The window reports it at every change, without reading the screen back.
+        const read = path => {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+            xhr.send();
+            return xhr.responseText;
+        };
+        const w = read("shell/desktop/Wallpaper.qml");
+        verify(/desc\.grid \? Object\.assign\(\{width: win\.width, height: win\.height\}, desc\.grid\) : null/.test(w));
+        verify(/if \(known !== null \|\| !win\.firstReady\)\s*return;/.test(w), "nothing is grabbed when it is known");
+        verify(/grid: WallpaperConfig\.gridStats\(o\.grid\)/.test(read("shell/desktop/WallpaperFeed.qml")));
+    }
+
     function test_withShownRecordsWhatIsOnScreen() {
         const url = "file://" + prep + "/0123456789abcdef0123456789abcdef.jpg";
         const pic = {kind: "picture", color: "", url: url, strip: stripStats, image: null, mean: "#112233", video: ""};
@@ -1172,7 +1194,7 @@ TestCase {
         const saved = {displays: {k: {seed: 1}}};
         const a = WallpaperConfig.withShown(saved, "eDP-1", pic, art);
         compare(a.displays, saved.displays, "the carousel is kept");
-        compare(a.shown["eDP-1"], {kind: "picture", artwork: "meadow", variant: "dark", file: prep + "/0123456789abcdef0123456789abcdef.jpg", video: false, strip: stripStats, image: null, mean: "#112233"});
+        compare(a.shown["eDP-1"], {kind: "picture", artwork: "meadow", variant: "dark", file: prep + "/0123456789abcdef0123456789abcdef.jpg", video: false, strip: stripStats, image: null, grid: null, mean: "#112233"});
         verify(saved.shown === undefined, "a new object: the stored state is not changed in place");
         // What is written reads back.
         compare(WallpaperConfig.stillOf(a, "eDP-1", prep).file, prep + "/0123456789abcdef0123456789abcdef.jpg");

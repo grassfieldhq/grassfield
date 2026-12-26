@@ -71,7 +71,7 @@ add_library(gfprotocols OBJECT ${GF_PROTO_SRCS})
 target_link_libraries(gfprotocols PRIVATE PkgConfig::HYPRLAND)
 set_target_properties(gfprotocols PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
 
-add_library(grassfield-compositor SHARED src/main.cpp src/Titlebar.cpp src/Ipc.cpp src/Minimize.cpp src/AppmenuServer.cpp src/Overview.cpp src/DesktopFocus.cpp src/Surfaces.cpp src/WindowTransform.cpp src/Stages.cpp src/CursorRefresh.cpp src/DeferredFocus.cpp src/OverviewFocus.cpp src/Tiling.cpp src/LayerPointer.cpp src/ClientChrome.cpp src/FrameProbe.cpp src/TopClamp.cpp src/WindowRim.cpp src/WindowShadow.cpp src/ToplevelDrag.cpp src/CapturePrivacy.cpp src/MonitorReapply.cpp src/MonitorPresented.cpp src/StickyKeys.cpp $<TARGET_OBJECTS:gfprotocols>)
+add_library(grassfield-compositor SHARED src/main.cpp src/Titlebar.cpp src/Ipc.cpp src/Minimize.cpp src/AppmenuServer.cpp src/Overview.cpp src/DesktopFocus.cpp src/Surfaces.cpp src/WindowTransform.cpp src/Stages.cpp src/CursorRefresh.cpp src/DragIcon.cpp src/DeferredFocus.cpp src/OverviewFocus.cpp src/Tiling.cpp src/LayerPointer.cpp src/ClientChrome.cpp src/FrameProbe.cpp src/TopClamp.cpp src/WindowRim.cpp src/WindowShadow.cpp src/ToplevelDrag.cpp src/CapturePrivacy.cpp src/MonitorReapply.cpp src/MonitorPresented.cpp src/StickyKeys.cpp $<TARGET_OBJECTS:gfprotocols>)
 target_link_libraries(grassfield-compositor PRIVATE gfcore PkgConfig::HYPRLAND)
 target_include_directories(grassfield-compositor PRIVATE ${LUA_INCLUDE_DIRS} ${CMAKE_CURRENT_BINARY_DIR})
 target_compile_options(grassfield-compositor PRIVATE -Wall -Wextra)
@@ -102,7 +102,7 @@ if(GRASSFIELD_BUILD_TESTS)
     tests/EventThrottleTest.cpp tests/OverviewTest.cpp tests/DesktopFocusTest.cpp tests/StagesTest.cpp tests/CursorRefreshTest.cpp
     tests/DeferredFocusTest.cpp tests/OverviewFocusTest.cpp tests/FoldTest.cpp tests/TilingTest.cpp tests/LayerPointerTest.cpp tests/ClientChromeTest.cpp tests/FrameLogTest.cpp tests/QuietTest.cpp
     tests/NoticesTest.cpp tests/RunModeTest.cpp tests/TopClampTest.cpp tests/WindowRimTest.cpp tests/ToplevelDragTest.cpp tests/CapturePrivacyTest.cpp tests/ParserFuzzTest.cpp tests/FileProbeTest.cpp
-  tests/MonitorReapplyTest.cpp tests/InstancesTest.cpp tests/MonitorPresentedTest.cpp tests/WindowShadowTest.cpp tests/SproutTest.cpp tests/StickyKeysTest.cpp)
+  tests/MonitorReapplyTest.cpp tests/InstancesTest.cpp tests/MonitorPresentedTest.cpp tests/WindowShadowTest.cpp tests/SproutTest.cpp tests/DragIconTest.cpp tests/StickyKeysTest.cpp)
   target_link_libraries(grassfield-compositor-tests PRIVATE gfcore GTest::gtest_main)
   # QuietTest reads the plugin's sources (every key listener opens the quiet scope).
   # RunModeTest reads the run-mode vectors shared with the shell and the apps (ADR-0019).

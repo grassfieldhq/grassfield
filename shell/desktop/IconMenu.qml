@@ -5,8 +5,10 @@ import Grassfield.Ui
 // a Clean Up By item: "cleanUpBy:<key>").
 // kind "icon", for the selection: Open, Open With ▸, Move to Trash, Get Info, Rename, Compress, Duplicate, Make Alias,
 // Glance (our quick preview, Space), Copy.
-// kind "desktop", on the empty desktop: Undo of the last change made here (named), New Folder, Paste Item(s) when the clipboard holds files, Get Info (of the
-// desktop folder), Change Wallpaper…, Edit Widgets…, Clean Up, Clean Up By ▸.
+// kind "volume", for a memory stick or an external drive: Open, Eject.
+// kind "desktop", on the empty desktop: Undo of the last change made here (named), New Folder, Paste Item(s) when the clipboard holds files, a
+// picture or a text, Get Info (of the desktop folder), Change Wallpaper…, Edit Widgets…, Clean Up, Clean Up By ▸ (and Keep This Order),
+// Icon Size ▸.
 PopupMenu {
     id: root
 
@@ -23,8 +25,16 @@ PopupMenu {
     property bool showKeyHints: false
     // Files on the clipboard (text/uri-list), 0 when none: the desktop menu then offers Paste.
     property int pasteCount: 0
-    // Apps that open the selection, the default first: [{id, name}] (empty: no Open With submenu).
+    // What else the clipboard holds that Paste makes a file of: "image", "text" or "".
+    property string pasteContent: ""
+    // Apps that open the selection, the default first: [{id, name}].
     property var openWithApps: []
+    // The list of those apps is in. Until then, and when there is none, the row Open With stands greyed in its place: a row that came
+    // later moved Move to Trash under the pointer (audit of 2026-12-25; R-7.7).
+    property bool openWithReady: true
+    // The size of the icons ("small", "medium", "large") and the order they keep by themselves ("none", or a key of Align By).
+    property string iconSize: "medium"
+    property string keptOrder: "none"
     // The last change of the desktop that can be taken back (DesktopFiles.lastChange), null for none: the desktop's menu offers it by name.
     property var undoable: null
     signal choose(string action)
@@ -35,6 +45,8 @@ PopupMenu {
             return qsTr("Undo Rename");
         case "trash":
             return qsTr("Undo Move to Trash");
+        case "move":
+            return qsTr("Undo Move");
         case "folder":
             return qsTr("Undo New Folder");
         case "copy":
@@ -60,7 +72,14 @@ PopupMenu {
                 shortcut: showKeyHints ? "Ctrl+O" : ""
             }
         ];
-        if (openWithApps.length > 0) {
+        if (openWithApps.length === 0) {
+            items.push({
+                id: "openWithMenu",
+                text: qsTr("Open With"),
+                detail: openWithReady ? qsTr("No app") : "",
+                enabled: false
+            });
+        } else {
             items.push({
                 id: "openWithMenu",
                 text: qsTr("Open With"),
@@ -115,6 +134,31 @@ PopupMenu {
         return items;
     }
 
+    function volumeItems(): var {
+        return [
+            {
+                id: "open",
+                text: qsTr("Open"),
+                shortcut: showKeyHints ? "Ctrl+O" : ""
+            },
+            {
+                separator: true
+            },
+            {
+                id: "eject",
+                text: qsTr("Eject “%1”"),
+                name: singleName,
+                iconName: "eject"
+            }
+        ];
+    }
+
+    function pasteText(): string {
+        if (pasteCount > 0)
+            return pasteCount > 1 ? qsTr("Paste %n Items", "", pasteCount) : qsTr("Paste Item");
+        return pasteContent === "image" ? qsTr("Paste Picture") : qsTr("Paste Text");
+    }
+
     function desktopItems(): var {
         const items = [];
         if (itemsHere && undoable) {
@@ -132,10 +176,10 @@ PopupMenu {
                 text: qsTr("New Folder")
             });
         }
-        if (itemsHere && pasteCount > 0) {
+        if (itemsHere && (pasteCount > 0 || pasteContent !== "")) {
             items.push({
                 id: "paste",
-                text: pasteCount > 1 ? qsTr("Paste %n Items", "", pasteCount) : qsTr("Paste Item"),
+                text: pasteText(),
                 shortcut: showKeyHints ? "Ctrl+V" : ""
             });
         }
@@ -168,37 +212,39 @@ PopupMenu {
             separator: true
         }, {
             id: "cleanUp",
-            text: qsTr("Align")
+            text: qsTr("Align"),
+            enabled: keptOrder === "none"
         }, {
             id: "cleanUpByMenu",
             text: qsTr("Align By"),
-            submenu: [
+            submenu: [["name", qsTr("Name")], ["kind", qsTr("Kind")], ["modified", qsTr("Date Modified")], ["created", qsTr("Date Created")], ["size", qsTr("Size")]].map(row => ({
+                        id: "cleanUpBy:" + row[0],
+                        text: row[1],
+                        checked: keptOrder === row[0]
+                    })).concat([
                 {
-                    id: "cleanUpBy:name",
-                    text: qsTr("Name")
+                    separator: true
                 },
                 {
-                    id: "cleanUpBy:kind",
-                    text: qsTr("Kind")
-                },
-                {
-                    id: "cleanUpBy:modified",
-                    text: qsTr("Date Modified")
-                },
-                {
-                    id: "cleanUpBy:created",
-                    text: qsTr("Date Created")
-                },
-                {
-                    id: "cleanUpBy:size",
-                    text: qsTr("Size")
+                    // Checked: the icons go back to this order by themselves when a file comes or goes. Unchecked: each stays where it is put.
+                    id: "keepOrder",
+                    text: qsTr("Keep This Order"),
+                    checked: keptOrder !== "none"
                 }
-            ]
+            ])
+        }, {
+            id: "iconSizeMenu",
+            text: qsTr("Icon Size"),
+            submenu: [["small", qsTr("Small")], ["medium", qsTr("Medium")], ["large", qsTr("Large")]].map(row => ({
+                        id: "iconSize:" + row[0],
+                        text: row[1],
+                        checked: iconSize === row[0]
+                    }))
         });
         return items;
     }
 
-    model: kind === "icon" ? iconItems() : desktopItems()
+    model: kind === "icon" ? iconItems() : kind === "volume" ? volumeItems() : desktopItems()
 
     onActivated: item => root.choose(String(item.id))
 }

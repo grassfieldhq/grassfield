@@ -2,9 +2,12 @@
 .import "Registry.js" as Registry
 
 // Widget placements (pure logic): the persisted state, grid snapping and collision handling.
-// State: {version: 1, center: [{uid, id, size}], desktop: [{uid, id, size, screen, display, col, row}]}. `screen` is the
+// State: {version: 1, center: [{uid, id, size}], desktop: [{uid, id, size, screen, display, col, row, away}]}. `screen` is the
 // connector the entry shows on now; `display` the display's identity (WallpaperConfig.displayKey of DisplayScope.identity,
 // the key the wallpaper and the Dock use), so a widget follows its monitor to another port (audit 10.1; relink below).
+// `col` and `row` are the cell the person chose on that display, whatever its grid is now; `away` ({display, col, row}, absent
+// for most) the cell they chose on another display while the widget was its guest. Where a widget is drawn is computed from
+// these (layout below) and never written over them: a smaller grid or an unplugged display changes nothing in the file.
 // Every function returns a new state; the input is never modified.
 
 const VERSION = 1;
@@ -120,6 +123,9 @@ function parse(text, maxEntries, maxBytes) {
             e.display = typeof entry.display === "string" ? entry.display : "";
             e.col = toInt(entry.col, 0);
             e.row = toInt(entry.row, 0);
+            const away = entry.away;
+            if (away !== null && typeof away === "object" && typeof away.display === "string" && away.display !== "")
+                e.away = {display: away.display, col: toInt(away.col, 0), row: toInt(away.row, 0)};
         }
     }
     return {state: state, ok: true};
@@ -180,20 +186,35 @@ function remove(state, uid) {
     return s;
 }
 
-// Resizing a desktop widget re-checks collisions through `grid` ({cols, rows}); null skips that.
-function setSize(state, uid, size, grid) {
+// The other widgets drawn on the display of `uid`: what its new cell must avoid. `shown` is the layout (above).
+function othersOf(shown, uid) {
+    const me = shown.find(x => x.uid === uid);
+    return me ? shown.filter(x => x.screen === me.screen && x.uid !== uid) : [];
+}
+
+// Writes the cell the person chose for `e` on the display `key` (its own, or the one it is a guest of).
+function settle(e, key, spot) {
+    if (key && e.display && e.display !== key) {
+        e.away = {display: key, col: spot.col, row: spot.row};
+        return;
+    }
+    e.col = spot.col;
+    e.row = spot.row;
+}
+
+// A new size. On the desktop `shown` (the layout), `grid` ({key, cols, rows} of its display) find it the nearest free cell when
+// the larger tile does not fit where it is; a cell that still fits is not written again.
+function setSize(state, uid, size, shown, grid) {
     const s = clone(state);
     const e = s.center.concat(s.desktop).find(x => x.uid === uid);
     if (!e || !validSize(e.id, size))
         return s;
     e.size = size;
-    if (e.screen !== undefined && grid) {
-        const others = s.desktop.filter(x => x.screen === e.screen && x.uid !== uid);
-        const spot = nearestFree(others, size, {col: e.col, row: e.row}, grid.cols, grid.rows);
-        if (spot) {
-            e.col = spot.col;
-            e.row = spot.row;
-        }
+    const now = grid ? (shown || []).find(x => x.uid === uid) : null;
+    if (now) {
+        const spot = nearestFree(othersOf(shown, uid), size, now, grid.cols, grid.rows);
+        if (spot && (spot.col !== now.col || spot.row !== now.row))
+            settle(e, grid.key, spot);
     }
     return s;
 }
@@ -273,12 +294,12 @@ function nearestFree(others, size, want, cols, rows) {
 
 // Add to the desktop of `screen` at the first free cell, scanning columns from the left edge, each from the
 // top (widgets start top-left, the desktop icons take the right column: F1 gap 16). Without room the widget
-// is not added.
-function addDesktop(state, id, size, screen, cols, rows) {
+// is not added. `shown`: the layout, what is drawn there now.
+function addDesktop(state, id, size, screen, shown, cols, rows) {
     const s = clone(state);
     if (!validSize(id, size) || screen === "" || s.desktop.length >= MAX_ENTRIES)
         return s;
-    const others = s.desktop.filter(e => e.screen === screen);
+    const others = shown.filter(e => e.screen === screen);
     const c = cells(size);
     for (let col = 0; col <= cols - c.w; col++) {
         for (let row = 0; row <= rows - c.h; row++) {
@@ -291,68 +312,80 @@ function addDesktop(state, id, size, screen, cols, rows) {
     return s;
 }
 
-// Move to the snapped cell, or the nearest free one when it is taken.
-function moveDesktop(state, uid, spot, cols, rows) {
+// Move to the snapped cell, or the nearest free one when it is taken. `shown`: the layout; `grid`: {key, cols, rows}.
+function moveDesktop(state, uid, spot, shown, grid) {
     const s = clone(state);
     const e = s.desktop.find(x => x.uid === uid);
-    if (!e)
+    const now = shown.find(x => x.uid === uid);
+    if (!e || !now)
         return s;
-    const others = s.desktop.filter(x => x.screen === e.screen && x.uid !== uid);
-    const target = nearestFree(others, e.size, spot, cols, rows);
-    if (target) {
-        e.col = target.col;
-        e.row = target.row;
-    }
+    const target = nearestFree(othersOf(shown, uid), e.size, spot, grid.cols, grid.rows);
+    // Dropped where it already is: nothing was chosen, a widget shown out of its own cell for now keeps that one.
+    if (target && (target.col !== now.col || target.row !== now.row))
+        settle(e, grid.key, target);
     return s;
 }
 
 // The cell one step from the widget in `dir` (left | right | up | down), or null when that cell is off the grid or
 // taken: the keyboard move of GF-106 moves one cell and never hops over a neighbour.
-function stepSpot(state, uid, dir, cols, rows) {
-    const e = state.desktop.find(x => x.uid === uid);
+function stepSpot(shown, uid, dir, cols, rows) {
+    const e = shown.find(x => x.uid === uid);
     const d = {left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1]}[dir];
     if (!e || !d)
         return null;
     const spot = {col: e.col + d[0], row: e.row + d[1]};
-    const others = state.desktop.filter(x => x.screen === e.screen && x.uid !== uid);
-    return isFree(others, e.size, spot, cols, rows) ? spot : null;
+    return isFree(othersOf(shown, uid), e.size, spot, cols, rows) ? spot : null;
 }
 
 // Moves a desktop widget one cell in `dir`; unchanged when stepSpot finds no room.
-function stepDesktop(state, uid, dir, cols, rows) {
-    const spot = stepSpot(state, uid, dir, cols, rows);
-    return spot ? moveDesktop(state, uid, spot, cols, rows) : clone(state);
+function stepDesktop(state, uid, dir, shown, grid) {
+    const spot = stepSpot(shown, uid, dir, grid.cols, grid.rows);
+    return spot ? moveDesktop(state, uid, spot, shown, grid) : clone(state);
 }
 
-// Re-places the desktop entries of one screen into a cols x rows grid: an entry keeps its cell
-// when it fits and is free, else it moves to the nearest free cell (clamped first); an entry that
-// finds no room is dropped. Entries of other screens are untouched. Returns {state, changed}.
-function fitScreen(state, screen, cols, rows) {
-    const s = clone(state);
-    const placed = [];
-    let changed = false;
-    const keep = [];
-    s.desktop.forEach(e => {
-        if (e.screen !== screen) {
-            keep.push(e);
-            return;
+// The cell `entry` asks for on the display `key`: its own on its display, the one chosen there while it is a guest, else its
+// own cell again (the nearest free one is then found from it).
+function wantedCell(entry, key) {
+    if (entry.away && entry.display !== key && entry.away.display === key)
+        return {col: entry.away.col, row: entry.away.row};
+    return {col: entry.col, row: entry.row};
+}
+
+// Where the desktop widgets are drawn now: the entries that have a cell, `col` and `row` being that cell. `screens`:
+// [{name, key, cols, rows}]. On each display the widgets that live there come first, then the guests of a display that is
+// away; a widget keeps its wanted cell when that cell is on the grid and free, the others take the nearest free one, and one
+// that finds no room is left out until there is room again. The state itself is not touched, so the arrangement comes
+// back by itself with the larger grid or the missing display.
+function layout(state, screens) {
+    const at = {};
+    for (const s of screens) {
+        const here = state.desktop.filter(e => e.screen === s.name);
+        const native = here.filter(e => !e.display || e.display === s.key);
+        const guests = here.filter(e => e.display && e.display !== s.key);
+        const placed = [];
+        for (const group of [native, guests]) {
+            const waiting = [];
+            const put = (e, spot) => {
+                const shown = Object.assign({}, e, {col: spot.col, row: spot.row});
+                delete shown.away;
+                at[e.uid] = shown;
+                placed.push(shown);
+            };
+            for (const e of group) {
+                const want = wantedCell(e, s.key);
+                if (isFree(placed, e.size, want, s.cols, s.rows))
+                    put(e, want);
+                else
+                    waiting.push(e);
+            }
+            for (const e of waiting) {
+                const spot = nearestFree(placed, e.size, wantedCell(e, s.key), s.cols, s.rows);
+                if (spot)
+                    put(e, spot);
+            }
         }
-        const c = cells(e.size);
-        const want = {col: Math.min(e.col, Math.max(0, cols - c.w)), row: Math.min(e.row, Math.max(0, rows - c.h))};
-        const spot = isFree(placed, e.size, want, cols, rows) ? want : nearestFree(placed, e.size, want, cols, rows);
-        if (!spot) {
-            changed = true;
-            return;
-        }
-        if (spot.col !== e.col || spot.row !== e.row)
-            changed = true;
-        e.col = spot.col;
-        e.row = spot.row;
-        placed.push(e);
-        keep.push(e);
-    });
-    s.desktop = keep;
-    return {state: s, changed: changed};
+    }
+    return state.desktop.filter(e => at[e.uid] !== undefined).map(e => at[e.uid]);
 }
 
 // True when a single window {x, y, w, h} contains the whole rectangle {x, y, w, h} (a widget tile

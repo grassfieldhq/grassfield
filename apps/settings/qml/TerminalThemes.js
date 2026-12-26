@@ -1,17 +1,23 @@
 .pragma library
 
-// Settings > Appearance > Terminal and Developer Apps (ADR-0045 OC-11): the Light Theme and Dark Theme pop-ups list Omarchy's
-// themes as `omarchy-theme-list` names them (its own themes and the user's, sorted, "Tokyo Night"). Unit-tested in
-// tests/unit/tst_settingsappearance.qml.
+// Settings > Appearance > Terminal and Developer Apps (ADR-0045 OC-11): the theme pop-ups list Omarchy's themes as
+// `omarchy-theme-list` names them (its own themes and the user's, sorted, "Tokyo Night"), the light ones and the dark ones apart, as
+// `grassfield-terminal-theme list` tells them. Unit-tested in tests/unit/tst_settingsappearance.qml.
 
-// The theme names of omarchy-theme-list's output (one per line) that the settings accept (`valid`: a name -> bool, the rule of
-// terminal.lightTheme and terminal.darkTheme), each once, in the order listed.
+// That output ("light<tab>NAME" or "dark<tab>NAME" for each theme, "current<tab>NAME") -> {light: [names], dark: [names], current},
+// the names the settings accept (`valid`: a name -> bool, the rule of terminal.lightTheme), each once, in the order listed.
 function parse(output, valid) {
-    const out = [];
+    const out = {light: [], dark: [], current: ""};
     for (const line of String(output === undefined || output === null ? "" : output).split("\n")) {
-        const name = line.trim();
-        if (name !== "" && out.indexOf(name) < 0 && valid(name))
-            out.push(name);
+        const tab = line.indexOf("\t");
+        const kind = tab > 0 ? line.slice(0, tab) : "";
+        const name = tab > 0 ? line.slice(tab + 1).trim() : "";
+        if (name === "" || !valid(name))
+            continue;
+        if (kind === "current")
+            out.current = name;
+        else if ((kind === "light" || kind === "dark") && out[kind].indexOf(name) < 0)
+            out[kind].push(name);
     }
     return out;
 }

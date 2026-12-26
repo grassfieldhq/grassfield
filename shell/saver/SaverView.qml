@@ -75,7 +75,7 @@ Rectangle {
         property date date: new Date()
         property real textOpacity: 1
 
-        readonly property bool monthFirst: ClockFormat.monthFirst(Qt.locale().dateFormat(Locale.ShortFormat))
+        readonly property bool monthFirst: ClockFormat.monthFirst(Qt.locale().dateFormat(Locale.LongFormat))
 
         opacity: textOpacity
 

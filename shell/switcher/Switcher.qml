@@ -71,7 +71,7 @@ Scope {
         const out = [];
         const tops = Compositor.toplevels ? Compositor.toplevels.values : [];
         for (let i = 0; i < tops.length; i++)
-            out.push({appId: tops[i].appId, ref: tops[i]});
+            out.push({appId: Compositor.appIdOf(tops[i]), ref: tops[i]});
         return out;
     }
 
@@ -215,9 +215,10 @@ Scope {
         if (!app)
             return;
         target = app;
-        if (surfaceUp)
+        if (surfaceUp) {
+            layerWait.round = 0;
             layerWait.restart();
-        else
+        } else
             activateTarget();
     }
 
@@ -248,8 +249,15 @@ Scope {
     // closelayer never arrived (event stream trouble): activate anyway.
     Timer {
         id: layerWait
+        property int round: 0
         interval: Tokens.switcherLayerWaitMs
-        onTriggered: root.activateTarget()
+        // Not while the surface is known to be there still (LayerWait.js).
+        onTriggered: {
+            if (Compositor.waitsForLayer(root.surfaceNamespace, ++layerWait.round))
+                layerWait.start();
+            else
+                root.activateTarget();
+        }
     }
 
     onLockedChanged: {

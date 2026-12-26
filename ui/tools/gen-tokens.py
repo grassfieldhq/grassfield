@@ -211,14 +211,16 @@ def generate(data):
             #   "textScale": true        the size is scaled by Appearance.textScale and rounded (Text Size)
             #   "density": true          the size is scaled by Appearance.densityScale and rounded (Density, cahier R-5.4.2)
             #   "density": "hit"         the same, never under density.minHit: a hit target (R-5.4.3)
+            #   "density": "row"         the same, never under a line of Body text: a list's row that was under 24 already
+            #   "density": "icon"        the same, never under the symbol grid's 16 (control.toolIconCompactSize)
             #   "increaseContrast": V    the value is V while Appearance.increaseContrast is on (Increase Contrast)
             if leaf.get("textScale") and leaf.get("density"):
                 raise SystemExit(f"tokens.json: {group}.{name}: text follows textScale, never density (docs/design-system.md § 3)")
             if leaf.get("textScale"):
                 expr = f"Math.round({expr} * Appearance.textScale)"
                 typ = "int"
-            if leaf.get("density") not in (None, True, "hit"):
-                raise SystemExit(f"tokens.json: {group}.{name}: \"density\" is true or \"hit\"")
+            if leaf.get("density") not in (None, True, "hit", "row", "icon"):
+                raise SystemExit(f"tokens.json: {group}.{name}: \"density\" is true, \"hit\", \"row\" or \"icon\"")
             # The plugin's constants (generate_plugin) are the raw values: a density token there would draw one size in the
             # shell and another in the compositor's titlebars.
             if leaf.get("density") and group in PLUGIN_GROUPS:
@@ -227,8 +229,9 @@ def generate(data):
                 if not isinstance(v, int) or isinstance(v, bool):
                     raise SystemExit(f"tokens.json: {group}.{name}: a density token is a whole number of pixels")
                 expr = f"Math.round({expr} * Appearance.densityScale)"
-                if leaf["density"] == "hit":
-                    expr = f"Math.max(densityMinHit, {expr})"
+                floor = {"hit": "densityMinHit", "row": "typographyBodyLineHeight", "icon": "controlToolIconCompactSize"}.get(leaf["density"])
+                if floor:
+                    expr = f"Math.max({floor}, {expr})"
                 typ = "int"
             if "increaseContrast" in leaf:
                 expr = f"Appearance.increaseContrast ? {qml_literal(leaf['increaseContrast'])} : {expr}"

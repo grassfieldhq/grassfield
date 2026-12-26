@@ -135,6 +135,9 @@ TestCase {
         compare(Senders.names(JSON.stringify({apps: ["Mail", "notify-send", 3, "Files"]})), ["Mail", "Files"]);
         compare(Senders.names("not json"), []);
         compare(Senders.names("null"), []);
+        // Omarchy's own notices, whatever command signs them, are one row with its name (audit 2, A2b-32).
+        compare(Senders.rows(["Mail", "omarchy-update", "Omarchy", "omarchy-theme"]),
+                [{title: "Mail", names: ["Mail"]}, {title: "Omarchy", names: ["omarchy-update", "Omarchy", "omarchy-theme"]}]);
         const entry = (file, lines) => ({dir: "/a", file: file, text: ["[Desktop Entry]", "Type=Application"].concat(lines).join("\n")});
         const known = Senders.pictures([
             entry("org.grassfield.Files.desktop", ["Name=Files", "Name[fr]=Fichiers", "Exec=grassfield-files %U", "Icon=org.grassfield.Files"]),

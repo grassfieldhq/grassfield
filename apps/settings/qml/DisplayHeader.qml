@@ -124,8 +124,13 @@ Item {
                     font.pixelSize: Tokens.typographyCaptionSize
                 }
 
+                // The keyboard's ring: a click on a display draws none (docs/design-system.md section 11).
+                KeyFocus {
+                    id: entryFocus
+                }
+
                 FocusRing {
-                    visible: entry.activeFocus
+                    visible: entryFocus.active
                     shapeRadius: Tokens.radiusGroup
                 }
 

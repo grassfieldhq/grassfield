@@ -132,7 +132,8 @@ TestCase {
         t.service.query(System.QUERY.audio, "audio.status");
         compare(t.backend.queries.length, 1);
         // No command is left that reads the network or Bluetooth: Sound's two are all.
-        compare(Object.keys(System.QUERY), ["audio", "audioNames"]);
+        compare(Object.keys(System.QUERY), ["audio", "audioNames", "audioFed"]);
+        compare(System.QUERY.audioFed, ["omarchy-audio-output-sink"]);
         compare(System.QUERY.audioNames, ["wpctl", "status", "-n"]);
     }
 
@@ -167,6 +168,9 @@ TestCase {
         compare(System.btConnect("aa:bb:cc:dd:ee:ff", false), {op: "bt.connect", mac: "AA:BB:CC:DD:EE:FF", connect: false});
         compare(System.setVolume(52, 1.7), ["wpctl", "set-volume", "52", "1.00"]);
         compare(System.setVolume(52, -1), ["wpctl", "set-volume", "52", "0.00"]);
+        compare(System.setVolume(52, 1.7, System.VOLUME_ABOVE_100), ["wpctl", "set-volume", "52", "1.50"]);
+        compare(System.setVolume(52, 1.2, System.VOLUME_ABOVE_100), ["wpctl", "set-volume", "52", "1.20"]);
+        compare(System.setVolume(52, 1.7, 9), ["wpctl", "set-volume", "52", "1.00"], "no other maximum");
         compare(System.setMute(52, false), ["wpctl", "set-mute", "52", "0"]);
         compare(System.setDefaultDevice(52), ["wpctl", "set-default", "52"]);
     }
@@ -1483,6 +1487,19 @@ TestCase {
         .replace("HDMI [Main]                         [vol: 1.00 MUTED]", "alsa_output.pci-0000_00_1f.3.hdmi-stereo [vol: 1.00 MUTED]")
         .replace("Built-in Audio Analog Stereo        [vol: 1.00]", "alsa_input.pci-0000_00_1f.3.analog-stereo [vol: 1.00]")
 
+    // S1-22: the volume of a processing output is that of the device it feeds.
+    function test_soundLevelOutput() {
+        const sinks = [{id: 40, volume: 0.5}, {id: 41, volume: 0.9}, {id: 42, volume: 0.2}];
+        const names = {40: "alsa_output.pci-0000_00_1f.3.analog-stereo", 41: "omarchy_speaker_tuning", 42: "bluez_output.00_11.1"};
+        compare(System.levelOutput(sinks[1], sinks, names, "alsa_output.pci-0000_00_1f.3.analog-stereo\n").id, 40);
+        compare(System.levelOutput(sinks[1], sinks, names, "omarchy_speaker_tuning").id, 41, "nothing behind it");
+        compare(System.levelOutput(sinks[1], sinks, names, "").id, 41, "not answered");
+        compare(System.levelOutput(sinks[1], sinks, names, "alsa_output.gone").id, 41);
+        compare(System.levelOutput(sinks[2], sinks, names, "alsa_output.pci-0000_00_1f.3.analog-stereo").id, 42, "a device is itself");
+        compare(System.levelOutput(sinks[1], sinks, {}, "alsa_output.x").id, 41, "names not read yet");
+        compare(System.levelOutput(null, sinks, names, ""), null);
+    }
+
     function test_soundTableKindsAndRefreshKeepsRows() {
         const t = makeService(false);
         const page = openPage("SoundPage.qml", t);
@@ -1638,6 +1655,16 @@ TestCase {
         notifications.toggled(false);
         compare(t.store.value("sound.notifications"), false);
         verify(!notifications.checked);
+        t.backend.finished("audio.status", true, wpctlStatus);
+        // More than 100 % (A11-56): off by default; on, the output's slider goes to 150 % and marks 100 %.
+        const louder = controlNamed(page, "Allow more than 100%");
+        const volume = findChild(page, "", c => c.title === "Output volume" && c.maximum !== undefined);
+        verify(volume);
+        verify(!louder.checked, "off by default");
+        compare(volume.maximum, 1);
+        louder.toggled(true);
+        compare(t.store.value("sound.above100"), true);
+        compare(volume.maximum, 1.5);
     }
 
     function test_soundEffectsPreviewSuppressedInDev() {

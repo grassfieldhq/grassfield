@@ -42,6 +42,14 @@ Scope {
     // Debounce for writes; tests use flush().
     property int saveDelay: 150
 
+    // Where the last file that could be used is kept, as settings-last.json ("" keeps none, a test's store): what Settings offers to go back
+    // to when the file is damaged (apps/settings/qml/ConfigStore.qml repair). Written once the settings have been still for keepDelay, and
+    // only when they differ from what is kept.
+    property string keepDir: ""
+    property int keepDelay: 5000
+    property string keepText: ""
+    property string keptText: ""
+
     // The most a grassfield.json may hold (a real one is a few KiB). A larger file, or one that is not a regular file, is
     // read as malformed without reading it: lock.* fails closed to its default and nothing is written back.
     readonly property int maxFileBytes: 1048576
@@ -343,6 +351,8 @@ Scope {
     readonly property real zoomLevel: read("accessibility.zoomLevel")
     // Flash the screen edge on an alert sound (Settings > Accessibility > Hearing; cahier des charges section 13, Q-27).
     readonly property bool visualAlert: read("accessibility.visualAlert")
+    // Orca reads the screen aloud (Settings > Accessibility > Screen Reader; services/ScreenReader.qml).
+    readonly property bool screenReader: read("accessibility.screenReader")
     // Tile size of the Dock in px (Settings > Size); a hand-edited value is clamped to the slider range.
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).
@@ -383,6 +393,7 @@ Scope {
     readonly property string soundEffectsOutput: read("sound.effectsOutput")
     readonly property bool soundUiEffects: read("sound.uiEffects")
     readonly property bool soundVolumeFeedback: read("sound.volumeFeedback")
+    readonly property bool soundAbove100: read("sound.above100")
     // A sound when a notification banner is posted (Q-38).
     readonly property bool soundNotifications: read("sound.notifications")
     // The default list of the first releases (a file written by them holds it) reads as the current default: Files is the
@@ -428,6 +439,9 @@ Scope {
     readonly property string notificationsHistory: read("notifications.history")
     readonly property string notificationsPreviews: read("notifications.previews")
     readonly property bool desktopShowIcons: read("desktop.showIcons")
+    readonly property string desktopIconSize: read("desktop.iconSize")
+    readonly property string desktopSortBy: read("desktop.sortBy")
+    readonly property bool desktopShowVolumes: read("desktop.showVolumes")
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}, from the stored list [{id, name}] cleaned on read
     // (DesktopNames.fromStored: desktop ids only, one line of plain text of at most overview.desktopNameMax characters, at most 64
     // names). The shell owns the key.
@@ -462,6 +476,7 @@ Scope {
     readonly property bool terminalMatchAppearance: read("terminal.matchAppearance")
     readonly property string terminalLightTheme: read("terminal.lightTheme")
     readonly property string terminalDarkTheme: read("terminal.darkTheme")
+    readonly property string terminalTheme: read("terminal.theme")
     // automatic | mac | pc (Settings > Keyboard): how menus label shortcuts; "automatic" follows the device (MenuShortcut.style).
     readonly property string keyboardShortcutStyle: read("keyboard.shortcutStyle")
     // Settings > Keyboard > Input Sources: the Input menu of the menu bar (it exists from two input sources on).
@@ -523,15 +538,9 @@ Scope {
     readonly property bool searchShowSettings: read("search.showSettings")
     readonly property bool searchShowCommands: read("search.showCommands")
     readonly property real searchHistoryResetAt: read("search.historyResetAt")
-    // The command palette (ADR-0067 D-8): menu items, system state and scripts in Search, the script folders the person added,
-    // and the local model (Settings > Search).
-    readonly property bool searchShowMenuItems: read("search.showMenuItems")
-    readonly property bool searchShowSystemState: read("search.showSystemState")
+    // The command palette (ADR-0067 D-8): scripts in Search and the script folders the person added (Settings > Search).
     readonly property bool searchShowScripts: read("search.showScripts")
     readonly property var searchScriptFolders: stable("searchScriptFolders", read("search.scriptFolders"))
-    readonly property bool searchLocalModelEnabled: read("search.localModel.enabled")
-    readonly property string searchLocalModelModel: read("search.localModel.model")
-    readonly property bool searchLocalModelKeepConversations: read("search.localModel.keepConversations")
     // The screen saver (Settings > Wallpaper > Screen Saver, ADR-0032): its delay in minutes (0 = never), which one, and the
     // slideshow's folder ("" = the Pictures folder).
     readonly property int screenSaverIdleMinutes: read("screensaver.idleMinutes")
@@ -556,14 +565,8 @@ Scope {
     readonly property bool captureShowThumbnail: read("capture.showThumbnail")
     readonly property int captureThumbnailSeconds: read("capture.thumbnailSeconds")
     readonly property string captureThumbnailSide: read("capture.thumbnailSide")
-    readonly property bool captureFreeze: read("capture.freeze")
     readonly property bool captureHideDesktopIcons: read("capture.hideDesktopIcons")
-    readonly property bool captureSystemAudio: read("capture.systemAudio")
     readonly property bool captureRecordCalm: read("capture.recordCalm")
-    readonly property string captureHistoryRetention: read("capture.historyRetention")
-    readonly property string captureFormat: read("capture.format")
-    readonly property bool captureStandardResolution: read("capture.standardResolution")
-    readonly property int captureFps: read("capture.fps")
 
     readonly property string hotCornerTopLeft: read("hotCorners.topLeft")
     readonly property string hotCornerTopRight: read("hotCorners.topRight")
@@ -618,6 +621,21 @@ Scope {
 
     function setReduceMotion(value: bool): void {
         change("accessibility.reduceMotion", value);
+    }
+
+    // A picture as the wallpaper: of `screen` when it has one of its own (WallpaperConfig.sourceOverridden), else of every display.
+    function setWallpaperPicture(path: string, screen: var): void {
+        const display = screen ? DisplayScope.identity(screen) : null;
+        if (display !== null && WallpaperConfig.sourceOverridden(root.wallpaper.outputs, display)) {
+            change("wallpaper.outputs", WallpaperConfig.withOutput(root.wallpaper.outputs, display, {source: "file", path: path}));
+            return;
+        }
+        change("wallpaper.source", "file");
+        change("wallpaper.path", path);
+    }
+
+    function setScreenReader(value: bool): void {
+        change("accessibility.screenReader", value);
     }
 
     function setIncreaseContrast(value: bool): void {
@@ -703,6 +721,14 @@ Scope {
 
     function setDesktopShowIcons(value: bool): void {
         change("desktop.showIcons", value);
+    }
+
+    function setDesktopIconSize(value: string): void {
+        change("desktop.iconSize", value);
+    }
+
+    function setDesktopSortBy(value: string): void {
+        change("desktop.sortBy", value);
     }
 
     function setMenubarShowBackground(value: bool): void {
@@ -929,6 +955,46 @@ Scope {
         + 'rm -f -- "$t"\n'
         + 'exit 1\n'
 
+    // A file that was just read: kept when it is one Settings could write (validRead, not empty, the contract's version).
+    function keepLast(text: string): void {
+        if (root.keepDir === "" || !root.validRead || root.emptyFile || JSON.parse(text).version !== SettingsContract.VERSION)
+            return;
+        root.keepText = text;
+        if (text !== root.keptText)
+            keepTimer.restart();
+    }
+
+    Timer {
+        id: keepTimer
+        interval: root.keepDelay
+        onTriggered: {
+            if (keeper.running) {
+                keepTimer.restart();
+                return;
+            }
+            root.keptText = root.keepText;
+            keeper.command = ["sh", "-c", 'umask 077; mkdir -p -- "$1" && t=$(mktemp -- "$1/.settings-last.XXXXXX") || exit 1\n'
+                + 'if cat > "$t" && mv -fT -- "$t" "$1/settings-last.json"; then exit 0; fi\nrm -f -- "$t"; exit 1\n', "sh", root.keepDir];
+            keeper.stdinEnabled = true; // closed after the previous text: open it again
+            keeper.running = true;
+        }
+    }
+
+    Process {
+        id: keeper
+        stdinEnabled: true
+        onStarted: {
+            keeper.write(root.keptText);
+            keeper.stdinEnabled = false;
+        }
+        // qmllint disable signal-handler-parameters
+        onExited: exitCode => {
+            if (exitCode !== 0)
+                root.keptText = "";
+        }
+        // qmllint enable signal-handler-parameters
+    }
+
     // The status, the signature, the folders of the links on the way and the text of a bounded read's output.
     function splitRead(output: string): var {
         const first = output.indexOf("\n");
@@ -1080,6 +1146,7 @@ Scope {
             root.lastSignature = read.signature;
             root.watchHops(read.hops);
             root.checkText(read.text);
+            root.keepLast(read.text);
             root.takeDocument(read.text);
             root.reapplyDirty();
             root.loaded = true;

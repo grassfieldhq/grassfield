@@ -86,7 +86,7 @@ namespace gf::gfc {
         return windowEventJson("restored", windowAddress);
     }
 
-    std::string appmenuJson(std::string_view windowAddress, std::string_view service, std::string_view path, int pid) {
+    std::string appmenuJson(std::string_view windowAddress, std::string_view service, std::string_view path, int pid, uint32_t x11) {
         std::string out;
         appendHeader(out, "appmenu");
         out += R"(,"address":")";
@@ -97,6 +97,10 @@ namespace gf::gfc {
         out += jsonEscape(path);
         out += R"(","pid":)";
         out += std::to_string(pid > 0 ? pid : 0);
+        if (x11 != 0) {
+            out += R"(,"x11":)";
+            out += std::to_string(x11);
+        }
         out += '}';
         return out;
     }

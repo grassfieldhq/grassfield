@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Senders.js" as Senders
 
 // Notifications > an app (the app's sub-pane, opened from its row; the toolbar's back button returns): its alert
 // style and its previews. Writes notifications.appStyles and notifications.appPreviews through NotificationPrefs.
@@ -11,7 +12,8 @@ SettingsPage {
     // The app's name, as the shell saw it (untrusted: plain text).
     property string app: ""
 
-    title: root.app
+    readonly property string shownName: Senders.shownName(root.app)
+    title: root.shownName
 
     readonly property var styles: root.store.value("notifications.appStyles")
     readonly property var overrides: root.store.value("notifications.appPreviews")
@@ -23,7 +25,7 @@ SettingsPage {
             title: qsTr("Alert style")
             ComboBox {
                 inline: true
-                accessibleName: qsTr("Alert style for %1").arg(root.app)
+                accessibleName: qsTr("Alert style for %1").arg(root.shownName)
                 model: [{id: "banners", text: qsTr("Banners")}, {id: "alerts", text: qsTr("Alerts")}, {id: "none", text: qsTr("None")}]
                 value: NotificationPrefs.styleFor(root.styles, root.app)
                 onPicked: id => root.store.set("notifications.appStyles", NotificationPrefs.withStyle(root.styles, root.app, id))
@@ -34,7 +36,7 @@ SettingsPage {
             title: qsTr("Show previews")
             ComboBox {
                 inline: true
-                accessibleName: qsTr("Show previews for %1").arg(root.app)
+                accessibleName: qsTr("Show previews for %1").arg(root.shownName)
                 model: [{id: "default", text: qsTr("Default")}, {id: "always", text: qsTr("Always")}, {id: "unlocked", text: qsTr("When Unlocked")}, {id: "never", text: qsTr("Never")}]
                 value: NotificationPrefs.valueFor(root.overrides, root.app)
                 onPicked: id => root.store.set("notifications.appPreviews", NotificationPrefs.withValue(root.overrides, root.app, id))

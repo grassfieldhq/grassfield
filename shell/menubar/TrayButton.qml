@@ -1,7 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import Grassfield.Ui
 import qs.services
+import "../platform/MenuBridge.js" as Bridge
 import "StatusLogic.js" as Logic
 
 // A third-party status item (StatusNotifierItem) in the menu bar. The app's own icon at the bar's icon size, a dot
@@ -52,27 +54,52 @@ BarButton {
     }
 
     Item {
-        width: Tokens.menubarIconSize
-        height: Tokens.menubarIconSize
+        width: root.bar.glyphSize
+        height: root.bar.glyphSize
 
         Image {
+            id: trayIcon
             objectName: "menubar-tray-icon"
             anchors.fill: parent
+            // A symbolic icon is drawn by the effect below in the bar's text colour, not as the app shipped it; the stand-in for an
+            // icon that is not found keeps its colours (flattened, it would be a blank shape).
+            readonly property var shown: TrayHost.iconOf(root.item)
+            readonly property bool symbolic: trayIcon.shown.symbolic
+            visible: !trayIcon.symbolic
             // The item can already be gone while its delegate is being removed. Never the item's icon URL as such: an app's
-            // IconThemePath or a path-like IconName would have Quickshell read any file (review of 423766f); ThemeIcons
-            // keeps the pixels the app sent and plain theme names (a copy the shell made when the file is the app's).
-            readonly property string own: ThemeIcons.trayIcon(root.item ? root.item.icon : "")
-            source: own !== "" ? own : ThemeIcons.source("application-x-executable")
-            sourceSize: Qt.size(Tokens.menubarIconSize * 2, Tokens.menubarIconSize * 2)
+            // IconThemePath or a path-like IconName would have Quickshell read any file (review of 423766f); TrayHost.iconOf
+            // gives a plain theme name (a copy the shell made when the file is the app's) or the bridge's picture of its pixels.
+            source: trayIcon.shown.source !== "" || (trayIcon.shown.pending && !waited.passed) ? trayIcon.shown.source : ThemeIcons.source("application-x-executable")
+            sourceSize: Qt.size(width * 2, height * 2)
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             smooth: true
         }
 
+        // An item whose picture is on its way keeps its place empty for a moment, not the stand-in icon.
+        Timer {
+            id: waited
+            property bool passed: false
+            interval: Bridge.limits.trayWaitMs
+            running: trayIcon.shown.pending && !waited.passed
+            onTriggered: waited.passed = true
+        }
+
+        // A symbolic icon in the bar's text colour (MenuBar's barText, dark or light with the bar), as the bar's own glyphs.
+        MultiEffect {
+            anchors.fill: parent
+            visible: trayIcon.symbolic
+            source: trayIcon
+            autoPaddingEnabled: false
+            brightness: 1.0
+            colorization: 1.0
+            colorizationColor: root.bar.barText
+        }
+
         // Needs attention (SNI NeedsAttention): a dot at the corner.
         Rectangle {
             visible: Logic.needsAttention(root.item)
-            width: Tokens.menubarIconSize / 3
+            width: parent.width / 3
             height: width
             radius: width / 2
             anchors {

@@ -58,8 +58,8 @@ namespace gf::gfc {
     // Hyprland's own fullscreen dispatcher, or a no-op for a window of fixed size (ADR-0040 step 1b's review)
     inline constexpr std::string_view kLuaWindowSize = "window_size";
     // hl.plugin.grassfield.keyboard_holder(): who holds the keyboard, for forwarding.lua (CIO-08): "window:<class>" (the
-    // window's class, at most kMaxHolderClass bytes), "layer" (a layer surface or one of its popups: a shell panel such as
-    // Search), "none" (nothing, the lock screen, a surface of no window or layer)
+    // window's class, at most kMaxHolderClass bytes), "layer:<namespace>" (a layer surface or one of its popups: a shell
+    // panel such as Search, or the desktop's icons, "layer:grassfield-desktop-icons"), "none" (nothing, the lock screen, a surface of no window or layer)
     inline constexpr std::string_view kLuaKeyboardHolder = "keyboard_holder";
     inline constexpr size_t           kMaxHolderClass    = 128;
     // File probes for the session's Lua configuration, without a fork on Hyprland's main thread (CIO-03, CIO-10;
@@ -244,8 +244,9 @@ namespace gf::gfc {
     // A window's DBusMenu address, from org_kde_kwin_appmenu.set_address (validated by core/Appmenu); empty
     // service and path when the window has no (more) registration. `pid`: process id of the Wayland client that
     // registered it (additive gfc/1 field; 0 when unknown or cleared; negative values are written as 0).
-    // {"v":"gfc/1","type":"appmenu","address":"<hex>","service":"<bus name>","path":"<object path>","pid":N}
-    std::string appmenuJson(std::string_view windowAddress, std::string_view service, std::string_view path, int pid);
+    // `x11`: the window's X11 id (0 for a Wayland window: the key is left out), which an X11 application registers its menu with.
+    // {"v":"gfc/1","type":"appmenu","address":"<hex>","service":"<bus name>","path":"<object path>","pid":N,"x11":N}
+    std::string appmenuJson(std::string_view windowAddress, std::string_view service, std::string_view path, int pid, uint32_t x11 = 0);
 
     // The seat's keyboard focus entered the mapped window `windowAddress` (feature keyboard-focus).
     // {"v":"gfc/1","type":"keyboard-focus","address":"<hex>"}

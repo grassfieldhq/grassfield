@@ -20,6 +20,10 @@ var limits = {
     launcherCount: 99999,  // largest badge count of a launcher message
     launcherApps: 64,      // apps whose launcher state is kept
     inhibitors: 1024,      // largest cookie count of a screensaver message
+    pictures: 256,         // notification pictures known at a time (PictureStore.h kMaxPictures)
+    trayItems: 128,        // status items of a tray message (TrayWatcher.h kMaxItems)
+    trayWaitMs: 2000,      // how long a status item waits for its picture before the stand-in icon shows
+    trayText: 512,         // characters of a status item's id, icon name or folder
     // The bridge repeats its screensaver line every 20 s (ScreenSaver.h kHeartbeatMs); after three missed beats the shell
     // drops "inhibited" (a bridge that hangs without exiting must not hold the idle lock off).
     screensaverStaleMs: 60000
@@ -49,6 +53,10 @@ function isPid(pid) {
     return Number.isInteger(pid) && pid > 0 && pid <= 2147483647;
 }
 
+function isX11Id(value) {
+    return Number.isInteger(value) && value > 0 && value <= 4294967295;
+}
+
 // gfc/1 keyboard-focus event data (feature keyboard-focus: the seat's keyboard entered a mapped window) -> the window's
 // normalized address, or null when it is not a valid keyboard-focus event. A chosen item's action waits for it (MB12).
 function parseKeyboardFocusEvent(data) {
@@ -64,10 +72,10 @@ function parseKeyboardFocusEvent(data) {
     return address === "" ? null : address;
 }
 
-// gfc/1 appmenu event data -> {address, service, path, pid}, or null when it is not a valid appmenu event.
-// An empty service and path means the window has no (more) set_address menu; its pid is then the window's Wayland
-// client (0 for an X11/XWayland window or a clear): the bridge may serve it a menu that process registered with
-// com.canonical.AppMenu.Registrar (Electron, ADR-0008 amendment 2026-10-25).
+// gfc/1 appmenu event data -> {address, service, path, pid, x11}, or null when it is not a valid appmenu event.
+// An empty service and path means the window has no (more) set_address menu; its pid is then the window's client
+// (0 for a clear), and `x11` the id of an X11 window (0 for a Wayland one): the bridge may serve it a menu that process
+// registered with com.canonical.AppMenu.Registrar (Electron, Qt through X11; ADR-0008 amendment 2026-10-25).
 function parseAppmenuEvent(data) {
     let msg = null;
     try {
@@ -81,10 +89,10 @@ function parseAppmenuEvent(data) {
     if (address === "" || typeof msg.service !== "string" || typeof msg.path !== "string")
         return null;
     if (msg.service === "" && msg.path === "")
-        return {address: address, service: "", path: "", pid: isPid(msg.pid) ? msg.pid : 0};
+        return {address: address, service: "", path: "", pid: isPid(msg.pid) ? msg.pid : 0, x11: isX11Id(msg.x11) ? msg.x11 : 0};
     if (!isBusName(msg.service) || !isObjectPath(msg.path))
         return null;
-    return {address: address, service: msg.service, path: msg.path, pid: isPid(msg.pid) ? msg.pid : 0};
+    return {address: address, service: msg.service, path: msg.path, pid: isPid(msg.pid) ? msg.pid : 0, x11: 0};
 }
 
 // ---- shell -> bridge lines ("" when an argument is invalid: nothing is sent) ----
@@ -103,11 +111,12 @@ function openLine(address, reg) {
 
 // A window without a set_address menu whose Wayland client is pid `pid`: the menu that process registered with the
 // registrar (ADR-0008 amendment 2026-10-25).
-function openRegisteredLine(address, pid) {
+// `x11`: the id of an X11 window, which its application registered the menu with (0: a Wayland window).
+function openRegisteredLine(address, pid, x11) {
     const window = normalizeAddress(address);
     if (window === "" || !isPid(pid))
         return "";
-    return JSON.stringify({type: "open-registered", window: window, pid: pid}) + "\n";
+    return JSON.stringify(Object.assign({type: "open-registered", window: window, pid: pid}, isX11Id(x11) ? {x11: x11} : {})) + "\n";
 }
 
 function itemLine(type, address, id) {
@@ -178,9 +187,40 @@ function sanitizeItems(items, depth, budget) {
     return out;
 }
 
+// A file the bridge made (PictureStore.h): "<absolute directory>/<number>.png", nothing that names another place.
+function isPicturePath(path) {
+    return typeof path === "string" && path.length <= 4096 && /^\/[^\u0000-\u001f\u007f%#?]*\/[0-9]+\.png$/.test(path) && path.split("/").indexOf("..") < 0;
+}
+
+// The pictures of the notifications with one more, at most limits.pictures of them, the newest ones.
+function withPicture(pictures, notification, file) {
+    const next = Object.assign({}, pictures);
+    next[notification] = file;
+    // Integer keys come in their order: the lowest ids are the oldest.
+    const ids = Object.keys(next);
+    ids.slice(0, Math.max(0, ids.length - limits.pictures)).forEach(id => delete next[id]);
+    return next;
+}
+
+// What to draw for `item`, one of the shell's status items `all` ({id, icon}), whose icon is pixels its app sent: its entry in
+// `tray` (a parsed tray line's items), or null when it is not known yet. Both lists hold the items of one Id in the order they
+// registered: Quickshell numbers its pictures as the items come (image://qspixmap/<number>/<revision>).
+function trayEntry(tray, all, item) {
+    const number = i => {
+        const m = /^image:\/\/qspixmap\/([0-9]+)(?:\/|$)/.exec(i && typeof i.icon === "string" ? i.icon : "");
+        return m ? Number(m[1]) : -1;
+    };
+    const mine = number(item);
+    if (mine < 0)
+        return null;
+    const rank = Array.from(all).filter(i => i && i.id === item.id && number(i) >= 0 && number(i) < mine).length;
+    return tray.filter(i => i.id === item.id)[rank] ?? null;
+}
+
 // One bridge line -> {type: "status", state, registrar} | {type: "menu", window, revision, items}
 // | {type: "launcher", app, count, progress, urgent} | {type: "screensaver", inhibited, count}
 // | {type: "ongoing", msg} (the raw object, for Ongoing.js parse) | {type: "ongoing-end", id}
+// | {type: "picture", notification, file} | {type: "tray", items: [{id, picture, name, path}]}
 // | {type: "error", window, code, message}, or null.
 function parseBridgeLine(line) {
     if (typeof line !== "string" || line.length === 0 || line.length > limits.line)
@@ -229,6 +269,18 @@ function parseBridgeLine(line) {
         return {type: "ongoing", msg: msg};
     case "ongoing-end":
         return /^[0-9a-f]{16}$/.test(String(msg.id)) ? {type: "ongoing-end", id: msg.id} : null;
+    case "picture":
+        // ADR-0008, amendment 2026-12-25: the picture attached to a notification, made by the bridge ("" when it was refused).
+        if (!Number.isInteger(msg.notification) || msg.notification <= 0 || msg.notification > 4294967295 || (msg.file !== "" && !isPicturePath(msg.file)))
+            return null;
+        return {type: "picture", notification: msg.notification, file: msg.file};
+    case "tray": {
+        // The status items drawn from the pixels their app sent, in the order they registered.
+        const text = v => typeof v === "string" && v.length <= limits.trayText;
+        if (!Array.isArray(msg.items) || msg.items.length > limits.trayItems || msg.items.some(i => !i || !text(i.id) || !text(i.name) || !text(i.path) || (i.picture !== "" && !isPicturePath(i.picture))))
+            return null;
+        return {type: "tray", items: msg.items.map(i => ({id: i.id, picture: i.picture, name: i.name, path: i.path}))};
+    }
     case "error":
         return {
             type: "error",

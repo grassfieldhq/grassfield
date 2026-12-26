@@ -40,12 +40,24 @@ Tile {
         }
 
         Image {
+            id: cover
             anchors.fill: parent
             // Never the player's URL: a PNG the shell made from its file or https resource (ThemeIcons.artSource).
             source: ThemeIcons.artSource(Media.artShown)
             sourceSize: Qt.size(Tokens.panelCcArtSize * 2, Tokens.panelCcArtSize * 2)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+        }
+
+        // A track without a cover (a radio, a podcast, a page's video) wears the menu bar's note, never an empty square.
+        Icon {
+            objectName: "coverGlyph"
+            followsText: false
+            anchors.centerIn: parent
+            size: parent.width / 2
+            name: "music-note"
+            color: Appearance.colors.textSecondary
+            visible: String(cover.source) === "" || cover.status === Image.Error
         }
     }
 

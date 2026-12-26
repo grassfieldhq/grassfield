@@ -70,7 +70,68 @@ TestCase {
         compare(model.actionId, "org.freedesktop.policykit.exec");
         verify(model.message.indexOf("/usr/bin/true") !== -1);
         compare(model.identityName, "ada");
-        compare(model.prompt, "Password");
+        compare(model.prompt, "", "pam_unix's plain prompt gives way to Grassfield's own words");
+        compare(model.fieldName, "Password");
+        flow.inputPrompt = "Verification code: ";
+        compare(model.fieldName, "Verification code", "any other prompt is PAM's");
+    }
+
+    // pkexec's own sentence has no French (polkit ships none): said in Grassfield's words, only when it is that action and that whole
+    // sentence. The program is polkit's; anything else is shown as it is.
+    function test_pkexecInPlainWords() {
+        flow.message = "Authentication is needed to run `/usr/bin/gparted' as the super user";
+        compare(model.message, "Run “/usr/bin/gparted” with administrator rights");
+        for (const other of ["Authentication is needed to run `/usr/bin/gparted' as user bob", "Authentication is needed to run `a' b' as the super user",
+                "X Authentication is needed to run `/usr/bin/a' as the super user", "Authentication is needed to run `/usr/bin/a' as the super user."]) {
+            flow.message = other;
+            compare(model.message, other);
+        }
+        flow.actionId = "org.example.other";
+        flow.message = "Authentication is needed to run `/usr/bin/gparted' as the super user";
+        compare(model.message, flow.message, "another action's text is its own");
+    }
+
+    // Whose password: the person's own, or another account's (a standard account is asked for an administrator's: they typed their own,
+    // and each try counted against the administrator).
+    function test_whosePassword() {
+        compare(model.passwordSentence, "Enter your password to allow this.", "not known: as before");
+        model.sessionUser = "ada";
+        flow.selectedIdentity = {string: "ada", displayName: "Ada Lovelace", isGroup: false};
+        verify(!model.asksOther);
+        compare(model.passwordSentence, "Enter your password to allow this.");
+        compare(model.fieldName, "Password");
+        flow.selectedIdentity = {string: "awa", displayName: "Awa Ngono", isGroup: false};
+        verify(model.asksOther);
+        compare(model.passwordSentence, "An administrator’s password is needed: Awa Ngono.");
+        compare(model.fieldName, "Password of Awa Ngono");
+        flow.selectedIdentity = {string: "unix-user:ada", displayName: "Ada Lovelace"};
+        verify(!model.asksOther, "polkit's own form of the name");
+        flow.selectedIdentity = {string: "wheel", displayName: "wheel", isGroup: true};
+        verify(model.asksOther, "a group is nobody in front of the screen");
+        flow.selectedIdentity = {displayName: "Eve"};
+        verify(!model.asksOther, "a name that is not known claims nothing");
+    }
+
+    // After ten refusals pam_faillock refuses the right password too: the sheet says so, and for how long.
+    function test_lockedOut() {
+        model.sessionUser = "ada";
+        flow.selectedIdentity = {string: "ada", displayName: "Ada", isGroup: false};
+        const asked = [];
+        let wait = 0;
+        model.lockoutSeconds = user => {
+            asked.push(user);
+            return wait;
+        };
+        flow.authenticationFailed();
+        compare(model.feedback, "Incorrect password. Try again.");
+        wait = 120;
+        flow.authenticationFailed();
+        compare(model.feedback, "Too many wrong passwords. Try again in 2 minutes.");
+        wait = 45;
+        flow.authenticationFailed();
+        compare(model.feedback, "Too many wrong passwords. Try again in 1 minute.");
+        verify(model.feedbackIsError);
+        compare(asked, ["ada", "ada", "ada"], "the account asked, after a refusal only");
     }
 
     // D-4: the action's theme icon is shown (with a lock badge); only a plain theme icon name passes.

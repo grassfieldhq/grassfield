@@ -136,7 +136,8 @@ single instance.
     (Copy and Select All of a text file or of the text of an image (P13), Find…, Find Next Ctrl+G, Find Previous Ctrl+Shift+G), View (Show/Hide
     Sidebar, Actual Size, Zoom to Fit, Zoom In, Zoom Out), Go (pages, previous/next file) and Tools (Rotate Left/Right)
     through DBusMenu (`qml/GlobalMenu.qml`) when `com.canonical.AppMenu.Registrar` is on the session bus at start
-    (`apps/globalmenu.h`); otherwise nothing is created and the bar keeps T0. The toolbar stays. The file view is
+    (`apps/globalmenu.h`); otherwise nothing is created and the bar keeps T0. "Use as Wallpaper" is in File and in a
+    picture's context menu (audit 2, A13-15: the running shell takes the picture, as from Files). The toolbar stays. The file view is
     clipped (PDF pages never draw over the toolbar).
 
 11. P11 Browsing the folder (Track B2): when one image is opened (a Glance: one file of any kind Preview can show), the

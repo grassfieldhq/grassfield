@@ -189,6 +189,8 @@ private:
     bool m_descending = true;
     View m_view = View::All; // the window sets it from its state (ActivityState::view)
     QString m_search;
+    // The same without case and accents, what the names are compared with (foldText).
+    QString m_searchFolded;
     bool m_swappedMemory = false;
     QLocale m_locale;
     std::vector<TableRow> m_all;      // the last sample

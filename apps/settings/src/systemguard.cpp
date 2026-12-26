@@ -175,6 +175,10 @@ bool isReadOnlyQuery(const QStringList &argv)
     // Sound pane: the devices, and their PipeWire node names (the Type column).
     if (program == QLatin1String("wpctl"))
         return args == QStringList{"status"} || args == QStringList{QStringLiteral("status"), QStringLiteral("-n")};
+    // The output a processing one feeds (Omarchy 4.6's tool, read in full: pactl and pw-link lists, EasyEffects' own setting; it
+    // writes nothing).
+    if (program == QLatin1String("omarchy-audio-output-sink"))
+        return args.isEmpty();
     // About (Backend::query): package versions and graphics adapters. Storage pane: the installed packages' sizes (pacman -Qi).
     if (program == QLatin1String("pacman"))
         return args == QStringList{QStringLiteral("-Qi")}
@@ -205,6 +209,9 @@ bool isReadOnlyQuery(const QStringList &argv)
     // folders, sorted and capitalised; it writes nothing).
     if (program == QLatin1String("omarchy-theme-list"))
         return args.isEmpty();
+    // The same names with each theme's own mode, and Omarchy's current one: Grassfield's helper reads the themes' files and prints.
+    if (program == QLatin1String("/usr/lib/grassfield/grassfield-terminal-theme"))
+        return args == QStringList{QStringLiteral("list")};
     // Printers (ADR-0030): the queues with their state, description and location; the default (the user's first); the device
     // URIs; what cupsd and DNS-SD find (Add Printer); one queue's options (its paper sizes). `lpoptions -p <queue> -l` lists,
     // it changes nothing; any other lpoptions form may write and is an action.
@@ -613,6 +620,9 @@ bool isRevealInFiles(const QStringList &argv, const QString &home)
 
 bool isLaunch(const QStringList &argv)
 {
+    // Accessibility > Screen Reader > Orca Settings…: Orca's own preferences window.
+    if (argv == QStringList{QStringLiteral("orca"), QStringLiteral("--setup")})
+        return true;
     static const QString sessionEnd = QStringLiteral("/usr/lib/grassfield/grassfield-session-end");
     // The Omarchy commands Settings opens in Omarchy's floating terminal, each alone after the launcher (ADR-0033 U11, U28;
     // ADR-0045 OC-0.4: the argv of Omarchy's own menu, default/omarchy/omarchy-menu.jsonc, where it has one).
@@ -727,10 +737,10 @@ bool isAllowedAction(const QStringList &argv)
         return argv.size() == 7 && argv.at(1) == QLatin1String("-k") && argv.at(2) == QLatin1String("2") && argv.at(3) == QLatin1String("12")
             && argv.at(4) == QLatin1String("omarchy-brightness-display-ddc") && isConnectorName(argv.at(5)) && percent.match(argv.at(6)).hasMatch();
     }
-    // Sound: exactly the three forms of the page (qml/System.js): a device made the default, its volume (0.00 to 1.00), its mute.
+    // Sound: exactly the three forms of the page (qml/System.js): a device made the default, its volume (0.00 to 1.50), its mute.
     if (argv.first() == QLatin1String("wpctl")) {
         static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[0-9]{1,9}")));
-        static const QRegularExpression volume(QRegularExpression::anchoredPattern(QStringLiteral("0\\.[0-9]{2}|1\\.00")));
+        static const QRegularExpression volume(QRegularExpression::anchoredPattern(QStringLiteral("0\\.[0-9]{2}|1\\.[0-4][0-9]|1\\.50")));
         if (argv.size() == 3 && argv.at(1) == QLatin1String("set-default"))
             return id.match(argv.at(2)).hasMatch();
         if (argv.size() == 4 && argv.at(1) == QLatin1String("set-volume"))

@@ -3,12 +3,15 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/GrassfieldVersion.cmake) # VERSI
 project(grassfield-menu-bridge VERSION ${GF_VERSION_NUMERIC} LANGUAGES CXX)
 add_compile_definitions(GRASSFIELD_VERSION="${GF_VERSION}")
 
-# ADR-0008: C++/Qt 6 (QtCore + QtDBus + QtNetwork), no other dependency.
+# ADR-0008: C++/Qt 6 (QtCore + QtDBus + QtNetwork) and sd-bus, no other dependency.
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Core DBus Network)
+# sd-bus (libsystemd, part of the system): the monitor that reads the notifications' pictures (NotifyWatch.h).
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(SYSTEMD REQUIRED IMPORTED_TARGET libsystemd)
 
 set(MENU_BRIDGE_LOGIC
     src/Protocol.cpp src/Protocol.h
@@ -20,7 +23,12 @@ set(MENU_BRIDGE_LOGIC
     src/ScreenSaver.cpp src/ScreenSaver.h
     src/Ongoing.cpp src/Ongoing.h
     src/OngoingObject.cpp src/OngoingObject.h
-    src/Registrations.cpp src/Registrations.h)
+    src/Registrations.cpp src/Registrations.h
+    src/Pixels.cpp src/Pixels.h
+    src/PictureStore.cpp src/PictureStore.h
+    src/NotifyWatch.cpp src/NotifyWatch.h
+    src/TrayWatcher.cpp src/TrayWatcher.h
+    src/TrayPictures.cpp src/TrayPictures.h)
 
 add_executable(grassfield-menu-bridge
     src/main.cpp
@@ -30,7 +38,7 @@ add_executable(grassfield-menu-bridge
     src/MenuClient.cpp src/MenuClient.h
     src/Log.h
     ${MENU_BRIDGE_LOGIC})
-target_link_libraries(grassfield-menu-bridge PRIVATE Qt6::Core Qt6::DBus Qt6::Network)
+target_link_libraries(grassfield-menu-bridge PRIVATE Qt6::Core Qt6::DBus Qt6::Network PkgConfig::SYSTEMD)
 
 install(TARGETS grassfield-menu-bridge RUNTIME DESTINATION bin)
 install(FILES dbus/org.grassfield.MenuBridge1.xml dbus/org.grassfield.Ongoing1.xml DESTINATION share/dbus-1/interfaces)
@@ -48,12 +56,12 @@ option(GRASSFIELD_BUILD_TESTS "Build the menu bridge unit tests" ON)
 find_package(GTest)
 if(GRASSFIELD_BUILD_TESTS AND GTest_FOUND)
     enable_testing()
-    add_executable(menu-bridge-unit-tests ../../tests/unit/menu-bridge/tst_menubridge.cpp ../../tests/unit/menu-bridge/tst_screensaver.cpp ../../tests/unit/menu-bridge/tst_ongoing.cpp ../../apps/ongoing.h src/MenuClient.cpp src/MenuClient.h ${MENU_BRIDGE_LOGIC})
+    add_executable(menu-bridge-unit-tests ../../tests/unit/menu-bridge/tst_menubridge.cpp ../../tests/unit/menu-bridge/tst_screensaver.cpp ../../tests/unit/menu-bridge/tst_ongoing.cpp ../../tests/unit/menu-bridge/tst_pictures.cpp ../../apps/ongoing.h src/MenuClient.cpp src/MenuClient.h ${MENU_BRIDGE_LOGIC})
     target_include_directories(menu-bridge-unit-tests PRIVATE src ../../apps)
     target_compile_definitions(menu-bridge-unit-tests PRIVATE
         GRASSFIELD_MENU_BRIDGE_DBUS_XML="${CMAKE_CURRENT_SOURCE_DIR}/dbus/org.grassfield.MenuBridge1.xml"
         GRASSFIELD_ONGOING_DBUS_XML="${CMAKE_CURRENT_SOURCE_DIR}/dbus/org.grassfield.Ongoing1.xml"
         GRASSFIELD_RUN_MODE_VECTORS="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/fixtures/run-mode-vectors.json")
-    target_link_libraries(menu-bridge-unit-tests PRIVATE Qt6::Core Qt6::DBus GTest::gtest)
+    target_link_libraries(menu-bridge-unit-tests PRIVATE Qt6::Core Qt6::DBus PkgConfig::SYSTEMD GTest::gtest)
     add_test(NAME menu-bridge-unit-tests COMMAND menu-bridge-unit-tests)
 endif()

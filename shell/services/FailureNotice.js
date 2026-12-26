@@ -18,6 +18,40 @@ function notice(kind, subject) {
             body: qsTr("Its name is in use again, or it is no longer in the Trash. Nothing was changed."),
             section: ""
         };
+    // The desktop's own operations (audit of 2026-12-25, S1-13: they failed without a word).
+    case "desktopTrash":
+        return {
+            title: name !== "" ? qsTr("“%1” could not be moved to the Trash").arg(name) : qsTr("The items could not be moved to the Trash"),
+            body: qsTr("It is still where it was. It may belong to someone else, or its disk may have no Trash."),
+            section: ""
+        };
+    case "desktopMove":
+    case "desktopCopy":
+        return {
+            title: kind === "desktopMove" ? (name !== "" ? qsTr("“%1” could not be moved").arg(name) : qsTr("Some items could not be moved"))
+                : (name !== "" ? qsTr("“%1” could not be copied").arg(name) : qsTr("Some items could not be copied")),
+            body: qsTr("The disk may be full, or an item of that name is already there. Nothing was replaced."),
+            section: ""
+        };
+    case "desktopFolder":
+        return {title: qsTr("The folder could not be created"), body: qsTr("The disk may be full, or the desktop’s folder may not be yours to change."), section: ""};
+    case "desktopLink":
+        return {title: qsTr("No link to “%1” could be made").arg(name), body: qsTr("The disk may be full, or it may not take links."), section: ""};
+    case "desktopArchive":
+        return {title: name !== "" ? qsTr("“%1” could not be compressed").arg(name) : qsTr("The items could not be compressed"), body: qsTr("The disk may be full, or an item may not be yours to read."), section: ""};
+    case "desktopPaste":
+        return {title: qsTr("What you copied could not be pasted"), body: qsTr("Copy it again, then paste it while its app is still open."), section: ""};
+    case "desktopOpen":
+        return {title: qsTr("“%1” could not be opened").arg(name), body: qsTr("No app may be set for it. Right-click it and choose Open With."), section: ""};
+    case "driveEject":
+        return {title: qsTr("“%1” can’t be taken out yet").arg(name), body: qsTr("One of its files is still in use. Close the app that uses it, then eject it again."), section: ""};
+    // Files dropped on a folder of the Dock (FolderCopies); `subject` the one that failed, "" for several.
+    case "dockCopy":
+        return {
+            title: name !== "" ? qsTr("“%1” could not be copied").arg(name) : qsTr("Some items could not be copied"),
+            body: qsTr("The folder may be full, or you may not be allowed to change it. Nothing was replaced."),
+            section: ""
+        };
     case "trash":
         return {title: qsTr("The Trash could not be emptied"), body: qsTr("Nothing was deleted. Try again, or empty it from Files."), section: ""};
     case "nightLight":

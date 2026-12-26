@@ -114,6 +114,13 @@ TestCase {
             function stopEnroll(): void {
                 stops++;
             }
+            // Omarchy's helper for a desktop (Backend.setUpFingerprint).
+            property bool fingerprintSetup: false
+            property var setups: []
+            function setUpFingerprint(finger: string, tag: string): bool {
+                setups.push({finger: finger, tag: tag});
+                return !devSession;
+            }
         }
     }
 
@@ -228,6 +235,100 @@ TestCase {
         t.item.setupRequested.connect(id => asked.push(id));
         find(t.item, i => i.Accessible.name === "Set up a security key" && i.push !== undefined).clicked();
         compare(asked, ["fido2-setup"]);
+    }
+
+    // The first set-up without a terminal (audit 2, A11-57): the lines of Omarchy's helper, as it says them (its `demo`), from the software
+    // to the sign-in rules.
+    function test_setupSteps() {
+        let s = Fingerprint.startSetup("right-index-finger");
+        compare([s.phase, s.message, Fingerprint.running(s)], ["installing", "packages", true]);
+        const say = line => {
+            s = Fingerprint.setupStep(s, line);
+            return [s.phase, s.message, s.passed];
+        };
+        compare(say("step packages"), ["installing", "packages", 0]);
+        compare(say("step sensor"), ["starting", "place", 0]);
+        compare(say("scan press"), ["starting", "place", 0]);
+        compare(say("step enroll"), ["scanning", "place", 0]);
+        say("stages 12");
+        compare(s.stages, 12);
+        compare(say("stage 1"), ["scanning", "again", 1]);
+        compare(say("retry center"), ["scanning", "center", 1]);
+        compare(say("retry fast")[1], "fast");
+        compare(say("stage 6"), ["scanning", "edges", 6]);
+        compare(say("stage 12")[2], 11, "never full before the print is complete");
+        compare(say("enrolled")[2], 12);
+        compare(say("step verify"), ["scanning", "verify", 12]);
+        compare(say("retry nomatch")[1], "verify-again");
+        say("matched");
+        compare(say("step secure"), ["securing", "secure", 12]);
+        const before = s;
+        compare(Fingerprint.setupStep(s, "something new"), before, "a line not known here changes nothing");
+        compare(Fingerprint.setupStep(s, "stages many").stages, 12);
+        compare(say("done"), ["done", "ready", 12]);
+        compare(Fingerprint.finish(s, true, ""), s, "its end adds nothing");
+        verify(!Fingerprint.running(s));
+        for (const [code, message] of [["no-reader", "no-reader"], ["packages", "no-packages"], ["platform", "platform"], ["duplicate", "duplicate"], ["no-match", "no-match"],
+                                       ["secure", "not-secured"], ["new-code", "error"]]) {
+            const f = Fingerprint.setupStep(Fingerprint.startSetup("left-thumb"), "fail " + code);
+            compare([f.phase, f.message], ["failed", message], code);
+            compare(Fingerprint.finish(f, false, "").message, message, "the reason stays");
+        }
+        compare(Fingerprint.finish(Fingerprint.startSetup("left-thumb"), false, "enroll-stopped").phase, "stopped", "the password was not given");
+    }
+
+    function test_setupSheet() {
+        const t = make(sheetComp, false, {});
+        const sheet = t.item;
+        sheet.openSetup();
+        compare(sheet.title, "Set Up Fingerprint");
+        compare(t.backend.setups, [{finger: "right-index-finger", tag: "fprint.enroll"}]);
+        verify(sheet.running && !sheet.confirmEnabled);
+        for (const line of ["step packages", "step sensor", "step enroll", "stages 2", "stage 1", "enrolled", "step verify", "matched", "step secure", "done"]) {
+            t.backend.progress("fprint.enroll", line);
+            verify(sheet.messageText(sheet.enrolment) !== "", line + ": said in words");
+        }
+        t.backend.finished("fprint.enroll", true, "");
+        verify(sheet.done && sheet.confirmEnabled);
+        verify(sheet.messageText(sheet.enrolment).indexOf("Your fingerprint is ready") === 0);
+        sheet.confirm();
+        verify(!sheet.shown);
+        // Every way it can fail has its sentence; Try Again starts the set-up over, and a reader the computer keeps off goes to Terminal.
+        sheet.openSetup();
+        t.backend.progress("fprint.enroll", "fail packages");
+        t.backend.finished("fprint.enroll", false, "");
+        compare(sheet.confirmText, "Try Again");
+        sheet.confirm();
+        compare(t.backend.setups.length, 3);
+        verify(sheet.shown);
+        let terminal = 0;
+        sheet.terminalRequested.connect(() => terminal++);
+        t.backend.progress("fprint.enroll", "fail platform");
+        t.backend.finished("fprint.enroll", false, "");
+        compare(sheet.confirmText, "Open Terminal…");
+        sheet.confirm();
+        compare(terminal, 1);
+        verify(!sheet.shown);
+        // One more finger afterwards is fprintd's own enrolment again.
+        sheet.openFor("left-thumb", 3);
+        compare(sheet.title, "Add a Fingerprint");
+        sheet.cancel();
+        const dev = make(sheetComp, true, {});
+        dev.item.openSetup();
+        verify(!dev.item.running, "a dev session sets nothing up");
+    }
+
+    function test_theSetUpButton() {
+        const t = make(pageComp, false, {});
+        const asked = [];
+        t.item.setupRequested.connect(id => asked.push(id));
+        t.item.fingerprintSetupRequested.connect(() => asked.push("here"));
+        t.backend.finished("fprint.reader", true, "");
+        const button = find(t.item, i => i.text === "Set Up…" && i.Accessible.name === "Set up fingerprint");
+        button.clicked();
+        t.backend.fingerprintSetup = true;
+        button.clicked();
+        compare(asked, ["fingerprint-setup", "here"], "Terminal only without Omarchy's helper");
     }
 
     function test_enrolmentSheet() {

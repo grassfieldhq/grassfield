@@ -91,6 +91,9 @@ Item {
         activeFocusOnTab: true
         // Rows by count, not by model: the list is new at each sample and its rows (and their graphs) stay.
         model: root.performance.resources.length
+        // The chosen row holds the list's focus: a screen reader says it, and each one the arrows reach (R-8.2).
+        currentIndex: root.performance.resources.findIndex(r => r.key === root.performance.selected)
+        highlightFollowsCurrentItem: false
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Resources")
 

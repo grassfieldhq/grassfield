@@ -124,6 +124,10 @@ TestCase {
         id: fakeApp
         // New Terminal at Folder: the folders a terminal was opened in.
         property var terminals: []
+        // Use as Wallpaper on one picture (Settings > Wallpaper takes the same kinds).
+        function isPicture(target: url): bool {
+            return /\.(jpg|png)$/.test(String(target));
+        }
         function openTerminal(target: url): void {
             fakeApp.terminals = fakeApp.terminals.concat([String(target)]);
         }

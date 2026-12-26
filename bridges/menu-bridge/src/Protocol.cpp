@@ -205,6 +205,13 @@ namespace gf::menubridge {
                 if (!pid)
                     return fail(QStringLiteral("field:pid"));
                 msg.pid = *pid;
+                // The X11 id of an X11 window (absent for a Wayland one).
+                if (const QJsonValue x11 = o.value(QLatin1String("x11")); !x11.isUndefined()) {
+                    const auto id = integerIn(x11, 1, std::numeric_limits<quint32>::max());
+                    if (!id)
+                        return fail(QStringLiteral("field:x11"));
+                    msg.x11 = static_cast<quint32>(*id);
+                }
                 break;
             }
             case ShellMessage::Type::AboutToShow:
@@ -266,6 +273,10 @@ namespace gf::menubridge {
             {QStringLiteral("inhibited"), inhibited},
             {QStringLiteral("count"), std::clamp(count, 0, 1024)},
         });
+    }
+
+    QByteArray pictureMessage(quint32 notification, const QString& file) {
+        return line({{QStringLiteral("type"), QStringLiteral("picture")}, {QStringLiteral("notification"), static_cast<qint64>(notification)}, {QStringLiteral("file"), file}});
     }
 
 } // namespace gf::menubridge

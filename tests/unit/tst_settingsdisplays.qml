@@ -451,6 +451,7 @@ TestCase {
 
     function test_page_brightness() {
         compare(System.setBrightness("intel_backlight", 0.456), ["brightnessctl", "-q", "-d", "intel_backlight", "set", "46%"]);
+        compare(System.setBrightness("intel_backlight", 0), ["brightnessctl", "-q", "-d", "intel_backlight", "set", "1%"], "never dark");
         compare(System.setBrightness("-d", 0.5), null);
         compare(System.setBrightness("a/b", 0.5), null);
         compare(System.setBrightness("intel_backlight", NaN), null);

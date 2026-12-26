@@ -220,7 +220,8 @@ TestCase {
             volume: ["osd/Osd.qml"],
             brightness: ["osd/Osd.qml"],
             keyboard: ["osd/Osd.qml"],
-            input: ["osd/Osd.qml"]
+            input: ["osd/Osd.qml"],
+            screenreader: ["services/ScreenReader.qml"]
         };
         for (const target in Shortcuts.requests) {
             verify(hosts[target] !== undefined, target + ": its host file is listed");

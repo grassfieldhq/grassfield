@@ -306,7 +306,7 @@ package_grassfield-desktop() {
   # libxcrypt: Settings hashes a new password with crypt(3) before AccountsService's SetPassword; in core, already there.
   # openssl: Settings re-keys the Vault after one's own password change in the Secret Service's encrypted session
   # (Diffie-Hellman and AES from libcrypto, ADR-0077 section 1b); in core, already there.
-  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice kwindowsystem qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl)
+  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice kwindowsystem qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs)
   # grassfield-hold (ADR-0041 step 2a, SQ-3 A, owner decision of 2026-11-08): the bounds of the toolkit this build was made for;
   # the literal name is what pacman resolves first, and grassfield-unhold provides it without a bound (Software Update's
   # "Allow system updates Grassfield hasn't tested…"). Never constrain hyprland or kcoreaddons there.
@@ -449,7 +449,11 @@ package_grassfield-desktop() {
   # login manager is not greetd yet.
   install -Dm644 "$root/packaging/greetd/zz-grassfield.conf" "$pkgdir/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf"
   install -Dm755 -t "$pkgdir/usr/lib/grassfield/greetd/" "$root/packaging/greetd/grassfield-greetd-start" \
-    "$root/packaging/greetd/greeter" "$root/packaging/greetd/login-session"
+    "$root/packaging/greetd/greeter" "$root/packaging/greetd/login-session" "$root/packaging/greetd/grassfield-switch-user"
+  # ADR-0082 (R12): "Change User" on the lock: a login screen on another console for another person. The unit the lock may start, the
+  # second greetd it starts and the rule that lets the person at this computer start the first one, and nothing else.
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system/" "$root/packaging/greetd/grassfield-switch-user.service" "$root/packaging/greetd/grassfield-greetd@.service"
+  install -Dm644 "$root/packaging/greetd/49-grassfield-switch-user.rules" "$pkgdir/usr/share/polkit-1/rules.d/49-grassfield-switch-user.rules"
   install -Dm644 "$root/packaging/greetd/greeter.lua" "$pkgdir/usr/share/grassfield/greeter/greeter.lua"
   install -d "$pkgdir/usr/share/grassfield/greeter/ui"
   find "$root/packaging/greetd/ui" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) \

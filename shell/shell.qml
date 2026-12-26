@@ -104,6 +104,12 @@ ShellRoot {
         property: "busInhibited"
         value: MenuBridge.screenSaverInhibited
     }
+    // A player that plays keeps the computer from going to sleep by itself (`idle playing`), nothing else.
+    Binding {
+        target: LockClient
+        property: "mediaPlaying"
+        value: Media.playing
+    }
     // Where the lock's clouds came to rest (published with the lock state): the desktop draws them there (ADR-0040 step 9).
     Connections {
         target: LockClient
@@ -209,6 +215,12 @@ ShellRoot {
 
     Binding {
         target: Appearance
+        property: "effects"
+        value: Settings.materialProfile
+    }
+
+    Binding {
+        target: Appearance
         property: "density"
         value: Settings.density
     }
@@ -284,6 +296,19 @@ ShellRoot {
         target: Zoom
         property: "ready"
         value: Settings.validRead
+    }
+
+    // The screen reader (Settings > Accessibility > Screen Reader): its service follows the setting once the settings are read.
+    Binding {
+        target: ScreenReader
+        property: "ready"
+        value: Settings.validRead
+    }
+    Connections {
+        target: ScreenReader
+        function onMissing(): void {
+            SettingsApp.openSection("accessibility-screen-reader");
+        }
     }
 
     // Settings > Displays (ADR-0031): the backlight goes into the displays state the Settings app reads.

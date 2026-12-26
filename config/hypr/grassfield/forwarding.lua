@@ -213,6 +213,11 @@ end
 local function files_focused()
   return holder_class() == "org.grassfield.files"
 end
+-- The desktop's icons hold the keyboard: files too, with the keys of Files. Only the compositor plugin can tell (it names the layer).
+local function desktop_focused()
+  local ok, holder = pcall(function() return hl.plugin.grassfield.keyboard_holder() end)
+  return ok and holder == "layer:grassfield-desktop-icons"
+end
 local function vertical(mods, key_in_files, key_elsewhere)
   local in_files, elsewhere = forward("CTRL", key_in_files), forward(mods, key_elsewhere)
   return function()
@@ -235,11 +240,11 @@ bind("SUPER + SHIFT + DOWN", "Select to the end of the document", forward("CTRL 
 -- Command+Backspace deletes to the start of the line: select to it (Shift+Home), then Backspace, as two chords. The second
 -- goes right after the first one's key-up (50 ms, forward above): a longer wait only lets typed keys land between the two.
 -- In Files, Command+Backspace moves the selection to the Trash (Files' own Ctrl+Backspace, which deletes
--- the word before the cursor while a name is edited).
+-- the word before the cursor while a name is edited). On the desktop too: the same files, the same keys (audit of 2026-12-25).
 local select_to_line_start, delete_back = forward("SHIFT", "Home"), forward("", "BackSpace")
 local files_trash = forward("CTRL", "BackSpace")
 bind("SUPER + BACKSPACE", "Delete to the beginning of the line", function()
-  if files_focused() then
+  if files_focused() or desktop_focused() then
     files_trash()
     return
   end

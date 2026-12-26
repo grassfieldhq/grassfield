@@ -69,6 +69,11 @@ Scope {
             id: passThrough
         }
 
+        // The screen zoom follows the keyboard here.
+        ZoomFollow {
+            screen: win.modelData
+        }
+
         KeyboardRelease {
             id: release
             shown: win.shown

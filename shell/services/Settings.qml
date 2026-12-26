@@ -32,6 +32,7 @@ Singleton {
     readonly property bool zoomOn: store.zoomOn
     readonly property real zoomLevel: store.zoomLevel
     readonly property bool visualAlert: store.visualAlert
+    readonly property bool screenReader: store.screenReader
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition
@@ -96,6 +97,7 @@ Singleton {
     readonly property string soundEffectsOutput: store.soundEffectsOutput
     readonly property bool soundUiEffects: store.soundUiEffects
     readonly property bool soundVolumeFeedback: store.soundVolumeFeedback
+    readonly property bool soundAbove100: store.soundAbove100
     readonly property bool soundNotifications: store.soundNotifications
     readonly property var dockRecent: store.dockRecent
     readonly property var dockFolders: store.dockFolders
@@ -116,6 +118,7 @@ Singleton {
     readonly property bool terminalMatchAppearance: store.terminalMatchAppearance
     readonly property string terminalLightTheme: store.terminalLightTheme
     readonly property string terminalDarkTheme: store.terminalDarkTheme
+    readonly property string terminalTheme: store.terminalTheme
     readonly property string keyboardShortcutStyle: store.keyboardShortcutStyle
     readonly property bool keyboardShowInputMenu: store.keyboardShowInputMenu
     // Dictation (ADR-0045 OC-5): config/hypr/grassfield/bindings.lua reads the file itself; the shell mirrors it like every key.
@@ -182,13 +185,8 @@ Singleton {
     readonly property bool searchShowSettings: store.searchShowSettings
     readonly property bool searchShowCommands: store.searchShowCommands
     readonly property real searchHistoryResetAt: store.searchHistoryResetAt
-    readonly property bool searchShowMenuItems: store.searchShowMenuItems
-    readonly property bool searchShowSystemState: store.searchShowSystemState
     readonly property bool searchShowScripts: store.searchShowScripts
     readonly property var searchScriptFolders: store.searchScriptFolders
-    readonly property bool searchLocalModelEnabled: store.searchLocalModelEnabled
-    readonly property string searchLocalModelModel: store.searchLocalModelModel
-    readonly property bool searchLocalModelKeepConversations: store.searchLocalModelKeepConversations
     readonly property int screenSaverIdleMinutes: store.screenSaverIdleMinutes
     readonly property string screenSaverKind: store.screenSaverKind
     readonly property string screenSaverFolder: store.screenSaverFolder
@@ -204,16 +202,13 @@ Singleton {
     readonly property bool captureShowThumbnail: store.captureShowThumbnail
     readonly property int captureThumbnailSeconds: store.captureThumbnailSeconds
     readonly property string captureThumbnailSide: store.captureThumbnailSide
-    readonly property bool captureFreeze: store.captureFreeze
     readonly property bool captureHideDesktopIcons: store.captureHideDesktopIcons
-    readonly property bool captureSystemAudio: store.captureSystemAudio
     readonly property bool captureRecordCalm: store.captureRecordCalm
-    readonly property string captureHistoryRetention: store.captureHistoryRetention
-    readonly property string captureFormat: store.captureFormat
-    readonly property bool captureStandardResolution: store.captureStandardResolution
-    readonly property int captureFps: store.captureFps
 
     readonly property bool desktopShowIcons: store.desktopShowIcons
+    readonly property string desktopIconSize: store.desktopIconSize
+    readonly property string desktopSortBy: store.desktopSortBy
+    readonly property bool desktopShowVolumes: store.desktopShowVolumes
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}. Read and written through the Desktops service.
     readonly property var desktopNames: store.desktopNames
     // The remembered choices of the main display (ui/Grassfield/Ui/DisplayRole.js); services/MainDisplay.qml resolves them.
@@ -258,6 +253,14 @@ Singleton {
         store.setDesktopShowIcons(value);
     }
 
+    function setDesktopIconSize(value: string): void {
+        store.setDesktopIconSize(value);
+    }
+
+    function setDesktopSortBy(value: string): void {
+        store.setDesktopSortBy(value);
+    }
+
     function setMenubarShowBackground(value: bool): void {
         store.setMenubarShowBackground(value);
     }
@@ -280,6 +283,14 @@ Singleton {
 
     function setReduceMotion(value: bool): void {
         store.setReduceMotion(value);
+    }
+
+    function setWallpaperPicture(path: string, screen: var): void {
+        store.setWallpaperPicture(path, screen);
+    }
+
+    function setScreenReader(value: bool): void {
+        store.setScreenReader(value);
     }
 
     function setIncreaseContrast(value: bool): void {
@@ -404,5 +415,6 @@ Singleton {
     SettingsStore {
         id: store
         configDir: root.configDir
+        keepDir: Mode.stateDir
     }
 }

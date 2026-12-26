@@ -33,11 +33,9 @@ Variants {
         readonly property string screenName: modelData ? modelData.name : ""
 
         readonly property var grid: Widgets.gridFor(modelData)
-        readonly property int cols: grid.cols
-        readonly property int rows: grid.rows
         readonly property real pitch: grid.cell + grid.gap
-        // Placements of this screen that lie on the grid (the rest are moved by fitScreen below).
-        readonly property var mine: Widgets.desktop.filter(e => e.screen === screenName && e.col >= 0 && e.row >= 0 && e.col + Placements.cells(e.size).w <= cols && e.row + Placements.cells(e.size).h <= rows)
+        // The widgets drawn on this screen, each in its cell of now (Widgets.shown).
+        readonly property var mine: Widgets.shown.filter(e => e.screen === screenName)
         // Windows of the workspace shown on this screen (geometry relative to the screen).
         readonly property var shownWindows: mine.length > 0 ? Compositor.windowsOn(screenName, Compositor.topologyRevision) : []
         readonly property bool windowFocused: Compositor.focusedToplevel !== null && Compositor.focusedScreenName === screenName
@@ -136,12 +134,6 @@ Variants {
                 Widgets.stepDesktop(entry.uid, action.substring(5), screenName);
         }
 
-        // Off-grid or overlapping placements (screen geometry changed, hand-edited file) move to
-        // the nearest free cell.
-        onColsChanged: Widgets.fitScreen(screenName)
-        onRowsChanged: Widgets.fitScreen(screenName)
-        Component.onCompleted: Widgets.fitScreen(screenName)
-
         Behavior on dimAmount {
             NumberAnimation {
                 duration: Appearance.duration(Tokens.widgetDimMs)
@@ -236,6 +228,9 @@ Variants {
 
                 // Lets go of a drag: the tile starts its glide at the drop point, whatever cell the move then stores.
                 function settleFrom(at: point): void {
+                    // Under Reduce Motion it is in its cell at once (R-7.3).
+                    if (Appearance.reduceMotion)
+                        return;
                     win.dropAt = at;
                     win.settleT = 1;
                     settleAnim.restart();
@@ -288,6 +283,10 @@ Variants {
                     radius: Tokens.widgetRadius * tile.scale
                 }
                 // qmllint enable missing-type
+
+                // Back from the whole screen to its own size after a move, the surface is drawn again at that size: its last picture,
+                // the whole screen's, stayed squeezed into it until the widget changed (audit of 2026-12-25).
+                RepaintOnResize {}
 
                 // Window origin in screen px, as the pointer and the tile see it. From the size the surface really has, not from the
                 // state asked for: the compositor answers a switch between the tile-sized and the full-screen surface a frame or two
@@ -406,6 +405,8 @@ Variants {
             Region {
                 id: menuPassThrough
             }
+
+            RepaintOnResize {}
 
             KeyboardRelease {
                 id: menuRelease

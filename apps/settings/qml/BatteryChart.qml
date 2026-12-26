@@ -20,7 +20,11 @@ Item {
 
     readonly property real plotHeight: 4 * Tokens.settingsChartBand
     readonly property real plotBottom: Tokens.settingsChartTop + root.plotHeight
-    readonly property real step: root.bars.length > 0 ? Tokens.settingsChartWidth / root.bars.length : 0
+    // The plot is as wide as measured, or as what the scale leaves it on the right (R-8.5): "100 %" is always whole inside the card, whatever
+    // the text size (audit 2, A8-09: at 130 % the scale left the card and the window cut it).
+    readonly property real scaleGap: Tokens.settingsChartLabelInset - Tokens.settingsChartInset - Tokens.settingsChartWidth
+    readonly property real plotWidth: Math.max(0, Math.min(Tokens.settingsChartWidth, root.width - Tokens.settingsChartInset - root.scaleGap - Math.ceil(scaleMetrics.advanceWidth) - Tokens.settingsChartInset))
+    readonly property real step: root.bars.length > 0 ? root.plotWidth / root.bars.length : 0
     readonly property color lineColor: Appearance.withAlpha(Appearance.colors.text, Tokens.settingsChartGridOpacity)
 
     width: parent ? parent.width : implicitWidth
@@ -40,6 +44,13 @@ Item {
         font.weight: Tokens.typographyTitleWeight
     }
 
+    TextMetrics {
+        id: scaleMetrics
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.settingsChartLabelSize
+        text: qsTr("%1 %").arg(100)
+    }
+
     // The bands' lines and their values (100 %, 50 %, 0 %).
     Repeater {
         model: 5
@@ -52,7 +63,7 @@ Item {
             Rectangle {
                 x: Tokens.settingsChartInset
                 y: band.lineY
-                width: Tokens.settingsChartWidth + 1
+                width: root.plotWidth + 1
                 height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
                 color: root.lineColor
             }
@@ -60,7 +71,7 @@ Item {
             Text {
                 textFormat: Text.PlainText
                 visible: band.index % 2 === 0
-                x: Tokens.settingsChartLabelInset
+                x: Tokens.settingsChartInset + root.plotWidth + root.scaleGap
                 y: band.lineY + 0.5 - height / 2
                 text: qsTr("%1 %").arg(100 - band.index * 25)
                 color: Appearance.windowSecondary
@@ -77,7 +88,7 @@ Item {
         Item {
             id: column
             required property int index
-            readonly property real lineX: Tokens.settingsChartInset + column.index * Tokens.settingsChartWidth / Math.max(1, root.timeLabels.length)
+            readonly property real lineX: Tokens.settingsChartInset + column.index * root.plotWidth / Math.max(1, root.timeLabels.length)
             readonly property bool edge: column.index === 0 || column.index === root.timeLabels.length
             readonly property real lineBottom: root.plotBottom + Tokens.settingsChartAxisBaseline + Tokens.settingsChartLabelGap
 

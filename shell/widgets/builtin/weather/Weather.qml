@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import Grassfield.Ui
 import qs.services
 import qs.widgets
@@ -15,16 +16,17 @@ import "../../Weather.js" as WeatherLogic
 // place); this widget only shows it and, while it is shown and placed (never as a gallery preview), counts as one of its
 // users. States (docs/design-system.md section 12.20): the first report on its way is the shared Spinner alone; no report
 // and a failure is the StateMessage ("Weather unavailable", or the one offline sentence); a failure after a report keeps the
-// last values in the secondary colour and says the state in the condition's place. °F for the formats of the United States
-// (region.formats, else the session's), °C everywhere else. Texts go through qsTranslate with this file's context, as the
-// Clock does (Registry.qml: qsTr stayed English in the first moments of a French session).
+// last values in the secondary colour and says the state in the condition's place. °F for formats chosen in Settings
+// that use it (region.formats: the United States'), else for a system that measures in US units (LC_MEASUREMENT). Texts go
+// through qsTranslate with this file's context, as the Clock does (Registry.qml: qsTr stayed English in the first moments of
+// a French session).
 WidgetBase {
     id: root
 
     readonly property var report: WeatherSampler.report
     readonly property string status: WeatherSampler.status
     readonly property bool greyed: status === "unavailable"
-    readonly property bool fahrenheit: WeatherLogic.useFahrenheit(Settings.regionFormats !== "auto" ? Settings.regionFormats : Qt.locale().name)
+    readonly property bool fahrenheit: WeatherLogic.fahrenheitFor(Settings.regionFormats, WeatherLogic.measurementLocale(Quickshell.env("LC_ALL"), Quickshell.env("LC_MEASUREMENT"), Quickshell.env("LANG")))
     readonly property var current: report ? report.current : null
     readonly property var now: current ? WeatherLogic.condition(current.code, current.night) : ({key: "unknown", symbol: "cloud"})
     readonly property string placeText: WeatherSampler.place !== "" ? WeatherSampler.place : qsTranslate("Weather", "Current Location")
@@ -36,7 +38,8 @@ WidgetBase {
     readonly property bool loading: status === "loading" && !root.preview
     // What keeps the weather from being known: the one offline sentence of every surface when this computer is offline, else
     // "Weather unavailable"; "" while it is known or loading.
-    readonly property string stateText: status !== "unavailable" ? "" : WeatherSampler.offline ? qsTranslate("Weather", "This computer is offline") : qsTranslate("Weather", "Weather unavailable")
+    readonly property string stateText: status !== "unavailable" ? "" : WeatherSampler.offline ? qsTranslate("Weather", "This computer is offline")
+        : WeatherSampler.placeUnknown ? qsTranslate("Weather", "Place not found") : qsTranslate("Weather", "Weather unavailable")
     // A failure with nothing known yet: the StateMessage stands for the whole tile.
     readonly property bool stateOnly: root.report === null && root.stateText !== ""
     // The line beside the glyph: the state when there is one, else the condition in a word.
@@ -53,6 +56,21 @@ WidgetBase {
             out.push({label: root.slotLabel(h.minutes), symbol: WeatherLogic.condition(h.code, h.night).symbol, temp: WeatherLogic.tempText(WeatherLogic.pick(h, fahrenheit))});
         return out;
     }
+    // Tomorrow and the day after (large): the day's name, the condition of its middle, its high and its low.
+    readonly property var dayRows: {
+        if (!report || !root.isLarge)
+            return [];
+        return report.days.map((d, i) => ({
+                    label: i === 0 ? qsTranslate("Weather", "Tomorrow") : root.dayLabel(d.date),
+                    symbol: WeatherLogic.condition(d.code, false).symbol,
+                    word: root.conditionName(WeatherLogic.condition(d.code, false).key, false),
+                    high: WeatherLogic.tempText(WeatherLogic.pick(d.high, fahrenheit)),
+                    low: WeatherLogic.tempText(WeatherLogic.pick(d.low, fahrenheit))
+                }));
+    }
+    // A large tile: the medium one above, the next days under it.
+    readonly property bool wide: root.isMedium || root.isLarge
+    readonly property real topHeight: root.isLarge ? (root.height - Tokens.widgetGap) / 2 : root.height
     // The part of the tile the current weather takes: all of a small tile, the left half of a medium one.
     readonly property real nowWidth: root.isSmall ? root.width - 2 * root.padding : (root.width - 3 * root.padding) / 2
 
@@ -102,6 +120,13 @@ WidgetBase {
     function slotLabel(minutes: int): string {
         const d = new Date(2000, 0, 1, Math.floor(minutes / 60) % 24, minutes % 60);
         return Qt.locale().toString(d, Qt.locale().timeFormat(Locale.ShortFormat));
+    }
+
+    // A day of the report ("2026-12-27") by its name in the week, its first letter a capital as the row's first word.
+    function dayLabel(date: string): string {
+        const p = date.split("-");
+        const name = Qt.locale().standaloneDayName(new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay(), Locale.LongFormat);
+        return name.charAt(0).toUpperCase() + name.slice(1);
     }
 
     // Counts with the shared sampler while shown and placed. Deferred: the host gives `preview` and `active` just after the
@@ -187,7 +212,7 @@ WidgetBase {
         // Foot: the temperature, the high and low in words, the place.
         Column {
             x: root.padding
-            y: root.height - root.padding - height
+            y: root.topHeight - root.padding - height
             width: root.nowWidth
             spacing: 0
 
@@ -242,23 +267,93 @@ WidgetBase {
 
         // Medium: a hairline, then the next slots as a list, one row each, spread over the tile's height.
         Rectangle {
-            visible: root.isMedium
+            visible: root.wide
             x: Math.round(root.padding + root.nowWidth + root.padding / 2)
             y: root.padding
             // One device pixel at every scale (UI audit 2026-11-05 U37).
             width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
-            height: root.height - 2 * root.padding
+            height: root.topHeight - 2 * root.padding
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+        }
+
+        // Large: a hairline across, then a row a day.
+        Column {
+            objectName: "weatherDays"
+            visible: root.dayRows.length > 0
+            x: root.padding
+            y: root.topHeight
+            width: root.width - 2 * root.padding
+
+            Rectangle {
+                width: parent.width
+                height: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
+                color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+            }
+
+            Repeater {
+                model: root.dayRows
+
+                Item {
+                    id: day
+
+                    required property var modelData
+
+                    width: root.width - 2 * root.padding
+                    height: (root.height - root.topHeight - root.padding) / 2
+
+                    Icon {
+                        id: dayGlyph
+                        followsText: false
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: day.modelData.symbol
+                        size: Tokens.widgetWeatherSymbolSize
+                        color: root.greyed ? Appearance.colors.textSecondary : Appearance.colors.accentGlass
+                    }
+
+                    Column {
+                        anchors.left: dayGlyph.right
+                        anchors.leftMargin: Tokens.spacingMd
+                        anchors.right: dayTemps.left
+                        anchors.rightMargin: Tokens.spacingSm
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        WidgetLabel {
+                            width: parent.width
+                            text: day.modelData.label
+                            font.weight: Tokens.typographyTitleWeight
+                            color: root.figureColor
+                        }
+
+                        WidgetLabel {
+                            width: parent.width
+                            text: day.modelData.word
+                            size: Tokens.typographyCalloutSize
+                            color: Appearance.colors.textSecondary
+                        }
+                    }
+
+                    WidgetLabel {
+                        id: dayTemps
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTranslate("Weather", "High %1, low %2").arg(day.modelData.high).arg(day.modelData.low)
+                        size: Tokens.typographyCalloutSize
+                        font.features: {"tnum": 1}
+                        elide: Text.ElideNone
+                        color: root.figureColor
+                    }
+                }
+            }
         }
 
         Column {
             id: list
             objectName: "weatherSlots"
-            visible: root.isMedium && root.slots.length > 0
+            visible: root.wide && root.slots.length > 0
             x: root.width - root.padding - width
             y: root.padding
             width: root.nowWidth
-            height: root.height - 2 * root.padding
+            height: root.topHeight - 2 * root.padding
 
             Repeater {
                 model: root.slots

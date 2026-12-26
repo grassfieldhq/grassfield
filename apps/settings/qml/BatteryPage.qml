@@ -304,11 +304,13 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "power.act"
+        what: qsTr("The energy mode could not be changed")
     }
 
     ErrorNote {
         system: root.system
         tag: "power.limit"
+        what: qsTr("The charge limit could not be changed")
     }
 
     DevNote {

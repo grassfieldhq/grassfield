@@ -8,6 +8,7 @@
 #include "autoappearance.h"
 #include "controlsside.h"
 #include "density.h"
+#include "../../../ui/i18n/translationloader.h"
 
 #include <QBuffer>
 #include <QClipboard>
@@ -334,6 +335,7 @@ void PreviewApp::readAppearance()
     QFile f(configFile());
     if (f.open(QIODevice::ReadOnly) && f.size() < 1024 * 1024) {
         const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+        grassfield::i18n::applyRegion(root); // the dates and the numbers of the region chosen in Settings
         const QString setting = root.value(QStringLiteral("appearance")).toString();
         m_autoAppearance = setting == QLatin1String("auto");
         dark = grassfield::apps::isDarkAppearance(setting, QTime::currentTime());
@@ -775,6 +777,29 @@ bool PreviewApp::canPrint(int index) const
         return false;
     const preview::Kind kind = preview::classify(path);
     return kind == preview::Kind::Image || kind == preview::Kind::Pdf || kind == preview::Kind::Text;
+}
+
+void PreviewApp::useAsWallpaper(int index) const
+{
+    const QString path = pathAt(index);
+    const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
+    if (ipc.isEmpty() || path.isEmpty() || !QFileInfo(path).isFile() || preview::classify(path) != preview::Kind::Image)
+        return;
+    // Quickshell's client, without the QS_* variables that would point it at another shell and without this app's activation token.
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    const QStringList keys = environment.keys();
+    for (const QString &key : keys) {
+        if (key.startsWith(QLatin1String("QS_")))
+            environment.remove(key);
+    }
+    environment.remove(QStringLiteral("XDG_ACTIVATION_TOKEN"));
+    QProcess process;
+    process.setProcessEnvironment(environment);
+    process.setProgram(QStringLiteral("qs"));
+    process.setArguments(ipc + QStringList{QStringLiteral("wallpaper"), QStringLiteral("use"), QDir::cleanPath(path)});
+    process.setStandardOutputFile(QProcess::nullDevice());
+    process.setStandardErrorFile(QProcess::nullDevice());
+    process.startDetached();
 }
 
 bool PreviewApp::printFile(int index)

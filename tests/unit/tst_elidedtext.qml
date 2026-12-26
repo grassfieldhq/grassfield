@@ -165,6 +165,34 @@ TestCase {
         tryVerify(() => tipOf(cut) === null, 1000, "gone after its fade: no tooltip at rest");
     }
 
+    // A long text (a notification of six sentences, What's New) is a column one reads, not a line as wide as the display, and whole
+    // (audit of 2026-12-24, A4-43).
+    function test_aLongTextIsAColumnInTheTooltip() {
+        const shown = cut.text;
+        cut.text = tc.longText + ". " + tc.longText + ". " + tc.longText + ". " + tc.longText + ".";
+        mouseMove(tc, row.x + 20, row.y + 12);
+        tryVerify(() => cut.tipShown, Tokens.controlTooltipDelay * 4);
+        const t = tipOf(cut);
+        verify(t.width <= Tokens.controlTooltipMaxWidth, "a column: " + t.width);
+        const label = labelOf(t);
+        verify(label.lineCount > 1, "on several lines");
+        verify(!label.truncated, "the whole text");
+        cut.text = shown;
+    }
+
+    // The text item of a tooltip.
+    function labelOf(item) {
+        const stack = [item];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (it.lineCount !== undefined)
+                return it;
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        return null;
+    }
+
     function test_noTooltipExistsAtRest() {
         // (after an earlier test's hover, its fade first)
         tryVerify(() => tipOf(cut) === null, 1000);
@@ -262,5 +290,31 @@ TestCase {
             const head = src.slice(src.lastIndexOf("\n", open) + 1, open).trim();
             compare(head, "ElidedText", path + ": the cut text is ElidedText");
         }
+    }
+
+    // A12-02: a name in Arabic or Hebrew starts where the others start, beside its icon, in the shared text and in a menu's row.
+    function test_everyScriptStartsAtTheSameEdge_data() {
+        return [{tag: "latin", name: "Maison"}, {tag: "arabic", name: "واي فاي العائلة"}, {tag: "hebrew", name: "בית"}, {tag: "chinese", name: "家"}];
+    }
+    function test_everyScriptStartsAtTheSameEdge(data) {
+        for (const file of ["ElidedText.qml", "MenuItem.qml"]) {
+            const component = Qt.createComponent(Qt.resolvedUrl("../../ui/Grassfield/Ui/" + file));
+            verify(component.status === Component.Ready, component.errorString());
+            const item = component.createObject(null, {text: data.name, width: 300});
+            const label = file === "ElidedText.qml" ? item : findLabel(item, data.name);
+            verify(label !== null, file);
+            compare(label.effectiveHorizontalAlignment, Text.AlignLeft, file);
+            item.destroy();
+        }
+    }
+    function findLabel(item, text) {
+        for (const c of item.children) {
+            if (c.text === text && c.effectiveHorizontalAlignment !== undefined)
+                return c;
+            const inner = findLabel(c, text);
+            if (inner !== null)
+                return inner;
+        }
+        return null;
     }
 }

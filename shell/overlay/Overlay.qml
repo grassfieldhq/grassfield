@@ -76,7 +76,11 @@ Variants {
             if (win.open)
                 win.panelKept = win.panelMotion !== null;
         }
-        onOpenChanged: syncPanelKept()
+        onOpenChanged: {
+            syncPanelKept();
+            if (!open)
+                win.lastPointer = null;
+        }
         onPanelMotionChanged: syncPanelKept()
         // A popup already open when the shell starts.
         Component.onCompleted: syncPanelKept()
@@ -174,13 +178,13 @@ Variants {
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: engaged && !Popups.pointerHeld ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: engaged && !Popups.pointerHeld && !Popups.dragOut ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         WlrLayershell.namespace: "grassfield-overlay"
         // The whole output receives input while a popup is open (the bar strip is handed to the bar, below); nothing once
         // it closed: the surface stays mapped a moment for the keyboard release, and a click in that moment belongs to the
         // window under it.
         // qmllint disable missing-type
-        mask: win.engaged && !Popups.pointerHeld ? openMask : passThrough
+        mask: win.engaged && !Popups.pointerHeld && !Popups.dragOut ? openMask : passThrough
         // Quick Settings lists its Mist surfaces (one panel, cahier des charges § 6.7): a region each, on the surface itself, so the
         // blur follows the panel while it comes in from the edge (R-7.7). Everything else is one surface (a Dock stack too: its
         // Mist panel, R-4.2.3). A leaving panel keeps its blur while it slides to its edge (PanelMotion.blurred). A surface that fades
@@ -216,6 +220,20 @@ Variants {
         KeyboardRelease {
             id: leaveHold
             shown: win.leaving
+        }
+
+        // Mapped anew for each popup: drawn again once its scale is known (RepaintOnResize).
+        RepaintOnResize {}
+
+        // The screen zoom follows the keyboard here, the bar's own ring included (BarNav draws nothing).
+        ZoomFollow {
+            screen: win.modelData
+            follows: !Popups.openedByPointer
+            place: {
+                const button = Popups.kind === "barnav" ? Popups.data.button ?? null : null;
+                const p = button ? button.mapToItem(null, 0, 0) : null;
+                return p ? {x: p.x, y: p.y, w: button.width, h: button.height} : null;
+            }
         }
 
         // Whether the compositor gave this window the keyboard (read by the dev hook `menubar keyboardHolder`).
@@ -342,10 +360,20 @@ Variants {
         HoverHandler {
             onPointChanged: {
                 const popover = holder.item as TilingPopover;
+                const at = point.position;
                 if (win.open && popover)
-                    popover.pointerAt(point.position.x, point.position.y);
+                    popover.pointerAt(at.x, at.y);
+                // The menu bar strip hears of a pointer that moved, never of one that rests on a title: the swap of one menu for
+                // another reports it again, and the title under it took the menu back from Left and Right (audit of 2026-12-25).
+                const moved = PopupKinds.pointerMoved(win.lastPointer, at.x, at.y, Popups.openedByPointer);
+                win.lastPointer = {x: at.x, y: at.y};
+                if (win.open && moved)
+                    strip.pointerAt(at.x, at.y);
             }
         }
+
+        // Where the pointer was last on this surface; null until it is reported there since a popup opened.
+        property var lastPointer: null
 
         // Click outside closes. Right and middle buttons too. A left click on the tiling popover's green light is the light's
         // (greenPress).
@@ -375,12 +403,11 @@ Variants {
             height: Tokens.menubarHeight
             visible: win.hasPopup
 
-            HoverHandler {
-                onPointChanged: {
-                    // The pointer switches menus here: what opens is the pointer's (Popups.openedByPointer).
-                    if (hovered && strip.barInView)
-                        Popups.withPointer(true, () => strip.bar.trackAt(point.position.x));
-                }
+            // The pointer moved over the strip (the output's own hover handler, above): it switches menus here, and what opens is
+            // the pointer's (Popups.openedByPointer).
+            function pointerAt(x: real, y: real): void {
+                if (strip.visible && strip.barInView && y < strip.height)
+                    Popups.withPointer(true, () => strip.bar.trackAt(x));
             }
 
             MouseArea {
@@ -465,7 +492,7 @@ Variants {
                 case "leftOf":
                     return Popups.anchorY - height / 2;
                 case "center":
-                    return (win.height - height) / 2 - win.height * Tokens.panelDialogRaise;
+                    return PopupKinds.centredTop({output: win.height, popup: height, raise: Tokens.panelDialogRaise, bar: Tokens.menubarHeight, margin: margin});
                 case "zone":
                     return Popups.anchorY + ((Popups.data.height ?? height) - height) / 2;
                 }
@@ -478,7 +505,7 @@ Variants {
             readonly property real dpr: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
 
             // Where it is while open; a leaving panel stays where it was (another popup opening elsewhere moves the anchor).
-            readonly property point placed: Qt.point(PixelGrid.snap(Math.max(margin, Math.min(win.width - width - margin, wantedX)), dpr), PixelGrid.snap(Math.max(0, Math.min(win.height - height - margin, wantedY)), dpr))
+            readonly property point placed: Qt.point(PixelGrid.snap(Math.max(margin, Math.min(win.width - width - margin, wantedX)), dpr), PixelGrid.snap(Math.max(Popups.align === "center" ? Tokens.menubarHeight + margin : 0, Math.min(win.height - height - margin, wantedY)), dpr))
             property point heldPlace: Qt.point(0, 0)
             Binding on heldPlace {
                 when: win.open
@@ -492,7 +519,7 @@ Variants {
                 win.panelKept = false
             x: win.open ? placed.x : heldPlace.x
             y: win.open ? placed.y : heldPlace.y
-            opacity: (item ? 1 : 0) * win.menuFade * sprout.ink
+            opacity: (item && !(win.open && Popups.dragOut) ? 1 : 0) * win.menuFade * sprout.ink
 
             // Sprout from the source (owner decision Q-54; docs/design-system.md section 8): the payload's `source`, in output
             // coordinates, as the holder's own; null without one (the popup then fades in).
@@ -584,6 +611,10 @@ Variants {
                     return batteryMenu;
                 case "screenshare":
                     return screenShareMenu;
+                case "inputuse":
+                    return inputUseMenu;
+                case "statusmore":
+                    return statusMoreMenu;
                 case "input":
                     return inputMenu;
                 case "controlcenter":
@@ -596,6 +627,8 @@ Variants {
                     return forceQuit;
                 case "shortcuts":
                     return shortcutsPanel;
+                case "help":
+                    return helpPanel;
                 case "sharePicker":
                     return sharePicker;
                 case "confirm":
@@ -637,6 +670,12 @@ Variants {
         Component {
             id: shortcutsPanel
             ShortcutsPanel {}
+        }
+
+        // The guide (the Grassfield menu, Search).
+        Component {
+            id: helpPanel
+            HelpPanel {}
         }
 
         // The menu bar's keyboard mode with no menu open: a key holder, nothing drawn (the bar draws the focus ring).
@@ -692,6 +731,18 @@ Variants {
         Component {
             id: screenShareMenu
             ScreenShareMenu {}
+        }
+
+        // Who uses the microphone and the camera now.
+        Component {
+            id: inputUseMenu
+            InputUseMenu {}
+        }
+
+        // The status items the bar has no room for.
+        Component {
+            id: statusMoreMenu
+            StatusMoreMenu {}
         }
 
         Component {

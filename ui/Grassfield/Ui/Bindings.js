@@ -160,6 +160,7 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Focus the status menus"),
         QT_TRANSLATE_NOOP("Bindings", "Focus the Dock"),
         QT_TRANSLATE_NOOP("Bindings", "Turn Dock hiding on or off"),
+        QT_TRANSLATE_NOOP("Bindings", "Turn the screen reader on or off"),
         QT_TRANSLATE_NOOP("Bindings", "Turn screen zoom on or off"),
         QT_TRANSLATE_NOOP("Bindings", "Zoom in"),
         QT_TRANSLATE_NOOP("Bindings", "Zoom out"),
@@ -235,6 +236,23 @@ function parse(text) {
 // Lower case without accents: what the sheet's search compares.
 function plain(text) {
     return String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+// Every action of the bindings `text`, by its description there: {description: {title, keys: [text]}}, `tr` and `label` as rows() takes
+// them. The Help sheet names the actions of its pages with it (shell/overlay/HelpPanel.qml).
+function actions(text, tr, label) {
+    const list = parse(text);
+    const out = {};
+    for (const b of list) {
+        if (/XF86/.test(b.keys))
+            continue;
+        const key = label(translateKeys(b.keys, tr).split(" + ").join("+"));
+        if (out[b.description])
+            out[b.description].keys.push(key);
+        else
+            out[b.description] = {title: tr(uiName(b.description)), keys: [key]};
+    }
+    return out;
 }
 
 // The rows of the shortcut sheet: the shortcuts of `list` (parse()) by group, in the order of GROUPS, several keys of one action in

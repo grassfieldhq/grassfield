@@ -8,7 +8,7 @@ import "System.js" as System
 // Wi-Fi opens the Wi-Fi pane, an Ethernet service a sheet with its addresses (NetworkDetailsSheet, through Main.qml), from which
 // they are changed (NetworkAddressSheet). Proxy: the session's (ProxySheet). The Firewall row shows ufw's or firewalld's state (ufw:
 // its unit and ENABLED= of /etc/ufw/ufw.conf), says what it means when it is off, and turns ufw on through Omarchy's terminal
-// (only root may: TerminalSetupSheet).
+// (only root may: TerminalSetupSheet). First, Airplane Mode (AirplaneGroup), where there is a radio.
 SettingsPage {
     id: root
 
@@ -145,6 +145,11 @@ SettingsPage {
         dotColor: root.dotOf(service.link)
         accessibleDetail: service.subtitle
         onClicked: root.open(service.sid, service.kind, service.number)
+    }
+
+    AirplaneGroup {
+        backend: root.backend
+        system: root.system
     }
 
     // The services in use, the proxy and the firewall, in one group.

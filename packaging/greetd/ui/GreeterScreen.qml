@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+pragma Translator: "GreeterScreen" // docs/specs/i18n.md
 import QtQuick
 import QtQuick.Effects
 import Quickshell

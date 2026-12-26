@@ -211,6 +211,14 @@ Option 1 adapted to the Lua config, versioned `gfc/1`:
   than its zone, so the places are listed apart: the event's `enter` and `open` add `"unfitPlaces":["<place>",…]` (always
   present; the core place names, never fill or center) and each reply object gains `"places":[…]`, each place checked on the
   frame `tile` applies. The shell greys a place by `unfitPlaces` and an arrangement or a Layouts zone by `unfitZones`.
+- The window that opened another one, and X11 menus (2026-12-25, additive; audit of 2026-12-25). The `grassfield-tiling` reply gains
+  `"parents":[{"address":"<hex>","parent":"<hex>","modal":bool},…]` (always present): every mapped window that another mapped
+  window opened (`xdg_toplevel.set_parent`, xdg-foreign, X11's transient-for), and whether its opener waits for it (xdg-dialog-v1,
+  X11's modal state). Hyprland tells neither over its own IPC. The shell reads it when a window opens and counts a panel or a dialog
+  as its opener's application (docs/specs/dock.md, docs/specs/menubar.md); without the key (an older plugin) each window counts for
+  itself, as before. The `appmenu` event of an X11 window without a `set_address` registration carries its process (XRes: the
+  kernel's) and `"x11":N`, its X11 window id, which an X11 application registers its menu with (docs/specs/menu-bridge.md, MB17);
+  the key is absent for a Wayland window.
 - The Full Screen and Zoom keys (2026-10-30, additive, ADR-0040 step 1b's review): verb `window_size(mode)`, mode
   `"fullscreen"` or `"maximized"` (strict). It returns Hyprland's own `hl.dsp.window.fullscreen({ mode = mode })`, or
   `hl.dsp.no_op()` when the focused window is of fixed size (minimum = maximum, the reply's `fixed`) and not in that mode:
@@ -221,7 +229,7 @@ Option 1 adapted to the Lua config, versioned `gfc/1`:
 - The configuration's own calls (2026-11-19, additive, audit round 2 CIO-03, CIO-08, CIO-10, CIO-17). None is a shell verb;
   each is a plain Lua function the session's config calls under `pcall`, and the config works as before without it (the
   first parse of a login, a session without the plugin):
-  - `keyboard_holder()` → `"window:<class>"` (the class, at most 128 bytes) | `"layer"` | `"none"`: who holds the keyboard;
+  - `keyboard_holder()` → `"window:<class>"` (the class, at most 128 bytes) | `"layer:<namespace>"` | `"none"`: who holds the keyboard;
     `forwarding.lua` decides a forwarded chord on it (a terminal or Files behind Search no longer decides for Search).
   - `file_identity(path)` → string|nil: lstat identity (`d:dev:ino:mode:uid` for a directory, `f|l|o:dev:ino:mode:uid:size:
     mtime_ns:ctime_ns` otherwise); `read_file(path, max)` → string|nil (a regular file only: O_NOFOLLOW, O_NONBLOCK, at most
@@ -278,7 +286,7 @@ event capabilities: features version
 event minimize-request: address
 event minimized: address
 event restored: address
-event appmenu: address service path pid
+event appmenu: address service path pid x11
 event keyboard-focus: address
 event overview: state windows reason
 event overview-focus: outcome target id address workspace reason
@@ -293,7 +301,7 @@ event frames-recording: ms recording
 event presented: monitors
 event error:
 reply grassfield-stages: gen on reason monitors monitor workspace active hidden overlap front address app stages id slot windows x y w h
-reply grassfield-tiling: gen outputs name area x y w h class grid windows address state place layout zone sides group splits workspace home waiting unfit fixed unfitZones places suggestion output zones
+reply grassfield-tiling: gen outputs name area x y w h class grid windows address state place layout zone sides group splits workspace home waiting unfit fixed unfitZones places parents parent modal suggestion output zones
 enum overview.state: opening open closing closed
 enum overview.reason: invalid no-windows no-chrome unavailable interrupted fullscreen
 enum overview-focus.outcome: pending focused fallback timeout refused superseded unavailable invalid

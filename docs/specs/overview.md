@@ -577,7 +577,7 @@ Exclusive shell surface (macOS: Spotlight, Launchpad, menus and the switcher giv
    a hand-over such as Apps -> Search never fights over the focus: only the last close restores). The Overview is a holder
    with `restore=false` (it names its own target). Nothing is requested when the lock is up, no window was remembered, or
    another window is active at the decision (someone chose it); menu items that raise a window call `FocusReturn.skip()`
-   (`AppMenus` "window" and "bringAll", `Notifications.focusSender`), and a switcher commit passes `restore=false`.
+   (`AppMenus` "window" and "bringAll", `Notifications.activateDefault`), and a switcher commit passes `restore=false`.
    With the plugin capability `overview-focus`: ONE `{"target":"remembered","address","workspace"}` request (the plugin
    waits for the last Exclusive layer, and a later user focus supersedes it). Without it (C2): the shell's own focus
    after the hold, check and retry as described under "Close and keyboard" step 3, shared code (`FocusReturn.js`:

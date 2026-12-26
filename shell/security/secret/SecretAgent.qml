@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+pragma Translator: "SecretAgent" // docs/specs/i18n.md
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -92,7 +93,38 @@ Scope {
         all[request.id] = request;
         root.requests = all;
         root.requestCount = Object.keys(all).length;
-        Qt.callLater(root.sync);
+        if (root.asksAgain(request))
+            root.askAgain(request);
+        else
+            Qt.callLater(root.sync);
+    }
+
+    // ---- The same question asked again (the audit of 2026-12-24, A1-22) ----
+    // A caller of gcr whose password was wrong asks again at once, as a new request with a warning ("The unlock password was
+    // incorrect"). Held like any other request that comes while typing, it could be neither answered nor refused with the keyboard.
+    // It keeps the keyboard only while all of this is true: the request before it was answered from its sheet with a password, its
+    // linger still holds the keys, no other request of any kind is there, and the new one asks for the same password (Prompter.sameAsked:
+    // the same program, identified by the bridge, the same words, and a warning). The field is a new, empty one.
+    // The last request answered with a password, for the length of its linger (what the bridge sent: never what was typed).
+    property var sentRequest: null
+    property bool askingAgain: false
+
+    function asksAgain(request: var): bool {
+        return root.lingering && root.lingerWhy === "sent" && root.requestCount === 1 && !root.queue.polkitPresent
+            && !SheetSession.saverShown && Prompter.sameAsked(root.sentRequest, request);
+    }
+
+    // It takes the place of the one just answered, in the window that still has the keys.
+    function askAgain(request: var): void {
+        const gone = root.shownId;
+        request.waited = false;
+        root.sentRequest = null;
+        root.shownId = request.id;
+        root.answeredId = "";
+        root.askingAgain = true;
+        sheetModel.request = request;
+        root.askingAgain = false;
+        root.queue.removeSecret(gone);
     }
 
     // The bridge withdrew a request (its caller stopped prompting, left the bus, or answered wrong): a waiting one leaves
@@ -156,6 +188,7 @@ Scope {
             return;
         const id = root.shownId;
         root.shownId = "";
+        root.sentRequest = null;
         if (root.queue !== null)
             root.queue.removeSecret(id);
         Qt.callLater(root.sync);
@@ -173,6 +206,7 @@ Scope {
         root.answeredId = id;
         root.answeredKeysBack = !ok || !sheetModel.asksPassword;
         root.answeredCode = ok && sheetModel.asksCode;
+        root.sentRequest = ok && sheetModel.asksPassword ? sheetModel.request : null;
         sheetModel.noteAnswered();
         root.forget(id);
         Qt.callLater(root.finish, id);
@@ -235,14 +269,22 @@ Scope {
         // a code shown needs no keyboard at all.
         const pairing = sheetModel.active && sheetModel.request.kind === "bluetooth";
         const queued = typing || (sheetModel.active && sheetModel.followsAnother());
+        const again = root.askingAgain && sheetModel.active && !SheetSession.locked && !SheetSession.saverShown;
         root.sinkingKeys = typing;
         if (!sheetModel.active)
             root.requestOpen = false;
         root.heldWhy = SheetSession.locked ? "locked" : SheetSession.saverShown ? (SheetSession.starting ? "starting" : "saver") : waited ? "waited" : queued ? "queued" : network && !sheetModel.arrivesHeld(false) ? "network" : server && !sheetModel.arrivesHeld(false) ? "server" : pairing && !sheetModel.arrivesHeld(false) ? sheetModel.pairingHeldWhyOf(sheetModel.request.pairing.mode) : confirm && !sheetModel.arrivesHeld(false) ? "confirm" : "unlock";
-        root.heldByLock = sheetModel.active && (typing || waited || confirm || network || server || pairing || sheetModel.arrivesHeld(SheetSession.locked || SheetSession.saverShown));
+        root.heldByLock = sheetModel.active && !again && (typing || waited || confirm || network || server || pairing || sheetModel.arrivesHeld(SheetSession.locked || SheetSession.saverShown));
         root.userFocused = false;
         if (sheetModel.active)
             root.requestOpen = true;
+        // The same question again: the keys go from the sink to its empty field; the window never lets go of them.
+        if (again) {
+            root.sinkingKeys = false;
+            const sheet = holder.item as SecretSheet;
+            if (sheet)
+                sheet.focusField();
+        }
         root.requestStartedAt = sheetModel.active ? sheetModel.request.arrivedAt : null;
         if (!sheetModel.active)
             sheetModel.noteEnded();
@@ -287,6 +329,7 @@ Scope {
         function onLockedChanged(): void {
             if (!SheetSession.locked) {
                 sheetModel.noteUnlock();
+                root.holdKeys();
                 return;
             }
             root.sinkingKeys = false;
@@ -312,8 +355,16 @@ Scope {
                 sheetModel.clearRequested();
             } else if (root.heldByLock) {
                 sheetModel.noteUncovered();
+                root.holdKeys();
             }
         }
+    }
+
+    // A request that waited behind the lock or the screen saver is on screen again and still held: its keys go to the sink, so Esc
+    // refuses it and no other key goes anywhere until a click past the guard (AuthAgent.holdKeys).
+    function holdKeys(): void {
+        if (sheetModel.active && root.heldByLock && !root.userFocused)
+            root.sinkingKeys = true;
     }
 
     Timer {
@@ -437,7 +488,7 @@ Scope {
                 // An app's theme icon (a plain name, SecretSheetModel.appIcon), only when the system theme has it (the host's
                 // lookup, as the polkit sheet's icon).
                 appIconSource: root.iconSource(sheetModel.appIcon)
-                heldNotice: root.heldByLock ? sheetModel.heldNotice(root.requestStartedAt, root.heldWhy) : ""
+                heldNotice: root.heldByLock && !root.userFocused ? sheetModel.heldNotice(root.requestStartedAt, root.heldWhy) : ""
                 inputEnabled: !root.sinkingKeys
                 // The sheet got the focus while the sink has the keys: the sink takes it back.
                 onActiveFocusChanged: if (activeFocus && root.sinkingKeys)

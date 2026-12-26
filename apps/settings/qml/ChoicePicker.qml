@@ -5,8 +5,9 @@ import Grassfield.Ui
 // A row of pictures to choose from, each with its name under it (Appearance: the Light / Dark / Auto thumbnails,
 // the icon styles). The chosen one has an accent ring around its picture and its name in bold and the text colour; the
 // others have their name in the secondary colour. One focus stop like a segmented control: Left/Right (and Up/Down) move
-// the choice; the keyboard focus is a ring in the focus colour outside the selection ring. The component's box is the
-// pictures with room for their rings; the names are centred under them and may reach past it.
+// the choice; the keyboard focus is a ring in the focus colour outside the selection ring, never drawn for a click. The component's
+// box is the pictures with room for their rings; the names are centred under them and may reach past it. In a room too narrow for one
+// row (maxWidth) the names wrap, and where a word alone would not fit the pictures take several rows (R-8.5).
 // model: [{id, text}]; value: the chosen id; picked(id) on a user change. picture: a Component drawn in each cell, whose
 // item gets `choice` (the id).
 FocusScope {
@@ -20,8 +21,11 @@ FocusScope {
     property real pictureRadius: 0
     // From one picture's left edge to the next one's.
     property real pitch: 0
-    // The name's baseline below the picture.
+    // The name's baseline below the picture; it stays under both rings, the choice's and the keyboard's, whatever the text size.
     property real captionBaseline: 0
+    readonly property real usedBaseline: Math.max(root.captionBaseline, Math.ceil(root.ringPad + Tokens.controlFocusGap + Tokens.controlFocusOutline + PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio) + captionMetrics.capitalHeight))
+    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property Component picture: null
 
     signal picked(string id)
@@ -43,7 +47,14 @@ FocusScope {
     // the picker on its own line when it does not fit beside a title.
     property real maxWidth: 0
     readonly property real naturalPitch: Math.max(root.pitch, root.widestCaption + Tokens.settingsChoiceCaptionGap)
-    readonly property real cap: root.maxWidth > 0 && root.model.length > 0 ? Math.max(root.pictureWidth + 2 * root.ringPad, (root.maxWidth + Tokens.settingsChoiceCaptionGap) / root.model.length) : Infinity
+    // The narrowest a picture's share may be: the picture in its rings, and the longest word of the names (it cannot wrap).
+    readonly property real leastPitch: Math.max(root.pictureWidth + 2 * root.ringPad,
+        root.model.reduce((widest, m) => Math.max(widest, ...String(m.text).split(/\s+/).map(w => Math.ceil(captionMetrics.advanceWidth(w)))), 0) + Tokens.settingsChoiceCaptionGap)
+    // One row where it fits; else as few rows as hold the choices, as even as they can be (five are three and two).
+    readonly property int perRow: root.maxWidth > 0 ? Math.max(1, Math.min(root.model.length, Math.floor((root.maxWidth + Tokens.settingsChoiceCaptionGap) / root.leastPitch))) : root.model.length
+    readonly property int rows: root.perRow > 0 ? Math.ceil(root.model.length / root.perRow) : 0
+    readonly property int columns: root.rows > 0 ? Math.ceil(root.model.length / root.rows) : 0
+    readonly property real cap: root.maxWidth > 0 && root.columns > 0 ? Math.max(root.leastPitch, (root.maxWidth + Tokens.settingsChoiceCaptionGap) / root.columns) : Infinity
     readonly property real usedPitch: Math.min(root.naturalPitch, root.cap)
     readonly property real captionWidth: Math.max(root.pictureWidth, root.usedPitch - Tokens.settingsChoiceCaptionGap)
     // What the names add to the height when some wrap (the tallest name's height beyond one line).
@@ -89,13 +100,29 @@ FocusScope {
         }
     }
 
-    implicitWidth: root.model.length > 0 ? (root.model.length - 1) * root.usedPitch + root.pictureWidth + 2 * root.ringPad : 0
-    implicitHeight: root.ringPad + root.pictureHeight + root.captionBaseline + root.captionExtra + Tokens.spacingXs
+    // From one row of pictures to the next.
+    readonly property real rowPitch: root.pictureHeight + root.usedBaseline + root.captionExtra + Tokens.spacingLg
+
+    implicitWidth: root.columns > 0 ? (root.columns - 1) * root.usedPitch + root.pictureWidth + 2 * root.ringPad : 0
+    implicitHeight: root.ringPad + Math.max(0, root.rows - 1) * root.rowPitch + root.pictureHeight + root.usedBaseline + root.captionExtra + Tokens.spacingXs
     activeFocusOnTab: true
-    Accessible.role: Accessible.RadioButton
+    // The set is a group; each picture is its radio button, and the chosen one has the keyboard's focus for assistive technology.
+    Accessible.role: Accessible.Grouping
     Accessible.name: root.accessibleName
     Accessible.description: root.currentIndex >= 0 ? root.model[root.currentIndex].text : ""
     Accessible.focusable: true
+
+    // The names' font in the chosen weight, the widest.
+    FontMetrics {
+        id: captionMetrics
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.settingsCaptionDetailSize
+        font.weight: Tokens.typographyTitleWeight
+    }
+
+    KeyFocus {
+        id: keyFocus
+    }
 
     function step(direction: int): void {
         if (root.model.length === 0)
@@ -105,14 +132,20 @@ FocusScope {
             root.picked(root.model[next].id);
     }
 
+    // Left and Right move by one; Up and Down by a row where there are several, else by one too.
     Keys.onPressed: event => {
-        if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) {
+        const line = root.rows > 1 ? root.columns : 1;
+        if (event.key === Qt.Key_Left)
             root.step(-1);
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) {
+        else if (event.key === Qt.Key_Right)
             root.step(1);
-            event.accepted = true;
-        }
+        else if (event.key === Qt.Key_Up)
+            root.step(-line);
+        else if (event.key === Qt.Key_Down)
+            root.step(line);
+        else
+            return;
+        event.accepted = true;
     }
 
     Repeater {
@@ -133,14 +166,16 @@ FocusScope {
                 font: caption.font
             }
 
-            x: root.ringPad + cell.index * root.usedPitch
-            y: root.ringPad
+            x: root.ringPad + (root.columns > 0 ? cell.index % root.columns : 0) * root.usedPitch
+            y: root.ringPad + (root.columns > 0 ? Math.floor(cell.index / root.columns) : 0) * root.rowPitch
             width: root.pictureWidth
-            height: root.pictureHeight + root.captionBaseline
+            height: root.pictureHeight + root.usedBaseline
             Accessible.role: Accessible.RadioButton
             Accessible.name: cell.modelData.text
             Accessible.checkable: true
             Accessible.checked: cell.selected
+            Accessible.focusable: true
+            Accessible.focused: cell.selected && root.activeFocus
             Accessible.onPressAction: root.picked(cell.modelData.id)
 
             // The selection ring (the shared one, a little outside the picture, on the window's paper) and, outside it, the
@@ -155,7 +190,7 @@ FocusScope {
                     surface: Appearance.windowFill
 
                     FocusRing {
-                        visible: root.activeFocus
+                        visible: keyFocus.active
                         shapeRadius: parent.radius
                     }
                 }
@@ -180,7 +215,7 @@ FocusScope {
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyCalloutLineHeight
                 x: Math.round((root.pictureWidth - width) / 2)
-                y: root.pictureHeight + root.captionBaseline - baselineOffset
+                y: root.pictureHeight + root.usedBaseline - baselineOffset
                 text: cell.modelData.text
                 color: cell.selected ? Appearance.colors.text : Appearance.windowSecondary
                 font.family: Appearance.fontFamily

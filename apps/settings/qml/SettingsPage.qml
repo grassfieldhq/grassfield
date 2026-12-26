@@ -43,8 +43,50 @@ Flickable {
             root.contentY = Math.max(0, top - Tokens.spacingMd);
     }
 
+    // The row a search asked for (SettingsRow.place): scrolled to and marked for a moment. False when the pane has none of that name to
+    // show (a row this computer does not have, or not yet).
+    function showPlace(place: string): bool {
+        const row = root.rowOf(column, place);
+        if (row === null)
+            return false;
+        root.reveal(row);
+        if (markTimer.row !== null)
+            markTimer.row.marked = false;
+        row.marked = true;
+        markTimer.row = row;
+        markTimer.restart();
+        return true;
+    }
+
+    function rowOf(item: Item, place: string): SettingsRow {
+        for (const child of item.children) {
+            if (!child.visible)
+                continue;
+            const row = child as SettingsRow;
+            if (row !== null && row.place === place)
+                return row;
+            const inside = root.rowOf(child, place);
+            if (inside !== null)
+                return inside;
+        }
+        return null;
+    }
+
+    Timer {
+        id: markTimer
+        property SettingsRow row: null
+        interval: Tokens.settingsRowMarkMs
+        onTriggered: {
+            if (markTimer.row !== null)
+                markTimer.row.marked = false;
+            markTimer.row = null;
+        }
+    }
+
     contentWidth: width
-    contentHeight: column.y + column.height + Tokens.settingsContentMargin
+    contentHeight: restoreFoot.y + restoreFoot.height + Tokens.settingsContentMargin
+    // The way back to the pane's original settings (Main.qml binds it to Restore.js; a pane with none shows nothing).
+    readonly property alias foot: restoreFoot
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     // The pane's overlay scroll bar, shown while it scrolls or under the pointer (UI audit 2026-11-05 U30).
@@ -114,5 +156,12 @@ Flickable {
         y: root.showHeading ? Math.round(headingBlock.y + headingBlock.height + Tokens.spacingLg) : Tokens.settingsContentTop
         width: Math.min(Tokens.settingsContentMaxWidth, root.width - 2 * Tokens.settingsContentMargin)
         spacing: Tokens.settingsGroupGap
+    }
+
+    RestoreFoot {
+        id: restoreFoot
+        x: column.x
+        y: column.y + column.height + (restoreFoot.shown ? Tokens.settingsGroupGap : 0)
+        width: column.width
     }
 }
