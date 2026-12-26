@@ -112,6 +112,15 @@ function windowCommands(t, ctx, act, refuses) {
     return out;
 }
 
+// "heure", "monde" or "time" alone name no wish to see other cities.
+const CITIES_WORDS = ["world", "zone", "zones", "cities", "fuseau", "fuseaux", "decalage", "mondiale", "villes"];
+const HIBERNATE_WORDS = ["hibernate", "hibernation", "hiberner", "prolongee"];
+
+// The verbs a toggle answers to besides its title's ("couper le wifi", "disable bluetooth"), in both languages: the ones of what it
+// would do now.
+const OFF_VERBS = ["turn off", "switch off", "disable", "stop", "cut", "disconnect", "couper", "coupe", "désactiver", "désactive", "éteindre", "éteins", "arrêter", "arrête", "déconnecter"];
+const ON_VERBS = ["turn on", "switch on", "enable", "activer", "active", "allumer", "allume", "rallumer", "remettre", "rétablir"];
+
 // ---- the session's small tools ------------------------------------------------------------------------------------------
 
 // The Feed's field for a timer or a reminder. A length typed with its word ("minuteur 10 min") is no command: Search answers it itself
@@ -132,15 +141,6 @@ function toolCommands(t, st, act, refuses) {
             () => act.trackpad(!st.trackpad.off), st.trackpad.present, st.trackpad.off ? t.stateOff : t.stateOn), {kind: KIND_SETTING, cuts: !st.trackpad.off})
     ];
 }
-
-// "heure", "monde" or "time" alone name no wish to see other cities.
-const CITIES_WORDS = ["world", "zone", "zones", "cities", "fuseau", "fuseaux", "decalage", "mondiale", "villes"];
-const HIBERNATE_WORDS = ["hibernate", "hibernation", "hiberner", "prolongee"];
-
-// The verbs a toggle answers to besides its title's ("couper le wifi", "disable bluetooth"), in both languages: the ones of what it
-// would do now.
-const OFF_VERBS = ["turn off", "switch off", "disable", "stop", "cut", "disconnect", "couper", "coupe", "désactiver", "désactive", "éteindre", "éteins", "arrêter", "arrête", "déconnecter"];
-const ON_VERBS = ["turn on", "switch on", "enable", "activer", "active", "allumer", "allume", "rallumer", "remettre", "rétablir"];
 
 // The words that ask for Calm (folded): "heure" and "demain" are in the titles of its timed rows and ask for nothing.
 const CALM_WORDS = ["calm", "calme", "quiet", "silence", "silencieux", "disturb", "deranger", "dnd", "focus", "concentration"];
