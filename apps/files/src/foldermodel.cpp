@@ -34,6 +34,7 @@
 #include <QPointer>
 #include <QScopedValueRollback>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <algorithm>
 #include <memory>
 #include <utility>
@@ -344,6 +345,8 @@ FolderModel::FolderModel(QObject *parent)
         qCDebug(lcFiles) << "listed" << m_url.toDisplayString() << rowCount() << "items in" << m_listTimer.elapsed() << "ms";
         m_loading = false;
         m_listedOnce = true;
+        if (m_url.isLocalFile() && !NavLogic::removableRoot(m_url.toLocalFile()).isEmpty())
+            m_place = OperationError::placeOf(m_url);
         // An earlier attempt's (a first password refused): the folder is there now.
         if (sourceModel() == m_dirModel)
             setError(QString());
@@ -519,6 +522,8 @@ void FolderModel::setUrl(const QUrl &url)
     clearGroupCache();
     setError(QString());
     m_listedOnce = false;
+    m_place = {};
+    m_leaving = false;
     m_freeSpace = -1;
     emit freeSpaceChanged();
     stopSearch();
@@ -1910,6 +1915,8 @@ void FolderModel::mountsChanged(const QStringList &points)
         if (p.isEmpty() || p == QLatin1String("/"))
             continue;
         if (shown == p || shown.startsWith(p + QLatin1Char('/')) || QFileInfo(p).path() == shown) {
+            if (volumeLeft())
+                return;
             qCDebug(lcFiles) << "mount changed at" << p << "- listing" << shown << "again";
             reload();
             return;
@@ -2330,6 +2337,9 @@ void FolderModel::checkExpected()
 
 void FolderModel::onItemsDeleted(const KFileItemList &items)
 {
+    // Its items go one by one as a stick is pulled out, before its mount does: not an empty folder.
+    if (m_place.gone() && volumeLeft())
+        return;
     bool selectionTouched = false;
     for (const KFileItem &item : items) {
         const QUrl url = item.url();
@@ -2357,9 +2367,16 @@ bool FolderModel::volumeLeft()
 {
     // The folder above a stick's bears the person's own name and is empty: shown in its place, the home folder seemed erased.
     const QString root = m_url.isLocalFile() ? NavLogic::removableRoot(m_url.toLocalFile()) : QString();
-    if (root.isEmpty() || QFileInfo::exists(root))
+    // Still there, or a plain folder nobody has taken away yet: what tells is the mount.
+    if (root.isEmpty() || (!m_place.gone() && QFileInfo::exists(root) && QStorageInfo(root).rootPath() == root))
         return false;
-    emit volumeGone(QUrl::fromLocalFile(root));
+    // Once the lister that is telling it has done: the tab opens another folder in it.
+    if (!std::exchange(m_leaving, true)) {
+        QMetaObject::invokeMethod(this, [this, root] {
+            if (m_leaving)
+                emit volumeGone(QUrl::fromLocalFile(root));
+        }, Qt::QueuedConnection);
+    }
     return true;
 }
 

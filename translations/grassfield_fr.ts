@@ -7385,8 +7385,8 @@
         <translation>Type</translation>
     </message>
     <message>
-        <source>Original Location</source>
-        <translation>Emplacement d’origine</translation>
+        <source>Was in</source>
+        <translation>Venait de</translation>
     </message>
 </context>
 <context>
@@ -14963,12 +14963,16 @@
 <context>
     <name>OperationError</name>
     <message>
-        <source>%1 of %2 files were moved before that; the others are still in their folder.</source>
-        <translation>%1 fichiers sur&#xa0;%2 ont été déplacés avant cela&#xa0;; les autres sont toujours dans leur dossier.</translation>
+        <source>Files moved before that: %1 of %2; the others are still in their folder.</source>
+        <translation>Fichiers déplacés avant cela&#xa0;:&#xa0;%1 sur&#xa0;%2&#xa0;; les autres sont toujours dans leur dossier.</translation>
     </message>
     <message>
-        <source>%1 of %2 files were copied before that.</source>
-        <translation>%1 fichiers sur&#xa0;%2 ont été copiés avant cela.</translation>
+        <source>Files copied before that: %1 of %2.</source>
+        <translation>Fichiers copiés avant cela&#xa0;:&#xa0;%1 sur&#xa0;%2.</translation>
+    </message>
+    <message>
+        <source>Nothing was copied.</source>
+        <translation>Rien n’a été copié.</translation>
     </message>
     <message>
         <source>What wasn’t moved is still in its folder.</source>

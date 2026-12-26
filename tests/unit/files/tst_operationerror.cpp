@@ -63,7 +63,7 @@ TEST(OperationErrorTest, AFileTooLargeForTheStickSaysWhyAndWhatWasCopied)
     f.done = 3;
     const QString s = sentence(KIO::ERR_FILE_TOO_LARGE_FOR_FAT32, f);
     EXPECT_TRUE(s.contains(QStringLiteral("“film.mkv” is larger than 4 GB")) && s.contains(QStringLiteral("“CLE AWA”"))) << qPrintable(s);
-    EXPECT_TRUE(s.contains(QStringLiteral("3 of 5 files were copied"))) << qPrintable(s);
+    EXPECT_TRUE(s.contains(QStringLiteral("Files copied before that: 3 of 5."))) << qPrintable(s);
     f.moving = true;
     EXPECT_TRUE(sentence(KIO::ERR_FILE_TOO_LARGE_FOR_FAT32, f).contains(QStringLiteral("the others are still in their folder")));
 }

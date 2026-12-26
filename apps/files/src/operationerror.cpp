@@ -4,6 +4,7 @@
 #include "volumelogic.h"
 
 #include <QCoreApplication>
+#include <QFileInfo>
 #include <QLocale>
 #include <QStorageInfo>
 
@@ -36,9 +37,11 @@ QString shown(const QString &name)
 QString kept(const Facts &f)
 {
     if (f.files > 1 && f.done > 0 && f.done < f.files) {
-        return QLatin1Char(' ') + (f.moving ? tr("%1 of %2 files were moved before that; the others are still in their folder.") : tr("%1 of %2 files were copied before that."))
+        return QLatin1Char(' ') + (f.moving ? tr("Files moved before that: %1 of %2; the others are still in their folder.") : tr("Files copied before that: %1 of %2."))
                                       .arg(QLocale().toString(f.done), QLocale().toString(f.files));
     }
+    if (f.files > 1 && f.done == 0 && !f.moving)
+        return QLatin1Char(' ') + tr("Nothing was copied.");
     return f.moving ? QLatin1Char(' ') + tr("What wasn’t moved is still in its folder.") : QString();
 }
 
@@ -56,6 +59,9 @@ bool Place::gone() const
 {
     if (root.isEmpty())
         return false;
+    // Pulled out: its device goes at once, its mount a moment later (udisks2 takes it away).
+    if (device.startsWith(QLatin1String("/dev/")) && !QFileInfo::exists(device))
+        return true;
     const QStorageInfo now(root);
     return !now.isValid() || now.rootPath() != root || QString::fromLocal8Bit(now.device()) != device;
 }

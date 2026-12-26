@@ -594,13 +594,11 @@ FocusScope {
     // The stick or the disk of the shown folder is gone: back to the last folder that is not on it, else home, with a word for it. Its
     // folders leave the history: there is nothing to go back to.
     function leaveVolume(volume: url): void {
-        const gone = String(volume).replace(/\/+$/, "");
-        const on = url => String(url) === gone || String(url).startsWith(gone + "/");
-        const kept = root.history.filter((url, i) => i <= root.historyIndex && !on(url));
+        const kept = root.history.filter((url, i) => i <= root.historyIndex && !root.app.isInside(url, volume));
         root.history = kept.length > 0 ? kept : [root.app.standardFolder("home")];
         root.historyIndex = root.history.length - 1;
         root.navigate(root.history[root.historyIndex], false);
-        root.win.showNotice(qsTr("“%1” isn’t connected any more.").arg(DisplayName.text(decodeURIComponent(gone.substring(gone.lastIndexOf("/") + 1)))));
+        root.win.showNotice(qsTr("“%1” isn’t connected any more.").arg(DisplayName.text(root.win.folderName(volume))));
     }
 
     // Selection actions --------------------------------------------------------------------------

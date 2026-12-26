@@ -13,6 +13,7 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include "operationerror.h"
 #include "applicationslogic.h"
 #include "filelogic.h"
 #include "folderstylelogic.h"
@@ -433,6 +434,8 @@ private:
     QString m_error;
     QString m_errorDetail;
     bool m_errorRetries = false;
+    OperationError::Place m_place; // the removable volume it is on, as it was when it was read
+    bool m_leaving = false; // volumeGone is on its way
     bool m_listedOnce = false; // the shown folder was read, at least once since it is shown
     QSet<QUrl> m_selected;
     QUrl m_current;

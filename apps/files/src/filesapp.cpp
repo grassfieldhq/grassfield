@@ -1061,6 +1061,11 @@ bool FilesApp::sameUrl(const QUrl &a, const QUrl &b) const
     return a.isValid() && clean(a) == clean(b);
 }
 
+bool FilesApp::isInside(const QUrl &url, const QUrl &folder) const
+{
+    return sameUrl(url, folder) || NavLogic::canonicalUrl(folder).adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments).isParentOf(NavLogic::canonicalUrl(url));
+}
+
 QUrl FilesApp::canonicalUrl(const QUrl &url) const
 {
     return NavLogic::canonicalUrl(url);
@@ -4950,6 +4955,12 @@ bool FilesApp::sidebarCandidate(const QUrl &raw) const
 
 void FilesApp::followAmounts(KJob *tracked, KJob *source)
 {
+    if (auto *copy = qobject_cast<KIO::CopyJob *>(source)) {
+        connect(copy, &KIO::CopyJob::copyingDone, this, [this, tracked](KIO::Job *, const QUrl &, const QUrl &, const QDateTime &, bool directory, bool) {
+            if (auto it = m_progress.find(tracked); it != m_progress.end() && !directory)
+                ++it->written;
+        });
+    }
     connect(source, &KJob::processedAmountChanged, this, [this, tracked](KJob *, KJob::Unit unit, qulonglong amount) {
         auto it = m_progress.find(tracked);
         if (it != m_progress.end() && unit == KJob::Files)
@@ -5081,7 +5092,7 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
     connect(job, &KJob::result, this, [this, job, to, from, verb] {
         if (job->error() && job->error() != KIO::ERR_USER_CANCELED) {
             const JobProgress p = m_progress.value(job);
-            reportFailure(job, to, from, verb == tr("Moving"), {p.files, p.filesDone, qint64(p.total), qint64(p.processed)});
+            reportFailure(job, to, from, verb == tr("Moving"), {p.files, p.written, qint64(p.total), qint64(p.processed)});
         }
         m_jobs.removeAll(job);
         m_jobs.removeIf([](const QPointer<KJob> &p) { return p.isNull(); });

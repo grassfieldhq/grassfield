@@ -330,7 +330,19 @@ void GrassfieldAskUserAction::askUserRename(KJob *job,
                                             const QDateTime &mtimeDest)
 {
     m_alwaysTrust.reset();
-    const Conflict conflict{job, src, dest, options, knownSize(sizeSrc), knownSize(sizeDest), mtimeSrc, mtimeDest};
+    Conflict conflict{job, src, dest, options, knownSize(sizeSrc), knownSize(sizeDest), mtimeSrc, mtimeDest};
+    // KIO knows nothing of the one that comes when it is moved in one piece, or out of the Trash.
+    if (conflict.srcSize < 0 && !conflict.srcModified.isValid()) {
+        const QString name = src.fileName();
+        const QFileInfo file(src.isLocalFile() ? src.toLocalFile()
+                                 : src.scheme() == QLatin1String("trash") && name.startsWith(QLatin1String("0-"))
+                                 ? QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash/files/") + name.mid(2)
+                                 : QString());
+        if (file.isFile()) {
+            conflict.srcSize = file.size();
+            conflict.srcModified = file.lastModified();
+        }
+    }
     const bool file = options.testFlag(KIO::RenameDialog_Overwrite) && !options.testFlag(KIO::RenameDialog_DestIsDirectory) && !options.testFlag(KIO::RenameDialog_OverwriteItself);
     const bool keep = file && m_prompts && m_prompts->undoBook() && !options.testFlag(KIO::RenameDialog_Resume) && UndoBook::canKeep(dest, conflict.srcSize);
     // "Replace" for all: KIO's own way would write over the next ones without a word to us, and none of them could come back.

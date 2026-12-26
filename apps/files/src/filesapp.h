@@ -278,6 +278,8 @@ public:
     // URL comparisons for QML: QML's url-to-string conversion is not canonical (a QUrl may print
     // percent-encoded or not depending on where it came from), so equality is decided on parsed QUrls.
     Q_INVOKABLE bool sameUrl(const QUrl &a, const QUrl &b) const;
+    // `url` is `folder` or something in it, however each is written (QML gives an address encoded or not: "CLE%20AWA").
+    Q_INVOKABLE bool isInside(const QUrl &url, const QUrl &folder) const;
     // The address Files lists a location under (NavLogic::canonicalUrl: trash:/// is trash:/).
     Q_INVOKABLE QUrl canonicalUrl(const QUrl &url) const;
     Q_INVOKABLE bool isDirectChild(const QUrl &parent, const QUrl &child) const;
@@ -661,6 +663,7 @@ private:
         // How many files it goes through, and is through with; how long it has run, without the time it waited for an answer.
         int files = 0;
         int filesDone = 0;
+        int written = 0; // files the copy has said are there (KIO tells filesDone a moment late)
         QElapsedTimer clock;
         qint64 waited = 0;
         qint64 askedAt = -1;

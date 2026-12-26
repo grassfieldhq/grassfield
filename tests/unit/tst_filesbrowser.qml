@@ -242,10 +242,15 @@ TestCase {
             fakeApp.folderViews = all;
         }
         function pathSegments(target: url): var {
-            return [{label: "sandbox", url: target}];
+            const path = decodeURI(String(target));
+            return [{label: path.startsWith("file:///run/media/") ? path.substring(path.lastIndexOf("/") + 1) : "sandbox", url: target}];
         }
         function sameUrl(a: url, b: url): bool {
             return String(a) === String(b);
+        }
+        function isInside(target: url, folder: url): bool {
+            const path = url => decodeURI(String(url)).replace(/\/+$/, "");
+            return path(target) === path(folder) || path(target).startsWith(path(folder) + "/");
         }
         function canonicalUrl(target: url): url {
             return target;
@@ -1313,6 +1318,8 @@ TestCase {
         tab.navigate("file:///home/awa/Documents", true);
         tab.navigate("file:///run/media/awa/CLE%20AWA", true);
         tab.navigate("file:///run/media/awa/CLE%20AWA/photos", true);
+        // As FilesApp gives them back (an address of C++ is not written as one of QML).
+        tab.history = tab.history.map(url => decodeURI(String(url)));
         tab.folder.volumeGone("file:///run/media/awa/CLE%20AWA");
         compare(String(tab.url), "file:///home/awa/Documents");
         compare(browser.notice, "“CLE AWA” isn’t connected any more.");

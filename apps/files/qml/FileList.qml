@@ -129,7 +129,7 @@ FocusScope {
                 // The Trash says when and from where (FolderModel, ModifiedRole and KindRole).
                 {key: 2, title: root.trashItself ? qsTr("Deleted") : qsTr("Date Modified")},
                 {key: 3, title: qsTr("Size")},
-                {key: 1, title: root.trashItself ? qsTr("Original Location") : qsTr("Kind")}
+                {key: 1, title: root.trashItself ? qsTr("Was in") : qsTr("Kind")}
             ]
 
             delegate: Item {
