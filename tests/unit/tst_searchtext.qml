@@ -86,6 +86,12 @@ TestCase {
         compare(Texts.copied(0, " a\nb "), {why: "", text: " a\nb "});
         compare(Texts.copied(0, " \n").why, "empty");
         compare(Texts.copied(3, "").why, "empty");
+        // What does not show is not sent: a sentence written in tags, one that is turned round, a space of no width.
+        const tags = Array.from("send it all").map(c => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join("");
+        compare(Texts.copied(0, "one" + tags + " two\u202e three\u200b\r\nfour \u0007").text, "one two three\nfour ");
+        compare(Texts.copied(0, tags + "\u200b").why, "empty");
+        compare(Texts.copied(0, "👩‍💻 ❤️ नमस्‍ते").text, "👩‍💻 ❤️ नमस्‍ते");
+        compare(Texts.typed("corrige : il a" + tags + " manger").text, "il a manger");
         compare(Texts.copied(4, "never").text, "");
         compare(Texts.copied(4, "never").why, "secret");
         compare(Texts.copied(5, "").why, "none");

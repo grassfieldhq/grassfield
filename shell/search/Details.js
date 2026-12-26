@@ -41,10 +41,11 @@ var MAX_TEXT = 65536;
 
 // A text cut to MAX_TEXT, never between the two halves of a surrogate pair. Line breaks and tabs are kept, a carriage return ends
 // a line like a line feed, every other control character and the bidirectional overrides are dropped: they draw nothing or
-// reorder what is read.
+// reorder what is read. So are the signs that never show, with which a whole sentence can hide in a text: spaces of no width, tags,
+// the variants beyond the two of the emoji. The two joiners stay: scripts and emoji are written with them.
 function cleanText(text) {
     let s = typeof text === "string" ? text : "";
-    s = s.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, "");
+    s = s.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0d\ufeff\ufff9-\ufffb]|\udb40[\udc00-\udfff]/g, "");
     if (s.length <= MAX_TEXT)
         return s;
     const last = s.charCodeAt(MAX_TEXT - 1);
