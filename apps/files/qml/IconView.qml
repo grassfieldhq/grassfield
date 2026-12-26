@@ -169,7 +169,7 @@ FocusScope {
     }
 
     function startDrag(iconName: string, thumbnail: string): void {
-        dragProxy.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(root.model.selectedUrls())};
+        dragProxy.Drag.mimeData = root.tab.app.dragData(root.model.selectedUrls());
         dragProxy.Drag.imageSource = thumbnail !== "" ? thumbnail : IconSource.url(iconName);
         root.tab.dragStarted();
         dragProxy.Drag.active = true;
@@ -593,6 +593,7 @@ FocusScope {
         opacity: cell.dimmed ? Tokens.materialDisabledOpacity : cell.hidden || cell.cut ? Tokens.filesHiddenOpacity : 1
         Accessible.role: Accessible.ListItem
         Accessible.name: DisplayName.text(cell.name)
+        Accessible.description: dots.names
         Accessible.selectable: true
         Accessible.selected: cell.selected
         Accessible.onPressAction: root.tab.activate(cell.row, root.model, Qt.NoModifier)

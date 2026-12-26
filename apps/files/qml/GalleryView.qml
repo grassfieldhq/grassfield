@@ -359,6 +359,7 @@ FocusScope {
             opacity: cell.dimmed ? Tokens.materialDisabledOpacity : cell.hidden || cell.cut ? Tokens.filesHiddenOpacity : 1
             Accessible.role: Accessible.ListItem
             Accessible.name: DisplayName.text(cell.name)
+            Accessible.description: cellDots.names
             Accessible.selectable: true
             Accessible.selected: cell.selected
             Accessible.onPressAction: root.tab.activate(cell.index, root.model, Qt.NoModifier)
@@ -434,6 +435,7 @@ FocusScope {
 
             // Colour tags at the thumbnail's bottom right corner.
             TagDots {
+                id: cellDots
                 colors: cell.tagColors
                 anchors.right: stripIcon.right
                 anchors.bottom: stripIcon.bottom
@@ -485,7 +487,7 @@ FocusScope {
                 drag.onActiveChanged: {
                     if (mouse.drag.active) {
                         mouse.collapseOnRelease = false;
-                        dragProxy.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(root.model.selectedUrls())};
+                        dragProxy.Drag.mimeData = root.tab.app.dragData(root.model.selectedUrls());
                         dragProxy.Drag.imageSource = cell.thumbnail !== "" ? cell.thumbnail : IconSource.url(cell.iconName);
                         root.tab.dragStarted();
                         dragProxy.Drag.active = true;

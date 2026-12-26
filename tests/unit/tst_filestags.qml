@@ -48,6 +48,32 @@ TestCase {
         compare(TagColors.at(Tokens, 7), "");
     }
 
+    // A colour is never alone to say something (R-8.4, A8-28): the dots have their tags' names, all of them, for the item's
+    // description, for a screen reader and in a tooltip.
+    function test_theDotsSayTheirNames() {
+        const dots = createTemporaryObject(dotsComponent, test, {colors: [0, 4, 6, 3]});
+        compare(dots.names, "Tags: Red, Blue, Gray, Green");
+        compare(dots.shown.length, Tokens.filesTagDotsMax);
+        mouseMove(dots, dots.width / 2, dots.height / 2);
+        tryVerify(() => test.find(test.Window.contentItem, "tagTip") !== null);
+        compare(test.find(test.Window.contentItem, "tagTip").text, dots.names);
+        mouseMove(test, test.width - 1, test.height - 1);
+        tryVerify(() => test.find(test.Window.contentItem, "tagTip") === null);
+        dots.colors = [];
+        compare(dots.names, "");
+    }
+
+    function find(item: var, name: string): var {
+        if (item.objectName === name)
+            return item;
+        for (let i = 0; i < item.children.length; i++) {
+            const found = test.find(item.children[i], name);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
     function test_swatchModelOfASelection() {
         const names = ["Rouge", "Orange", "Jaune", "Vert", "Bleu", "Violet", "Gris"];
         const s = TagColors.swatches(Tokens, names, [2, 1, 0, 0, 0, 0, 0]);

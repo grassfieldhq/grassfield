@@ -115,6 +115,9 @@ TestCase {
             function baseNameLength(name: string, isDir: bool): int {
                 return name.length;
             }
+            function dragData(urls: var): var {
+                return {"text/uri-list": urls.join("\r\n")};
+            }
             function uriList(urls: var): string {
                 return "";
             }
