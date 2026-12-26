@@ -203,7 +203,7 @@ mid-animation, screenshots of the animation; PASS (exit 0) = window hidden on `s
 `minimized` event and a Dock tile, restored at its geometry and focused with a `restored` event, every round
 completed, Hyprland alive without core dump.
 
-The fold's frames, its restore and its takeovers are unit-tested (`tests/FoldTest.cpp`, no Hyprland needed).
+The fold's frames, its restore and its takeovers are unit-tested (`compositor/tests/FoldTest.cpp`, no Hyprland needed).
 
 Double-click setting (nested only, plugin + shell): `tests/compositor/double_click_setting.sh` — rewrites the dev
 settings file (`.dev/config/grassfield.json`, restored at exit) to `minimize`, `none`, `zoom` and double-clicks a

@@ -6,7 +6,7 @@ import "Keyboard.js" as Keyboard
 // Keyboard > Input Sources > Edit…: the layouts in use, the first one at login; + adds one (LayoutPickerSheet, through Main.qml),
 // − removes the selected one, a drag (or Alt+Up/Down) moves it. Each change goes back to the page at once (`changed`), which
 // writes keyboard.lua; with two or more, Ctrl+Space selects the previous source and Ctrl+Option+Space the next on every keyboard (bindings.lua, bound from two
-// sources). Under them, the input methods for Japanese, Chinese and Korean (ADR-0083): Omarchy's, added in its terminal (`methodRequested`),
+// sources). Under them, the input methods for Japanese, Chinese and Korean (ADR-0097): Omarchy's, added in its terminal (`methodRequested`),
 // read from fcitx5's profile and taken out through it. A Latin layout always comes first, as
 // input.lua applies them (Keyboard.latinFirst: the bindings resolve against the first layout, and a Latin password must be
 // typeable at the lock screen), so the last Latin one cannot be removed. The login screen types with the system's layouts

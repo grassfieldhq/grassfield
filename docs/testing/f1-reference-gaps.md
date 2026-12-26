@@ -8,11 +8,11 @@ Status: analysis only (2026-10-18). Nothing in Grassfield was changed. The numbe
 measurements, proportions and behaviour notes, taken from two privately held macOS 26 ("Tahoe") training guides. This file
 contains no image, crop or text from those guides. The guides, their extracted images and the per-image index
 (`design/reference/macos/INDEX.md`) stay in `design/reference/`, which is git-ignored and never committed or packaged.
-Re-audited on 2026-10-25 from light-appearance captures of main, surface by surface:
-`docs/audits/visual-tahoe-2026-10-25.md` (scores, current Grassfield values, priorities).
+Re-audited on 2026-10-25 from light-appearance captures of main, surface by surface
+(private notes: scores, values of that day, priorities).
 macOS 27 references (the master-prompt target) were added on 2026-10-25 from public sources (release screenshots of the
 512 Pixels Aqua Screenshot Library, among others): list and rules in `docs/testing/visual.md` "Public reference
-sources", values in `docs/audits/ui-finesse-2026-10-25.md` section 7.
+sources", values in private notes.
 Gate F1 (master-prompt §11) still needs the owner's side-by-side sign-off. These numbers are input for that sign-off,
 not a substitute for it.
 
@@ -119,7 +119,7 @@ Fidelity pass 2026-10-19 (docs/specs/dock.md): shelf glass material (`dock.tintA
 | Unified toolbar height | 52 ± 1; traffic lights and items share one row | Files: 32-px titlebar + 52 toolbar (two rows); `files.toolbarHeight` 52 | +32 overall | missing |
 | Toolbar items | separate 36-pt glass capsules (back/forward pair 72.5 x 36, view group, actions group, search circle opening to a ~200-pt field); group gaps 16-20; insets 8 | `files.toolbarButtonSize` 28, `preview.toolbarButtonSize` 28, flat buttons | −8 | large |
 | Window title in toolbar windows | ~15 bold, left-aligned after back/forward | centred 13-pt semibold title in the plugin titlebar, plus a folder title in the toolbar | — | missing |
-| Traffic-light colours (sampled, JPEG/ICC caveat) | close ≈ #FF5C60, minimise ≈ #FAC800, zoom ≈ #35C759; inactive ≈ #D4D4D4 | own values #E83A52 / #E6C619 / #2DC47A: as vivid as the sampled ones, shifted in hue and lightness to CIE76 dE 9 or more from every macOS system colour (window.closeColor, minimizeColor, zoomColor; ADR-0003, docs/legal/visual-review.md E18; was own #E5534B / #D9A93B / #4FA64F, then the exact macOS values for one day, refinement batch 5) | deliberate | own palette |
+| Traffic-light colours (sampled, JPEG/ICC caveat) | close ≈ #FF5C60, minimise ≈ #FAC800, zoom ≈ #35C759; inactive ≈ #D4D4D4 | own values #E83A52 / #E6C619 / #2DC47A: as vivid as the sampled ones, shifted in hue and lightness to CIE76 dE 9 or more from every macOS system colour (window.closeColor, minimizeColor, zoomColor; ADR-0003; was own #E5534B / #D9A93B / #4FA64F, then the exact macOS values for one day, refinement batch 5) | deliberate | own palette |
 | Tiling margins | 8 ± 1 outer and between windows (off by default in Settings) | `gaps_out` 8, `gaps_in` 4 (8 between) | 0 | match |
 | Tiling popover on green-button hover | Move & Resize (4 halves), Fill & Arrange (fill, 2-up, 3-up, quarters), Full Screen submenu, move to display; 230 x 251, radius 12 | none (Window menu only) | — | missing |
 
@@ -372,10 +372,10 @@ Ordered by how often the surface is seen, then by how cheap the change is. "Toke
    - Sliders are 291 x 62.5 modules with radius 20.
    - Add an edit pill.
    - Change: `panel.controlCenterWidth` → 291, `panel.tileHeight` → 63, `panel.ccIconButton` → 36, new module tokens,
-     `shell/overlay/ControlCenter.qml`, `docs/specs/controlcenter.md`.
+     `ControlCenter.qml` (gone: `shell/overlay/controlcenter/`), `docs/specs/controlcenter.md`.
 7. **Notifications panel.** Use the same 344-pt column as banners, with floating cards instead of a full-height panel and a
    pill + close footer. `notification.centerWidth` 380 → 344, `notification.bannerGap` 8 → 6, `radius.banner` 16 → 18,
-   `notification.bannerIconSize` 36 → 32. Change: `shell/notifications/NotificationCenter.qml`,
+   `notification.bannerIconSize` 36 → 32. Change: `NotificationCenter.qml` (gone: `shell/notifications/Feed.qml`),
    `docs/specs/notifications.md`.
 8. **Search.** `search.width` 680 → 640, `search.rowHeight` 44 → 56, `search.fieldHeight` 60 → 56, `search.fieldSize`
    22 → 26, `search.rowIconSize` 28 → 32. Add the filter-chip row; consider the four mode buttons (low-confidence scale).

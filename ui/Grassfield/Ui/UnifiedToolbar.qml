@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "WindowActions.js" as Actions
 
@@ -18,7 +19,7 @@ import "WindowActions.js" as Actions
 // default property (a layer over the whole toolbar). Empty
 // space is the window's drag area: a drag starts the compositor's interactive move (xdg_toplevel.move) and a double-click
 // does what `doubleClickAction` says (`windows.titlebarDoubleClick`: fill, the default, or zoom: the zoom request, which the
-// compositor plugin turns into Fill, ADR-0036 D78; minimize or none).
+// compositor plugin turns into Fill, ADR-0036 D78; minimize or none). The other button there opens the window's menu (A11-41).
 Item {
     id: root
 
@@ -116,6 +117,40 @@ Item {
                 if (!root.onControls(eventPoint.position.x, eventPoint.position.y))
                     root.doubleClicked();
             }
+        }
+
+        // The other button on the empty space: the window's menu, as on a titlebar the compositor plugin draws (docs/specs/compositor.md FR4d).
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            gesturePolicy: TapHandler.ReleaseWithinBounds
+            onTapped: eventPoint => root.openWindowMenu(eventPoint.position.x, eventPoint.position.y)
+        }
+    }
+
+    // What the window can do from its own bar; made when it is first asked for.
+    readonly property bool resizable: !!root.window && (root.window.maximumWidth ?? 0) > (root.window.minimumWidth ?? 0)
+    readonly property alias windowMenu: menuLoader.item
+    function openWindowMenu(x: real, y: real): void {
+        if (!root.window)
+            return;
+        menuLoader.active = true;
+        const menu = menuLoader.item as MenuPopup;
+        if (!menu)
+            return;
+        menu.items = Actions.menuRows(root.canMinimize, root.resizable, {minimize: qsTr("Minimize"), zoom: qsTr("Fill the Screen or Go Back"), fullScreen: qsTr("Enter Full Screen"), close: qsTr("Close Window")});
+        // The keyboard goes back to what had it.
+        menu.focusBack = root.Window.activeFocusItem;
+        menu.openAt(x, y);
+    }
+
+    Loader {
+        id: menuLoader
+        active: false
+        sourceComponent: MenuPopup {
+            objectName: "windowMenu"
+            parent: root
+            accessibleName: qsTr("Window menu")
+            onChosen: id => Actions.runMenu(root.window, id)
         }
     }
 

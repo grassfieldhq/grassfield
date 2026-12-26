@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""packaging/greetd/quiet-console on a terminal of its own (ADR-0082).
+"""packaging/greetd/quiet-console on a terminal of its own (ADR-0096).
 
     python3 -I tests/shell/quiet_console.py SCRIPT
 

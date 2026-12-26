@@ -1,9 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import qs.services
 import qs.widgets
+import "../../SystemStats.js" as Stats
 
-// System widget: CPU load and memory use from /proc (small: CPU; medium: CPU and memory), sampled
+// System widget: CPU load, memory use and network traffic from /proc (small: CPU; medium: all three), sampled
 // by the shared SystemSampler only while a System widget is visible (WidgetBase.active). The gauges jump to
 // each new value (no animation): a periodic animation would repaint the surface every sample.
 WidgetBase {
@@ -15,8 +17,25 @@ WidgetBase {
     readonly property real memTotalGb: SystemSampler.memTotalGb
     readonly property bool haveSample: SystemSampler.haveSample
 
+    // A click, or Return on the widget, opens Activity, which says what takes it all.
+    opens: true
+    onOpenRequested: {
+        const activity = Apps.lookup("org.grassfield.Activity");
+        if (activity && !root.devSession)
+            Apps.open(activity, "");
+    }
+
+    function rateText(bytes: real): string {
+        const p = Stats.ratePart(bytes);
+        const n = Qt.locale().toString(p.value, "f", p.digits);
+        return p.unit === "G" ? qsTr("%1 GB/s").arg(n) : p.unit === "M" ? qsTr("%1 MB/s").arg(n) : qsTr("%1 KB/s").arg(n);
+    }
+    // "↓ 1.2 MB/s  ↑ 40 KB/s"; the arrows are said in words to assistive technologies.
+    readonly property string networkText: qsTr("Network: ↓ %1, ↑ %2", "received, sent").arg(rateText(SystemSampler.netDown)).arg(rateText(SystemSampler.netUp))
+    readonly property string networkSpoken: qsTr("network: %1 received, %2 sent").arg(rateText(SystemSampler.netDown)).arg(rateText(SystemSampler.netUp))
+
     Accessible.role: Accessible.StaticText
-    Accessible.name: haveSample ? qsTr("System, CPU %1%, memory %2%").arg(Math.round(cpu * 100)).arg(Math.round(memory * 100)) : qsTr("System")
+    Accessible.name: haveSample ? qsTr("System, CPU %1%, memory %2%").arg(Math.round(cpu * 100)).arg(Math.round(memory * 100)) + (isSmall ? "" : ", " + networkSpoken) : qsTr("System")
 
     // Registers with the shared sampler while active (it stops with its last user).
     property bool registered: false
@@ -87,9 +106,21 @@ WidgetBase {
         }
     }
 
+    WidgetLabel {
+        id: network
+        visible: !root.isSmall && root.haveSample
+        x: root.padding
+        y: root.height - root.padding - height
+        width: root.width - 2 * root.padding
+        text: root.networkText
+        font.features: {"tnum": 1}
+        color: Appearance.colors.textSecondary
+        font.pixelSize: Tokens.typographyCaptionSize
+    }
+
     Row {
         x: root.padding
-        y: (root.height - height) / 2
+        y: root.isSmall ? (root.height - height) / 2 : Math.max(root.padding, (network.y - height) / 2)
         width: root.width - 2 * root.padding
         spacing: Tokens.spacingLg
 

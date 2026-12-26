@@ -567,7 +567,7 @@ TEST(SystemBusWifi, AJoinWhoseStateCannotBeReadIsNoFailure)
     // Never readable until the deadline: the profile stays (it may still come up), and the answer says what is known.
     auto unknown = reads({});
     EXPECT_EQ(awaitJoin(*unknown, QStringLiteral("/conn/new"), QStringLiteral("/active/1"), 30, 1),
-              QStringLiteral("the network's state could not be read: it may still be joining"));
+              QStringLiteral("the network’s state could not be read: it may still be joining"));
     EXPECT_FALSE(unknown->members().contains(QStringLiteral("Connection.Delete")));
     EXPECT_GE(unknown->calls.size(), 2);
 
@@ -2535,10 +2535,10 @@ TEST(SystemBusSharing, OnBeforeOmarchysSetupIsRefusedOffIsNot)
 {
     SharingFixture f;
     const QString missing = QStringLiteral("/nonexistent/gf-test/10-omarchy-hardening.conf");
-    EXPECT_EQ(runAction(f.bus, {{"op", "ssh.enable"}, {"on", true}}, {}, missing), QStringLiteral("Omarchy's SSH setup has not run"));
+    EXPECT_EQ(runAction(f.bus, {{"op", "ssh.enable"}, {"on", true}}, {}, missing), QStringLiteral("Omarchy’s SSH setup has not run"));
     EXPECT_TRUE(f.bus.calls.isEmpty());
     // A folder in its place is no setup either; the default is Omarchy's own path.
-    EXPECT_EQ(runAction(f.bus, {{"op", "ssh.enable"}, {"on", true}}, {}, QStringLiteral("/")), QStringLiteral("Omarchy's SSH setup has not run"));
+    EXPECT_EQ(runAction(f.bus, {{"op", "ssh.enable"}, {"on", true}}, {}, QStringLiteral("/")), QStringLiteral("Omarchy’s SSH setup has not run"));
     EXPECT_TRUE(f.bus.calls.isEmpty());
     EXPECT_EQ(runAction(f.bus, {{"op", "ssh.enable"}, {"on", false}}, {}, missing), QString());
     EXPECT_EQ(f.bus.members(), (QStringList{QStringLiteral("Manager.StopUnit"), QStringLiteral("Manager.DisableUnitFiles")}));

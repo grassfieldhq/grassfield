@@ -702,7 +702,7 @@ TestCase {
         toggle.toggled(true);
         compare(store.writes, [{key: "keyboard.dictation", value: true}]);
         const shortcut = find(page, i => i.title === "Shortcut" && i.valueText !== undefined);
-        compare(shortcut.valueText, "Ctrl+Super+X");
+        compare(shortcut.valueText, "Super+Ctrl+X");
         find(page, i => i.text === "Speech Model…" && i.push !== undefined).clicked();
         find(page, i => i.text === "Remove…" && i.push !== undefined).clicked();
         compare(asked, ["dictation-setup", "dictation-model", "dictation-remove"]);

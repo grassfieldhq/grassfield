@@ -731,7 +731,7 @@ TEST(ActivityActions, TheDevGuardRefusesAProcessOutsideItsRoots)
     ASSERT_TRUE(becomes([&] { return sheet->isVisible(); }, true));
     QTest::keyClick(w.win, Qt::Key_Return);
     EXPECT_TRUE(sheet->isVisible());
-    EXPECT_EQ(sheet->property("errorText").toString(), "Development session: only the nested session's processes can be quit.");
+    EXPECT_EQ(sheet->property("errorText").toString(), "Development session: only the nested session’s processes can be quit.");
     EXPECT_EQ(ending(c, 0), -1);
     QTest::keyClick(w.win, Qt::Key_Escape);
     EXPECT_FALSE(sheet->isVisible());
@@ -841,7 +841,7 @@ TEST(ActivityInspect, AnotherOwnersProcessAndTheMainWindowsClose)
     EXPECT_EQ(rowValue(ins->statisticsRows(), QStringLiteral("Command:")), dash());
     EXPECT_EQ(rowValue(ins->statisticsRows(), QStringLiteral("Working Folder:")), dash());
     ins->setTab(QStringLiteral("files"));
-    EXPECT_EQ(ins->filesNote(), QStringLiteral("The open files of another user's process can't be read."));
+    EXPECT_EQ(ins->filesNote(), QStringLiteral("The open files of another user’s process can’t be read."));
     EXPECT_FALSE(named(iw, "inspectQuit")->isEnabled());
 
     w.win->close();

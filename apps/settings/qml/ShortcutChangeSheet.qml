@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Keyboard Shortcuts… > Change…: the keys of one action (ADR-0083). The keys to hold are ticked and the last one is typed alone: the
+// Keyboard Shortcuts… > Change…: the keys of one action (ADR-0097). The keys to hold are ticked and the last one is typed alone: the
 // session takes most shortcuts before an app sees them, so a shortcut in use typed here would do what it does instead of being read; and
 // a person who types with one finger can choose any. The line under them says what the choice means: who has these keys now and loses
 // them, or why they cannot be had. Turn Off leaves the action without a shortcut, Put Back gives it Grassfield's again.

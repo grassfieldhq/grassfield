@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GF-024 / A11Y-04, ADR-0078: Super with a letter reaches the application as its Ctrl chord, Ctrl+arrows and Ctrl+1..9 are the
+# GF-024 / A11Y-04, ADR-0098: Super with a letter reaches the application as its Ctrl chord, Ctrl+arrows and Ctrl+1..9 are the
 # applications' (the Desktops are on Super+Alt+arrows and Super+Ctrl+1..9, and on Ctrl too when Settings asks), Ctrl+Up stays
 # Overview; word navigation works through Alt+arrows too (forwarded as the Ctrl chord), terminals keep their Alt+arrows, and
 # Super+1..9 / Super+Up reach the keys Grassfield Files and Preview advertise (Ctrl+1..4, Ctrl+9, Ctrl+Up). bindings.lua and forwarding.lua in config/hypr/grassfield
@@ -230,7 +230,7 @@ LUA
 
 out=$(env -i PATH="$PATH" lua "$tmp/run.lua" "$root")
 echo "$out" | sed 's/^/    /'
-# ADR-0083: an input method of fcitx5's profile counts as a source, and the shell steps through both.
+# ADR-0097: an input method of fcitx5's profile counts as a source, and the shell steps through both.
 cat >"$tmp/methods.lua" <<'LUA'
 local repo = arg[1]
 local binds = {}
@@ -259,7 +259,7 @@ desc="A12-01: one layout and no input method: Ctrl+Space stays the applications'
 check test "$(env -i PATH="$PATH" XDG_CONFIG_HOME="$tmp/none" lua "$tmp/methods.lua" "$root")" = "unbound | unbound"
 check test "$(env -i PATH="$PATH" XDG_CONFIG_HOME="$tmp/one" GRASSFIELD_DEV=1 lua "$tmp/methods.lua" "$root")" = "unbound | unbound"
 
-desc="ADR-0078: Ctrl+arrows and Ctrl+1..9 are free for the applications, the Desktops are on Super+Alt+arrows and Super+Ctrl+1..9 (Shift: with the window), Ctrl+Up sends the Overview request in-process"
+desc="ADR-0098: Ctrl+arrows and Ctrl+1..9 are free for the applications, the Desktops are on Super+Alt+arrows and Super+Ctrl+1..9 (Shift: with the window), Ctrl+Up sends the Overview request in-process"
 check grep -qxF "desktops free free free free overview:toggle desktops:go:previous desktops:go:next desktops:send:next desktops:go:3 desktops:send:3" <<<"$out"
 desc="A3-24, A3-25: the shell finds the desktop by the number it shows; while it restarts Hyprland's own numbers do"
 check grep -qxF "without the shell free free free free overview:toggle dsp.focus(r-1) dsp.focus(r+1) dsp.window.move(r+1,follow) dsp.focus(3) dsp.window.move(3,follow)" <<<"$out"
@@ -267,7 +267,7 @@ desc="A13-03: Super alone, pressed and let go, opens Apps; not with another key,
 check bash -c 'grep -qx "tap clean gfkey/1 apps toggle" <<<"$1" && [[ $(grep -c "^tap .* nothing$" <<<"$1") == 4 ]]' _ "$out"
 desc="A13-03: Alt+F4 closes the window, Ctrl+Alt+Delete stops an app"
 check bash -c 'grep -qF "also(\"ALT + F4\", \"SUPER + W\", \"Close window\"" "$1/config/hypr/grassfield/bindings.lua" && grep -qF "bind(\"CTRL + ALT + DELETE\", \"Force Quit Applications\"" "$1/config/hypr/grassfield/bindings.lua"' _ "$root"
-desc="ADR-0078: Settings' switch gives Ctrl+arrows and Ctrl+1..9 back to the Desktops, and the new keys stay"
+desc="ADR-0098: Settings' switch gives Ctrl+arrows and Ctrl+1..9 back to the Desktops, and the new keys stay"
 mkdir -p "$tmp/config"
 printf 'return {\n  desktop_keys = "control",\n}\n' >"$tmp/config/keyboard.lua"
 cat >"$tmp/desktop-keys.lua" <<'LUA'
@@ -351,7 +351,7 @@ desc="R7-A11Y-02: Ctrl+F8 (Move focus to status menus) is bound, and runs exactl
 want=$(sed -e 's/^Focus the menu bar | /Focus the status menus | /' -e "s/ menubar open system\$/ menubar open status/" <<<"$f2")
 check bash -c '[[ $1 == *"| gfkey/1 menubar open system" && $2 == *"| gfkey/1 menubar open status" && $2 == "$3" ]]' _ "$f2" "$f8" "$want"
 desc="R7-A11Y-02: Settings > Keyboard lists Ctrl+F8 (a literal bind() line, its description listed for translation, with a French text)"
-check bash -c 'grep -qx "bind(\"CTRL + F8\", \"Focus the status menus\", shell(\"menubar\", \"open status '"''"'\"))" "$1/config/hypr/grassfield/bindings.lua" && grep -qF "QT_TRANSLATE_NOOP(\"Bindings\", \"Focus the status menus\")" "$1/ui/Grassfield/Ui/Bindings.js" && grep -A1 -F "<source>Focus the status menus</source>" "$1/translations/grassfield_fr.ts" | grep -qF "<translation>Activer les menus d’état</translation>"' _ "$root"
+check bash -c 'grep -qx "bind(\"CTRL + F8\", \"Focus the status menus\", shell(\"menubar\", \"open status '"''"'\"))" "$1/config/hypr/grassfield/bindings.lua" && grep -qF "QT_TRANSLATE_NOOP(\"Bindings\", \"Focus the status menus\")" "$1/ui/Grassfield/Ui/Bindings.js" && grep -A1 -F "<source>Focus the status menus</source>" "$1/translations/grassfield_fr.ts" | grep -qF "<translation>Aller aux menus d’état</translation>"' _ "$root"
 
 desc="GF-106: Show Desktop on Super+F3 reaches the shell (the zoom keys: tests/shell/key_layouts.py)"
 check bash -c 'grep -q "^bind(\"SUPER + F3\", \"Show Desktop\", shell(\"windows\", \"showDesktop\"))" "$1/config/hypr/grassfield/bindings.lua"' _ "$root"

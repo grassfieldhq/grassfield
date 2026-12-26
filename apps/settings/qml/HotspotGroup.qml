@@ -19,7 +19,7 @@ SettingsGroup {
     property bool firewallOn: false
     // How many devices are joined, -1 when it cannot be known.
     property int guests: -1
-    readonly property bool busy: root.system?.busy("hotspot.act") ?? false
+    busy: root.system?.busy("hotspot.act") ?? false
     readonly property bool on: root.spot !== null && root.spot.state !== "disconnected"
 
     signal setupRequested(string id)

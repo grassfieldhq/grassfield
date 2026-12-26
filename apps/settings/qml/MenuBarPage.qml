@@ -205,6 +205,13 @@ SettingsPage {
             title: qsTr("Screen Capture")
             symbol: "capture-selection"
         }
+
+        // A globe whose popover gives the time, daylight and weather of your cities.
+        ControlRow {
+            key: "menubar.showWorldClock"
+            title: qsTr("World Clock")
+            symbol: "globe"
+        }
     }
 
     SettingsGroup {

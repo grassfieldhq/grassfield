@@ -73,6 +73,24 @@ function doubleClick(win, action, canMinimize) {
     return what;
 }
 
+// The menu of the other button on the empty space of a window's bar: `t` the words {minimize, zoom, fullScreen, close}. A window of fixed
+// size neither fills the screen nor goes full screen. The zoom row says both ways: Qt cannot tell which one it is (see `zoom`).
+function menuRows(canMinimize, resizable, t) {
+    const rows = [{id: "minimize", text: t.minimize, enabled: canMinimize !== false}];
+    if (resizable)
+        rows.push({id: "zoom", text: t.zoom}, {separator: true}, {id: "fullScreen", text: t.fullScreen});
+    return rows.concat([{separator: true}, {id: "close", text: t.close}]);
+}
+
+function runMenu(win, id) {
+    if (id === "minimize")
+        minimize(win);
+    else if (id === "zoom" || id === "fullScreen")
+        zoom(win, id === "fullScreen");
+    else if (id === "close")
+        close(win);
+}
+
 // Which glyph the zoom button shows: "zoom" (the square) normally, "arrows" while Option/Alt is held (the click then asks for
 // true full screen; the capsule is hidden once the window is in full screen).
 function zoomGlyph(altHeld) {

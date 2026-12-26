@@ -9,3 +9,4 @@ LocationEditor 1.0 LocationEditor.qml
 WidgetGallery 1.0 WidgetGallery.qml
 singleton SystemSampler 1.0 SystemSampler.qml
 singleton WeatherSampler 1.0 WeatherSampler.qml
+singleton WorldClock 1.0 WorldClock.qml

@@ -274,7 +274,7 @@ Window {
             value: root.facts.memory
         }
         FactRow {
-            label: qsTr("Graphics")
+            label: qsTr("Graphics card")
             value: root.facts.graphics
         }
 

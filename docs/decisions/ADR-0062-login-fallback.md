@@ -1,5 +1,5 @@
 # ADR-0062: A login session that dies at once falls back to the other session, once per streak
-Status: Proposed (security-session audit, round 2, SS-11) · Date: 2026-11-19 · Decider: integrator · Related: GF-015, owner decision D-2, ADR-0042
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed (security-session audit, round 2, SS-11) · Date: 2026-11-19 · Decider: integrator · Related: GF-015, owner decision D-2, ADR-0042
 
 ## Context
 

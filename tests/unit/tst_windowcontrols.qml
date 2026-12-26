@@ -497,6 +497,24 @@ TestCase {
         }
     }
 
+    // The other button on the empty space (A11-41): the window's menu, what this window can do, and nothing on a control.
+    function test_windowMenu() {
+        const u = make(toolbarComponent, {});
+        compare(u.windowMenu, null, "nothing is made before it is asked for");
+        mouseClick(u, 300, 20, Qt.RightButton);
+        tryVerify(() => u.windowMenu !== null && u.windowMenu.opened);
+        const words = {minimize: "m", zoom: "z", fullScreen: "f", close: "c"};
+        compare(WindowActions.menuRows(true, true, words).map(i => i.id || "-").join(","), "minimize,zoom,-,fullScreen,-,close");
+        compare(WindowActions.menuRows(false, false, words).map(i => i.id || "-").join(","), "minimize,-,close", "a window of fixed size stays as large as it is");
+        verify(!WindowActions.menuRows(false, false, words)[0].enabled);
+        win.calls = [];
+        u.windowMenu.chosen("minimize");
+        u.windowMenu.chosen("close");
+        compare(win.calls.join(","), "minimize,close");
+        u.windowMenu.close();
+        u.destroy();
+    }
+
     function test_doubleClickSetting() {
         const u = make(toolbarComponent, {doubleClickAction: "zoom"});
         u.doubleClicked();

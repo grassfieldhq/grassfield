@@ -486,7 +486,7 @@ Scope {
                         focus: true
                         focusRing: fieldFocus.active
                         accessibleName: qsTr("Search")
-                        Accessible.description: qsTr("Type to filter applications")
+                        Accessible.description: qsTr("Type to filter apps")
 
                         KeyFocus {
                             id: fieldFocus

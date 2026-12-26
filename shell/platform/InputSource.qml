@@ -118,7 +118,7 @@ QtObject {
     readonly property string shortLabel: engine !== "" ? InputMethods.label(engine, engineLabel)
         : activeIndex >= 0 && activeIndex < sources.length ? Logic.label(sources[activeIndex], sources) : ""
 
-    // ---- Input methods (ADR-0083) --------------------------------------------------------------------------------------------
+    // ---- Input methods (ADR-0097) --------------------------------------------------------------------------------------------
     // Japanese, Chinese or Korean: fcitx5's own list (its profile, watched), which Omarchy installs and runs. They follow the layouts in
     // the menu and under the same keys. Which one is on: Omarchy's reader of fcitx5, a process started only while the profile has a
     // method (fcitx5 sends no signal for it, so the reader asks twice a second). Never in a dev session: fcitx5 is the owner's.

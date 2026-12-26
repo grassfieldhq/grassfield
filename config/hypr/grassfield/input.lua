@@ -26,7 +26,7 @@
 --   repeat_delay         integer 100..2000  milliseconds before a held key repeats (2000 is Hyprland's own limit)
 --   kb_layout            "us" or "us,fr"    1 to 4 xkb layouts
 --   kb_variant           ",bepo"            one field per layout, each empty or an xkb variant
---   sticky_keys          boolean            each modifier key holds for the next key (Settings > Accessibility > Keyboard, ADR-0083)
+--   sticky_keys          boolean            each modifier key holds for the next key (Settings > Accessibility > Keyboard, ADR-0097)
 --   desktop_keys         "control"          Ctrl+Left/Right and Ctrl+1..9 change Desktop too (bindings.lua; else they are the apps')
 --   super_alone          "off"              Super alone does nothing (bindings.lua; else it opens Apps)
 --   wins                 true               (in either file) these values also come after the user's own input.lua: Settings > Keyboard, Mouse and
@@ -200,7 +200,7 @@ function M.keyboard(path)
   return out
 end
 
--- Whether Ctrl+Left/Right and Ctrl+1..9 change Desktop (Settings > Keyboard; ADR-0078): bindings.lua asks. Not an input option of
+-- Whether Ctrl+Left/Right and Ctrl+1..9 change Desktop (Settings > Keyboard; ADR-0098): bindings.lua asks. Not an input option of
 -- Hyprland, so it is not among keyboard()'s values.
 function M.control_changes_desktop(path)
   local saved = read_table(path or M.keyboard_path())
@@ -218,7 +218,7 @@ function M.windows_keys(path)
   return saved ~= nil and saved.windows_keys == true
 end
 
--- How many input methods fcitx5 has (Japanese, Chinese, Korean; ADR-0083): the items of its profile that are not plain keyboards. The
+-- How many input methods fcitx5 has (Japanese, Chinese, Korean; ADR-0097): the items of its profile that are not plain keyboards. The
 -- same file the shell watches (shell/platform/InputSource.qml), read as text; 0 without it. bindings.lua asks.
 function M.input_methods(path)
   local xdg = os.getenv("XDG_CONFIG_HOME")
@@ -285,7 +285,7 @@ function M.apply_last(path, keyboard_path, definition)
   end
 end
 
--- Sticky Keys (ADR-0083): Grassfield's own xkb option, defined in an extension folder of xkeyboard-config the package installs. Added
+-- Sticky Keys (ADR-0097): Grassfield's own xkb option, defined in an extension folder of xkeyboard-config the package installs. Added
 -- to the options in use (Omarchy's) only when it was chosen and its definition is there; "both Shifts for Caps Lock" goes with it
 -- (two presses of Shift lock Shift). nil: the options stay as they are.
 M.sticky_option = "grassfield:sticky_keys"

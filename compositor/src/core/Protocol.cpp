@@ -118,6 +118,15 @@ namespace gf::gfc {
         return out;
     }
 
+    std::string titlebarMenuJson(std::string_view windowAddress, int x, int y) {
+        std::string out;
+        appendHeader(out, "titlebar-menu");
+        out += R"(,"address":")";
+        out += jsonEscape(windowAddress);
+        out += std::format(R"(","x":{},"y":{}}})", x, y);
+        return out;
+    }
+
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview, bool desktopFocus, bool stagesAvailable, bool stagesEnabled,
                                            bool cursorRefresh, bool overviewFocus, bool minimizeEffect, bool windowTiling, bool layerPointer, bool appearance,
                                            bool clientChrome, bool frameTimes, bool keyboardFocus, bool tilingArrange, bool tileHover, bool tilingGroups,

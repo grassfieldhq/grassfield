@@ -510,7 +510,7 @@ SettingsPage {
 
     SettingsGroup {
         visible: root.monitor !== null
-        footnote: root.monitor !== null && !root.nameable ? qsTr("This display has no name Grassfield can keep its settings under.") : root.notice
+        footnote: root.monitor !== null && !root.nameable ? qsTr("Grassfield can’t recognise this display the next time, so its settings aren’t kept.") : root.notice
 
         SettingsRow {
             visible: root.rates.length > 1

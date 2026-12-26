@@ -530,6 +530,8 @@ Scope {
             readonly property color barShadow: darkTone ? barPalette.materialHighlight : barPalette.shadow
             readonly property var battery: UPower.displayDevice
             // Now Playing ("Show When Active"): while a player has a session (playing, or paused with a track).
+            // World Clock: a globe whose popover gives the time of your cities (WorldClock, docs/specs/menubar.md item 6).
+            readonly property bool showWorldClock: Settings.menubarShowWorldClock
             readonly property bool showNowPlaying: Logic.nowPlayingShown(Settings.menubarShowNowPlaying, Media.available, Media.playing, Media.title)
             // Screen sharing (ADR-0035 D-6, step 7b): while an app shares the screen through the portal (xdph's streams). Never
             // optional: a privacy indicator does not give way when the status area is crowded.
@@ -550,15 +552,15 @@ Scope {
             function ongoingText(item: var): string {
                 if (item.ended === true)
                     return "";
-                const shown = OngoingLogic.compact(item, win.ongoingNow);
-                return shown.kind === "time" ? shown.text : (shown.kind === "percent" ? qsTr("%1%").arg(shown.value) : "");
+                const shown = OngoingLogic.barText(item, win.ongoingNow);
+                return shown.kind === "minutes" ? Countdowns.minutesText(shown.value) : shown.kind === "time" ? shown.text : (shown.kind === "percent" ? qsTr("%1%").arg(shown.value) : "");
             }
             // "<App>: <title>" ("In Progress" when redacted), for assistive technologies.
             function ongoingName(item: var): string {
                 if (item.redacted || item.title === "")
                     return qsTr("In Progress");
                 const app = item.app !== "" ? Apps.nameFor(item.app) : "";
-                const name = app !== "" ? qsTr("%1: %2").arg(app).arg(item.title) : item.title;
+                const name = app !== "" ? qsTr("%1: %2").arg(app).arg(item.title) : item.own === true ? qsTr("%1, %2").arg(item.title).arg(item.subtitle) : item.title;
                 // An ended activity's item, while its moment is out: what became of it, in words.
                 if (item.ended === true && item.outcome === "done")
                     return qsTr("%1, done").arg(name);
@@ -735,6 +737,8 @@ Scope {
                     list.push({key: "capture", width: statusIconWidth, optional: true});
                 if (showNowPlaying)
                     list.push({key: "nowplaying", width: statusIconWidth, optional: true});
+                if (showWorldClock)
+                    list.push({key: "worldclock", width: statusIconWidth, optional: true});
                 if (showRecording)
                     list.push({key: "recording", width: recordingButton.implicitWidth, optional: false});
                 if (showScreenShare)
@@ -806,6 +810,8 @@ Scope {
                     out.push({text: qsTr("Screen Capture"), iconName: "capture-selection", run: () => root.captureRequested(win.outputName)});
                 if (hidden.nowplaying)
                     out.push({text: Media.title !== "" ? qsTr("Now Playing: %1").arg(Media.title) : qsTr("Now Playing"), iconName: "now-playing", run: () => win.openFor("nowplaying", moreButton, "right", {})});
+                if (hidden.worldclock)
+                    out.push({text: qsTr("World Clock"), iconName: "globe", run: () => win.openFor("worldclock", moreButton, "right", {})});
                 if (hidden.search)
                     out.push({text: qsTr("Search"), iconName: "search", run: () => root.searchRequested()});
                 return out;
@@ -902,6 +908,19 @@ Scope {
                 if (!showNowPlaying && isOpen("nowplaying"))
                     Qt.callLater(Popups.close);
             }
+            Timer {
+                id: worldClockPlaced
+                interval: Tokens.motionFast
+                onTriggered: {
+                    if (win.showWorldClock)
+                        win.popup("worldclock");
+                }
+            }
+            // World Clock switched off in Settings: its open popover goes with it.
+            onShowWorldClockChanged: {
+                if (!showWorldClock && isOpen("worldclock"))
+                    Qt.callLater(Popups.close);
+            }
 
             // The input sources went down to one (Settings, or the keyboard list changed): the open Input menu would list one.
             onShowInputChanged: {
@@ -926,7 +945,7 @@ Scope {
 
             // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
             // its menu without a click. The clock (the Feed) and Calm's indicator are not menus.
-            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "screenshare", "inputuse", "statusmore", "input"]
+            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "worldclock", "screenshare", "inputuse", "statusmore", "input"]
             // A popup of this bar's kinds is open on this output. Menus follow the pointer across the bar (tracking);
             // panels stay open until a click outside, Esc or a click on another item (StatusLogic.hoverTracks).
             readonly property bool barPopup: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
@@ -1109,7 +1128,7 @@ Scope {
             function openFirstStatus(): void {
                 const all = win.navEntries();
                 for (let i = 0; i < all.length; i++) {
-                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "screenshare", "inputuse", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
+                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "worldclock", "screenshare", "inputuse", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
                         win.openEntry(all[i]);
                         return;
                     }
@@ -1353,6 +1372,15 @@ Scope {
                 case "nowplaying":
                     if (win.showNowPlaying)
                         openFor("nowplaying", nowPlayingButton, "right", {});
+                    break;
+                case "worldclock":
+                    // Asked by Search while the item is off: it comes to the bar, then opens once it has its place.
+                    if (!win.showWorldClock) {
+                        Settings.setMenubarShowWorldClock(true);
+                        worldClockPlaced.restart();
+                    } else {
+                        openFor("worldclock", win.hiddenStatus.worldclock ? moreButton : worldClockButton, "right", {});
+                    }
                     break;
                 case "screenshare":
                     if (win.showScreenShare)
@@ -1633,7 +1661,7 @@ Scope {
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
                             objectName: "menubar-app"
-                            accessibleName: qsTr("Application menu: %1").arg(win.appName)
+                            accessibleName: qsTr("App menu: %1").arg(win.appName)
                             active: win.isOpen("app")
                             onActivated: win.popup("app")
                             opensMenu: true
@@ -2063,6 +2091,31 @@ Scope {
                             }
                         }
 
+                        // World Clock: a globe; its popover gives your cities' time, daylight and weather. Optional: it gives way
+                        // when the bar is crowded. Nothing runs for it until its popover opens.
+                        BarButton {
+                            id: worldClockButton
+                            menuKind: "worldclock"
+                            objectName: "menubar-worldclock"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.showWorldClock && !win.hiddenStatus.worldclock
+                            accessibleName: qsTr("World Clock")
+                            active: win.isOpen("worldclock")
+                            onActivated: win.popup("worldclock")
+                            opensMenu: true
+                            onEntered: win.hoverSwitch("worldclock")
+
+                            Icon {
+                                size: win.glyphSize
+                                heavy: true
+                                color: win.barText
+                                name: "globe"
+                            }
+                        }
+
                         // Calm's indicator (calm.on; cahier R-4.8.5 and Q-42); a click turns it off.
                         BarButton {
                             id: calmButton
@@ -2082,7 +2135,7 @@ Scope {
                             }
                         }
 
-                        // Sticky Keys (ADR-0083): the modifier keys that hold for the next key, with a lock on those that hold until they
+                        // Sticky Keys (ADR-0097): the modifier keys that hold for the next key, with a lock on those that hold until they
                         // are pressed again; a click opens the setting.
                         BarButton {
                             id: heldKeysButton

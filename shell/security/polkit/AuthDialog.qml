@@ -190,7 +190,7 @@ FocusScope {
                     tipEnabled: false
                     width: messageView.width
                     textFormat: Text.PlainText
-                    text: root.model.message !== "" ? root.model.message : qsTr("An application wants to make changes.")
+                    text: root.model.message !== "" ? root.model.message : qsTr("An app wants to make changes.")
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize

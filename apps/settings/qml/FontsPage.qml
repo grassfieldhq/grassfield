@@ -105,16 +105,16 @@ SettingsPage {
         Repeater {
             model: root.own
             delegate: SettingsRow {
-                id: font
+                id: ownFont
                 required property var modelData
-                title: font.modelData.name
-                subtitle: font.modelData.file
+                title: ownFont.modelData.name
+                subtitle: ownFont.modelData.file
 
                 Button {
                     push: true
                     text: qsTr("Remove")
-                    Accessible.name: qsTr("Remove %1").arg(font.modelData.name)
-                    onClicked: root.remove(font.modelData)
+                    Accessible.name: qsTr("Remove %1").arg(ownFont.modelData.name)
+                    onClicked: root.remove(ownFont.modelData)
                 }
             }
         }

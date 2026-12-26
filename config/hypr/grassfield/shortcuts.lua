@@ -1,4 +1,4 @@
--- The person's own keyboard shortcuts (ADR-0083). Settings > Keyboard > Keyboard Shortcuts writes shortcuts.lua beside keyboard.lua, one
+-- The person's own keyboard shortcuts (ADR-0097). Settings > Keyboard > Keyboard Shortcuts writes shortcuts.lua beside keyboard.lua, one
 -- line for each shortcut that is not Grassfield's own any more:
 --   { "Lock screen", "SUPER + CTRL + Q", "SUPER + CTRL + K" },     the action, the keys it had, the keys it has
 --   { "Show Desktop", "SUPER + F3", "" },                          no keys: switched off

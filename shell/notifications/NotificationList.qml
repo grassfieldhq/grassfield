@@ -30,6 +30,18 @@ ListView {
     property Item clearTarget: null
     // Undo, shown for a while after a clear (Notifications.canUndoClear), before Calm.
     property Item undoTarget: null
+    // The clock's card under the head (FeedCountdowns): its field, where Tab comes in from the head, and its last stop.
+    property Item timersTarget: null
+    property Item timersLast: null
+    property Item timersCard: null
+    readonly property bool timersReady: list.timersTarget !== null && list.timersTarget.visible && list.timersTarget.enabled
+    function inTimers(it: var): bool {
+        for (let p = it; p && list.timersCard; p = p.parent) {
+            if (p === list.timersCard)
+                return true;
+        }
+        return false;
+    }
     readonly property bool undoReady: list.undoTarget !== null && list.undoTarget.visible && list.undoTarget.enabled
     readonly property bool headReady: list.headTarget !== null && list.headTarget.visible && list.headTarget.enabled
     readonly property bool clearReady: list.clearTarget !== null && list.clearTarget.visible && list.clearTarget.enabled
@@ -601,9 +613,9 @@ ListView {
         const reason = forward ? Qt.TabFocusReason : Qt.BacktabFocusReason;
         let dest = null;
         // The head's stops (Undo, Calm, Clear All), the close disc and the cards' ends follow CenterLogic.headStep (unit-tested).
-        const stepTo = to => to === "undo" ? list.undoTarget : to === "calm" ? list.headTarget : to === "clear" ? list.clearTarget : to === "close" ? list.closeTarget
+        const stepTo = to => to === "undo" ? list.undoTarget : to === "calm" ? list.headTarget : to === "clear" ? list.clearTarget : to === "timers" ? (forward ? list.timersTarget : list.timersLast) : to === "close" ? list.closeTarget
                                                                                      : to === "edit" ? list.editTarget : to === "firstCard" ? list.regionEntry(0, true) : null;
-        const head = at => CenterLogic.headStep(at, forward, list.headReady, list.clearReady, list.undoReady);
+        const head = at => CenterLogic.headStep(at, forward, list.headReady, list.clearReady, list.undoReady, list.timersReady);
         const r = list.regionOf(f);
         if (r >= 0) {
             const nx = f.nextItemInFocusChain(forward);
@@ -621,6 +633,12 @@ ListView {
             dest = stepTo(head("close"));
         } else if (f === list.undoTarget || f === list.headTarget || f === list.clearTarget) {
             dest = stepTo(head(f === list.undoTarget ? "undo" : f === list.headTarget ? "calm" : "clear"));
+            if (!dest)
+                dest = list.editTarget;
+        } else if (list.inTimers(f)) {
+            // Inside the card Qt's own order (the field, then the rows) is right.
+            const nx = f.nextItemInFocusChain(forward);
+            dest = nx && list.inTimers(nx) ? nx : stepTo(head("timers"));
             if (!dest)
                 dest = list.editTarget;
         } else if (f === list.editTarget && !forward) {
@@ -1088,7 +1106,7 @@ ListView {
                             onControlsChanged: list.queueResolve()
                             summary: Notifications.summaryFor(item.summary, item.appName)
                             appName: item.appName
-                            urgency: item.urgency
+                            urgency: Notifications.isAlarm(item.key) ? 1 : item.urgency
                             actionsJson: Notifications.actionsFor(item.actionsJson, item.appName)
                             live: row.live
                             body: Notifications.bodyFor(item.bodyHtml, item.appName)

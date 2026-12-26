@@ -102,6 +102,16 @@ TestCase {
         compare(list[1].ref, "w2");
     }
 
+    // The other button on a titlebar (A11-41): the same menu for that window alone, with Close at its end.
+    function test_windowMenuFromTheTitlebar() {
+        const items = model.windowMenu(ctx({fromTitlebar: true}));
+        compare(ids(items).join(","), "minimize,zoom,fullscreen,moveMenu,bringAll,closeWindow");
+        const close = items[items.length - 1];
+        compare(close.text, "Close Window");
+        compare(close.shortcut, "Super+W");
+        verify(close.enabled && items[items.length - 2].separator);
+    }
+
     // Window tiling (docs/specs/tiling.md TL25), only with the plugin's "window-tiling": Center, Move & Resize (the
     // headed sections Halves, Quarters and, with "tiling-arrange", Arrange; then Return to Previous Size) and one Move to
     // <display> row per other output; disabled in full screen and for a zoomed window.

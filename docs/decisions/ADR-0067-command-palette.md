@@ -1,5 +1,6 @@
 # ADR-0067: The command palette (Search with actions, commands, scripts, links, text replacements and a local model)
-Status: Proposed; re-scoped by ADR-0068 (lot 0, 2026-12-02: see "Re-scope under ADR-0068" before the Context); its appearance clause superseded by ADR-0068 (lot 5, 2026-12-02: "Amendment: the appearance, lot 5") · Date: 2026-11-23 · Decider: owner (scope; D-ext, D-net, D-when, Q-1 and Q-2 answered 2026-11-23);
+Status: Accepted, built in part (commands, scripts, links and the local model in 1.0.0-rc15; quick keys and text replacements are read and
+offered nowhere; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed; re-scoped by ADR-0068 (lot 0, 2026-12-02: see "Re-scope under ADR-0068" before the Context); its appearance clause superseded by ADR-0068 (lot 5, 2026-12-02: "Amendment: the appearance, lot 5") · Date: 2026-11-23 · Decider: owner (scope; D-ext, D-net, D-when, Q-1 and Q-2 answered 2026-11-23);
 integrator (design, delegated answers below, merge after review) · Number: 0067 (the next free number on every ref on
 2026-11-23: `git log --all` names ADRs up to 0066 and none mentions 0067; `docs/decisions/` ends at ADR-0066)
 

@@ -172,7 +172,7 @@ SettingsPage {
             }
         }
 
-        // Off by default: these keys move by word and open tabs and views in the apps (ADR-0078). bindings.lua reads the choice.
+        // Off by default: these keys move by word and open tabs and views in the apps (ADR-0098). bindings.lua reads the choice.
         SettingsRow {
             title: qsTr("Change Desktop with Ctrl")
             subtitle: root.choices.desktopKeys === "control"
@@ -268,7 +268,7 @@ SettingsPage {
         SettingsRow {
             visible: root.voxtype
             title: qsTr("Shortcut")
-            valueText: MenuShortcut.label(qsTr("Ctrl+Super+X"), Appearance.shortcutStyle)
+            valueText: MenuShortcut.label(qsTr("Super+Ctrl+X"), Appearance.shortcutStyle)
         }
 
         SettingsRow {

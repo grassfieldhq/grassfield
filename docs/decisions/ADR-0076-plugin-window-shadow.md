@@ -1,6 +1,6 @@
 # ADR-0076: The compositor plugin draws the window shadow
 
-Status: Proposed · Date: 2026-12-12 · Decider: owner (the finish plan of 12 December, group S2: "ADR d'abord, le plugin prend une
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed · Date: 2026-12-12 · Decider: owner (the finish plan of 12 December, group S2: "ADR d'abord, le plugin prend une
 part du rendu de Hyprland"), design by the compositor engineer · Related: ADR-0068 (lot 4: the window shadow on Grassfield's
 elevation scale), ADR-0024 (the dark inner rim the plugin draws, the model for this decoration), ADR-0073 (one device pixel
 grid), ADR-0009 (the plugin's Hyprland versions), cahier des charges R-4.1.8, R-4.5.2, `docs/design-system.md` section 7,

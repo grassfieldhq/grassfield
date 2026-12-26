@@ -12,6 +12,8 @@
 //   screen-capture, trash-empty, dock-remove, power-plug
 //                    interface sounds, the answer to the person's own action: only with sound.uiEffects, at sound.alertVolume,
 //                    through sound.effectsOutput; Calm keeps them (Q-28)
+//   timer            a timer or a reminder at its hour: the chosen alert sound, the answer the person asked for, so Calm keeps it and it
+//                    is heard even with alerts at 0 (TIMER_VOLUME at least); the output's own volume and mute still rule
 //   volume-change    volume feedback: only with sound.volumeFeedback, at sound.alertVolume (the alerts' level, the file at their
 //                    loudness) through the default output (the output whose volume changed); Calm keeps it
 // Volumes are cubic, as wpctl and the volume keys: the stream volume is the level cubed. Every file is set to its class's
@@ -34,8 +36,12 @@ var EVENTS = {
     "trash-empty": {kind: "ui", file: "trash-empty.wav"},
     "dock-remove": {kind: "ui", file: "grassfield-dock-remove.wav"},
     "power-plug": {kind: "ui", file: "power-plug.wav"},
+    "timer": {kind: "timer", file: ""},
     "volume-change": {kind: "feedback", file: "audio-volume-change.wav"}
 };
+
+// The least level a timer rings at.
+var TIMER_VOLUME = 0.5;
 
 // How long each file plays, in ms (rounded up; tests/unit/tst_soundpalette.qml holds it to the files).
 var DURATION_MS = {
@@ -69,7 +75,7 @@ function fileFor(event, alert) {
     const e = EVENTS[event];
     if (!e)
         return "";
-    return e.kind === "alert" ? alertFile(alert) : e.file;
+    return e.kind === "alert" || e.kind === "timer" ? alertFile(alert) : e.file;
 }
 
 // The least time between two starts of a file: as long as it plays, and never under REPEAT_GAP_MS. A burst of bells from a
@@ -117,9 +123,11 @@ function held(kind, settings) {
 // node names of the outputs now.
 function argvFor(event, settings, sinks, themeDir) {
     const e = EVENTS[event];
+    const dir = themeDir || THEME_DIR;
+    if (e && settings && e.kind === "timer")
+        return playArgv(dir, alertFile(settings.alert), Math.max(TIMER_VOLUME, clamp01(settings.alertVolume)), target(settings.effectsOutput, sinks));
     if (!e || !settings || clamp01(settings.alertVolume) <= 0 || held(e.kind, settings))
         return null;
-    const dir = themeDir || THEME_DIR;
     switch (e.kind) {
     case "alert":
         return playArgv(dir, alertFile(settings.alert), settings.alertVolume, target(settings.effectsOutput, sinks));

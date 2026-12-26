@@ -284,6 +284,25 @@ function parseTitlebarReveal(data) {
     return {output: msg.output, revealed: msg.revealed};
 }
 
+// The plugin's titlebar-menu event: {address, x, y} (the compositor's layout), the other button pressed on a window's titlebar; null for
+// anything else.
+function parseTitlebarMenu(data) {
+    let msg = null;
+    try {
+        msg = JSON.parse(data);
+    } catch (e) {
+        return null;
+    }
+    const address = msg && msg.v === "gfc/1" && msg.type === "titlebar-menu" ? hexAddress(msg.address) : "";
+    return address !== "" && Number.isInteger(msg.x) && Number.isInteger(msg.y) ? {address: address, x: msg.x, y: msg.y} : null;
+}
+
+// The output a point of the compositor's layout is on, and the point in that output's coordinates: {screen, x, y}, or null.
+function pointOn(x, y, screens) {
+    const s = (screens || []).find(o => x >= o.x && x < o.x + o.width && y >= o.y && y < o.y + o.height);
+    return s ? {screen: s.name, x: x - s.x, y: y - s.y} : null;
+}
+
 // The outputs whose full-screen titlebar is revealed (names) after `reveal` (parseTitlebarReveal): a new list, each name once.
 function revealsAfter(reveals, reveal) {
     const out = (Array.isArray(reveals) ? reveals : []).filter(name => name !== reveal.output);

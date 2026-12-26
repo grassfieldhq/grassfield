@@ -5,7 +5,8 @@
 
 branding/icons/apps/org.grassfield.{Files,Settings,Preview}.svg: one rounded-square tile, a ground made of the brand palette's colours
 only (ui/tokens/tokens.json color.brand), one light from the top, two planes of Mist, and a white glyph that holds 3:1 on the ground,
-under the light and over both planes. No Grassfield app takes a drawing of the pack instead (packaging/arch/icons-aliases.txt)."""
+under the light and over both planes. No Grassfield app takes a drawing of the pack instead (packaging/arch/icons-aliases.txt).
+And no artwork of branding/ keeps a colour that palette v2 retired (decision Q-16): the icons and the brand board show the palette of the tokens."""
 import json
 import re
 import sys
@@ -15,6 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SVG = "{http://www.w3.org/2000/svg}"
 APPS = ("Files", "Settings", "Preview")
+# The greens and the ink before palette v2 (cahier des charges Q-16, R-5.5.1).
+RETIRED = re.compile("#(?:26763F|195E3F|4FB36B|101915)", re.I)
 
 
 def rgb(colour):
@@ -64,6 +67,10 @@ def main():
     problems = [p for name in APPS for p in check(name, palette)]
     aliases = (ROOT / "packaging/arch/icons-aliases.txt").read_text(encoding="utf-8")
     problems += ["%s takes a drawing of the pack (icons-aliases.txt)" % a for a in re.findall(r"^(org\.grassfield\.\S+)", aliases, re.M)]
+    for path in sorted((ROOT / "branding").rglob("*")):
+        if path.suffix in (".svg", ".html", ".md"):
+            problems += ["%s keeps %s, a colour palette v2 retired" % (path.relative_to(ROOT), c)
+                         for c in sorted(set(RETIRED.findall(path.read_text(encoding="utf-8"))))]
     for p in problems:
         print("app_tiles: " + p)
     print("app_tiles: %s" % ("%d problem(s)" % len(problems) if problems else "Files, Settings and the Viewer have their own tiles"))

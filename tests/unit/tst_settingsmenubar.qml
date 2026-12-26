@@ -169,7 +169,7 @@ TestCase {
     function test_controlsList() {
         const t = make(true);
         waitForRendering(t.page);
-        const keys = [["Desktop Name", "menubar.showDesktop"], ["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showCalm"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"]];
+        const keys = [["Desktop Name", "menubar.showDesktop"], ["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showCalm"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"], ["World Clock", "menubar.showWorldClock"]];
         for (const [title, key] of keys) {
             const box = named(t.page.contentItem, "Show " + title + " in the menu bar");
             verify(box, title);
@@ -179,9 +179,11 @@ TestCase {
             compare(box.mapToItem(row, 0, 0).x, Tokens.settingsRowInset);
             compare(row.height, Tokens.settingsRowHeight + 1);
             verify(row.symbol !== "", title + ": its symbol, on no tile");
-            verify(box.checked, title);
+            // World Clock is off until it is asked for: it takes room, and its weather asks a service on the Internet.
+            const on = key !== "menubar.showWorldClock";
+            compare(box.checked, on, title);
             mouseClick(box);
-            compare(last(t.store), {[key]: false}, title);
+            compare(last(t.store), {[key]: !on}, title);
         }
         // The clock is always in the menu bar: its box is checked and cannot be changed, in the column of the others (UI audit of
         // 2026-12-09, 5.10: the row had no box, a hole in the column); its options.

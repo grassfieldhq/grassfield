@@ -88,13 +88,13 @@ function forceQuitPids(pids) {
 
 // The last rows of a running app's Dock menu: Hide and Quit, with Option Hide Others and Force Quit, and Force Quit
 // without Option for an app that does not respond (ADR-0035 decision 3-5). With `endTask` (Settings > Desktop & Dock, owner
-// AQ5, ADR-0038 AM63) End Task follows: Windows' name for the Option + Force Quit (every process of the app), absent with
-// Option (Force Quit is there already) and on the fixed Files tile. `o`: {alt, hung, endTask, fixed}; the rows' ids.
+// AQ5, ADR-0038 AM63) "Stop" follows Quit: every process of the app, as Option gives it. Absent where Stop is there already (with
+// Option, and for an app that does not respond) and on the fixed Files tile. `o`: {alt, hung, endTask, fixed}; the rows' ids.
 function quitRows(o) {
     if (o.alt)
         return ["hideOthers", "forcequit"];
     const rows = ["hide", o.hung ? "forcequitHung" : "quit"];
-    if (o.endTask && !o.fixed)
+    if (o.endTask && !o.fixed && !o.hung)
         rows.push("endtask");
     return rows;
 }

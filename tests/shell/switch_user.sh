@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# "Change User" on the lock (ADR-0082): packaging/greetd/grassfield-switch-user, its units and its polkit rule, and the login screen's
+# "Change User" on the lock (ADR-0096): packaging/greetd/grassfield-switch-user, its units and its polkit rule, and the login screen's
 # way back (login-session), against a fixture root and stand-ins of loginctl and systemctl. No greetd, no root, no session (what was seen on
 # a real machine is in the ADR).
 set -euo pipefail

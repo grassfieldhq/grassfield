@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "../LockMachine.js" as Machine
 
-// "Change User" on the lock (cahier des charges section 6.8; ADR-0082): another person of this computer opens their own session while
+// "Change User" on the lock (cahier des charges section 6.8; ADR-0096): another person of this computer opens their own session while
 // this one stays locked. It starts one fixed system unit, which shows a login screen on another console; this process, the lock and its
 // state are not touched, so nothing here can unlock. Offered only when the computer has several accounts and Grassfield's login screen
 // is the one greetd runs; a request that fails is said on the lock.

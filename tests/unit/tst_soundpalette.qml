@@ -85,7 +85,9 @@ TestCase {
     }
 
     function test_theEventsAreTheFiveOfTheCahierAndTheNotification() {
-        const keys = Object.keys(SoundEffects.EVENTS).filter(k => k !== "alert");
+        const keys = Object.keys(SoundEffects.EVENTS).filter(k => k !== "alert" && k !== "timer");
+        // A timer at its hour has no file of its own: it rings with the chosen alert (A11-41).
+        compare(SoundEffects.EVENTS.timer, {kind: "timer", file: ""});
         compare(keys.sort(), testCase.events.slice().sort());
         compare(SoundEffects.EVENTS.alert.kind, "alert");
         for (const e of ["screen-capture", "trash-empty", "dock-remove", "power-plug"])
@@ -185,6 +187,7 @@ TestCase {
             played.push(m[1]);
         compare(played.sort(), ["alert", "power-plug", "trash-empty", "volume-change"], "the bell, the adapter, Files' Empty Trash, the volume keys");
         compare(calls("shell/notifications/Notifications.qml"), ["notification"], "a banner posted (Q-38)");
+        compare(calls("shell/notifications/Countdowns.qml"), ["timer"], "a timer or a reminder at its hour (A11-41)");
         verify(read("packaging/bin/grassfield-capture").indexOf("/usr/share/sounds/grassfield/stereo/screen-capture.wav") >= 0, "the screenshot");
         // Empty Trash from Files (its menu, its context menu, Ctrl+Shift+Backspace): the same event once KIO's job succeeded, through
         // the shell's one IPC for it (audit 2026-12-09 § 10.3).

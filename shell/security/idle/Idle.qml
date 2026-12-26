@@ -702,13 +702,13 @@ Scope {
     // re-armed, so the displays come on (updateDisplays) and go off again after displayOffSeconds without input. Display only:
     // nothing here locks, unlocks, releases or delays a lock; only a locked session with the displays turned off by this module
     // is lit, never while a new sleep is under way (IdleModel.wakeAtResume, read when the Timer fires; the Timer also stops when
-    // a sleep starts). ----
+    // a sleep starts). A session that comes back on the screen from another console does the same (LogindSession.away). ----
     property bool rearmingLocked: false
 
     function wakeAfterResume(): void {
         if (!IdleModel.wakeAtResume(root.displayOff, Lock.locked, sleepInhibitor.sleeping))
             return;
-        console.info("grassfield-idle: resumed with the displays off; lighting the lock screen");
+        console.info("grassfield-idle: back with the displays off; lighting the lock screen");
         root.rearmingInactive = true;
         root.rearmingLocked = true;
         Qt.callLater(root.armAfterResume);
@@ -746,12 +746,17 @@ Scope {
         }
     }
 
-    // logind's Lock signal for this session, its leaving the screen (ADR-0082), and its LockedHint (SS-02).
+    // logind's Lock signal for this session, its leaving the screen (ADR-0096), and its LockedHint (SS-02).
     LogindSession {
         id: logindSession
         locked: Lock.locked
         holding: Lock.holding
-        onAwayChanged: Lock.offScreen = logindSession.away
+        onAwayChanged: {
+            Lock.offScreen = logindSession.away;
+            // Back on the screen, by a password typed on another console: no input came here, and the displays may be off.
+            if (!logindSession.away)
+                root.wakeAfterResume();
+        }
         onLockAsked: reason => {
             const result = Lock.lock(reason);
             if (result !== "ok" && result !== "already-locked")

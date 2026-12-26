@@ -182,11 +182,11 @@ SettingsPage {
             }
         }
 
-        // Windows' End Task (owner AQ5, ADR-0038 AM63): the Dock menu of a running app gains End Task, its Option + Force Quit.
+        // Owner AQ5, ADR-0038 AM63: the Dock menu of a running app gains Stop, what Option shows in the place of Quit.
         SettingsRow {
-            title: qsTr("Show End Task in Dock menus")
+            title: qsTr("Show “Stop” in Dock menus")
             Toggle {
-                accessibleName: qsTr("Show End Task in Dock menus")
+                accessibleName: qsTr("Show “Stop” in Dock menus")
                 checked: root.store.value("dock.endTask")
                 onToggled: c => root.store.set("dock.endTask", c)
             }

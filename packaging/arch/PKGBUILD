@@ -495,7 +495,7 @@ package_grassfield-desktop() {
   install -Dm755 -t "$pkgdir/usr/lib/grassfield/greetd/" "$root/packaging/greetd/grassfield-greetd-start" \
     "$root/packaging/greetd/greeter" "$root/packaging/greetd/login-session" "$root/packaging/greetd/grassfield-switch-user" \
     "$root/packaging/greetd/quiet-console"
-  # ADR-0082 (R12): "Change User" on the lock: a login screen on another console for another person. The unit the lock may start, the
+  # ADR-0096 (R12): "Change User" on the lock: a login screen on another console for another person. The unit the lock may start, the
   # second greetd it starts and the rule that lets the person at this computer start the first one, and nothing else.
   install -Dm644 -t "$pkgdir/usr/lib/systemd/system/" "$root/packaging/greetd/grassfield-switch-user.service" "$root/packaging/greetd/grassfield-greetd@.service"
   install -Dm644 -t "$pkgdir/usr/share/polkit-1/rules.d/" "$root/packaging/greetd/49-grassfield-switch-user.rules" \
@@ -612,7 +612,7 @@ package_grassfield-desktop() {
   # Session environment for uwsm (Grassfield desktop name only): Qt icon theme, the GTK dconf profile, the fontconfig file and
   # the session's kwalletrc (read through XDG_CONFIG_DIRS; ADR-0035 Q17-b).
   install -Dm644 "$root/packaging/uwsm/env-grassfield" "$pkgdir/usr/share/uwsm/env-grassfield"
-  # Sticky Keys (ADR-0083): an extension folder of xkeyboard-config, which libxkbcommon 1.13 reads after the rules in use.
+  # Sticky Keys (ADR-0097): an extension folder of xkeyboard-config, which libxkbcommon 1.13 reads after the rules in use.
   install -Dm644 "$root/packaging/xkb/grassfield/compat/grassfield" "$pkgdir/usr/share/xkeyboard-config.d/grassfield/compat/grassfield"
   install -Dm644 "$root/packaging/xkb/grassfield/rules/evdev.post" "$pkgdir/usr/share/xkeyboard-config.d/grassfield/rules/evdev.post"
   install -Dm644 "$root/packaging/dconf/profile" "$pkgdir/usr/share/grassfield/dconf/profile"

@@ -23,7 +23,7 @@
   <g clip-path="url(#photo)">
     <circle cx="86" cy="45" r="7" fill="#FCEFA1"/>
     <path d="M26 92V76C38 64 50 66 60 74C70 80 84 70 102 78V92Z" fill="#7DBE8C"/>
-    <path d="M26 92V84C42 76 58 82 72 86C82 88 94 84 102 86V92Z" fill="#4FB36B"/>
+    <path d="M26 92V84C42 76 58 82 72 86C82 88 94 84 102 86V92Z" fill="#52AE71"/>
   </g>
   <rect x="26.5" y="30.5" width="75" height="61" rx="3.5" fill="none" stroke="#26231E" stroke-opacity=".18"/>
   <rect x="38" y="42" width="40" height="30" rx="2" fill="none" stroke="#2F9E55" stroke-width="3"/>

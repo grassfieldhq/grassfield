@@ -141,56 +141,56 @@ SettingsPage {
     }
 
     readonly property var intervalModel: WallpaperConfig.INTERVAL_NAMES.map(id => ({id: id, text: root.intervalText(id)}))
-    readonly property var fitModel: [{id: "fill", text: qsTr("Fill Screen")}, {id: "fit", text: qsTr("Fit to Screen")}, {id: "stretch", text: qsTr("Stretch to Fill Screen")}, {id: "center", text: qsTr("Center")}, {id: "tile", text: qsTr("Tile")}]
+    readonly property var fitModel: [{id: "fill", text: qsTr("Fill Screen")}, {id: "fit", text: qsTr("Fit to Screen")}, {id: "stretch", text: qsTr("Stretch to Fill Screen")}, {id: "center", text: qsTr("Centre")}, {id: "tile", text: qsTr("Tile")}]
     readonly property var colorNames: [qsTr("Blue"), qsTr("Purple"), qsTr("Pink"), qsTr("Red"), qsTr("Orange"), qsTr("Yellow"), qsTr("Green"), qsTr("Graphite")]
 
     // The sentence for a failure id of the shell or the helper. The name is the user's, shown as plain text.
     function reasonText(id: string, name: string): string {
         switch (id) {
         case "not-found":
-            return qsTr("The picture \"%1\" can't be found.").arg(name);
+            return qsTr("The picture “%1” can’t be found.").arg(name);
         case "unreadable":
-            return qsTr("The picture \"%1\" can't be read.").arg(name);
+            return qsTr("The picture “%1” can’t be read.").arg(name);
         case "unsupported":
-            return qsTr("This picture format isn't supported.");
+            return qsTr("This picture format isn’t supported.");
         case "too-large":
             return qsTr("This picture is too large.");
         case "not-regular":
-            return qsTr("This item can't be used as a wallpaper.");
+            return qsTr("This item can’t be used as a wallpaper.");
         case "folder-unavailable":
-            return qsTr("The folder \"%1\" isn't available.").arg(name);
+            return qsTr("The folder “%1” isn’t available.").arg(name);
         case "folder-empty":
             return qsTr("No pictures in this folder.");
         case "all-failed":
             return qsTr("None of the pictures in this folder can be shown.");
         case "helper-missing":
-            return qsTr("Wallpapers can't be prepared: the helper is missing.");
+            return qsTr("Wallpapers can’t be prepared: the helper is missing.");
         case "timeout":
             return qsTr("Preparing the picture took too long.");
         case "outside-dev":
-            return qsTr("In a development session only pictures inside the project's .dev folder can be used.");
+            return qsTr("In a development session only pictures inside the project’s .dev folder can be used.");
         case "invalid-path":
-            return qsTr("This path can't be used.");
+            return qsTr("This path can’t be used.");
         case "video-unsupported":
-            return qsTr("The video \"%1\" can't be played.").arg(name);
+            return qsTr("The video “%1” can’t be played.").arg(name);
         case "video-too-long":
             return qsTr("This video is too long for a wallpaper (10 minutes at most).");
         case "transcode-failed":
-            return qsTr("The video \"%1\" couldn't be prepared.").arg(name);
+            return qsTr("The video “%1” couldn’t be prepared.").arg(name);
         case "ffmpeg-missing":
-            return qsTr("Video wallpapers can't be prepared: ffmpeg is missing.");
+            return qsTr("Video wallpapers can’t be prepared: ffmpeg is missing.");
         case "cancelled":
             return qsTr("Preparing the video was cancelled.");
         case "video-crashed":
             return qsTr("The video wallpaper was stopped; a still is shown.");
         case "network":
-            return qsTr("The picture of the day can't be downloaded right now.");
+            return qsTr("The picture of the day can’t be downloaded right now.");
         case "skipped":
-            return qsTr("Today's entry is not a picture; yesterday's picture is shown.");
+            return qsTr("Today’s entry is not a picture; yesterday’s picture is shown.");
         case "bad-response":
-            return qsTr("The picture of the day can't be read.");
+            return qsTr("The picture of the day can’t be read.");
         }
-        return qsTr("The wallpaper can't be shown.");
+        return qsTr("The wallpaper can’t be shown.");
     }
 
     // "26/10/22 09:41" in the user's locale, "" when the date does not parse.
@@ -259,7 +259,7 @@ SettingsPage {
         if (root.source === "online") {
             // Nothing cached yet: the artwork shows, and the page says why.
             if (root.status.state === "waiting")
-                return root.online.phase === "fetching" ? qsTr("Downloading today's picture…") : qsTr("Waiting for a connection");
+                return root.online.phase === "fetching" ? qsTr("Downloading today’s picture…") : qsTr("Waiting for a connection");
             // Today's entry cannot be used (a video, a licence): the previous picture stays, and the page says so.
             if (root.online.failure === "skipped")
                 return root.reasonText("skipped", "");
@@ -1172,7 +1172,7 @@ SettingsPage {
                         wrapMode: Text.Wrap
                         lineHeightMode: Text.FixedHeight
                         lineHeight: Tokens.typographyBodyLineHeight
-                        text: root.disclosedProvider === "apod" ? qsTr("Grassfield will download NASA's Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.") : qsTr("Grassfield will download the Wikimedia Commons Picture of the Day once a day. It contacts commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, and only while you are online on a connection that is not metered. These services see your IP address and the picture you ask for. Nothing is contacted until you choose Use Picture of the Day.")
+                        text: root.disclosedProvider === "apod" ? qsTr("Grassfield will download NASA’s Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.") : qsTr("Grassfield will download the Wikimedia Commons Picture of the Day once a day. It contacts commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, and only while you are online on a connection that is not metered. These services see your IP address and the picture you ask for. Nothing is contacted until you choose Use Picture of the Day.")
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize

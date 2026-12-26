@@ -224,7 +224,7 @@ TestCase {
         const anim = block(v, "NumberAnimation {\n        id: motionStop");
         verify(/target: lockArt/.test(anim) && /property: "motionMs"/.test(anim) && /easing\.type: Easing\.OutQuad/.test(anim), anim);
         // The view still only offers data: no signal but these four, the password's two each emitted from one place. The layout and
-        // Change User (ADR-0082) reach LockLayout and LockSwitchUser, never the controller.
+        // Change User (ADR-0096) reach LockLayout and LockSwitchUser, never the controller.
         compare((v.match(/^\s*signal\s/gm) || []).length, 4);
         verify(/signal submitted\(string password\)/.test(v) && /signal edited/.test(v) && /signal nextLayout\n/.test(v) && /signal changeUser\n/.test(v));
         compare((v.match(/root\.submitted\(/g) || []).length, 1);

@@ -4,6 +4,7 @@ import Quickshell
 import qs.lib
 import Quickshell.Io
 import Grassfield.Ui
+import qs.notifications
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
@@ -388,6 +389,13 @@ Scope {
         return Apps.hasStore() ? [store, web] : [web];
     }
 
+    // "minuteur 10 min", "reminder 3 pm call Awa" (Countdowns.read): the row Return sets it with.
+    function mkCountdown(asked: var): var {
+        const full = Countdowns.items.length >= Countdowns.maxItems;
+        return {kind: "countdown", key: "countdown", title: Countdowns.titleOf(asked.kind, asked.label), glyph: "clock", asked: asked, ordered: !full,
+            subtitle: full ? qsTr("The list is full: delete one first.") : qsTr("%1 (%2 sets it)", "what is set; a key: Return").arg(Countdowns.askedText(asked)).arg(keyNames.enter)};
+    }
+
     // Under an answer: the typed expression and what Return does with it.
     function copyHint(expression: string): string {
         return expression + " (" + qsTr("%1 copies the result", "a key: Return").arg(keyNames.enter) + ")";
@@ -401,7 +409,8 @@ Scope {
         const q = query.trim();
         // Each kind of result only when Settings > Search shows it.
         const calc = showCalculator && q !== "" ? Calc.answer(q, Qt.locale()) : null;
-        const unit = showConversions && q !== "" ? Units.answer(q, Qt.locale()) : null;
+        const countdown = showCommands && q !== "" ? Countdowns.read(q, false) : null;
+        const unit = countdown === null && showConversions && q !== "" ? Units.answer(q, Qt.locale()) : null;
         const lq = Ranking.norm(q);
 
         let apps = showApps && q !== "" ? Ranking.rank(appRecords, q, usage, 8) : [];
@@ -452,7 +461,7 @@ Scope {
         cmds = cmds.filter(c => ordered(c)).concat(cmds.filter(c => !ordered(c)));
         // Best Result: best app or command, else a document. Never when an inline answer exists.
         let top = null;
-        if (q !== "" && !calc && !unit) {
+        if (q !== "" && !calc && !unit && countdown === null) {
             const appScore = apps.length > 0 ? apps[0].score : 0;
             const cmdScore = cmds.length > 0 && ordered(cmds[0]) ? cmds[0].score : 0;
             const pageScore = pages.length > 0 ? pages[0].score : 0;
@@ -479,6 +488,8 @@ Scope {
         }
 
         let g = [];
+        if (countdown !== null)
+            g.push({id: "countdown", title: countdown.kind === "timer" ? qsTr("Timer") : qsTr("Reminder"), items: [mkCountdown(countdown)]});
         if (calc)
             g.push({id: "calc", title: qsTr("Calculator"), items: [{kind: "calc", key: "calc", title: calc.text, subtitle: copyHint(q), badge: "=", text: calc.text}]});
         if (unit)
@@ -637,6 +648,11 @@ Scope {
             // the shell, which stops every process left in the shell's unit (the stability audit of 2026-11-30, G5).
             Quickshell.execDetached(Apps.helperScoped(["wl-copy", "--", item.text], "Grassfield Search copy"));
             return;
+        case "countdown":
+            hide();
+            // Read again: what was typed a while ago starts now.
+            Countdowns.add(Countdowns.read(query, false) ?? item.asked);
+            return;
         case "command":
             // A script command stays open: nothing runs until the runner is connected (X7), and Search says why under the rows.
             if (isScript(item.command)) {
@@ -712,9 +728,9 @@ Scope {
     // How a script run that ended with `code` is told (the runner's own refusals, exit 70 and 71, included).
     function scriptFailed(code: int): void {
         say(ScriptsJs.failureText(code, {
-            notRun: qsTr("This script can't run: the script runner isn't connected"),
+            notRun: qsTr("This script can’t run: the script runner isn’t connected"),
             refused: qsTr("This script was refused by the runner"),
-            noSandbox: qsTr("This script can't run: its sandbox isn't installed"),
+            noSandbox: qsTr("This script can’t run: its sandbox isn’t installed"),
             failed: qsTr("The script failed (code %1)")
         }), true);
     }

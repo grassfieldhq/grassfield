@@ -12,7 +12,7 @@ import "../../platform/WindowTiling.js" as WindowTiling
 //       canTile?: bool (plugin "window-tiling"),
 //       canArrange?: bool (plugin "tiling-arrange"), outputs?: [{name, model, builtIn}] (the other outputs, plugin "tile-hover"),
 //       canLayouts?: bool (plugin "tiling-layouts"), outputClass?: string (WindowTiling.outputClass, the popover's Layouts section),
-//       fixedSize?: bool (the window is of fixed size, the plugin's "fixed": Zoom, Enter Full Screen and tiling greyed),
+//       fromTitlebar?: bool (the menu of a titlebar: its window alone, Close at the end), fixedSize?: bool (the window is of fixed size, the plugin's "fixed": Zoom, Enter Full Screen and tiling greyed),
 //       fit?: {zones, places} (ADR-0036 D69, WindowTiling.fitOf / parseHover: the places, arrangements and Layouts zones the
 //       window does not fit are greyed, never hidden; absent: everything fits, the plugin still refuses)}
 // Items: {id, text, shortcut?, glyph?, enabled?, checked?, separator?, header?, alternate?, submenu?, ...payload}; AppMenus.run()
@@ -24,6 +24,7 @@ QtObject {
     // config/hypr/grassfield/bindings.lua (SUPER plays Command, ADR-0002). Update both together.
     readonly property var shortcuts: ({
         hide: qsTr("Super+H"),
+        close: qsTr("Super+W"),
         minimize: qsTr("Super+M"),
         zoom: qsTr("Super+Alt+F"),
         fullscreen: qsTr("Super+Ctrl+F"),
@@ -111,7 +112,7 @@ QtObject {
             "bottom-left": qsTr("Bottom Left"),
             "bottom-right": qsTr("Bottom Right"),
             "fill": qsTr("Fill"),
-            "center": qsTr("Center"),
+            "center": qsTr("Centre"),
             "previous": qsTr("Return to Previous Size")
         })
 
@@ -454,6 +455,9 @@ QtObject {
             {separator: true},
             {id: "bringAll", text: qsTr("Bring All to Front"), enabled: ctx.windows.length > 0}
         ]);
+        // From the window's own titlebar: the window alone, and what one looks for there, Close.
+        if (ctx.fromTitlebar === true)
+            return items.concat([{separator: true}, {id: "closeWindow", text: qsTr("Close Window"), shortcut: root.shortcuts.close, enabled: fw !== null}]);
         if (ctx.windows.length > 0) {
             items.push({separator: true});
             for (let i = 0; i < ctx.windows.length; i++) {

@@ -33,7 +33,7 @@ Platform.MenuBar {
         }
         Platform.MenuSeparator {}
         // Print… (owner decision Q-32): shown and exported as Super+P, written "Meta+P" for Qt (Super is Qt's Meta). In the
-        // Grassfield session that chord arrives as Ctrl+P (ADR-0078), which the window answers too.
+        // Grassfield session that chord arrives as Ctrl+P (ADR-0098), which the window answers too.
         Platform.MenuItem {
             text: qsTr("Print…")
             shortcut: "Meta+P"
@@ -147,7 +147,7 @@ Platform.MenuBar {
     }
 
     Platform.Menu {
-        title: qsTr("Color")
+        title: qsTr("Colour")
 
         Platform.MenuItem {
             text: qsTr("Gold")

@@ -38,6 +38,7 @@ namespace gf::events {
         TitlebarReveal,  // id: a hash of the output's name (revealed / away: two values of one state per output)
         MonitorReapplied, // id: a hash of the monitor's name (one event per monitor reapplied)
         KeysHeld,        // id 0 (what holds now: the latest state wins)
+        TitlebarMenu,    // id 0 (one menu at a time: the latest press wins)
     };
 
     struct Key {

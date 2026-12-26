@@ -27,6 +27,10 @@ How to fill an entry:
   `accepted limitation (owner, DATE)` (the owner decided on DATE to ship with it as a known limit) · `not reproduced`
   (closed without a fix, with the reason) · `duplicate of URR-NNN`.
 
+**From the source to the person's computer.** On 26 December 2026 no entry is `shipped`: seven release candidates carry most of the fixes below, but
+nobody noted a check of the case on the version it reached. Entries whose first shipped version is filled wait for that check on rc16; the others
+wait for rc16 itself, then for the check. The owner's list of what to look at is the Summary, `high` first.
+
 ## Entries
 
 Template:
@@ -423,16 +427,17 @@ None of these reports came with a diagnostic report.
 - First shipped version: 1.0.0-rc7
 
 ### URR-029: Chrome with "Use system title bar" lacks window buttons
-- Status: accepted limitation (owner, 2026-11-08)
+- Status: fixed in source
 - Severity (1.0 threshold): medium
 - Reported: 2026-11-07, owner, Grassfield 1.0.0-rc6 (diagnostic report: no); this case of URR-028 was found in the
   review of PR #15
 - Reproduction: in Chromium or Google Chrome, turn on "Use system title bar"; the window shows no title bar buttons.
 - Cause: the browsers stay in the client-chrome list, so the plugin draws no title bar; with that option the browser
   draws none either.
-- Fix: none; accepted for 1.0 by the owner on 2026-11-08 (workaround: turn the option off)
-- Verification: none
-- First shipped version:
+- Fix: accepted for 1.0 by the owner on 2026-11-08, corrected since: the session's launcher turns the option off in every profile while
+  Chromium is closed (owner decision Q-43 and its amendment OD-4), and a window opened without it gets the plugin's title bar (ADR-0015)
+- Verification: tests/shell/client_chrome_rules.sh; the reporter's check waits for rc16
+- First shipped version: 1.0.0-rc14
 
 ### URR-030: Tiling did not react to dragging a tab of Chrome's title bar
 - Status: fixed in source
@@ -808,16 +813,190 @@ None of these reports came with a diagnostic report.
 - First shipped version:
 
 ### URR-057: The capture tools lack a full screenshot suite (request)
-- Status: open
+- Status: fixed in source
 - Severity (1.0 threshold): low
 - Reported: 2026-11-22, owner, Grassfield 1.0.0-rc9 (diagnostic report: no), three displays (eDP-1 at 125 % and two
   external displays)
 - Reproduction: the owner asks for capture tools as rich as the best third-party screenshot apps on macOS: capture overlay after
   each shot, annotation, OCR, scrolling capture, recording, pinning, history.
-- Cause: not yet investigated (agent dispatched 2026-11-22)
-- Fix: none
-- Verification: pending
+- Cause: a request: the tools took a picture and saved it, nothing more
+- Fix: ADR-0066: the floating thumbnail, the editor, text read in a picture, scrolling capture, recording with the sound
+  (docs/specs/capture-suite.md). Pinning a picture on the screen and a history are not built
+- Verification: tests/unit/screenshot, tests/shell/capture.sh; the reporter's check waits for rc16
+- First shipped version: 1.0.0-rc10
+
+### URR-058: A right click on an app in Apps started the delete mode instead of a menu
+- Status: fixed in source
+- Severity (1.0 threshold): medium
+- Reported: 2026-12-13, contributor, in pull request 100, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: beb4f23f6 (a menu on every app; the delete mode keeps the long press and Alt); regression test: tests/unit/tst_appsarrangement.qml
+- Verification: the test; the reporter's check waits for rc16
 - First shipped version:
+
+### URR-059: About named another system than the one Grassfield runs on
+- Status: fixed in source
+- Severity (1.0 threshold): low
+- Reported: 2026-12-13, contributor, in pull request 101, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: 99d71ec3d, d5f16c652; regression test: tests/unit/tst_settingsstore.qml
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-060: The welcome text of the first memo was cut
+- Status: fixed in source
+- Severity (1.0 threshold): low
+- Reported: 2026-12-14, contributor or maintainer, in pull request 104, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: a5e41d56e (the words first, the picture takes the room that is left), not the request's own way; regression test: tests/unit/tst_memos.qml
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version: 1.0.0-rc15
+
+### URR-061: The picture of a window took what covered it
+- Status: fixed in source
+- Severity (1.0 threshold): medium
+- Reported: 2026-12-16, contributor, in pull request 111, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: 306e52971 (the picture comes from the window itself); regression test: tests/shell/capture.sh
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-062: The dictation key did nothing
+- Status: fixed in source
+- Severity (1.0 threshold): medium
+- Reported: 2026-12-16, contributor, in pull request 112, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: b30cdf2aa; regression test: tests/shell/exec_rules_prefix.sh
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-063: The Overview showed empty places when a window of the desktop was maximized
+- Status: fixed in source
+- Severity (1.0 threshold): medium
+- Reported: 2026-12-17, contributor, in pull request 113, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: d8ae93edb; regression test: compositor/tests/OverviewTest.cpp
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-064: An emoji was not inserted in Chromium
+- Status: fixed in source
+- Severity (1.0 threshold): medium
+- Reported: 2026-12-17, contributor, in pull request 114, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: af2bd76c5, 0a2f4a239 (one paste, then the former copy comes back; ADR-0034); regression test: tests/shell/clipboard_helper.sh
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-065: Quick Settings and Now Playing closed when the pointer crossed another item of the bar
+- Status: fixed in source
+- Severity (1.0 threshold): medium
+- Reported: 2026-12-17, contributor, in pull request 117, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: 7baf81eaa; regression test: tests/unit/tst_statuslogic.qml
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-066: Firefox from Snap opened its first window tiny and lost its own zoom
+- Status: fixed in source
+- Severity (1.0 threshold): low
+- Reported: 2026-12-17, contributor, in pull request 118, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: 832ed114b; regression test: tests/shell/app_rules.sh
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-067: Settings started Omarchy's security setups under names Omarchy 4.6 no longer has
+- Status: fixed in source
+- Severity (1.0 threshold): medium
+- Reported: 2026-12-17, contributor, in pull request 120, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: b25c6e736; regression test: tests/unit/tst_settingssetups.qml
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-068: A line under the title bar of other people's apps cut the window in two
+- Status: fixed in source
+- Severity (1.0 threshold): low
+- Reported: 2026-12-17, contributor, in pull request 121, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: 95fe258b2; regression test: compositor/tests/TitlebarLayoutTest.cpp
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-069: Search opened the row under a pointer that had not moved
+- Status: fixed in source
+- Severity (1.0 threshold): high
+- Reported: 2026-12-17, contributor, in pull request 122, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: 4c583fcfb; regression test: tests/unit/tst_searchpointer.qml
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-070: A Dock that hides itself stayed out after an app was removed from it
+- Status: fixed in source
+- Severity (1.0 threshold): medium
+- Reported: 2026-12-18, contributor, in pull request 123, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: d98ef000d; regression test: tests/unit/tst_dockpresshold.qml
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-071: Claude Desktop showed two title bars
+- Status: fixed in source
+- Severity (1.0 threshold): low
+- Reported: 2026-12-18, contributor, in pull request 124, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: 5f1e15c02, then 8faae7564 for every app of that engine; regression test: tests/shell/client_chrome_rules.sh
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-072: A dark tray icon was almost invisible on a dark bar
+- Status: fixed in source
+- Severity (1.0 threshold): medium
+- Reported: 2026-12-19, contributor, in pull request 127, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: 9a792e686; regression test: tests/unit/tst_statuslogic.qml
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-073: The weather came in the wrong unit when the language and the units differ
+- Status: fixed in source
+- Severity (1.0 threshold): low
+- Reported: 2026-12-19, contributor, in pull request 130, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: 81c6c75ff; regression test: tests/unit/tst_weather.qml
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-074: A new window grew from its own centre and stretched slow apps
+- Status: fixed in source
+- Severity (1.0 threshold): medium
+- Reported: 2026-12-19, contributor, in pull request 131, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: 313adbe47 (it fades in at its size, owner decision Q-54); regression test: tests/unit/tst_minimized.qml
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### URR-075: A floating window stayed over a full-screen one after switching back
+- Status: fixed in source
+- Severity (1.0 threshold): medium
+- Reported: 2026-12-20, contributor, in pull request 133, on the `main` of that week (between 1.0.0-rc13 and rc15; diagnostic report: no)
+- Reproduction and cause: written in the pull request
+- Fix: 02aa80450; regression test: tests/compositor/window_stacking.sh
+- Verification: the test; the reporter's check waits for rc16
+- First shipped version:
+
+### Requests of December that are not failures
+
+Pull requests 100 to 137 also bring ideas. They are not defects, and each waits for a decision on its own: the mark « Horizon » (98), a camera pointer while
+choosing a window (110), a switch for middle-click paste (115), agents in the menu bar (116), a smaller margin before the mark (119), a processor graph in the bar
+(125), a window that grows out of its Dock tile (132), the Overview's windows that follow the fingers (137), and the next Hyprland after 0.57 (135). The menu on
+the Dock's separator (95) is older. The world clock (126) is taken with its author and off at first.
+
+### The second audit (25 December 2026)
+
+Its 514 findings are not reports of a person, so they have no URR number: they are in `ui-audit-2026-12-25.md`, each with its state.
 
 ## Summary
 
@@ -851,7 +1030,7 @@ None of these reports came with a diagnostic report.
 | URR-026 | Dragging a window to the top of the screen to fill it was slow | medium | fixed in source |
 | URR-027 | A window could still end up with its title bar under the menu bar | high | fixed in source |
 | URR-028 | Chromium, Google Chrome and Firefox showed no traffic lights by default | medium | fixed in source |
-| URR-029 | Chrome with "Use system title bar" lacks window buttons | medium | accepted limitation (owner, 2026-11-08) |
+| URR-029 | Chrome with "Use system title bar" lacks window buttons | medium | fixed in source |
 | URR-030 | Tiling did not react to dragging a tab of Chrome's title bar | medium | fixed in source |
 | URR-031 | Telegram and the ArtCraft suite showed two title bars | medium | fixed in source |
 | URR-032 | A Qt frameless window that draws nothing has no title bar | medium | fixed in source |
@@ -866,8 +1045,8 @@ None of these reports came with a diagnostic report.
 | URR-041 | Context menus grew too wide for a long file name | low | fixed in source |
 | URR-042 | Files had no Cut (request) | low | fixed in source |
 | URR-043 | No default app choice per file type, and Grassfield's apps came second | medium | fixed in source |
-| URR-044 | The screen-share picker showed several times per share | medium | accepted limitation (owner, 2026-11-08) |
-| URR-045 | Google Meet's screen-sharing preview was white | high | open |
+| URR-044 | The screen-share picker showed several times per share | medium | fixed in source |
+| URR-045 | Google Meet's screen-sharing preview was white | high | fixed in source |
 | URR-046 | Some Open and Save windows showed the GTK file chooser instead of Grassfield's panel | medium | fixed in source |
 | URR-047 | The portal frontend took about 26 s to start at login | medium | fixed in source |
 | URR-048 | Text could not be copied or pasted in Grassfield Notes | high | fixed in source |
@@ -879,4 +1058,22 @@ None of these reports came with a diagnostic report.
 | URR-054 | The Trash view refreshed late after Empty Trash | low | fixed in source |
 | URR-055 | No way to choose the default terminal (request) | low | fixed in source |
 | URR-056 | Opening a terminal at a folder in Files went through Services (request) | low | fixed in source |
-| URR-057 | The capture tools lack a full screenshot suite (request) | low | open |
+| URR-057 | The capture tools lack a full screenshot suite (request) | low | fixed in source |
+| URR-058 | A right click on an app in Apps started the delete mode instead of a menu | medium | fixed in source |
+| URR-059 | About named another system than the one Grassfield runs on | low | fixed in source |
+| URR-060 | The welcome text of the first memo was cut | low | fixed in source |
+| URR-061 | The picture of a window took what covered it | medium | fixed in source |
+| URR-062 | The dictation key did nothing | medium | fixed in source |
+| URR-063 | The Overview showed empty places when a window of the desktop was maximized | medium | fixed in source |
+| URR-064 | An emoji was not inserted in Chromium | medium | fixed in source |
+| URR-065 | Quick Settings and Now Playing closed when the pointer crossed another item of the bar | medium | fixed in source |
+| URR-066 | Firefox from Snap opened its first window tiny and lost its own zoom | low | fixed in source |
+| URR-067 | Settings started Omarchy's security setups under names Omarchy 4.6 no longer has | medium | fixed in source |
+| URR-068 | A line under the title bar of other people's apps cut the window in two | low | fixed in source |
+| URR-069 | Search opened the row under a pointer that had not moved | high | fixed in source |
+| URR-070 | A Dock that hides itself stayed out after an app was removed from it | medium | fixed in source |
+| URR-071 | Claude Desktop showed two title bars | low | fixed in source |
+| URR-072 | A dark tray icon was almost invisible on a dark bar | medium | fixed in source |
+| URR-073 | The weather came in the wrong unit when the language and the units differ | low | fixed in source |
+| URR-074 | A new window grew from its own centre and stretched slow apps | medium | fixed in source |
+| URR-075 | A floating window stayed over a full-screen one after switching back | medium | fixed in source |

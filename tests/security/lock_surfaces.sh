@@ -648,8 +648,14 @@ display_check = nocomments(read("shell/security/idle/DisplayCheck.qml"))
 ask = code(function(display_check, "ask") or "")
 look_again_m = re.search(r"Timer\s*\{\s*id:\s*lookAgain\b", displays)
 look_again = block_after(displays, look_again_m.start()) if look_again_m else ""
-expect("monitor queries outside the lock: Displays.qml's Hyprland event handler and its lookAgain Timer, DisplayCheck.qml ask() (" + ", ".join(refresh_hits) + ")",
-       sorted(refresh_hits) == ["shell/platform/Displays.qml", "shell/platform/Displays.qml", "shell/security/idle/DisplayCheck.qml", "shell/security/lock/Lock.qml"]
+# PanelRotation.qml's settled Timer sends one after it turned a monitor, behind the same guard.
+rotation = nocomments(read("shell/platform/PanelRotation.qml"))
+settled_m = re.search(r"Timer\s*\{\s*id:\s*settled\b", rotation)
+settled = block_after(rotation, settled_m.start()) if settled_m else ""
+expect("monitor queries outside the lock: Displays.qml's Hyprland event handler and its lookAgain Timer, PanelRotation.qml's settled Timer, DisplayCheck.qml ask() (" + ", ".join(refresh_hits) + ")",
+       sorted(refresh_hits) == ["shell/platform/Displays.qml", "shell/platform/Displays.qml", "shell/platform/PanelRotation.qml", "shell/security/idle/DisplayCheck.qml",
+                                "shell/security/lock/Lock.qml"]
+       and re.search(r"onTriggered:\s*\{\s*if\s*\(Hyprland\.monitors\.values\.length\s*>\s*0\)\s*Hyprland\.refreshMonitors\(\);\s*\}", settled) is not None
        and len(re.findall(r"\brefreshMonitors\s*\(", handler)) == 1
        and re.search(r"if\s*\(event\.name\s*===\s*\"monitoradded\"[^{]*\"configreloaded\"\)\s*\{\s*Hyprland\.refreshMonitors\(\);", handler) is not None)
 expect("monitor queries outside the lock: lookAgain asks only while the model is not empty",
@@ -781,7 +787,7 @@ expect("fingerprint: the displays going off drop the pending attempt, their wake
        stmts(fp_wake) == ["if (root.displaysOff)", "fingerprintRetry.stop();", "else", "root.startFingerprint();"])
 fp_held_m = re.search(r"^\s*onReaderHeldChanged:\s*\{", lock, re.M)
 fp_held = code(block_after(lock, fp_held_m.start())) if fp_held_m else ""
-expect("fingerprint: going to sleep, or another console on the screen (ADR-0082), drops the open attempt and starts none; it only ever holds the reader back",
+expect("fingerprint: going to sleep, or another console on the screen (ADR-0096), drops the open attempt and starts none; it only ever holds the reader back",
        re.search(r"^\s*readonly property bool readerHeld: root\.sleepPending \|\| root\.offScreen$", lock, re.M) is not None
        and stmts(fp_held) == ["if (root.readerHeld) {", "if (fingerprintPam.active)", "fingerprintPam.abort();", "root.fingerprintEnded();", "fingerprintRetry.stop();",
                               "} else {", "fingerprintRetry.restart();", "}"]
@@ -857,7 +863,7 @@ mut=$tmp/mutant
 for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.qml shell/search/Search.qml shell/apps/AppsController.qml \
   shell/overview/Overview.qml shell/notifications/Notifications.qml shell/dock/Dock.qml shell/platform/Compositor.qml shell/switcher/Switcher.qml \
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
-  shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/services/TilingHover.qml \
+  shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/platform/PanelRotation.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
   shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
   shell/services/LockClient.qml; do
@@ -1115,6 +1121,7 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/lock/Lock.qml#        fingerprintFastEnd.stop();\n        fingerprintReach.stop();\n        root.fingerprintOpen = false;\n        root.fingerprintMisses = 0;#        fingerprintFastEnd.stop();\n        root.fingerprintOpen = false;\n        root.fingerprintMisses = 0;' \
   'shell/platform/Displays.qml#    Component.onCompleted: {\n        publishDebounce.restart();#    Component.onCompleted: {\n        Hyprland.refreshMonitors();\n        publishDebounce.restart();' \
   'shell/platform/Displays.qml#            if (Hyprland.monitors.values.length > 0)\n                Hyprland.refreshMonitors();#            Hyprland.refreshMonitors();' \
+  'shell/platform/PanelRotation.qml#            if (Hyprland.monitors.values.length > 0)\n#' \
   'shell/platform/Displays.qml#            if (Hyprland.monitors.values.length > 0)#            if (Hyprland.monitors.values.length >= 0)' \
   'shell/security/idle/DisplayCheck.qml#        if (Hyprland.monitors.values.length === 0) {#        if (false) {' \
   'shell/security/idle/DisplayCheck.qml#        root.askedAt = root.answers;\n        Hyprland.refreshMonitors();#        root.askedAt = root.answers;\n        Hyprland.refreshMonitors();\n        Hyprland.refreshMonitors();' \

@@ -7,7 +7,7 @@ local keys_of = require("grassfield.keys")
 local session = require("grassfield.bindings")
 session = type(session) == "table" and session or {}
 
--- A key the person gave to an action of the session (Settings > Keyboard, ADR-0083) goes to it, not to the application.
+-- A key the person gave to an action of the session (Settings > Keyboard, ADR-0097) goes to it, not to the application.
 local own_ok, own = pcall(require, "grassfield.shortcuts")
 if not own_ok then own = nil end
 
@@ -180,7 +180,7 @@ bind("SUPER + A", "Select all", terminal_aware("CTRL", "A"))
 bind("SUPER + Z", "Undo", terminal_aware("CTRL", "Z"), { repeating = true })
 bind("SUPER + SHIFT + Z", "Redo", terminal_aware("CTRL SHIFT", "Z"), { repeating = true })
 
--- The other letters (ADR-0078): Super plays ⌘ for every command of an application, so Super+S saves, Super+T opens a tab and
+-- The other letters (ADR-0098): Super plays ⌘ for every command of an application, so Super+S saves, Super+T opens a tab and
 -- Super+F finds, with Shift too. Without a bind here the chord reached the application with Super held and the letter was
 -- typed in the document. Not in the list: the letters the session keeps for the window (Q, W, M, H: bindings.lua), and
 -- those above. In a terminal the letters belong to the shell inside it: only the terminals' own commands go through, with

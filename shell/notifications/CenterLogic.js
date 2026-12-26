@@ -60,13 +60,13 @@ function galleryRect(w, h, t, dock) {
 
 // Where Tab goes around the Feed's head (ADR-0039 step 7; docs/design-system.md 12.11): its stops come before the cards, from left to
 // right: Undo (`undoReady`: after a clear), Calm's switch (`calmReady`), then Clear All (`clearReady`: shown while there are
-// notifications, and enabled). `at`: "panel" (nothing focused yet), "close" (the footer's close disc), "undo", "calm", "clear",
+// notifications, and enabled), and under the head the timers' card (`timersReady`; "timers": its field, then its rows). `at`: "panel" (nothing focused yet), "close" (the footer's close disc), "undo", "calm", "clear",
 // "cardsStart" (leaving the first card's region backwards) or "cardsEnd" (leaving the last card's region forwards). Answers "undo",
-// "calm", "clear", "firstCard" (the top card; with none, Qt's chain, or the edit button after the head), "close", "edit", or "" for
+// "calm", "clear", "timers", "firstCard" (the top card; with none, Qt's chain, or the edit button after the head), "close", "edit", or "" for
 // Qt's own focus chain.
-function headStep(at, forward, calmReady, clearReady, undoReady) {
-    const ready = {undo: undoReady === true, calm: calmReady === true, clear: clearReady === true};
-    const order = ["undo", "calm", "clear"];
+function headStep(at, forward, calmReady, clearReady, undoReady, timersReady) {
+    const ready = {undo: undoReady === true, calm: calmReady === true, clear: clearReady === true, timers: timersReady === true};
+    const order = ["undo", "calm", "clear", "timers"];
     const stops = order.filter(s => ready[s]);
     switch (at) {
     case "panel":

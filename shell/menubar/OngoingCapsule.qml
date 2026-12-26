@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import qs.platform
 import qs.services
 import "../platform/Ongoing.js" as OngoingLogic
 
@@ -46,6 +47,14 @@ PopupWindow {
     readonly property var foldingMoment: root.drawn && (root.folding || !root.wanted || root.wanted.id !== root.drawn.id) ? root.drawn : null
     // The pointer rests on the capsule (or the gap above it): a moment is held, a hover capsule stays.
     readonly property bool hovered: hoverZone.hovered && root.visible && !root.folding
+
+    // While it shows, the times count their seconds (MenuBridge.watchOngoing).
+    readonly property bool watching: root.visible
+    onWatchingChanged: MenuBridge.watchOngoing(root.watching)
+    Component.onDestruction: {
+        if (root.watching)
+            MenuBridge.watchOngoing(false);
+    }
 
     // The bar could not find the item (crowded out, more than ongoing.barMax): the capsule has no place to grow from.
     signal noPlace(string id)
