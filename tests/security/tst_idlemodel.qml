@@ -504,6 +504,7 @@ TestCase {
         const text = source();
         const wake = functionBody(text, "wakeAfterResume");
         verify(wake.length > 0, "wakeAfterResume found");
+        compare(text.split("\n").filter(l => l.indexOf("root.wakeAfterResume()") >= 0).length, 2, "the resume's Timer, and the return from another console (test_logindSessionWiring)");
         verify(/^\s*if \(!IdleModel\.wakeAtResume\(root\.displayOff, Lock\.locked, sleepInhibitor\.sleeping\)\)\s*return;/.test(wake), "the decision, read afresh, the sleep in progress included");
         verify(/root\.rearmingInactive = true;\s*root\.rearmingLocked = true;\s*Qt\.callLater\(root\.armAfterResume\);\s*$/.test(wake), "disarmed, then armed again one turn later");
         verify(!/Lock\.(lock|unlock|release|requestUnlock)\(|autoSleep|systemctl|dispatch/.test(wake), "the resume path only re-arms the monitors");
@@ -872,7 +873,7 @@ TestCase {
     // SS-02, wiring: Idle hosts the session watcher, which only ever asks for a lock (static).
     function test_logindSessionWiring() {
         const idle = source();
-        verify(/LogindSession \{\s+id: logindSession\s+locked: Lock\.locked\s+holding: Lock\.holding\s+onAwayChanged: Lock\.offScreen = logindSession\.away\s+onLockAsked: reason => \{\s+const result = Lock\.lock\(reason\);/.test(idle));
+        verify(/LogindSession \{\s+id: logindSession\s+locked: Lock\.locked\s+holding: Lock\.holding\s+onAwayChanged: \{\s+Lock\.offScreen = logindSession\.away;(\s+\/\/[^\n]*)*\s+if \(!logindSession\.away\)\s+root\.wakeAfterResume\(\);\s+\}\s+onLockAsked: reason => \{\s+const result = Lock\.lock\(reason\);/.test(idle));
         const ls = read("../../shell/security/idle/LogindSession.qml");
         verify(/"gdbus", "monitor", "--system", "--dest", "org\.freedesktop\.login1", "--object-path", root\.sessionPath\]/.test(ls));
         verify(/"SetLockedHint", "b", hinter\.value \? "true" : "false"\]/.test(ls));

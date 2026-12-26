@@ -1784,7 +1784,8 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   comes back sooner than the security process hears logind (well under a second) sees the session until the lock comes, a moment
   later; an absence that begins and ends while the process is restarting is not seen, and does not lock. While the session is off
   the screen its lock leaves the fingerprint reader alone (`Lock.offScreen`: the open attempt is dropped, the next starts when the
-  session is back): the reader serves the session people see.
+  session is back): the reader serves the session people see. Back on the screen, its displays light if they were off, as after a
+  resume from sleep, and go off again after the lock screen's delay without input.
 - **A lock with no screen (SS-08).** `Lock.engage()` asks the compositor for the lock whatever the screen count:
   ext-session-lock allows a lock with no surface, and Quickshell adds a surface to the held lock for each screen that
   appears. A request kept back until a screen existed let an output that came up meanwhile show the desktop until the retry.
@@ -2534,6 +2535,11 @@ Decisions:
   Chinese); Qt Quick leaves it out for a field with dots, so a hint in QML does not reach it. The field stays open to the input method on
   purpose: in this session dead keys and Compose are its work, so "é" and "ê" are typed in a password as everywhere, and a field that
   refused it would lose them while Hyprland 0.57 keeps the input method of a program that is gone (A12-12).
+  The filter keeps two more promises that Qt 6.12 leaves open. A field that opens again (the focus came from another control, or the
+  password was being checked) says once more that it is a password, and commits it: text-input-v3 forgets it when a field closes, and
+  Qt repeats a hint only when it changed, so the hints change each time (prefer Latin letters, which means nothing here). Without that,
+  the lock left fcitx5 with the keyboard and its engine on after an unlock. And the letters keep their order: the keys Qt holds in its
+  queue are delivered before a text the input method gives, or "mê" became "êm" behind the dots on a busy computer.
   **The security process keeps the session's input method module**, for that reason. Without it (`QT_IM_MODULES=compose`, tried on Omarchy
   4.6.3) Qt composes the accents itself, but only from the keys it gets: once a program with a text field open was gone, fcitx5 kept "^"
   and the letter after it for itself, and "mêté4ï" arrived as "mté4" six times out of six, against none of six with the module. A lock
@@ -2546,7 +2552,8 @@ Decisions:
   ImhNoPredictiveText`, also while the text is shown (Show Password), which is how the filter knows it then.
   `tests/security/password_hints.sh` finds every QML field whose `echoMode` can be `TextInput.Password` and fails when its own block lacks
   the first two hints; `tests/security/password_input.sh` types in these fields under a compositor with text-input-v3 and reads the
-  protocol, and fails for a `main()` that makes a QML engine without the filter; `tst_kiodialogs.cpp` asks a `QLineEdit`.
+  protocol (each opening too), and fails for a `main()` that makes a QML engine without the filter; `tst_kiodialogs.cpp` asks a `QLineEdit`,
+  and `tst_keywindow.cpp` types keys and texts in turn.
 - Untrusted strings (PAM messages, polkit message/action ID/prompt/identities, user name) use `Text.PlainText`.
   Polkit strings are also flattened to one line by `AuthDialogModel.plainLine` (C0/C1 controls and line separators →
   space, bidi overrides/isolates/marks removed, length capped: message 400, others 200) and capped in rendered lines
