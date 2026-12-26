@@ -363,6 +363,8 @@ bind("SUPER + F5", "Turn the screen reader on or off", shell("screenreader", "to
 bind("SUPER + ALT + code:17", "Turn screen zoom on or off", shell("zoom", "toggle"))
 bind("SUPER + ALT + code:21", "Zoom in", shell("zoom", "zoomIn"), { repeating = true })
 bind("SUPER + ALT + code:20", "Zoom out", shell("zoom", "zoomOut"), { repeating = true })
+-- The colour filter (Super+Alt+9, by keycode as the zoom's): the way back too, whatever the screen looks like.
+bind("SUPER + ALT + code:18", "Turn the colour filter on or off", shell("colorfilter", "toggle"))
 -- Turn Dock hiding on or off (Super+Alt+D).
 bind("SUPER + ALT + D", "Turn Dock hiding on or off", shell("dock", "toggleAutohide"))
 -- Plateaus (cahier des charges R-4.8.2: the UI name of Stages; the shell's IPC target keeps "stages"; they only do anything

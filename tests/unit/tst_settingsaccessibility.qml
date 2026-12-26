@@ -247,6 +247,27 @@ TestCase {
         verify(named(t.page.contentItem, "Pointer fill colour"));
     }
 
+    // Colour filters (audit 2, A11-41): the switch, the filter and its strength; the two choices rest while the filter is off.
+    function test_colorFilters() {
+        const t = make(displayComponent);
+        const kind = named(t.page.contentItem, "Filter");
+        const strength = named(t.page.contentItem, "Strength of the filter");
+        compare(kind.enabled, false);
+        compare(strength.enabled, false);
+        named(t.page.contentItem, "Colour filter").toggled(true);
+        compare(last(t.store), {"accessibility.colorFilter": true});
+        compare(kind.enabled, true);
+        compare(strength.enabled, true);
+        compare(kind.model.map(m => m.id).sort(), ["blue-yellow", "green-red", "greyscale", "red-green"]);
+        verify(kind.model.every(m => SettingsContract.validate("accessibility.colorFilterKind", m.id) === ""), "every one is a value of the contract");
+        kind.picked("blue-yellow");
+        compare(last(t.store), {"accessibility.colorFilterKind": "blue-yellow"});
+        compare(strength.value, 100);
+        strength.moved(43);
+        compare(last(t.store), {"accessibility.colorFilterStrength": 0.4});
+        verify(find(t.page.contentItem, i => i.place === "color-filters"), "the search leads to the row");
+    }
+
     // The contrast guard (ADR-0014 amendment 2026-12-10, A2 for glyphs): a pair under 3:1 is warned about in words, first in the
     // Pointer footnote, and kept: the pane writes nothing back.
     function test_pointerContrastWarning() {

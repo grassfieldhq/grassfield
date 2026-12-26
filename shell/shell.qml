@@ -305,6 +305,13 @@ ShellRoot {
         value: Settings.validRead
     }
 
+    // The colour filter (Settings > Accessibility > Display): the same.
+    Binding {
+        target: ColorFilter
+        property: "ready"
+        value: Settings.validRead
+    }
+
     // The screen reader (Settings > Accessibility > Screen Reader): its service follows the setting once the settings are read.
     Binding {
         target: ScreenReader

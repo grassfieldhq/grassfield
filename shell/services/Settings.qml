@@ -31,6 +31,9 @@ Singleton {
     readonly property string density: store.density
     readonly property bool zoomOn: store.zoomOn
     readonly property real zoomLevel: store.zoomLevel
+    readonly property bool colorFilterOn: store.colorFilterOn
+    readonly property string colorFilterKind: store.colorFilterKind
+    readonly property real colorFilterStrength: store.colorFilterStrength
     readonly property bool visualAlert: store.visualAlert
     readonly property bool screenReader: store.screenReader
     readonly property var dockPinned: store.dockPinned
@@ -299,6 +302,10 @@ Singleton {
 
     function setZoom(value: bool): void {
         store.setZoom(value);
+    }
+
+    function setColorFilter(value: bool): void {
+        store.setColorFilter(value);
     }
 
     function setZoomLevel(value: real): void {

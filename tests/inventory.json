@@ -156,6 +156,7 @@
  {"path": "tests/unit/tst_iconshader.qml", "layer": "headless"},
  {"path": "tests/unit/tst_wallclock.qml", "layer": "headless"},
  {"path": "tests/unit/tst_zoom.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_colorfilter.qml", "layer": "headless"},
  {"path": "tests/unit/tst_displayname.qml", "layer": "headless"},
  {"path": "tests/unit/tst_displayrole.qml", "layer": "headless"},
  {"path": "tests/unit/tst_displayscope.qml", "layer": "headless"},

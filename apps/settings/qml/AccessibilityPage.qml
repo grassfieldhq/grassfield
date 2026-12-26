@@ -35,6 +35,7 @@ SettingsPage {
         SettingsRow {
             navigation: true
             title: qsTr("Display")
+            subtitle: qsTr("Contrast, colour filters, text and pointer")
             symbol: "eye"
             onClicked: root.open("accessibility-display")
         }
@@ -78,10 +79,6 @@ SettingsPage {
         SettingsRow {
             title: qsTr("Live captions")
             subtitle: qsTr("Grassfield does not write down what is said. A video’s own captions work in its app.")
-        }
-        SettingsRow {
-            title: qsTr("Colour filters")
-            subtitle: qsTr("There is no filter for colour blindness yet. Nothing in Grassfield is told by colour alone.")
         }
     }
 }

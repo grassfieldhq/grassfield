@@ -164,6 +164,7 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Turn screen zoom on or off"),
         QT_TRANSLATE_NOOP("Bindings", "Zoom in"),
         QT_TRANSLATE_NOOP("Bindings", "Zoom out"),
+        QT_TRANSLATE_NOOP("Bindings", "Turn the colour filter on or off"),
         QT_TRANSLATE_NOOP("Bindings", "Mute"),
         QT_TRANSLATE_NOOP("Bindings", "Volume up"),
         QT_TRANSLATE_NOOP("Bindings", "Volume down"),

@@ -349,6 +349,10 @@ Scope {
     readonly property real textSize: read("accessibility.textSize")
     readonly property bool zoomOn: read("accessibility.zoom")
     readonly property real zoomLevel: read("accessibility.zoomLevel")
+    // A filter over every colour (Settings > Accessibility > Display > Colour Filters; platform/ColorFilter.qml).
+    readonly property bool colorFilterOn: read("accessibility.colorFilter")
+    readonly property string colorFilterKind: read("accessibility.colorFilterKind")
+    readonly property real colorFilterStrength: read("accessibility.colorFilterStrength")
     // Flash the screen edge on an alert sound (Settings > Accessibility > Hearing; cahier des charges section 13, Q-27).
     readonly property bool visualAlert: read("accessibility.visualAlert")
     // Orca reads the screen aloud (Settings > Accessibility > Screen Reader; services/ScreenReader.qml).
@@ -644,6 +648,10 @@ Scope {
 
     function setZoom(value: bool): void {
         change("accessibility.zoom", value);
+    }
+
+    function setColorFilter(value: bool): void {
+        change("accessibility.colorFilter", value);
     }
 
     function setZoomLevel(value: real): void {
