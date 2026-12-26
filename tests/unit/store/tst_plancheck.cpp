@@ -135,6 +135,30 @@ TEST(PlanCheck, InstallRefusals)
     EXPECT_EQ(checkInstall({QStringLiteral("xterm")}, f.tools, true, false).refusal, Refusal::Outdated);
     f.headStatus = 200;
 
+    // Room on the disk, before any password (audit 2, A6-19): the download stays in the cache beside what is installed.
+    {
+        const InstallPlan fits = checkInstall({QStringLiteral("xterm")}, f.tools, true, false);
+        ASSERT_EQ(fits.refusal, Refusal::None);
+        const qint64 all = fits.downloadSize + fits.installedSize, spare = 20 * 1024 * 1024;
+        ASSERT_GT(fits.installedSize, 0);
+        const auto refusal = [&f](qint64 system, qint64 cache, bool oneDisk, InstallPlan *plan = nullptr) {
+            f.tools.room = [=] { return PlanTools::Room{system, cache, oneDisk}; };
+            const InstallPlan p = checkInstall({QStringLiteral("xterm")}, f.tools, true, false);
+            if (plan)
+                *plan = p;
+            return p.refusal;
+        };
+        InstallPlan full;
+        EXPECT_EQ(refusal(all + spare, all + spare, true), Refusal::None);
+        EXPECT_EQ(refusal(all + spare - 1, all + spare - 1, true, &full), Refusal::NoSpace);
+        EXPECT_EQ(full.needed, all + spare);
+        EXPECT_EQ(full.room, all + spare - 1);
+        EXPECT_EQ(refusal(fits.installedSize + spare, fits.downloadSize + spare, false), Refusal::None) << "two disks";
+        EXPECT_EQ(refusal(fits.installedSize + spare, fits.downloadSize, false), Refusal::NoSpace) << "the cache's is full";
+        EXPECT_EQ(refusal(-1, -1, true), Refusal::None) << "unknown: pacman's to say";
+        f.tools.room = nullptr;
+    }
+
     // pacman's lock, then Omarchy's update lock held by another process (S11).
     storetest::writeFile(f.tools.dbLock, "");
     EXPECT_EQ(checkInstall({QStringLiteral("xterm")}, f.tools, true, false).refusal, Refusal::Busy);
@@ -149,6 +173,9 @@ TEST(PlanCheck, InstallRefusals)
     EXPECT_EQ(checkInstall({QStringLiteral("xterm")}, f.tools, true, false).refusal, Refusal::Busy);
     holder.kill();
     holder.waitForFinished();
+    // flock's child closes its copy of the lock just after it starts: on a busy computer, a little after its parent is gone.
+    for (int i = 0; i < 100 && lockHeld(f.tools.updateLock); ++i)
+        QThread::msleep(20);
     EXPECT_FALSE(lockHeld(f.tools.updateLock));
     EXPECT_FALSE(lockHeld(f.dir.filePath(QStringLiteral("missing.lock"))));
 }
@@ -667,4 +694,42 @@ TEST(PlanCheck, AurPlans)
     EXPECT_TRUE(checkAurInstall(QStringLiteral("example-lib"), setup, unread, deny, f.tools, true, false).incomplete);
     storetest::writeFile(f.dir.filePath(QStringLiteral("qu")), "linux 6.17-1 -> 6.18-1\n");
     EXPECT_EQ(checkAurInstall(QStringLiteral("example-app-bin"), setup, info, deny, f.tools, true, false).refusal, Refusal::Unfinished);
+}
+
+// Why an installation failed, from pacman's and flatpak's own lines (audit 2, A6-19).
+TEST(PlanCheck, WhyADownloadOrAnInstallFailed)
+{
+    EXPECT_TRUE(diskFull(QStringLiteral("x\nerror: Partition / too full: 43520 blocks needed, 700 blocks free\nerror: failed to commit transaction (not enough free disk space)")));
+    EXPECT_TRUE(diskFull(QStringLiteral("error: failed retrieving file 'a.pkg.tar.zst' from m : Failed writing received data to disk/application")));
+    EXPECT_FALSE(diskFull(QStringLiteral("checking available disk space...")));
+    for (const char *why : {"Could not resolve host: m", "Connection timed out after 10001 milliseconds", "Operation too slow. Less than 1 bytes/sec", "transfer closed with 9 bytes remaining to read"})
+        EXPECT_TRUE(downloadFailed(QStringLiteral("error: failed retrieving file 'a.pkg.tar.zst' from m : ") + QString::fromLatin1(why))) << why;
+    EXPECT_TRUE(downloadFailed(QStringLiteral("error: Unable to load summary from remote flathub: While fetching https://dl.flathub.org/repo/summary.idx: [6] Could not resolve hostname")));
+    EXPECT_FALSE(downloadFailed(QStringLiteral("error: failed to commit transaction (conflicting files)")));
+}
+
+// An app's own translations need it, and go with it (audit 2, A6-17); anything else that needs it still keeps it.
+TEST(PlanCheck, RemovalTakesTheTranslations)
+{
+    storetest::ensureApp();
+    QTemporaryDir dir;
+    PlanTools tools;
+    tools.dbLock = dir.filePath(QStringLiteral("db.lck"));
+    tools.updateLock = dir.filePath(QStringLiteral("update.lock"));
+    tools.pacman = storetest::script(dir.filePath(QStringLiteral("pacman")), R"SH(case "$1" in
+  -Qu) exit 1 ;;
+  -Rs) shift 5; case " $* " in
+         *' firefox firefox-i18n-fr '*) for p in "$@"; do echo "$p 1-1"; done ;;
+         *' firefox '*) echo ":: removing firefox breaks dependency 'firefox' required by firefox-i18n-fr"; exit 1 ;;
+         *) echo ":: removing lib breaks dependency 'lib' required by lib-tool"; exit 1 ;;
+       esac ;;
+esac)SH");
+    const DenyList deny;
+    const RemovePlan with = checkRemove({QStringLiteral("firefox")}, deny, tools, false);
+    EXPECT_EQ(with.refusal, Refusal::None);
+    EXPECT_EQ(with.asked, (QStringList{QStringLiteral("firefox"), QStringLiteral("firefox-i18n-fr")}));
+    EXPECT_EQ(with.packages.size(), 2);
+    const RemovePlan needed = checkRemove({QStringLiteral("lib")}, deny, tools, false);
+    EXPECT_EQ(needed.refusal, Refusal::Dependency);
+    EXPECT_EQ(needed.dependents, QStringList{QStringLiteral("lib-tool")});
 }

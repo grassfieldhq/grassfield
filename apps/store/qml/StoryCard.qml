@@ -3,7 +3,7 @@ import Grassfield.Ui
 import "Store.js" as Store
 
 // One card of a cards block (spec SR4): the card role's corner (radius.group) on the group fill; the eyebrow in grey in
-// sentence case, a title of up to three lines, a grey line of text, and the app's icon on a tile of a light wash of its tint
+// sentence case, a title of up to three lines, a grey sentence on up to three lines (those the card has room for), and the app's icon on a tile of a light wash of its tint
 // (the icon tile's corner, radius.tileRatio: app icons keep the rounded square, R-4.9.1; the UI audit of 2026-12-09, 5.12:
 // the capitals and the round artwork were another store's).
 FocusScope {
@@ -60,12 +60,17 @@ FocusScope {
     }
 
     ElidedText {
+        id: sentence
+        objectName: "sentence"
         x: Tokens.storeCardTextInset
         y: title.y + title.baselineOffset + (title.lineCount - 1) * Tokens.storeCardTitleLineHeight + Tokens.storeCardTextGapBelowTitle - baselineOffset
         width: art.x - x - Tokens.storeCardTextGap
         textFormat: Text.PlainText
         text: root.item.text
-        maximumLineCount: 1
+        wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
+        maximumLineCount: Math.max(1, Math.min(3, Math.floor((root.height - Tokens.spacingLg - sentence.y) / Tokens.typographyBodyLineHeight)))
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeCardBodySize

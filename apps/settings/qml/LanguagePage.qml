@@ -154,6 +154,12 @@ SettingsPage {
                 onClicked: root.logOutRequested()
             }
         }
+
+        // The installed apps that speak another language because their translation is a package of its own (the Store adds it).
+        TranslationsRow {
+            backend: root.backend
+            system: root.system
+        }
     }
 
     SettingsGroup {

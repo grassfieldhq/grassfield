@@ -96,6 +96,15 @@ struct WebAppEntry {
 };
 std::optional<WebAppEntry> parseWebAppEntry(const QByteArray &desktopFile);
 
+// An installed application entry: the name and icon an app without AppStream data shows with, and whether it is an app at all
+// (NoDisplay or Hidden: a part of the system that needs an entry, never listed; SR23).
+struct Launcher {
+    LocalizedText name, comment;
+    QString icon; // a file's path or an icon's name, as the entry has it
+    bool hidden = false;
+};
+Launcher parseLauncher(const QByteArray &desktopFile);
+
 // The initials of a full name for the account circle: the first letter of the first and the last word, upper case.
 QString initials(const QString &fullName);
 

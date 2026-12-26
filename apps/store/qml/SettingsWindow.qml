@@ -46,6 +46,9 @@ Window {
             return root.catalog.inUse ? qsTr("The catalog could not be fetched; the copy from %1 is in use.").arg(root.catalog.date)
                                       : qsTr("The catalog could not be fetched.");
         }
+        // Older than 30 days (SR29): said here, where it is of use, not over the pages; Refresh fetches the newest there is.
+        if (root.catalog.inUse && root.catalog.old)
+            return qsTr("The catalog from %1, verified. It may be out of date.").arg(root.catalog.date);
         return root.catalog.inUse ? qsTr("The catalog from %1, verified.").arg(root.catalog.date) : "";
     }
 
@@ -138,10 +141,13 @@ Window {
                     onToggled: on => root.setPreference("store.sources.flathub", on)
                 }
 
-                // Turned on while Flathub could not be added (offline, or Flathub unreachable): it is, once it can be.
+                // Being added, a minute at most; then, when it could not be (offline, or Flathub unreachable): it is, once it can be.
                 SettingsLine {
-                    visible: root.sources.flatpak && root.sources.flathub && !root.sources.flathubReady && !root.backend.refreshing
+                    visible: root.sources.flatpak && root.sources.flathub && !root.sources.flathubReady
+                             && (!root.backend.refreshing || root.sources.flathubProblem === "adding")
+                    objectName: "flathubLine"
                     text: root.sources.flathubProblem === "dev" ? qsTr("dev: not applied")
+                        : root.sources.flathubProblem === "adding" || root.sources.flathubProblem === "" ? qsTr("Adding Flathub…")
                                                                 : qsTr("Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again.")
                 }
 
