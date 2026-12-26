@@ -683,9 +683,14 @@ offers=$(count "$tmp/insh.out" '^O\|')
 start_insert i1 ins 🚀
 check "insert: the clipboard holds the glyph" READY "$(said i1 READY 5)"
 paste_is "insert: a reader before the keys gets it and ends nothing" ins "text/plain;charset=utf-8" 🚀
-ins i1 SENT
+# The window is a process that reads nothing itself: this server reads for it, as a compositor does for an X11 window.
+ins i1 "SENT $$"
 sleep 0.8
 check "insert: still lent while the window has not read it" READY "$(tail -n 1 "$tmp/i1.out")"
+srv ins "OTHER text/plain;charset=utf-8"
+waitline "$tmp/ins.out" '^OTHER_READ$' 5 >/dev/null || bad "insert: the other program did not read"
+sleep 0.8
+check "insert: another program's read, an input method's, is not the paste" READY "$(tail -n 1 "$tmp/i1.out")"
 paste_is "insert: the window reads it, however late" ins "text/plain;charset=utf-8" 🚀
 check "insert: the read ends the loan" "DONE read" "$(said i1 'DONE read' 5)"
 sleep 0.2
@@ -730,7 +735,7 @@ srv ins "SELECT text/plain|hang"
 start_insert i5 ins 🚀
 check "insert: a copy that cannot be read in time holds nothing up" READY "$(said i5 READY 4)"
 ins i5 SENT
-check "insert: a window that never reads it is told" "DONE unread" "$(said i5 'DONE unread' 9)"
+check "insert: a window that never reads it is told" "DONE unread" "$(said i5 'DONE unread' 14)"
 srv ins LOCK
 start_insert i6 ins 🚀
 # shellcheck disable=SC2154

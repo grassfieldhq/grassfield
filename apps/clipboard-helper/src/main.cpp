@@ -9,7 +9,7 @@
 //   grassfield-clipboard-helper --thumbnail <png|jpeg|webp> <max px>  the image worker: one image on stdin, a PNG on stdout
 //   grassfield-clipboard-helper --insert <glyph> --display <absolute socket>  lends the glyph to the clipboard for one paste
 //                                      (insertion.h), history on or off. stdout: READY (send the keys), then DONE read | unread |
-//                                      cancelled; or UNSUPPORTED, LOCKED, ERROR <why>. stdin: SENT (the keys were sent), CANCEL.
+//                                      cancelled; or UNSUPPORTED, LOCKED, ERROR <why>. stdin: SENT <window's process> (the keys were sent), CANCEL.
 //                                      It then serves the former copy until another one is made, also once the shell is gone.
 //
 // The display is only ever the socket named by --display: WAYLAND_DISPLAY and WAYLAND_SOCKET are removed from the environment

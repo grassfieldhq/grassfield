@@ -29,7 +29,7 @@ public:
     // How long the glyph waits for the keys: the shell answers sooner, whatever becomes of the window.
     static constexpr int kKeysMs = 10000;
     // How long a window may take to read it after the keys.
-    static constexpr int kUnreadMs = 6000;
+    static constexpr int kUnreadMs = 10000;
 
     using Output = std::function<void(const QByteArray &line)>;
     using Quit = std::function<void(int code)>;
@@ -39,7 +39,7 @@ public:
 
     // 0 when it runs, else the exit code (1: no display, 3: an unsupported compositor, 4: the session is locked).
     int start();
-    // "SENT": the paste's keys were sent. "CANCEL": there will be no paste.
+    // "SENT <pid>": the paste's keys were sent to a window of that process (0 or absent: not known). "CANCEL": there will be no paste.
     void command(const QByteArray &line);
     // The shell is gone: the former copy is given back at once and stays served.
     void shellGone();
@@ -56,6 +56,8 @@ private:
     void send(const QByteArray &mime, int fd);
     void giveBack(const char *outcome);
     void closeWriter(Writer *w);
+    // Whether the process that reads what is written to `fd` is the window's (or the compositor, which reads for an X11 window).
+    bool askedByWindow(int fd) const;
 
     QByteArray m_display;
     QString m_glyph;
@@ -76,6 +78,9 @@ private:
     QTimer m_keepDeadline;
 
     bool m_sent = false;
+    // The processes whose read is the window's; m_window 0: not known, any read is.
+    qint64 m_window = 0;
+    qint64 m_compositor = 0;
     bool m_read = false;
     QTimer m_quiet;
     QTimer m_unread;

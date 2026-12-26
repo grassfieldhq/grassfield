@@ -6,7 +6,10 @@
 
 #include <cerrno>
 
+#include <dirent.h>
 #include <fcntl.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 struct Insertion::Writer {
@@ -47,6 +50,10 @@ int Insertion::start()
 {
     QString error;
     const int fd = WaylandClipboard::connectSocket(m_display, &error);
+    ucred peer {};
+    socklen_t length = sizeof peer;
+    if (fd >= 0 && ::getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &peer, &length) == 0)
+        m_compositor = peer.pid;
     m_wl = new WaylandClipboard({
                                     {},
                                     [this](WaylandClipboard::Offer *offer, bool) { selection(offer); },
@@ -76,8 +83,9 @@ void Insertion::command(const QByteArray &line)
 {
     if (line == "CANCEL") {
         giveBack("DONE cancelled");
-    } else if (line == "SENT" && m_state == State::Lent) {
+    } else if ((line == "SENT" || line.startsWith("SENT ")) && m_state == State::Lent) {
         m_sent = true;
+        m_window = line.mid(5).toLongLong();
         m_unread.start(kUnreadMs);
     }
 }
@@ -213,8 +221,9 @@ void Insertion::send(const QByteArray &mime, int fd)
         bytes = "secret";
     } else if (mime != ClipLogic::kPassingType) {
         bytes = m_glyph.toUtf8();
-        // A read before the keys is someone else's (a clipboard manager), not the window's.
-        if (m_sent) {
+        // A read before the keys is someone else's, not the window's, and so may be one after them: an input method or a clipboard
+        // manager reads every new copy, a moment late on a busy computer.
+        if (m_sent && askedByWindow(fd)) {
             m_read = true;
             m_quiet.start(kQuietMs);
         }
@@ -249,6 +258,35 @@ void Insertion::send(const QByteArray &mime, int fd)
         closeWriter(w);
     });
     w->deadline->start(int(ClipLogic::kWriterIdleMs));
+}
+
+bool Insertion::askedByWindow(int fd) const
+{
+    struct stat pipe {};
+    if (m_window <= 1 || ::fstat(fd, &pipe) != 0 || !S_ISFIFO(pipe.st_mode))
+        return true;
+    const QByteArray name = "pipe:[" + QByteArray::number(qulonglong(pipe.st_ino)) + ']';
+    for (const qint64 pid : {m_window, m_compositor}) {
+        DIR *folder = pid > 1 ? ::opendir(("/proc/" + QByteArray::number(pid) + "/fd").constData()) : nullptr;
+        if (!folder) {
+            if (pid == m_window)
+                return true; // it cannot be looked at (a sandbox, another user's): any read counts
+            continue;
+        }
+        bool reads = false;
+        while (const dirent *entry = reads ? nullptr : ::readdir(folder)) {
+            char target[64];
+            const ssize_t n = ::readlinkat(::dirfd(folder), entry->d_name, target, sizeof target);
+            struct stat link {};
+            // The end that reads: the compositor holds the other one for an instant, whoever asked.
+            reads = n > 0 && QByteArrayView(target, n) == name && ::fstatat(::dirfd(folder), entry->d_name, &link, AT_SYMLINK_NOFOLLOW) == 0
+                && (link.st_mode & S_IRUSR);
+        }
+        ::closedir(folder);
+        if (reads)
+            return true;
+    }
+    return false;
 }
 
 void Insertion::closeWriter(Writer *w)

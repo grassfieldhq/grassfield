@@ -427,8 +427,10 @@ gets nothing, and what was copied before is gone. The insertion of Emoji & Chara
 - `grassfield-clipboard-helper --insert <glyph> --display <socket>`: a process for one insertion, started by `shell/services/Emoji.qml`
   whether the history is on or off, in a scope of its own. It keeps the copy that is on the clipboard in its memory (its types as offered,
   1.5 s and 32 MiB at most), offers the glyph with the password hint and says `READY`; the shell sends the keys of §4 to the remembered
-  window once it is active, and says `SENT`; the helper sees the window read the glyph, gives the former copy back half a second later, says
-  `DONE read`, and serves it until another copy is made. Unread after 6 s: `DONE unread`, and the shell tells the person.
+  window once it is active, and says `SENT <pid>`, the window's process; the helper sees the window read the glyph (the process that holds
+  the reading end of the pipe is the window's, or the compositor for an X11 window: an input method reads every new copy, and its read is
+  not the paste; a process that cannot be looked at counts as the window), gives the former copy back half a second later, says
+  `DONE read`, and serves it until another copy is made. Unread after 10 s: `DONE unread`, and the shell tells the person.
 - What it may read: the one copy it replaces, for that insertion only. An offer with a password hint is never read (as in §1b) and so is
   not given back. Nothing is written to the disk nor to a log. It refuses to start while the session is locked.
 - Both offers carry `application/x-grassfield-clipboard-passing`: the history passes over them, so a copy given back is not a second one,

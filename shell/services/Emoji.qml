@@ -114,6 +114,8 @@ Singleton {
             return;
         root.cancelInsert("the panel opened again");
         root.target = root.currentTarget();
+        // The windows' processes, for the insertion (Compositor.pidOf).
+        Compositor.refreshToplevels();
         root.targetClosed = false;
         const screens = Screens.list.map(s => ({name: s.name, x: s.x, y: s.y, width: s.width, height: s.height}));
         const at = p ? Logic.pointerOn(screens, p.x, p.y) : null;
@@ -417,7 +419,8 @@ Singleton {
         insertDeadline.stop();
         if (p.lender !== null) {
             if (Compositor.dispatchRequest(ClipLogic.pasteRequest(p.target))) {
-                p.lender.write("SENT\n");
+                // The window's process: a read by any other (an input method keeps every copy) is not the paste.
+                p.lender.write("SENT " + (active ? Compositor.pidOf(Compositor.focusedToplevel) : 0) + "\n");
             } else {
                 p.lender.write("CANCEL\n");
                 root.lastInsert = "not sent";
