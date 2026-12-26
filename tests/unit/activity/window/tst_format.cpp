@@ -24,11 +24,11 @@ TEST(Format, BytesAsFilesShowsThem)
     EXPECT_EQ(formatBytes(0, kEnglish), "0 bytes");
     EXPECT_EQ(formatBytes(1, kEnglish), "1 byte");
     EXPECT_EQ(formatBytes(999, kEnglish), "999 bytes");
-    EXPECT_EQ(formatBytes(1000, kEnglish), "1 KB");
-    EXPECT_EQ(formatBytes(12345, kEnglish), "12 KB");
+    EXPECT_EQ(formatBytes(1000, kEnglish), "1 kB");
+    EXPECT_EQ(formatBytes(12345, kEnglish), "12 kB");
     EXPECT_EQ(formatBytes(1234567, kEnglish), "1.23 MB");
     EXPECT_EQ(formatBytes(12345678, kEnglish), "12.3 MB");
-    EXPECT_EQ(formatBytes(999500, kEnglish), "1.00 MB"); // 999.5 KB rounds into the next unit, as Files
+    EXPECT_EQ(formatBytes(999500, kEnglish), "1.00 MB"); // 999.5 kB rounds into the next unit, as Files
     EXPECT_EQ(formatBytes(1.5e9, kEnglish), "1.50 GB");
     EXPECT_EQ(formatBytes(1234567, kFrench), "1,23 MB"); // the locale's decimal point
     EXPECT_EQ(formatBytes(-1, kEnglish), "—");
