@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../apps/files/qml"
 
 // grassfield-files gallery view (apps/files/qml/GalleryView.qml) on a stand-in listing: the first item is shown once
@@ -107,6 +108,7 @@ TestCase {
         function runAction(id: string, model: var): void {
             tabItem.ran = tabItem.ran.concat([id]);
         }
+        property real paneWidth: Tokens.filesPreviewPaneWidth
         property var app: QtObject {
             property bool galleryInfo: true
             property var typedTags: []

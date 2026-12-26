@@ -88,7 +88,7 @@ selection").
    without one in the view the tab already shows (a new tab: the default `view/mode`), and column view sticks while
    browsing; its own sort key and order, else the default `view/sortKey`/`view/sortDescending`. Keep Folders on Top,
    Show Hidden Files and the preview pane of each view stay global (QSettings `Grassfield/Files`); each folder keeps its
-   view, sort, grouping, icon size and columns (F-3). Tag search results (F16) in the column mode show as a list.
+   view, sort, grouping, icon size, columns and width in the column view (F-3). Tag search results (F16) in the column mode show as a list.
    **The icons' size** (R-6.13.10): seven sizes from 32 to 256 px (`files.iconSizes`; the usual one, 64, is `files.iconSize`), kept for
    the folder. Ctrl and the wheel over the icon view give the next size for each notch, Ctrl++ (Ctrl+= too) and Ctrl+- the same
    from the keyboard, Ctrl+0 goes back to the default size; also in View (Larger Icons, Smaller Icons, Default Icon Size) and in View
@@ -99,7 +99,7 @@ selection").
    **View Options** (Ctrl+J, View > Show View Options, the item in the background and Action menus; FP-47, FP-86): one popover under
    the view switcher, not modal, about the folder and the view shown, which it follows: Sort By and Descending, Group By (icons and
    list), Icon Size (a slider with a stop for each size, icons), Columns (list). A change applies at once and is the folder's. "Use as
-   Default" makes what the folder shows (view, order, groups, icon size, columns with their widths) what every folder without options of
+   Default" makes what the folder shows (view, order, groups, icon size, columns with their widths, its width in the column view) what every folder without options of
    its own opens with; the button is dimmed when that is already so, and in a search, Recents and Applications, which open in a way of
    their own. "Follow the Default" drops what the folder had of its own. A line under the folder's name says which of the two it is.
    The keyboard starts on the first control and stays there while the view changes; Esc or Ctrl+J gives it back to the files, a press
@@ -714,7 +714,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-32 | Icon view with thumbnails, selection backdrop and name pill | done | Finder-Home | KIO thumbnails | — | — |
 | FP-33 | List view: Name, Date Modified, Size, Kind; relative dates; sortable headers | done | none | — | — | — |
 | FP-34 | List view: disclosure triangles (expand folders in place, ⌘→ ⌘←), resizable and reorderable columns, more columns (Date Created, Last Opened, Date Added, Tags, Comments) | **partial**: columns chosen, moved and resized per folder (plan of the Files audit, E2.1), with Date Created, Date Last Opened, Tags, Application and Comment (E2.6); folders expanded in place with the chevron or the plain Right and Left keys | none | one KDirLister per expanded folder (`ListingModel`); KFileItem times | Date Added: Linux keeps no such date; the nearest is the inode change time the Dock's folders show (E2.1) | later |
-| FP-35 | Column view with a preview column; resizable columns | partial: the preview column (PR 2); fixed widths (moved: no reference for the column handles) | Finder-Network | — | — | later (resizing) |
+| FP-35 | Column view with a preview column; resizable columns | done (E2.9): the preview column (PR 2); each column and the preview have an edge that sets the width (section "Widths") | Finder-Network | — | — | — |
 | FP-36 | Gallery view with the strip and an info panel | done (F15) | Finder-Gallery | — | — | — |
 | FP-37 | Preview pane in every view, View > Show Preview ⇧⌘P (name, kind, size, Information with Show More, Tags) | done (PR 2) | Finder-Gallery | — | — | 2 |
 | FP-38 | Quick actions in the pane: Rotate Left, Markup, More… | partial (PR 2, E2.7): Rotate Left, More… > Rotate Right, also in the item and File menus, with Undo; Annotate a Copy, Convert or Resize…, Create PDF | Finder-Gallery | JPEG: the EXIF orientation tag; PNG, BMP: Qt image I/O, lossless | Markup is the editor of Capture, on a copy; WebP, HEIF, GIF, TIFF: no lossless turn here | 2 |
@@ -1225,6 +1225,24 @@ The card and the preview pane show what the file carries (R-6.13.5, ADR-0087). T
 - The date a photo was taken is its camera's: a clock without a time zone.
 - Not done: these facts as columns or orders of the list (each row would start a program); pictures whose Exif is elsewhere (Canon CR3, Fujifilm RAF).
 - In a development session `GRASSFIELD_PDF_FACTS` names the program that reads PDFs.
+
+## Widths
+
+R-6.13.9, R-6.13.10 (audit of 2026-12-25, E2.9; FP-35). The person sets the width of the sidebar, of the preview pane and of each column of the
+column view by their edge (`PaneEdge.qml`).
+
+- **The pointer**: a drag moves the edge, with the two-way cursor; a double-click gives the usual width back, or fits a column to the names in view.
+  The grip (`files.paneEdgeGrip`) lies on one side of the edge, away from the scroll bar.
+- **The keyboard**: the edge is a stop of Tab, after what it belongs to (in the column view: the edge of the column the keyboard works in). Left and Right
+  move it by `files.paneEdgeStep`, Return does what the double-click does, Escape goes back to the files. A screen reader has it as a slider: "Width of the
+  sidebar", with its value.
+- **What is kept**: one width for the sidebar and one for the preview, for every window (`view/sidebarWidth`, `view/previewWidth` in
+  `Grassfield/Files`), the preview's in the four views alike. A column keeps the width of its folder (`columnWidth` in `files-views.json`); "Use as Default" in
+  View Options gives the shown folder's to the folders without their own. The widths are written when the edge is let go.
+- **Bounds**: the sidebar from `files.sidebarMinWidth` until the rest of the window has the room it has in the smallest one; the preview from
+  `files.previewPaneMinWidth` until the view has `files.viewMinWidth`; a column from `files.columnMinWidth` to the view's own width. In a window
+  too narrow for a chosen width, the pane is narrower for that time and the choice is kept.
+- The Open and Save panels keep the usual sidebar.
 
 ## Quick actions
 

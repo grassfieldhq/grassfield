@@ -3719,6 +3719,10 @@
         <translation>Chargement…</translation>
     </message>
     <message>
+        <source>Width of the preview</source>
+        <translation>Largeur de l’aperçu</translation>
+    </message>
+    <message>
         <source>List</source>
         <translation>Liste</translation>
     </message>
@@ -3935,6 +3939,10 @@
             <numerusform>%n élément</numerusform>
             <numerusform>%n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Width of the sidebar</source>
+        <translation>Largeur de la barre latérale</translation>
     </message>
     <message numerus="yes">
         <source>%n of %1 selected</source>
@@ -4917,12 +4925,20 @@
         <translation>Colonnes</translation>
     </message>
     <message>
+        <source>Width of the preview</source>
+        <translation>Largeur de l’aperçu</translation>
+    </message>
+    <message>
         <source>Searching…</source>
         <translation>Recherche…</translation>
     </message>
     <message>
         <source>Loading…</source>
         <translation>Chargement…</translation>
+    </message>
+    <message>
+        <source>Width of the column %1</source>
+        <translation>Largeur de la colonne %1</translation>
     </message>
 </context>
 <context>

@@ -305,13 +305,14 @@ FocusScope {
         const usual = root.app.defaultView;
         return root.viewMode === root.app.viewMode && root.sortKey === root.app.sortKey && root.sortDescending === root.app.sortDescending
             && root.groupBy === Nav.groupFor(null, false, usual) && root.iconSize === Nav.iconSizeFor(null, usual, Tokens.filesIconSizes, Tokens.filesIconSize)
-            && Nav.sameColumns(root.listColumns, Nav.listColumnsFor(null, false, usual));
+            && Nav.sameColumns(root.listColumns, Nav.listColumnsFor(null, false, usual))
+            && root.columnWidth === Nav.columnWidthFor(null, usual, Tokens.filesColumnWidth, Tokens.filesColumnMinWidth);
     }
 
     // The folders without options of their own open as this one from now on (FP-86).
     function useAsDefault(): void {
         root.app.setDefaultView({mode: root.viewMode, sortKey: root.sortKey, sortDescending: root.sortDescending, groupBy: root.groupBy,
-                                 iconSize: root.iconSize, columns: root.listColumns});
+                                 iconSize: root.iconSize, columns: root.listColumns, columnWidth: root.columnWidth});
     }
 
     // This folder has no options of its own any more: it shows the default ones.
@@ -324,6 +325,33 @@ FocusScope {
         root.listColumns = Nav.listColumnsFor(null, recents, root.app.defaultView);
         root.iconSize = Nav.iconSizeFor(null, root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize);
         root.applyGroups();
+    }
+
+    // The widths (files.md, "Widths"). The preview pane has one, in every view and window; a column of the column view has its folder's
+    // own, kept for it (F-3).
+    property real draggedPaneWidth: 0
+    readonly property real paneRoom: root.width - Tokens.filesViewMinWidth
+    readonly property real paneWidth: Nav.paneWidth(root.draggedPaneWidth || root.app.previewWidth, Tokens.filesPreviewPaneWidth, Tokens.filesPreviewPaneMinWidth, root.paneRoom)
+
+    function keepPaneWidth(width: real): void {
+        root.app.previewWidth = width;
+        root.draggedPaneWidth = 0;
+    }
+
+    // What a folder keeps of its view has changed, here or in another window.
+    property int viewsRevision: 0
+    readonly property real columnWidth: root.viewsRevision >= 0 ? root.columnWidthOf(root.url) : 0
+
+    Connections {
+        target: root.app
+        ignoreUnknownSignals: true
+        function onFolderViewChanged(): void {
+            root.viewsRevision++;
+        }
+    }
+
+    function columnWidthOf(url: url): real {
+        return Nav.columnWidthFor(root.app.folderView(url), root.app.defaultView, Tokens.filesColumnWidth, Tokens.filesColumnMinWidth);
     }
 
     // The list view's columns beside Name, in order (files.md F4): the shown folder's own, kept for it (F-3).
@@ -1789,6 +1817,24 @@ FocusScope {
             tab: root
             model: root.activeFolder
         }
+    }
+
+    // The edge of the pane, and of the gallery's, which stands in the same place.
+    PaneEdge {
+        objectName: "previewPaneEdge"
+        z: 1
+        visible: previewPane.active || (viewLoader.kind === "gallery" && root.view !== null && root.view.showInfo === true)
+        x: parent.width - root.paneWidth
+        height: parent.height
+        mirrored: true
+        name: qsTr("Width of the preview")
+        value: root.paneWidth
+        from: Tokens.filesPreviewPaneMinWidth
+        to: root.paneRoom
+        onMoved: width => root.draggedPaneWidth = width
+        onChosen: width => root.keepPaneWidth(width)
+        onReset: root.keepPaneWidth(0)
+        onDismissed: root.focusView()
     }
 
     Component {

@@ -781,6 +781,24 @@ TEST(FolderViews, IconSizesAreReadAndKept)
     EXPECT_EQ(FolderViews::merged(e, wild).iconSize, 96);
 }
 
+// The width of the folder's column (files.md, "Widths").
+TEST(FolderViews, ColumnWidthsAreReadAndKept)
+{
+    const auto read = [](double width) { return FolderViews::parse(QJsonObject{{QStringLiteral("columnWidth"), width}}).columnWidth; };
+    EXPECT_EQ(read(300), 300);
+    EXPECT_EQ(read(FolderViews::kMaxColumnWidth), FolderViews::kMaxColumnWidth);
+    for (const double bad : {0.0, -4.0, 200.5, 100000.0})
+        EXPECT_EQ(read(bad), -1) << bad;
+    FolderViews::Entry e;
+    e.columnWidth = 300;
+    EXPECT_FALSE(e.isEmpty());
+    EXPECT_EQ(FolderViews::parse(FolderViews::serialize(QStringLiteral("file:///a"), e)), e);
+    EXPECT_EQ(FolderViews::merged(e, entry(QStringLiteral("list"))).columnWidth, 300) << "a view chosen later keeps it";
+    FolderViews::Entry other;
+    other.columnWidth = 0;
+    EXPECT_EQ(FolderViews::merged(e, other).columnWidth, 300);
+}
+
 // View Options > Follow the Default: nothing of the folder's own stays, in memory at once and in the file at the next write.
 TEST(FolderViews, AForgottenFolderHasNothingOfItsOwn)
 {

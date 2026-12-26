@@ -87,7 +87,7 @@ Item {
         return size === 1 ? qsTr("1 byte") : qsTr("%1 bytes").arg(text);
     }
 
-    width: Tokens.filesPreviewPaneWidth
+    width: root.tab.paneWidth
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Preview")
 

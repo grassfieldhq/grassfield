@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Nav.js" as Nav
 import "TagColors.js" as TagColors
 import "TabsLogic.js" as TabsLogic
 
@@ -878,11 +879,36 @@ Window {
         visible: browserWin.app.sidebarShown
         // Above the content (the capsule's toolbar below is above both).
         z: 1
-        width: visible ? Tokens.filesSidebarWidth : 0
+        width: visible ? Nav.paneWidth(sidebarEdge.dragged || browserWin.app.sidebarWidth, Tokens.filesSidebarWidth, Tokens.filesSidebarMinWidth, sidebarEdge.to) : 0
         height: parent.height
         app: browserWin.app
         tab: browserWin.tab
         topInset: sidebarToolbar.height
+    }
+
+    // The sidebar's edge (files.md, "Widths"): under the toolbar, whose empty places move the window.
+    PaneEdge {
+        id: sidebarEdge
+        objectName: "sidebarEdge"
+        // The width while the edge moves, 0 when it does not.
+        property real dragged: 0
+        z: 2
+        visible: sidebar.visible
+        x: sidebar.width
+        y: sidebarToolbar.height
+        height: parent.height - y
+        name: qsTr("Width of the sidebar")
+        value: sidebar.width
+        from: Tokens.filesSidebarMinWidth
+        // The rest of the window keeps the room it has in the smallest one.
+        to: browserWin.width - (Tokens.filesWindowMinWidth - Tokens.filesSidebarWidth)
+        onMoved: width => sidebarEdge.dragged = width
+        onChosen: width => {
+            browserWin.app.sidebarWidth = width;
+            sidebarEdge.dragged = 0;
+        }
+        onReset: browserWin.app.sidebarWidth = 0
+        onDismissed: browserWin.tab?.focusView()
     }
 
     // The capsule in the corner of the sidebar when it sits on the left (ADR-0015; cahier des charges R-4.1.5); the toolbar over

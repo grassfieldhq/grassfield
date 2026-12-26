@@ -117,7 +117,7 @@ FocusScope {
     // the request when it goes away, so the neighbours kept by cacheBuffer are ready before the arrows reach them.
     ListView {
         id: pager
-        width: parent.width - (root.showInfo ? Tokens.filesPreviewPaneWidth : 0)
+        width: parent.width - (root.showInfo ? root.tab.paneWidth : 0)
         height: parent.height - Tokens.filesGalleryStripHeight
         orientation: ListView.Horizontal
         model: root.model

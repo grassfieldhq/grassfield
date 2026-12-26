@@ -129,6 +129,9 @@ FolderViews::Entry FolderViews::parse(const QJsonObject &object)
     const QJsonValue size = object.value(QStringLiteral("iconSize"));
     if (isIndex(size, kMaxIconSize + 1) && size.toInt() >= kMinIconSize)
         e.iconSize = size.toInt();
+    const QJsonValue width = object.value(QStringLiteral("columnWidth"));
+    if (isIndex(width, kMaxColumnWidth + 1) && width.toInt() > 0)
+        e.columnWidth = width.toInt();
     const QJsonValue columns = object.value(QStringLiteral("columns"));
     if (columns.isArray())
         e.columns = columnsFrom(columns.toArray().toVariantList());
@@ -149,6 +152,8 @@ QJsonObject FolderViews::serialize(const QString &key, const Entry &entry)
         o.insert(QStringLiteral("groupBy"), entry.groupBy);
     if (entry.iconSize >= 0)
         o.insert(QStringLiteral("iconSize"), entry.iconSize);
+    if (entry.columnWidth > 0)
+        o.insert(QStringLiteral("columnWidth"), entry.columnWidth);
     if (entry.columns)
         o.insert(QStringLiteral("columns"), QJsonArray::fromVariantList(columnsTo(*entry.columns)));
     return o;
@@ -167,6 +172,8 @@ FolderViews::Entry FolderViews::merged(const Entry &base, const Entry &fields)
         e.groupBy = fields.groupBy;
     if (fields.iconSize >= kMinIconSize && fields.iconSize <= kMaxIconSize)
         e.iconSize = fields.iconSize;
+    if (fields.columnWidth > 0 && fields.columnWidth <= kMaxColumnWidth)
+        e.columnWidth = fields.columnWidth;
     if (fields.columns)
         e.columns = fields.columns;
     return e;
