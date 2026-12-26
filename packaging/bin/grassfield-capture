@@ -239,7 +239,7 @@ CATALOG = {
         REC_DOCUMENTS: "Enregistré dans Documents.",
         REC_FOLDER: "Enregistré dans %(folder)s.",
         REC_FAILED: "L’enregistrement de l’écran n’a pas pu être sauvegardé.",
-        REC_NOT_STARTED: "L’enregistrement n’a pas pu démarrer. Le pilote graphique ne le permet peut-être pas : voir Graphismes dans Réglages, À propos.",
+        REC_NOT_STARTED: "L’enregistrement n’a pas pu démarrer. Le pilote graphique ne le permet peut-être pas : voir Graphismes dans Réglages, À propos.",
         REC_OPEN: "Ouvrir",
         TEXT_TITLE: "Capturer le texte",
         TEXT_COPIED: "Texte copié.",
@@ -2275,7 +2275,7 @@ def main():
     if opts is None:
         sys.stderr.write("usage: grassfield-capture screen|window|selection [--save screenshots|desktop|documents|folder|clipboard|preview]"
                          " [--timer 0|3|5|10] [--pointer] [--output NAME (screen)] [--geometry 'X,Y WxH' (window, selection)]\n"
-                         "       grassfield-capture record screen|selection [--save screenshots|desktop|documents|preview]"
+                         "       grassfield-capture record screen|selection [--save screenshots|desktop|documents|folder|preview]"
                          " [--timer 0|3|5|10] [--pointer] [--mic] [--output NAME (screen)] [--geometry 'X,Y WxH' (selection)]\n"
                          "       grassfield-capture selection --previous [--save ...] [--timer 0|3|5|10] [--pointer]\n"
                          "       grassfield-capture selection --freeze [--save ...] [--pointer]\n"
