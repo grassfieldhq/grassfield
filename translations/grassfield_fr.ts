@@ -19915,12 +19915,32 @@
         <translation>Le serveur «&#xa0;%1&#xa0;» a une question à vous poser&#xa0;: ouvrez-le dans Fichiers pour répondre.</translation>
     </message>
     <message>
-        <source>“%1” is not saved on the server yet</source>
-        <translation>«&#xa0;%1&#xa0;» n’est pas encore enregistré sur le serveur</translation>
+        <source>Not saved on the server yet</source>
+        <translation>Pas encore enregistré sur le serveur</translation>
     </message>
     <message>
-        <source>Your work is safe on this computer, in the folder “%1”. Files sends it as soon as it can.</source>
-        <translation>Votre travail est à l’abri sur cet ordinateur, dans le dossier «&#xa0;%1&#xa0;». Fichiers l’enverra dès que possible.</translation>
+        <source>“%1” is safe on this computer: Files sends it as soon as it can.</source>
+        <translation>«&#xa0;%1&#xa0;» est à l’abri sur cet ordinateur&#xa0;: Fichiers l’enverra dès que possible.</translation>
+    </message>
+    <message>
+        <source>Show Document</source>
+        <translation>Afficher le document</translation>
+    </message>
+    <message>
+        <source>Someone else changed this document</source>
+        <translation>Quelqu’un d’autre a modifié ce document</translation>
+    </message>
+    <message>
+        <source>Both versions of “%1” are on the server “%2”. Yours is “%3”.</source>
+        <translation>Les deux versions de «&#xa0;%1&#xa0;» sont sur le serveur «&#xa0;%2&#xa0;». La vôtre est «&#xa0;%3&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Saved on the server</source>
+        <translation>Enregistré sur le serveur</translation>
+    </message>
+    <message>
+        <source>The server “%1” has your last version of “%2”.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» a votre dernière version de «&#xa0;%2&#xa0;».</translation>
     </message>
     <message>
         <source>Open the Server</source>
@@ -19929,22 +19949,6 @@
     <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
-    </message>
-    <message>
-        <source>“%1” was changed by someone else</source>
-        <translation>«&#xa0;%1&#xa0;» a été modifié par quelqu’un d’autre</translation>
-    </message>
-    <message>
-        <source>Both versions are on the server “%1”: yours is “%2”.</source>
-        <translation>Les deux versions sont sur le serveur «&#xa0;%1&#xa0;»&#xa0;: la vôtre est «&#xa0;%2&#xa0;».</translation>
-    </message>
-    <message>
-        <source>“%1” is saved on the server</source>
-        <translation>«&#xa0;%1&#xa0;» est enregistré sur le serveur</translation>
-    </message>
-    <message>
-        <source>The server “%1” has your last version.</source>
-        <translation>Le serveur «&#xa0;%1&#xa0;» a votre dernière version.</translation>
     </message>
 </context>
 <context>

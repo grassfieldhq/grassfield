@@ -33,6 +33,11 @@ QString shown(const QString &name)
     return FileLogic::displayName(name);
 }
 
+QString later(const Facts &f)
+{
+    return f.advice ? QLatin1Char(' ') + tr("Try again in a moment.") : QString();
+}
+
 // What an error leaves of the operation: the originals are where they were (a move takes an item away only once it is written).
 QString kept(const Facts &f)
 {
@@ -161,7 +166,7 @@ QString sentence(int errorIn, const Facts &f)
     case KIO::ERR_CONNECTION_BROKEN:
     case KIO::ERR_SERVER_TIMEOUT:
     case KIO::ERR_CANNOT_CREATE_SOCKET:
-        return (to.isEmpty() ? tr("The server isn’t responding.") : tr("The server “%1” isn’t responding.").arg(to)) + kept(f) + QLatin1Char(' ') + tr("Try again in a moment.");
+        return (to.isEmpty() ? tr("The server isn’t responding.") : tr("The server “%1” isn’t responding.").arg(to)) + kept(f) + later(f);
     case KIO::ERR_CANNOT_LOGIN:
     case KIO::ERR_CANNOT_AUTHENTICATE:
     case KIO::ERR_PASSWD_SERVER:
@@ -172,7 +177,7 @@ QString sentence(int errorIn, const Facts &f)
     case KIO::ERR_CANNOT_LAUNCH_PROCESS:
         return tr("The app could not be started.") + QLatin1Char(' ') + tr("Open it from Apps to see whether it still works.");
     default:
-        return (named ? tr("Something went wrong with “%1”.").arg(item) : tr("Something went wrong, and the operation stopped.")) + kept(f) + QLatin1Char(' ') + tr("Try again in a moment.");
+        return (named ? tr("Something went wrong with “%1”.").arg(item) : tr("Something went wrong, and the operation stopped.")) + kept(f) + later(f);
     }
 }
 

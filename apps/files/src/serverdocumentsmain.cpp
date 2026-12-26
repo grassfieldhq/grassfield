@@ -53,24 +53,25 @@ int keep(QCoreApplication &app)
         facts.to.server = true;
         facts.to.name = url.host();
         facts.said = text;
+        facts.advice = false;
         const bool asks = asksThePerson(error);
         const QString why = asks ? tr("The server “%1” has a question for you: open it in Files to answer.").arg(serverOf(url)) : OperationError::sentence(error, facts);
         servers.insert(path, asks ? url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) : QUrl());
-        notices.show(path, tr("“%1” is not saved on the server yet").arg(name),
-                     why + QLatin1Char(' ') + tr("Your work is safe on this computer, in the folder “%1”. Files sends it as soon as it can.").arg(QFileInfo(path).absolutePath()),
-                     {asks ? DesktopNotice::Button{QStringLiteral("server"), tr("Open the Server")} : DesktopNotice::Button{QStringLiteral("again"), tr("Try Again")}});
+        // Where it is: Show Document, and a press on the notification, open its folder (a path would not fit in it).
+        notices.show(path, tr("Not saved on the server yet"), why + QLatin1Char(' ') + tr("“%1” is safe on this computer: Files sends it as soon as it can.").arg(name),
+                     {DesktopNotice::Button{QStringLiteral("show"), tr("Show Document")}, asks ? DesktopNotice::Button{QStringLiteral("server"), tr("Open the Server")} : DesktopNotice::Button{QStringLiteral("again"), tr("Try Again")}});
     });
     QObject::connect(&keeper, &ServerDocumentKeeper::savedBeside, &app, [&](const QString &path, const QUrl &url, const QUrl &beside) {
-        notices.show(path, tr("“%1” was changed by someone else").arg(FileLogic::displayName(url.fileName())),
-                     tr("Both versions are on the server “%1”: yours is “%2”.").arg(serverOf(url), FileLogic::displayName(beside.fileName())));
+        notices.show(path, tr("Someone else changed this document"),
+                     tr("Both versions of “%1” are on the server “%2”. Yours is “%3”.").arg(FileLogic::displayName(url.fileName()), serverOf(url), FileLogic::displayName(beside.fileName())));
     });
     QObject::connect(&keeper, &ServerDocumentKeeper::saved, &app, [&](const QString &path, const QUrl &url, bool late) {
         // A save that went as expected needs no word.
         if (late)
-            notices.show(path, tr("“%1” is saved on the server").arg(FileLogic::displayName(QFileInfo(path).fileName())), tr("The server “%1” has your last version.").arg(serverOf(url)));
+            notices.show(path, tr("Saved on the server"), tr("The server “%1” has your last version of “%2”.").arg(serverOf(url), FileLogic::displayName(QFileInfo(path).fileName())));
     });
     QObject::connect(&notices, &DesktopNotice::pressed, &app, [&](const QString &path, const QString &button) {
-        if (button == QLatin1String("default")) {
+        if (button == QLatin1String("default") || button == QLatin1String("show")) {
             files({QStringLiteral("--select"), QStringLiteral("--"), path});
             return;
         }

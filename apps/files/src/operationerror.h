@@ -34,6 +34,7 @@ struct Facts {
     int done = 0; // files written before the failure, of `files` (0: nothing to say about it)
     int files = 0;
     bool retry = false; // the question has Try Again
+    bool advice = true; // false: the cause alone, whoever tells it says what comes next
     QString said; // KIO's own text: some workers give no code of the kind of their error
 };
 

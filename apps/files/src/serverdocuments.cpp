@@ -482,9 +482,13 @@ void ServerDocumentKeeper::upload(const QString &id, const QString &name, const 
     });
 }
 
-void ServerDocumentKeeper::failed(const QString &id, const QString &name, const QUrl &url, int error, const QString &text)
+void ServerDocumentKeeper::failed(const QString &id, const QString &name, const QUrl &url, int errorIn, const QString &text)
 {
-    qWarning().noquote() << "grassfield-files: a document was not sent to" << url.adjusted(QUrl::RemovePassword).toDisplayString() << error << text;
+    // A server of Windows answers "denied" to a try that has no password, where the others say that they want one. It is the
+    // person's to answer, unless the try that could ask them was denied too.
+    const auto denied = [](int e) { return e == KIO::ERR_ACCESS_DENIED || e == KIO::ERR_WRITE_ACCESS_DENIED; };
+    const int error = denied(errorIn) && !m_mayAsk && !denied(m_items.value(key(id, name)).toldError) ? KIO::ERR_CANNOT_LOGIN : errorIn;
+    qWarning().noquote() << "grassfield-files: a document was not sent to" << url.adjusted(QUrl::RemovePassword).toDisplayString() << errorIn << text;
     Item &item = m_items[key(id, name)];
     item.again = m_clock.elapsed() + std::min<qint64>(qint64(m_retryMs) << std::min(item.tries, 10), kMostRetryMs);
     ++item.tries;

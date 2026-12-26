@@ -135,6 +135,33 @@ TEST_F(ServerDocumentsTest, WhatCannotBeSentStaysIsToldAndGoesLater)
     EXPECT_EQ(records(), 0);
 }
 
+// The server comes back without the person's password (its "denied" is the only word a Windows server has for it): they are told
+// once more, that it is theirs to answer.
+TEST_F(ServerDocumentsTest, AServerThatComesBackAndWantsThePasswordSaysSo)
+{
+    if (::geteuid() == 0)
+        GTEST_SKIP() << "root writes everywhere";
+    const QString copy = open("rapport.txt");
+    const QString folder = m_dir.path() + QStringLiteral("/server");
+    ASSERT_TRUE(QDir().rename(folder, m_dir.path() + QStringLiteral("/away")));
+    ServerDocumentKeeper keeper(root(), ServerDocuments::currentSession());
+    quick(keeper);
+    QSignalSpy lost(&keeper, &ServerDocumentKeeper::notSaved);
+    write(copy, "TRAVAIL IMPORTANT\n");
+    ASSERT_TRUE(keeper.start());
+    ASSERT_TRUE(waitFor([&] { return lost.count() == 1; }));
+    EXPECT_FALSE(ServerDocuments::asksThePerson(lost.at(0).at(2).toInt()));
+    // Closed before it is back in its place.
+    const QString shared = QFileInfo(server("rapport.txt")).path().replace(QStringLiteral("/server"), QStringLiteral("/away"));
+    ASSERT_TRUE(QFile::setPermissions(shared + QStringLiteral("/rapport.txt"), QFile::ReadOwner));
+    ASSERT_TRUE(QFile::setPermissions(shared, QFile::ReadOwner | QFile::ExeOwner));
+    ASSERT_TRUE(QDir().rename(m_dir.path() + QStringLiteral("/away"), folder));
+    const bool told = waitFor([&] { return lost.count() == 2; });
+    QFile::setPermissions(QFileInfo(server("rapport.txt")).path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    ASSERT_TRUE(told);
+    EXPECT_TRUE(ServerDocuments::asksThePerson(lost.at(1).at(2).toInt())) << lost.at(1).at(2).toInt();
+}
+
 // What an app that stopped short put aside to recover the work is newer than the document: it is not thrown away.
 TEST_F(ServerDocumentsTest, WhatAnAppPutAsideToRecoverTheWorkStays)
 {
