@@ -41,8 +41,57 @@ Scope {
         });
     }
 
-    // The entry a query asks for by a value of its own ("volume 40"), null for none.
+    // The same for the window `address`, or for the window of an app (`app`: a desktop entry's id).
+    function setWindow(action: string, value: string, target: var): void {
+        Steps.apply(Object.assign({
+            action: action,
+            value: value
+        }, target));
+    }
+
+    // The entry a query asks for by a value or a window of its own ("volume 40", "files left"), null for none.
     function typed(query: string): var {
+        return root.typedVolume(query) ?? root.typedWindow(query);
+    }
+
+    // Search's own records of the apps (names in the shell's language).
+    property var apps: []
+
+    readonly property var places: ({
+            "left": qsTr("Left"), "right": qsTr("Right"), "top": qsTr("Top"), "bottom": qsTr("Bottom"),
+            "top-left": qsTr("Top Left"), "top-right": qsTr("Top Right"), "bottom-left": qsTr("Bottom Left"), "bottom-right": qsTr("Bottom Right"),
+            "fill": qsTr("Fill"), "center": qsTr("Center"), "previous": qsTr("Return to Previous Size")
+        })
+
+    function typedWindow(query: string): var {
+        // One word names no window and what to do with it.
+        if (query.indexOf(" ") < 0)
+            return null;
+        const open = Steps.openApps();
+        const places = Object.assign({}, Steps.available("place") ? root.places : {});
+        delete places.previous;
+        const ask = StepsJs.windowAsked(query, {
+            places: places,
+            minimize: [qsTr("minimize")],
+            fillers: qsTr("put move place the window to on at in", "the words allowed around an app's name and a place, as in \"put Files on the left\", one space between them").split(" ")
+        }, root.apps.filter(a => open.indexOf(a.id) >= 0));
+        if (ask === null)
+            return null;
+        const target = {app: ask.app.id};
+        const window = Steps.windowOf(target);
+        if (window === null || Steps.windows.isMinimized(window))
+            return null;
+        return Builtin.namedWindowCommand({
+            tileNamedFmt: qsTr("Move %1: %2", "an app's name, then a place on the screen"),
+            minimizeNamedFmt: qsTr("Minimize %1", "an app's name"),
+            subtitleWindow: qsTr("Window"),
+            places: root.places
+        }, ask, Steps.windows.addressOf(window), {
+            set: (action, value) => root.setWindow(action, value, target)
+        }, () => SessionState.refuses("search"));
+    }
+
+    function typedVolume(query: string): var {
         if (!Steps.available("volume"))
             return null;
         const level = StepsJs.volumeAsked(query, qsTr("volume sound", "the words that name the volume in a query, one space between them").split(" "),
@@ -94,11 +143,7 @@ Scope {
             tileWord: qsTr("window"),
             tileFmt: qsTr("Move Window: %1"),
             arrangeFmt: qsTr("Arrange Windows: %1"),
-            places: {
-                "left": qsTr("Left"), "right": qsTr("Right"), "top": qsTr("Top"), "bottom": qsTr("Bottom"),
-                "top-left": qsTr("Top Left"), "top-right": qsTr("Top Right"), "bottom-left": qsTr("Bottom Left"), "bottom-right": qsTr("Bottom Right"),
-                "fill": qsTr("Fill"), "center": qsTr("Center"), "previous": qsTr("Return to Previous Size")
-            },
+            places: root.places,
             layouts: {
                 "left-right": qsTr("Left & Right"), "right-left": qsTr("Right & Left"), "top-bottom": qsTr("Top & Bottom"), "bottom-top": qsTr("Bottom & Top"),
                 "quarters": qsTr("Quarters"), "left-quarters": qsTr("Left & Quarters"), "right-quarters": qsTr("Right & Quarters"),
@@ -151,10 +196,10 @@ Scope {
             fullscreen: inFull
         };
         const actWindow = {
-            tile: place => root.withWindow(w => Compositor.tile(w, place)),
-            arrange: layout => root.withWindow(w => Compositor.arrange(w, layout)),
+            tile: place => root.setWindow("place", place, {window: root.windowAddress}),
+            arrange: layout => root.setWindow("arrange", layout, {window: root.windowAddress}),
             nextOutput: direction => root.withWindow(w => Compositor.moveToNextOutput(w, direction)),
-            minimize: () => root.withWindow(w => Compositor.minimize(w)),
+            minimize: () => root.setWindow("minimize", "on", {window: root.windowAddress}),
             fullscreen: () => root.withWindow(w => Compositor.toggleFullscreen(w))
         };
         const stateToggles = {

@@ -339,6 +339,7 @@ Scope {
     BuiltinCommands {
         id: builtins
         screenName: root.screenName
+        apps: root.appRecords
         onStartSaver: root.startScreenSaver()
     }
 
@@ -358,7 +359,7 @@ Scope {
     }
 
     function mkCommand(c: var): var {
-        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, actions: c.actions};
+        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, window: c.window ?? "", actions: c.actions};
     }
 
     function mkSetting(h: var): var {
@@ -582,6 +583,9 @@ Scope {
                 runCommand(item.command);
                 return;
             }
+            // The window the row is about comes forward, not the one Search opened over.
+            if (item.window !== "")
+                FocusReturn.choose(item.window);
             hide();
             runCommand(item.command);
             return;

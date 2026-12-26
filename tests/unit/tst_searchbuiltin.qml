@@ -24,7 +24,7 @@ TestCase {
     function words(extra) {
         const t = {subtitleSystem: "System command", subtitleWindow: "Window", appearance: "Toggle Appearance", appearanceWords: ["theme"],
             appearanceDark: "Dark", appearanceLight: "Light", darkAppearance: "Dark Appearance", darkWords: ["dark"], lightAppearance: "Light Appearance", lightWords: ["light"],
-            autoAppearance: "Automatic Appearance", autoWords: ["theme"], volumeSetFmt: "Set Volume to %1%", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
+            autoAppearance: "Automatic Appearance", autoWords: ["theme"], volumeSetFmt: "Set Volume to %1%", tileNamedFmt: "Move %1: %2", minimizeNamedFmt: "Minimize %1", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
             showDesktop: "Show Desktop", showDesktopWords: [], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
@@ -117,6 +117,20 @@ TestCase {
         runId(r, "sys.volume.mute");
         runId(r, "sys.media.toggle");
         compare(calls, ["set:mute:off", "set:media:pause"]);
+    }
+
+    function test_windowOfTheQuery() {
+        const files = {id: "org.test.Files", name: "Files"};
+        const left = Builtin.namedWindowCommand(words(), {action: "place", value: "left", app: files}, "a1", sysAct(), refuses);
+        compare(Commands.validate(left), "");
+        compare(left.title, "Move Files: Left");
+        compare(left.window, "a1", "it comes forward");
+        const away = Builtin.namedWindowCommand(words(), {action: "minimize", value: "on", app: files}, "a1", sysAct(), refuses);
+        compare(away.title, "Minimize Files");
+        compare(away.window, "", "it goes away");
+        left.run([], "row");
+        away.run([], "row");
+        compare(calls, ["set:place:left", "set:minimize:on"]);
     }
 
     function test_volumeOfTheQuery() {

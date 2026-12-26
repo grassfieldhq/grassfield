@@ -336,7 +336,7 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
 
 ### 3.9 Commands that set a state (built; ADR-0094 D-10)
 `Steps.js` (pure) holds the closed list of what Search may set; `Steps.qml` reads and sets the states through the functions Control
-Center and the menu bar call. A step is `{action, value}`, with nothing more in it:
+Center, the menu bar and the Window menu call. A step is `{action, value}`, with nothing more in it but the window for the last three:
 
 | Action | Values | Offered when |
 |---|---|---|
@@ -346,6 +346,14 @@ Center and the menu bar call. A step is `{action, value}`, with nothing more in 
 | `media` | `play`, `pause`, `next`, `previous` | something can play |
 | `calm` | `on`, `off`, `hour`, `tomorrow` | always |
 | `nightlight` | `on`, `off` | Night Light works on this computer |
+| `open` | the id of a desktop entry | always; refused when there is no such entry |
+| `settings` | a page of Settings (`SettingsPages.js`) | always |
+| `place` | a place of the Window menu (`Minimized.tilePlaces`) | the plugin tiles |
+| `arrange` | an arrangement of the Window menu (`Minimized.arrangeLayouts`) | the plugin arranges |
+| `minimize` | `on` | always |
+
+A window is named in one way: `window`, its address, or `app`, the id of a desktop entry, which means the window of that app used last (a
+minimized one only when all are). It is looked up when the step runs: a window that closed is dropped, never replaced by another.
 
 - **It sets, it never toggles.** A step whose state is already there changes nothing, so running it twice is running it once. Another
   track is always another one; Calm for a time starts that time again.
@@ -357,6 +365,12 @@ Center and the menu bar call. A step is `{action, value}`, with nothing more in 
 - **A level typed:** "volume 40", "set the volume to 40 %" gives Set Volume to 40% (`sys.volume.set`), the first of the commands. The
   query must hold one whole number from 0 to 100, a word for the volume, and nothing else than a few link words, so a file named "volume 2
   notes" is still found first. "volume +10" is a change, not a level: no row. The row depends on the query, so it is not in the catalogue.
+- **A window named by its app:** "files left", "put Files on the left", "minimize files" act on that app's window instead of the one Search
+  opened over (`win.named`). Every word must be understood: the place in the words of the Window menu, the start of the name of one open
+  app, and link words around them. Two apps that match as well, an app without a window or a word too many give no row. A window that is
+  placed comes forward when Search closes (`FocusReturn.choose`).
+- **Which app a word means** (`Steps.js findApp`): Search's own ranking, without what was picked before, so the answer does not depend on
+  habits. Two apps first together are never settled by a guess.
 - **Tests:** `tests/unit/tst_searchsteps.qml`, `tests/unit/tst_searchbuiltin.qml`, `tests/shell/search_steps.sh` (the real services),
   `tests/shell/audio_dev_guard.sh`.
 

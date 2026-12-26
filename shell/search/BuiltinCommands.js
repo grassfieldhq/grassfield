@@ -84,6 +84,15 @@ function volumeCommand(t, level, act, refuses) {
         kind: KIND_SYSTEM, run: () => act.set("volume", level)}, refuses);
 }
 
+// The row of a query that names a window by its app ("files left"): `ask` is {action, value, app} (Steps.js `windowAsked`), `window`
+// the address of that window, which comes forward once Search closed ("" for one that goes away).
+function namedWindowCommand(t, ask, window, act, refuses) {
+    const place = ask.action === "place";
+    return Object.assign(_entry({id: "win.named", title: place ? t.tileNamedFmt.arg(ask.app.name).arg(t.places[ask.value]) : t.minimizeNamedFmt.arg(ask.app.name),
+        subtitle: t.subtitleWindow, glyph: place ? "zoom-glyph" : "minimize-glyph", kind: KIND_WINDOW, run: () => act.set(ask.action, ask.value)}, refuses),
+        {window: place ? window : ""});
+}
+
 // ---- S3: window commands --------------------------------------------------------------------------------------------
 
 // The places and arrangements of the Window menu (Minimized.tilePlaces, arrangeLayouts), in the menu's order.

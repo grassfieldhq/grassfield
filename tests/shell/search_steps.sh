@@ -34,6 +34,12 @@ case \$1 in
 esac
 SH
 chmod +x "$tmp"/bin/*
+mkdir -p "$tmp/data/applications"
+for app in Paper Other; do
+  printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s/bin/open-%s\n' "$app" "$tmp" "$app" >"$tmp/data/applications/org.test.$app.desktop"
+  printf '#!/bin/sh\necho "opened %s" >>"%s/ran"\n' "$app" "$tmp" >"$tmp/bin/open-$app"
+  chmod +x "$tmp/bin/open-$app"
+done
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent \
   PATH="$tmp/bin:$PATH" HOME="$tmp/home" GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" GRASSFIELD_LANG=en LC_ALL=C.UTF-8 \
   QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" XDG_RUNTIME_DIR="$rt" XDG_CACHE_HOME="$tmp/cache" \
@@ -50,6 +56,13 @@ if [[ $(grep nightshift "$tmp/ran" 2>/dev/null | tr '\n' ' ') == "nightshift on 
   echo "PASS: search_steps: Night Light was set on, then off"
 else
   echo "FAIL: search_steps: Night Light: $(cat "$tmp/ran" 2>/dev/null || true)"
+  fail=1
+fi
+# In a scope of its own (systemd-run, the stand-in here) or by itself.
+if [[ $(grep -c "opened Paper\|systemd-run .*open-Paper" "$tmp/ran") == 1 ]]; then
+  echo "PASS: search_steps: the app was opened once"
+else
+  echo "FAIL: search_steps: the app: $(cat "$tmp/ran")"
   fail=1
 fi
 exit $fail
