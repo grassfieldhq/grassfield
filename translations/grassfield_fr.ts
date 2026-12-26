@@ -17440,6 +17440,10 @@
         <translation>Réglages › %1</translation>
     </message>
     <message>
+        <source>Help</source>
+        <translation>Aide</translation>
+    </message>
+    <message>
         <source>Best Result</source>
         <translation>Meilleur résultat</translation>
     </message>
