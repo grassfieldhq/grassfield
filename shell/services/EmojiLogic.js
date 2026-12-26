@@ -63,10 +63,12 @@ const GLYPH_MAX = 48;
 const KEYWORDS_MAX = 512;
 const ENTRIES_MAX = 8000;
 // The insertion waits for the window that was active when the panel opened to be active again (FocusReturn gives it the
-// keyboard back), checking every INSERT_POLL_MS, for at most INSERT_WAIT_MS (as a clipboard paste does, ADR-0034 §4).
-const INSERT_WAIT_MS = 1000;
-// The time the clipboard helper has to put the former copy aside and take the clipboard (insertion.h: 1.5 s for the copy), at most.
-const LEND_WAIT_MS = 5000;
+// keyboard back), checking every INSERT_POLL_MS, for at most INSERT_WAIT_MS
+// (longer than a clipboard paste's second, ADR-0034 §4: only that window can get the keys, and a busy computer needs it).
+const INSERT_WAIT_MS = 2000;
+// The time the clipboard helper has to put the former copy aside and take the clipboard (insertion.h: 1.5 s for the copy, and four
+// exchanges with a compositor that may be busy), at most.
+const LEND_WAIT_MS = 8000;
 // Why an insertion is dropped when its time is over: the one the person is told (the others are their own doing).
 const LATE = "the window did not come back";
 const INSERT_POLL_MS = 50;

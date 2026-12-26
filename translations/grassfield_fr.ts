@@ -3144,6 +3144,10 @@
         <translation>Placer la fenêtre sur le quart supérieur gauche</translation>
     </message>
     <message>
+        <source>;</source>
+        <translation>;</translation>
+    </message>
+    <message>
         <source>Applications</source>
         <translation>Applications</translation>
     </message>
