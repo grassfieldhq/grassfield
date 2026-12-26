@@ -1,6 +1,7 @@
 #pragma once
 
 #include "diskprobe.h"
+#include "phonelogic.h"
 #include "volumelogic.h"
 
 #include <QAbstractListModel>
@@ -17,6 +18,7 @@
 #include <functional>
 
 class KCoreDirLister;
+class Phones;
 class QSocketNotifier;
 
 // Sidebar entries: Favorites (Home, Applications, the standard user folders that exist), Locations (the system volume and
@@ -94,6 +96,13 @@ public:
     // The tree udisks2 returned, filtered by VolumeLogic::volumes.
     void setUdisksTree(const VolumeLogic::ObjectMap &tree);
 
+    // Lists the phones, tablets and players plugged in, from now on (Phones): Files' own windows, not the panels of other applications,
+    // whose files must be on this computer.
+    void followPhones();
+    void setPhones(const QList<PhoneLogic::Phone> &phones);
+    // A phone opened by its device's name answered with its own (FolderModel::sentTo): its place has that name and that address.
+    void phoneSentTo(const QUrl &from, const QUrl &to);
+
     // The Tags section (stored tag names, display order).
     void setTags(const QStringList &tags);
     // Saved searches shown in Favorites (the Finder's smart folders added to the sidebar): {name, search location, file}.
@@ -134,6 +143,9 @@ signals:
     // File systems were mounted or unmounted at `points` (udisks2, or any mount: the mount table changed): the listings of
     // local folders on, above or right around them are listed again (FolderModel::mountsChanged).
     void mountsChanged(const QStringList &points);
+    // Phones came or went: the folders shown of one that is there no longer (its address among `gone`), or that could not be read, are
+    // listed again (FolderModel::phonesChanged).
+    void phonesChanged(const QList<QUrl> &gone);
     void favoritesChanged();
     void mounted(const QUrl &url);
     void error(const QString &message);
@@ -148,7 +160,7 @@ private:
         QString name;
         QUrl url;
         QString iconName;
-        QString kind; // "recents" | "folder" | "applications" | "pinned" | "savedSearch" | "volume" | "network" | "trash" | "tag"
+        QString kind; // "recents" | "folder" | "applications" | "pinned" | "savedSearch" | "volume" | "phone" | "network" | "trash" | "tag"
         QString udi;
         bool mounted = true;
         bool ejectable = false;
@@ -173,6 +185,7 @@ private:
 
     // The list again, then the standard folders asked about.
     void rebuild();
+    QList<Place> phonePlaces() const;
     // The standard and pinned folders asked about again (DiskProbe).
     void probeFolders();
     // Mount points that came or went (udisks2's mount points, the mount table): the folders asked about again (a favorite on
@@ -230,6 +243,8 @@ private:
     QHash<QString, int> m_folderKinds;
     QSet<int> m_folderTokens;
     QList<VolumeLogic::Volume> m_udisks;
+    Phones *m_phoneWatch = nullptr;
+    QList<PhoneLogic::Phone> m_phones;
     // Devices at work (a mount, an unmount, a password asked for): kept when the list is made again meanwhile.
     QSet<QString> m_busy;
     // udisks2 answered once (its first list is what was mounted already, not a change).

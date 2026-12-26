@@ -136,7 +136,7 @@ Item {
         }
 
         Row {
-            visible: action.visible || disclose.visible
+            visible: root.actionText !== "" || root.details !== ""
             x: root.leading ? 0 : Math.round((parent.width - width) / 2)
             spacing: Tokens.stateMessageGap
 

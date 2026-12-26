@@ -114,6 +114,21 @@ TestCase {
         verify(!m.detailsShown, "a new failure closes the details of the last one");
     }
 
+    // A state that fails while it shows (a folder that can't be listed): its buttons came only with a message made with them, since a
+    // button is never visible in a row that is not.
+    function test_buttonsThatComeLater() {
+        const m = make({text: "This folder is empty."});
+        m.text = "The server isn’t responding.";
+        m.details = "Connection refused";
+        verify(find(m, "stateDisclose").visible, "Show Details");
+        m.details = "";
+        verify(!find(m, "stateDisclose").visible);
+        m.actionText = "Try Again";
+        verify(find(m, "stateAction").visible, "Try Again");
+        m.actionText = "";
+        verify(!find(m, "stateAction").visible);
+    }
+
     function test_glyph() {
         const m = make({text: "This computer is offline.", glyph: "wifi-off"});
         verify(spinnerIn(m) === null || !spinnerIn(m).visible, "no spinner when not busy");

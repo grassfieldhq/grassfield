@@ -6,6 +6,12 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: a phone, a tablet or a player plugged in is among the locations of the sidebar, with its name. When it is locked, Files says what to do and Try Again
+  asks it once more.
+- Fixed, Files: closing the question of a server (its password) showed an empty folder, and the question came back every ten seconds. Files says that the connection was
+  cancelled, and asks again only when you do.
+- Fixed: Show Details was missing under a failure that came after the view was open.
+- Fixed, Files: the title and the path bar call the network and its shares by their names, no longer "remote:" and "smb:".
 - New, Files: pause a copy or a move and let it go on, in its window or from the menu bar. Several copies can go one at a time: Move Up and Start Now set
   their order. The window says the speed, and View > Show Transfers brings it back when it was closed.
 - New, Files: Compress As… makes a zip, a 7z or a compressed tar, under the name you want, and a zip with a password.

@@ -41,6 +41,11 @@ QString forDevice(const QString &backendIcon)
     return QStringLiteral("drive");
 }
 
+QString forPhone(const QString &backendIcon)
+{
+    return backendIcon.startsWith(QLatin1String("camera"), Qt::CaseInsensitive) ? QStringLiteral("camera") : QStringLiteral("phone");
+}
+
 QString recents()
 {
     return QStringLiteral("clock");

@@ -3,6 +3,7 @@
 #include "applicationslogic.h"
 #include "filelogic.h"
 #include "navlogic.h"
+#include "phones.h"
 #include "placesymbols.h"
 #include "recents.h"
 #include "runmode.h"
@@ -512,6 +513,7 @@ void PlacesModel::relist()
     computer.kind = QStringLiteral("volume");
     addStandard(computer);
     places += devicePlaces();
+    places += phonePlaces();
 
     if (networkAvailable()) {
         Place network;
@@ -704,6 +706,68 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         out.append(p);
     }
     return out;
+}
+
+void PlacesModel::followPhones()
+{
+    if (!m_phoneWatch) {
+        m_phoneWatch = new Phones(this);
+        connect(m_phoneWatch, &Phones::changed, this, [this] { setPhones(m_phoneWatch->list()); });
+    }
+    m_phoneWatch->follow();
+}
+
+QList<PlacesModel::Place> PlacesModel::phonePlaces() const
+{
+    QList<Place> out;
+    for (const PhoneLogic::Phone &phone : m_phones) {
+        // Nothing to eject: what is copied to it is there when the copy ends.
+        Place p;
+        p.section = QStringLiteral("locations");
+        p.name = phone.name;
+        p.url = phone.url;
+        p.iconName = PlaceSymbols::forPhone(phone.icon);
+        p.kind = QStringLiteral("phone");
+        p.udi = phone.udi;
+        out.append(p);
+    }
+    return out;
+}
+
+void PlacesModel::setPhones(const QList<PhoneLogic::Phone> &phones)
+{
+    QList<PhoneLogic::Phone> next = phones;
+    QList<QUrl> gone;
+    for (const PhoneLogic::Phone &known : std::as_const(m_phones)) {
+        const auto same = std::find_if(next.begin(), next.end(), [&known](const PhoneLogic::Phone &p) { return p.udi == known.udi; });
+        if (same == next.end())
+            gone.append(PhoneLogic::root(known.url));
+        else if (PhoneLogic::udiOf(known.url).isEmpty() && !PhoneLogic::udiOf(same->url).isEmpty())
+            *same = known; // it has told its name since
+    }
+    if (next == m_phones)
+        return;
+    m_phones = next;
+    PhoneLogic::setNames(m_phones);
+    relist();
+    emit phonesChanged(gone);
+}
+
+void PlacesModel::phoneSentTo(const QUrl &from, const QUrl &to)
+{
+    const QString udi = PhoneLogic::udiOf(from);
+    const QUrl device = PhoneLogic::root(to);
+    if (udi.isEmpty() || !device.isValid() || !PhoneLogic::udiOf(to).isEmpty())
+        return;
+    for (PhoneLogic::Phone &phone : m_phones) {
+        if (phone.udi != udi || phone.url == device)
+            continue;
+        phone.url = device;
+        phone.name = PhoneLogic::nameOf(to);
+        PhoneLogic::setNames(m_phones);
+        relist();
+        return;
+    }
 }
 
 void PlacesModel::setUdisksVolumes(const QList<VolumeLogic::Volume> &volumes)

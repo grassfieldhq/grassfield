@@ -25,6 +25,9 @@ TestCase {
             property url url
             property bool loading: false
             property string error: ""
+            property string errorDetail: ""
+            property bool errorRetries: false
+            property int reloads: 0
             property real freeSpace: -1
             property bool isTrash: false
             // The Applications location: the rows are applications, opened by launchApplication.
@@ -49,6 +52,7 @@ TestCase {
             property int selectedCount: 0
             property string selectedSizeText: ""
             signal redirected(url url)
+            signal sentTo(url from, url to)
             signal selectionChanged
             function selectedRows(): var {
                 return folder.selected;
@@ -105,6 +109,8 @@ TestCase {
             function expectAlone(target: url): void {
             }
             function reload(): void {
+                folder.reloads += 1;
+                folder.error = "";
             }
             function requestPreview(row: int, large: bool): void {
             }
@@ -727,6 +733,65 @@ TestCase {
         verify(!tab.fileSearch);
         compare(tab.history.length, depth, "the search left the history");
         compare(tab.searchText, "");
+    }
+
+    // A phone answers under its own name (FolderModel.sentTo): the tab, its history and the sidebar have that address, and going back does
+    // not open the one before it again (docs/specs/files.md, Phones).
+    function test_aPhoneAnswersUnderItsName() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const start = String(tab.url);
+        const depth = tab.history.length;
+        tab.navigate("mtp:udi=/org/kde/solid/udev/usb/1-2", true);
+        compare(tab.history.length, depth + 1);
+        tab.folder.sentTo(tab.url, "mtp:/Pixel 7");
+        compare(decodeURI(String(tab.url)), "mtp:/Pixel 7");
+        compare(tab.history.length, depth + 1, "the same step of the history");
+        compare(decodeURI(String(tab.history[tab.historyIndex])), "mtp:/Pixel 7");
+        tab.back();
+        compare(String(tab.url), start);
+        tab.forward();
+        compare(decodeURI(String(tab.url)), "mtp:/Pixel 7");
+    }
+
+    // A phone that is locked, a server whose question was closed: Try Again asks once more, and the keyboard goes to the view, not with
+    // the button (R-6.13.3, R-6.13.9).
+    function test_aFolderThatMayAnswerTheNextTime() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        tab.folder.error = "This folder can’t be found.";
+        const state = findChild(browser.contentItem, "folderState");
+        verify(state !== null && state.visible);
+        compare(state.text, "This folder can’t be found.");
+        compare(state.actionText, "", "asking again changes nothing");
+        tab.folder.error = "The connection was cancelled.";
+        tab.folder.errorRetries = true;
+        compare(state.actionText, "Try Again");
+        const button = findButton(state, "Try Again");
+        verify(button !== null);
+        tryVerify(() => button.visible && button.width > 0);
+        waitForRendering(state);
+        button.forceActiveFocus(Qt.TabFocusReason);
+        verify(button.activeFocus);
+        test.type(Qt.Key_Space, Qt.NoModifier);
+        compare(tab.folder.reloads, 1);
+        compare(state.actionText, "");
+        verify(!button.activeFocus);
+        verify(tab.activeFocus, "the keyboard is in the tab");
+        const view = state.parent;
+        verify(view.activeFocus, "in its view");
+    }
+
+    function findButton(parent: Item, text: string): var {
+        for (const child of parent.children) {
+            if (child instanceof Button && child.text === text)
+                return child;
+            const found = test.findButton(child, text);
+            if (found)
+                return found;
+        }
+        return null;
     }
 
     // Another application shows files in their folder (Files --select, ADR-0082): each window at its folder, the items selected as

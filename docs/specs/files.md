@@ -148,9 +148,10 @@ selection").
    nothing (`volumeactions.h`). An encrypted volume still locked has its row too, with the lock sign: a click, or Unlock… in its
    menu, runs `udiskie-mount` with the password command the session's udiskie has, so `grassfield-askpass` asks in the shell's
    secret sheet and udiskie unlocks and mounts; **the passphrase never enters Files**. The volume inside then takes the row's
-   place and opens. A passphrase refused is said in the banner; a closed request is not. Network (`remote:/`) only when a KIO `smb` or `sftp` worker exists (its
-   listing hides kio-extras' "Apple Devices" `afc:` entry, an Apple trademark in the UI, master-prompt §14:
-   `FileLogic::hiddenNetworkEntry`),
+   place and opens. A passphrase refused is said in the banner; a closed request is not. Then the phones, tablets and players
+   plugged in (Phones, below). Network (`remote:/`) only when a KIO `smb` or `sftp` worker exists (its
+   listing hides kio-extras' two lists of phones, `mtp:` and `afc:`, which have their places here; the second had an Apple
+   trademark for a name, master-prompt §14: `FileLogic::hiddenNetworkEntry`),
    Trash (`trash:/`, full/empty icon from the trash folders, see below). Items accept drops.
    **Applications** (`grassfield-apps:/`, macOS: Finder's Applications): a virtual, read-only location listing the desktop
    applications the shell's Apps grid lists, by the grid's own behaviour (`ApplicationsLogic`: Quickshell 0.3.2's
@@ -386,6 +387,7 @@ selection").
 | Contents rows in a folder without an index: the phrase as plain text, no link, nothing hidden, no large or binary file, never the user's ripgrep configuration (it can name a program); several rows; the home folder is not read; a folder reached through a link is searched (E1.1) | `tests/unit/files/tst_search.cpp` (`FileSearchContents.*`, `AFolderReachedThroughALinkIsSearched`; skipped without `rg`) | L0 |
 | What a search lacks is said with the status bar hidden: in the empty view, above the results, never while it runs; the home folder is offered once (E1.1) | `tests/unit/tst_filesbrowser.qml` (`test_aSearchSaysWhatItLacks`, `test_searchScopesAreTwoPlaces`) | L0 |
 | Glance on items of another place (E3.6): asked, got, shown, left, too large, unreadable, written again, a folder's first items, at most eight copies, none left after; the addresses never leave Files | `tests/unit/files/tst_glancecopies.cpp`, `tst_glancelink.cpp`, `tests/unit/preview/tst_previewapp.cpp`, `tests/unit/tst_previewglance.qml` | L0 |
+| Phones among the places (E3.6): addresses, names, the child's list read back and bounded, a child that hangs or fails, the place kept while the phone changes its address, the sentence of a locked one, a server's question closed; the tab and its history take the address it answers with; Try Again and the keyboard | `tests/unit/files/tst_phones.cpp` (gtest), `tests/unit/tst_filesbrowser.qml` (`test_aPhoneAnswersUnderItsName`, `test_aFolderThatMayAnswerTheNextTime`), `tests/unit/tst_filessidebar.qml` | L0 |
 | A space in a typed name (E1.5): "Photo 7" is typed whole, Glance stays shut; Space alone, or once the typing has rested, opens it | `tests/unit/tst_filesbrowser.qml` (`test_spaceInATypedName`) | L0 |
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
@@ -585,8 +587,8 @@ installed (not built here).
   dependency of `grassfield-desktop` since 2026-12-12 (it was optional, and a machine without it showed no thumbnail at all:
   owner report). For videos and PDFs the worker runs the programs of `/usr/share/thumbnailers`: `ffmpegthumbnailer`, a
   dependency, and `papers`, optional (Q-71: without it a PDF keeps its type's icon; Preview shows it all the same).
-  `kimageformats`, a dependency too, reads HEIF, AVIF and JPEG XL. A type without a plugin keeps its MIME icon. The Network place (kio-extras smb/sftp workers) lists MTP devices and SMB shares; the
-  "Apple Devices" entry is hidden (§14).
+  `kimageformats`, a dependency too, reads HEIF, AVIF and JPEG XL. A type without a plugin keeps its MIME icon. The Network place (kio-extras smb/sftp workers) lists SMB shares and what answers on
+  the network; phones have their own places (Phones).
 - Sharing is LocalSend only (Share > Send with LocalSend…, ADR-0045 OC-13): no Mail, Messages or nearby-device sheet of
   Grassfield's own. LocalSend opens its own window to pick the device; the receiving device must be running LocalSend
   (and reachable on the local network: Omarchy's firewall opens LocalSend's port 53317 on this machine). Only local files
@@ -785,7 +787,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-79 | New Terminal at Folder | done: an item of the folder's and the background's context menus and of the File menu, Ctrl+Alt+T, opening the selected folder, else the folder shown, in the session's default terminal (dimmed for the Trash, a search, Applications, a server or a file) | Finder-Menu | `xdg-terminal-exec` (decision F-7) | the folder goes as `--dir` (each terminal's own working-directory option; a '/' after a trailing '=' because xdg-terminal-exec 0.14 drops it; no `--dir` for a name with a line break); the default terminal is chosen in Settings > Desktop & Dock > Default Apps | 4 |
 | FP-80 | Terminal applications open (Open With nvim) | done (combined PR 3–5): Terminal=true applications run behind xdg-terminal-exec | none | `xdg-terminal-exec` (F-7) | — | 5 |
 | FP-81 | KIO's widget dialogs replaced by Grassfield sheets: file exists, Open With chooser, undo confirmation | done (ADR-0035 step 4a; the Choose Application panel with D-5) | Finder-Replace | `AskUserActionInterface`, `OpenWithHandlerInterface`, `FileUndoManager::UiInterface` | kiod's password dialog stays (F-9) | 5 |
-| FP-82 | Network browsing | partial: `remote:/` (smb, sftp) | Finder-Network | kio-extras, avahi | SMB discovery needs wsdd or avahi on the network | 4 |
+| FP-82 | Network browsing | partial: `remote:/` (smb, sftp); phones have their places in the sidebar (E3.6) | Finder-Network | kio-extras, avahi | SMB discovery needs wsdd or avahi on the network | 4 |
 
 ### Desktop, accessibility and look
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
@@ -1394,6 +1396,25 @@ R-6.13.3, R-6.13.9, R-6.13.10 (audit of 2026-12-25, E3.5; ADR-0029 as amended). 
 
 **Expand** asks for the password of an archive that has one, again if it isn't the one; Cancel leaves nothing behind. A 7z under a password, and a damaged archive, are
 said in those words. An archive under a password is not opened as a folder: the view offers to expand it.
+
+## Phones
+
+R-6.13.11, R-6.13.3 (audit of 2026-12-25, E3.6). A phone, a tablet or a player plugged in with its cable has its place among Locations, before Network, with its name and a
+phone's symbol (a camera's for a camera that speaks as one); it goes when it is unplugged. A click opens it: its memories, then their folders, as any other folder, in every view.
+Items are copied both ways, and Glance shows them (`docs/specs/preview.md`).
+
+- **Which ones**: those `kio-extras` can open, by MTP (Android phones and tablets, players), or by AFC for the phones that speak it, which are listed only where the
+  `usbmuxd` service is installed: nothing in Grassfield asks for it.
+- **Its name** is the one the person gave it once it has answered; before, its model. The title, the path bar and the sidebar say the same.
+- **One that gives nothing** (locked, access to its files not allowed, unplugged while it is shown) is said in one sentence with what to do, and **Try Again**, which asks once more. The
+  keyboard goes back to the view.
+- **No Eject**: there is nothing to unmount. Nothing can be dropped on the place itself: at its top a phone has only its memories.
+- **Files never waits for it** (R-6.13.12): a child process of Files asks Solid which ones are there (`grassfield-files --list-phones`, 20 seconds at most), at the start and when a
+  device comes or goes; to learn a name Solid talks to the phone, and one that hangs holds it.
+- **Not live**: a phone does not tell what changes on it. Refresh, or opening the folder again, lists it afresh.
+
+**A server whose question is closed** (its password, whether it is the right one) says "The connection was cancelled." with Try Again. The view said that the folder was empty, and the
+question came back every ten seconds, with the refresh of a server's folder: one that could not be opened is asked again by the person alone.
 
 ## New files
 

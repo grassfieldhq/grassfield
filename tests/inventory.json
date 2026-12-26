@@ -365,6 +365,7 @@
  {"path": "tests/unit/files/tst_runaction.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_archivefolder.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_glancecopies.cpp", "layer": "logic"},
+ {"path": "tests/unit/files/tst_phones.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_transferqueue.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_imagesize.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_recents.cpp", "layer": "logic"},

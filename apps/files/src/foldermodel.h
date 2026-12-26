@@ -85,6 +85,8 @@ class FolderModel : public QSortFilterProxyModel
     // What KIO said when the listing failed (its errorString(), a developer's text), "" otherwise: the view's Show Details only;
     // `error` is the written sentence (KioPromptLogic::folderError).
     Q_PROPERTY(QString errorDetail READ errorDetail NOTIFY errorChanged)
+    // Asking again may do: the listing itself failed or was given up (a server, a phone, a disk), not the question asked of it.
+    Q_PROPERTY(bool errorRetries READ errorRetries NOTIFY errorChanged)
     Q_PROPERTY(bool isTrash READ isTrash NOTIFY urlChanged)
     Q_PROPERTY(bool writable READ writable NOTIFY rootChanged)
     Q_PROPERTY(QString title READ title NOTIFY rootChanged)
@@ -191,6 +193,7 @@ public:
     qint64 freeSpace() const { return m_freeSpace; }
     QString error() const { return m_error; }
     QString errorDetail() const { return m_errorDetail; }
+    bool errorRetries() const { return m_errorRetries; }
     bool isTrash() const { return m_url.scheme() == QLatin1String("trash"); }
     bool writable() const;
     QString title() const;
@@ -230,6 +233,9 @@ public:
     // File systems were mounted or unmounted at `points` (PlacesModel::mountsChanged): a local folder shown on one of them,
     // above one (the mount point is the folder or one of its ancestors) or holding one right inside it is listed again.
     void mountsChanged(const QStringList &points);
+    // Phones came or went (PlacesModel::phonesChanged): the shown folder of one is asked for again when its phone is among `gone`, or
+    // when it could not be read before.
+    void phonesChanged(const QList<QUrl> &gone);
     // How often a folder nothing notifies Files about (a server, a network or FUSE mount) is updated while it is shown.
     static constexpr int kRefreshMs = 10000;
 
@@ -323,6 +329,8 @@ signals:
     void expandFailed(const QString &name, const QString &sentence);
     // The view should scroll to `row`, and start inline renaming when `rename` is true.
     void revealRequested(int row, bool rename);
+    // The place of the folder shown answers under another address (a phone's, by its name): it is the one shown now, nothing is listed again.
+    void sentTo(const QUrl &from, const QUrl &to);
     // The listed folder was deleted or the listing redirected elsewhere.
     void redirected(const QUrl &url);
     // Tags found on shown items (batched): FilesApp keeps the list of tags in use for the sidebar.
@@ -357,7 +365,9 @@ private:
     bool dimmed(const KFileItem &item) const;
     QUrl placeAt(int row) const;
     void setCurrent(const QUrl &url);
-    void setError(const QString &error, const QString &detail = QString());
+    void setError(const QString &error, const QString &detail = QString(), bool retries = false);
+    // Whether the folder shown is on a server (what KIO calls the internet): nothing tells when it changes.
+    bool onServer() const;
     void checkExpected();
     void dropExpiredExpectations();
     // A selection made in the listing (not by checkExpected) ends expectAlone's wish.
@@ -502,6 +512,8 @@ private:
     qint64 m_freeSpace = -1;
     QString m_error;
     QString m_errorDetail;
+    bool m_errorRetries = false;
+    bool m_listed = false; // the folder shown was listed once, whatever became of it since
     std::shared_ptr<std::atomic_bool> m_archiveCheck;
     QSet<QUrl> m_selected;
     // Measured when it is asked for, once per change of the selection; m_selectedSizeTimer gathers the changes of the items.

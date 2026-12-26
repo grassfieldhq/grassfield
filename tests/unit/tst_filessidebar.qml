@@ -157,6 +157,23 @@ TestCase {
             unavailable: false
         }
 
+        // A phone (row 8): opened by a click, and nothing is dropped on its top, where there are only its memories.
+        ListElement {
+            section: "locations"
+            name: "Pixel 7"
+            url: "mtp:/Pixel 7"
+            iconName: "phone"
+            kind: "phone"
+            mounted: true
+            ejectable: false
+            unmountable: false
+            locked: false
+            busy: false
+            tag: ""
+            tagColor: -1
+            unavailable: false
+        }
+
         property int firstPinnedRow: 5
         property int pinnedCount: 1
 
@@ -465,7 +482,7 @@ TestCase {
         const listView = findList(sidebar);
         verify(listView !== null);
         fakeTab.hovered = [];
-        for (const row of [{index: 4, accepted: false}, {index: 0, accepted: true}]) {
+        for (const row of [{index: 4, accepted: false}, {index: 8, accepted: false}, {index: 0, accepted: true}]) {
             const item = listView.itemAtIndex(row.index);
             verify(item !== null);
             const p = item.mapToItem(tc, item.width / 2, item.height / 2);
@@ -477,12 +494,25 @@ TestCase {
             if (row.accepted)
                 verify(incoming.Drag.target !== null, "Home takes the drag");
             else
-                compare(incoming.Drag.target, null, "Recents takes no drag");
+                compare(incoming.Drag.target, null, "Recents and a phone take no drag");
             if (!row.accepted)
                 compare(incoming.Drag.drop(), Qt.IgnoreAction);
             incoming.Drag.active = false;
         }
         compare(fakeTab.hovered, ["file:///home/u"], "only Home sprang");
+    }
+
+    // A phone opens with a click, and has nothing to eject (docs/specs/files.md, Phones).
+    function test_aPhoneOpensAndIsNotEjected() {
+        const listView = findList(sidebar);
+        const item = listView.itemAtIndex(8);
+        verify(item !== null);
+        fakeTab.navigated = [];
+        mouseClick(item, 20, item.height / 2);
+        compare(fakeTab.navigated.map(u => decodeURI(u)), ["mtp:/Pixel 7"]);
+        compare(tc.mountedRows, []);
+        mouseClick(item, 20, item.height / 2, Qt.RightButton);
+        compare(tc.menus, [], "nothing to eject, nor to remove");
     }
 
     // The Applications place (kind "applications") is an ordinary place to the sidebar: a click opens its location in the tab

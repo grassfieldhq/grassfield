@@ -7622,6 +7622,14 @@
         <translation>Dossier personnel</translation>
     </message>
     <message>
+        <source>Network</source>
+        <translation>Réseau</translation>
+    </message>
+    <message>
+        <source>Shared Folders</source>
+        <translation>Dossiers partagés</translation>
+    </message>
+    <message>
         <source>Opening “%1”…</source>
         <translation>Ouverture de «&#xa0;%1&#xa0;»…</translation>
     </message>
@@ -8653,6 +8661,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Cette archive ne peut pas être lue&#xa0;: elle est peut-être endommagée, ou protégée par un mot de passe.</translation>
     </message>
     <message>
+        <source>The connection was cancelled.</source>
+        <translation>La connexion a été annulée.</translation>
+    </message>
+    <message>
         <source>Text files can be searched in a folder. In the whole home folder, it needs the search index (localsearch), which isn’t available.</source>
         <translation>Les fichiers texte peuvent être cherchés dans un dossier. Dans tout le dossier personnel, il faut l’index de recherche (localsearch), qui n’est pas disponible.</translation>
     </message>
@@ -8691,6 +8703,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Trash</source>
         <translation>Corbeille</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Réseau</translation>
+    </message>
+    <message>
+        <source>Shared Folders</source>
+        <translation>Dossiers partagés</translation>
     </message>
     <message>
         <source>Application</source>
@@ -8812,6 +8832,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The contents of files can’t be searched here.</source>
         <translation>Le contenu des fichiers ne peut pas être cherché ici.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
     </message>
 </context>
 <context>
@@ -13876,6 +13900,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>What “%1” can reach beyond its own window and files, as Flatpak grants it.</source>
         <translation>Ce à quoi «&#xa0;%1&#xa0;» peut accéder au-delà de sa fenêtre et de ses fichiers, tel que Flatpak l’y autorise.</translation>
+    </message>
+</context>
+<context>
+    <name>PhoneLogic</name>
+    <message>
+        <source>Device</source>
+        <translation>Appareil</translation>
+    </message>
+    <message>
+        <source>This device can’t be read. Check that it is plugged in and unlocked, and allow access to its files if it asks.</source>
+        <translation>Impossible de lire cet appareil. Vérifiez qu’il est branché et déverrouillé, et autorisez l’accès à ses fichiers s’il le demande.</translation>
     </message>
 </context>
 <context>

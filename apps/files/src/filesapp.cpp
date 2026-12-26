@@ -14,6 +14,7 @@
 #include "launchguard.h"
 #include "localcopy.h"
 #include "navlogic.h"
+#include "phonelogic.h"
 #include "permissionlogic.h"
 #include "programlaunch.h"
 #include "foldermodel.h"
@@ -520,6 +521,11 @@ QObject *FilesApp::focusWindow() const
 QObject *FilesApp::places() const
 {
     return m_places;
+}
+
+void FilesApp::followPhones()
+{
+    m_places->followPhones();
 }
 
 QObject *FilesApp::prompts() const
@@ -1306,6 +1312,8 @@ QObject *FilesApp::createFolderModel(QObject *parent)
     connect(this, &FilesApp::tagsChanged, model, &FolderModel::tagsChanged);
     connect(m_places, &PlacesModel::trashChanged, model, &FolderModel::trashChanged);
     connect(m_places, &PlacesModel::mountsChanged, model, &FolderModel::mountsChanged);
+    connect(m_places, &PlacesModel::phonesChanged, model, &FolderModel::phonesChanged);
+    connect(model, &FolderModel::sentTo, m_places, &PlacesModel::phoneSentTo);
     model->setStyleStore(&m_folderStyles);
     model->setCutUrls(m_cutUrls);
     connect(this, &FilesApp::cutUrlsChanged, model, [this, model] { model->setCutUrls(m_cutUrls); });
@@ -1348,7 +1356,9 @@ QVariantList FilesApp::pathSegments(const QUrl &url) const
     // A tag search: the segments of its folder, then the tag.
     const bool search = TagLogic::isSearchUrl(url);
     const QUrl folder = search ? TagLogic::searchFolder(url) : url;
-    const QList<FileLogic::Segment> segments = FileLogic::pathSegments(folder, QDir::homePath(), tr("Computer"), tr("Trash"));
+    QList<FileLogic::Segment> segments = PhoneLogic::segments(folder);
+    if (segments.isEmpty())
+        segments = FileLogic::pathSegments(folder, QDir::homePath(), tr("Computer"), tr("Trash"), tr("Network"), tr("Shared Folders"));
     for (const FileLogic::Segment &s : segments)
         out.append(QVariantMap{{QStringLiteral("label"), s.label}, {QStringLiteral("url"), s.url}});
     if (search)

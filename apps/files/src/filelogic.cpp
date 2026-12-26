@@ -420,7 +420,8 @@ QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &l
     return tr("%1 at %2").arg(locale.toString(when.date(), QLocale::ShortFormat), time);
 }
 
-QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel)
+QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel, const QString &networkLabel,
+                            const QString &sharesLabel)
 {
     QList<Segment> out;
     QString path = url.path();
@@ -455,6 +456,10 @@ QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QStr
             label = trashLabel;
         else if (!url.host().isEmpty())
             label = url.host();
+        else if (url.scheme() == QLatin1String("remote") && !networkLabel.isEmpty())
+            label = networkLabel;
+        else if (url.scheme() == QLatin1String("smb") && !sharesLabel.isEmpty())
+            label = sharesLabel;
         else
             label = url.scheme() + QLatin1Char(':');
         out.append({label, first});
@@ -776,9 +781,10 @@ bool hiddenNetworkEntry(const QUrl &item, const QUrl &target)
 {
     if (item.scheme() != QLatin1String("remote"))
         return false;
-    // kio-extras' remoteview entry afc-network.desktop (URL=afc:/): matched by its target, or by its name when a
-    // listing does not carry the target.
-    return target.scheme() == QLatin1String("afc") || item.fileName().startsWith(QLatin1String("afc-network"));
+    // kio-extras' remoteview entries for the phones (afc-network.desktop, mtp-network.desktop: URL=afc:/, URL=mtp:/): matched by their
+    // target, or by their name when a listing does not carry the target.
+    return target.scheme() == QLatin1String("afc") || target.scheme() == QLatin1String("mtp") || item.fileName().startsWith(QLatin1String("afc-network"))
+        || item.fileName().startsWith(QLatin1String("mtp-network"));
 }
 
 int keptWindowSide(const QVariant &value)
