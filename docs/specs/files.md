@@ -1404,7 +1404,7 @@ phone's symbol (a camera's for a camera that speaks as one); it goes when it is 
 Items are copied both ways, and Glance shows them (`docs/specs/preview.md`).
 
 - **Which ones**: those `kio-extras` can open, by MTP (Android phones and tablets, players), or by AFC for the phones that speak it, which are listed only where the
-  `usbmuxd` service is installed: nothing in Grassfield asks for it.
+  `usbmuxd` service is installed, an optional dependency of `grassfield-desktop` (ADR-0090).
 - **Its name** is the one the person gave it once it has answered; before, its model. The title, the path bar and the sidebar say the same.
 - **One that gives nothing** (locked, access to its files not allowed, unplugged while it is shown) is said in one sentence with what to do, and **Try Again**, which asks once more. The
   keyboard goes back to the view.
