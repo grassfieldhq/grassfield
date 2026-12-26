@@ -6,6 +6,9 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- Fixed, Files: typing a name that contains a space ("Photo 7") reaches the file; the space no longer opens Glance in the
+  middle of it. Space alone still opens Glance.
+
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
 

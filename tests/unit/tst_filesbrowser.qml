@@ -135,6 +135,11 @@ TestCase {
         function inSidebar(target: url): bool {
             return fakeApp.inSidebarUrls.indexOf(String(target)) >= 0;
         }
+        // Glance: what Space asked to show.
+        property var glanced: []
+        function glance(urls: var): void {
+            fakeApp.glanced = fakeApp.glanced.concat([urls.map(u => String(u))]);
+        }
         property bool dark: false
         property bool reduceMotion: false
         property string accentColor: "multicolor"
@@ -536,6 +541,27 @@ TestCase {
         verify(!tab.fileSearch);
         compare(tab.history.length, depth, "the search left the history");
         compare(tab.searchText, "");
+    }
+
+    // Typing a name with a space in it (audit of 2026-12-25, E1.5): while a name is being typed the space belongs to it and
+    // Glance stays shut; alone, and once the typing has rested, Space opens Glance.
+    function test_spaceInATypedName() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        tab.focusView();
+        fakeApp.glanced = [];
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanced.length, 1, "Space alone opens Glance");
+        for (const letter of ["P", "h", "o", "t", "o", " ", "7"])
+            keyClick(letter);
+        compare(tab.typeBuffer, "Photo 7", "the space is part of the name");
+        compare(fakeApp.glanced.length, 1, "and opens nothing in the middle of it");
+        tab.typeTime = Date.now() - Tokens.filesTypeaheadResetMs - 1;
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanced.length, 2, "the typing has rested: Space is Glance again");
     }
 
     // UI audit 2026-11-05 U11: in a narrow window an open search never covers back and forward; Tags and Action yield first.

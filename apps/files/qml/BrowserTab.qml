@@ -954,9 +954,13 @@ FocusScope {
                 event.accepted = true;
             }
             return;
+        // Space opens Glance, but belongs to the name while one is being typed ("Photo 7"; TypeAhead.accepts, R-6.13.9).
         case Qt.Key_Space:
             if (!ctrl) {
-                root.glance();
+                if (TypeAhead.accepts(event.text, ctrl, root.typing()))
+                    root.typeahead(model, event.text);
+                else
+                    root.glance();
                 event.accepted = true;
             }
             return;
@@ -994,6 +998,11 @@ FocusScope {
             root.typeahead(model, event.text);
             event.accepted = true;
         }
+    }
+
+    // A name is being typed: a letter came less than Tokens.filesTypeaheadResetMs ago.
+    function typing(): bool {
+        return root.typeBuffer !== "" && Date.now() - root.typeTime <= Tokens.filesTypeaheadResetMs;
     }
 
     function typeahead(model: var, text: string): void {
