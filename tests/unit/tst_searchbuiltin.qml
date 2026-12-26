@@ -23,7 +23,8 @@ TestCase {
 
     function words(extra) {
         const t = {subtitleSystem: "System command", subtitleWindow: "Window", appearance: "Toggle Appearance", appearanceWords: ["theme"],
-            appearanceDark: "Dark", appearanceLight: "Light", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
+            appearanceDark: "Dark", appearanceLight: "Light", darkAppearance: "Dark Appearance", darkWords: ["dark"], lightAppearance: "Light Appearance", lightWords: ["light"],
+            autoAppearance: "Automatic Appearance", autoWords: ["theme"], volumeSetFmt: "Set Volume to %1%", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
             showDesktop: "Show Desktop", showDesktopWords: [], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
@@ -40,12 +41,12 @@ TestCase {
     }
 
     function sysState(extra) {
-        return Object.assign({dark: true, trashEmpty: false, audioReady: true, muted: false, mediaAvailable: true, playing: false}, extra || {});
+        return Object.assign({dark: true, appearance: "dark", trashEmpty: false, audioReady: true, muted: false, mediaAvailable: true, playing: false}, extra || {});
     }
 
     function sysAct() {
-        return {appearance: rec("appearance"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"),
-            volume: rec("volume"), media: rec("media")};
+        return {set: rec("set"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"),
+            volumeKey: rec("volume")};
     }
 
     function ctx(extra) {
@@ -63,7 +64,7 @@ TestCase {
     }
 
     function togAct() {
-        return {wifi: rec("wifi"), bluetooth: rec("bluetooth"), airplane: rec("airplane"), calm: rec("calm"), calmFor: rec("calmFor"), nightLight: rec("nightLight")};
+        return {wifi: rec("wifi"), bluetooth: rec("bluetooth"), airplane: rec("airplane"), set: rec("set")};
     }
 
     function refuses() {
@@ -89,9 +90,9 @@ TestCase {
 
     function test_systemEachIdCallsItsFunction() {
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
-        const want = {"sys.saver": "startSaver", "sys.appearance": "appearance:false", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop",
-            "sys.volume.up": "volume:up", "sys.volume.down": "volume:down", "sys.volume.mute": "volume:mute", "sys.media.toggle": "media:toggle",
-            "sys.media.next": "media:next", "sys.media.previous": "media:previous"};
+        const want = {"sys.saver": "startSaver", "sys.appearance": "set:appearance:light", "sys.appearance.light": "set:appearance:light", "sys.appearance.auto": "set:appearance:auto", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop",
+            "sys.volume.up": "volume:up", "sys.volume.down": "volume:down", "sys.volume.mute": "set:mute:on", "sys.media.toggle": "set:media:play",
+            "sys.media.next": "set:media:next", "sys.media.previous": "set:media:previous"};
         for (const id of Object.keys(want)) {
             calls = [];
             verify(runId(r, id), id);
@@ -99,10 +100,40 @@ TestCase {
         }
     }
 
+    // The states themselves (ADR-0094 D-10): offered when they are not there already, and set, never toggled.
+    function test_appearanceStates() {
+        const at = appearance => reg(Builtin.systemCommands(words(), sysState({appearance: appearance, dark: appearance === "dark"}), sysAct(), refuses));
+        const offered = r => ["dark", "light", "auto"].filter(v => Commands.isAvailable(Commands.find(r, "sys.appearance." + v)));
+        compare(offered(at("dark")), ["light", "auto"]);
+        compare(offered(at("light")), ["dark", "auto"]);
+        compare(offered(at("auto")), ["dark", "light"], "automatic, dark now: Dark is still another state");
+        compare(Commands.match(at("light"), "dark")[0].cmd.id, "sys.appearance.dark");
+        compare(Commands.match(at("light"), "dark mode").map(h => h.cmd.id), ["sys.appearance.dark"], "one row for it, not the toggle too");
+        compare(Commands.match(at("light"), "toggle")[0].cmd.id, "sys.appearance");
+    }
+
+    function test_statesFollowWhatIsThere() {
+        const r = reg(Builtin.systemCommands(words(), sysState({muted: true, playing: true}), sysAct(), refuses));
+        runId(r, "sys.volume.mute");
+        runId(r, "sys.media.toggle");
+        compare(calls, ["set:mute:off", "set:media:pause"]);
+    }
+
+    function test_volumeOfTheQuery() {
+        const e = Builtin.volumeCommand(words(), 40, sysAct(), refuses);
+        compare(Commands.validate(e), "");
+        compare(e.title, "Set Volume to 40%");
+        e.run([], "row");
+        compare(calls, ["set:volume:40"]);
+        locked = true;
+        e.run([], "row");
+        compare(calls.length, 1, "nothing while locked");
+    }
+
     function test_appearanceTogglesFromState() {
         const r = reg(Builtin.systemCommands(words(), sysState({dark: false}), sysAct(), refuses));
         runId(r, "sys.appearance");
-        compare(calls, ["appearance:true"]);
+        compare(calls, ["set:appearance:dark"]);
         compare(Commands.find(r, "sys.appearance").subtitle, "Light");
     }
 
@@ -256,7 +287,7 @@ TestCase {
         const r = reg(Builtin.toggleCommands(words(), togState(), togAct(), refuses));
         for (const id of ["set.wifi", "set.bluetooth", "set.airplane", "set.calm", "set.calm.hour", "set.calm.tomorrow", "set.nightlight"])
             runId(r, id);
-        compare(calls, ["wifi:false", "bluetooth:true", "airplane:true", "calm:true", "calmFor:hour", "calmFor:tomorrow", "nightLight:true"]);
+        compare(calls, ["wifi:false", "bluetooth:true", "airplane:true", "set:calm:on", "set:calm:hour", "set:calm:tomorrow", "set:nightlight:on"]);
     }
 
     function test_togglesNeedTheirService() {

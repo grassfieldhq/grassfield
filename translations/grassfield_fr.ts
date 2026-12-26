@@ -4029,12 +4029,46 @@
         <translation>thème</translation>
     </message>
     <message>
+        <source>volume sound</source>
+        <comment>the words that name the volume in a query, one space between them</comment>
+        <translation>volume son</translation>
+    </message>
+    <message>
+        <source>set the to at</source>
+        <comment>the words allowed around them, as in &quot;set the volume to 40&quot;, one space between them</comment>
+        <translation>mettre mets régler règle le du à au sur</translation>
+    </message>
+    <message>
+        <source>Set Volume to %1%</source>
+        <translation>Régler le volume à %1 %</translation>
+    </message>
+    <message>
         <source>Dark</source>
         <translation>Sombre</translation>
     </message>
     <message>
         <source>Light</source>
         <translation>Clair</translation>
+    </message>
+    <message>
+        <source>Dark Appearance</source>
+        <translation>Apparence sombre</translation>
+    </message>
+    <message>
+        <source>dark</source>
+        <translation>sombre</translation>
+    </message>
+    <message>
+        <source>Light Appearance</source>
+        <translation>Apparence claire</translation>
+    </message>
+    <message>
+        <source>light</source>
+        <translation>clair</translation>
+    </message>
+    <message>
+        <source>Automatic Appearance</source>
+        <translation>Apparence automatique</translation>
     </message>
     <message>
         <source>Empty Trash</source>

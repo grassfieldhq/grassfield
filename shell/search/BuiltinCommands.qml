@@ -7,6 +7,7 @@ import qs.platform.shortcuts
 import qs.services
 import qs.notifications
 import "BuiltinCommands.js" as Builtin
+import "Steps.js" as StepsJs
 import "../platform/Minimized.js" as Minimized
 
 // The built-in commands of Search beyond its five system ones (ADR-0067; docs/specs/command-palette.md slices S1, S3, S6):
@@ -32,6 +33,30 @@ Scope {
         return same ? Qt.locale().toString(d, Qt.locale().timeFormat(Locale.ShortFormat)) : Qt.locale().toString(d, Qt.locale().dateTimeFormat(Locale.ShortFormat));
     }
 
+    // The states that rows set (ADR-0094 D-10).
+    function set(action: string, value: var): void {
+        Steps.apply({
+            action: action,
+            value: value
+        });
+    }
+
+    // The entry a query asks for by a value of its own ("volume 40"), null for none.
+    function typed(query: string): var {
+        if (!Steps.available("volume"))
+            return null;
+        const level = StepsJs.volumeAsked(query, qsTr("volume sound", "the words that name the volume in a query, one space between them").split(" "),
+            qsTr("set the to at", "the words allowed around them, as in \"set the volume to 40\", one space between them").split(" "));
+        if (level < 0)
+            return null;
+        return Builtin.volumeCommand({
+            volumeSetFmt: qsTr("Set Volume to %1%"),
+            subtitleSystem: qsTr("System command")
+        }, level, {
+            set: root.set
+        }, () => SessionState.refuses("search"));
+    }
+
     // ---- The remembered window (S3) -------------------------------------------------------------------------------------
     // The window that was active when Search opened (FocusReturn); nothing once it closed. Commands act on it only.
     readonly property string windowAddress: FocusReturn.previous ? Minimized.normalizeAddress(FocusReturn.previous.address) : ""
@@ -49,8 +74,11 @@ Scope {
         const t = {
             subtitleSystem: qsTr("System command"),
             subtitleWindow: qsTr("Window"),
-            appearance: qsTr("Toggle Appearance"), appearanceWords: [qsTr("appearance"), qsTr("dark mode"), qsTr("light mode"), qsTr("theme")],
+            appearance: qsTr("Toggle Appearance"), appearanceWords: [qsTr("appearance"), qsTr("theme")],
             appearanceDark: qsTr("Dark"), appearanceLight: qsTr("Light"),
+            darkAppearance: qsTr("Dark Appearance"), darkWords: [qsTr("dark mode"), qsTr("dark")],
+            lightAppearance: qsTr("Light Appearance"), lightWords: [qsTr("light mode"), qsTr("light")],
+            autoAppearance: qsTr("Automatic Appearance"), autoWords: [qsTr("appearance"), qsTr("theme")],
             trashEmpty: qsTr("Empty Trash"), trashEmptyWords: [qsTr("empty the trash"), qsTr("delete everything")],
             saver: qsTr("Start Screen Saver"), saverWords: [qsTr("screensaver")],
             trashOpen: qsTr("Open Trash"), trashOpenWords: [qsTr("trash"), qsTr("bin")],
@@ -97,6 +125,7 @@ Scope {
         const inFull = top ? top.fullscreen === true : false;
         const stateSystem = {
             dark: Settings.dark,
+            appearance: Settings.appearance,
             trashEmpty: Trash.empty,
             audioReady: Audio.deviceReady,
             muted: Audio.muted,
@@ -104,15 +133,14 @@ Scope {
             playing: Media.playing
         };
         const actSystem = {
-            appearance: dark => Settings.setAppearance(dark ? "dark" : "light"),
+            set: root.set,
             // The Dock menu's question; Power.run("emptytrash") deletes only after it is confirmed.
             emptyTrash: () => Popups.confirm(qsTr("Are you sure you want to permanently erase the items in the Trash?"), qsTr("You can’t undo this action."), qsTr("Empty Trash"), "emptytrash", {}, true, root.screenName),
             openTrash: () => Trash.open(),
             startSaver: () => root.startSaver(),
             // The keys' own request, answered in process (platform/shortcuts): the volume keys, with their on-screen feedback, and Show Desktop.
             showDesktop: () => Shortcuts.deliver({target: "windows", fn: "showDesktop", args: []}),
-            volume: direction => Shortcuts.deliver({target: "volume", fn: direction, args: []}),
-            media: verb => verb === "toggle" ? Media.togglePlaying() : verb === "next" ? Media.next() : Media.previous()
+            volumeKey: direction => Shortcuts.deliver({target: "volume", fn: direction, args: []})
         };
         const ctx = {
             hasTarget: top !== null && hyprTop !== null,
@@ -140,10 +168,7 @@ Scope {
             wifi: on => Connectivity.toggleWifi(on),
             bluetooth: on => BluetoothState.setEnabled(on),
             airplane: on => Connectivity.setAirplane(on),
-            // Notifications keeps the deadline (saved, so a restart keeps it) and ends Calm on time.
-            calm: on => Notifications.setCalm(on),
-            calmFor: kind => Notifications.setCalmFor(kind),
-            nightLight: on => NightShift.setOn(on)
+            set: root.set
         };
         return Builtin.systemCommands(t, stateSystem, actSystem, refuses)
             .concat(Builtin.windowCommands(t, ctx, actWindow, refuses))

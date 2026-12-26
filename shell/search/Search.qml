@@ -383,6 +383,10 @@ Scope {
 
         let apps = showApps && q !== "" ? Ranking.rank(appRecords, q, usage, 8) : [];
         let cmds = showCommands && q !== "" ? Commands.match(commandRegistry, q) : [];
+        // A value the query names ("volume 40") comes before every row that only shares its words.
+        typedCommand = showCommands && q !== "" ? builtins.typed(q) : null;
+        if (typedCommand !== null)
+            cmds.unshift({cmd: typedCommand, score: Infinity});
         let pages = showSettings && q !== "" ? SettingsPages.match(settingsPageList, q) : [];
         // A command and a Settings page that read the same are one row, the command (the action wins; the page is one click
         // away in Settings). In French the page is "Écran verrouillé" and the command "Verrouiller l’écran": both stay.
@@ -643,8 +647,14 @@ Scope {
         }), true);
     }
 
+    // The command made for the query itself (BuiltinCommands.qml `typed`), null for none: not in the registry.
+    property var typedCommand: null
+
     function runCommand(id: string): void {
-        Commands.run(commandRegistry, id, [], "row");
+        if (typedCommand !== null && typedCommand.id === id)
+            typedCommand.run([], "row");
+        else
+            Commands.run(commandRegistry, id, [], "row");
     }
 
     // Click on a chip: select it, or clear the filter when it is the selected one.

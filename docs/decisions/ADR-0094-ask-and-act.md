@@ -125,8 +125,8 @@ Two rules come from the catalogue as it is today:
   be the terminal it runs in. The list of windows gives each one an opaque handle, valid for this connection only, and every
   window tool requires one.
 
-Every change goes through `Commands.run` with the origin `agent`: one place runs a command, with its availability and lock
-gates. The registry lives in `Search.qml` today; slice 2.1 makes it reachable while Search is closed.
+Every change goes through `Steps.apply` (`shell/search/Steps.qml`, slice 2.1): one place checks the step against the closed
+list, whether the machine has what it sets, and the lock. The rows of Search go through it too. It works while Search is closed.
 
 ### D-5. Grassfield asks, not the agent
 The person may have allowed everything in their agent. So the shell shows its own request before the first change:
@@ -254,7 +254,7 @@ One pull request each. "R12" is the dedicated security review.
 | 1.2 | Ask with Ollama: the row, the answer as it comes, Stop, Copy, Paste (A2) | 1.1, R12, ADR-0067's review of A2 |
 | 1.3 | Its Settings: on or off, the model, the memory it takes (E4) | 1.2 |
 | 1.4 | Ask when Search finds nothing (P14, A3) | 1.2 |
-| 2.1 | Commands that set a state: appearance, volume, mute, media, Calm, Night Light (D-10) | |
+| 2.1 | **Built.** Commands that set a state: appearance, volume, mute, media, Calm, Night Light (D-10) | |
 | 2.2 | Open an app or a Settings page; place, arrange, minimize windows (D-10) | 2.1 |
 | 2.3 | Undo All (D-10) | 2.1 |
 | 2.4 | The 100 sentences and the tool that scores a model (D-10) | 2.2; the measure on the owner's machine |
