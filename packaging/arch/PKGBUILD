@@ -352,6 +352,7 @@ package_grassfield-desktop() {
     'plocate: file names in Search when localsearch has no index (ADR-0027)'
     'libnotify: notices from the session helpers (log out blocked by an open document, crash, low battery, a screenshot and its Open in Preview)'
     'hyprsunset: Night Light (grassfield-nightshift)'
+    'orca: the screen reader (Settings > Accessibility)'
     'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
   )
