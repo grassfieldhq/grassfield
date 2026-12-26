@@ -209,6 +209,7 @@ Singleton {
     readonly property string desktopIconSize: store.desktopIconSize
     readonly property string desktopSortBy: store.desktopSortBy
     readonly property bool desktopShowVolumes: store.desktopShowVolumes
+    readonly property bool desktopGroupKinds: store.desktopGroupKinds
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}. Read and written through the Desktops service.
     readonly property var desktopNames: store.desktopNames
     // The remembered choices of the main display (ui/Grassfield/Ui/DisplayRole.js); services/MainDisplay.qml resolves them.
@@ -259,6 +260,10 @@ Singleton {
 
     function setDesktopSortBy(value: string): void {
         store.setDesktopSortBy(value);
+    }
+
+    function setDesktopGroupKinds(value: bool): void {
+        store.setDesktopGroupKinds(value);
     }
 
     function setMenubarShowBackground(value: bool): void {

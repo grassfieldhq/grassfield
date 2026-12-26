@@ -55,6 +55,7 @@ ShellRoot {
             "desktop.iconSize": "desktopIconSize",
             "desktop.sortBy": "desktopSortBy",
             "desktop.showVolumes": "desktopShowVolumes",
+            "desktop.groupKinds": "desktopGroupKinds",
             "menubar.showBackground": "menubarShowBackground",
             "menubar.autoHide": "menubarAutoHide",
             "menubar.showNowPlaying": "menubarShowNowPlaying",

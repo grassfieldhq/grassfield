@@ -615,7 +615,7 @@ One model, `ui/Grassfield/Ui/DisplayScope.js`: the key itself is the "All Displa
 | `menubar.show*`, clock options, `recentItems`, tray | global | the bar's contents are one list; hiding an item on one display only is not a macOS behaviour |
 | `hotCorners.*` | per display (`hotCorners.outputs`) | done: Screen Corners sheet "Screen Corners for"; `HotCorners.actionFor(corner, screen)` |
 | `desktop.showIcons` | global | the desktop items live on the main display only (macOS); other displays have none to switch |
-| `desktop.showVolumes`, `desktop.iconSize`, `desktop.sortBy` | global | they go with the items, on the main display |
+| `desktop.showVolumes`, `desktop.iconSize`, `desktop.sortBy`, `desktop.groupKinds` | global | they go with the items, on the main display |
 | `dock.currentDesktopOnly` | global | cahier des charges R-4.2.5: what the Dock's lines count, one rule for every Dock (they share one item list) |
 | `desktops.names` | not a setting of the app | the shell's own key (ADR-0070): the Overview renames desktops in place; the app keeps the list as it is |
 | `displays.main` | per display by nature | already one choice per set of displays |

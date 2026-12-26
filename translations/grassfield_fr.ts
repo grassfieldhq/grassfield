@@ -86,6 +86,15 @@
         <translation>Qt</translation>
     </message>
     <message>
+        <source>Display</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>a fact about the computer: its value</comment>
+        <translation type="unfinished">%1&#xa0;: %2</translation>
+    </message>
+    <message>
         <source>Displays</source>
         <translation>Écrans</translation>
     </message>
@@ -100,6 +109,34 @@
     <message>
         <source>%1 available of %2</source>
         <translation>%1 disponibles sur %2</translation>
+    </message>
+    <message>
+        <source>About this computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied: paste it where you ask for help.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The versions and the parts of this page, as text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation type="unfinished">Copier</translation>
+    </message>
+    <message>
+        <source>Copy the facts about this computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Licences</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grassfield’s own, and those of the typefaces, icons, pictures and software it uses.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Diagnostic Report</source>
@@ -473,6 +510,26 @@
         <translation>Clavier</translation>
     </message>
     <message>
+        <source>One key at a time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The change could not be saved: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Press Shift, let it go, then press a letter: it is a capital. Press Shift twice and it stays, until you press it again. The menu bar shows which key is held.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sticky Keys</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Press Shift, Ctrl, Alt, AltGr or Super first, then the other key, instead of holding them together.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Typing</source>
         <translation>Saisie</translation>
     </message>
@@ -497,12 +554,12 @@
         <translation>Pas encore disponible</translation>
     </message>
     <message>
-        <source>Sticky Keys and Slow Keys</source>
-        <translation>Touches rémanentes et touches lentes</translation>
+        <source>Slow Keys</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>They need support from the compositor, which Hyprland does not have yet.</source>
-        <translation>Elles demandent une prise en charge par le compositeur, que Hyprland n’a pas encore.</translation>
+        <source>Grassfield cannot ignore keys that are pressed too briefly yet.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -711,6 +768,13 @@
         <source>Change Password</source>
         <translation>Modifier le mot de passe</translation>
     </message>
+    <message numerus="yes">
+        <source>The new password is too short: use at least %n characters.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>Not applied in a dev session.</source>
         <translation>Non appliqué dans une session de développement.</translation>
@@ -739,6 +803,13 @@
         <source>New password</source>
         <translation>Nouveau mot de passe</translation>
     </message>
+    <message numerus="yes">
+        <source>At least %n characters. Avoid a name, a common word or a series such as 12345678.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>Verify</source>
         <translation>Confirmer</translation>
@@ -750,6 +821,10 @@
     <message>
         <source>The new passwords do not match.</source>
         <translation>Les nouveaux mots de passe ne correspondent pas.</translation>
+    </message>
+    <message>
+        <source>Changing the password…</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1429,6 +1504,13 @@
         <source>Create Account</source>
         <translation>Créer le compte</translation>
     </message>
+    <message numerus="yes">
+        <source>The password is too short: use at least %n characters.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>Not applied in a dev session.</source>
         <translation>Non appliqué dans une session de développement.</translation>
@@ -1473,6 +1555,13 @@
         <source>Password</source>
         <translation>Mot de passe</translation>
     </message>
+    <message numerus="yes">
+        <source>At least %n characters. Avoid a name, a common word or a series such as 12345678.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>Verify</source>
         <translation>Confirmer</translation>
@@ -1492,6 +1581,14 @@
     <message>
         <source>Administrator</source>
         <translation>Administrateur</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Creating the account… This can take a minute.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>An administrator can install apps, change system settings and manage these accounts.</source>
@@ -2392,6 +2489,11 @@
         <translation>Écran intégré</translation>
     </message>
     <message>
+        <source>%1 (%2)</source>
+        <comment>a display&apos;s model (its connector)</comment>
+        <translation type="unfinished">%1 (%2)</translation>
+    </message>
+    <message>
         <source>At %1, %2</source>
         <translation>À %1, %2</translation>
     </message>
@@ -3037,6 +3139,22 @@
         <translation>Placer la fenêtre sur le quart supérieur gauche</translation>
     </message>
     <message>
+        <source>Home</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation type="unfinished">Fin</translation>
+    </message>
+    <message>
+        <source>Page Up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Page Down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Applications</source>
         <translation>Applications</translation>
     </message>
@@ -3621,8 +3739,12 @@
         <translation>Connectez à cet ordinateur des accessoires comme des écouteurs, des claviers, des souris et des manettes de jeu.</translation>
     </message>
     <message>
-        <source>Other devices see this computer as “%1”.</source>
-        <translation>Les autres appareils voient cet ordinateur sous le nom «&#xa0;%1&#xa0;».</translation>
+        <source>While this page is open, other devices see this computer as “%1”.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This computer’s Bluetooth name is “%1”.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>My Devices</source>
@@ -3767,6 +3889,14 @@
     <message>
         <source>Rename</source>
         <translation>Renommer</translation>
+    </message>
+    <message>
+        <source>“%1” is hidden: Show Hidden Files shows it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>“%1” isn’t in this folder.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
         <source>%n items will be deleted immediately. You can’t undo this action.</source>
@@ -4973,8 +5103,9 @@
 <context>
     <name>CityField</name>
     <message>
-        <source>%1 - %2</source>
-        <translation>%1 - %2</translation>
+        <source>%1, %2</source>
+        <comment>a city, its country</comment>
+        <translation type="unfinished">%1, %2</translation>
     </message>
     <message>
         <source>Closest city</source>
@@ -4983,6 +5114,81 @@
     <message>
         <source>Cities</source>
         <translation>Villes</translation>
+    </message>
+</context>
+<context>
+    <name>ClickGroup</name>
+    <message>
+        <source>Open: that was a double click.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Closed: that was a double click.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Two clicks, too far apart for this speed. Choose a slower one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>One click. Click again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Clicks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Main button</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The right button chooses and opens; the left one shows the menu.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation type="unfinished">Gauche</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation type="unfinished">Droite</translation>
+    </message>
+    <message>
+        <source>Double-click speed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Slow</source>
+        <translation type="unfinished">Lente</translation>
+    </message>
+    <message>
+        <source>Fast</source>
+        <translation type="unfinished">Rapide</translation>
+    </message>
+    <message>
+        <source>Try it on this folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Double-click it: it opens when the speed suits you.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder to try, open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Folder to try, closed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open with one click</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>In Files and on the desktop. To choose an item without opening it, hold Ctrl.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -5605,6 +5811,10 @@
 <context>
     <name>DesktopIcon</name>
     <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
         <source>Rename %1</source>
         <translation>Renommer %1</translation>
     </message>
@@ -5750,6 +5960,18 @@
     <message>
         <source>Show memory sticks and external drives on the desktop</source>
         <translation>Afficher les clés USB et les disques externes sur le bureau</translation>
+    </message>
+    <message>
+        <source>Group files</source>
+        <translation>Grouper les fichiers</translation>
+    </message>
+    <message>
+        <source>By Kind</source>
+        <translation>Par type</translation>
+    </message>
+    <message>
+        <source>Group the desktop’s files by kind</source>
+        <translation>Grouper les fichiers du bureau par type</translation>
     </message>
     <message>
         <source>Icon size</source>
@@ -5901,6 +6123,11 @@
         <translation>Écran intégré</translation>
     </message>
     <message>
+        <source>%1 (%2)</source>
+        <comment>a display&apos;s model (its connector)</comment>
+        <translation type="unfinished">%1 (%2)</translation>
+    </message>
+    <message>
         <source>Displays</source>
         <translation>Écrans</translation>
     </message>
@@ -5981,10 +6208,6 @@
         <translation>Les réglages d’affichage ont été rétablis avant d’être conservés.</translation>
     </message>
     <message>
-        <source>The display settings were not kept: the Grassfield shell did not answer.</source>
-        <translation>Les réglages d’affichage n’ont pas été conservés&#xa0;: le shell Grassfield n’a pas répondu.</translation>
-    </message>
-    <message>
         <source>The change was not applied: the Grassfield shell did not answer.</source>
         <translation>Le changement n’a pas été appliqué&#xa0;: le shell Grassfield n’a pas répondu.</translation>
     </message>
@@ -6035,6 +6258,15 @@
     <message>
         <source>Extended display</source>
         <translation>Écran étendu</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>a display&apos;s model (its connector)</comment>
+        <translation type="unfinished">%1 (%2)</translation>
+    </message>
+    <message>
+        <source>The Grassfield shell has not answered yet: the display settings are kept as soon as it does.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Refresh rate</source>
@@ -8231,6 +8463,10 @@
         <translation>Aucun lecteur d’empreintes n’a été trouvé.</translation>
     </message>
     <message>
+        <source>No fingerprint reader was found on this computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Omarchy’s setup turns these on together. When the reader is not available (the lid is closed), the password is asked instead.</source>
         <translation>La configuration d’Omarchy les active ensemble. Quand le lecteur n’est pas disponible (écran rabattu), le mot de passe est demandé à la place.</translation>
     </message>
@@ -8654,6 +8890,10 @@
     <message>
         <source>This computer will no longer join this network on its own, and its saved password is removed.</source>
         <translation>Cet ordinateur ne rejoindra plus ce réseau de lui-même, et son mot de passe enregistré est supprimé.</translation>
+    </message>
+    <message>
+        <source>This computer will no longer join this network on its own.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Forget</source>
@@ -10166,6 +10406,14 @@
         <translation>Éjecter «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
+        <source>Group by Kind</source>
+        <translation>Grouper par type</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
         <source>Paste Picture</source>
         <translation>Coller l’image</translation>
     </message>
@@ -10237,6 +10485,53 @@
     <message>
         <source>Desktop</source>
         <translation>Bureau</translation>
+    </message>
+    <message>
+        <source>PDF Documents</source>
+        <translation>Documents PDF</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <source>Spreadsheets</source>
+        <translation>Feuilles de calcul</translation>
+    </message>
+    <message>
+        <source>Presentations</source>
+        <translation>Présentations</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Movies</source>
+        <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musique</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>Applications</translation>
+    </message>
+    <message>
+        <source>Archives</source>
+        <translation>Archives</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Autres</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n fichier</numerusform>
+            <numerusform>%n fichiers</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%n more items</source>
@@ -10565,18 +10860,49 @@
     </message>
 </context>
 <context>
+    <name>InputMethods</name>
+    <message>
+        <source>Japanese (Mozc)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chinese, simplified (Pinyin)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chinese, traditional (Zhuyin)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Chinese, traditional (Cangjie)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Korean (Hangul)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>InputSourcesSheet</name>
     <message>
         <source>Input Sources</source>
         <translation>Méthodes de saisie</translation>
     </message>
     <message>
-        <source>Add an input source to type in another layout.</source>
-        <translation>Ajoutez une méthode de saisie pour écrire avec une autre disposition.</translation>
+        <source>The input method could not be removed.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Drag an input source to change the order: the first one is used at login. Press Control-Space to select the next input source.</source>
-        <translation>Faites glisser une méthode de saisie pour changer l’ordre&#xa0;: la première est utilisée à l’ouverture de session. Appuyez sur Contrôle-Espace pour sélectionner la méthode de saisie suivante.</translation>
+        <source>Drag an input source to change the order: the first one is used at login. Press Ctrl+Space to select the next input source.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Press Ctrl+Space to select the next input source.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add an input source to type in another layout or another language.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Done</source>
@@ -10597,6 +10923,18 @@
     <message>
         <source>Remove the selected input source</source>
         <translation>Supprimer la méthode de saisie sélectionnée</translation>
+    </message>
+    <message>
+        <source>Japanese, Chinese and Korean</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished">Retirer</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation type="unfinished">Supprimer %1</translation>
     </message>
     <message>
         <source>Login screen</source>
@@ -10716,6 +11054,10 @@
     <message>
         <source>Join</source>
         <translation>Rejoindre</translation>
+    </message>
+    <message>
+        <source>“%1” was not joined: %2</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Network name</source>
@@ -10980,16 +11322,24 @@
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
-        <source>The shortcuts file could not be read: %1</source>
-        <translation>Le fichier des raccourcis n’a pas pu être lu&#xa0;: %1</translation>
-    </message>
-    <message>
         <source>Super+/ shows this list from anywhere.</source>
         <translation>Super+/ affiche cette liste à tout moment.</translation>
     </message>
     <message>
+        <source>The list of shortcuts could not be read.</source>
+        <translation type="unfinished">La liste des raccourcis n’a pas pu être lue.</translation>
+    </message>
+    <message>
         <source>Done</source>
         <translation>OK</translation>
+    </message>
+    <message>
+        <source>Put All Back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The change could not be saved: %1.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -11365,6 +11715,16 @@
         <translation>Langue et région</translation>
     </message>
     <message>
+        <source>simplified %1</source>
+        <comment>Chinese, by its writing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>traditional %1</source>
+        <comment>Chinese, by its writing</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Preferred Languages</source>
         <translation>Langues préférées</translation>
     </message>
@@ -11381,8 +11741,16 @@
         <translation>La langue n’a pas pu être modifiée&#xa0;: %1.</translation>
     </message>
     <message>
+        <source>Log out and back in: your other apps will be in %1. Grassfield is not translated into it yet and will be in English.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Log out and back in to use %1 everywhere.</source>
         <translation>Langue choisie&#xa0;: %1. Fermez la session puis rouvrez-la pour l’utiliser partout.</translation>
+    </message>
+    <message>
+        <source>Grassfield speaks %1. With another language, your other apps follow it and Grassfield is in English.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Primary language</source>
@@ -11448,6 +11816,10 @@
         <translation>Choisissez une disposition de clavier.</translation>
     </message>
     <message>
+        <source>Choose a keyboard layout, or an input method to write Japanese, Chinese or Korean.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
@@ -11460,8 +11832,47 @@
         <translation>Dispositions de clavier</translation>
     </message>
     <message>
+        <source>Input method</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No layouts</source>
         <translation>Aucune disposition</translation>
+    </message>
+</context>
+<context>
+    <name>LicencesSheet</name>
+    <message>
+        <source>Licences</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Grassfield’s code is free: anyone may use it, study it, change it and share it (MIT licence). Grassfield also uses the work of others: the Inter and Fraunces typefaces (Open Font License), app icons by Vince Liuice and others (GPL 3), photographs whose authors are named in Wallpaper, and parts of Omarchy (MIT).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation type="unfinished">Licence</translation>
+    </message>
+    <message>
+        <source>Grassfield</source>
+        <translation type="unfinished">Grassfield</translation>
+    </message>
+    <message>
+        <source>Other software</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation type="unfinished">Images</translation>
+    </message>
+    <message>
+        <source>This file is not installed on this computer.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -12332,6 +12743,42 @@
         <translation>Saisissez un nom.</translation>
     </message>
     <message>
+        <source>Rename “%1”</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">Nom</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation type="unfinished">Renommer</translation>
+    </message>
+    <message>
+        <source>Remove the VPN “%1”?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Its settings and passwords are removed from this computer. To use it again, add its file again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished">Retirer</translation>
+    </message>
+    <message>
+        <source>The account of %1 is ready.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your password was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The password of %1 was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This name is too long.</source>
         <translation>Ce nom est trop long.</translation>
     </message>
@@ -12374,6 +12821,18 @@
     <message>
         <source>The new version of Grassfield starts when you log in again. Open apps will be closed.</source>
         <translation>La nouvelle version de Grassfield démarre à votre prochaine connexion. Les apps ouvertes seront fermées.</translation>
+    </message>
+    <message>
+        <source>Empty the Trash?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The items in the Trash are deleted for good. You cannot get them back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Empty the Trash</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Restore all the original settings?</source>
@@ -13270,6 +13729,125 @@
     </message>
 </context>
 <context>
+    <name>NetworkAddressSheet</name>
+    <message>
+        <source>Keep these settings?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Address and DNS servers of “%1”</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The computer is connected, but the internet does not answer with these settings. Keep them only if this network has no internet.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Putting the previous settings back…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Trying these settings… The connection stops for a few seconds.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation type="unfinished">Conserver</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Put Back</source>
+        <translation type="unfinished">Remettre</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished">Annuler</translation>
+    </message>
+    <message>
+        <source>Type the address as four numbers, for example 192.168.1.40.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type the mask as four numbers, for example 255.255.255.0.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type the router’s address as four numbers, for example 192.168.1.1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type at least one DNS server: a fixed address does not get one from the network.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type the DNS servers as addresses, four at most, with commas between them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This connection is no longer there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation type="unfinished">Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>Another change is still in progress. Try again when it is done.</source>
+        <translation type="unfinished">Une autre modification est encore en cours. Réessayez quand elle sera terminée.</translation>
+    </message>
+    <message>
+        <source>The previous settings could not be put back: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The settings were not applied: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation type="unfinished">Adresse</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation type="unfinished">Automatique</translation>
+    </message>
+    <message>
+        <source>Fixed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>IP address</source>
+        <translation type="unfinished">Adresse IP</translation>
+    </message>
+    <message>
+        <source>Subnet mask</source>
+        <translation type="unfinished">Masque de sous-réseau</translation>
+    </message>
+    <message>
+        <source>Router</source>
+        <translation type="unfinished">Routeur</translation>
+    </message>
+    <message>
+        <source>A DNS server finds the address of a site from its name. Put a comma between two servers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>DNS servers</source>
+        <translation type="unfinished">Serveurs DNS</translation>
+    </message>
+    <message>
+        <source>My own</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Servers</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>NetworkDetailsSheet</name>
     <message>
         <source>OK</source>
@@ -13330,6 +13908,10 @@
     <message>
         <source>Disconnect</source>
         <translation>Se déconnecter</translation>
+    </message>
+    <message>
+        <source>Address and DNS…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Forget This Network…</source>
@@ -13438,6 +14020,23 @@
         <translation>Non connecté</translation>
     </message>
     <message>
+        <source>Without a firewall, the other devices of a network can reach the apps of this computer that wait for connections. Turn it on when you use networks you do not know.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Proxy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>no proxy</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>By a configuration file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Firewall</source>
         <translation>Pare-feu</translation>
     </message>
@@ -13452,6 +14051,14 @@
     <message>
         <source>Inactive</source>
         <translation>Inactif</translation>
+    </message>
+    <message>
+        <source>Turn On…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn the firewall on…</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Other Services</source>
@@ -14952,6 +15559,14 @@
         <translation>OK</translation>
     </message>
     <message>
+        <source>A document of another person</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Test page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Status</source>
         <translation>État</translation>
     </message>
@@ -14971,6 +15586,42 @@
     <message>
         <source>Queue</source>
         <translation>File d’attente</translation>
+    </message>
+    <message>
+        <source>Waiting documents</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The test page was sent to the printer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Printing</source>
+        <translation type="unfinished">Impression en cours</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation type="unfinished">En attente</translation>
+    </message>
+    <message>
+        <source>Cancel Printing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel the printing of “%1”</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Nothing is waiting to be printed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reading the queue…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Print Test Page</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Resume</source>
@@ -15062,6 +15713,11 @@
     <message>
         <source>Default paper size</source>
         <translation>Format de papier par défaut</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>a paper size</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No printers</source>
@@ -15501,6 +16157,83 @@
     </message>
 </context>
 <context>
+    <name>ProxySheet</name>
+    <message>
+        <source>Proxy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Some companies and schools ask that the internet be reached through a server of theirs. They give its address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type the server’s name or address, for example proxy.example.org.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type the port, a number from 1 to 65535.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type the file’s whole address, for example http://proxy.example.org/proxy.pac.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type names or addresses with commas between them, for example localhost, *.example.org.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The proxy was not changed: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Firefox and many apps use it as soon as they are opened again. The others use it after you log out and back in. Updates of the computer do not go through it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>no proxy</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Configuration file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File’s address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <comment>a proxy server’s name</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Without the proxy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sites reached directly</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sites reached without the proxy</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>QObject</name>
     <message>
         <source>Files</source>
@@ -15517,6 +16250,10 @@
     <message>
         <source>Show the card of each location.</source>
         <translation>Afficher la fiche de chaque emplacement.</translation>
+    </message>
+    <message>
+        <source>Show each location selected in its folder.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>View images, PDF documents, text, audio and video (read only)</source>
@@ -17107,6 +17844,14 @@
         <translation>Un mot de passe WPA2 compte de 8 à 63 caractères, ou 64 chiffres hexadécimaux.</translation>
     </message>
     <message>
+        <source>The network’s server could not be verified, or it refused this account.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The password was not accepted. Type it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The passwords do not match. Type the new password again in both fields.</source>
         <translation>Les mots de passe ne correspondent pas. Tapez à nouveau le nouveau mot de passe dans les deux champs.</translation>
     </message>
@@ -17538,6 +18283,10 @@
         <translation>Activée, mais le serveur SSH ne fonctionne pas.</translation>
     </message>
     <message>
+        <source>Starting…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Running, but not started with the computer.</source>
         <translation>En fonctionnement, mais non démarrée avec l’ordinateur.</translation>
     </message>
@@ -17558,6 +18307,53 @@
     </message>
 </context>
 <context>
+    <name>ShortcutChangeSheet</name>
+    <message>
+        <source>Hold Super, or Ctrl and Alt together: a key alone could not be typed any more, and Ctrl with a letter belongs to the apps.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is already “%2”, which keeps its keys. Choose others.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is already “%2”, which will have no shortcut.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is a command of some apps: they will not receive it any more.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is free.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tick the keys to hold, then type the last key alone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use This Shortcut</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn Off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Put Back</source>
+        <translation type="unfinished">Remettre</translation>
+    </message>
+    <message>
+        <source>The last key</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Type a key</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ShortcutList</name>
     <message>
         <source>Search shortcuts</source>
@@ -17574,6 +18370,18 @@
     <message>
         <source>Keyboard shortcuts</source>
         <translation>Raccourcis clavier</translation>
+    </message>
+    <message>
+        <source>No shortcut</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change…</source>
+        <translation type="unfinished">Modifier…</translation>
+    </message>
+    <message>
+        <source>Change the shortcut of %1</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -18757,6 +19565,37 @@
     </message>
 </context>
 <context>
+    <name>StickyKeys</name>
+    <message>
+        <source>Ctrl</source>
+        <translation type="unfinished">Ctrl</translation>
+    </message>
+    <message>
+        <source>Alt</source>
+        <translation type="unfinished">Alt</translation>
+    </message>
+    <message>
+        <source>Shift</source>
+        <translation type="unfinished">Maj</translation>
+    </message>
+    <message>
+        <source>Super</source>
+        <translation type="unfinished">Super</translation>
+    </message>
+    <message>
+        <source>AltGr</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, held until you press it again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1, held for the next key</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>StoragePage</name>
     <message>
         <source>Storage</source>
@@ -18813,6 +19652,14 @@
     <message>
         <source>Calculating…</source>
         <translation>Calcul en cours…</translation>
+    </message>
+    <message>
+        <source>Empty…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Empty the Trash…</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -20111,6 +20958,26 @@
         <translation>aucune réponse</translation>
     </message>
     <message>
+        <source>nothing is changed in a development session</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the file cannot be read</source>
+        <translation type="unfinished">le fichier ne peut pas être lu</translation>
+    </message>
+    <message>
+        <source>it is not a WireGuard or OpenVPN configuration file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>another change is still in progress</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the file cannot be written</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>cannot create the directory of %1</source>
         <translation>impossible de créer le dossier de %1</translation>
     </message>
@@ -20211,6 +21078,10 @@
         <translation>le réseau n’a donné aucune adresse à cet ordinateur</translation>
     </message>
     <message>
+        <source>no network of that name was found nearby</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>the VPN could not be connected</source>
         <translation>impossible de connecter le VPN</translation>
     </message>
@@ -20239,6 +21110,18 @@
         <translation>le fichier de certificat ne peut pas être lu</translation>
     </message>
     <message>
+        <source>that connection is no longer saved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>this connection does not use IPv6, so its DNS servers must be IPv4 addresses</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1. The settings from before are back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Omarchy&apos;s SSH setup has not run</source>
         <translation>la configuration SSH d’Omarchy n’a pas été faite</translation>
     </message>
@@ -20253,6 +21136,10 @@
     <message>
         <source>that VPN is no longer saved</source>
         <translation>ce VPN n’est plus enregistré</translation>
+    </message>
+    <message>
+        <source>the network’s server could not be verified, or it refused the account</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>no Bluetooth adapter</source>
@@ -20451,6 +21338,10 @@
         <translation>Omarchy installe le pilote du lecteur d’empreintes, enregistre votre index droit et active l’empreinte pour l’écran verrouillé, les demandes d’administrateur et sudo. Cela se fait dans une fenêtre du Terminal, car des logiciels sont installés et la façon dont cet ordinateur vérifie votre identité change&#xa0;; votre mot de passe y est demandé.</translation>
     </message>
     <message>
+        <source>Omarchy installs the input method in a Terminal window and asks for your password there. Then Ctrl+Space changes from your keyboard to it and back, and the menu bar shows which one is in use.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Omarchy turns fingerprint off for the lock screen, administrator prompts and sudo, and removes the reader’s driver. It runs in a Terminal window and asks for your password there.</source>
         <translation>Omarchy désactive l’empreinte pour l’écran verrouillé, les demandes d’administrateur et sudo, et supprime le pilote du lecteur. Cela se fait dans une fenêtre du Terminal, qui demande votre mot de passe.</translation>
     </message>
@@ -20501,6 +21392,34 @@
     <message>
         <source>Omarchy stops Voxtype and removes it with its speech models and settings, in a Terminal window.</source>
         <translation>Omarchy arrête Voxtype et le supprime avec ses modèles vocaux et ses réglages, dans une fenêtre du Terminal.</translation>
+    </message>
+    <message>
+        <source>Install OpenVPN</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>OpenVPN files need one more piece of software. Omarchy installs it in a Terminal window and asks for your password there. Then add the file again here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Write in Japanese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Write in Chinese</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Write in Korean</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn the Firewall On</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The firewall then refuses the connections that other devices start; yours still work. Only an administrator can turn it on, so a Terminal window opens and asks for your password.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>This needs Omarchy’s “%1”, which is not installed on this computer.</source>
@@ -21168,6 +22087,29 @@
     </message>
 </context>
 <context>
+    <name>VpnAccountSheet</name>
+    <message>
+        <source>Sign in to “%1”</source>
+        <translation type="unfinished">Se connecter à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>This VPN asks for a name and a password. This computer keeps them, and uses them each time you turn the VPN on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished">Enregistrer</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">Nom</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation type="unfinished">Mot de passe</translation>
+    </message>
+</context>
+<context>
     <name>VpnPage</name>
     <message>
         <source>VPN</source>
@@ -21186,6 +22128,26 @@
         <translation>Non connecté</translation>
     </message>
     <message>
+        <source>“%1” was not added: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sign-in…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation type="unfinished">Supprimer…</translation>
+    </message>
+    <message>
+        <source>“%1” is an OpenVPN file: this computer needs one more piece of software to use it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Changing…</source>
         <translation>Modification…</translation>
     </message>
@@ -21200,12 +22162,16 @@
         <translation>VPN · %1</translation>
     </message>
     <message>
+        <source>Actions for %1</source>
+        <translation type="unfinished">Actions pour %1</translation>
+    </message>
+    <message>
         <source>VPN is not available: the network service does not answer.</source>
         <translation>Le VPN n’est pas disponible&#xa0;: le service réseau ne répond pas.</translation>
     </message>
     <message>
-        <source>To add one, open Terminal and type: nmcli connection import type wireguard file followed by the path of the configuration file (or type openvpn, with NetworkManager’s OpenVPN plugin). It appears here at once.</source>
-        <translation>Pour en ajouter une, ouvrez le Terminal et saisissez&#xa0;: nmcli connection import type wireguard file, suivi du chemin du fichier de configuration (ou type openvpn, avec le module OpenVPN de NetworkManager). Elle apparaît ici aussitôt.</translation>
+        <source>Your company, your school or your VPN service gives you a file: .conf for WireGuard, .ovpn for OpenVPN.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No VPN configurations</source>
@@ -21214,6 +22180,26 @@
     <message>
         <source>Looking for VPN configurations…</source>
         <translation>Recherche des configurations VPN…</translation>
+    </message>
+    <message>
+        <source>Add from File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation type="unfinished">Installer…</translation>
+    </message>
+    <message>
+        <source>Choose the VPN’s file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>VPN configurations (*.conf *.ovpn)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The VPN could not be switched</source>
@@ -22080,6 +23066,14 @@
     <message>
         <source>Wi-Fi</source>
         <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Not joined</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not joined: %1</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>“%1” cannot be joined from here: its name is not plain text.</source>

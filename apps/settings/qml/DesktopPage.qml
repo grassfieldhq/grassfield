@@ -229,6 +229,18 @@ SettingsPage {
             }
         }
 
+        // One tile for each kind of file, which opens in place (IconsView.groupTiles); also in the desktop's own menu.
+        SettingsRow {
+            title: qsTr("Group files")
+            CheckBox {
+                text: qsTr("By Kind")
+                accessibleName: qsTr("Group the desktop’s files by kind")
+                enabled: root.store.value("desktop.showIcons")
+                checked: root.store.value("desktop.groupKinds")
+                onToggled: root.store.set("desktop.groupKinds", checked)
+            }
+        }
+
         SettingsRow {
             title: qsTr("Icon size")
             SegmentedControl {

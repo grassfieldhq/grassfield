@@ -777,7 +777,9 @@ plate in accent at 20 %. An icon is `desktopIcon.sizeSmall` 48, `size` 64 or `si
 Settings); its slot grows with it, and its name stands right under it, nearer to its own icon than to the next one. A name of two
 lines breaks between words, else before its extension. When there are more items than slots, the last slot is a tile of the size of
 an icon, neutral (`desktopIcon.moreFillOpacity`), with an ellipsis, named by what is not shown (« 39 autres éléments »): it opens the folder. A drive in use has its
-icon among the files, with its label. While an icon is dragged, its picture is under the pointer, where it was taken.
+icon among the files, with its label. **A group** (Group by Kind) is one tile, never a pile nor a fan: the kind's icon on that same plate, its
+name, how many files it holds on the second line, an arrow in the corner (right: closed, down: open). It opens in place, its files after it on
+a quiet neutral plate (`desktopIcon.groupPlateOpacity` 0.1, `radius.control`), one group at a time. While an icon is dragged, its picture is under the pointer, where it was taken.
 
 Widgets in the Mist panel class, sizes S / M / L, each in the cells it was given: a widget that has no room on a smaller screen is
 not shown there, and comes back in its place. Third-party widgets are not in v1. The widget gallery (`widget.galleryWidth` 624,

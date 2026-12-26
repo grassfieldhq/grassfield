@@ -6,9 +6,10 @@ import Grassfield.Ui
 // kind "icon", for the selection: Open, Open With ▸, Move to Trash, Get Info, Rename, Compress, Duplicate, Make Alias,
 // Glance (our quick preview, Space), Copy.
 // kind "volume", for a memory stick or an external drive: Open, Eject.
+// kind "group", for a group of files of one kind: Open or Close, Group by Kind.
 // kind "desktop", on the empty desktop: Undo of the last change made here (named), New Folder, Paste Item(s) when the clipboard holds files, a
 // picture or a text, Get Info (of the desktop folder), Change Wallpaper…, Edit Widgets…, Clean Up, Clean Up By ▸ (and Keep This Order),
-// Icon Size ▸.
+// Group by Kind, Icon Size ▸.
 PopupMenu {
     id: root
 
@@ -35,6 +36,9 @@ PopupMenu {
     // The size of the icons ("small", "medium", "large") and the order they keep by themselves ("none", or a key of Align By).
     property string iconSize: "medium"
     property string keptOrder: "none"
+    // The files are grouped by kind (desktop.groupKinds); in a group's own menu: it is open.
+    property bool groupKinds: false
+    property bool groupOpen: false
     // The last change of the desktop that can be taken back (DesktopFiles.lastChange), null for none: the desktop's menu offers it by name.
     property var undoable: null
     signal choose(string action)
@@ -153,6 +157,28 @@ PopupMenu {
         ];
     }
 
+    function groupKindsRow(): var {
+        return {
+            id: "groupKinds",
+            text: qsTr("Group by Kind"),
+            checked: groupKinds
+        };
+    }
+
+    function groupItems(): var {
+        return [
+            {
+                id: "open",
+                text: groupOpen ? qsTr("Close") : qsTr("Open"),
+                shortcut: showKeyHints ? qsTr("Return") : ""
+            },
+            {
+                separator: true
+            },
+            groupKindsRow()
+        ];
+    }
+
     function pasteText(): string {
         if (pasteCount > 0)
             return pasteCount > 1 ? qsTr("Paste %n Items", "", pasteCount) : qsTr("Paste Item");
@@ -213,7 +239,7 @@ PopupMenu {
         }, {
             id: "cleanUp",
             text: qsTr("Align"),
-            enabled: keptOrder === "none"
+            enabled: keptOrder === "none" && !groupKinds
         }, {
             id: "cleanUpByMenu",
             text: qsTr("Align By"),
@@ -232,7 +258,7 @@ PopupMenu {
                     checked: keptOrder !== "none"
                 }
             ])
-        }, {
+        }, groupKindsRow(), {
             id: "iconSizeMenu",
             text: qsTr("Icon Size"),
             submenu: [["small", qsTr("Small")], ["medium", qsTr("Medium")], ["large", qsTr("Large")]].map(row => ({
@@ -244,7 +270,7 @@ PopupMenu {
         return items;
     }
 
-    model: kind === "icon" ? iconItems() : kind === "volume" ? volumeItems() : desktopItems()
+    model: kind === "icon" ? iconItems() : kind === "volume" ? volumeItems() : kind === "group" ? groupItems() : desktopItems()
 
     onActivated: item => root.choose(String(item.id))
 }
