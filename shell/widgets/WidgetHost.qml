@@ -56,7 +56,25 @@ FocusScope {
         } else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
             root.removeRequested();
             event.accepted = true;
+        } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.opens) {
+            root.widget.open();
+            event.accepted = true;
         }
+    }
+
+    // The widget leads somewhere (System: Activity).
+    readonly property bool opens: root.interactive && root.widget !== null && typeof root.widget.open === "function"
+    Accessible.onPressAction: {
+        if (root.opens)
+            root.widget.open();
+    }
+
+    TapHandler {
+        enabled: root.opens
+        acceptedButtons: Qt.LeftButton
+        // A drag of the widget is no click.
+        gesturePolicy: TapHandler.DragThreshold
+        onTapped: root.widget.open()
     }
 
     // Widgets are Mist of the panel class (cahier des charges § 6.12, docs/design-system.md sections 4.3 and 12.18).

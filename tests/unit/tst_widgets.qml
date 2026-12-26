@@ -294,6 +294,15 @@ TestCase {
         compare(m.total, 16000000);
         compare(m.used, 12000000);
         compare(Stats.parseMemory("MemTotal: 5 kB\n"), null);
+        // The network (A11-41): the computer's cards alone, a rate between two samples, never below zero.
+        const dev = (a, b) => "Inter-|   Receive |  Transmit\n face |bytes    packets|bytes    packets\n    lo: 900 1 0 0 0 0 0 0 900 1 0 0 0 0 0 0\n  wlan0: " + a + " 9 0 0 0 0 0 0 " + b
+            + " 7 0 0 0 0 0 0\n  wg0: 5000 9 0 0 0 0 0 0 5000 7 0 0 0 0 0 0\n";
+        compare(Stats.parseNetwork(dev(1000, 50)), {received: 1000, sent: 50});
+        compare(Stats.parseNetwork("nonsense"), null);
+        compare(Stats.rate(1000, 5000, 2000), 2000);
+        compare(Stats.rate(5000, 1000, 2000), 0);
+        compare(Stats.rate(1, 2, 0), 0);
+        compare([0, 99, 400, 40000, 1234567, 2.5e9].map(b => Stats.ratePart(b)).map(p => p.value.toFixed(p.digits) + p.unit), ["0K", "0K", "1K", "40K", "1.2M", "2.5G"]);
     }
 
     // ---- hostile widgets.json ------------------------------------------------------------------

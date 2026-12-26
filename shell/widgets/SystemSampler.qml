@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
 import "SystemStats.js" as Stats
@@ -18,6 +19,10 @@ Item {
     property real memory: 0
     property real memUsedGb: 0
     property real memTotalGb: 0
+    // Bytes a second on the computer's network cards, received and sent.
+    property real netDown: 0
+    property real netUp: 0
+    property var lastNet: null
     property bool haveSample: false
     // Previous /proc/stat totals {idle, total}.
     property var lastCpu: null
@@ -25,6 +30,7 @@ Item {
 
     function sample(): void {
         statFile.reload();
+        netFile.reload();
         if (tick % 4 === 0)
             memFile.reload();
         tick++;
@@ -34,6 +40,9 @@ Item {
         if (users <= 0) {
             // The next visit starts a fresh delta.
             lastCpu = null;
+            lastNet = null;
+            netDown = 0;
+            netUp = 0;
             haveSample = false;
             tick = 0;
         }
@@ -64,6 +73,24 @@ Item {
             root.lastCpu = now;
         }
     }
+
+    FileView {
+        id: netFile
+        path: "/proc/net/dev"
+        printErrors: false
+        onLoaded: {
+            const now = Stats.parseNetwork(netFile.text());
+            if (now === null)
+                return;
+            now.at = clock.elapsedMs();
+            if (root.lastNet !== null) {
+                root.netDown = Stats.rate(root.lastNet.received, now.received, now.at - root.lastNet.at);
+                root.netUp = Stats.rate(root.lastNet.sent, now.sent, now.at - root.lastNet.at);
+            }
+            root.lastNet = now;
+        }
+    }
+    readonly property ElapsedTimer clock: ElapsedTimer {}
 
     FileView {
         id: memFile
