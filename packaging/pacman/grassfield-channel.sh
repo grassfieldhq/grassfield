@@ -9,8 +9,9 @@
 #   - the two lines at the end of /etc/pacman.conf: "[grassfield]" and "Include = /etc/pacman.d/grassfield.conf";
 #   - /etc/pacman.d/grassfield.conf, copied from a root-owned packaged template (/usr/share/grassfield/pacman/
 #     grassfield-<channel>.conf, generated at build time from packaging/pacman/repository.conf);
-#   - pacman's synced [grassfield] files (<DBPath>/sync/grassfield.{db,files}{,.sig}): removed by the helper's verbs, only
-#     their time set to the epoch by the package scriptlet (ADR-0050 2: never deleted inside a transaction);
+#   - pacman's synced [grassfield] files (<DBPath>/sync/grassfield.{db,files}{,.sig}): fetched again by the helper's set and
+#     restore verbs (gf_sync: pacman's own sync of that one repository), removed by off, only their time set to the epoch by
+#     the package scriptlet (ADR-0050 2: never deleted inside a transaction);
 #   - the staged rollout's wariness, /var/lib/grassfield/rollout-wariness (ADR-0050 1);
 #   - the Grassfield keys in pacman's keyring (pacman-key --add/--lsign-key of the pinned key, --populate-from the
 #     private keyring folder of grassfield-keyring, --delete);
@@ -20,8 +21,9 @@
 # with [omarchy] in 4.0.4 and [multilib] in 4.0.6; ADR-0033 a.1-a.2, Q4), so [grassfield] never shadows a package of theirs.
 # Every write to /etc goes through a temporary file in the same folder and a rename (mode and owner kept), so pacman never
 # reads a half-written file. The lines are added after the file exists and removed before the file goes: pacman never
-# sees an Include whose file is missing (P2: that stops every pacman command). No network, nothing written in a user's
-# home, and no package installed except by gf_hold_swap (grassfield-hold-helper only: the two fixed hold packages).
+# sees an Include whose file is missing (P2: that stops every pacman command). No network but pacman's own (gf_sync, and
+# gf_hold_swap's transaction), nothing written in a user's home, and no package installed except by gf_hold_swap
+# (grassfield-hold-helper only: the two fixed hold packages).
 
 GF_PACMAN_CONF=/etc/pacman.conf
 GF_CONF=/etc/pacman.d/grassfield.conf
@@ -209,7 +211,7 @@ gf_write_file() {
   gf_fail "cannot write $GF_CONF"
 }
 
-# pacman's synced copy of [grassfield]: after a Server change it would keep the other channel's database (P7).
+# pacman's synced copy of [grassfield], when the repository goes (off).
 gf_drop_synced() {
   local s=$GF_DBPATH/sync
   rm -f -- "$s/grassfield.db" "$s/grassfield.db.sig" "$s/grassfield.files" "$s/grassfield.files.sig" ||
@@ -231,6 +233,28 @@ gf_refetch_synced() {
     [[ -f $s/$f && ! -L $s/$f ]] || continue
     touch -h -c -d @0 -- "$s/$f" || gf_fail "cannot mark $s/$f to be downloaded again"
   done
+}
+
+# [grassfield]'s database fetched now, by pacman, from the Server lines just written (set, restore). A repository that pacman's
+# configuration names and that has no database makes every `pacman -S` fail, whatever the package ("could not find
+# database"): until the next `pacman -Sy`, nobody could install an app. Only [grassfield] is synced (a copy of pacman.conf cut to
+# its [options] and [grassfield] sections, so its signature rules, folders and download user stay the system's): the other
+# databases keep their age, and no package is behind them. The files already there keep their place with the epoch as their
+# time first (gf_refetch_synced: after a Server change the other channel's database must not be kept as current, P7).
+# Bounded (GF_SYNC_SECONDS; pacman gives a dead server up by itself long before). A failure is said and is no failure of the
+# change: the lines are right, and the next check, update or `pacman -Sy` fetches what is missing.
+GF_SYNC_SECONDS=90
+gf_sync() {
+  local conf rc=0
+  gf_refetch_synced
+  [[ -d $GF_LOCK_DIR ]] || return 0   # no /run (a chroot): nothing to fetch with
+  conf=$(mktemp "$GF_LOCK_DIR/pacman.XXXXXX") || gf_fail "cannot create a temporary file in $GF_LOCK_DIR"
+  awk '{ l = $0; sub(/#.*/, "", l); gsub(/^[ \t]+|[ \t]+$/, "", l); if (l ~ /^\[.*\]$/) keep = (l == "[options]" || l == "[grassfield]"); if (keep) print }' \
+    "$GF_PACMAN_CONF" >"$conf" &&
+    timeout -s INT -k 10 "$GF_SYNC_SECONDS" pacman --config "$conf" -Sy --noconfirm --noprogressbar >/dev/null 9<&- || rc=1
+  rm -f -- "$conf"
+  ((rc == 0)) || echo "${GF_PROG:-grassfield-channel}: [grassfield]'s package list could not be fetched now: the next check for updates or system update fetches it" >&2
+  return 0
 }
 
 # Lines without their file (pacman cannot run at all then): the lines go first, whatever the verb does next.
@@ -301,7 +325,7 @@ gf_stable_allowed() {
   [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 }
 
-# set stable|beta (U16 order): trust, populate, the file, the lines, the synced files.
+# set stable|beta (U16 order): trust, populate, the file, the lines, the database fetched from them.
 gf_set() {
   gf_require_build
   [[ $1 != stable ]] || gf_stable_allowed ||
@@ -311,14 +335,16 @@ gf_set() {
   gf_populate
   gf_write_file "$1"
   gf_add_lines
-  gf_drop_synced
+  gf_sync
 }
 
-# restore ("Repair…" in the repair state): the two lines, only when the file exists.
+# restore ("Repair…" in the repair state): the two lines, only when the file exists; the database when it went meanwhile
+# (pacman -Sc removes the one of a repository pacman.conf no longer names).
 gf_restore() {
   gf_heal
   [[ -f $GF_CONF ]] || gf_fail "Grassfield updates are not set up ($GF_CONF is missing)"
   gf_add_lines
+  [[ -f $GF_DBPATH/sync/grassfield.db ]] || gf_sync
 }
 
 # off ("Turn Off…") and the scriptlet's remove: the lines, the file, the synced files, the keys.

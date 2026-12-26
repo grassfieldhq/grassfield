@@ -70,7 +70,7 @@ selection").
    Date Modified, Date Created, Size, Tags) and Group By; Keep Folders on Top; ascending/descending (the dates and Size
    default descending, the others ascending: `FileLogic::defaultDescending`); show hidden files; name filter (search field).
 3. F3 Selection: click, Shift (range), Ctrl (toggle), Ctrl+A, rubber band (icon, list and column views), keyboard arrows, Home/End,
-   PageUp/PageDown, type-to-select (`files.typeaheadResetMs`, which refers to the one delay `control.typeAheadResetMs`, 1 s;
+   PageUp/PageDown, type-to-select (without case or accents; a letter typed again goes to the next name it begins, as in the menus: `TypeAhead`; `files.typeaheadResetMs`, which refers to the one delay `control.typeAheadResetMs`, 1 s;
    the prefix through Grassfield.Ui's `TypeAhead.extend`, shared with the menus and Settings' lists). The selection is keyed by URL and survives re-sorting.
 4. F4 Views: Icon (thumbnails), List (sortable headers), Columns (miller columns + preview column), Gallery (F15);
    Ctrl+1/2/3/4, View As (item and background menus), the global View menu and the toolbar switcher. The view and the
@@ -466,6 +466,8 @@ installed (not built here).
   report); a type without
   a plugin keeps its MIME icon. The Network place (kio-extras smb/sftp workers) lists MTP devices and SMB shares; the
   "Apple Devices" entry is hidden (§14).
+- "Use as Wallpaper" is in the menu of one picture of this computer (audit 2, A13-15; `FilesApp::isPicture`): the running shell takes it
+  (`wallpaper use`, `docs/specs/security.md`) as if it had been chosen in Settings; it is not offered for a selection of several.
 - Sharing is LocalSend only (Share > Send with LocalSend…, ADR-0045 OC-13): no Mail, Messages or nearby-device sheet of
   Grassfield's own. LocalSend opens its own window to pick the device; the receiving device must be running LocalSend
   (and reachable on the local network: Omarchy's firewall opens LocalSend's port 53317 on this machine). Only local files
@@ -1077,7 +1079,7 @@ macOS 26 colours folders (System Settings > Appearance > Folder Color: the accen
 
 macOS: the Finder is the first Dock tile, cannot be removed, and opens every folder the system opens. Grassfield Files is the same.
 
-- **Dock:** a fixed first "Files" tile before the Apps tile (docs/specs/dock.md item 20); own icon `org.grassfield.Files` (an original green folder, `branding/icons/apps/`, installed in hicolor; Settings and Preview have `org.grassfield.Settings` / `org.grassfield.Preview`). The generic `system-file-manager` is never used as the Files icon: the theme that was the base until 2026-10-21 (WhiteSur) drew it as a Finder-like face, which is Apple trade dress; Breeze draws a filing cabinet.
+- **Dock:** a fixed first "Files" tile before the Apps tile (docs/specs/dock.md item 20); own icon `org.grassfield.Files` (an open folder on a forest green tile, `branding/icons/apps/`, installed in hicolor; Settings and Preview have `org.grassfield.Settings` / `org.grassfield.Preview`). The generic `system-file-manager` is never used as the Files icon: the theme that was the base until 2026-10-21 (WhiteSur) drew it as a Finder-like face, which is Apple trade dress; Breeze draws a filing cabinet.
 - **Folders opened by the shell** (desktop double-click, Dock Trash, Search "Show in folder", Apps `revealExecutable`, any `gio open` / `xdg-open` of a folder) open in Grassfield Files in a REAL session (`GRASSFIELD_SESSION=1`, not dev), whatever the user's default handler is. `Apps.folderAware` / `AppLaunch.folderAwareArgv` rewrite `gio open T...` and `xdg-open T` into `bash shell/services/open-real.sh <opener> T...`, started through the app-scope launch path (`Apps.scoped`, uwsm-app): every folder target (a directory, a `file:` URL of one, `trash:/` or `trash:///`) goes to one `grassfield-files` process, every other target to the opener the shell asked for (files keep the user's default handler). Without `grassfield-files` on PATH everything goes to the opener. `gtk-launch`, `gio trash` and the like are unchanged. A dev session keeps the dev open policy (ADR-0011, `scripts/dev/open-policy.sh`).
 - Tests: `tests/shell/open_real.sh` (the script with fake Files, gio and xdg-open), `tests/unit/tst_applaunch.qml` (`folderAwareArgv`), `tests/unit/tst_dockmodel.qml`.
 

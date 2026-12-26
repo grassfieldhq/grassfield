@@ -27,7 +27,7 @@ View files, and do with a picture what one does while looking at it (P15, P16): 
 turn it, save a part of it or another size as a copy. The viewer is "Preview" (code `grassfield-preview`, app id
 `org.grassfield.Preview`); the quick look is called "Glance" (app id `org.grassfield.Preview.Glance`; never the Apple
 name). Non-goals for v1 (Known limitations): annotations, markup, forms, editing a PDF or a text,
-network streams, image adjustments, HEIC unless a Qt plugin is installed, syntax highlighting, Glance as a persistent
+network streams, image adjustments, syntax highlighting, Glance as a persistent
 single instance.
 
 ## Behavior
@@ -152,7 +152,8 @@ single instance.
     (Copy of the picture, of a text file or of the text of an image (P13), Select All, Find…, Find Next Ctrl+G, Find Previous Ctrl+Shift+G), View (Show/Hide
     Sidebar, Actual Size, Zoom to Fit, Zoom In, Zoom Out), Go (pages, previous/next file) and Tools (Rotate Left/Right)
     through DBusMenu (`qml/GlobalMenu.qml`; File and Tools also hold the actions of P15 and P16) when `com.canonical.AppMenu.Registrar` is on the session bus at start
-    (`apps/globalmenu.h`); otherwise nothing is created and the bar keeps T0. The toolbar stays. The file view is
+    (`apps/globalmenu.h`); otherwise nothing is created and the bar keeps T0. "Use as Wallpaper" is in File and in a
+    picture's context menu (audit 2, A13-15: the running shell takes the picture, as from Files). The toolbar stays. The file view is
     clipped (PDF pages never draw over the toolbar).
 
 11. P11 Browsing the folder (Track B2): when one image is opened (a Glance: one file of any kind Preview can show), the

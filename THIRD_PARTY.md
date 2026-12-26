@@ -81,6 +81,11 @@ cairo, libxkbcommon, libinput, wayland, libxcb, pixman, libdrm, libglvnd, libstd
 | Qt 6.11.2 (base, declarative, wayland, svg, imageformats, tools) | linked and loaded | headers: "LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only" |
 | QtPdf, QtPdfQuick (package qt6-webengine) | Preview | as Qt; Chromium/PDFium notices in `/usr/share/licenses/qt6-webengine/LICENSE.chromium` |
 | QtMultimedia + FFmpeg backend | Preview, and the shell for video wallpapers (ADR-0016 W7) | as Qt; ffmpeg 9.0.1 is GPL-3.0-only per pacman. **Needs legal review** (docs/legal/licenses-audit.md, gap G9: now also loaded into the shell process). |
+| kimageformats and libheif (packages of those names) | Qt's image plugins loaded by Files, Preview and the wallpaper helper: HEIF (read with libheif), AVIF, JPEG XL, RAW | LGPL-2.0-only, LGPL-3.0-only (kimageformats) and LGPL-3.0-or-later (libheif) per pacman |
+| ffmpegthumbnailer | run by KIO's thumbnail worker for the videos of Files | GPL-2.0-or-later per pacman; a separate program |
+| udiskie | run by `grassfield-automount.service`: mounts removable media through udisks2 | MIT per pacman; a separate program |
+| kio-fuse | started by KIO: gives an application a real path for a file of a server | GPL-3.0-or-later per pacman; a separate program |
+| fuse2 | not used by Grassfield's own code: what the runtime of most AppImages mounts itself with | GPL-2.0-only, LGPL-2.1-only per pacman |
 | ffmpeg and ffprobe programs | `grassfield-wallpaper` transcodes and probes video wallpapers (argument vector, a separate process, plain-file protocol whitelist; ADR-0016) | GPL-3.0-only per pacman (ffmpeg 9.0.1). The programs are run, not linked. **Needs legal review.** |
 | curl | `grassfield-wallpaper fetch` downloads the online pictures of the day (argument vector, https only) | curl licence (MIT-style); run, not linked |
 | KF6 KIO, Solid, CoreAddons, Service 6.29.0 | linked by `grassfield-files` and `grassfield-portal` (the Files library) | headers: LGPL-2.0-or-later (`kio/job.h`, `kio/renamedialog.h`); "LGPL-2.0-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL" (`kio/openurljob.h`); "LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL" (`solid/device.h`) |

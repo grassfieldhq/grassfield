@@ -15,6 +15,9 @@
 #                                    is, and the toolkit is still inside the hold's bounds; the same, but the toolkit moved past
 #                                    them (holding again is impossible until the next Grassfield update); neither is installed
 #
+#   grassfield-channel-set --sudo stable|beta|repair|off   the same, its helper run by `sudo` in this terminal instead of polkit: for
+#                                    the installation script, which has just asked for the password, and over SSH
+#
 # The user's command, also run by Settings with no terminal; it refuses to run as root. The change itself is made by
 # `pkexec /usr/lib/grassfield/grassfield-channel-helper <verb>` (polkit action org.grassfield.packages.set-channel: an
 # administrator's password). Then, as the user, it links Omarchy's hook so that the [grassfield] lines survive Omarchy's
@@ -132,18 +135,19 @@ require_no_update() {
 
 # hold-state: what the hold is (see the header). Read-only: pacman -Q of the local database and the build's own record, with
 # the code that computed the hold's bounds (ADR-0041 step 2a; the same rule as U27).
-# By NAME: `pacman -Q grassfield-hold` also answers for the twin, which provides that name (pacman 7.1), so the list of names is read.
+# By NAME: `pacman -Q grassfield-hold` also answers for the twin, which provides that name (pacman 7.1), so the list is read.
+# One reading of the list, names and versions together: each pacman reads the whole local database, and Settings waits for this
+# answer (three of them passed its limit on a busy computer).
 hold_state() {
-  local qs qt names
-  names=$(pacman -Qq 2>/dev/null) || { echo none; return; }
-  if [[ $'\n'$names$'\n' == *$'\n'grassfield-hold$'\n'* ]]; then
+  local qs qt list
+  list=$(pacman -Q 2>/dev/null) || { echo none; return; }
+  installed_version() { awk -v name="$1" '$1 == name { print $2; exit }' <<<"$list"; }
+  if [[ -n $(installed_version grassfield-hold) ]]; then
     echo held
-  elif [[ $'\n'$names$'\n' == *$'\n'grassfield-unhold$'\n'* ]]; then
+  elif [[ -n $(installed_version grassfield-unhold) ]]; then
+    qs=$(installed_version quickshell) qt=$(installed_version qt6-base)
     # shellcheck source=packaging/arch/hold-bounds.sh
-    if [[ -f $bounds_lib && ! -L $bounds_lib ]] && . "$bounds_lib" &&
-      qs=$(pacman -Q -- quickshell 2>/dev/null | awk '{ print $2; exit }') &&
-      qt=$(pacman -Q -- qt6-base 2>/dev/null | awk '{ print $2; exit }') &&
-      gf_hold_allows "$build_deps" "$qs" "$qt"; then
+    if [[ -f $bounds_lib && ! -L $bounds_lib && -n $qs && -n $qt ]] && . "$bounds_lib" && gf_hold_allows "$build_deps" "$qs" "$qt"; then
       echo allowed
     else
       echo allowed-moved
@@ -167,7 +171,10 @@ run_program() {
   rc=$?
   case $rc in
     0) return 0 ;;
-    126 | 127) fail "not allowed: the authentication was cancelled or refused, or no authentication agent answered" ;;
+    # pkexec's two refusals: 126, the person closed the password request (nothing went wrong: Settings says nothing then); 127, not
+    # authorized, or no agent to ask with.
+    126) fail "cancelled: the password request was dismissed" ;;
+    127) fail "not allowed: the authentication was refused, or no authentication agent answered" ;;
     *) fail "the change failed (${program##*/} $*: exit $rc); nothing else was changed" ;;
   esac
 }
@@ -199,13 +206,22 @@ unlink_hook() {
   fi
 }
 
+# --sudo: the same helper, the same verbs and the same checks; only who is asked for the authorization changes. Not in a dev session
+# (nothing but the stand-in runs there), and not for the hold, whose polkit action wants a password every time.
+usage() {
+  echo "usage: grassfield-channel-set [--sudo] [stable|beta|repair|off] | [hold|unhold|hold-state]" >&2
+  exit 2
+}
+if [[ ${1-} == --sudo ]]; then
+  shift
+  case ${1-} in stable | beta | repair | off) ;; *) usage ;; esac
+  ((dev)) || pkexec=/usr/bin/sudo
+fi
+
 if ((EUID == 0)); then
   fail "run it as your user; it asks for permission itself"
 fi
-if (($# > 1)); then
-  echo "usage: grassfield-channel-set [stable|beta|repair|off|hold|unhold|hold-state]" >&2
-  exit 2
-fi
+(($# <= 1)) || usage
 
 case ${1-} in
   "")
@@ -255,8 +271,5 @@ case ${1-} in
   hold-state)
     hold_state
     ;;
-  *)
-    echo "usage: grassfield-channel-set [stable|beta|repair|off|hold|unhold|hold-state]" >&2
-    exit 2
-    ;;
+  *) usage ;;
 esac

@@ -208,6 +208,8 @@ FocusScope {
                         // The glyph and its first keyword (a grinning face, "grinning"): more than the raw glyph (R-8.2).
                         Accessible.name: Logic.cellName(cell.modelData, Emoji.keywords[cell.modelData])
                         Accessible.selected: cell.selected
+                        // The keyboard stays in the search field: a screen reader says the cell the arrows reach from this.
+                        Accessible.focused: cell.selected
                         Accessible.onPressAction: Emoji.choose(cell.modelData)
 
                         // The pointer's square, neutral: at once under the pointer, a fade out in motion.fast when it goes (owner

@@ -1,9 +1,11 @@
 pragma ComponentBehavior: Bound
+import QtCore
 import QtQuick
 import QtQuick.Dialogs
 import QtQuick.Effects
 import Grassfield.Ui
 import "Displays.js" as Displays
+import "General.js" as General
 
 // Settings > Wallpaper (ADR-0016) (docs/audits/settings-parity-2026-10-26.md § Wallpaper): a preview
 // of the current wallpaper beside a group with its name, its status and the options that apply to it, then sections of
@@ -193,7 +195,7 @@ SettingsPage {
     // "26/10/22 09:41" in the user's locale, "" when the date does not parse.
     function formatUpdated(iso: string): string {
         const d = new Date(iso || "");
-        return isNaN(d.getTime()) ? "" : Qt.locale().toString(d, Locale.ShortFormat);
+        return isNaN(d.getTime()) ? "" : Appearance.dateTimeText(d);
     }
 
     // The source page as it reads: no scheme, percent-escapes decoded (WallpaperConfig.displayUrl).
@@ -463,6 +465,20 @@ SettingsPage {
         root.recents = next;
         root.backend.writeText(root.backend.wallpaperRecentFile, JSON.stringify(next, null, 2) + "\n");
     }
+
+    // What was added here is taken out here (audit 2, A2b-18). Only the list forgets it: the file stays, and so does the wallpaper when
+    // it is the one on the desktop.
+    function forget(entry: var): void {
+        const next = root.recents.filter(e => !(e.kind === entry.kind && e.path === entry.path));
+        root.recents = next;
+        root.backend.writeText(root.backend.wallpaperRecentFile, JSON.stringify(next, null, 2) + "\n");
+    }
+
+    function reveal(entry: var): void {
+        root.backend.launch("show a wallpaper in Files", General.revealArgv(entry.path));
+    }
+
+    readonly property string home: String(root.backend.homeDir ?? "")
 
     // ---- the helper: listing and thumbnails, two at a time ----
     property var thumbQueue: []
@@ -793,6 +809,9 @@ SettingsPage {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         maskEnabled: true
+                        // The mask's edge is smoothed, not cut at a threshold (audit 2, A2b-16: steps in the corners at 1.5).
+                        maskThresholdMin: 0.5
+                        maskSpreadAtMin: 1
                         maskSource: previewMask
                     }
 
@@ -852,31 +871,10 @@ SettingsPage {
                 y: header.narrow ? preview.y + preview.height + Tokens.settingsWallpaperButtonsGap : Tokens.settingsWallpaperHeaderTop
                 width: header.narrow ? header.width : header.width + header.outset - x
 
-                // The wallpaper's name (and what the shell says about it), with how it fills the screen, or its colour.
+                // The wallpaper's name and what the shell says about it, with the whole width for them (audit 2, A2b-15), or its colour.
                 SettingsRow {
                     title: root.headline
                     subtitle: root.caption
-
-                    // The artwork's variant: Time of Day, Automatic, Light or Dark (ADR-0040 section 2, IQ-W1 C).
-                    ComboBox {
-                        visible: root.source === "builtin"
-                        inline: true
-                        accessibleName: qsTr("Appearance of the wallpaper")
-                        model: root.variantModel
-                        // Time of Day on another artwork reads as Automatic (WallpaperConfig.artworkVariantFor).
-                        value: root.variantModel.some(m => m.id === root.artworkVariant) ? root.artworkVariant : "automatic"
-                        onPicked: id => root.store.set("wallpaper.artworkVariant", id)
-                    }
-
-                    ComboBox {
-                        visible: root.source === "file" || root.source === "folder" || root.source === "online" || root.source === "video"
-                        inline: true
-                        accessibleName: qsTr("Fit")
-                        // A video is filled or fitted only; the other modes are for pictures.
-                        model: root.source === "video" ? root.fitModel.filter(m => m.id === "fill" || m.id === "fit") : root.fitModel
-                        value: root.fit
-                        onPicked: id => root.writeFields({"wallpaper.fit": id})
-                    }
 
                     ColorWell {
                         visible: root.source === "color"
@@ -884,6 +882,36 @@ SettingsPage {
                         color: root.color
                         presets: Tokens.iconModeTintColors.map((c, i) => ({color: c, name: root.colorNames[i]}))
                         onEdited: c => root.writeFields({"wallpaper.color": c})
+                    }
+                }
+
+                // The artwork's variant: Time of Day, Automatic, Light or Dark (ADR-0040 section 2, IQ-W1 C).
+                SettingsRow {
+                    visible: root.source === "builtin"
+                    title: qsTr("Appearance")
+
+                    ComboBox {
+                        inline: true
+                        accessibleName: qsTr("Appearance of the wallpaper")
+                        model: root.variantModel
+                        // Time of Day on another artwork reads as Automatic (WallpaperConfig.artworkVariantFor).
+                        value: root.variantModel.some(m => m.id === root.artworkVariant) ? root.artworkVariant : "automatic"
+                        onPicked: id => root.store.set("wallpaper.artworkVariant", id)
+                    }
+                }
+
+                // How it fills the screen.
+                SettingsRow {
+                    visible: root.source === "file" || root.source === "folder" || root.source === "online" || root.source === "video"
+                    title: qsTr("Fit")
+
+                    ComboBox {
+                        inline: true
+                        accessibleName: qsTr("Fit")
+                        // A video is filled or fitted only; the other modes are for pictures.
+                        model: root.source === "video" ? root.fitModel.filter(m => m.id === "fill" || m.id === "fit") : root.fitModel
+                        value: root.fit
+                        onPicked: id => root.writeFields({"wallpaper.fit": id})
                     }
                 }
 
@@ -1064,8 +1092,12 @@ SettingsPage {
                             thumb: e.kind === "file" ? (root.thumbs[e.path] || "") : "",
                             thumbed: e.kind === "file",
                             failed: e.kind === "file" && root.thumbFailed[e.path] === true,
-                            selected: root.source === e.kind && root.path === e.path
+                            selected: root.source === e.kind && root.path === e.path,
+                            removable: true,
+                            revealable: General.revealable(e.path, root.home)
                         })))
+            onRemoveRequested: index => root.forget(addedSection.items[index - addedSection.adds.length])
+            onRevealRequested: index => root.reveal(addedSection.items[index - addedSection.adds.length])
             onActivated: index => {
                 if (index === 0)
                     fileDialog.open();
@@ -1084,7 +1116,9 @@ SettingsPage {
             id: videosSection
             title: qsTr("Videos")
             readonly property var items: root.recents.filter(e => e.kind === "video")
-            model: [{kind: "add", icon: "video-add", label: qsTr("Add Video…")}].concat(items.map(e => ({kind: "video", label: root.displayName(e.path), thumb: root.thumbs[e.path] || "", thumbed: true, failed: root.thumbFailed[e.path] === true, selected: root.source === "video" && root.path === e.path})))
+            model: [{kind: "add", icon: "video-add", label: qsTr("Add Video…")}].concat(items.map(e => ({kind: "video", label: root.displayName(e.path), thumb: root.thumbs[e.path] || "", thumbed: true, failed: root.thumbFailed[e.path] === true, selected: root.source === "video" && root.path === e.path, removable: true, revealable: General.revealable(e.path, root.home)})))
+            onRemoveRequested: index => root.forget(videosSection.items[index - 1])
+            onRevealRequested: index => root.reveal(videosSection.items[index - 1])
             onActivated: index => {
                 if (index === 0)
                     videoDialog.open();
@@ -1286,12 +1320,16 @@ SettingsPage {
         }
     }
 
+    // Where the pickers open: the pictures are in the Pictures folder (audit 2, A13-15: they opened on Documents).
+    readonly property url picturesUrl: StandardPaths.writableLocation(StandardPaths.PicturesLocation)
+
     // The pickers are Qt Quick Dialogs: in the session they go through the desktop portal to Grassfield's Open panel (ADR-0054,
     // config/hypr/grassfield/qttheme.lua); where the session kept the gtk3 platform theme (no platform-theme plugin for the Qt that
     // runs), GTK 3's chooser opens instead. Esc closes them and changes nothing.
     FolderDialog {
         id: folderDialog
         title: qsTr("Choose a folder of pictures")
+        currentFolder: root.picturesUrl
         onAccepted: {
             const p = root.urlToPath(selectedFolder);
             if (p !== "")
@@ -1302,6 +1340,7 @@ SettingsPage {
     FileDialog {
         id: videoDialog
         title: qsTr("Choose a video")
+        currentFolder: StandardPaths.writableLocation(StandardPaths.MoviesLocation)
         nameFilters: [qsTr("Videos (%1)").arg(WallpaperConfig.VIDEO_SUFFIXES.map(s => "*." + s).join(" "))]
         onAccepted: {
             const p = root.urlToPath(selectedFile);
@@ -1313,6 +1352,7 @@ SettingsPage {
     FileDialog {
         id: fileDialog
         title: qsTr("Choose a picture")
+        currentFolder: root.picturesUrl
         nameFilters: [qsTr("Pictures (%1)").arg(root.suffixes.map(s => "*." + s).join(" "))]
         onAccepted: {
             const p = root.urlToPath(selectedFile);

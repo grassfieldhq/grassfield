@@ -37,7 +37,8 @@ TestCase {
     }
 
     function test_blurCallIsBuiltFromIntegersInRange() {
-        compare(Minimized.blurCall(18, 3), "function() hl.config({ decoration = { blur = { size = 18, passes = 3 } } }) end");
+        compare(Minimized.blurCall(18, 3), "function() hl.config({ decoration = { blur = { enabled = true, size = 18, passes = 3 } } }) end");
+        compare(Minimized.blurCall(18, 0), "function() hl.config({ decoration = { blur = { enabled = false } } }) end", "the Reduced effects: no blur");
         compare(Minimized.blurCall(0, 3), "");
         compare(Minimized.blurCall(18, 9), "");
         compare(Minimized.blurCall(18.5, 3), "");

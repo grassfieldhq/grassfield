@@ -82,7 +82,7 @@ check test -n "$bad" -a -n "$tb" -a -n "$ld" -a "$((tb - bad))" -le 3 -a "$((ld 
 desc="Store: the first read starts at once, not behind the folder's mkdir"
 check has $S "root.started = true;"
 desc="Desktop: lay is empty until ready (and on a display that does not hold the icons)"
-check has $V "readonly property var lay: ready && iconsHere ? Logic.layout("
+check bash -c 'grep -q "readonly property var laid: ready && iconsHere ? Logic.layoutAll(" "$1" && grep -q ": ({lay: {}, more: null})" "$1" && grep -q "readonly property var lay: laid.lay" "$1"' _ $V
 desc="Desktop: ready waits for the settings, the widgets, the positions and the listing"
 check bash -c 'grep -q "settings: Settings.loaded" "$1" && grep -q "widgets: Widgets.loaded" "$1" && grep -q "positions: files.positionsLoaded" "$1" && grep -q "listed: files.entriesListed" "$1"' _ $V
 desc="Desktop: Clean Up waits for ready"

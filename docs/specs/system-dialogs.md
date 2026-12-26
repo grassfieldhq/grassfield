@@ -27,7 +27,8 @@ measurements.
    `apps/autoappearance.h` for processes outside the shell); the accent follows `accent.color`; Increase Contrast and Reduce
    Motion as the rest of the shell (crossfades ≤ 100 ms).
 3. **Keyboard.** Every control reachable with Tab and Shift+Tab, a visible focus ring (`Appearance.focusRingColor`), Return
-   activates the default button, Esc (and Cmd-.) cancels, Space activates the focused button. A destructive button is never
+   activates the default button (on a check box, a radio button or a switch too), Esc (and Cmd-.) cancels, Space activates the
+   focused button; Tab goes round the surface's own controls and never reaches what is behind it. A destructive button is never
    the default; the copy/move conflict sheet of Files (section 9) follows it since 2026-12-24 (ADR-0035 Q18, amended): its
    default is Keep Both. Focus enters the surface when it maps and returns to the window that asked when it closes (the platform's
    focus-return path, ADR-0012).
@@ -193,7 +194,12 @@ given.
     the backend receives the `QFileDialog`). Nested look at scale 1.25: the integrator's pass (visual NOT verified here).
   - LibreOffice under its GTK 3 plugin (it builds `GtkFileChooserDialog` itself, with its own controls). **ADR-0054:** the Grassfield
     session sets `SAL_USE_VCLPLUGIN=qt6` (when `libvclplug_qt6lo.so` is installed; no file of the user's LibreOffice profile is
-    touched), so LibreOffice runs its Qt 6 plugin: `QFileDialog` (the panel above) and the global menus.
+    touched), so LibreOffice runs its Qt 6 plugin, with the global menus. **Its Open and Save windows are not the panel**: LibreOffice
+    adds controls of its own to `QFileDialog` (Read-only, Version, Save with password), and Qt then draws the window itself; its
+    KDE 6 plugin does the same (seen with LibreOffice 26.8.3, 2026-12-26), and no setting of LibreOffice asks for the portal. What the
+    session does instead: the person's folders are among that window's places (`packaging/bin/grassfield-qt-places`: Qt's own list
+    in `~/.config/QtProject.conf`, written once at a login and only where there is none; `tests/shell/qt_places.sh`), and the
+    installation script adds LibreOffice's language pack, whose words the window takes.
   - Chromium and Electron apps whose first portal call comes while the frontend is still starting: Chromium keeps the failure
     for the life of the process and shows GTK's dialog from then on (read in Chromium's main branch on 2026-11-07,
     `components/dbus/xdg/portal.cc`: a failed setup is never retried; not observed here, not checked in Chromium 155's source).
@@ -706,7 +712,7 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   request in flight when the shell disconnects is answered "no" (gcr: cancelled; NetworkManager: `NoSecrets`; KIO: its
   AuthInfo unmodified, then `org.kde.kpasswdserver6` is released 1 s later, step 9e, decisions 9-36, 9-37).
 - SC7 udiskie (built in step 9c: `bridges/prompter/src/askpass.cpp`, decisions 9-25, 9-26): `grassfield-automount.service`
-  runs udiskie with `--password-prompt "/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}"`;
+  runs udiskie (through `packaging/bin/grassfield-automount`, which holds it while the session is locked) with `--password-prompt "/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}"`;
   `grassfield-askpass udiskie <device>` opens a gcr prompt (title "Encrypted Disk", message "Enter a password to unlock the
   disk “%1”." with the device flattened; French with the system catalog), prints the password and a newline on stdout
   straight from gcr's secure memory, exit 0; cancel or a prompt that ends without an answer: no output, exit 1 (udiskie then
@@ -738,8 +744,9 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   (flags 0: queued behind kiod6 when kiod6 holds it, replaced by nobody) only while a shell that draws kind `kio` is
   connected, or while kiod6 runs without it (9-36); it keeps kpasswdserver's rules (sequence numbers, the session cache and
   its quirks, one prompt per window and per server, checks that wait for a query of their server, the user's Cancel kept, a
-  changed name moving its entry) and shows the server sheet: "Enter your name and password for the server “%1”." (a host
-  name only, 9-42), who asked from the caller's credentials ("Asked by the file service for an app." for KIO's worker, KIO under
+  changed name moving its entry) and shows the server sheet: "Enter your name and password for this server.", the server
+  on a line of its own under it, always whole (a host name only, 9-42; since 2026-12-25: cut at the end of the title, two sheets could
+  not be told apart), who asked from the caller's credentials ("Asked by the file service for an app." for KIO's worker, KIO under
   Details, running only
   trusted code, an app's name, or an unidentified program and its executable, 9-43), the realm framed as the server's
   unverified words, the name field (read-only or absent as the caller says; a field of its own, unlike a network's read-only
@@ -1069,7 +1076,7 @@ Rules (fail closed: no answer is ever invented):
   `tests/visual/ipc.sh secrets state` says `ready owned`, build KIO's client (the `g++` line of `tests/security/kio_passwd.sh`)
   and run it on that bus (`env DBUS_SESSION_BUS_ADDRESS=$(cat .dev/bus.address) .dev/build/kio-passwd-client`), typing
   `query sftp://files.example/home - - keep skipcache`: `just shot server-sheet` (the globe glyph, "Enter your name and
-  password for the server “files.example”.", "Asked by the file service for an app.", Remember, held), click past the guard, type a
+  password for this server." with "files.example" under it, "Asked by the file service for an app.", Remember, held), click past the guard, type a
   name and a password, `just shot server-sheet-typed`, Connect (the client prints them); then the same query with
   `Login_failed` as its third field: `just shot server-sheet-retry` (the retry line); with a keyring without a password as
   the nested bus's Secret Service (gnome-keyring started on that bus in a scratch home holding Omarchy's plain-text
@@ -1279,6 +1286,9 @@ apply to every app.
   tokens for the portal's appearance and accent and followed at each change: window and views `windowBackground` (Q-48), text,
   buttons the control fill, placeholder, links blue, the accent's selection (`inactiveSelection` in a window that is not active),
   the `Accent` role; no widget class keeps a palette of the gtk3 base.
+- AP6b Text Size (Accessibility > Display) reaches Qt apps from elsewhere: the theme's fonts are the base theme's multiplied by the
+  portal's `text-scaling-factor` (GTK and Electron read it themselves, Qt does not), at the start and live (a theme change, then an
+  application font change, so what is on screen follows); a value that is no text size is 1. `tests/shell/qt_text_size.sh`.
 - AP6a KDE apps under the same theme take Grassfield's KDE colour scheme for what they draw with KColorScheme (view and header
   grounds, link, negative, neutral and positive text, focus and hover, the selection of a window that is not active): the plugin
   names `/usr/share/grassfield/color-schemes/Grassfield-<accent>[-hc][-dark].colors` (`ui/tools/gen-kde-colors.py`, the GTK

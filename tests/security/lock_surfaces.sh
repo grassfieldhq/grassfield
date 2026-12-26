@@ -431,9 +431,10 @@ expect("polkit sheet: a request replacing the one being typed into, ending unans
        # sink, whether or not its window has the keyboard; its focusField does nothing while the input is disabled.
        and re.search(r"inputEnabled:\s*!root\.sinkingKeys\s*onActiveFocusChanged:\s*if\s*\(activeFocus\s*&&\s*root\.sinkingKeys\)\s*keySink\.forceActiveFocus\(\)", agent) is not None
        and re.search(r"root\.userFocused\s*=\s*true;\s*root\.sinkingKeys\s*=\s*false;", agent) is not None)
-expect("polkit sheet: the sink lets go only on a click past the guard, the lock, the screen saver, or the linger's click or timers (six sinkingKeys = false, one = typing)",
-       len(re.findall(r"\bsinkingKeys\s*=\s*false\b", agent)) == 6 and len(re.findall(r"\bsinkingKeys\s*=(?!=)", agent)) == 7
-       and re.search(r"function onLockedChanged\(\):\s*void\s*\{\s*if\s*\(!SheetSession\.locked\)\s*\{\s*dialogModel\.noteUnlock\(\);\s*return;\s*\}\s*root\.sinkingKeys\s*=\s*false;", agent) is not None)
+expect("polkit sheet: the sink lets go only on a click past the guard, the lock, the screen saver, or the linger's click or timers (six sinkingKeys = false, one = typing); a held request that comes back on screen gives it the keys (one = true, holdKeys)",
+       len(re.findall(r"\bsinkingKeys\s*=\s*false\b", agent)) == 6 and len(re.findall(r"\bsinkingKeys\s*=(?!=)", agent)) == 8
+       and re.fullmatch(r"\s*if\s*\(dialogModel\.active\s*&&\s*root\.heldByLock\s*&&\s*!root\.userFocused\)\s*root\.sinkingKeys\s*=\s*true;\s*", code(function(agent, "holdKeys") or "")) is not None
+       and re.search(r"function onLockedChanged\(\):\s*void\s*\{\s*if\s*\(!SheetSession\.locked\)\s*\{\s*dialogModel\.noteUnlock\(\);\s*root\.holdKeys\(\);\s*return;\s*\}\s*root\.sinkingKeys\s*=\s*false;", agent) is not None)
 expect("polkit sheet: the linger ends after heldAfterUnlockMs without a key or sinkLingerMaxMs, both started when it starts, neither touching a request's sink",
        len(re.findall(r"Timer\s*\{\s*id:\s*sink(?:Idle|Cap)\s*interval:\s*dialogModel\.(?:heldAfterUnlockMs|sinkLingerMaxMs)\s*onTriggered:\s*if\s*\(root\.lingering\)\s*root\.sinkingKeys\s*=\s*false\s*\}", agent)) == 2
        and re.search(r"id:\s*sinkIdle\s*interval:\s*dialogModel\.heldAfterUnlockMs\b", agent) is not None
@@ -735,7 +736,7 @@ expect("fingerprint: the one fingerprint unlock is fingerprintPam's PamResult.Su
        len(re.findall(r"\bcontroller\.fingerprintSucceeded\s*\(", lock)) == 1
        and re.match(r"\s*if\s*\(result === PamResult\.Success\)\s*\{\s*root\.fingerprintOpen\s*=\s*false;\s*fingerprintFastEnd\.stop\(\);\s*fingerprintReach\.stop\(\);\s*controller\.fingerprintSucceeded\(\);\s*\}\s*else if\s*\(result === PamResult\.MaxTries\)\s*\{", fp_done) is not None)
 expect("fingerprint: MaxTries keeps the reader off (fingerprintSpent), no retry armed",
-       re.search(r"else if\s*\(result === PamResult\.MaxTries\)\s*\{\s*root\.fingerprintOpen\s*=\s*false;\s*root\.fingerprintSpent\s*=\s*true;\s*fingerprintFastEnd\.stop\(\);\s*fingerprintReach\.stop\(\);\s*\}\s*else\s*\{\s*root\.fingerprintEnded\(\);\s*\}\s*$", fp_done) is not None
+       re.search(r"else if\s*\(result === PamResult\.MaxTries\)\s*\{\s*root\.fingerprintOpen\s*=\s*false;\s*root\.fingerprintSpent\s*=\s*true;\s*root\.readerState\s*=\s*.stopped.;\s*fingerprintFastEnd\.stop\(\);\s*fingerprintReach\.stop\(\);\s*\}\s*else\s*\{\s*root\.fingerprintEnded\(\);\s*\}\s*$", fp_done) is not None
        and re.search(r"^\s*onError:\s*root\.fingerprintEnded\(\)\s*$", fp_pam, re.M) is not None
        and len(re.findall(r"\bfingerprintSpent\s*=\s*true;", lock)) == 1)
 expect("fingerprint: startFingerprint's first decisions (file, LOCKED, secure, not active, not spent; displays off without a resume pass)",
@@ -755,13 +756,21 @@ expect("fingerprint: an attempt still unreached after Machine.FINGERPRINT_REACH_
        and len(re.findall(r"\broot\.fingerprintReachTimedOut\(\)", lock)) == 1
        and len(re.findall(r"\bfingerprintReach\.stop\(\);", lock)) == 6)
 expect("fingerprint: the reader counts as reached on the first line that is not an error, only for an open attempt",
-       stmts(fp_msg) == ["if (root.fingerprintOpen && !root.fingerprintReached && !fingerprintPam.messageIsError) {",
+       # First what the lock says of the reader (A11-24): a line of error that another line follows, by the same two facts alone.
+       stmts(fp_msg) == ["if (root.fingerprintOpen && root.fingerprintReached) {", "if (fingerprintPam.messageIsError) {", "root.fingerprintError = true;",
+                         "} else if (root.fingerprintError) {", "root.fingerprintError = false;", 'root.readerState = "refused";', "}", "}",
+                         "if (root.fingerprintOpen && !root.fingerprintReached && !fingerprintPam.messageIsError) {",
                          "root.fingerprintReached = true;", "fingerprintReach.stop();", "fingerprintFastEnd.restart();", "}"]
        and re.search(r"Timer\s*\{\s*id:\s*fingerprintFastEnd\s+interval:\s*Machine\.FINGERPRINT_FAST_END_MS\s*\}", lock) is not None
        and len(re.findall(r"\bfingerprintFastEnd\.restart\(\)", lock)) == 1)
 fp_pam_words = re.findall(r"\b(?:message|responseRequired|responseVisible|respond)\b|\bconsole\s*\.", fp_pam)
 expect("fingerprint: nothing of the conversation is read but messageIsError, nothing answered, nothing logged (" + ", ".join(fp_pam_words) + ")",
        fp_pam_m is not None and not fp_pam_words)
+# What the lock says of the reader is display: written in four places, read by the message alone.
+expect("fingerprint: readerState decides nothing but the line shown",
+       len(re.findall(r"\breaderState\s*=(?!=)", lock)) == 4 and len(re.findall(r"\breaderState\b", lock)) == 7
+       and re.search(r'readonly property string readerMessage: root\.readerState === "stopped" \? root\.readerStoppedText : root\.readerState === "refused" \? root\.readerRefusedText : ""\n', lock) is not None
+       and re.search(r'property string readerState: ""\n', lock) is not None)
 fp_paths = fp_start + fp_ended + fp_resume + fp_wake + fp_msg + fp_reach
 fp_controller = sorted(set(re.findall(r"\bcontroller\s*\.\s*\w+", fp_paths)))
 expect("fingerprint: the pacing never unlocks (reads controller.lockState only; no release, marker or lock change: " + ", ".join(fp_controller) + ")",
@@ -777,7 +786,7 @@ expect("fingerprint: a resume forgets the misses, drops the attempt open across 
        and re.search(r"if\s*\(fingerprintPam\.active\)\s*fingerprintPam\.abort\(\);\s*root\.fingerprintResumePass\s*=\s*true;\s*fingerprintRetry\.interval\s*=\s*Machine\.FINGERPRINT_RETRY_MS;\s*fingerprintRetry\.restart\(\);\s*$", fp_resume) is not None)
 fp_release = code(function(lock, "release") or "")
 expect("fingerprint: LOCKED anew clears MaxTries and offers the reader; the unlock resets the pacing",
-       re.search(r"if\s*\(lockState === Machine\.LOCKED\)\s*\{\s*root\.fingerprintSpent\s*=\s*false;\s*root\.startFingerprint\(\);\s*\}", lock) is not None
+       re.search(r"if\s*\(lockState === Machine\.LOCKED\)\s*\{\s*root\.fingerprintSpent\s*=\s*false;\s*root\.readerState\s*=\s*.{2};\s*root\.startFingerprint\(\);\s*\}", lock) is not None
        and all(s in fp_release for s in ("fingerprintRetry.stop();", "fingerprintFastEnd.stop();", "fingerprintReach.stop();", "root.fingerprintOpen = false;",
                                          "root.fingerprintMisses = 0;", "root.fingerprintSpent = false;", "root.fingerprintResumePass = false;"))
        and re.search(r"if\s*\(fingerprintPam\.active\)\s*fingerprintPam\.abort\(\);", fp_release) is not None)
@@ -1086,7 +1095,7 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/lock/Lock.qml#Machine.fingerprintOfferedOnResume(fingerprintFile.available, root.fingerprintSpent, controller.lockState)#Machine.fingerprintOfferedOnResume(fingerprintFile.available, false, controller.lockState)' \
   'shell/security/lock/Lock.qml#        root.fingerprintResumePass = true;\n        fingerprintRetry.interval#        root.fingerprintResumePass = true;\n        root.release();\n        fingerprintRetry.interval' \
   'shell/security/lock/Lock.qml#        fingerprintReach.stop();\n        root.fingerprintOpen = false;\n        root.fingerprintMisses = 0;#        fingerprintReach.stop();\n        root.fingerprintOpen = false;' \
-  'shell/security/lock/Lock.qml#                root.fingerprintSpent = false;\n                root.startFingerprint();#                root.startFingerprint();' \
+  'shell/security/lock/Lock.qml#                root.fingerprintSpent = false;\n                root.readerState#                root.readerState' \
   'shell/security/lock/Lock.qml#        fingerprintReach.restart();\n        if (!fingerprintPam.start())#        if (!fingerprintPam.start())' \
   'shell/security/lock/Lock.qml#            fingerprintPam.abort();\n        root.fingerprintEnded();#            fingerprintPam.abort();' \
   'shell/security/lock/Lock.qml#        if (!root.fingerprintOpen || root.fingerprintReached)\n            return;\n        if (fingerprintPam.active)#        if (!root.fingerprintOpen)\n            return;\n        if (fingerprintPam.active)' \

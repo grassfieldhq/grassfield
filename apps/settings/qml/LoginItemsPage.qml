@@ -23,6 +23,9 @@ SettingsPage {
 
     property var items: []
     property var units: []
+    // What the reading of the services gave: "" while it runs, "ok", or "failed": a list that could not be read is never shown as an
+    // empty one (audit 2, A2b-11).
+    property string unitsRead: ""
     property string selectedFile: ""
     property string writeError: ""
     property string pendingUnit: ""
@@ -39,7 +42,7 @@ SettingsPage {
         let system = [];
         for (const dir of root.backend.systemAutostartDirs)
             system = system.concat(root.entries(dir));
-        root.items = General.loginItems(root.entries(root.backend.autostartDir), system, root.backend.currentDesktops, Qt.locale().name);
+        root.items = General.loginItems(root.entries(root.backend.autostartDir), system, root.backend.currentDesktops, Qt.uiLanguage || Qt.locale().name);
         if (root.selected === null)
             root.selectedFile = "";
     }
@@ -54,7 +57,7 @@ SettingsPage {
         let all = [];
         for (const dir of root.backend.applicationDirs)
             all = all.concat(root.entries(dir));
-        root.addRequested(General.applications(all, root.backend.currentDesktops, Qt.locale().name));
+        root.addRequested(General.applications(all, root.backend.currentDesktops, Qt.uiLanguage || Qt.locale().name));
     }
 
     function write(file: string, text: string): void {
@@ -93,9 +96,13 @@ SettingsPage {
             root.pendingUnit = unit.unit;
     }
 
+    function readUnits(): void {
+        root.system.queryBus("user.units", "user.units");
+    }
+
     Component.onCompleted: {
         root.reload();
-        root.system.queryBus("user.units", "user.units");
+        root.readUnits();
     }
 
     Connections {
@@ -104,16 +111,17 @@ SettingsPage {
 
         function onDesktopEntriesRead(tag: string, entries: var): void {
             if (tag === "login.applications")
-                root.addRequested(General.applications(entries, root.backend.currentDesktops, Qt.locale().name));
+                root.addRequested(General.applications(entries, root.backend.currentDesktops, Qt.uiLanguage || Qt.locale().name));
         }
 
         function onFinished(tag: string, ok: bool, output: string): void {
             if (tag === "user.units") {
+                root.unitsRead = ok ? "ok" : "failed";
                 // Each with its own description (the unit file's [Unit] Description=), read once.
                 root.units = (ok ? General.parseUnits(output) : []).map(u => Object.assign({}, u, {description: General.unitDescription(root.backend.readText(u.path).text)}));
             } else if (tag === "units.act") {
                 root.pendingUnit = "";
-                root.system.queryBus("user.units", "user.units");
+                root.readUnits();
             }
         }
     }
@@ -208,8 +216,9 @@ SettingsPage {
 
     SettingsGroup {
         caption: qsTr("Allow in the Background")
-        captionDetail: qsTr("Your own services keep running in the background after you log in.")
+        captionDetail: qsTr("Your own services, which run in the background after you log in. A switch starts or stops its service at once.")
         footnote: root.system.errors["units.act"] !== undefined ? qsTr("The change could not be made: %1.").arg(root.system.errors["units.act"]) : ""
+        busy: root.unitsRead === ""
 
         Repeater {
             model: root.units
@@ -229,8 +238,19 @@ SettingsPage {
             }
         }
         EmptyListRow {
-            visible: root.units.length === 0
+            visible: root.unitsRead === "ok" && root.units.length === 0
             text: qsTr("No background items")
+        }
+        StateMessage {
+            visible: root.unitsRead === "failed"
+            width: parent.width
+            text: qsTr("The list could not be read.")
+            detail: qsTr("The computer may be busy.")
+            actionText: qsTr("Try Again")
+            onActionTriggered: {
+                root.unitsRead = "";
+                root.readUnits();
+            }
         }
     }
 

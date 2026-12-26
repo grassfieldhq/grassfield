@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+pragma Translator: "SecretSheet" // docs/specs/i18n.md
 import QtQuick
 import Grassfield.Ui
 import qs.security
@@ -21,7 +22,7 @@ import qs.security
 // Enterprise, read-only), the password field, Show password (the typed characters shown while it is checked, never selectable
 // or copyable), Cancel and Join (only for a password of an acceptable length). No caller text.
 // A KIO request (step 9e): the globe glyph for KIO's worker (an app's icon, the warning triangle for an unidentified program),
-// the title naming the server (a host name, a quoted field in Grassfield's sentence), who asked under it, the realm framed as the
+// the title, the server's name on a line of its own (a host name, always whole), who asked under it, the realm framed as the
 // server's unverified words, the name field (read-only when the caller fixed the name, absent when it asks for none), the
 // password field (no Show password), Remember this password and the line about a vault without a password, Cancel and Connect
 // (only with a password, and a name when one is asked).
@@ -59,10 +60,20 @@ FocusScope {
     width: frame.width
     height: frame.height
     Accessible.role: Accessible.Dialog
-    Accessible.name: root.model.title
+    Accessible.name: root.model.serverLine !== "" ? root.model.title + " " + root.model.serverLine : root.model.title
     Accessible.description: root.model.hasCallerText ? [root.model.callerIntro, root.model.callerTitle, root.model.callerMessage, root.model.callerDescription, root.model.callerWarning].filter(s => s !== "").join(" ") : ""
 
     Keys.onEscapePressed: root.model.cancel()
+
+    // Return on a check box (Show password, Remember this password, the caller's own) is OK's, as in the fields: only while OK can be
+    // pressed, and an empty new password is still sent by OK alone (submitNew). ActivationKeys.handReturn calls it.
+    function handleKey(key: int, autoRepeat: bool): bool {
+        if (key !== Qt.Key_Return && key !== Qt.Key_Enter)
+            return false;
+        if (!autoRepeat && root.inputEnabled && okButton.visible && okButton.enabled)
+            root.press(false);
+        return true;
+    }
 
     // The first control a user types into: the (first) password field, or OK for a confirmation. Never while the input is
     // disabled (forcing the focus onto a disabled control would still move this scope's focus to it). Read from the request
@@ -97,6 +108,11 @@ FocusScope {
     // OK (the button: a click, or Space or Return once Tab reached it): the typed password (both fields, read in one step,
     // for a new password) or the confirmation. Only here may a new password be empty (decision 9-24).
     function accept(): void {
+        root.press(true);
+    }
+
+    // `fromButton`: OK itself, or a field whose Return goes through OK's rule; false for Return on a check box.
+    function press(fromButton: bool): void {
         if (root.model.pairing) {
             // A code shown has no OK; a PIN or a passkey goes only at its length (its form is checked when sent).
             if (root.model.asksCode) {
@@ -131,7 +147,7 @@ FocusScope {
         newField.submit();
         verifyField.submit();
         priv.collecting = false;
-        root.submitNew(true);
+        root.submitNew(fromButton);
     }
 
     // Return in Verify (Return in New only moves the focus to Verify): Verify has handed over its text, New's is taken in the
@@ -231,6 +247,24 @@ FocusScope {
             maximumLineCount: root.titleLines
             elide: Text.ElideRight
             Accessible.role: Accessible.Heading
+            Accessible.name: text
+        }
+
+        // The server a KIO request is for: whole on as many lines as it takes, never cut (two sheets one after the other could not be told
+        // apart). A host name has no spaces: it breaks anywhere.
+        Text {
+            objectName: "secretServer"
+            width: parent.width
+            textFormat: Text.PlainText
+            text: root.model.serverLine
+            visible: text !== ""
+            color: Appearance.colors.text
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyBodySize
+            wrapMode: Text.WrapAnywhere
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
+            Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
 

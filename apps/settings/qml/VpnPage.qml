@@ -120,6 +120,8 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "vpn.act"
+        what: qsTr("The VPN could not be switched")
+        advice: qsTr("Check the internet connection, then try again.")
     }
 
     DevNote {

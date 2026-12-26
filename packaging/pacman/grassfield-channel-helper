@@ -4,7 +4,7 @@
 # Started only as `pkexec /usr/lib/grassfield/grassfield-channel-helper <verb>` by grassfield-channel-set:
 #   set stable|beta   trust the pinned key when it is not trusted, populate grassfield-keyring, write
 #                     /etc/pacman.d/grassfield.conf from the channel's template, add the two [grassfield] lines to
-#                     /etc/pacman.conf, drop pacman's synced [grassfield] files
+#                     /etc/pacman.conf, fetch [grassfield]'s database (pacman, that repository alone)
 #   restore           ("Repair…") the two lines, only when /etc/pacman.d/grassfield.conf exists
 #   off               ("Turn Off…") the lines, the file, the synced files, then the Grassfield keys
 # Every verb is refused while pacman runs (its db.lck exists). Exit 0 done, 1 refused or failed (the message says which;

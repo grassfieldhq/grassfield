@@ -106,6 +106,11 @@
           "type": "boolean",
           "description": "Flash the screen edge on an alert sound: every alert bell also lights the active display's edge in Highland Mist (cahier des charges section 13, Q-27).",
           "default": false
+        },
+        "screenReader": {
+          "type": "boolean",
+          "description": "Read the screen aloud: the shell starts the Orca screen reader's own user service with the session and stops it when this is turned off; toggled by Super+F5. Without Orca installed it does nothing (cahier des charges R-8.2).",
+          "default": false
         }
       }
     },
@@ -1348,9 +1353,10 @@
           "description": "The side of the display the floating thumbnail appears on: the bottom right corner (the default) or the bottom left one."
         },
         "freeze": {
-          "type": "boolean",
-          "default": false,
-          "description": "Options > Freeze Screen: Capture Selected Portion shows the screen as a still picture while the area is chosen, so that moving content is caught as it was."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: no capture freezes the screen. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "hideDesktopIcons": {
           "type": "boolean",
@@ -1358,9 +1364,10 @@
           "description": "Options > Hide Desktop Icons: the desktop icons are hidden while a capture is made and shown again afterwards."
         },
         "systemAudio": {
-          "type": "boolean",
-          "default": false,
-          "description": "Options > Record System Audio (recordings): the sound the computer plays is recorded with the microphone, if one is chosen. Off by default."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: no recording takes the computer's own sound. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "recordDnd": {
           "description": "Retired by Q-42: the former name of capture.recordCalm. A file that still has it and no capture.recordCalm reads it as capture.recordCalm.",
@@ -1375,38 +1382,28 @@
           "description": "Options > Calm While Recording: banners are held back while a recording runs (a runtime silence: calm.on is never written). Replaces capture.recordDnd (read from it when absent)."
         },
         "historyRetention": {
-          "type": "string",
-          "enum": [
-            "day",
-            "week",
-            "month"
-          ],
-          "default": "week",
-          "description": "How long Recent Captures keeps a capture and the picture as it was taken: one day, one week or one month. Older entries are removed when a capture is made and when the Screenshot app starts."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: Recent Captures keeps its own time. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "format": {
-          "type": "string",
-          "enum": [
-            "png",
-            "jpeg",
-            "webp"
-          ],
-          "default": "png",
-          "description": "The file format of a saved screenshot: PNG, JPEG or WebP (Screenshot app settings)."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: a screenshot is a PNG. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "standardResolution": {
-          "type": "boolean",
-          "default": false,
-          "description": "Save at Standard Resolution: on a scaled display a picture is saved at its logical size instead of its device pixels."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: a picture is saved in the display's own pixels. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "fps": {
-          "type": "integer",
-          "enum": [
-            30,
-            60
-          ],
-          "default": 60,
-          "description": "Frames per second of a screen recording: 30 or 60."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: a recording follows the display. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0066).",
+          "x-grassfield": {
+            "retired": true
+          }
         }
       }
     },
@@ -1451,19 +1448,21 @@
           "description": "Search shows system commands (Lock Screen, Sleep, Restart, Shut Down, Log Out) (Settings > Search > Search Results: System Commands)."
         },
         "showMenuItems": {
-          "type": "boolean",
-          "default": true,
-          "description": "Search shows the menu items of the front application (Settings > Search > Search Results: Menu Items; ADR-0067 D-6)."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: Search finds no menu items. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0067).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "showSystemState": {
-          "type": "boolean",
-          "default": true,
-          "description": "Search shows the state of the system (Wi-Fi, Bluetooth, volume, brightness...) and its toggles (Settings > Search > Search Results: System State; ADR-0067)."
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: Search shows no system state. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0067).",
+          "x-grassfield": {
+            "retired": true
+          }
         },
         "showScripts": {
           "type": "boolean",
           "default": true,
-          "description": "Search shows the user's script commands (Settings > Search > Search Results: Scripts; ADR-0067 D-3). A script still needs the user's approval before it runs."
+          "description": "Reserved until scripts can run (ADR-0067 X3, X7; shell/search/Search.qml scriptRunner): Search will offer the person's own script commands. No page of Settings shows it before then: a switch that changes nothing is worse than none."
         },
         "scriptFolders": {
           "type": "array",
@@ -1472,7 +1471,7 @@
             "minLength": 1
           },
           "default": [],
-          "description": "Folders Search reads script commands from (Settings > Search > Scripts: Add Folder...), at most 12 absolute paths or ~/ ones. The default folder $XDG_DATA_HOME/grassfield/script-commands/ is always read and is not listed here.",
+          "description": "Reserved with showScripts: more folders of script commands, beside Search's own, each an absolute path or one from the home folder.",
           "x-grassfield": {
             "rule": "pathList"
           }
@@ -1526,29 +1525,9 @@
           }
         },
         "localModel": {
-          "type": "object",
-          "additionalProperties": false,
-          "description": "The local model in Search (ADR-0067 D-4): a model served on this computer only (loopback), never a remote one.",
-          "properties": {
-            "enabled": {
-              "type": "boolean",
-              "default": true,
-              "description": "Search offers Ask Local Model (Settings > Search > Local Model). Inert while no local model is found."
-            },
-            "model": {
-              "type": "string",
-              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]{0,128}$",
-              "default": "",
-              "description": "The local model Search asks, by the name the local server gives it. Empty = the first local model found.",
-              "x-grassfield": {
-                "rule": "plainText"
-              }
-            },
-            "keepConversations": {
-              "type": "boolean",
-              "default": false,
-              "description": "Search keeps conversations with the local model for 7 days (Settings > Search > Local Model). Off: they live in memory and end when Search closes."
-            }
+          "description": "Retired (audit 2, A2b-05): written by 1.0.0-rc15 and earlier with every new file, and read by nothing: Search asks no local model. Not a setting: no default, never written. Named here only so that such a file still validates; it keeps the key as it is. It comes back with what uses it (ADR-0067).",
+          "x-grassfield": {
+            "retired": true
           }
         }
       }

@@ -281,6 +281,10 @@ FocusScope {
         focus: true
         activeFocusOnTab: true
         keyNavigationEnabled: false
+        // The selected row holds the list's focus: a screen reader says it, and each one the arrows reach (R-8.2). The view itself
+        // is moved by what moves the selection, never by this.
+        currentIndex: root.table ? root.table.currentRow : -1
+        highlightFollowsCurrentItem: false
         boundsBehavior: Flickable.StopAtBounds
         reuseItems: true
         cacheBuffer: Tokens.activityRowHeight * 20

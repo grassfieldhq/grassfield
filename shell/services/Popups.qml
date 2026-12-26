@@ -250,8 +250,12 @@ Singleton {
             open(popupKind, screen, x, y, alignment, payload);
     }
 
+    // Restart and Shut Down while the last update left startup files it could not prepare (docs/specs/updates.md U48): the
+    // confirmation says so instead of counting down, whoever asked for it (`warned`).
     function confirm(title: string, message: string, confirmLabel: string, action: string, args: var, destructive: bool, screen: string): void {
-        openCentered("confirm", {title: title, message: message, confirmLabel: confirmLabel, action: action, args: args, destructive: destructive}, screen);
+        const warned = SoftwareUpdate.startupFilesFailed && (action === "restart" || action === "shutdown");
+        openCentered("confirm", {title: title, message: warned ? qsTranslate("Popups", "The last update could not prepare the startup files, so this computer may not start again. Open Settings > General > Updates and choose Try Again first.") : message,
+            confirmLabel: confirmLabel, action: action, args: args, destructive: destructive, warned: warned}, screen);
     }
 
     // `symbol`: the glyph of the notice's subject (power, moon, document, ...): a shell dialog shows its subject's symbol, never

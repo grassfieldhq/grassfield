@@ -85,6 +85,16 @@ Scope {
     IpcHandler {
         target: "wallpaper"
 
+        // "Use as Wallpaper" in Files and in the Viewer (audit 2, A13-15): a picture for the display of the active window when it has a
+        // wallpaper of its own, else for every display, as Settings > Wallpaper would write it. The helper reads it, and the report says
+        // when it cannot (docs/specs/wallpaper.md).
+        function use(path: string): string {
+            if (!WallpaperConfig.validPath(path))
+                return "invalid";
+            Settings.setWallpaperPicture(path, Quickshell.screens.find(s => s.name === Compositor.activeScreenName) ?? null);
+            return "ok";
+        }
+
         // Dev only: start the decode of every new picture this many ms late (0 = off).
         function loadDelay(ms: int): string {
             if (!root.dev)

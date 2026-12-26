@@ -14,14 +14,8 @@ TestCase {
             "showThumbnail": ["boolean", true, null],
             "thumbnailSeconds": ["integer", 5, null],
             "thumbnailSide": ["string", "right", ["right", "left"]],
-            "freeze": ["boolean", false, null],
             "hideDesktopIcons": ["boolean", false, null],
-            "systemAudio": ["boolean", false, null],
-            "recordCalm": ["boolean", false, null],
-            "historyRetention": ["string", "week", ["day", "week", "month"]],
-            "format": ["string", "png", ["png", "jpeg", "webp"]],
-            "standardResolution": ["boolean", false, null],
-            "fps": ["integer", 60, [30, 60]]
+            "recordCalm": ["boolean", false, null]
         })
 
     function schemaProperties() {
@@ -62,18 +56,25 @@ TestCase {
         verify(SettingsContract.validate("capture.thumbnailSeconds", 1) !== "");
         verify(SettingsContract.validate("capture.thumbnailSeconds", 31) !== "");
         verify(SettingsContract.validate("capture.thumbnailSeconds", 2.5) !== "", "an integer only");
-        verify(SettingsContract.validate("capture.fps", 45) !== "");
-        verify(SettingsContract.validate("capture.format", "heic") !== "", "no HEIC (spec C15)");
         verify(SettingsContract.validate("capture.thumbnailSide", "top") !== "");
-        verify(SettingsContract.validate("capture.historyRetention", "forever") !== "");
-        verify(SettingsContract.validate("capture.freeze", "yes") !== "");
+        verify(SettingsContract.validate("capture.recordCalm", "yes") !== "");
     }
 
-    // The privacy-relevant defaults ADR-0066 states: nothing records the system audio or holds the desktop unless asked.
+    // The privacy-relevant default ADR-0066 states: nothing is held back unless asked.
     function test_privateDefaults() {
-        compare(SettingsContract.DEFAULTS["capture.systemAudio"], false);
         compare(SettingsContract.DEFAULTS["capture.recordCalm"], false);
-        compare(SettingsContract.DEFAULTS["capture.freeze"], false);
-        compare(SettingsContract.DEFAULTS["capture.historyRetention"], "week");
+    }
+
+    // A key of the contract changes what it says (audit 2, A2b-05): eleven were read by nothing. They are retired, and a file that holds
+    // them still loads every other key.
+    function test_theKeysNothingReadAreRetired() {
+        for (const key of ["capture.freeze", "capture.systemAudio", "capture.historyRetention", "capture.format", "capture.standardResolution", "capture.fps",
+                           "search.showMenuItems", "search.showSystemState", "search.localModel.enabled", "search.localModel.model", "search.localModel.keepConversations"]) {
+            verify(SettingsContract.ALL_DEFAULTS[key] === undefined, key + " has no default");
+            verify(SettingsContract.validate(key, true) !== "", key + " is never written");
+        }
+        for (const key of ["freeze", "systemAudio", "historyRetention", "format", "standardResolution", "fps"])
+            compare(schemaProperties()[key]["x-grassfield"].retired, true, key);
+        compare(SettingsContract.read({capture: {fps: 30, hideDesktopIcons: true}}, "capture.hideDesktopIcons"), true);
     }
 }

@@ -53,6 +53,10 @@ unset BASH_ENV ENV CDPATH GLOBIGNORE
 # or "ab²" would pass [a-z0-9...]), and pacman's words ("[ignored]", "target not found") are read in English, as the
 # Store and the helper read them. The user's own locale comes back for the recipe, which speaks to the user (step 5).
 lc_all_set=${LC_ALL+1} lc_all=${LC_ALL-}
+# What it says itself is French when the user's language is (the installation script's rule), English otherwise.
+french=0
+[[ ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} == fr* ]] && french=1
+t() { if ((french)); then printf '%s' "$2"; else printf '%s' "$1"; fi; } # <English> <French>
 export LC_ALL=C
 
 usage() {
@@ -104,23 +108,23 @@ finish() { # code [message]
 }
 
 # 1. The deadline (60 s after the Store asked).
-(($(date +%s 9>&-) <= deadline)) || finish 6 "This request came too late: nothing was run. Ask again in Grassfield Store."
+(($(date +%s 9>&-) <= deadline)) || finish 6 "$(t "This request came too late: nothing was run. Ask again in Grassfield Store." "Cette demande est arrivée trop tard : rien n’a été lancé. Recommencez dans Grassfield Store.")"
 
 # 2. Omarchy's update lock.
-exec 9>>"$XDG_RUNTIME_DIR/omarchy-update.lock" || finish 3 "Cannot open Omarchy's update lock."
-flock -n 9 || finish 3 "Another installation or an Omarchy update is running. Try again when it has finished."
+exec 9>>"$XDG_RUNTIME_DIR/omarchy-update.lock" || finish 3 "$(t "Cannot open Omarchy's update lock." "Impossible d’ouvrir le verrou des mises à jour d’Omarchy.")"
+flock -n 9 || finish 3 "$(t "Another installation or an Omarchy update is running. Try again when it has finished." "Une autre installation ou une mise à jour d’Omarchy est en cours. Réessayez quand elle sera terminée.")"
 
 # 3. Started: its pid and start time (field 22 of /proc/<pid>/stat; the command name before it may hold spaces).
-read -r stat </proc/$$/stat || finish 1 "Cannot read /proc/$$/stat."
+read -r stat </proc/$$/stat || finish 1 "$(t "Cannot read /proc/$$/stat." "Impossible de lire /proc/$$/stat.")"
 rest=${stat##*) }
 read -r -a fields <<<"$rest"
 printf '%s %s\n' "$$" "${fields[19]-}" >|"$dir/.$op.started" && mv -f -- "$dir/.$op.started" "$dir/$op.started" 9>&- ||
-  finish 1 "Cannot write $dir/$op.started."
+  finish 1 "$(t "Cannot write $dir/$op.started." "Impossible d’écrire $dir/$op.started.")"
 
 # Ctrl+C stops what runs (its default action there) and is answered with 130 and the exit file: before the recipe,
 # nothing of it ran; a check it cut short is not passed.
 stop() {
-  ((stopped)) && finish 130 "Stopped: nothing was run."
+  ((stopped)) && finish 130 "$(t "Stopped: nothing was run." "Arrêté : rien n’a été lancé.")"
 }
 stop
 
@@ -128,41 +132,41 @@ stop
 dbpath=$(pacman-conf DBPath 9>&-)
 code=$?
 stop
-((code == 0)) || finish 1 "pacman-conf DBPath failed."
-[[ ! -e ${dbpath%/}/db.lck ]] || finish 3 "pacman is running (or stopped mid-way and left its lock). Try again when it has finished."
+((code == 0)) || finish 1 "$(t "pacman-conf DBPath failed." "pacman-conf DBPath a échoué.")"
+[[ ! -e ${dbpath%/}/db.lck ]] || finish 3 "$(t "pacman is running (or stopped mid-way and left its lock). Try again when it has finished." "pacman est en cours (ou s’est arrêté en route en laissant son verrou). Réessayez quand il aura terminé.")"
 # pacman -Qu exits 0 when it lists packages and 1 when there are none; anything else is not an answer.
 updates=$(pacman -Qu 2>/dev/null 9>&-)
 code=$?
 stop
-((code == 0 || code == 1)) || finish 1 "pacman -Qu failed (exit code $code): nothing was run."
+((code == 0 || code == 1)) || finish 1 "$(t "pacman -Qu failed (exit code $code): nothing was run." "pacman -Qu a échoué (code $code) : rien n’a été lancé.")"
 while IFS= read -r line; do
   [[ -z $line || $line == *' [ignored]' ]] && continue
-  finish 4 "The last system update did not finish ($line). Finish it in Software Update, then try again."
+  finish 4 "$(t "The last system update did not finish ($line). Finish it in Settings > Updates, then try again." "La dernière mise à jour du système n’est pas terminée ($line). Terminez-la dans Réglages > Mises à jour, puis réessayez.")"
 done <<<"$updates"
 program=$omarchy/bin/$recipe
-[[ -f $program && -x $program ]] || finish 5 "Omarchy's $recipe is not installed: nothing was run."
+[[ -f $program && -x $program ]] || finish 5 "$(t "Omarchy's $recipe is not installed: nothing was run." "$recipe d’Omarchy n’est pas installé : rien n’a été lancé.")"
 pins=$dir/$op.pins
-[[ -f $pins && ! -L $pins && -O $pins ]] || finish 5 "The Store's pins for this setup are missing: nothing was run."
+[[ -f $pins && ! -L $pins && -O $pins ]] || finish 5 "$(t "The Store's pins for this setup are missing: nothing was run." "Les empreintes du Store pour cette installation manquent : rien n’a été lancé.")"
 count=0
 # The recipe's own file, and for the AUR's omarchy-pkg-aur-add and Get Flatpak's omarchy-pkg-add the omarchy-pkg-missing
 # they call first.
 declare -A needed=([bin/$recipe]=1)
 [[ $recipe == omarchy-pkg-aur-add || $recipe == omarchy-pkg-add ]] && needed[bin/omarchy-pkg-missing]=1
-checked="This setup was checked"
-[[ $kind == aur ]] && checked="Installing from the AUR was checked"
-[[ $kind == flatpak ]] && checked="Getting Flatpak was checked"
+checked=$(t "This setup was checked" "Cette installation a été vérifiée")
+[[ $kind == aur ]] && checked=$(t "Installing from the AUR was checked" "L’installation depuis l’AUR a été vérifiée")
+[[ $kind == flatpak ]] && checked=$(t "Getting Flatpak was checked" "L’installation de Flatpak a été vérifiée")
 while IFS= read -r line; do
-  [[ $line =~ ^([0-9a-f]{64})\ \ ([A-Za-z0-9_.+-]+(/[A-Za-z0-9_.+-]+){0,7})$ ]] || finish 5 "The Store's pins cannot be read: nothing was run."
+  [[ $line =~ ^([0-9a-f]{64})\ \ ([A-Za-z0-9_.+-]+(/[A-Za-z0-9_.+-]+){0,7})$ ]] || finish 5 "$(t "The Store's pins cannot be read: nothing was run." "Les empreintes du Store sont illisibles : rien n’a été lancé.")"
   want=${BASH_REMATCH[1]} rel=${BASH_REMATCH[2]}
-  [[ /$rel/ != */./* && /$rel/ != */../* ]] || finish 5 "The Store's pins cannot be read: nothing was run."
+  [[ /$rel/ != */./* && /$rel/ != */../* ]] || finish 5 "$(t "The Store's pins cannot be read: nothing was run." "Les empreintes du Store sont illisibles : rien n’a été lancé.")"
   unset 'needed[$rel]'
   have=$(sha256sum -- "$omarchy/$rel" 2>/dev/null 9>&-) || have=missing
   stop
   [[ ${have%% *} == "$want" ]] ||
-    finish 5 "$checked against another version of Omarchy ($rel differs): nothing was run. The Store offers it again once Grassfield has checked your Omarchy."
+    finish 5 "$checked $(t "against another version of Omarchy ($rel differs): nothing was run. The Store offers it again once Grassfield has checked your Omarchy." "avec une autre version d’Omarchy ($rel est différent) : rien n’a été lancé. Le Store la proposera de nouveau quand Grassfield aura vérifié votre Omarchy.")"
   count=$((count + 1))
 done <"$pins"
-((count > 0 && ${#needed[@]} == 0)) || finish 5 "The Store's pins do not name $recipe (or what it calls): nothing was run."
+((count > 0 && ${#needed[@]} == 0)) || finish 5 "$(t "The Store's pins do not name $recipe (or what it calls): nothing was run." "Les empreintes du Store ne nomment pas $recipe (ou ce qu’il appelle) : rien n’a été lancé.")"
 stop
 
 # What Grassfield's own packages list as optional dependencies (kio-extras, cmake...): the helper's gf_optional_names, as it is
@@ -204,7 +208,7 @@ denied() { # name: 0 when the system, Omarchy or Grassfield needs it
 
 # 4b. The AUR's plan, checked again (the Store checked it before; the system may have changed since).
 if [[ $kind == aur ]]; then
-  refuse() { finish 7 "$1: nothing was run."; }
+  refuse() { finish 7 "$(t "$1: nothing was run." "$2 : rien n’a été lancé.")"; } # <English> <French>
   # What denied() reads, for both commands: Omarchy's two package lists (in the installed Omarchy), pacman's HoldPkg and
   # Grassfield's optional dependencies (unreadable: exit 7, nothing is run).
   declare -A omarchy_lists=() hold=() explicit=() foreign=() gfopt=()
@@ -215,50 +219,50 @@ if [[ $kind == aur ]]; then
       for word in $line; do omarchy_lists[$word]=1; done
     done <"$list"
   done
-  ((${#omarchy_lists[@]})) || refuse "Omarchy's package lists are missing or empty"
+  ((${#omarchy_lists[@]})) || refuse "Omarchy's package lists are missing or empty" "Les listes de paquets d’Omarchy manquent ou sont vides"
   while IFS= read -r line; do [[ -n $line ]] && hold[$line]=1; done < <(pacman-conf HoldPkg 2>/dev/null 9>&-)
   gf_names=$(gf_optional_names)
   code=$?
   stop
-  ((code == 0)) || refuse "cannot read what Grassfield's packages list as optional dependencies"
+  ((code == 0)) || refuse "cannot read what Grassfield's packages list as optional dependencies" "Impossible de lire les dépendances facultatives des paquets de Grassfield"
   while IFS= read -r line; do [[ -n $line ]] && gfopt[$line]=1; done <<<"$gf_names"
   stop
   if [[ $recipe == omarchy-pkg-aur-add ]]; then
     # Never a name of the deny list: what the Store could not remove it does not build, and an AUR package never takes a
     # name of the system's, Omarchy's or Grassfield's (grassfield-*, omarchy-*: anyone can name a package on the AUR).
     for name in "$@"; do
-      denied "$name" && refuse "$name is a name the system, Omarchy or Grassfield uses: Grassfield Store does not build it from the AUR"
+      denied "$name" && refuse "$name is a name the system, Omarchy or Grassfield uses: Grassfield Store does not build it from the AUR" "$name est un nom utilisé par le système, Omarchy ou Grassfield, et Grassfield Store ne le construit pas depuis l’AUR"
     done
     # yay installs from the repositories whatever pacman resolves a name to (the package, a provider of it, a group): only
     # names pacman does not resolve (-Sp, as the user: S10). Exit 0 resolved; 1 with pacman's whole line "error: target
     # not found: <name>" (never a longer name's) not there; anything else is not an answer. A system whose pacman lists
     # no repository at all is not read as "not there".
-    [[ -n $(pacman -Slq 2>/dev/null 9>&- | head -n 1) ]] || finish 1 "pacman lists no repository: nothing was run."
+    [[ -n $(pacman -Slq 2>/dev/null 9>&- | head -n 1) ]] || finish 1 "$(t "pacman lists no repository: nothing was run." "pacman ne connaît aucun dépôt : rien n’a été lancé.")"
     stop
     for name in "$@"; do
       out=$(pacman -Sp --print-format '%n' -- "$name" 2>&1 </dev/null 9>&-)
       code=$?
       stop
-      ((code == 0)) && refuse "A repository has $name, or a package that provides it: Grassfield Store installs it from there"
+      ((code == 0)) && refuse "A repository has $name, or a package that provides it: Grassfield Store installs it from there" "Un dépôt propose $name, ou un paquet équivalent, et Grassfield Store l’installe depuis ce dépôt"
       [[ $'\n'$out$'\n' == *$'\n'"error: target not found: $name"$'\n'* ]] ||
-        finish 1 "pacman could not read the repositories (exit code $code): nothing was run."
+        finish 1 "$(t "pacman could not read the repositories (exit code $code): nothing was run." "pacman n’a pas pu lire les dépôts (code $code) : rien n’a été lancé.")"
     done
   else
     while IFS= read -r line; do [[ -n $line ]] && explicit[$line]=1; done < <(pacman -Qqe 2>/dev/null 9>&-)
     while IFS= read -r line; do [[ -n $line ]] && foreign[$line]=1; done < <(pacman -Qqm 2>/dev/null 9>&-)
     stop
     for name in "$@"; do
-      denied "$name" && refuse "$name is part of the system, Omarchy or Grassfield"
-      [[ -n ${explicit[$name]-} ]] || refuse "$name was not installed as an app (it is not installed, or another package needs it)"
-      [[ -n ${foreign[$name]-} ]] || refuse "A repository has $name: Grassfield Store removes it from there"
+      denied "$name" && refuse "$name is part of the system, Omarchy or Grassfield" "$name fait partie du système, d’Omarchy ou de Grassfield"
+      [[ -n ${explicit[$name]-} ]] || refuse "$name was not installed as an app (it is not installed, or another package needs it)" "$name n’a pas été installé comme une app (il n’est pas installé, ou un autre paquet en a besoin)"
+      [[ -n ${foreign[$name]-} ]] || refuse "A repository has $name: Grassfield Store removes it from there" "Un dépôt propose $name, et Grassfield Store le supprime par ce dépôt"
     done
     # The whole plan: -Rns removes what -Rs --print lists (pacman refuses --print with -n), as the user (S10).
     plan=$(pacman -Rs --print --print-format '%n' -- "$@" 2>&1 9>&-)
     code=$?
     stop
-    ((code == 0)) || { printf '%s\n' "$plan"; refuse "pacman cannot remove $*"; }
+    ((code == 0)) || { printf '%s\n' "$plan"; refuse "pacman cannot remove $*" "pacman ne peut pas supprimer $*"; }
     while IFS= read -r name; do # one name a line: never split into words, never a file name pattern
-      denied "$name" && refuse "Removing $* would also remove $name, part of the system, Omarchy or Grassfield"
+      denied "$name" && refuse "Removing $* would also remove $name, part of the system, Omarchy or Grassfield" "Supprimer $* supprimerait aussi $name, qui fait partie du système, d’Omarchy ou de Grassfield"
     done <<<"$plan"
   fi
 fi
@@ -266,10 +270,10 @@ stop
 
 # 5. The recipe, without the lock's descriptor, in the user's own locale.
 if [[ -n $lc_all_set ]]; then LC_ALL=$lc_all; else unset LC_ALL; fi
-echo "Grassfield Store runs Omarchy's $recipe $*"
+printf '%s\n' "$(t "Grassfield Store runs Omarchy's $recipe $*" "Grassfield Store lance $recipe $* d’Omarchy")"
 echo
 env "${unexported[@]}" -- "$program" "$@" 9>&-
 code=$?
-((stopped || code == 130)) && finish 130 "Stopped. Part of it may be installed: Grassfield Store reads what is there."
+((stopped || code == 130)) && finish 130 "$(t "Stopped. Part of it may be installed: Grassfield Store reads what is there." "Arrêté. Une partie est peut-être installée : Grassfield Store regarde ce qui est là.")"
 ((code == 0)) && finish 0
-finish 1 "$recipe stopped with exit code $code."
+finish 1 "$(t "$recipe stopped with exit code $code." "$recipe s’est arrêté avec le code $code.")"

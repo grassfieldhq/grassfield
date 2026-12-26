@@ -272,6 +272,27 @@ Scope {
         onTriggered: console.info("grassfield-idle: the screen saver inhibitor lease ended without renewal")
     }
 
+    // A player plays (MPRIS, which the UI reads: a lease of the same form, `idle playing <seconds>`, IdleModel.inhibitLeaseMs). It
+    // holds back the automatic sleep alone (autoSleepArmed): the dim, the idle lock, the display-off lock and the displays' power-off
+    // never read it, so music never keeps a session open.
+    readonly property bool mediaPlaying: playingLease.running
+
+    // Sets or ends that lease, bounded as the other.
+    function playingFor(seconds: int): string {
+        const ms = IdleModel.inhibitLeaseMs(seconds);
+        if (ms === 0) {
+            playingLease.stop();
+            return "ok";
+        }
+        playingLease.interval = ms;
+        playingLease.restart();
+        return "ok";
+    }
+
+    Timer {
+        id: playingLease
+    }
+
     // ---- The UI's screen saver, as this process counts it (ADR-0041 step 1, S3). The UI draws the saver (shell/saver,
     // ADR-0032) after screensaver.idleMinutes without input; the polkit sheet and the secret sheets, which run here, hold a
     // request while it may show (SheetSession.saverShown, bound by the host). This monitor counts the same idle time by the
@@ -538,7 +559,7 @@ Scope {
     // battery the computer sleeps after energy.batterySleepMinutes, on the power adapter only when energy.preventSleep is false;
     // a value that cannot be read keeps it awake (IdleModel.sleepPrevented, owner decision Q-64 of 2026-12-24). ----
     readonly property bool sleepPrevented: IdleModel.sleepPrevented(Settings.energyPreventSleep, Settings.energyBatterySleepMinutes, UPower.onBattery)
-    readonly property bool autoSleepArmed: IdleModel.autoSleepArmed(root.displayOff, root.sleepPrevented, root.busInhibited)
+    readonly property bool autoSleepArmed: IdleModel.autoSleepArmed(root.displayOff, root.sleepPrevented, root.busInhibited, root.mediaPlaying)
     // Seconds the displays stay off without input before the sleep; a dev test shortens it (`idle devAutoSleep <seconds>`).
     property int autoSleepSeconds: IdleModel.autoSleepDelay(Settings.energyBatterySleepMinutes, root.inactiveOffSeconds, UPower.onBattery, root.autoSleepLockedFirst)
     // The automatic sleep locked this session itself: the delay on battery passed already.
@@ -561,7 +582,7 @@ Scope {
         if (!sleepMonitor.enabled || !IdleModel.autoSleepDue(root.autoSleepArmed, sleepMonitor.isIdle, root.autoSleepWaited, root.autoSleepAsked))
             return;
         // Read afresh at the moment of the decision (a binding that missed a change must not put the computer to sleep).
-        if (IdleModel.sleepPrevented(Settings.energyPreventSleep, Settings.energyBatterySleepMinutes, UPower.onBattery) || root.busInhibited)
+        if (IdleModel.sleepPrevented(Settings.energyPreventSleep, Settings.energyBatterySleepMinutes, UPower.onBattery) || root.busInhibited || root.mediaPlaying)
             return;
         const action = IdleModel.autoSleepAction(Lock.currentState(), Lock.currentlySecure());
         if (action === "wait")
@@ -780,6 +801,12 @@ Scope {
             return root.inhibitFor(seconds);
         }
 
+        // The UI's lease while a player plays (shell/services/LockClient.js), bounded the same way, 0 ends it. Answers "ok". Only ever
+        // keeps the computer from going to sleep by itself for that long: no lock, dim or display power-off reads it.
+        function playing(seconds: int): string {
+            return root.playingFor(seconds);
+        }
+
         // Test hook (dev only, else "refused"): idle state as JSON.
         function status(): string {
             if (!root.devHooks)
@@ -799,6 +826,7 @@ Scope {
                 inactiveOffArmed: inactiveMonitor.enabled,
                 offForInactivity: root.offForInactivity,
                 busInhibited: root.busInhibited,
+                mediaPlaying: root.mediaPlaying,
                 saverSeconds: root.saverSeconds,
                 saver: root.saverShown,
                 activitySeen: root.activitySeen,

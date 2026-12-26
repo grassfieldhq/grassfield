@@ -109,6 +109,17 @@ TEST(ProcessTable, ViewsAndSearch)
     EXPECT_EQ(names(f.table), (QStringList{"firefox"}));
     f.table.setSearch(QStringLiteral("web browser"));
     EXPECT_EQ(names(f.table), (QStringList{"firefox"}));
+    // Without the accents either (docs/specs/activity.md AM14): the app's name in French, typed without them, and the reverse.
+    TableRow editor = proc(1300, "gnome-text-editor", 5);
+    editor.appName = QStringLiteral("Éditeur de texte");
+    f.table.setRows({kernelRow(1), daemon, gpu, firefox, theirs, editor});
+    for (const char *typed : {"editeur", "EDITEUR", "éditeur"}) {
+        f.table.setSearch(QString::fromUtf8(typed));
+        EXPECT_EQ(names(f.table), (QStringList{"gnome-text-editor"})) << typed;
+    }
+    f.table.setSearch(QStringLiteral("firéfox"));
+    EXPECT_EQ(names(f.table), (QStringList{"firefox"}));
+    f.table.setRows({kernelRow(1), daemon, gpu, firefox, theirs});
     f.table.setSearch(QStringLiteral("private-window"));
     EXPECT_EQ(names(f.table), (QStringList{"firefox"}));
     f.table.setSearch(QStringLiteral("secret"));

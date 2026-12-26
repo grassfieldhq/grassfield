@@ -78,15 +78,15 @@ SettingsPage {
 
     SettingsGroup {
         caption: qsTr("Text")
-        footnote: qsTr("Text size scales the text of the shell’s panels and of Settings; the menu bar and menus keep their size.")
+        footnote: qsTr("Text size makes text larger everywhere: the menu bar, menus, Settings and apps.")
 
-        // Four steps sharing the row's trailing half (or its whole width once it stacks: fluid layout, R-8.5).
+        // A pop-up, as the zoom level's: at the larger sizes four segments cut their own names (audit 2, A2b-12), and the person who
+        // needs large text could no longer read where they are.
         SettingsRow {
+            place: "text-size"
             title: qsTr("Text size")
-            wide: true
-            SegmentedControl {
-                width: parent.width
-                fill: true
+            ComboBox {
+                inline: true
                 accessibleName: qsTr("Text size")
                 model: [{id: "1", text: qsTr("100%")}, {id: "1.1", text: qsTr("110%")}, {id: "1.2", text: qsTr("120%")}, {id: "1.3", text: qsTr("130%")}]
                 value: String(root.store.value("accessibility.textSize"))

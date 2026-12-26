@@ -6,7 +6,8 @@ import Grassfield.Ui
 // docs/specs/updates.md U40; UI audit 2026-12-09, 5.8): the alert the window shows after an update, in the one alert form
 // (AlertFrame and AlertButtons of Grassfield.Ui: panel.alertWidth, radius.alert, the panel Mist with the alert's shadow). From the
 // top: the Grassfield symbol in the alert's symbol frame, the bold title, the version, the release's new things (1 to 3), each
-// after a short horizon line, and Continue. It is a simple alert, not something that grows from the Dock (R-7.2): it enters
+// after a short horizon line and whole (no line is cut), Show All when the notes have more than three (it lists them all in
+// place and goes; a list too tall for the display scrolls), and Continue. It is a simple alert, not something that grows from the Dock (R-7.2): it enters
 // as an alert, from motion.alertFrom while it fades in (AlertFrame's entrance, when it first shows), and leaves by a fade on
 // the exit curve; under Reduce Motion it fades where it stands within motion.reducedMax. The keys: Return, Enter or Space on
 // Continue, Esc anywhere continue too; Tab reaches Continue, whose ring shows for the keyboard only. A screen reader reads a
@@ -18,6 +19,12 @@ FocusScope {
     // The version people read ("1.0.1") and the new things (1 to 3 lines of the signed notes, WhatsNewLogic.items).
     property string version: ""
     property var items: []
+    // Every line of the notes; more than `items` has: Show All puts them in the list.
+    property var all: []
+    property bool expanded: false
+    readonly property bool hasMore: !root.expanded && root.all.length > root.items.length
+    // The tallest the list may be (0: no bound): it scrolls past it.
+    property real maxListHeight: 0
     // Set by the host once its window is mapped: the alert enters; cleared when it leaves (a fade).
     property bool shown: false
     // Latched once shown: the alert's entrance runs once; leaving fades it where it stands.
@@ -58,6 +65,13 @@ FocusScope {
     Accessible.name: title.text
     Accessible.description: versionLine.text
 
+    // A list taller than its place follows the arrows.
+    function scrollBy(dy: real): void {
+        scroll.contentY = Math.max(0, Math.min(scroll.contentHeight - scroll.height, scroll.contentY + dy));
+    }
+
+    Keys.onUpPressed: root.scrollBy(-2 * Tokens.typographyBodyLineHeight)
+    Keys.onDownPressed: root.scrollBy(2 * Tokens.typographyBodyLineHeight)
     Keys.onEscapePressed: root.continued()
     Keys.onReturnPressed: root.continued()
     Keys.onEnterPressed: root.continued()
@@ -109,51 +123,62 @@ FocusScope {
             Accessible.ignored: true
         }
 
-        Column {
-            id: list
+        Flickable {
+            id: scroll
             width: parent.width
-            spacing: Tokens.spacingSm
-            Accessible.role: Accessible.List
-            Accessible.name: qsTr("New in this version")
+            height: root.maxListHeight > 0 ? Math.min(list.implicitHeight, root.maxListHeight) : list.implicitHeight
+            contentWidth: width
+            contentHeight: list.implicitHeight
+            interactive: contentHeight > height
+            clip: interactive
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
 
-            Repeater {
-                model: root.items
+            Column {
+                id: list
+                width: parent.width
+                spacing: Tokens.spacingSm
+                Accessible.role: Accessible.List
+                Accessible.name: qsTr("New in this version")
 
-                delegate: Item {
-                    id: entry
+                Repeater {
+                    model: root.expanded ? root.all : root.items
 
-                    required property string modelData
+                    delegate: Item {
+                        id: entry
 
-                    width: list.width
-                    height: thing.implicitHeight
-                    Accessible.role: Accessible.ListItem
-                    Accessible.name: entry.modelData
+                        required property string modelData
 
-                    // The horizon line before each new thing (docs/design-system.md section 12): window.activeLineHeight of
-                    // the accent line, level with the middle of the first line of text. It decorates; the text says it all.
-                    Rectangle {
-                        y: Math.round((thing.implicitHeight / Math.max(1, thing.lineCount) - height) / 2)
-                        width: Tokens.spacingMd
-                        height: Tokens.windowActiveLineHeight
-                        radius: height / 2
-                        color: Appearance.colors.accentLine
-                    }
+                        width: list.width
+                        height: thing.implicitHeight
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: entry.modelData
 
-                    ElidedText {
-                        id: thing
-                        x: Tokens.spacingMd + Tokens.spacingSm
-                        width: entry.width - x
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        lineHeightMode: Text.FixedHeight
-                        lineHeight: Tokens.typographyBodyLineHeight
-                        maximumLineCount: 4
-                        text: entry.modelData
-                        color: Appearance.colors.text
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
-                        font.weight: Tokens.typographySmallWeight
-                        Accessible.ignored: true
+                        // The horizon line before each new thing (docs/design-system.md section 12): window.activeLineHeight of
+                        // the accent line, level with the middle of the first line of text. It decorates; the text says it all.
+                        Rectangle {
+                            y: Math.round((thing.implicitHeight / Math.max(1, thing.lineCount) - height) / 2)
+                            width: Tokens.spacingMd
+                            height: Tokens.windowActiveLineHeight
+                            radius: height / 2
+                            color: Appearance.colors.accentLine
+                        }
+
+                        Text {
+                            id: thing
+                            x: Tokens.spacingMd + Tokens.spacingSm
+                            width: entry.width - x
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
+                            text: entry.modelData
+                            color: Appearance.colors.text
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                            font.weight: Tokens.typographySmallWeight
+                            Accessible.ignored: true
+                        }
                     }
                 }
             }
@@ -161,6 +186,17 @@ FocusScope {
 
         footer: AlertButtons {
             width: parent.width
+
+            Button {
+                id: showAll
+                capsule: true
+                visible: root.hasMore
+                text: qsTr("Show All")
+                onClicked: {
+                    root.expanded = true;
+                    continueButton.forceActiveFocus();
+                }
+            }
 
             Button {
                 id: continueButton

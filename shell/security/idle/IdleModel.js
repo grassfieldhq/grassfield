@@ -183,9 +183,11 @@ function autoSleepRetryArmed(armed, asked) {
 
 // The automatic sleep monitor is armed: this module turned the displays off for lack of input (the unlocked display-off
 // monitor or the lock screen's), sleep is not prevented, and no application holds an org.freedesktop.ScreenSaver inhibitor
-// (Wayland idle inhibitors: the monitor respects them). Anything but these exact values disarms it (fail awake).
-function autoSleepArmed(displaysOff, prevented, busInhibited) {
-    return displaysOff === true && prevented === false && busInhibited !== true;
+// (Wayland idle inhibitors: the monitor respects them), and no player plays (`playing`: music goes on with the displays off, so
+// a computer that plays is in use; the UI's lease, `idle playing <seconds>`). Anything but these exact values disarms it (fail
+// awake). A copy, an install or a download holds logind's own sleep block inhibitor, which refuses the request.
+function autoSleepArmed(displaysOff, prevented, busInhibited, playing) {
+    return displaysOff === true && prevented === false && busInhibited !== true && playing !== true;
 }
 
 // What a due automatic sleep does, from the lock's state machine state (LockMachine.js, read afresh: Lock.currentState())
@@ -338,7 +340,7 @@ function inhibitorMissing(dev, sleeping, held, retrying) {
 var INHIBIT_RENEW_MS = 60000;
 var INHIBIT_MAX_SECONDS = 150;
 
-// The lease in ms for `idle inhibit <seconds>`: 0 (ends it) for 0, a negative value or anything that is not a whole number;
+// The lease in ms for `idle inhibit <seconds>` and `idle playing <seconds>`: 0 (ends it) for 0, a negative value or anything that is not a whole number;
 // otherwise bounded by INHIBIT_MAX_SECONDS.
 function inhibitLeaseMs(seconds) {
     if (typeof seconds !== "number" || !isFinite(seconds) || Math.floor(seconds) !== seconds || seconds <= 0)

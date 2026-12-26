@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../../shell/platform/InputSource.js" as InputSource
+import "../../shell/lib/InputSource.js" as InputSource
 
 // Input source HUD logic (the layout change events of the compositor).
 TestCase {

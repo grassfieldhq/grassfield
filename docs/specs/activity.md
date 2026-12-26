@@ -162,7 +162,7 @@ items (Settings does it); a background collector; any network access.
   reused pid) is not its parent, and a row no root leads to is a root; each level is sorted by the sort column; the
   search keeps a row that matches and every row above it; the triangle, or Right and Left, open and close a row; a row is
   indented `activity.treeIndent` per level; every row starts expanded.
-- **AM14** Search: a live filter (no Return needed), case-insensitive, matching the process name, the app name, the user's
+- **AM14** Search: a live filter (no Return needed), without case or accents ("editeur" finds "Éditeur de texte"), matching the process name, the app name, the user's
   name, the command (own processes only, AD25) or a PID that starts with the digits typed. Ctrl+F focuses the field, Esc clears it. In a grouped view a
   group stays when one of its processes matches.
 - **AM15** Columns: View > Columns lists the current tab's optional columns, checked when shown; the header's context menu

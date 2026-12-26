@@ -2,7 +2,8 @@
 
 // The UI's calls into the security process (ADR-0041 step 1, S2), pure (tests/security/tst_lockstate.qml). The UI holds no
 // lock: the Grassfield menu, the screen corners and Search ask the security instance to lock, and the UI leases it the
-// applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI. Each call is one `qs ipc`
+// applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI, and says while a player plays
+// (MPRIS). Each call is one `qs ipc`
 // process against the security root by its path (the UI's own shellDir + "/security.qml": the packaged
 // /usr/share/grassfield/shell/security.qml, or the dev tree's), with Quickshell's option variables cleared as every
 // `qs ipc` caller of the session does (a stray QS_MANIFEST made `qs ipc -p` exit 108: the re-review of bf9e280), and bounded
@@ -11,7 +12,8 @@
 // IPC target and function of each call (tests/security/ipc_inventory.sh reads this table as a real-session caller).
 var IPC = {
     lock: ["lock", "lock"],
-    inhibit: ["idle", "inhibit"]
+    inhibit: ["idle", "inhibit"],
+    playing: ["idle", "playing"]
 };
 
 // A lock request is retried this often (ms) for at most REQUEST_BUDGET_MS while the security process does not answer (it is
@@ -46,7 +48,7 @@ function lockAnswered(stdout) {
     return a === "ok" || a === "already-locked" || a.indexOf("refused:") === 0;
 }
 
-// The lease to ask for: INHIBIT_SECONDS while an application holds an inhibitor, 0 (end it) otherwise. Renewed every
+// The lease to ask for: INHIBIT_SECONDS while an application holds an inhibitor (or a player plays), 0 (end it) otherwise. Renewed every
 // INHIBIT_RENEW_MS (shell/security/idle/IdleModel.js holds the bound on the security side: 150 s).
 var INHIBIT_SECONDS = 150;
 var INHIBIT_RENEW_MS = 60000;

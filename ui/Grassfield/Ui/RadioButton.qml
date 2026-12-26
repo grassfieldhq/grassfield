@@ -53,6 +53,9 @@ T.RadioButton {
                 event.accepted = true;
             return;
         }
+        // Return is the default button's of the sheet around it, never the radio button's.
+        if (ActivationKeys.handReturn(root, event, null))
+            return;
         if (event.key === Qt.Key_Down || event.key === Qt.Key_Right) {
             root.step(1);
             event.accepted = true;
@@ -72,7 +75,8 @@ T.RadioButton {
         radius: width / 2
         color: root.accentFill ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
         border.width: Appearance.increaseContrast || !root.accentFill ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
-        border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+        // Without the accent's fill the edge is all that says there is something to choose: 3:1 on every surface (A2, control.offEdgeOpacity).
+        border.color: Appearance.withAlpha(Appearance.colors.materialBorder, root.accentFill ? Tokens.materialBorderOpacity : Tokens.controlOffEdgeOpacity)
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 
         Behavior on color {

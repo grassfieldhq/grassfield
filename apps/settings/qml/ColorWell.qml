@@ -101,11 +101,28 @@ Item {
     }
 
     function hide(): void {
+        root.shut();
+        root.forceActiveFocus();
+    }
+
+    function shut(): void {
         // The last colour of a drag in progress is never lost.
         if (root.pending !== "")
             root.pick(root.pending, true);
         layerItem.visible = false;
-        root.forceActiveFocus();
+    }
+
+    // Tab goes round the popover's controls (R-8.3; the sheets' fences, Sheet.qml): the one before the first control and the one after
+    // the last take the keyboard only to give it to the other end.
+    component Fence: Item {
+        id: fence
+        required property bool forward
+        activeFocusOnTab: layerItem.visible
+        Accessible.ignored: true
+        onActiveFocusChanged: {
+            if (fence.activeFocus)
+                (fence.forward ? firstFence : lastFence).nextItemInFocusChain(fence.forward).forceActiveFocus(fence.forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+        }
     }
 
     // Below the well, flipped above it when that would run past the window bottom, always inside the window; the popover's tail
@@ -191,6 +208,25 @@ Item {
 
         Keys.onEscapePressed: root.hide()
 
+        // The keyboard taken elsewhere in the window while the popover is open (a shortcut that opens the search): the popover goes, and
+        // leaves the keyboard where it went. An open popover always hears Escape.
+        function holds(item: Item): bool {
+            for (let p = item; p !== null; p = p.parent) {
+                if (p === layerItem)
+                    return true;
+            }
+            return false;
+        }
+
+        Connections {
+            target: layerItem.visible ? root.Window.window : null
+            function onActiveFocusItemChanged(): void {
+                const now = root.Window.activeFocusItem;
+                if (layerItem.visible && now !== null && now !== root && !layerItem.holds(now) && now !== root.Window.contentItem)
+                    root.shut();
+            }
+        }
+
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.ArrowCursor
@@ -219,6 +255,11 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.ArrowCursor
+            }
+
+            Fence {
+                id: firstFence
+                forward: false
             }
 
             Column {
@@ -392,6 +433,11 @@ Item {
                     }
                     Keys.onEscapePressed: root.hide()
                 }
+            }
+
+            Fence {
+                id: lastFence
+                forward: true
             }
         }
     }

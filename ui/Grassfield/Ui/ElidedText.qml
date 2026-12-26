@@ -116,7 +116,9 @@ Text {
         y: tipLoader.below.y + tipLoader.height <= tipLoader.window.height ? tipLoader.below.y : Math.max(0, tipLoader.above.y - tipLoader.height)
 
         sourceComponent: Tooltip {
-            maxWidth: tipLoader.window.width
+            // Read at a glance: a column of control.tooltipMaxWidth, on as many lines as the text needs and the window holds.
+            maxWidth: Math.min(tipLoader.window.width, Tokens.controlTooltipMaxWidth)
+            maxLines: Math.max(1, Math.floor(tipLoader.window.height / Tokens.typographyBodyLineHeight) - 1)
             delay: root.tipDelay
             text: root.tipText
             // From false once it exists: the tooltip's delay starts on the change.

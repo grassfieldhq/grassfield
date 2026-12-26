@@ -2,7 +2,38 @@
 # The session Grassfield's login screen and greetd's autologin start (ADR-0071): grassfield-login, which starts Grassfield or,
 # by the user's choice, Omarchy's session. greetd runs it on the login screen's console, so its output goes to the journal
 # (identifier grassfield-session) instead of onto the screen. A fixed command: the greeter never starts anything else.
+#
+# A person who already has a graphical session on this computer's seat goes back to it (ADR-0082: someone pressed "Change User" on its
+# lock, and they came back through a login screen), never into a second one beside it. logind only puts it on screen: a session that
+# is locked stays locked until its own lock takes their password. The greetd of consoles 7 to 9 (grassfield-greetd@.service) then keeps
+# its login screen in the background. greetd.service's own would show its login screen at once, over that session: there this one
+# waits, doing nothing, for as long as the other lasts.
+own=$(id -u)
+for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{ print $1 }'); do
+  [ "$id" = "${XDG_SESSION_ID:-}" ] && continue
+  props=$(loginctl show-session "$id" -p User -p Class -p Type -p Seat -p State 2>/dev/null | sort | tr '\n' ' ') || continue
+  case $props in
+    "Class=user Seat=seat0 State=active Type=wayland User=$own " | "Class=user Seat=seat0 State=online Type=wayland User=$own ") ;;
+    *) continue ;;
+  esac
+  loginctl activate "$id" 2>/dev/null || continue
+  echo "grassfield-session: this person's session $id is on screen again; no second one is started" >&2
+  # On screen for good before greetd looks at its console again (5 s at most).
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [ "$(loginctl show-seat seat0 -p ActiveSession --value 2>/dev/null)" = "$id" ] && break
+    sleep 0.5
+  done
+  case ${XDG_VTNR:-} in
+    7 | 8 | 9) ;;
+    *)
+      while state=$(loginctl show-session "$id" -p State --value 2>/dev/null) && [ -n "$state" ] && [ "$state" != closing ]; do
+        sleep 5
+      done
+      ;;
+  esac
+  exit 0
+done
 if command -v systemd-cat >/dev/null 2>&1; then
-  exec systemd-cat --identifier=grassfield-session /usr/lib/grassfield/grassfield-login
+  exec systemd-cat --identifier=grassfield-session /usr/lib/grassfield/grassfield-login start
 fi
-exec /usr/lib/grassfield/grassfield-login
+exec /usr/lib/grassfield/grassfield-login start

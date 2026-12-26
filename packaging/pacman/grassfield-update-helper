@@ -9,8 +9,16 @@
 #                                 then a snapshot, the checked databases, the keyring and `pacman -Su`. <migration>: up to
 #                                 64 names of Omarchy migrations already pending for the user (`omarchy-migrate --pending`),
 #                                 scanned with those the update adds.
+#   run-without-grassfield <op-id> [<migration>...]  The same run with pacman reading a copy of its configuration that lacks the
+#                                 [grassfield] section (U47): when only Grassfield's own server fails, the system's updates, security
+#                                 fixes included, do not wait for it. No other repository, option or check changes; Grassfield's
+#                                 packages stay as installed, and the compatibility check compares with their record.
+#   startup-files <op-id>         Prepares the boot images again after an update that could not (`bootimage failed`; U48, Settings'
+#                                 Try Again): Omarchy's omarchy-boot-rebuild (every boot loader it manages), else limine-mkinitcpio,
+#                                 else `mkinitcpio -P`: what the packages' own hooks run as root at every kernel update. No package
+#                                 changes. Exit 0 with `startup ready` or, again, `bootimage failed`.
 # The operation id is 32 lowercase hexadecimal digits the runner made; it is used once.
-# It runs no Omarchy script as root: each root step is the system program an Omarchy update script calls with sudo, with
+# It runs no Omarchy script as root (startup-files aside, and only when the script is root's alone): each root step is the system program an Omarchy update script calls with sudo, with
 # its arguments (omarchy-update-requires-free-space, omarchy-update-pkg-prune, omarchy-snapshot, omarchy-update-stay-awake,
 # omarchy-update-keyring, omarchy-update-system-pkgs, omarchy-update-analyze-logs, omarchy-update-restart; pinned in
 # docs/upstream/omarchy.lock and omarchy-4.5.0.lock). It follows Omarchy 4.0.6 and 4.5.0; of 4.5.0's new steps, omarchy-update-boot
@@ -45,7 +53,8 @@
 # the swap and the transaction): nothing was installed, `synced` (SU-10). pkexec itself exits 126 (the dialog dismissed) and 127 (not authorized). A run that ran
 # the migrations (SU-M2) says `migrations ran`.
 # Owner decision Q-40 (docs/specs/updates.md U44, U45): Settings words every failure itself, so the exit file names its kind
-# with one fixed token, `reason <kind>`: servers (the copy's sync could not reach the package servers), dependencies (pacman
+# with one fixed token, `reason <kind>`: servers (the copy's sync could not reach the package servers), grassfield (Grassfield's
+# own server alone could not be: the others answered; U47), dependencies (pacman
 # cannot satisfy a dependency: a mirror that has not caught up), plan (any other plan pacman refuses or that cannot be read),
 # download (a package file could not be downloaded), signature (a package's signature or key could not be checked), keyring
 # (the signing keyrings could not be updated), space (pacman found too little free space), config (pacman's own configuration
@@ -90,8 +99,8 @@
 # SHLVL) are removed last.
 #
 # On a system run by systemd it starts itself again as the transient system service grassfield-update.service
-# (`systemd-run --wait`, as `unit <op-id> <uid> <wayland-display> <hyprland-instance> [<migration>...]`, a form taken only
-# inside that unit) and waits for it: the transaction then belongs to no user session, so closing Settings, the
+# (`systemd-run --wait`, as `unit <op-id> <uid> <wayland-display> <hyprland-instance> [<migration>...]`, or
+# `unit-without-grassfield`, `unit-startup-files`: forms taken only inside that unit) and waits for it: the transaction then belongs to no user session, so closing Settings, the
 # runner's end or a log out cannot stop pacman, and the unit's name allows one run at a time. A stop of the unit
 # (KillMode=mixed: SIGTERM to this process only) ends the run at once while nothing has changed; from the snapshot on, it is
 # logged and the run goes on to its end (pacman is never signalled), within TimeoutStopSec (30 min). Without systemd as the
@@ -181,23 +190,24 @@ GU_RULE=/usr/share/polkit-1/rules.d/49-grassfield-update.rules
 GU_ALLOW=/usr/share/grassfield/update/omarchy-migrations.allow
 
 usage() {
-  echo "usage: grassfield-update-helper run <op-id> [<migration>...] (run by grassfield-update-run through pkexec)" >&2
+  echo "usage: grassfield-update-helper run|run-without-grassfield <op-id> [<migration>...] | startup-files <op-id> (run by grassfield-update-run through pkexec)" >&2
   exit 2
 }
 ((EUID == 0)) || { echo "grassfield-update-helper: must run as root" >&2; exit 2; }
 in_unit() { grep -qxF "0::/system.slice/$GU_UNIT.service" /proc/self/cgroup 2>/dev/null; }
 # The person (s5): "-" until the unit's instance is told, by the instance pkexec started.
 caller_uid=- caller_wayland=- caller_hypr=-
-if [[ ${1-} == unit ]] && in_unit; then
+if [[ ${1-} == unit || ${1-} == unit-without-grassfield || ${1-} == unit-startup-files ]] && in_unit; then
   (($# >= 5 && $# <= 69)) || usage
   caller_uid=$3 caller_wayland=$4 caller_hypr=$5
   [[ $caller_uid == - || ($caller_uid =~ ^[1-9][0-9]{3,9}$ && $caller_uid -le 2147483646) ]] || usage
   [[ $caller_wayland == - || $caller_wayland =~ ^wayland-[0-9]{1,4}$ ]] || usage
   [[ $caller_hypr == - || $caller_hypr =~ ^[A-Za-z0-9_]{1,128}$ ]] || usage
-  set -- run "$2" "${@:6}"
+  case $1 in unit-startup-files) set -- startup-files "$2" "${@:6}" ;; *) set -- "run${1#unit}" "$2" "${@:6}" ;; esac
 fi
 (($# >= 2 && $# <= 66)) || usage
-[[ $1 == run && $2 =~ ^[0-9a-f]{32}$ ]] || usage
+[[ ($1 == run || $1 == run-without-grassfield || ($1 == startup-files && $# == 2)) && $2 =~ ^[0-9a-f]{32}$ ]] || usage
+verb=$1
 op=$2
 shift 2
 for name in "$@"; do
@@ -226,9 +236,11 @@ if [[ -d /run/systemd/system ]] && ! in_unit; then
       esac
     done <"/proc/$PPID/environ" 2>/dev/null
   fi
+  unit_verb=unit${verb#run}
+  [[ $verb == startup-files ]] && unit_verb=unit-startup-files
   systemd-run --unit="$GU_UNIT" --description="Grassfield Software Update" --collect --quiet --wait \
     --service-type=exec -p KillMode=mixed -p TimeoutStopSec=30min -- \
-    "$GU_SELF" unit "$op" "$caller_uid" "$caller_wayland" "$caller_hypr" "$@"
+    "$GU_SELF" "$unit_verb" "$op" "$caller_uid" "$caller_wayland" "$caller_hypr" "$@"
   if [[ -f $GU_DIR/$op.exit ]]; then
     read -r code <"$GU_DIR/$op.exit"
     [[ $code =~ ^[0-9]{1,3}$ ]] && exit "$code"
@@ -261,6 +273,7 @@ exec >>"$log" 2>&1
 
 say() { echo "grassfield-update-helper: $*"; }
 outcome=()   # the exit file's `key value` lines
+startup_broken=0 saw_initcpio_ok=0
 tmpdb=$GU_DIR/sync.$op
 work=$GU_DIR/work.$op
 inhibitor=""
@@ -276,6 +289,9 @@ trap cleanup EXIT
 # The exit file, by rename (no reader sees half a file), then the exit.
 finish() { # code [message]
   (($# > 1)) && say "$2"
+  if ((startup_broken && !saw_initcpio_ok)) && [[ " ${outcome[*]} " != *" startup ready "* && " ${outcome[*]} " != *" bootimage failed "* ]]; then
+    outcome+=("bootimage failed")
+  fi
   { printf '%s\n' "$1"; ((${#outcome[@]} == 0)) || printf '%s\n' "${outcome[@]}"; } >|"$GU_DIR/.$op.exit" &&
     mv -f -- "$GU_DIR/.$op.exit" "$GU_DIR/$op.exit"
   exit "$1"
@@ -339,6 +355,7 @@ saw_signature=0
 saw_space=0
 watched_pid=""
 caches=()
+config=()   # --config and the copy of pacman's configuration without [grassfield] (run-without-grassfield), else nothing
 pacman_line() { # one line of pacman's (pacman_watch's locals)
   if ((used < GU_LOG_MAX - 65536)); then
     printf '%s\n' "$line"
@@ -398,7 +415,7 @@ pacman_watch() { # mode report downloads pacman-argument...
   used=$(stat -c %s -- "$log" 2>/dev/null || echo "$GU_LOG_MAX")
   rm -f -- "$fifo"
   mkfifo -m 0600 -- "$fifo" || { say "cannot make $fifo"; return 1; }
-  env --default-signal=INT LC_ALL=C OMARCHY_UPDATE_PACMAN=1 pacman "$@" >"$fifo" 2>&1 9<&- &
+  env --default-signal=INT LC_ALL=C OMARCHY_UPDATE_PACMAN=1 pacman "${config[@]}" "$@" >"$fifo" 2>&1 9<&- &
   watched_pid=$!
   exec {fd}<"$fifo"
   rm -f -- "$fifo"
@@ -479,9 +496,12 @@ rest=${stat##*) }
 read -r -a fields < <(printf '%s\n' "$rest")
 printf '%s %s\n' "$$" "${fields[19]-}" >|"$GU_DIR/.$op.started" && mv -f -- "$GU_DIR/.$op.started" "$GU_DIR/$op.started" ||
   finish 1 "cannot write $GU_DIR/$op.started"
+# Startup files an earlier run could not prepare stay so (U48): until this one, or startup-files, builds them, this run's own end
+# says it too, since the readers look at the newest run only.
+read -r previous <"$GU_DIR/last" 2>/dev/null && [[ $previous =~ ^[0-9a-f]{32}$ ]] && grep -qx 'bootimage failed' -- "$GU_DIR/$previous.exit" 2>/dev/null && startup_broken=1
 printf '%s\n' "$op" >|"$GU_DIR/.last" && mv -f -- "$GU_DIR/.last" "$GU_DIR/last"
 progress checking
-say "run $* (operation $op)"
+say "$verb $* (operation $op)"
 
 # The files of older operations: the 16 newest kept; a temporary folder an interrupted run left goes too.
 mapfile -t olds < <(find "$GU_DIR" -maxdepth 1 -type f -name '*.started' -printf '%T@ %f\n' | sort -rn | awk -v keep="$GU_KEEP" 'NR > keep { sub(/\.started$/, "", $2); print $2 }')
@@ -519,6 +539,58 @@ no_db_lock() {
 }
 no_db_lock
 
+# A path root's alone (the integrator's review, MINOR 2: the unit runs the installed migrations, which nothing but root may
+# then change): every folder on the path as written, each link on it owned by root (the folder that holds a link decides who
+# can swap it: its follow-up 1), then the file and every folder above it, links resolved; each owned by root and writable
+# by no one else.
+root_alone() { # path
+  local p=$1 owner mode
+  [[ $p == /* ]] || return 1
+  while [[ $p != / ]]; do
+    if [[ -L $p ]]; then
+      read -r owner < <(stat -c %u -- "$p" 2>/dev/null) && [[ $owner == 0 ]] || return 1
+    fi
+    p=${p%/*}
+    [[ -n $p ]] || p=/
+    read -r owner mode < <(stat -L -c '%u %a' -- "$p" 2>/dev/null) || return 1
+    [[ $owner == 0 && $mode =~ ^[0-7]{3,4}$ ]] && (((8#$mode & 8#022) == 0)) || return 1
+  done
+  p=$(realpath -e -- "$1" 2>/dev/null) || return 1
+  while :; do
+    read -r owner mode < <(stat -c '%u %a' -- "$p" 2>/dev/null) || return 1
+    [[ $owner == 0 && $mode =~ ^[0-7]{3,4}$ ]] && (((8#$mode & 8#022) == 0)) || return 1
+    [[ $p == / ]] && return 0
+    p=${p%/*}
+    [[ -n $p ]] || p=/
+  done
+}
+
+# --- startup-files (U48) ------------------------------------------------------------------------------------------------
+# The boot images built again. No plan, no snapshot (the ESP is in none), no network: what needs free space or power is the
+# build's own business, and it replaces an image only once the new one is made. Sleep and shutdown wait meanwhile.
+if [[ $verb == startup-files ]]; then
+  changing=1
+  progress finishing
+  systemd-inhibit --what=sleep:idle:shutdown --who="Grassfield Software Update" --why="Preparing the startup files" \
+    --mode=block tail --pid=$$ -f /dev/null >/dev/null 2>&1 9<&- &
+  inhibitor=$!
+  builder=(/usr/bin/mkinitcpio -P)
+  [[ -x /usr/bin/limine-mkinitcpio ]] && builder=(/usr/bin/limine-mkinitcpio)
+  rebuild=/usr/share/omarchy/bin/omarchy-boot-rebuild
+  [[ -x $rebuild ]] && root_alone "$rebuild" && builder=("$rebuild")
+  say "preparing the startup files: ${builder[*]}"
+  # Its commands by name (omarchy-boot-backend): Omarchy's folder is root's alone, as checked above.
+  PATH=/usr/bin:/usr/share/omarchy/bin OMARCHY_PATH=/usr/share/omarchy "${builder[@]}" 9<&-
+  built=$?
+  # limine-mkinitcpio exits 0 even when a kernel's image could not be built, and says so in its output.
+  if ((built == 0)) && ! grep -q 'mkinitcpio failed for kernel' -- "$log"; then
+    outcome+=("startup ready")
+    finish 0 "the startup files are ready"
+  fi
+  outcome+=("bootimage failed")
+  finish 0 "the startup files could not be prepared (exit $built)"
+fi
+
 # --- Preconditions (s3.2 step 3) ---------------------------------------------------------------------------------------
 read -r free < <(df --output=avail --block-size=1 / 2>/dev/null 9<&- | tail -n 1)
 if [[ ${free:-} =~ ^[0-9]+$ ]] && ((free < GU_MIN_FREE)); then
@@ -555,7 +627,17 @@ checkpoint
 # --- The plan, from a copy of the sync databases (s3.2 step 4) ---------------------------------------------------------
 (umask 022 && mkdir -m 0755 -- "$tmpdb" && mkdir -m 0755 -- "$tmpdb/sync") || finish 8 "cannot make $tmpdb"
 ln -s -- "$dbpath/local" "$tmpdb/local" || finish 8 "cannot link the local database"
-mapfile -t repos < <(pacman-conf --repo-list 2>/dev/null 9<&-)
+# pacman's configuration as it is, without the [grassfield] section (its header up to the next one, as grassfield-channel.sh
+# counts and removes it): in the operation's own folder, root's.
+without_grassfield() {
+  awk '{ l = $0; sub(/#.*/, "", l); gsub(/^[ \t]+|[ \t]+$/, "", l); if (l ~ /^\[.*\]$/) skip = (l == "[grassfield]"); if (!skip) print }' \
+    /etc/pacman.conf >"$tmpdb/pacman.conf" && [[ -s $tmpdb/pacman.conf ]]
+}
+if [[ $verb == run-without-grassfield ]]; then
+  without_grassfield || { because config; finish 8 "pacman's configuration cannot be read"; }
+  config=(--config "$tmpdb/pacman.conf")
+fi
+mapfile -t repos < <(pacman-conf "${config[@]}" --repo-list 2>/dev/null 9<&-)
 # None would leave the checked databases unswapped, and the transaction on the system's own: refused.
 ((${#repos[@]})) || { because config; finish 8 "pacman's configuration names no repository"; }
 for repo in "${repos[@]}"; do
@@ -569,6 +651,14 @@ say "pacman -Sy (a copy of the databases)"
 mapfile -t caches < <(pacman-conf CacheDir 9<&-)
 if ! pacman_watch fetch 0 0 -Sy --dbpath "$tmpdb" --logfile /dev/null --noprogressbar; then
   ((stalled)) && { outcome+=("stalled download"); finish 8 "the package servers stopped answering: nothing was changed"; }
+  # Grassfield's own server alone (U47): the other repositories answer without it, so the person is offered the rest.
+  if [[ $verb == run && " ${repos[*]} " == *" grassfield "* ]] && without_grassfield; then
+    config=(--config "$tmpdb/pacman.conf")
+    if pacman_watch fetch 0 0 -Sy --dbpath "$tmpdb" --logfile /dev/null --noprogressbar; then
+      because grassfield
+      finish 8 "only Grassfield's package server could not be reached"
+    fi
+  fi
   because servers
   finish 8 "the package servers could not be reached"
 fi
@@ -580,7 +670,7 @@ checkpoint
 # breaks dependency 'qt6-base<6.13' required by grassfield-hold") to STDOUT, so both are read. stderr goes to a file in the
 # operation's own folder (root's, 0755, removed with it), then to the log; nothing in either is run or used except the one word
 # search below.
-plan=$(pacman -Su --print --print-format '%n %v %l' --noconfirm --dbpath "$tmpdb" --logfile /dev/null 2>"$tmpdb/plan.err" 9<&-)
+plan=$(pacman "${config[@]}" -Su --print --print-format '%n %v %l' --noconfirm --dbpath "$tmpdb" --logfile /dev/null 2>"$tmpdb/plan.err" 9<&-)
 plan_rc=$?
 if [[ -f $tmpdb/plan.err && ! -L $tmpdb/plan.err ]]; then
   head -c 8192 -- "$tmpdb/plan.err"
@@ -618,7 +708,67 @@ while read -r pkg version location extra; do
 done < <(printf '%s\n' "$plan")
 # A plan with text but no package read is no "up to date".
 [[ $count -gt 0 || -z ${plan//[[:space:]]/} ]] || { because plan; finish 8 "pacman's plan cannot be read"; }
+# The checked copies take the place of the system's sync databases, each by rename, under pacman's own lock (db.lck made here,
+# exclusively, as libalpm makes it), so no pacman reads half of them. Used before the transaction, and when nothing is to be
+# installed.
+take_db_lock() {
+  (set -C && : >"$dbpath/db.lck") 2>/dev/null || return 1
+  own_db_lock=$dbpath/db.lck
+}
+drop_db_lock() { rm -f -- "$own_db_lock" && own_db_lock=""; }
+swap_databases() {
+  local repo ext src dst
+  for repo in "${repos[@]}"; do
+    for ext in db db.sig; do
+      src=$tmpdb/sync/$repo.$ext
+      dst=$dbpath/sync/$repo.$ext
+      if [[ -f $src && ! -L $src ]]; then
+        cp -p -- "$src" "$dbpath/sync/.$repo.$ext.gu" && mv -f -- "$dbpath/sync/.$repo.$ext.gu" "$dst" || return 1
+      elif [[ $ext == db.sig ]]; then
+        rm -f -- "$dst"
+      fi
+    done
+  done
+}
+sha_of() { # file -> its sha256 (nothing when it cannot be read)
+  local sum _
+  read -r sum _ < <(sha256sum -- "$1" 2>/dev/null 9<&-) && [[ $sum =~ ^[0-9a-f]{64}$ ]] && printf '%s' "$sum"
+}
+# The system's sync databases are still the checked ones, re-hashed against the checked copies (SU-10): pacman's own lock is free between the swap
+# and each transaction below, and another root `pacman -Sy` (a terminal, omarchy-refresh-pacman) could replace them there;
+# `-Su --noconfirm` would then install a plan that was never checked. Each pacman run below is preceded by this, right
+# before it takes its lock; a difference is exit 9 and nothing is installed.
+checked_dbs() {
+  local repo ext src dst a b
+  for repo in "${repos[@]}"; do
+    for ext in db db.sig; do
+      src=$tmpdb/sync/$repo.$ext
+      dst=$dbpath/sync/$repo.$ext
+      if [[ -f $src && ! -L $src ]]; then
+        [[ -f $dst && ! -L $dst ]] || return 1
+        a=$(sha_of "$src") b=$(sha_of "$dst")
+        [[ -n $a && $a == "$b" ]] || return 1
+      elif [[ -e $dst || -L $dst ]]; then
+        return 1
+      fi
+    done
+  done
+}
+
 if ((count == 0)); then
+  # Nothing to install, but the system's own databases can be older than the copies, or one can be missing (a repository just
+  # added): every `pacman -S`, the Store's included, then fails, and an update that installs nothing was no way out. The copies
+  # take their place, as `pacman -Sy` would leave them: with nothing to update, no installed package is behind them. A pacman
+  # that runs, or left its lock, keeps them as they are.
+  if ! checked_dbs; then
+    changing=1
+    if take_db_lock; then
+      if swap_databases; then say "the package databases were renewed"; else say "the package databases could not all be renewed"; fi
+      drop_db_lock
+    else
+      say "the package databases were not renewed: $dbpath/db.lck is there"
+    fi
+  fi
   outcome+=("packages 0")
   finish 0 "up to date"
 fi
@@ -636,12 +786,26 @@ cached() { # package -> the path of its file in pacman's cache, if there
   return 1
 }
 
+# Q-40: the kind of a pacman failure, from what pacman_watch saw: a signature or key first (nothing is installed unchecked),
+# then the free space, then a download; anything else is pacman's.
+pacman_failure() {
+  if ((saw_signature)); then because signature
+  elif ((saw_space)); then because space
+  elif ((saw_download)); then because download
+  else because pacman
+  fi
+}
+
 # --- The files the checks read (s3.2 step 5): each downloaded from the copy, its signature checked ----------------------
+# One package alone, only to be read here: --nodeps twice, since pacman otherwise asks what installing that package alone would
+# break, and Grassfield's other packages need grassfield-desktop at exactly their own version: every new Grassfield was refused
+# there. The signature and the file are checked as always (they are no dependency), and what is installed is the
+# transaction's whole plan, whose dependencies pacman checked above (`-Su --print`) and checks again there.
 download() { # package
   say "downloading $1 to read it"
-  if ! pacman_watch fetch 0 0 -Sw --noconfirm --noprogressbar --dbpath "$tmpdb" --logfile /dev/null -- "$1"; then
+  if ! pacman_watch fetch 0 0 -Sw --nodeps --nodeps --noconfirm --noprogressbar --dbpath "$tmpdb" --logfile /dev/null -- "$1"; then
     ((stalled)) && { outcome+=("stalled download"); finish 8 "the download of $1 stopped making progress: nothing was changed"; }
-    because download
+    pacman_failure
     finish 8 "pacman could not download $1"
   fi
 }
@@ -664,31 +828,6 @@ download() { # package
 #     not bound by it: a boot image or a package is bigger; their output is cut with the rest at the end), at most 30
 #     minutes, and every process of the unit ends with it, given 5 seconds.
 # Its exit status.
-# A path root's alone (the integrator's review, MINOR 2: the unit runs the installed migrations, which nothing but root may
-# then change): every folder on the path as written, each link on it owned by root (the folder that holds a link decides who
-# can swap it: its follow-up 1), then the file and every folder above it, links resolved; each owned by root and writable
-# by no one else.
-root_alone() { # path
-  local p=$1 owner mode
-  [[ $p == /* ]] || return 1
-  while [[ $p != / ]]; do
-    if [[ -L $p ]]; then
-      read -r owner < <(stat -c %u -- "$p" 2>/dev/null) && [[ $owner == 0 ]] || return 1
-    fi
-    p=${p%/*}
-    [[ -n $p ]] || p=/
-    read -r owner mode < <(stat -L -c '%u %a' -- "$p" 2>/dev/null) || return 1
-    [[ $owner == 0 && $mode =~ ^[0-7]{3,4}$ ]] && (((8#$mode & 8#022) == 0)) || return 1
-  done
-  p=$(realpath -e -- "$1" 2>/dev/null) || return 1
-  while :; do
-    read -r owner mode < <(stat -c '%u %a' -- "$p" 2>/dev/null) || return 1
-    [[ $owner == 0 && $mode =~ ^[0-7]{3,4}$ ]] && (((8#$mode & 8#022) == 0)) || return 1
-    [[ $p == / ]] && return 0
-    p=${p%/*}
-    [[ -n $p ]] || p=/
-  done
-}
 # s5 (rc7 audit R7-SEC-01 and its security reviews), the guarantee: Grassfield's list of reviewed migrations (GU_ALLOW).
 #   release <omarchy package version> newest-migration <N> migrations <count>
 #   allow <closure sha256> <name> <omarchy package version> <file>...
@@ -729,10 +868,6 @@ allow_load() { # -> 0 when the list was read
     esac
   done <"$GU_ALLOW"
   ((n > 0 && ${#gu_versions[@]} > 0))
-}
-sha_of() { # file -> its sha256 (nothing when it cannot be read)
-  local sum _
-  read -r sum _ < <(sha256sum -- "$1" 2>/dev/null 9<&-) && [[ $sum =~ ^[0-9a-f]{64}$ ]] && printf '%s' "$sum"
 }
 closure_sum() { # root file... -> the sha256 of the package files' "<file> <sha256>" lines (in the order given), nothing when one
   # is not a regular file that can be read; an etc/ file is not hashed but must be root's alone on this system
@@ -1112,46 +1247,12 @@ fi
 outcome+=("snapshot $snapshot")
 say "snapshot: $snapshot"
 
-# The databases checked become the system's: the transaction installs what was checked, never a newer plan. Under pacman's
-# own lock (db.lck made here, exclusively, as libalpm makes it), so no pacman reads half of them.
+# The databases checked become the system's: the transaction installs what was checked, never a newer plan.
 no_db_lock
-(set -C && : >"$dbpath/db.lck") 2>/dev/null || finish 3 "pacman started meanwhile ($dbpath/db.lck)"
-own_db_lock=$dbpath/db.lck
+take_db_lock || finish 3 "pacman started meanwhile ($dbpath/db.lck)"
 outcome+=("synced")
-for repo in "${repos[@]}"; do
-  for ext in db db.sig; do
-    src=$tmpdb/sync/$repo.$ext
-    dst=$dbpath/sync/$repo.$ext
-    if [[ -f $src && ! -L $src ]]; then
-      cp -p -- "$src" "$dbpath/sync/.$repo.$ext.gu" && mv -f -- "$dbpath/sync/.$repo.$ext.gu" "$dst" ||
-        finish 8 "cannot replace $dst"
-    elif [[ $ext == db.sig ]]; then
-      rm -f -- "$dst"
-    fi
-  done
-done
-rm -f -- "$own_db_lock" && own_db_lock=""
-# The system's sync databases are still the checked ones, re-hashed against the checked copies (SU-10): pacman's own lock is free between the swap
-# and each transaction below, and another root `pacman -Sy` (a terminal, omarchy-refresh-pacman) could replace them there;
-# `-Su --noconfirm` would then install a plan that was never checked. Each pacman run below is preceded by this, right
-# before it takes its lock; a difference is exit 9 and nothing is installed.
-checked_dbs() {
-  local repo ext src dst a b
-  for repo in "${repos[@]}"; do
-    for ext in db db.sig; do
-      src=$tmpdb/sync/$repo.$ext
-      dst=$dbpath/sync/$repo.$ext
-      if [[ -f $src && ! -L $src ]]; then
-        [[ -f $dst && ! -L $dst ]] || return 1
-        a=$(sha_of "$src") b=$(sha_of "$dst")
-        [[ -n $a && $a == "$b" ]] || return 1
-      elif [[ -e $dst || -L $dst ]]; then
-        return 1
-      fi
-    done
-  done
-}
-
+swap_databases || finish 8 "cannot replace the databases in $dbpath/sync"
+drop_db_lock
 # The transaction's pacman (the keyring's and -Su): never signalled, from the cache; each run preceded by no_db_lock and
 # checked_dbs.
 pacman_run() { # report downloads pacman-argument...
@@ -1165,15 +1266,6 @@ pacman_fetch() { # report downloads operation pacman-argument...
   shift 3
   [[ $operation == -S || $operation == -Su ]] || { say "pacman_fetch: not a sync operation: $operation"; return 1; }
   pacman_watch fetch "$report" "$downloads" "$operation" --downloadonly "$@"
-}
-# Q-40: the kind of a pacman failure, from what pacman_watch saw: a signature or key first (nothing is installed unchecked),
-# then the free space, then a download; anything else is pacman's.
-pacman_failure() {
-  if ((saw_signature)); then because signature
-  elif ((saw_space)); then because space
-  elif ((saw_download)); then because download
-  else because pacman
-  fi
 }
 # What ends a run whose pacman stopped before changing anything: the watchdog (U41: `stalled download`, the download-only
 # run), another pacman that took db.lck between the check and this one (`busy`), a package conflict (`needs conflict`,

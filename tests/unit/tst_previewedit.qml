@@ -233,7 +233,7 @@ TestCase {
         keyClick(Qt.Key_F10, Qt.ShiftModifier);
         const menu = findChild(t.win.view, "textMenu");
         tryVerify(() => menu.opened, 1000);
-        compare(menu.items.map(i => i.id ?? "-"), ["copyImage", "-", "crop", "saveCopy"]);
+        compare(menu.items.map(i => i.id ?? "-"), ["copyImage", "-", "crop", "saveCopy", "-", "wallpaper"]);
         menu.close();
     }
 

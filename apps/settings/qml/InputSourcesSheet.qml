@@ -177,6 +177,8 @@ Sheet {
                             Accessible.role: Accessible.ListItem
                             Accessible.name: Keyboard.sourceName(entry.modelData, root.layouts.names)
                             Accessible.selected: entry.isSelected
+                            // The keyboard stays on the list: a screen reader says the row the arrows reach from this (R-8.2).
+                            Accessible.focused: entry.isSelected && list.activeFocus
 
                             // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1: the
                             // accent only with the focus): the accent while the window is key, the inactive selection while it is

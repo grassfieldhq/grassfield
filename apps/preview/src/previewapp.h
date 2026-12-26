@@ -154,6 +154,8 @@ public:
     // File > Print… (owner decision Q-32; docs/specs/preview.md P14). Whether file `index` can be printed: a picture, a PDF or
     // a text (by its kind; nothing is read).
     Q_INVOKABLE bool canPrint(int index) const;
+    // "Use as Wallpaper": the picture of the list at `index`, taken by the shell.
+    Q_INVOKABLE void useAsWallpaper(int index) const;
     // Makes file `index` a PDF and sends it to the session's Print portal, which opens Grassfield's print sheet with its
     // preview (apps/printdocument.h): a PDF as it is; a picture on one page and a text or Markdown document laid out on pages,
     // each made on a worker thread. False when it cannot be printed (canPrint, or the file is no longer a regular file of the

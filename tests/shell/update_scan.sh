@@ -29,7 +29,9 @@ python3 -I - "$helper" >"$tmp/scan.sh" <<'PY'
 import re, sys
 src = open(sys.argv[1]).read().split("\n")
 out = [l for l in src if re.match(r"GU_(PERSON_WORDS|PERSON_EXTRA|ROOT_WORDS|USER_WORDS|USER_EXTRA|CODE_ONLY)=", l)]
-# The list functions first (the loop calls them).
+# The hash they use, then the list functions (the loop calls them).
+start = next(i for i, l in enumerate(src) if l.startswith("sha_of() {"))
+out += src[start:next(i for i in range(start, len(src)) if src[i] == "}") + 1]
 out += src[next(i for i, l in enumerate(src) if l.startswith("declare -A gu_allowed=()")):src.index("migrations=$GU_DIR/$op.migrations")]
 # code_only(), the copies it makes, and reach(), which reads them.
 start = next(i for i, l in enumerate(src) if l.startswith("  code_only() {"))

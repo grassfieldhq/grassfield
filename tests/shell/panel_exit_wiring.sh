@@ -52,7 +52,7 @@ check bash -c 'grep -q "readonly property bool panelLeaving: !open && panelKept"
   && grep -q "switch (win.drawnKind) {" "$0" \
   && grep -q "x: win.open ? placed.x : heldPlace.x" "$0" \
   && grep -q "readonly property bool engaged: PopupKinds.holdsKeyboard(open, Popups.kind" "$0" \
-  && grep -q "mask: win.engaged && !Popups.pointerHeld ? openMask : passThrough" "$0" \
+  && grep -q "mask: win.engaged && !Popups.pointerHeld && !Popups.dragOut ? openMask : passThrough" "$0" \
   && grep -q "visible: !win.hasPopup" "$0" \
   && awk "/^        Binding \\{/,/^        \\}/" "$0" | grep -q "property: \"shown\"" \
   && awk "/^        Binding \\{/,/^        \\}/" "$0" | grep -q "value: win.open"' shell/overlay/Overlay.qml
@@ -103,7 +103,8 @@ check bash -c 'awk "/function close\(\): void \{/,/^    \}/" "$0" > /tmp/pew-clo
   && ! awk "/if \(PopupKinds.fadesOut\(root.kind\)\) \{/,/return;/" /tmp/pew-close.$$ | grep -q "data = {}" \
   && awk "/function open\(popupKind/,/data = payload/" "$0" | grep -q "root.leaveDone();" \
   && grep -q "readonly property string shownKind: kind !== \"\" ? kind : leavingKind" "$0" \
-  && [ "$(grep -c "root.closeNow();" "$0")" = 2 ]; r=$?; rm -f /tmp/pew-close.$$; exit $r' shell/services/Popups.qml
+  && awk "/function endDragOut\(\): void \{/,/^    \}/" "$0" | grep -q "root.closeNow();" \
+  && [ "$(grep -c "root.closeNow();" "$0")" = 3 ]; r=$?; rm -f /tmp/pew-close.$$; exit $r' shell/services/Popups.qml
 
 desc="Overlay: a closed menu or dialog fades over motion.fast on the standard curve, drawn in its place, mapped until done, no input; the fade ends it; its blur follows the fade past its middle (Q-47)"
 check bash -c 'grep -q "readonly property bool menuLeaving: !open && Popups.leavingKind !== \"\" && Popups.leavingScreen ===" "$0" \
@@ -113,7 +114,7 @@ check bash -c 'grep -q "readonly property bool menuLeaving: !open && Popups.leav
   && grep -q "duration: Appearance.duration(Tokens.motionFast)" /tmp/pew-fade.$$ \
   && grep -q "easing.bezierCurve: Appearance.curve$" /tmp/pew-fade.$$ \
   && grep -q "Popups.leaveDone();" /tmp/pew-fade.$$ \
-  && grep -q "opacity: (item ? 1 : 0) \* win.menuFade" "$0" \
+  && grep -q "opacity: (item && !(win.open && Popups.dragOut) ? 1 : 0) \* win.menuFade" "$0" \
   && grep -q "((win.open || win.menuLeaving) && Appearance.blurShown(holder.opacity))" "$0" \
   && grep -q "|| (win.panelLeaving && win.panelMotion !== null && win.panelMotion.blurred))" "$0"; r=$?; rm -f /tmp/pew-fade.$$; exit $r' shell/overlay/Overlay.qml
 

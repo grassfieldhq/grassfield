@@ -3,7 +3,8 @@ import QtQuick.Effects
 import QtQuick.Templates as T
 
 // On/off switch on a QtQuick.Templates Control: the host owns the value. checked is set from outside; toggled() reports a user
-// request to flip it (Space, Return, Enter, a click, an accessibility toggle). Switch is the self-toggling stock sibling.
+// request to flip it (Space, a click, an accessibility toggle; Return and Enter outside a sheet: in one they press its default
+// button). Switch is the self-toggling stock sibling.
 T.Control {
     id: root
 
@@ -29,6 +30,8 @@ T.Control {
     // The accent only while the window looks key, inside an app window (Appearance.accentShown, UI audit 2026-11-05 U17).
     readonly property bool keyLook: Appearance.accentShown(root.Window.window, root.Window.active)
     readonly property bool knobOutlined: root.checked && root.keyLook && Accent.knobOutlined(String(Appearance.colors.knob), String(Appearance.colors.selection), Tokens.controlKnobMinContrast)
+    // The edge of an off switch (the knob fades by itself when disabled, so its own edge is not dimmed twice).
+    readonly property real offEdge: Tokens.controlOffEdgeOpacity * (root.dimmed ? Tokens.materialDisabledOpacity : 1)
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     Accessible.role: Accessible.CheckBox
@@ -48,6 +51,9 @@ T.Control {
                 event.accepted = true;
             return;
         }
+        // In a sheet Return is the default button's; on a page, which has none, it flips the switch as Space does.
+        if (ActivationKeys.handReturn(root, event, () => root.toggled(!root.checked)))
+            return;
         if (ActivationKeys.activation(event.key)) {
             root.toggled(!root.checked);
             event.accepted = true;
@@ -61,9 +67,17 @@ T.Control {
         color: root.checked ? (root.keyLook ? Appearance.withAlpha(Appearance.colors.selection, root.dimmed ? Tokens.materialDisabledOpacity : 1)
                                             : Appearance.withAlpha(Appearance.colors.fill, Appearance.inactiveFillOpacity * (root.dimmed ? Tokens.materialDisabledOpacity : 1)))
                             : Appearance.withAlpha(Appearance.colors.fill, Appearance.dark ? Appearance.fillOpacity : Tokens.controlToggleOffTrackOpacity)
-        // Increase Contrast outlines the track, as the other controls: the off track alone is barely apart from its backdrop.
-        border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
-        border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+        // Off, the track alone is barely apart from its backdrop: an edge at 3:1 on every surface (A2, control.offEdgeOpacity), dimmed
+        // with a disabled switch. Increase Contrast outlines it on too, as the other controls.
+        border.width: Appearance.increaseContrast || !root.checked ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
+        border.color: Appearance.withAlpha(Appearance.colors.materialBorder, root.checked ? Tokens.materialBorderOpacity : root.offEdge)
+
+        // The pointer over the switch, and a press, as every control.
+        HoverInk {
+            radius: parent.radius
+            hovered: areaHover.hovered && root.enabled
+            pressed: pressArea.pressed && root.enabled
+        }
 
         Behavior on color {
             // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
@@ -91,10 +105,10 @@ T.Control {
         y: inset
         x: root.checked ? root.width - width - inset : inset
         color: Appearance.colors.knob
-        // Increase Contrast outlines the knob too: white on a light track is 1.57:1 without it. On a fill where white holds
-        // under 3:1, the fill's mark colour outlines it.
-        border.width: Appearance.increaseContrast || root.knobOutlined ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
-        border.color: root.knobOutlined ? Appearance.colors.selectionText : Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+        // Off in the light appearance the knob, whose side is the state, has the track's edge: white on the light track is 1.3:1
+        // without it. Increase Contrast outlines it always. On a fill where white holds under 3:1, the fill's mark colour does.
+        border.width: Appearance.increaseContrast || root.knobOutlined || (!root.checked && !Appearance.dark) ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
+        border.color: root.knobOutlined ? Appearance.colors.selectionText : Appearance.withAlpha(Appearance.colors.materialBorder, root.checked ? Tokens.materialBorderOpacity : root.offEdge)
         opacity: root.dimmed ? Tokens.controlToggleDisabledKnobOpacity : 1
 
         // The knob's soft drop shadow, which sets it apart from a light off track (ADR-0039 step 28, G9 with
@@ -119,9 +133,20 @@ T.Control {
         }
     }
 
+    // A hit target of at least density.minHit (24) px in height, centred on the track (R-5.4.3): the room above and under it answers
+    // too. A row that holds one switch takes the click on its whole length (Settings' rows).
     MouseArea {
+        id: pressArea
+        objectName: "toggleHitArea"
         anchors.fill: parent
+        anchors.topMargin: -Math.max(0, (Tokens.densityMinHit - root.height) / 2)
+        anchors.bottomMargin: anchors.topMargin
         cursorShape: Qt.ArrowCursor
+
+        // Over the whole target. Not the area's own hover, which a tap on a touch screen would leave on.
+        HoverHandler {
+            id: areaHover
+        }
         onClicked: {
             root.forceActiveFocus();
             root.toggled(!root.checked);

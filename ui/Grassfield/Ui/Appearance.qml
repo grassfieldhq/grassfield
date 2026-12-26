@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import "ClockHours.js" as ClockHours
 
 // Appearance state shared by every Grassfield surface. The shell (or an app) feeds
 // the user-facing settings in; surfaces only read the derived values below.
@@ -30,6 +31,19 @@ QtObject {
     property bool increaseContrast: false
     // Text size multiplier (1 to 1.3, Settings > Accessibility > Display): the tokens marked `textScale` follow it.
     property real textScale: 1
+    // How a time of day is written: "24", "12", else "auto", the region's (Settings > Date & Time, menubar.clockHours). Everything that
+    // writes a time asks timeText or dateTimeText, so that the menu bar, the widgets, Settings and the sheets agree.
+    property string clockHours: "auto"
+
+    // A time ("09:50", "9:50 AM"), and a date with its time, in the locale's short forms (`locale`: the session's by default).
+    function timeText(when: date, locale: var): string {
+        const l = locale ?? Qt.locale();
+        return l.toString(when, ClockHours.pattern(l.timeFormat(Locale.ShortFormat), appearance.clockHours));
+    }
+    function dateTimeText(when: date, locale: var): string {
+        const l = locale ?? Qt.locale();
+        return l.toString(when, ClockHours.pattern(l.dateTimeFormat(Locale.ShortFormat), appearance.clockHours));
+    }
     // Density (Settings > Appearance; cahier R-5.4): comfort | compact | dense. The tokens marked `density` (spacing, row and
     // bar heights, icon sizes) follow densityScale; a hit target never goes under Tokens.densityMinHit. Text follows
     // textScale, never density.
@@ -222,6 +236,9 @@ QtObject {
     // Settings > Appearance > Material (material.level, cahier des charges Q-8): "opaque" (effectiveTransparency 0, as Reduce
     // Transparency), "mist" (the default) or "light" (Light Mist, the class densities x mist.levelLightScale).
     property string mistLevel: "mist"
+    // The effects (Settings > Appearance > Effects, material.profile; cahier des charges section 5.2, Performance): full | balanced |
+    // reduced. How many passes the compositor blurs with; none in reduced, where a surface keeps its tint and its grain.
+    property string effects: "balanced"
     // The tint alpha of each class at the Mist level, [light, dark] (design system section 4.3), and whether the class carries
     // text over its backdrop (`legible`): its tint is then never under the legibility floor (mistFloor). The Dock's shelf and
     // veil carry none; the lock screen draws its Mist itself (shell/security/lock/LockView.qml, ADR-0068 lot 6: the dark tint at
@@ -430,11 +447,16 @@ QtObject {
     // pass count for every surface (ext-background-effect and layer rules take no per-surface strength), so the shell asks
     // for the value of the current transparency. Linear from blurSizeMin (0+) to blurSizeMax (1), 18 at the default 0.25.
     function blurSize(t: real): int {
-        return Math.round(Tokens.materialBlurSizeMin + (Tokens.materialBlurSizeMax - Tokens.materialBlurSizeMin) * clamp01(t));
+        // Light Mist blurs less, by the recipe's own two blurs (mist.blurLight to mist.blurMist).
+        const level = mistLevel === "light" ? Tokens.mistBlurLight / Tokens.mistBlurMist : 1;
+        return Math.round((Tokens.materialBlurSizeMin + (Tokens.materialBlurSizeMax - Tokens.materialBlurSizeMin) * clamp01(t)) * level);
     }
 
+    // 0: no blur at all.
     function blurPasses(t: real): int {
-        return clamp01(t) < Tokens.materialBlurPassesFrom ? Tokens.materialBlurPassesLight : Tokens.materialBlurPassesFull;
+        if (effects === "reduced")
+            return 0;
+        return effects !== "full" || clamp01(t) < Tokens.materialBlurPassesFrom ? Tokens.mistBlurPassesBalanced : Tokens.mistBlurPassesFull;
     }
 
     // What the compositor is asked for now (Reduce Transparency: opaque surfaces request no blur; the minimum is kept).

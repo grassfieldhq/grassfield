@@ -316,6 +316,8 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "printers.act"
+        what: qsTr("The printers could not be changed")
+        advice: qsTr("Check that the printer is on and connected, then try again.")
     }
 
     DevNote {

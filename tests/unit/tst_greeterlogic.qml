@@ -126,4 +126,17 @@ TestCase {
         compare(Logic.layoutLabel({code: "fr", variant: ""}, n), "French");
         compare(Logic.layoutLabel({code: "fr", variant: "oss"}, n), "French (alt.)");
     }
+
+    // A1-01, A1-02: the language of each account, and the layouts' names in it.
+    function test_languagesAndLayoutTitles() {
+        compare(Logic.languages("ada:fr_FR\nbob:de\nEvil Name:fr_FR\ncarol:fr_FR.UTF-8\ndave:\n:fr\nerin"), {ada: "fr_FR", bob: "de"});
+        compare(Logic.languages(undefined), {});
+        const names = "fr_FR\tFrançais (variante)\tAnglais (US)\nde\tFranzösisch\tEnglisch (US)";
+        compare(Logic.layoutTitles(names, "fr_FR"), ["Français (variante)", "Anglais (US)"]);
+        compare(Logic.layoutTitles(names, "de")[1], "Englisch (US)");
+        compare(Logic.layoutTitles(names, "it"), [], "no names in that language: XKB's own are drawn");
+        compare(Logic.layoutTitles(names, ""), []);
+        compare(Logic.layoutTitles("fr\t" + "x".repeat(60), "fr")[0].length, Logic.LABEL_MAX);
+        compare(Logic.layoutTitles(null, "fr"), []);
+    }
 }

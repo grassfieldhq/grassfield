@@ -26,7 +26,8 @@ Dialog {
     title: info.title ? info.title : ""
     message: countsDown ? PopupKinds.countdownMessage(info.action, secondsLeft) : (info.message ? info.message : "")
 
-    readonly property bool countsDown: PopupKinds.countsDown(info.action)
+    // Never while there is a reason not to (Popups.confirm's `warned`): the dialog waits for an answer then.
+    readonly property bool countsDown: PopupKinds.countsDown(info.action) && info.warned !== true
     property int secondsLeft: Tokens.sessionExitCountdownSeconds
 
     // Each confirmation starts its own count (Restart, then Shut Down from Search, reuses this dialog).

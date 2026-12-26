@@ -115,11 +115,11 @@ WidgetBase {
         return "";
     }
 
-    // A forecast slot's time in the place's own hours, written as the formats write a time (the locale's short time format:
+    // A forecast slot's time in the place's own hours, written as every other time (Appearance.timeText:
     // "6:00 PM", "18:00").
     function slotLabel(minutes: int): string {
         const d = new Date(2000, 0, 1, Math.floor(minutes / 60) % 24, minutes % 60);
-        return Qt.locale().toString(d, Qt.locale().timeFormat(Locale.ShortFormat));
+        return Appearance.timeText(d);
     }
 
     // A day of the report ("2026-12-27") by its name in the week, its first letter a capital as the row's first word.

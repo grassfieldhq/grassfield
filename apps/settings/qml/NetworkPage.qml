@@ -7,7 +7,7 @@ import "System.js" as System
 // the connected ones and the Firewall first, the others under Other Services. NetworkManager over D-Bus, read
 // only (`net.state`); Wi-Fi opens the Wi-Fi pane, an Ethernet service a sheet with its addresses (NetworkDetailsSheet, through
 // Main.qml). The Firewall row shows ufw's or firewalld's state (ufw: its unit and ENABLED= of /etc/ufw/ufw.conf); changing it
-// needs root and is not built.
+// needs root and is not built. First, Airplane Mode (AirplaneGroup), where there is a radio.
 SettingsPage {
     id: root
 
@@ -133,6 +133,11 @@ SettingsPage {
         dotColor: root.dotOf(service.link)
         accessibleDetail: service.subtitle
         onClicked: root.open(service.sid, service.kind, service.number)
+    }
+
+    AirplaneGroup {
+        backend: root.backend
+        system: root.system
     }
 
     // The services in use and the firewall, in one group.

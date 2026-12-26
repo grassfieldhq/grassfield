@@ -32,6 +32,7 @@ Singleton {
     readonly property bool zoomOn: store.zoomOn
     readonly property real zoomLevel: store.zoomLevel
     readonly property bool visualAlert: store.visualAlert
+    readonly property bool screenReader: store.screenReader
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition
@@ -182,13 +183,8 @@ Singleton {
     readonly property bool searchShowSettings: store.searchShowSettings
     readonly property bool searchShowCommands: store.searchShowCommands
     readonly property real searchHistoryResetAt: store.searchHistoryResetAt
-    readonly property bool searchShowMenuItems: store.searchShowMenuItems
-    readonly property bool searchShowSystemState: store.searchShowSystemState
     readonly property bool searchShowScripts: store.searchShowScripts
     readonly property var searchScriptFolders: store.searchScriptFolders
-    readonly property bool searchLocalModelEnabled: store.searchLocalModelEnabled
-    readonly property string searchLocalModelModel: store.searchLocalModelModel
-    readonly property bool searchLocalModelKeepConversations: store.searchLocalModelKeepConversations
     readonly property int screenSaverIdleMinutes: store.screenSaverIdleMinutes
     readonly property string screenSaverKind: store.screenSaverKind
     readonly property string screenSaverFolder: store.screenSaverFolder
@@ -205,14 +201,8 @@ Singleton {
     readonly property bool captureShowThumbnail: store.captureShowThumbnail
     readonly property int captureThumbnailSeconds: store.captureThumbnailSeconds
     readonly property string captureThumbnailSide: store.captureThumbnailSide
-    readonly property bool captureFreeze: store.captureFreeze
     readonly property bool captureHideDesktopIcons: store.captureHideDesktopIcons
-    readonly property bool captureSystemAudio: store.captureSystemAudio
     readonly property bool captureRecordCalm: store.captureRecordCalm
-    readonly property string captureHistoryRetention: store.captureHistoryRetention
-    readonly property string captureFormat: store.captureFormat
-    readonly property bool captureStandardResolution: store.captureStandardResolution
-    readonly property int captureFps: store.captureFps
 
     readonly property bool desktopShowIcons: store.desktopShowIcons
     readonly property string desktopIconSize: store.desktopIconSize
@@ -292,6 +282,14 @@ Singleton {
 
     function setReduceMotion(value: bool): void {
         store.setReduceMotion(value);
+    }
+
+    function setWallpaperPicture(path: string, screen: var): void {
+        store.setWallpaperPicture(path, screen);
+    }
+
+    function setScreenReader(value: bool): void {
+        store.setScreenReader(value);
     }
 
     function setIncreaseContrast(value: bool): void {
@@ -416,5 +414,6 @@ Singleton {
     SettingsStore {
         id: store
         configDir: root.configDir
+        keepDir: Mode.stateDir
     }
 }

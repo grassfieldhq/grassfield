@@ -1,20 +1,23 @@
 #!/usr/bin/python3 -I
 """Low-battery warnings at 20 %, 10 % and 5 % (Omarchy's battery plugin does not run in Grassfield).
 
-Reads /sys/class/power_supply/BAT*/{capacity,status} and sends one notification each time the charge falls through 20, 10
-and 5 percent while discharging; the warnings are armed again when the battery charges or is back above 20 percent. The next
-reading comes when the charge could have reached the next level at a fast drain (next_interval: 30 s near a level, up to 5
-minutes on a full battery; it read every 30 s whatever the charge: stability audit 2026-11-30, 4.4). A desktop without a
-battery does nothing (the service exits). Run by grassfield-battery-watch.service.
+Reads the computer's batteries in /sys/class/power_supply (read_battery: by their type, whatever the kernel names them; BAT0 on
+most PCs, CMB0 on a Fujitsu, macsmc-battery on Apple Silicon) and sends one notification each time the charge falls through 20,
+10 and 5 percent while discharging. There is one warning on the screen at most, and it is true: a new level replaces it, and it
+goes when the charger is connected. The warnings are armed again when the battery charges or is back above 20 percent.
+UPower's own signals say when to read again (Signals: the charger plugged in or out, a new charge); without them, or between
+two, the next reading comes when the charge could have reached the next level at a fast drain (next_interval: 30 s near a level,
+up to 5 minutes on a full battery; stability audit 2026-11-30, 4.4). A desktop without a battery does nothing (the service
+exits). Run by grassfield-battery-watch.service.
 
 Test hooks: GRASSFIELD_POWER_SUPPLY (default /sys/class/power_supply), GRASSFIELD_BATTERY_INTERVAL (seconds).
 Standard library only.
 """
-import glob
 import os
+import re
+import select
 import subprocess
 import sys
-import time
 
 LEVELS = (20, 10, 5)
 
@@ -72,18 +75,76 @@ def next_interval(capacity, base):
     return max(base, min(MAX_INTERVAL, minutes * 60))
 
 
+def field(base, name, what, default=""):
+    try:
+        with open(os.path.join(base, name, what)) as f:
+            return f.read().strip()
+    except (OSError, ValueError):
+        return default
+
+
 def read_battery(base):
-    """(capacity, status) of the first battery, or None."""
-    for dev in sorted(glob.glob(os.path.join(base, "BAT*"))):
-        try:
-            with open(os.path.join(dev, "capacity")) as f:
-                capacity = int(f.read().strip())
-            with open(os.path.join(dev, "status")) as f:
-                status = f.read().strip()
-            return capacity, status
-        except (OSError, ValueError):
+    """(capacity, status) of the computer's batteries together, or None. A battery is what says so of itself: `type` Battery and
+    a `scope` that is not Device (a mouse, a headset), systemd's own rule. Several count as one, by the energy each can hold,
+    as the menu bar's figure does (UPower); Discharging when one does and none charges."""
+    found = []
+    try:
+        names = sorted(os.listdir(base))
+    except OSError:
+        return None
+    for name in names:
+        if field(base, name, "type") != "Battery" or field(base, name, "scope") == "Device" or field(base, name, "present") == "0":
             continue
-    return None
+        try:
+            capacity = min(100, max(0, int(field(base, name, "capacity"))))
+        except ValueError:
+            continue
+        full = field(base, name, "energy_full") or field(base, name, "charge_full")
+        found.append((capacity, field(base, name, "status"), int(full) if full.isascii() and full.isdigit() else 0))
+    if not found:
+        return None
+    weights = [w for _c, _s, w in found]
+    if not all(weights):
+        weights = [1] * len(found)
+    capacity = round(sum(c * w for (c, _s, _w), w in zip(found, weights)) / sum(weights))
+    states = [s for _c, s, _w in found]
+    status = "Charging" if "Charging" in states else "Discharging" if "Discharging" in states else states[0]
+    return capacity, status
+
+
+SETTLE = 0.5  # UPower says several things at once (the battery, the line, the daemon): one reading once they are all said
+
+
+class Signals:
+    """UPower's word that something changed (`gdbus monitor` on the system bus), so that a charger plugged in takes the warning
+    away at once instead of up to five minutes later. Only a reason to read again: what is read is the kernel's own files.
+    Without gdbus or UPower, the readings alone (next_interval)."""
+
+    def __init__(self):
+        self.proc = None
+        try:
+            self.proc = subprocess.Popen(["gdbus", "monitor", "--system", "--dest", "org.freedesktop.UPower"],
+                                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            os.set_blocking(self.proc.stdout.fileno(), False)
+        except OSError:
+            self.proc = None
+
+    def wait(self, seconds):
+        """Until something changed, or `seconds` at most."""
+        if self.proc is None:
+            select.select([], [], [], seconds)
+            return
+        ready, _, _ = select.select([self.proc.stdout], [], [], seconds)
+        if not ready:
+            return
+        select.select([], [], [], SETTLE)
+        try:
+            data = os.read(self.proc.stdout.fileno(), 65536)
+        except OSError:
+            return
+        if not data:  # the monitor ended: the readings alone from now on
+            self.proc.wait()
+            self.proc = None
 
 
 def server_present():
@@ -99,18 +160,54 @@ def server_present():
     return r.returncode == 0 and r.stdout.strip() == "(true,)"
 
 
+def server_owner():
+    """The bus name that owns org.freedesktop.Notifications (":1.42"), or None: a notice's id is only good for the server that
+    gave it (the shell restarted since: the number may be another notice's)."""
+    try:
+        r = subprocess.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.DBus", "--object-path", "/org/freedesktop/DBus",
+                            "--method", "org.freedesktop.DBus.GetNameOwner", "org.freedesktop.Notifications"],
+                           capture_output=True, text=True, timeout=5, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    found = re.search(r"':?([0-9.:A-Za-z_-]+)'", r.stdout) if r.returncode == 0 else None
+    return found.group(1) if found else None
+
+
+# The warning on the screen: (id, the server that showed it), or None.
+shown = None
+
+
+def withdraw():
+    """The warning goes: the charger is connected, or the charge is back above the levels. It says nothing true any more, and a
+    critical one would never leave by itself."""
+    global shown
+    notice, shown = shown, None
+    if notice and notice[1] and server_owner() == notice[1]:
+        subprocess.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path",
+                        "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.CloseNotification",
+                        str(notice[0])], capture_output=True, timeout=10, check=False)
+
+
 def notify(level, capacity):
     """True when notify-send delivered the warning (exit 0). Nothing is sent while no server owns the name (retried by the
-    next reading)."""
+    next reading). It takes the place of the one on the screen, if any."""
+    global shown
     if not server_present():
         return False
     critical = level <= 5
     title = tr("Very low battery" if critical else "Low battery")
     body = tr("%d%% of the battery is left. Connect the charger now, the computer will shut down soon." if critical
               else "%d%% of the battery is left. Connect the charger.") % capacity
-    r = subprocess.run(["notify-send", "-a", "Grassfield", "-u", "critical" if critical else "normal", "--", title, body],
-                       capture_output=True, timeout=10, check=False)
-    return r.returncode == 0
+    owner = server_owner()
+    replace = ["-r", str(shown[0])] if shown and owner and shown[1] == owner else []
+    r = subprocess.run(["notify-send", "-a", "Grassfield", "-i", "battery-caution" if critical else "battery-low",
+                        "-u", "critical" if critical else "normal", "-p"] + replace + ["--", title, body],
+                       capture_output=True, text=True, timeout=10, check=False)
+    if r.returncode != 0:
+        return False
+    first = r.stdout.strip().split("\n")[0]
+    shown = (int(first), owner) if first.isascii() and first.isdigit() else None
+    return True
 
 
 def main():
@@ -119,10 +216,16 @@ def main():
     if read_battery(base) is None:
         return 0  # no battery: nothing to watch
     last = None
+    signals = Signals()
     while True:
         reading = read_battery(base)
         if reading:
             level, state = next_warning(last, *reading)
+            if state is None and shown:
+                try:
+                    withdraw()
+                except (OSError, subprocess.SubprocessError):
+                    pass
             delivered = level is None
             if level is not None:
                 try:
@@ -133,7 +236,7 @@ def main():
             # counted as given (SS-05): `last` stays, so the next reading tries again.
             if delivered:
                 last = state
-        time.sleep(next_interval(reading[0] if reading else None, interval))
+        signals.wait(next_interval(reading[0] if reading else None, interval))
 
 
 if __name__ == "__main__":

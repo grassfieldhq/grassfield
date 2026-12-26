@@ -217,4 +217,35 @@ else
   echo "SKIP: lid system.lua parse cases (no Lua interpreter)"
 fi
 
+# A laptop without ACPI's lid button (Apple Silicon, Snapdragon): no /proc/acpi/button/lid at all. The switch's own event says it, and
+# logind for a reconcile (busctl here is a stand-in: FAKE_LID true, false, or nothing for no answer).
+mv "$tmp/proc" "$tmp/proc.acpi"; mkdir "$tmp/proc"
+printf '#!/bin/sh\necho "busctl $*" >>"$FAKE_DIR/busctl.log"\n[ -n "${FAKE_LID:-}" ] || exit 1\necho "b $FAKE_LID"\n' >"$tmp/bin/busctl"
+chmod +x "$tmp/bin/busctl"
+printf '%s\n' connected >"$tmp/drm/card1-DP-3/status"
+rm -f "$tmp/run/grassfield-lid-internal-off" "$tmp/run/grassfield-lid.event"
+desc="no ACPI lid: the lid closed with an external display turns the panel off, on the event alone (logind may not have it yet)"
+reset; FAKE_LID=false lid closed
+check grep -qxF "$off_line" "$tmp/calls.log"
+desc="no ACPI lid: a reconcile while logind says the lid is closed keeps it off"
+reset; FAKE_LID=true lid reconcile
+check bash -c 'grep -qxF "$2" "$1/calls.log" && ! grep -q "disabled = false" "$1/calls.log"' _ "$tmp" "$off_line"
+desc="no ACPI lid: logind gives no answer: the newest event counts"
+reset; lid reconcile
+check bash -c 'grep -qxF "$2" "$1/calls.log" && ! grep -q "disabled = false" "$1/calls.log"' _ "$tmp" "$off_line"
+desc="no ACPI lid: opened gives the panel back"
+reset; FAKE_LID=true lid opened
+check bash -c 'grep -qxF "$2" "$1/calls.log" && ! grep -q "disabled = true" "$1/calls.log"' _ "$tmp" "$on_line"
+desc="no ACPI lid: a reconcile while logind says it is open changes nothing"
+reset; FAKE_LID=false lid reconcile
+check bash -c '! grep -q hyprctl "$1/calls.log"' _ "$tmp"
+desc="no ACPI lid: no external display, the lid closed: locked, the panel left alone"
+printf '%s\n' disconnected >"$tmp/drm/card1-DP-3/status"
+reset; FAKE_LID=true lid closed
+check bash -c 'grep -qx lock "$1/calls.log" && ! grep -q hyprctl "$1/calls.log"' _ "$tmp"
+desc="with ACPI's button, logind is never asked"
+rmdir "${tmp:?}/proc"; mv "$tmp/proc.acpi" "$tmp/proc"; : >"$tmp/busctl.log"
+reset; setup closed connected; FAKE_LID=false lid closed; FAKE_LID=false lid reconcile
+check bash -c '[[ ! -s "$1/busctl.log" && $(grep -cxF "$2" "$1/calls.log") == 2 ]]' _ "$tmp" "$off_line"
+
 exit $fail

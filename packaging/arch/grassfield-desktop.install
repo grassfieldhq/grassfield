@@ -4,10 +4,18 @@
 # review): pre_remove takes the [grassfield] section and the Grassfield keys away, post_upgrade migrates a configuration
 # that still names a previous host.
 
+# One line in the language of whoever runs pacman (sudo and pkexec keep it): <English> <French>.
+say() {
+  case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in
+    fr*) echo "grassfield: $2" ;;
+    *) echo "grassfield: $1" ;;
+  esac
+}
+
 post_install() {
-  echo "grassfield: checking the login path (also: /usr/lib/grassfield/grassfield-login-check)"
+  say "checking the login path (also: /usr/lib/grassfield/grassfield-login-check)" "vérification de l’écran de connexion (à refaire quand vous voulez : /usr/lib/grassfield/grassfield-login-check)"
   /usr/lib/grassfield/grassfield-login-check 2>&1 | sed 's/^/grassfield: /' || true
-  echo "grassfield: restart the computer once: the login manager (greetd) reads its configuration only when it starts, so until then the login screen still starts your previous session. After that it starts Grassfield; Omarchy stays one command away: grassfield-login set omarchy"
+  say "restart the computer once: the login manager (greetd) reads its configuration only when it starts, so until then the login screen still starts your previous session. After that it starts Grassfield; to go back to Omarchy: Settings > General, or the command grassfield-login set omarchy" "redémarrez une fois l’ordinateur : le gestionnaire de connexion (greetd) ne lit sa configuration qu’à son démarrage, et d’ici là l’écran de connexion démarre encore votre session précédente. Ensuite il démarre Grassfield ; pour revenir à Omarchy : Réglages > Général, ou la commande grassfield-login set omarchy"
 }
 
 post_upgrade() {
@@ -20,7 +28,7 @@ post_upgrade() {
   # was written, so any release that carries this scriptlet, 1.0.0rc1-1 included, is above it and no later one repeats the note).
   FIRST_PATH_LOADED=0.4.0-13
   if [ -n "${2:-}" ] && [ "$(vercmp "$2" "$FIRST_PATH_LOADED" 2>/dev/null || echo 0)" -lt 0 ]; then
-    echo "grassfield: after this upgrade restart the shell once: systemctl --user restart grassfield-shell (or log out and in)"
+    say "after this upgrade restart the shell once: systemctl --user restart grassfield-shell (or log out and in)" "après cette mise à jour, redémarrez une fois le shell : systemctl --user restart grassfield-shell (ou fermez puis rouvrez la session)"
   fi
   # ADR-0041 step 1, S2: the lock, idle and the sleep inhibitor moved from the UI's process into grassfield-security. The two
   # processes started before the upgrade keep the earlier split until they restart: the UI still holds the lock and idle,
@@ -37,7 +45,7 @@ post_upgrade() {
   # process also asks again while refused (AuthAgent, registrationRetry).
   FIRST_SECURITY_PROCESS_LOCK=1.0.0rc8
   if [ -n "${2:-}" ] && [ "$(vercmp "$2" "$FIRST_SECURITY_PROCESS_LOCK" 2>/dev/null || echo 0)" -lt 0 ]; then
-    echo "grassfield: after this upgrade log out and back in once: the lock screen now runs in its own process (or: systemctl --user daemon-reload && systemctl --user restart grassfield-shell && systemctl --user restart grassfield-prompter grassfield-security)"
+    say "after this upgrade log out and back in once: the lock screen now runs in its own process (or: systemctl --user daemon-reload && systemctl --user restart grassfield-shell && systemctl --user restart grassfield-prompter grassfield-security)" "après cette mise à jour, fermez puis rouvrez une fois la session : l’écran verrouillé a maintenant son propre processus (ou : systemctl --user daemon-reload && systemctl --user restart grassfield-shell && systemctl --user restart grassfield-prompter grassfield-security)"
   fi
   /usr/lib/grassfield/grassfield-login-check 2>&1 | sed 's/^/grassfield: /' || true
   # 1.0.0-rc7 installed zz-grassfield-gtk.json in the browsers' policy directories (machine-wide). An unmodified copy is
@@ -46,10 +54,10 @@ post_upgrade() {
   # every session, the Omarchy one included: said here, with what to do.
   for f in /etc/chromium/policies/managed/zz-grassfield-gtk.json /etc/opt/chrome/policies/managed/zz-grassfield-gtk.json; do
     if [ -e "$f.pacsave" ]; then
-      echo "grassfield: $f.pacsave is the policy file of 1.0.0-rc7 that you edited, kept for you. Grassfield no longer uses it, but the browsers read every file of that directory, so it still applies to every session, Omarchy's included. If you do not need your edits, delete it (sudo rm $f.pacsave); if you do, move them into a file of your own and delete it."
+      say "$f.pacsave is the policy file of 1.0.0-rc7 that you edited, kept for you. Grassfield no longer uses it, but the browsers read every file of that directory, so it still applies to every session, Omarchy's included. If you do not need your edits, delete it (sudo rm $f.pacsave); if you do, move them into a file of your own and delete it." "$f.pacsave est le fichier de règles de la 1.0.0-rc7 que vous aviez modifié, gardé pour vous. Grassfield ne s’en sert plus, mais les navigateurs lisent tous les fichiers de ce dossier : il s’applique donc encore à toutes les sessions, celle d’Omarchy comprise. Si vous n’avez plus besoin de vos changements, supprimez-le (sudo rm $f.pacsave) ; sinon, recopiez-les dans un fichier à vous, puis supprimez-le."
     fi
     if [ -e "$f" ]; then
-      echo "grassfield: $f is still there and applies to every session, Omarchy's included, although Grassfield no longer needs it: delete it (sudo rm $f) unless you want it."
+      say "$f is still there and applies to every session, Omarchy's included, although Grassfield no longer needs it: delete it (sudo rm $f) unless you want it." "$f est toujours là et s’applique à toutes les sessions, celle d’Omarchy comprise, alors que Grassfield n’en a plus besoin : supprimez-le (sudo rm $f), sauf si vous le voulez."
     fi
   done
   # Owner decision Q-30 (ADR-0071 A-13): SDDM was dropped and this upgrade removed the SDDM theme. The install script of earlier
@@ -57,15 +65,15 @@ post_upgrade() {
   # SDDM then draws its built-in theme. Said here, never deleted (the file is not the package's); --uninstall removes it too.
   f=/etc/sddm.conf.d/zz-grassfield-theme.conf
   if [ -e "$f" ]; then
-    echo "grassfield: $f names the Grassfield SDDM theme, which is gone: Grassfield's login screen runs on greetd since Omarchy 4.6. Delete it (sudo rm $f) so that SDDM, if it is still your login manager, shows Omarchy's own theme."
+    say "$f names the Grassfield SDDM theme, which is gone: Grassfield's login screen runs on greetd since Omarchy 4.6. Delete it (sudo rm $f) so that SDDM, if it is still your login manager, shows Omarchy's own theme." "$f nomme le thème SDDM de Grassfield, qui n’existe plus : l’écran de connexion de Grassfield passe par greetd depuis Omarchy 4.6. Supprimez-le (sudo rm $f) pour que SDDM, si c’est encore votre gestionnaire de connexion, affiche le thème d’Omarchy."
   fi
   # A /etc/pacman.d/grassfield.conf whose primary Server is a previous host of this build is written again for its channel.
-  /usr/lib/grassfield/grassfield-channel-scriptlet upgrade || echo "grassfield: the [grassfield] configuration was not migrated (see above)"
+  /usr/lib/grassfield/grassfield-channel-scriptlet upgrade || say "the [grassfield] configuration was not migrated (see above)" "la configuration [grassfield] n’a pas été convertie (voir plus haut)"
 }
 
 pre_remove() {
   # No [grassfield] line, no /etc/pacman.d/grassfield.conf and no trusted Grassfield key are left behind: an Include whose
   # file is gone would stop every pacman command, and a locally signed key is trusted for every repository.
   /usr/lib/grassfield/grassfield-channel-scriptlet remove ||
-    echo "grassfield: Software Update's [grassfield] configuration was not fully removed (see above): delete the [grassfield] lines at the end of /etc/pacman.conf, then /etc/pacman.d/grassfield.conf"
+    say "Software Update's [grassfield] configuration was not fully removed (see above): delete the [grassfield] lines at the end of /etc/pacman.conf, then /etc/pacman.d/grassfield.conf" "la configuration [grassfield] des mises à jour n’a pas été entièrement retirée (voir plus haut) : supprimez les lignes [grassfield] à la fin de /etc/pacman.conf, puis /etc/pacman.d/grassfield.conf"
 }

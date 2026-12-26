@@ -1,4 +1,5 @@
 #include "applicationslogic.h"
+#include "../../../ui/i18n/translationloader.h"
 #include <QStringDecoder>
 #include <QSaveFile>
 
@@ -292,7 +293,7 @@ Environment processEnvironment()
             env.applicationDirs << apps;
     }
     env.currentDesktop = qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(QLatin1Char(':'), Qt::SkipEmptyParts);
-    env.locales = localeCandidates(QLocale().name());
+    env.locales = localeCandidates(grassfield::i18n::uiLocale().name());
     const QStringList helpers = defaultHelperIds();
     env.helperIds = QSet<QString>(helpers.cbegin(), helpers.cend());
     return env;

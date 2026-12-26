@@ -17,6 +17,8 @@ Item {
     property int fileIndex: 0
     // PreviewApp (copyText, openLink), the text read in the picture and its QR codes (set by Content.qml).
     property var backend: null
+    // Whether the window takes the picture as the wallpaper (the Viewer; a Glance does not).
+    property bool takesWallpaper: false
     property var textPage: TextInImages.emptyPage()
     property var codes: []
 
@@ -258,11 +260,14 @@ Item {
             enabled: !root.cropping
             onDoubleTapped: root.toggleActualSize()
         }
-        // The picture's menu, anywhere the text layer does not have its own.
+        // A right click on the picture, where no word of it takes it (TextLayer): the same menu.
         TapHandler {
             acceptedButtons: Qt.RightButton
             enabled: !root.cropping
-            onTapped: point => root.openMenuAt(point.position.x - flick.contentX, point.position.y - flick.contentY, false)
+            onTapped: point => {
+                const p = root.mapFromItem(null, point.scenePosition.x, point.scenePosition.y);
+                root.openMenuAt(p.x, p.y, false);
+            }
         }
 
         PinchHandler {
@@ -299,6 +304,8 @@ Item {
             items.push({id: "copy", text: qsTr("Copy Text"), enabled: textLayer.hasSelection}, {id: "selectAll", text: qsTr("Select All Text")});
         if (root.canEdit && root.editable)
             items.push({separator: true}, {id: "crop", text: qsTr("Crop…")}, {id: "saveCopy", text: qsTr("Save a Copy…")});
+        if (root.takesWallpaper)
+            items.push({separator: true}, {id: "wallpaper", text: qsTr("Use as Wallpaper")});
         textMenu.items = items;
         textMenu.byKeyboard = keyboard && items.length > 0;
         textMenu.openAt(x, y);
@@ -330,6 +337,8 @@ Item {
                 root.startCrop();
             else if (id === "saveCopy")
                 root.saveCopyRequested();
+            else if (id === "wallpaper")
+                root.backend.useAsWallpaper(root.fileIndex);
         }
     }
 

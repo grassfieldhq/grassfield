@@ -6,8 +6,10 @@
 #include "runmode.h"
 #include "chromecaps.h"
 #include "autoappearance.h"
+#include "clockhours.h"
 #include "controlsside.h"
 #include "density.h"
+#include "../../../ui/i18n/translationloader.h"
 #include "filelogic.h"
 #include "imagerotate.h"
 #include "shownwatch.h"
@@ -419,6 +421,7 @@ void PreviewApp::readAppearance()
     QFile f(configFile());
     if (f.open(QIODevice::ReadOnly) && f.size() < 1024 * 1024) {
         const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+        grassfield::i18n::applyRegion(root); // the dates and the numbers of the region chosen in Settings
         const QString setting = root.value(QStringLiteral("appearance")).toString();
         m_autoAppearance = setting == QLatin1String("auto");
         dark = grassfield::apps::isDarkAppearance(setting, QTime::currentTime());
@@ -428,6 +431,8 @@ void PreviewApp::readAppearance()
         scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
         density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
         controlsSide = grassfield::apps::controlsSideName(root);
+        // The hours of every time shown (menubar.clockHours): the next text written has them.
+        grassfield::apps::readClockHours(root);
         // Same rule as the compositor plugin: anything but "minimize" and "none" is the default, "zoom".
         const QString d = root.value(QStringLiteral("windows")).toObject().value(QStringLiteral("titlebarDoubleClick")).toString();
         if (d == QLatin1String("minimize") || d == QLatin1String("none"))
@@ -551,7 +556,7 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
     out[QStringLiteral("frames")] = 1;
     out[QStringLiteral("animated")] = false;
     out[QStringLiteral("type")] = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension).comment();
-    out[QStringLiteral("modified")] = QLocale().toString(info.lastModified(), QLocale::ShortFormat);
+    out[QStringLiteral("modified")] = grassfield::apps::shortDateTime(info.lastModified());
     out[QStringLiteral("folder")] = info.absolutePath();
     if (!info.isFile() || !info.isReadable()) {
         out[QStringLiteral("error")] = info.exists() ? tr("This file cannot be read.") : tr("This file can’t be found. It may have been moved or deleted.");
@@ -872,6 +877,29 @@ bool PreviewApp::canPrint(int index) const
     const preview::Kind kind = preview::classify(path);
     // Not the beginning alone of a long text: a print is the whole document.
     return kind == preview::Kind::Image || kind == preview::Kind::Pdf || (kind == preview::Kind::Text && QFileInfo(path).size() <= preview::kMaxTextBytes);
+}
+
+void PreviewApp::useAsWallpaper(int index) const
+{
+    const QString path = pathAt(index);
+    const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
+    if (ipc.isEmpty() || path.isEmpty() || !QFileInfo(path).isFile() || preview::classify(path) != preview::Kind::Image)
+        return;
+    // Quickshell's client, without the QS_* variables that would point it at another shell and without this app's activation token.
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    const QStringList keys = environment.keys();
+    for (const QString &key : keys) {
+        if (key.startsWith(QLatin1String("QS_")))
+            environment.remove(key);
+    }
+    environment.remove(QStringLiteral("XDG_ACTIVATION_TOKEN"));
+    QProcess process;
+    process.setProcessEnvironment(environment);
+    process.setProgram(QStringLiteral("qs"));
+    process.setArguments(ipc + QStringList{QStringLiteral("wallpaper"), QStringLiteral("use"), QDir::cleanPath(path)});
+    process.setStandardOutputFile(QProcess::nullDevice());
+    process.setStandardErrorFile(QProcess::nullDevice());
+    process.startDetached();
 }
 
 bool PreviewApp::printFile(int index)

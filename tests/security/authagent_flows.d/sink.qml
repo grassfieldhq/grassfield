@@ -261,14 +261,14 @@ Item {
             expectNothingReaches(c, "C after a click within the guard");
         }
 
-        // The lock takes the sink's keys; after the unlock B is held without the keyboard, answered after a click.
+        // The lock takes the sink's keys; after the unlock B is held, its keys on the sink again (Escape refuses it), answered after a click.
         function test_09_lockWhileSinking() {
             const [a, b] = sinkB();
             SheetSession.locked = true;
             compare(ag.sinkingKeys, false);
             compare(ag.sheet.shown, false);
             SheetSession.locked = false;
-            compare(ag.sheet.takesKeys, false);
+            compare(ag.sinkingKeys, true);
             compare(ag.heldByLock, true);
             wait(600);
             mouseClick(ag.sheet, 5, 5);
@@ -287,7 +287,7 @@ Item {
             compare(ag.sinkingKeys, false);
             compare(ag.sheet.takesKeys, false);
             SheetSession.saverShown = false;
-            compare(ag.sheet.takesKeys, false);
+            compare(ag.sinkingKeys, true);
             compare(ag.model.heldClickAccepted(), false);
             wait(600);
             mouseClick(ag.sheet, 5, 5);
@@ -358,7 +358,7 @@ Item {
             compare(ag.heldByLock, true);
             compare(ag.heldWhy, "locked");
             SheetSession.locked = false;
-            compare(ag.sheet.takesKeys, false);
+            compare(ag.sinkingKeys, true);
         }
 
         function test_16_firstArrivalNotHeld() {

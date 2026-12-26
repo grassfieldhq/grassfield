@@ -1,5 +1,6 @@
 #include "processtable.h"
 
+#include "foldtext.h"
 #include "format.h"
 
 #include <QCoreApplication>
@@ -10,6 +11,8 @@
 #include <map>
 
 namespace activity {
+
+using grassfield::apps::foldText;
 
 namespace {
 
@@ -157,6 +160,7 @@ void ProcessTable::setSearch(const QString &text)
     if (trimmed == m_search)
         return;
     m_search = trimmed;
+    m_searchFolded = foldText(trimmed);
     rebuild();
 }
 
@@ -605,12 +609,14 @@ bool ProcessTable::matches(const TableRow &row) const
     if (m_search.isEmpty())
         return true;
     // AM14: the name, the app's name, the user, the command (own processes only, AD25), or a pid that starts with the
-    // digits typed; case-insensitive.
+    // digits typed; without case or accents ("editeur" finds "Éditeur de texte").
+    const auto holds = [this](const QString &text) {
+        return foldText(text).contains(m_searchFolded);
+    };
     const QString name = row.kernel ? cellText(row, Column::Name) : row.name;
-    if (name.contains(m_search, Qt::CaseInsensitive) || row.appName.contains(m_search, Qt::CaseInsensitive)
-        || row.user.contains(m_search, Qt::CaseInsensitive))
+    if (holds(name) || holds(row.appName) || holds(row.user))
         return true;
-    if (own(row) && QString::fromStdString(p.command).contains(m_search, Qt::CaseInsensitive))
+    if (own(row) && holds(QString::fromStdString(p.command)))
         return true;
     bool digits = !m_search.isEmpty();
     for (const QChar ch : m_search)

@@ -526,8 +526,12 @@ def general_world(svc):
                           '<method name="EnableUnitFiles"><arg direction="in" type="as"/><arg direction="in" type="b"/><arg direction="in" type="b"/>'
                           '<arg direction="out" type="b"/><arg direction="out" type="a(sss)"/></method>'
                           '<method name="DisableUnitFiles"><arg direction="in" type="as"/><arg direction="in" type="b"/><arg direction="out" type="a(sss)"/></method>'
+                          '<method name="StartUnit"><arg direction="in" type="s"/><arg direction="in" type="s"/><arg direction="out" type="o"/></method>'
+                          '<method name="StopUnit"><arg direction="in" type="s"/><arg direction="in" type="s"/><arg direction="out" type="o"/></method>'
                           '<method name="Reload"/></interface>',
-                 methods={"ListUnitFilesByPatterns": lambda p: V("(a(ss))", (sorted(units.items()),)),
+                 methods={"StartUnit": lambda p: V("(o)", ("/org/freedesktop/systemd1/job/1",)),
+                          "StopUnit": lambda p: V("(o)", ("/org/freedesktop/systemd1/job/2",)),
+                          "ListUnitFilesByPatterns": lambda p: V("(a(ss))", (sorted(units.items()),)),
                           "EnableUnitFiles": lambda p: (enable(p[0], True), V("(ba(sss))", (False, [])))[1],
                           "DisableUnitFiles": lambda p: (enable(p[0], False), V("(a(sss))", ([],)))[1],
                           "Reload": lambda p: None})

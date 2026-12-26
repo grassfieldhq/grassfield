@@ -165,6 +165,85 @@ Item {
         }
 
         // Esc answers "cancel" and gives the keyboard back at once (no linger).
+        // The same prompt asked again because its password was wrong (the audit of 2026-12-24, A1-22): it keeps the keyboard, its field
+        // is empty, Escape cancels it. Any other request that comes at that moment is held, as before.
+        function words(over) {
+            return Object.assign({title: "Unlock Keyring", message: "Unlock the login keyring", description: "", warning: "", "continue": "Unlock", cancel: "Cancel"}, over || {});
+        }
+        function test_40_sameQuestionAskedAgain() {
+            client.prompt("p1", {texts: words()});
+            shown("p1");
+            typeText("wrong");
+            keyClick(Qt.Key_Return);
+            compare(client.answers.length, 1);
+            tryCompare(rig.secret, "lingering", true);
+            client.prompt("p2", {texts: words({warning: "The unlock password was incorrect"})});
+            compare(rig.secret.model.id, "p2", "at once, in the window that has the keys");
+            compare(rig.secret.heldByLock, false);
+            compare(rig.secret.sinkingKeys, false);
+            compare(rig.secret.sheet.takesKeys, true);
+            const box = named("secretField");
+            verify(box.activeFocus && box.empty);
+            typeText("right");
+            keyClick(Qt.Key_Return);
+            compare(client.answers.length, 2);
+            compare(client.answers[1].id, "p2");
+            compare(client.answers[1].password, "right");
+            tryVerify(() => rig.queue.secretCount === 0, 5000, "both left the queue");
+        }
+
+        function test_41_sameQuestionThenEscape() {
+            client.prompt("p1", {texts: words()});
+            shown("p1");
+            typeText("wrong");
+            keyClick(Qt.Key_Return);
+            tryCompare(rig.secret, "lingering", true);
+            client.prompt("p2", {texts: words({warning: "The unlock password was incorrect"})});
+            keyClick(Qt.Key_Escape);
+            compare(client.answers.length, 2);
+            compare(client.answers[1].ok, false, "Escape cancels it, without a click");
+        }
+
+        // Not the same question: another program, other words, no warning, or another request waiting: held.
+        function test_42_anotherQuestionIsHeld_data() {
+            return [
+                {tag: "no warning", over: {texts: words()}},
+                {tag: "other words", over: {texts: words({warning: "Wrong", message: "Another vault"})}},
+                {tag: "another program", over: {texts: words({warning: "Wrong"}), requester: {role: "app", name: "Evil", desktopId: "e.desktop", icon: "", path: "/usr/bin/e", identified: true, onBehalf: false}}},
+                {tag: "unidentified", over: {texts: words({warning: "Wrong"}), requester: {role: "unidentified", name: "", desktopId: "", icon: "", path: "/tmp/e", identified: false, onBehalf: false}}}
+            ];
+        }
+        function test_42_anotherQuestionIsHeld(d) {
+            client.prompt("p1", {texts: words()});
+            shown("p1");
+            typeText("wrong");
+            keyClick(Qt.Key_Return);
+            tryCompare(rig.secret, "lingering", true);
+            client.prompt("p2", d.over);
+            verify(rig.secret.model.id !== "p2", "it waits for the linger");
+            tryVerify(() => rig.secret.model.id === "p2", 5000);
+            compare(rig.secret.heldByLock, true);
+            compare(rig.secret.sheet.takesKeys, false, "without the keyboard until a click");
+        }
+
+        // Left open during a lock: Escape cancels it as soon as it is back; what is typed after the unlock goes nowhere.
+        function test_43_escapeAfterALock() {
+            client.prompt("p1", {});
+            shown("p1");
+            SheetSession.locked = true;
+            wait(50);
+            SheetSession.locked = false;
+            compare(rig.secret.sheet.shown, true);
+            compare(rig.secret.heldByLock, true);
+            typeText("rest");
+            keyClick(Qt.Key_Return);
+            verify(named("secretField").empty);
+            compare(client.answers.length, 0);
+            keyClick(Qt.Key_Escape);
+            compare(client.answers.length, 1);
+            compare(client.answers[0].ok, false);
+        }
+
         function test_02_cancel() {
             client.prompt("p1", {});
             shown("p1");
@@ -301,7 +380,7 @@ Item {
             compare(rig.secret.sheet.shown, true);
             compare(rig.secret.heldByLock, true);
             compare(rig.secret.heldWhy, "locked");
-            compare(rig.secret.sheet.takesKeys, false);
+            compare(rig.secret.sinkingKeys, true, "its keys on the sink: Escape refuses it, nothing else acts");
             mouseClick(rig.secret.sheet, 5, 5);
             compare(rig.secret.userFocused, false);
             wait(600);
@@ -700,7 +779,9 @@ Item {
             compare(rig.secret.heldWhy, "server");
             compare(rig.secret.sheet.takesKeys, false, "the keys stay where the user was typing");
             verify(named("secretHeldNotice").text.indexOf("type your name and password: nothing typed elsewhere goes into it") >= 0);
-            compare(named("secretTitle").text, "Enter your name and password for the server “example.org”.");
+            compare(named("secretTitle").text, "Enter your name and password for this server.");
+            compare(named("secretServer").text, "example.org");
+            verify(!named("secretServer").truncated);
             compare(named("secretRequester").text, "Asked by the file service for an app.");
             compare(named("secretGlyph").name, "globe");
             compare(named("secretCallerBlock").visible, false, "no realm, no caller text");
@@ -766,7 +847,9 @@ Item {
         function test_28_serverFixedNameAndRealm() {
             client.promptServer("p1", {name: "alice", nameMode: "fixed", realm: "Staff <b>Area</b>", remember: "none", keyring: "unknown"});
             shown("p1");
-            compare(named("secretTitle").text, "Enter your name and password for the server “example.org”.");
+            compare(named("secretTitle").text, "Enter your name and password for this server.");
+            compare(named("secretServer").text, "example.org");
+            verify(!named("secretServer").truncated);
             compare(named("secretCallerBlock").visible, true);
             compare(named("secretCallerIntro").text, "The server describes this login as follows. It is not verified:");
             compare(named("secretCaller_title").text, "Staff <b>Area</b>");
@@ -789,7 +872,7 @@ Item {
         function test_29_serverRetryWithoutName() {
             client.promptServer("p1", {nameMode: "none", retry: true});
             shown("p1");
-            compare(named("secretTitle").text, "Enter your password for the server “example.org”.");
+            compare(named("secretTitle").text, "Enter your password for this server.");
             compare(named("secretError").visible, true);
             compare(named("secretError").text, "The name or password was not accepted. Try again.");
             compare(named("secretName").visible, false);
@@ -921,10 +1004,14 @@ Item {
         function test_15c_outsideNamesShowNoWindowTooltip() {
             client.promptServer("p1", {}, {role: "unidentified", path: "/home/u/" + "x".repeat(400) + "/evil", identified: false, onBehalf: false}, Array(4).fill("s".repeat(60)).join(".") + ".org");
             shown("p1");
+            // The server's own name is whole, on as many lines as it takes: nothing to complete.
+            verify(!named("secretServer").truncated);
+            compare(named("secretServer").text.length, 247);
+            verify(named("secretServer").lineCount > 2);
             for (const key of ["secretTitle", "secretPath"]) {
                 const item = named(key);
                 verify(item !== null, key);
-                verify(item.truncated, key + ": cut, so a tooltip would carry the whole text");
+                compare(item.truncated, key === "secretPath", key + ": cut, so a tooltip would carry the whole text");
                 compare(item.tipEnabled, false, key + ": no tooltip on an outside text");
                 mouseMove(item, item.width / 2, item.height / 2);
                 wait(Tokens.controlTooltipDelay + 150);

@@ -46,6 +46,8 @@ Item {
                 root.info = info;
         }
     }
+    // Whether a picture's menu offers it as the wallpaper (the Viewer's window; not a Glance).
+    property bool takesWallpaper: false
     // The loaded viewer (common interface: canZoom, zoomLabel, pageCount, currentPage, zoomIn() ...).
     // What the note under the view takes of its height: what floats over the foot of the view stands above it.
     readonly property real noteHeight: noteBar.visible ? noteBar.height : 0
@@ -150,6 +152,13 @@ Item {
         target: loader.item
         property: "editable"
         value: root.editable
+        when: loader.item !== null && root.info.kind === "image"
+    }
+
+    Binding {
+        target: loader.item
+        property: "takesWallpaper"
+        value: root.takesWallpaper
         when: loader.item !== null && root.info.kind === "image"
     }
 

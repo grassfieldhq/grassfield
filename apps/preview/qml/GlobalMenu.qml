@@ -61,6 +61,13 @@ Platform.MenuBar {
             onTriggered: bar.win.saveCopy()
         }
         Platform.MenuItem {
+            text: qsTr("Use as Wallpaper")
+            visible: bar.win.onImage
+            enabled: !bar.win.slideshow
+            onTriggered: bar.win.useAsWallpaper()
+        }
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
             text: qsTr("Move to Trash")
             shortcut: "Ctrl+Backspace"
             enabled: bar.win.canAct

@@ -223,9 +223,10 @@ TestCase {
         // Bounded: a hung security process answers nothing within 5 s (the request is tried again, then handed to the stand-in).
         compare(Client.command("lock", "/r/security.qml", []).join(" "), "env -u QS_CONFIG_PATH -u QS_CONFIG_NAME -u QS_MANIFEST timeout -k 1 5 qs ipc -p /r/security.qml call lock lock");
         compare(Client.command("inhibit", "/r/security.qml", [150]).join(" "), "env -u QS_CONFIG_PATH -u QS_CONFIG_NAME -u QS_MANIFEST timeout -k 1 5 qs ipc -p /r/security.qml call idle inhibit 150");
+        verify(Client.command("playing", "/r/security.qml", [150]).join(" ").endsWith("qs ipc -p /r/security.qml call idle playing 150"));
         compare(Client.command("lock", "", []), null, "no root, no call");
         compare(Client.command("unlock", "/r/security.qml", []), null, "no other call exists");
-        compare(JSON.stringify(Client.IPC), JSON.stringify({lock: ["lock", "lock"], inhibit: ["idle", "inhibit"]}), "the only calls: lock and the lease");
+        compare(JSON.stringify(Client.IPC), JSON.stringify({lock: ["lock", "lock"], inhibit: ["idle", "inhibit"], playing: ["idle", "playing"]}), "the only calls: lock and the two leases");
     }
 
     function test_lockAnswered() {

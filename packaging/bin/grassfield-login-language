@@ -1,0 +1,31 @@
+#!/bin/bash
+# The login screen speaks the person's language. Omarchy keeps the system's locale in English on purpose and the language chosen in
+# a file of the person's own, which the login screen (another user, before anyone logged in) cannot read: it greeted in English
+# someone who had chosen French, whatever Settings said. This writes that language where a login screen looks for it: the
+# account's Language in AccountsService (a person may change their own without a password: polkit's
+# org.freedesktop.accounts.change-own-user-data), which packaging/greetd/greeter reads.
+#
+# Run by grassfield-login-language.service, at each login and whenever the file changes (its .path unit: Settings > Language &
+# Region and Omarchy's own menu both write it through omarchy-language), and once by the installation script. Nothing is written
+# when the account already says so; without AccountsService, or refused, nothing happens and the login screen keeps the system's locale.
+set -u
+
+pattern='^[a-z]{2,3}(_[A-Z]{2})?([.@][A-Za-z0-9-]{1,16})*$'
+file=${XDG_CONFIG_HOME:-$HOME/.config}/uwsm/env.d/50-omarchy-language
+lang=''
+if [[ -f $file && -r $file ]]; then
+  # Read, never run: the last LANG= of the file, quotes and `export` aside.
+  lang=$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}LANG=["'\'']\{0,1\}\([A-Za-z0-9_.@-]*\)["'\'']\{0,1\}[[:space:]]*$/\2/p' "$file" | tail -n 1)
+fi
+[[ -n $lang ]] || lang=${LANG:-}
+[[ $lang =~ $pattern ]] || exit 0
+
+user=/org/freedesktop/Accounts/User$UID
+now=$(busctl --system --timeout=10 get-property org.freedesktop.Accounts "$user" org.freedesktop.Accounts.User Language 2>/dev/null) || {
+  # The account's object exists once somebody asked for it.
+  busctl --system --timeout=10 call org.freedesktop.Accounts /org/freedesktop/Accounts org.freedesktop.Accounts FindUserById x "$UID" >/dev/null 2>&1 || exit 0
+  now=$(busctl --system --timeout=10 get-property org.freedesktop.Accounts "$user" org.freedesktop.Accounts.User Language 2>/dev/null) || exit 0
+}
+[[ $now == "s \"$lang\"" ]] && exit 0
+busctl --system --timeout=10 call org.freedesktop.Accounts "$user" org.freedesktop.Accounts.User SetLanguage s "$lang" >/dev/null &&
+  echo "the login screen speaks $lang for this account"
