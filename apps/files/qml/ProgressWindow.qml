@@ -24,7 +24,9 @@ Window {
     maximumHeight: root.fitHeight
     color: Appearance.windowFill
     // ADR-0015: the window draws its own chrome (the titlebar style of grassfield-ui), as Get Info.
-    property string gfChromeRole: "info"
+    // "progress": its rule opens it without the keyboard (config/hypr/grassfield/windows.lua) and its place is the browser window's
+    // lower right corner (placement.lua): a copy is work in the background.
+    property string gfChromeRole: "progress"
 
     // Closed with a sheet up: its safe answer (Esc's), once the window is gone (the next question may show it again). The work
     // goes on, and shows the window again when it has something to say.
