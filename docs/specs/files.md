@@ -1258,6 +1258,12 @@ short, or KIO can't stop them for a moment.
 - **One at a time**: a box under the list, shown when there are two transfers or more, off until it is chosen and then kept (`transfers/oneAtATime` in `Grassfield/Files`). The first one runs, the others
   wait for their turn. **Move Up** changes their order, **Start Now** gives one the first place, and a paused one gives its turn to the next (`transferqueue.h`). A
   transfer that waits for an answer keeps its turn.
+- **The report**: a window that goes by itself says that everything went. When items were left where they were (Skip, for one or for all), a line stays: how many,
+  what went, and a list to open with the name of each one and why (its name was taken, or what KIO said when it failed; the first 1000). Return, or a double
+  click, shows the item in its folder. The browser window says it too (in its status bar, for a moment) when the window of the transfers is not in front. The report stays until it is closed, with its button or with the window. A transfer that the person stopped has none.
+- **Skip for all** (`kioprompts.cpp`): KIO's own Skip All skips without a word, and one answer covers what is in the way and what fails. Files keeps the answer
+  and gives it to each question itself: each item has its line in the report, and Skip for all the items whose name is taken does not hide a file that can't be read, which is
+  still asked about.
 - **No window, no pause**: when the last window of Files closes, a paused transfer goes on. Files would else stay in the session, unseen, for a copy that never
   ends. A transfer paused from the menu bar opens the window.
 

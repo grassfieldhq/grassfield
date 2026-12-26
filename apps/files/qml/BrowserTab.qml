@@ -1535,7 +1535,7 @@ FocusScope {
         items.push({id: "selectionCard", text: root.win.selectionCard ? qsTr("Hide Selection Card") : qsTr("Show Selection Card"), shortcut: qsTr("Ctrl+Alt+I")});
         items.push({separator: true});
         items.push({id: "viewOptions", text: qsTr("View Options"), shortcut: qsTr("Ctrl+J")});
-            if (root.app.jobs.length > 0)
+            if (root.app.jobs.length + (root.app.reports?.length ?? 0) > 0)
                 items.push({id: "transfers", text: qsTr("Show Transfers")});
         items.push({id: "settings", text: qsTr("Files Settings…"), shortcut: qsTr("Ctrl+,")});
         return items;

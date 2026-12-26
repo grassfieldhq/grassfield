@@ -8,6 +8,8 @@ Format: one section per version, newest first.
 
 - New, Files: pause a copy or a move and let it go on, in its window or from the menu bar. Several copies can go one at a time: Move Up and Start Now set
   their order. The window says the speed, and View > Show Transfers brings it back when it was closed.
+- New, Files: when a copy or a move leaves items where they were, its window stays and says how many, which ones and why. Skipping all the items whose name is
+  taken no longer skips, without a word, those that fail.
 - New, Files: two folders face to face in one window (View > Two Folders, F3). They are two tabs shown together: each keeps its view and its selection, and
   F6 or a click goes from one to the other. A tab's menu puts any tab beside the current one, and the window comes back so at the next start.
 - New, Files: Copy to and Move to the other folder (Shift+F5, Shift+F6) when two folders are shown, and Open Beside for a folder.

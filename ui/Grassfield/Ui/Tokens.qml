@@ -2647,6 +2647,8 @@ QtObject {
     readonly property int filesProgressWindowWidth: 480
     // Files' copy and move progress window: the line of the One at a time choice under the operations, px: a control's height with the spacing scale's 8 above and below, on the 4 px grid (R-6.13.9) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § Transfers]
     readonly property int filesProgressFooterHeight: 40
+    // Files' copy and move progress window: the most lines of the list of what was left where it was before it scrolls (R-6.13.3), so that the window stays a small one [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § Transfers]
+    readonly property int filesProgressReportRows: 6
     // Files' copy and move progress window: an operation's row below the titlebar, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesProgressRowHeight: 56
     // Files' copy and move progress window: the document's icon, px (docs/design-system.md section 12.11's app icon size, 32) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § File operations]

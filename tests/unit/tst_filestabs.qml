@@ -17,6 +17,7 @@ TestCase {
         id: fakeApp
         // The copy window's rows (FilesApp.jobs): none here.
         property var jobs: []
+        property var reports: []
         property int processId: 4242
         property url newWindowUrl: "file:///sandbox"
         property var dropped: []
@@ -75,6 +76,7 @@ TestCase {
         id: mainApp
         // The copy window's rows (FilesApp.jobs): none here.
         property var jobs: []
+        property var reports: []
         property bool dark: false
         property bool reduceMotion: false
         property string accentColor: "multicolor"

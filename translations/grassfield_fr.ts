@@ -6784,6 +6784,69 @@
         <translation>%1/s</translation>
     </message>
     <message>
+        <source>1 item wasn’t moved</source>
+        <translation>1 élément n’a pas été déplacé</translation>
+    </message>
+    <message>
+        <source>1 item wasn’t copied</source>
+        <translation>1 élément n’a pas été copié</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items weren’t moved</source>
+        <translation>
+            <numerusform>%n élément n’a pas été déplacé</numerusform>
+            <numerusform>%n éléments n’ont pas été déplacés</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items weren’t copied</source>
+        <translation>
+            <numerusform>%n élément n’a pas été copié</numerusform>
+            <numerusform>%n éléments n’ont pas été copiés</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Nothing was moved</source>
+        <translation>Rien n’a été déplacé</translation>
+    </message>
+    <message>
+        <source>Nothing was copied</source>
+        <translation>Rien n’a été copié</translation>
+    </message>
+    <message>
+        <source>1 item moved</source>
+        <translation>1 élément déplacé</translation>
+    </message>
+    <message>
+        <source>1 item copied</source>
+        <translation>1 élément copié</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items moved</source>
+        <translation>
+            <numerusform>%n élément déplacé</numerusform>
+            <numerusform>%n éléments déplacés</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items copied</source>
+        <translation>
+            <numerusform>%n élément copié</numerusform>
+            <numerusform>%n éléments copiés</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items to “%1”</source>
+        <translation>
+            <numerusform>%n élément vers «&#xa0;%1&#xa0;»</numerusform>
+            <numerusform>%n éléments vers «&#xa0;%1&#xa0;»</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>“%1” to “%2”</source>
+        <translation>«&#xa0;%1&#xa0;» vers «&#xa0;%2&#xa0;»</translation>
+    </message>
+    <message>
         <source>Paused after the current file – %1 of %2</source>
         <translation>En pause après le fichier en cours – %1 sur %2</translation>
     </message>
@@ -7879,6 +7942,10 @@
     <message>
         <source>Only folders can be added to the sidebar.</source>
         <translation>Seuls des dossiers peuvent être ajoutés à la barre latérale.</translation>
+    </message>
+    <message>
+        <source>The name was taken</source>
+        <translation>Ce nom était déjà pris</translation>
     </message>
     <message>
         <source>“%1” is no longer there.</source>
@@ -14818,6 +14885,22 @@
     <message>
         <source>Stop</source>
         <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Hide These Items</source>
+        <translation>Masquer ces éléments</translation>
+    </message>
+    <message>
+        <source>Show These Items</source>
+        <translation>Afficher ces éléments</translation>
+    </message>
+    <message>
+        <source>Close the Report</source>
+        <translation>Fermer le bilan</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>One at a time</source>

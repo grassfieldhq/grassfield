@@ -593,6 +593,17 @@ TEST(FileLogicCopyWindow, TheDetailLineShowsTheBytesAndTheTimeLeft)
     EXPECT_EQ(copyDetail(111600000, 111600000, 6970000, 100).toStdString(), "112 MB of 112 MB") << "nothing left, nothing to wait for";
 }
 
+TEST(FileLogicCopyWindow, TheReportSaysWhatWasLeftAndWhatWent)
+{
+    EXPECT_EQ(reportTitle(1, false).toStdString(), "1 item wasn’t copied");
+    EXPECT_EQ(reportTitle(3, false).toStdString(), "3 items weren’t copied");
+    EXPECT_EQ(reportTitle(3, true).toStdString(), "3 items weren’t moved");
+    EXPECT_EQ(reportDetail(117, false, QStringLiteral("Films"), 1, QStringLiteral("Docs")).toStdString(), "“Films” to “Docs” – 117 items copied");
+    EXPECT_EQ(reportDetail(117, true, QStringLiteral("a.txt"), 120, QStringLiteral("Docs")).toStdString(), "120 items to “Docs” – 117 items moved");
+    EXPECT_EQ(reportDetail(0, false, QStringLiteral("a.txt"), 2, QString()).toStdString(), "Nothing was copied");
+    EXPECT_EQ(reportDetail(1, true, QStringLiteral("a.txt"), 2, QString()).toStdString(), "1 item moved");
+}
+
 TEST(FileLogicCopyWindow, APausedCopySaysThatItEndsItsFile)
 {
     EXPECT_EQ(pausedDetail(41900000, 111600000).toStdString(), "Paused after the current file – 41.9 MB of 112 MB");

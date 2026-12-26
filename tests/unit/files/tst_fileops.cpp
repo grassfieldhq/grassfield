@@ -3,6 +3,7 @@
 // Selection and Rename N Items; each command that renames or makes several things is ONE undo step, and nothing is replaced.
 // Real KIO jobs where the commands use them; part of files-kio-tests (a scratch home).
 #include "filesapp.h"
+#include "kioprompts.h"
 #include "applicationslogic.h"
 #include "filelogic.h"
 #include "permissionlogic.h"
@@ -1047,6 +1048,48 @@ TEST_F(FileOps, APausedCopyWaitsAndGivesItsTurn)
     EXPECT_TRUE(app.jobs().isEmpty());
     EXPECT_FALSE(present(d("other/2")));
     app.setOneTransferAtATime(before);
+}
+
+// The report of a copy that left items where they were (docs/specs/files.md, "Transfers").
+TEST_F(FileOps, WhatWasLeftIsReported)
+{
+    FilesApp app(QList<QUrl>{});
+    KioPrompts *prompts = KioDialogs::installed();
+    ASSERT_NE(prompts, nullptr);
+    prompts->setResponder([](const QVariantMap &) { return QVariantMap{{QStringLiteral("button"), QStringLiteral("skip")}, {QStringLiteral("applyToAll"), true}}; });
+    QDir().mkpath(d("from"));
+    QDir().mkpath(d("to"));
+    QList<QUrl> sources;
+    for (const char *name : {"a.txt", "b.txt", "c.txt"}) {
+        write(d("from/") + QLatin1String(name), name);
+        sources << url(d("from/") + QLatin1String(name));
+    }
+    write(d("to/a.txt"), "old");
+    write(d("to/c.txt"), "old");
+    for (const bool move : {false, true}) {
+        app.transfer(sources, url(d("to")), nullptr, move);
+        ASSERT_TRUE(waitFor([&] { return app.reports().size() == 1 && app.jobs().isEmpty(); })) << move;
+        const QVariantMap report = app.reports().constFirst().toMap();
+        const int left = report.value(QStringLiteral("left")).toInt();
+        // The second time, "b.txt" is there too.
+        EXPECT_EQ(left, move ? 3 : 2);
+        const QVariantList items = report.value(QStringLiteral("items")).toList();
+        ASSERT_EQ(items.size(), left);
+        EXPECT_EQ(items.constFirst().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("a.txt"));
+        EXPECT_EQ(items.constFirst().toMap().value(QStringLiteral("url")).toUrl(), sources.constFirst());
+        EXPECT_FALSE(items.constFirst().toMap().value(QStringLiteral("reason")).toString().isEmpty());
+        EXPECT_TRUE(report.value(QStringLiteral("detail")).toString().endsWith(move ? QLatin1String("Nothing was moved") : QLatin1String("1 item copied")))
+            << report.value(QStringLiteral("detail")).toString().toStdString();
+        app.dismissReport(report.value(QStringLiteral("id")).toInt());
+        EXPECT_TRUE(app.reports().isEmpty());
+    }
+    prompts->setResponder({});
+    EXPECT_EQ(read(d("to/a.txt")), QByteArray("old"));
+
+    // Nothing left behind: no report.
+    app.transfer({sources.at(1)}, url(d("from/..")).adjusted(QUrl::NormalizePathSegments), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return present(d("b.txt")) && app.jobs().isEmpty(); }));
+    EXPECT_TRUE(app.reports().isEmpty());
 }
 
 // New File: an empty text file or a copy of a template, under a free name, twice in a row too; one Undo moves it to the Trash with
