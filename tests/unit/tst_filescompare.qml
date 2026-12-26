@@ -29,6 +29,14 @@ TestCase {
             property var counts: ({onlyLeft: 1, onlyRight: 0, newerLeft: 1, newerRight: 0, other: 1, same: 12, all: 15, differences: 3})
             property int started: 0
             property bool stopped: false
+            property string aim: "compare"
+            property bool removes: false
+            property bool busy: false
+            property var plan: test.planOf({}, {}, 0)
+            property var turned: []
+            function turn(row: int, step: int): void {
+                turned = [...turned, row + ":" + step];
+            }
             function again(): void {
                 started++;
             }
@@ -47,6 +55,11 @@ TestCase {
         property string titlebarDoubleClick: "zoom"
         property bool canMinimize: true
         property var glanced: null
+        property int begun: 0
+        function synchronize(comparison: var): void {
+            if (comparison === test.comparison)
+                fakeApp.begun++;
+        }
         function glance(list: var, owner: var): void {
             fakeApp.glanced = {list: list, owner: owner};
         }
@@ -70,12 +83,18 @@ TestCase {
 
     property var comparison: null
 
+    function planOf(left: var, right: var, items: int): var {
+        const side = {added: 0, replaced: 0, removed: 0, newer: 0, server: false};
+        return {left: Object.assign({}, side, left), right: Object.assign({}, side, right), bytes: 2400000, size: "2.4 MB", items: items};
+    }
+
     function open(rows: var): var {
         fakeBrowser.shown = [];
         fakeApp.glanced = null;
+        fakeApp.begun = 0;
         test.comparison = createTemporaryObject(comparisonComponent, test);
         for (const row of rows)
-            test.comparison.append(Object.assign({folder: false, state: "other", says: "different", leftText: "1 KB", rightText: "2 KB", leftUrl: "file:///a/" + row.path, rightUrl: "file:///b/" + row.path}, row));
+            test.comparison.append(Object.assign({folder: false, state: "other", says: "different", leftText: "1 KB", rightText: "2 KB", leftUrl: "file:///a/" + row.path, rightUrl: "file:///b/" + row.path, take: "", takeText: ""}, row));
         const w = windowComponent.createObject(null, {comparison: test.comparison});
         fakeApp.focusWindow = w;
         w.requestActivate();
@@ -132,7 +151,9 @@ TestCase {
         const row = rows.itemAtIndex(0);
         mouseDoubleClickSequence(row, 40, row.height / 2);
         compare(fakeBrowser.shown, ["file:///a/2025", ""]);
-        // Tab goes to the buttons and comes back.
+        // Tab goes to what the folders should become, then to the buttons.
+        keyClick(Qt.Key_Tab);
+        verify(findChild(w.contentItem, "compareAim").activeFocus);
         keyClick(Qt.Key_Tab);
         verify(findChild(w.contentItem, "compareAgain").activeFocus);
         keyClick(Qt.Key_Space);
@@ -172,6 +193,107 @@ TestCase {
         verify(test.comparison.contents && box.checked);
         test.comparison.canReadContents = false;
         verify(!box.enabled);
+        w.close();
+    }
+
+    // docs/specs/files.md, "Synchronising two folders": nothing about it until a choice is made; then a sign on each row, its words, its keys.
+    function test_whatHappensToEach() {
+        const w = test.open(test.three);
+        const rows = findChild(w.contentItem, "compareRows");
+        const go = findChild(w.contentItem, "compareGo");
+        const aim = findChild(w.contentItem, "compareAim");
+        const removes = findChild(w.contentItem, "compareRemoves");
+        const sign = row => findChild(rows.itemAtIndex(row), "takeSign");
+        verify(!go.visible && !removes.visible && !sign(0).visible);
+        rows.forceActiveFocus();
+        rows.currentIndex = 1;
+        keyClick(Qt.Key_Right);
+        compare(test.comparison.turned.length, 0, "only compared: the arrows decide nothing");
+        aim.picked("likeRight");
+        compare(test.comparison.aim, "likeRight");
+        for (const [row, take, words] of [[0, "remove", "Removed from “Images/Voyages”"], [1, "left", "Replaced in “Images/Voyages”"]]) {
+            test.comparison.setProperty(row, "take", take);
+            test.comparison.setProperty(row, "takeText", words);
+        }
+        compare([sign(0).name, sign(1).name], ["trash", "arrow-left"]);
+        verify(sign(0).visible && !sign(2).visible, "what can't be read has no sign");
+        const spoken = rows.itemAtIndex(0).Accessible;
+        compare(spoken.name, "2025, only in “Images/Voyages”, Removed from “Images/Voyages”");
+        test.comparison.setProperty(1, "take", "right");
+        compare(sign(1).name, "arrow-right");
+        test.comparison.setProperty(1, "take", "nothing");
+        compare(sign(1).name, "minus");
+        keyClick(Qt.Key_Right);
+        keyClick(Qt.Key_Left);
+        mouseClick(sign(0));
+        compare(test.comparison.turned, ["1:1", "1:-1", "0:0"]);
+        compare(rows.currentIndex, 0);
+        // Its words under it, over the rows that follow.
+        tryVerify(() => findChild(w.contentItem, "signTip") !== null);
+        const tip = findChild(w.contentItem, "signTip");
+        tryVerify(() => tip.opacity === 1);
+        compare(tip.text, "Removed from “Images/Voyages”");
+        compare(tip.parent.parent, w.contentItem);
+        // What only one has goes only when asked.
+        verify(removes.visible && !removes.checked);
+        compare(removes.text, "Also remove what only “Images/Voyages” has");
+        mouseClick(removes);
+        verify(test.comparison.removes && removes.checked);
+        aim.picked("both");
+        verify(!removes.visible && go.visible && !go.enabled);
+        compare(findChild(w.contentItem, "compareSaid").text, "Nothing to synchronize.");
+        w.close();
+    }
+
+    // Copies only: done at once. Something replaced or removed: said first, with where it goes.
+    function test_saidBeforeItIsDone() {
+        const w = test.open(test.three);
+        const go = findChild(w.contentItem, "compareGo");
+        const said = findChild(w.contentItem, "compareSaid");
+        const sheet = findChild(w.contentItem, "compareSheet");
+        test.comparison.aim = "both";
+        test.comparison.plan = test.planOf({}, {added: 3}, 3);
+        compare(said.text, "3 items to copy: 2.4 MB");
+        compare(go.text, "Synchronize");
+        mouseClick(go);
+        compare(fakeApp.begun, 1);
+        verify(!sheet.shown);
+
+        test.comparison.plan = test.planOf({replaced: 1}, {added: 1, replaced: 2, removed: 1, newer: 1}, 5);
+        compare(said.text, "1 item to copy, 3 to replace, 1 to remove: 2.4 MB");
+        compare(go.text, "Synchronize…");
+        mouseClick(go);
+        tryVerify(() => sheet.shown);
+        compare(sheet.message, "In “Images/Voyages”, 1 item is replaced. It goes to the Trash. In “Sauvegarde/Voyages”, 2 items are replaced. 1 of them is newer than what replaces it. In “Sauvegarde/Voyages”, 1 item is removed. They go to the Trash.");
+        verify(!sheet.destructive);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !sheet.shown);
+        verify(w.visible, "Esc closes the sheet, not the window");
+        compare(fakeApp.begun, 1);
+
+        test.comparison.plan = test.planOf({}, {removed: 2, server: true}, 2);
+        mouseClick(go);
+        tryVerify(() => sheet.shown);
+        compare(sheet.message, "In “Sauvegarde/Voyages”, 2 items are removed. There is no Trash there: this can’t be undone.");
+        verify(sheet.destructive);
+        sheet.confirm();
+        tryVerify(() => !sheet.shown);
+        compare(fakeApp.begun, 2);
+        w.close();
+    }
+
+    function test_whileItIsDone() {
+        const w = test.open(test.three);
+        test.comparison.aim = "both";
+        test.comparison.plan = test.planOf({}, {added: 3}, 3);
+        test.comparison.busy = true;
+        compare(findChild(w.contentItem, "compareSaid").text, "Synchronizing…");
+        for (const name of ["compareGo", "compareAim", "compareKind", "compareContents", "compareAgain"])
+            verify(!findChild(w.contentItem, name).enabled, name);
+        w.synchronize();
+        compare(fakeApp.begun, 0);
+        test.comparison.busy = false;
+        verify(findChild(w.contentItem, "compareGo").enabled);
         w.close();
     }
 }

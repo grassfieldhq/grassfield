@@ -5091,6 +5091,51 @@
         <translation>Tout, même ce qui est identique (%1)</translation>
     </message>
     <message>
+        <source>In “%1”, 1 item is replaced.</source>
+        <translation>Dans «&#xa0;%1&#xa0;», 1 élément est remplacé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>In “%1”, %n items are replaced.</source>
+        <translation>
+            <numerusform>Dans «&#xa0;%1&#xa0;», %n élément est remplacé.</numerusform>
+            <numerusform>Dans «&#xa0;%1&#xa0;», %n éléments sont remplacés.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 of them is newer than what replaces it.</source>
+        <translation>1 d’entre eux est plus récent que ce qui le remplace.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them are newer than what replaces them.</source>
+        <translation>
+            <numerusform>%n d’entre eux est plus récent que ce qui le remplace.</numerusform>
+            <numerusform>%n d’entre eux sont plus récents que ce qui les remplace.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In “%1”, 1 item is removed.</source>
+        <translation>Dans «&#xa0;%1&#xa0;», 1 élément est supprimé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>In “%1”, %n items are removed.</source>
+        <translation>
+            <numerusform>Dans «&#xa0;%1&#xa0;», %n élément est supprimé.</numerusform>
+            <numerusform>Dans «&#xa0;%1&#xa0;», %n éléments sont supprimés.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>There is no Trash there: this can’t be undone.</source>
+        <translation>Il n’y a pas de corbeille à cet endroit&#xa0;: ce sera définitif.</translation>
+    </message>
+    <message>
+        <source>They go to the Trash.</source>
+        <translation>Ils vont dans la corbeille.</translation>
+    </message>
+    <message>
+        <source>It goes to the Trash.</source>
+        <translation>Il va dans la corbeille.</translation>
+    </message>
+    <message>
         <source>Show</source>
         <translation>Afficher</translation>
     </message>
@@ -5109,6 +5154,10 @@
     <message>
         <source>Name</source>
         <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Synchronizing…</source>
+        <translation>Synchronisation…</translation>
     </message>
     <message>
         <source>Looking through the folders…</source>
@@ -5132,6 +5181,48 @@
     <message>
         <source>Comparing…</source>
         <translation>Comparaison…</translation>
+    </message>
+    <message>
+        <source>Nothing to synchronize.</source>
+        <translation>Rien à synchroniser.</translation>
+    </message>
+    <message>
+        <source>1 item to copy</source>
+        <translation>1 élément à copier</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items to copy</source>
+        <translation>
+            <numerusform>%n élément à copier</numerusform>
+            <numerusform>%n éléments à copier</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 to replace</source>
+        <translation>1 à remplacer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n to replace</source>
+        <translation>
+            <numerusform>%n à remplacer</numerusform>
+            <numerusform>%n à remplacer</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 to remove</source>
+        <translation>1 à supprimer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n to remove</source>
+        <translation>
+            <numerusform>%n à supprimer</numerusform>
+            <numerusform>%n à supprimer</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>what will be copied and removed, what it weighs</comment>
+        <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
         <source>No item is the same in both.</source>
@@ -5175,12 +5266,44 @@
         <translation>Aucun élément dans ce cas.</translation>
     </message>
     <message>
+        <source>Synchronize</source>
+        <translation>Synchroniser</translation>
+    </message>
+    <message>
+        <source>Only compare</source>
+        <translation>Comparer seulement</translation>
+    </message>
+    <message>
+        <source>Bring both up to date</source>
+        <translation>Mettre les deux à jour</translation>
+    </message>
+    <message>
+        <source>Make the right one like the left one</source>
+        <translation>Rendre celui de droite identique à celui de gauche</translation>
+    </message>
+    <message>
+        <source>Make the left one like the right one</source>
+        <translation>Rendre celui de gauche identique à celui de droite</translation>
+    </message>
+    <message>
+        <source>Also remove what only “%1” has</source>
+        <translation>Supprimer aussi ce que seul «&#xa0;%1&#xa0;» contient</translation>
+    </message>
+    <message>
         <source>Compare Again</source>
         <translation>Comparer à nouveau</translation>
     </message>
     <message>
         <source>Show in Folders</source>
         <translation>Afficher dans les dossiers</translation>
+    </message>
+    <message>
+        <source>Synchronize…</source>
+        <translation>Synchroniser…</translation>
+    </message>
+    <message>
+        <source>Synchronize these folders?</source>
+        <translation>Synchroniser ces dossiers&#xa0;?</translation>
     </message>
 </context>
 <context>
@@ -7962,6 +8085,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Only two folders can be compared.</source>
         <translation>Seuls deux dossiers se comparent.</translation>
     </message>
+    <message>
+        <source>Synchronize</source>
+        <translation>Synchroniser</translation>
+    </message>
+    <message>
+        <source>Synchronizing “%1” and “%2”</source>
+        <translation>Synchronisation de «&#xa0;%1&#xa0;» et «&#xa0;%2&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Undoing the synchronization</source>
+        <translation>Annulation de la synchronisation</translation>
+    </message>
     <message numerus="yes">
         <source>Rename %n Items</source>
         <translation>
@@ -8022,7 +8157,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Items in the Trash can’t be renamed.</source>
-        <translation>Les éléments de la Corbeille ne peuvent pas être renommés.</translation>
+        <translation>Les éléments de la corbeille ne peuvent pas être renommés.</translation>
     </message>
     <message>
         <source>Items of a read-only folder can’t be renamed.</source>
@@ -8838,6 +8973,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ces deux adresses mènent au même dossier, ou l’un est à l’intérieur de l’autre.</translation>
     </message>
     <message>
+        <source>Left as it is</source>
+        <translation>Laissé tel quel</translation>
+    </message>
+    <message>
+        <source>Removed from “%1”</source>
+        <translation>Supprimé de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Copied to “%1”</source>
+        <translation>Copié dans «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Replaced in “%1”</source>
+        <translation>Remplacé dans «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
         <source>Not there</source>
         <translation>Absent</translation>
     </message>
@@ -9125,6 +9276,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>the list of folders customized for your account only is full (%1 folders); reset some of them first</source>
         <translation>la liste des dossiers personnalisés pour votre compte uniquement est pleine (%1 dossiers)&#xa0;; réinitialisez-en quelques-uns d’abord</translation>
+    </message>
+</context>
+<context>
+    <name>FolderSync</name>
+    <message>
+        <source>“%1” couldn’t be put back: it is no longer in the Trash, or its place is taken.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être remis en place&#xa0;: il n’est plus dans la corbeille, ou sa place est prise.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items couldn’t be put back: they are no longer in the Trash, or their places are taken.</source>
+        <translation>
+            <numerusform>%n élément n’a pas pu être remis en place&#xa0;: il n’est plus dans la corbeille, ou sa place est prise.</numerusform>
+            <numerusform>%n éléments n’ont pas pu être remis en place&#xa0;: ils ne sont plus dans la corbeille, ou leurs places sont prises.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

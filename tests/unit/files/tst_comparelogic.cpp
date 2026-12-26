@@ -36,7 +36,7 @@ TEST(CompareLogic, EachDifferenceIsSaid)
 {
     const Tree left{{"a", kFolder}, {"a/same", file(3, 100)}, {"a/later", file(4, 500)}, {"a/earlier", file(4, 100)}, {"a/size", file(5, 100)}, {"a/here", file(1, 1)}, {"kind", kFolder}, {"kind/in", file(1, 1)}};
     const Tree right{{"a", kFolder}, {"a/same", file(3, 102)}, {"a/later", file(3, 100)}, {"a/earlier", file(4, 500)}, {"a/size", file(6, 101)}, {"a/there", file(1, 1)}, {"kind", file(1, 1)}};
-    EXPECT_EQ(said(compare(left, right)), (QStringList{"a/earlier: newer right", "a/here: only left", "a/later: newer left", "a/same: same", "a/size: other", "a/there: only right", "kind: kinds"}));
+    EXPECT_EQ(said(compare(left, right)), (QStringList{"a/earlier: newer right", "a/here: only left", "a/later: newer left", "a/same: same", "a/size: other", "a/there: only right", "kind: kinds (1, 1)"}));
 }
 
 TEST(CompareLogic, AFolderOnlyOneHasIsOneRowForAllItHolds)
@@ -79,6 +79,77 @@ TEST(CompareLogic, ANameInAnotherUnicodeFormIsTheSameOne)
     EXPECT_EQ(rows.at(1).otherPath, two + "/b");
     // Both in one folder: they are two items, and the one with the very name is the same.
     EXPECT_EQ(said(compare({{one, file(3, 1)}, {two, file(4, 1)}}, {{one, file(3, 1)}})), (QStringList{two + ": only left", one + ": same"}));
+}
+
+// What only one of them has, in a folder the two spell differently: where it would go is spelt as there.
+TEST(CompareLogic, AnItemGoesInTheFolderAsItIsSpeltThere)
+{
+    const QString one = QStringLiteral("été").normalized(QString::NormalizationForm_C);
+    const QString two = one.normalized(QString::NormalizationForm_D);
+    const Tree left{{one, kFolder}, {one + "/in", kFolder}, {one + "/in/here", file(3, 100)}};
+    const Tree right{{two, kFolder}, {two + "/in", kFolder}, {two + "/in/there", kFolder}, {two + "/in/there/x", file(5, 1)}, {"alone", file(1, 1)}};
+    const QList<Row> rows = compare(left, right);
+    ASSERT_EQ(said(rows), (QStringList{"alone: only right", one + "/in/here: only left", one + "/in/there: only right (1, 5)"}));
+    EXPECT_EQ(rows.at(0).otherPath, QString());
+    EXPECT_EQ(rows.at(1).otherPath, two + "/in/here");
+    EXPECT_EQ(rows.at(2).otherPath, two + "/in/there");
+    const Plan both = plan(rows, {Take::Right, Take::Left, Take::Right});
+    ASSERT_EQ(both.right.copies.size(), 1);
+    EXPECT_EQ(both.right.copies.at(0).into, two + "/in");
+    EXPECT_EQ(both.right.copies.at(0).added, QStringList{one + "/in/here"});
+    ASSERT_EQ(both.left.copies.size(), 2);
+    EXPECT_EQ(both.left.copies.at(1).into, one + "/in");
+    EXPECT_EQ(both.left.copies.at(1).added, QStringList{two + "/in/there"});
+}
+
+TEST(CompareLogic, WhatIsProposed)
+{
+    const auto all = [](Aim aim, bool removes) {
+        QString out;
+        for (const State state : {State::Same, State::OnlyLeft, State::OnlyRight, State::NewerLeft, State::NewerRight, State::Other, State::Kinds, State::Unread})
+            out += QLatin1Char("-LR"[int(proposed(state, aim, removes))]);
+        return out;
+    };
+    EXPECT_EQ(all(Aim::Compare, true), QStringLiteral("--------"));
+    EXPECT_EQ(all(Aim::Both, true), QStringLiteral("-LRLR---")) << "nothing is removed, nothing is guessed";
+    EXPECT_EQ(all(Aim::LikeLeft, false), QStringLiteral("-L-LLLL-"));
+    EXPECT_EQ(all(Aim::LikeLeft, true), QStringLiteral("-LLLLLL-"));
+    EXPECT_EQ(all(Aim::LikeRight, false), QStringLiteral("--RRRRR-"));
+    EXPECT_EQ(all(Aim::LikeRight, true), QStringLiteral("-RRRRRR-"));
+}
+
+TEST(CompareLogic, ThePlanIsByFolder)
+{
+    const Item link{false, "there", 5, 1};
+    const Tree left{{"a", kFolder}, {"a/new", kFolder}, {"a/new/1", file(10, 1)}, {"a/later", file(4, 500)}, {"a/earlier", file(4, 100)}, {"top", file(7, 1)}, {"kind", kFolder}, {"kind/in", file(1, 1)}, {"link", link}, {"locked", kFolder}};
+    const Tree right{{"a", kFolder}, {"a/later", file(3, 100)}, {"a/earlier", file(6, 500)}, {"extra", file(1, 1)}, {"kind", file(1, 1)}, {"link", {false, "elsewhere", 9, 1}}, {"locked", kFolder}};
+    const QList<Row> rows = compare(left, right, {}, {"locked"});
+    QList<Take> takes;
+    for (const Row &row : rows)
+        takes << proposed(row.state, Aim::LikeLeft, true);
+    const Plan p = plan(rows, takes);
+    EXPECT_TRUE(p.left.empty());
+    ASSERT_EQ(p.right.copies.size(), 2);
+    const Change::Copies &a = p.right.copies.at(0);
+    EXPECT_EQ(a.into, QStringLiteral("a"));
+    EXPECT_EQ(a.added, QStringList{"a/new"});
+    EXPECT_EQ(a.replacing, (QStringList{"a/earlier", "a/later"}));
+    EXPECT_EQ(a.over, (QList<bool>{true, true}));
+    const Change::Copies &top = p.right.copies.at(1);
+    EXPECT_EQ(top.into, QString());
+    EXPECT_EQ(top.added, QStringList{"top"});
+    EXPECT_EQ(top.replacing, (QStringList{"kind", "link"}));
+    EXPECT_EQ(top.over, (QList<bool>{false, false})) << "a folder in the place of a file, a link: the other one goes first";
+    EXPECT_EQ(p.right.removed, QStringList{"extra"});
+    EXPECT_EQ(p.right.added, 2);
+    EXPECT_EQ(p.right.replaced, 4);
+    EXPECT_EQ(p.right.newer, 1);
+    EXPECT_EQ(p.right.bytes, 10 + 4 + 4 + 7 + 1 + 5);
+    // The person's own decision for one row, the other way: "extra" comes to the left folder.
+    takes.fill(Take::Nothing);
+    takes[2] = Take::Right;
+    ASSERT_EQ(rows.at(2).path, QStringLiteral("a/new"));
+    EXPECT_EQ(plan(rows, takes).left.removed, QStringList{"a/new"});
 }
 
 TEST(CompareLogic, ALinkIsWhereItPoints)
