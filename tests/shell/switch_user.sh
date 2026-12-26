@@ -118,6 +118,10 @@ check test "$(log)" = "lock c3;activate c3;"
 on_screen 7; : >"$tmp/locked"; touch "$tmp/slow"; back
 desc="back: a session whose lock does not come is not shown, a text login is"
 check test "$(log)" = "lock c3;console 2;"
+on_screen 7; sed -i '1i c10 1000 user wayland seat0 online 1' "$tmp/sessions"; echo c3 >"$tmp/locked"; back
+desc="back: the locked session is shown before one that is not"
+check test "$(log)" = "activate c3;"
+sed -i '/^c10 /d' "$tmp/sessions"; : >"$tmp/locked"; touch "$tmp/slow"
 on_screen 7; echo 'g8 963 greeter wayland seat0 online 8' >>"$tmp/sessions"; back
 desc="back: a login screen that waits is shown instead"
 check test "$(log)" = "lock c3;activate g8;"
@@ -138,6 +142,12 @@ out=$(XDG_SESSION_ID=c9 XDG_VTNR=1 timeout 20 sh "$tmp/login-session" 2>/dev/nul
 desc="login-session: on greetd.service's console it waits until that session ends, so no login screen comes over it"
 check bash -c '[[ -z $1 && $(tr "\n" ";" <"$2") == "lock c3;activate c3;" ]] && ! grep -q "^c3 " "$3"' _ "$out" "$tmp/log" "$tmp/sessions"
 rm "$tmp/ends"
+# A login-session that waits on console 1 is a session of the person too, for logind; its id may come first ("c10" before "c3").
+printf 'c10 %s user wayland seat0 online 1\nc3 %s user wayland seat0 online 7\nc12 %s user tty seat0 active 8\n' "$me" "$me" "$me" >"$tmp/sessions"; : >"$tmp/log"; echo c3 >"$tmp/locked"; touch "$tmp/slow"
+XDG_SESSION_ID=c12 XDG_VTNR=8 sh "$tmp/login-session" 2>/dev/null
+desc="login-session: the locked session is shown, not the empty one in which another login-session waits"
+check bash -c '[[ $(tr "\n" ";" <"$1") == "lock c3;activate c3;" ]]' _ "$tmp/log"
+rm "$tmp/slow"
 for other in "c3 12345 user wayland seat0 online 1" "c3 $me user wayland seat0 closing 1" "c3 $me manager unspecified - active 0" "c3 $me user tty seat0 online 3" "c3 $me user wayland seat1 online 0"; do
   printf '%s\nc9 %s user tty seat0 active 1\n' "$other" "$me" >"$tmp/sessions"; : >"$tmp/log"
   desc="login-session: a new session starts beside \"$other\""
