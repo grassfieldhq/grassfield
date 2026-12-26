@@ -120,6 +120,13 @@ TestCase {
         compare(Model.helperArgs("screen", plain, "DP-1"), ["screen", "--save", "screenshots", "--output", "DP-1"], "a display clicked");
         compare(Model.helperArgs("window", plain, "DP-1"), ["window", "--save", "screenshots"], "no window: the helper's crosshair");
         compare(Model.helperArgs("window", plain, "", "100,50 800x600"), ["window", "--save", "screenshots", "--geometry", "100,50 800x600"]);
+        compare(Model.helperArgs("window", plain, "", "100,50 800x600", "61e2d23ddeb0"),
+                ["window", "--save", "screenshots", "--geometry", "100,50 800x600", "--window", "61e2d23ddeb0"], "the window clicked, by itself");
+        compare(Model.helperArgs("window", plain, "", "", "61e2d23ddeb0"), ["window", "--save", "screenshots"], "no box: no window either");
+        compare(Model.helperArgs("selection", plain, "", "100,50 800x600", "61e2d23ddeb0"),
+                ["selection", "--save", "screenshots", "--geometry", "100,50 800x600"], "a window only in Capture Selected Window");
+        compare(Model.helperArgs("window", plain, "", "100,50 800x600", "0x61E2"),
+                ["window", "--save", "screenshots", "--geometry", "100,50 800x600"], "a malformed address: none");
         compare(Model.helperArgs("selection", plain, "", "-10,20 300x200"), ["selection", "--save", "screenshots", "--geometry", "-10,20 300x200"]);
         compare(Model.helperArgs("recordSelection", plain, "DP-1", "10,20 300x200"),
             ["record", "selection", "--save", "screenshots", "--geometry", "10,20 300x200"]);

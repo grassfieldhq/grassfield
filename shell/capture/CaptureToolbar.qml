@@ -10,6 +10,7 @@ import qs.platform
 import qs.services
 import "CaptureModel.js" as Model
 import "../overview/ClientChrome.js" as ClientChrome
+import "../platform/Minimized.js" as Minimized
 import "../platform/WindowTiling.js" as WindowTiling
 
 // The capture toolbar's window (spec docs/specs/system-dialogs.md "Capture toolbar", ADR-0045 OC-1), one per screen, mapped
@@ -42,6 +43,8 @@ Variants {
     onIsOpenChanged: {
         if (!isOpen)
             holder = "";
+        else
+            Compositor.requestWindowRefresh(); // the focus order is only re-read on request
     }
 
     model: Screens.list
@@ -157,15 +160,22 @@ Variants {
                 const band = Capabilities.pluginPresent && !w.fullscreen ? ClientChrome.band(w, Capabilities.has(ClientChrome.FEATURE), Tokens.windowTitlebarHeight, away) : 0;
                 return {
                         x: w.x,
+                        address: Minimized.normalizeAddress(w.address),
                         y: w.y - band,
                         w: w.w,
                         h: w.h + band,
                         fullscreen: w.fullscreen,
-                        stamp: w.toplevel && Compositor.recency.has(w.toplevel) ? Compositor.recency.get(w.toplevel) : 0
+                        // Hyprland's focus order, which raises what it focuses: it knows every window, where the shell's
+                        // recency misses one with no foreign-toplevel handle (an XWayland game), which then lost to the
+                        // window hidden behind it.
+                        stamp: w.focusHistory >= 0 ? 1000000 - w.focusHistory : 0
                 };
             });
             const hit = Model.windowAt(list, x, y);
-            return hit ? Model.clip(hit, win.bounds) : null;
+            const box = hit ? Model.clip(hit, win.bounds) : null;
+            if (box)
+                box.address = hit.address;
+            return box;
         }
 
         function origin(): var {
@@ -177,11 +187,11 @@ Variants {
         function act(): void {
             const mode = root.controller.mode;
             if (win.framing)
-                root.controller.trigger("", Model.geometryText(win.frame, win.origin()));
+                root.controller.trigger("", Model.geometryText(win.frame, win.origin()), "");
             else if (mode === "window")
-                root.controller.trigger("", win.hovered ? Model.geometryText(win.hovered, win.origin()) : "");
+                root.controller.trigger("", win.hovered ? Model.geometryText(win.hovered, win.origin()) : "", win.hovered ? win.hovered.address : "");
             else
-                root.controller.trigger("", "");
+                root.controller.trigger("", "", "");
         }
 
         // A click on the display (outside the bar): in an Entire Screen mode it captures or records this display, in Capture
@@ -189,11 +199,11 @@ Variants {
         function clickAt(x: real, y: real): void {
             const mode = root.controller.mode;
             if (mode === "screen" || mode === "recordScreen") {
-                root.controller.trigger(win.name, "");
+                root.controller.trigger(win.name, "", "");
             } else if (mode === "window") {
                 const hit = win.windowUnder(x, y);
                 if (hit)
-                    root.controller.trigger("", Model.geometryText(hit, win.origin()));
+                    root.controller.trigger("", Model.geometryText(hit, win.origin()), hit.address);
             }
         }
 
@@ -384,7 +394,8 @@ Variants {
                         // the highlight's outline each time.
                         const under = win.windowUnder(mouse.x, mouse.y);
                         const was = win.hovered;
-                        if (!under || !was || under.x !== was.x || under.y !== was.y || under.w !== was.w || under.h !== was.h)
+                        if (!under || !was || under.x !== was.x || under.y !== was.y || under.w !== was.w || under.h !== was.h
+                                || under.address !== was.address)
                             win.hovered = under;
                     }
                     return;
