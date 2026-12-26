@@ -4,6 +4,7 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QProcess>
 #include <QVariantMap>
 
 #include <limits>
@@ -48,6 +49,54 @@ void unmount(const QDBusConnection &bus, const QString &path, const QString &con
             bus.send(udisksCall(container, "Encrypted", "Lock", {{QStringLiteral("auth.no_user_interaction"), true}}));
         then(outcome);
     });
+}
+
+QStringList unlockCommand(const QString &device)
+{
+    // --recursive: the volume inside is mounted once it is unlocked. --quiet: errors only.
+    return {QStringLiteral("udiskie-mount"), QStringLiteral("--quiet"), QStringLiteral("--recursive"), QStringLiteral("--password-prompt"),
+            QStringLiteral("/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}"), device};
+}
+
+Outcome unlockOutcome(bool exitedNormally, int exitCode, const QByteArray &errors)
+{
+    if (exitedNormally && exitCode == 0)
+        return Outcome::Done;
+    // The request was closed: grassfield-askpass gave nothing and said nothing (it writes a line when it could not ask), and udiskie
+    // 2.7 then tries to unlock with no passphrase at all, which its D-Bus library refuses before udisks2 hears of it.
+    if (exitedNormally && !errors.contains("grassfield-askpass:")
+        && (errors.trimmed().isEmpty() || errors.contains("does not allow None") || errors.contains("Error.NotAuthorizedDismissed")))
+        return Outcome::Dismissed;
+    return Outcome::Failed;
+}
+
+void unlock(const QString &device, QObject *context, std::function<void(Outcome)> then)
+{
+    if (!device.startsWith(QLatin1String("/dev/"))) {
+        then(Outcome::Failed);
+        return;
+    }
+    const QStringList command = unlockCommand(device);
+    auto *process = new QProcess(context);
+    process->setProgram(command.first());
+    process->setArguments(command.mid(1));
+    process->setStandardInputFile(QProcess::nullDevice());
+    process->setStandardOutputFile(QProcess::nullDevice());
+    QObject::connect(process, &QProcess::finished, context, [process, then](int code, QProcess::ExitStatus status) {
+        process->deleteLater();
+        const QByteArray errors = process->readAllStandardError();
+        const Outcome outcome = unlockOutcome(status == QProcess::NormalExit, code, errors);
+        if (outcome == Outcome::Failed)
+            qWarning("grassfield-files: unlock: %s", errors.left(500).trimmed().constData());
+        then(outcome);
+    });
+    QObject::connect(process, &QProcess::errorOccurred, context, [process, then](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart)
+            return; // `finished` follows
+        process->deleteLater();
+        then(Outcome::Failed);
+    });
+    process->start();
 }
 
 } // namespace VolumeActions

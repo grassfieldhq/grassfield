@@ -166,6 +166,7 @@ PlacesModel::PlacesModel(QObject *parent, const DiskProbe::Options &disk)
                 volume.name = VolumeLogic::volumeName(o.value(QLatin1String("label")).toString(), volume.size);
                 volume.icon = o.value(QLatin1String("removable")).toBool() ? QStringLiteral("drive-removable-media") : QStringLiteral("drive-harddisk");
                 volume.mountPoint = o.value(QLatin1String("mountPoint")).toString();
+                volume.locked = o.value(QLatin1String("locked")).toBool();
                 volumes.append(volume);
             }
         }
@@ -656,6 +657,7 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         p.kind = QStringLiteral("volume");
         p.ejectable = p.mounted && drive && (drive->isRemovable() || drive->isHotpluggable());
         p.unmountable = p.mounted && !p.ejectable && !VolumeLogic::isSystemMountPoint(access->filePath());
+        p.busy = m_busy.contains(p.udi);
         out.append(p);
         listed.insert(p.udi);
         // Follow mounts and unmounts done elsewhere.
@@ -673,8 +675,10 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         p.url = p.mounted ? QUrl::fromLocalFile(volume.mountPoint) : QUrl();
         p.iconName = PlaceSymbols::forDevice(volume.icon);
         p.kind = QStringLiteral("volume");
+        p.locked = volume.locked;
         p.unmountable = p.mounted; // VolumeLogic leaves the system's out
         p.udisks = true;
+        p.busy = m_busy.contains(p.udi);
         out.append(p);
     }
     return out;
@@ -756,9 +760,10 @@ void PlacesModel::setUdisksTree(const VolumeLogic::ObjectMap &tree)
 void PlacesModel::onUdisksSignal(const QDBusMessage &message)
 {
     if (message.member() == QLatin1String("PropertiesChanged")) {
-        // Only what changes a volume: its filesystem (mount points), its block device (label, type) or its partition.
+        // Only what changes a volume: its filesystem (mount points), its block device (label, type), its partition, its lock.
         const QString interface = message.arguments().value(0).toString();
-        if (!interface.endsWith(QLatin1String(".Filesystem")) && !interface.endsWith(QLatin1String(".Block")) && !interface.endsWith(QLatin1String(".Partition")))
+        if (!interface.endsWith(QLatin1String(".Filesystem")) && !interface.endsWith(QLatin1String(".Block")) && !interface.endsWith(QLatin1String(".Partition"))
+            && !interface.endsWith(QLatin1String(".Encrypted")))
             return;
     }
     m_udisksTimer.start();
@@ -823,6 +828,30 @@ QString PlacesModel::inUseText(const QString &name)
     return tr("“%1” is in use. Close what uses it, then try again.").arg(FileLogic::displayName(name));
 }
 
+void PlacesModel::unlockUdisks(const QString &path, const QString &name)
+{
+    const auto volume = std::find_if(m_udisks.cbegin(), m_udisks.cend(), [&path](const VolumeLogic::Volume &v) { return v.path == path; });
+    if (volume == m_udisks.cend())
+        return;
+    setBusy(path, true);
+    VolumeActions::unlock(volume->device, this, [this, path, name](VolumeActions::Outcome outcome) {
+        setBusy(path, false);
+        // The volume it holds is another object, mounted by the same command: it opens as a mounted one does.
+        refreshUdisks([this, path, outcome] {
+            if (outcome != VolumeActions::Outcome::Done)
+                return;
+            for (const VolumeLogic::Volume &v : std::as_const(m_udisks)) {
+                if (v.container == path && !v.mountPoint.isEmpty()) {
+                    emit mounted(QUrl::fromLocalFile(v.mountPoint));
+                    return;
+                }
+            }
+        });
+        if (outcome == VolumeActions::Outcome::Failed)
+            emit error(tr("“%1” stays locked. Check its password, then try again.").arg(FileLogic::displayName(name)));
+    });
+}
+
 void PlacesModel::unmountUdisks(const QString &path, const QString &name)
 {
     const auto volume = std::find_if(m_udisks.cbegin(), m_udisks.cend(), [&path](const VolumeLogic::Volume &v) { return v.path == path; });
@@ -868,6 +897,8 @@ QVariant PlacesModel::data(const QModelIndex &index, int role) const
         return p.ejectable;
     case UnmountableRole:
         return p.unmountable;
+    case LockedRole:
+        return p.locked;
     case BusyRole:
         return p.busy;
     case TagRole:
@@ -884,7 +915,7 @@ QHash<int, QByteArray> PlacesModel::roleNames() const
 {
     return {{SectionRole, "section"}, {NameRole, "name"},       {UrlRole, "url"},
             {IconNameRole, "iconName"}, {KindRole, "kind"},     {UdiRole, "udi"},
-            {MountedRole, "mounted"},   {EjectableRole, "ejectable"}, {UnmountableRole, "unmountable"}, {BusyRole, "busy"},
+            {MountedRole, "mounted"},   {EjectableRole, "ejectable"}, {UnmountableRole, "unmountable"}, {LockedRole, "locked"}, {BusyRole, "busy"},
             {TagRole, "tag"},           {TagColorRole, "tagColor"},   {UnavailableRole, "unavailable"}};
 }
 
@@ -929,6 +960,10 @@ int PlacesModel::rowForUrl(const QUrl &url) const
 
 void PlacesModel::setBusy(const QString &udi, bool busy)
 {
+    if (busy)
+        m_busy.insert(udi);
+    else
+        m_busy.remove(udi);
     for (int i = 0; i < m_places.size(); ++i) {
         if (m_places[i].udi == udi) {
             m_places[i].busy = busy;
@@ -942,9 +977,13 @@ void PlacesModel::mount(int row)
     if (row < 0 || row >= m_places.size() || m_places[row].udi.isEmpty())
         return;
     const QString udi = m_places[row].udi;
+    if (m_places[row].busy)
+        return; // a password is being asked for, or the mount is on its way
     if (m_places[row].udisks) {
         if (m_places[row].mounted)
             emit mounted(m_places[row].url);
+        else if (m_places[row].locked && !m_udisksFake)
+            unlockUdisks(udi, m_places[row].name);
         else if (!m_udisksFake) {
             setBusy(udi, true);
             mountUdisks(udi);

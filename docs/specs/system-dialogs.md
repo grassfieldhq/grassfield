@@ -691,7 +691,9 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   leaves the disk locked); wrong arguments or stdout a terminal: exit 2 before asking; no prompt possible: exit 3. No
   "Remember this password" check box: udiskie's command interface cannot carry the choice back (its cache follows its own
   configuration). The bridge names the helper `disk` ("Disks"), on someone's behalf: any program can run it with a disk name
-  of its own (SC3b).
+  of its own (SC3b). Files uses the same command for a locked volume clicked in its sidebar (Files audit, E1.4): it runs
+  `udiskie-mount --quiet --recursive --password-prompt "…"`, whose standard output goes to `/dev/null` and whose error lines are all it
+  reads. The passphrase goes from the helper to udiskie, never to Files.
 - SC8 NetworkManager (built in step 9c: `bridges/prompter/src/NmAgent.{h,cpp}`, `NmSecrets.{h,cpp}`, decisions 9-27 to 9-35):
   the bridge's secret agent answers `GetSecrets` for `802-11-wireless-security` (WPA/WPA2 `psk`, WPA3 `psk`, WEP
   `wep-key<wep-tx-keyidx>`) and `802-1x` (the password, an EAP method that takes a name and a password, the connection's

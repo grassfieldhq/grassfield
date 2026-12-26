@@ -370,6 +370,7 @@ FocusScope {
         required property bool mounted
         required property bool ejectable
         required property bool unmountable
+        required property bool locked
         required property bool busy
         required property string tag
         required property int tagColor
@@ -409,6 +410,12 @@ FocusScope {
                     if (id === "eject")
                         root.places.eject(entry.index);
                 }, list, keyboard);
+            } else if (entry.locked && !entry.busy) {
+                // An encrypted volume: a click asks for its password too.
+                root.tab.win.menuLayer.open([{id: "unlock", text: qsTr("Unlock…")}], x, y, id => {
+                    if (id === "unlock")
+                        root.openEntry(entry);
+                }, list, keyboard);
             } else if (entry.removable) {
                 root.openPlaceMenu(entry, x, y, keyboard);
             }
@@ -418,7 +425,7 @@ FocusScope {
         height: Tokens.filesSidebarItemHeight
         opacity: entry.unavailable ? Tokens.materialDisabledOpacity : 1
         Accessible.role: Accessible.ListItem
-        Accessible.name: DisplayName.text(entry.name)
+        Accessible.name: entry.locked ? qsTr("%1, locked").arg(DisplayName.text(entry.name)) : DisplayName.text(entry.name)
         Accessible.selectable: true
         Accessible.selected: entry.current
         Accessible.onPressAction: root.openEntry(entry)
@@ -481,7 +488,7 @@ FocusScope {
             textFormat: Text.PlainText
             anchors.left: glyph.right
             anchors.leftMargin: Tokens.spacingSm
-            anchors.right: eject.visible ? eject.left : parent.right
+            anchors.right: eject.visible ? eject.left : lock.visible ? lock.left : parent.right
             anchors.rightMargin: Tokens.spacingXs
             anchors.verticalCenter: parent.verticalCenter
             text: DisplayName.text(entry.name)
@@ -489,6 +496,19 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographyMenuWeight
+        }
+
+        // Locked: the sign beside the name, at the place of the eject button.
+        Icon {
+            id: lock
+            objectName: "lockGlyph"
+            visible: entry.locked
+            anchors.right: parent.right
+            anchors.rightMargin: (Tokens.filesSidebarItemHeight - width) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            name: "lock"
+            size: Tokens.filesSidebarEjectSize
+            color: plate.symbolColor
         }
 
         ToolButton {

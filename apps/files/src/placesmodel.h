@@ -51,6 +51,8 @@ public:
         MountedRole,
         EjectableRole,
         UnmountableRole,
+        // An encrypted volume still locked: mount() asks for its password.
+        LockedRole,
         BusyRole,
         // Tag entries: the stored tag and its palette index (-1 for a tag without a colour).
         TagRole,
@@ -74,7 +76,8 @@ public:
 
     // Row whose URL is `url` or its closest ancestor among the entries (for the sidebar highlight), else -1.
     Q_INVOKABLE int rowForUrl(const QUrl &url) const;
-    // Mount an unmounted volume; mounted(url) follows on success, error(message) on failure.
+    // Mount an unmounted volume (a locked one: its password is asked for first, by the session's own prompt); mounted(url)
+    // follows on success, error(message) on failure, nothing when the person closes the request.
     Q_INVOKABLE void mount(int row);
     // Unmount a mounted volume (ejectable: a removable one, which also leaves its drive when that supports it; unmountable: any
     // other but the system's, R-6.13.11).
@@ -145,6 +148,7 @@ private:
         bool mounted = true;
         bool ejectable = false;
         bool unmountable = false;
+        bool locked = false;
         bool busy = false;
         QString tag;
         int tagColor = -1;
@@ -153,7 +157,7 @@ private:
         bool operator==(const Place &o) const
         {
             return section == o.section && name == o.name && url == o.url && iconName == o.iconName && kind == o.kind && udi == o.udi
-                && mounted == o.mounted && ejectable == o.ejectable && unmountable == o.unmountable && busy == o.busy && tag == o.tag && tagColor == o.tagColor
+                && mounted == o.mounted && ejectable == o.ejectable && unmountable == o.unmountable && locked == o.locked && busy == o.busy && tag == o.tag && tagColor == o.tagColor
                 && unavailable == o.unavailable && udisks == o.udisks;
         }
     };
@@ -177,6 +181,7 @@ private:
     // Asks udisks2 for its objects (asynchronously; no udisks2 on the bus leaves the list as it is) and relists; then `then`.
     void refreshUdisks(std::function<void()> then = {});
     void mountUdisks(const QString &path);
+    void unlockUdisks(const QString &path, const QString &name);
     void unmountUdisks(const QString &path, const QString &name);
     static QString inUseText(const QString &name);
     QList<Place> devicePlaces();
@@ -219,6 +224,8 @@ private:
     QHash<QString, int> m_folderKinds;
     QSet<int> m_folderTokens;
     QList<VolumeLogic::Volume> m_udisks;
+    // Devices at work (a mount, an unmount, a password asked for): kept when the list is made again meanwhile.
+    QSet<QString> m_busy;
     // udisks2 answered once (its first list is what was mounted already, not a change).
     bool m_udisksKnown = false;
     QTimer m_udisksTimer;

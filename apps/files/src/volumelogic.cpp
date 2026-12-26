@@ -14,6 +14,7 @@ namespace
 {
 const QString kBlock = QStringLiteral("org.freedesktop.UDisks2.Block");
 const QString kFilesystem = QStringLiteral("org.freedesktop.UDisks2.Filesystem");
+const QString kEncrypted = QStringLiteral("org.freedesktop.UDisks2.Encrypted");
 const QString kPartition = QStringLiteral("org.freedesktop.UDisks2.Partition");
 const QString kDrive = QStringLiteral("org.freedesktop.UDisks2.Drive");
 
@@ -132,12 +133,17 @@ QList<Volume> volumes(const ObjectMap &objects)
     QList<Volume> out;
     for (auto it = objects.cbegin(); it != objects.cend(); ++it) {
         const InterfaceMap &ifaces = it.value();
-        if (!ifaces.contains(kBlock) || !ifaces.contains(kFilesystem))
+        if (!ifaces.contains(kBlock))
+            continue;
+        // Locked: once unlocked, the volume it holds is listed in its place ("/": udisks2's word for none).
+        const QString cleartext = ifaces.value(kEncrypted).value(QStringLiteral("CleartextDevice")).value<QDBusObjectPath>().path();
+        const bool locked = ifaces.contains(kEncrypted) && (cleartext.isEmpty() || cleartext == QLatin1String("/"));
+        if (!locked && !ifaces.contains(kFilesystem))
             continue;
         const QVariantMap &block = ifaces.value(kBlock);
         if (block.value(QStringLiteral("HintIgnore")).toBool())
             continue;
-        if (block.value(QStringLiteral("IdUsage")).toString() != QLatin1String("filesystem"))
+        if (block.value(QStringLiteral("IdUsage")).toString() != QLatin1String(locked ? "crypto" : "filesystem"))
             continue;
         const QString type = block.value(QStringLiteral("IdType")).toString();
         if (isPackagedFilesystem(type))
@@ -173,6 +179,7 @@ QList<Volume> volumes(const ObjectMap &objects)
         v.name = volumeName(block.value(QStringLiteral("IdLabel")).toString(), v.size);
         v.icon = removable ? QStringLiteral("drive-removable-media") : QStringLiteral("drive-harddisk");
         v.mountPoint = mounts.value(0);
+        v.locked = locked;
         // udisks2 writes "/" for "none".
         const QString container = block.value(QStringLiteral("CryptoBackingDevice")).value<QDBusObjectPath>().path();
         v.container = container == QLatin1String("/") ? QString() : container;

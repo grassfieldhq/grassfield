@@ -111,3 +111,22 @@ TEST(VolumeActions, WhatUdisksAnswers)
     EXPECT_EQ(outcomeOf(QStringLiteral("org.freedesktop.UDisks2.Error.NotMounted")), Outcome::NotThere);
     EXPECT_EQ(outcomeOf(QStringLiteral("org.freedesktop.DBus.Error.ServiceUnknown")), Outcome::Failed);
 }
+
+// What udiskie-mount 2.7's end means: tests/integration/unlock_volume.sh checks that it still says these.
+TEST(VolumeActions, WhatTheUnlockingSays)
+{
+    using namespace VolumeActions;
+    const QByteArray start = "failed to unlock /org/freedesktop/UDisks2/block_devices/sdb1: ";
+    EXPECT_EQ(unlockOutcome(true, 0, {}), Outcome::Done);
+    EXPECT_EQ(unlockOutcome(true, 1, start + "Argument 0 does not allow None as a value\n"), Outcome::Dismissed) << "the request was closed";
+    EXPECT_EQ(unlockOutcome(true, 1, {}), Outcome::Dismissed);
+    EXPECT_EQ(unlockOutcome(true, 1, start + "GDBus.Error:org.freedesktop.UDisks2.Error.NotAuthorizedDismissed: x\n"), Outcome::Dismissed);
+    EXPECT_EQ(unlockOutcome(true, 1, start + "GDBus.Error:org.freedesktop.UDisks2.Error.Failed: Error unlocking /dev/sdb1: Failed to activate device: Incorrect passphrase\n"), Outcome::Failed);
+    EXPECT_EQ(unlockOutcome(true, 1, "grassfield-askpass: no prompt: x\n" + start + "Argument 0 does not allow None as a value\n"), Outcome::Failed) << "nothing could ask";
+    EXPECT_EQ(unlockOutcome(false, 0, {}), Outcome::Failed);
+    // One argument each: a disk's name never becomes an option, and no passphrase is in a command line.
+    EXPECT_EQ(unlockCommand(QStringLiteral("/dev/sdb1")).last(), QStringLiteral("/dev/sdb1"));
+    int answers = 0;
+    unlock(QStringLiteral("--help"), nullptr, [&](Outcome o) { answers += o == Outcome::Failed; });
+    EXPECT_EQ(answers, 1) << "only a device";
+}
