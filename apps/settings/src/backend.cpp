@@ -1454,6 +1454,11 @@ QString Backend::qtVersion() const
     return QString::fromLatin1(qVersion());
 }
 
+QString Backend::entryLanguage() const
+{
+    return grassfield::i18n::entryLocale().name();
+}
+
 QString Backend::appVersion() const
 {
     return QCoreApplication::applicationVersion();

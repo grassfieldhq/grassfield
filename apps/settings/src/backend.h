@@ -30,6 +30,8 @@ class Backend : public QObject
     Q_OBJECT
     Q_PROPERTY(QString configFile READ configFile CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
+    // The language other programs' names are read in (translationloader.h entryLocale): one app, one name, as in the Dock.
+    Q_PROPERTY(QString entryLanguage READ entryLanguage CONSTANT)
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     Q_PROPERTY(QString bindingsFile READ bindingsFile CONSTANT)
     // The shell's capabilities file (apps/chromecaps.h, ADR-0015 Q4b), read from QML through readText() and watch().
@@ -99,6 +101,7 @@ public:
 
     QString configFile() const { return m_configFile; }
     QString qtVersion() const;
+    QString entryLanguage() const;
     QString appVersion() const;
     QString bindingsFile() const { return m_bindingsFile; }
     QString capabilitiesFile() const { return grassfield::apps::capabilitiesFile(); }
