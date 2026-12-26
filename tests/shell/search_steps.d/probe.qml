@@ -67,6 +67,43 @@ ShellRoot {
         property bool ready: true
     }
 
+    // The compositor: two windows of Paper (the second one used last) and one of an app without an entry.
+    QtObject {
+        id: fakeWindows
+
+        property bool canTile: true
+        property bool canArrange: true
+        property var toplevels: ({values: [{appId: "org.test.Paper", address: "a1"}, {appId: "org.test.Paper", address: "a2"}, {appId: "unknown", address: "b1"}]})
+        property var gone: []
+        property var calls: []
+
+        function toplevelByAddress(address: string): var {
+            return toplevels.values.find(t => t.address === address) ?? null;
+        }
+        function addressOf(top: var): string {
+            return top.address;
+        }
+        function isMinimized(top: var): bool {
+            return gone.indexOf(top.address) >= 0;
+        }
+        function mostRecent(list: var): var {
+            return list.length > 0 ? list[list.length - 1] : null;
+        }
+        function tile(top: var, place: string): bool {
+            calls.push("tile " + top.address + " " + place);
+            return true;
+        }
+        function arrange(top: var, layout: string): bool {
+            calls.push("arrange " + top.address + " " + layout);
+            return true;
+        }
+        function minimize(top: var): bool {
+            calls.push("minimize " + top.address);
+            gone.push(top.address);
+            return true;
+        }
+    }
+
     Search {
         id: search
         showApps: false
@@ -136,7 +173,37 @@ ShellRoot {
         check("Night Light", run("night light") === "Turn Night Light On");
         when("Night Light", () => NightShift.on, () => {
             check("Night Light off", run("night light") === "Turn Night Light Off");
-            when("Night Light off", () => !NightShift.on, finish);
+            when("Night Light off", () => !NightShift.on, windows);
         });
+    }
+
+    function windows(): void {
+        Steps.windows = fakeWindows;
+        when("the app's entry", () => Apps.lookup("org.test.Paper") !== null, () => {
+            check("a named window", run("put Paper on the left") === "Move Paper: Left");
+            check("the one used last", String(fakeWindows.calls) === "tile a2 left");
+            check("minimize it", run("minimize paper") === "Minimize Paper");
+            check("then the other one", run("paper top right") === "Move Paper: Top Right");
+            check("by address", Steps.apply({action: "arrange", value: "left-right", window: "a1"}));
+            check("each reached the compositor", String(fakeWindows.calls) === "tile a2 left,minimize a2,tile a1 top-right,arrange a1 left-right");
+            check("an app without a window is no row", !has("other left", "Move Other: Left"));
+            check("a closed window is dropped", !Steps.apply({action: "place", value: "left", window: "c1"}));
+            check("an app without a window is refused", !Steps.apply({action: "place", value: "left", app: "org.test.Other"}));
+            check("an app that is not there", !Steps.apply({action: "open", value: "org.test.Nowhere"}));
+            check("open", Steps.apply({action: "open", value: "org.test.Paper"}));
+            check("nothing while locked", locked());
+            finish();
+        });
+    }
+
+    function locked(): bool {
+        SessionState.locked = true;
+        const refused = ["volume 10", "paper left"].every(q => {
+            search.setQuery(q);
+            search.activateSelected(false);
+            return true;
+        }) && !Steps.apply({action: "volume", value: 10}) && !Steps.apply({action: "open", value: "org.test.Paper"}) && fakeSink.audio.volume === 0;
+        SessionState.locked = false;
+        return refused;
     }
 }

@@ -4029,6 +4029,21 @@
         <translation>thème</translation>
     </message>
     <message>
+        <source>put move place the window to on at in</source>
+        <comment>the words allowed around an app&apos;s name and a place, as in &quot;put Files on the left&quot;, one space between them</comment>
+        <translation>mets mettre place placer déplace déplacer la le les fenêtre de du à au sur en dans</translation>
+    </message>
+    <message>
+        <source>Move %1: %2</source>
+        <comment>an app&apos;s name, then a place on the screen</comment>
+        <translation>Déplacer %1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>Minimize %1</source>
+        <comment>an app&apos;s name</comment>
+        <translation>Réduire %1</translation>
+    </message>
+    <message>
         <source>volume sound</source>
         <comment>the words that name the volume in a query, one space between them</comment>
         <translation>volume son</translation>
