@@ -66,7 +66,10 @@ Singleton {
     Timer {
         id: settled
         interval: 400
-        onTriggered: Hyprland.refreshMonitors()
+        onTriggered: {
+            if (Hyprland.monitors.values.length > 0)
+                Hyprland.refreshMonitors();
+        }
     }
 
     onAvailableChanged: root.available ? root.follow() : root.goHome()

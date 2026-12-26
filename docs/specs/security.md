@@ -1784,7 +1784,8 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   comes back sooner than the security process hears logind (well under a second) sees the session until the lock comes, a moment
   later; an absence that begins and ends while the process is restarting is not seen, and does not lock. While the session is off
   the screen its lock leaves the fingerprint reader alone (`Lock.offScreen`: the open attempt is dropped, the next starts when the
-  session is back): the reader serves the session people see.
+  session is back): the reader serves the session people see. Back on the screen, its displays light if they were off, as after a
+  resume from sleep, and go off again after the lock screen's delay without input.
 - **A lock with no screen (SS-08).** `Lock.engage()` asks the compositor for the lock whatever the screen count:
   ext-session-lock allows a lock with no surface, and Quickshell adds a surface to the held lock for each screen that
   appears. A request kept back until a screen existed let an output that came up meanwhile show the desktop until the retry.
