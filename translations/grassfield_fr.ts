@@ -1124,6 +1124,17 @@
         <translation>Quitter</translation>
     </message>
     <message>
+        <source>“%1” did not quit. Stop it?</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas quitté. L’arrêter&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n programs did not quit. Stop them?</source>
+        <translation>
+            <numerusform>%n programme n’a pas quitté. L’arrêter&#xa0;?</numerusform>
+            <numerusform>%n programmes n’ont pas quitté. Les arrêter&#xa0;?</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Turn on Efficiency Mode for “%1”?</source>
         <translation>Activer le mode efficacité pour «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
@@ -1406,6 +1417,10 @@
     <message>
         <source>No</source>
         <translation>Non</translation>
+    </message>
+    <message>
+        <source>Other programs</source>
+        <translation>Autres programmes</translation>
     </message>
 </context>
 <context>
@@ -2814,7 +2829,7 @@
 <context>
     <name>BatteryChart</name>
     <message>
-        <source>%1 %</source>
+        <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
 </context>
@@ -2849,20 +2864,20 @@
         <translation>Capacité maximale</translation>
     </message>
     <message>
-        <source>%1 %</source>
-        <translation>%1&#xa0;%</translation>
+        <source>Limit charging to %1%</source>
+        <translation>Limiter la charge à %1&#xa0;%</translation>
     </message>
     <message>
         <source>Unknown</source>
         <translation>Inconnue</translation>
     </message>
     <message>
-        <source>Cycle count</source>
-        <translation>Nombre de cycles</translation>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
     </message>
     <message>
-        <source>Limit charging to %1 %</source>
-        <translation>Limiter la charge à %1&#xa0;%</translation>
+        <source>Cycle count</source>
+        <translation>Nombre de cycles</translation>
     </message>
     <message>
         <source>Limit charging</source>
@@ -3741,7 +3756,7 @@
 <context>
     <name>BluetoothDeviceRow</name>
     <message>
-        <source>Battery %1 %</source>
+        <source>Battery %1%</source>
         <translation>Batterie %1&#xa0;%</translation>
     </message>
     <message>
@@ -3776,7 +3791,7 @@
         <translation>Batterie</translation>
     </message>
     <message>
-        <source>%1 %</source>
+        <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
     <message>
@@ -3806,6 +3821,10 @@
 </context>
 <context>
     <name>BluetoothList</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
     <message>
         <source>Bluetooth is not available</source>
         <translation>Le Bluetooth n’est pas disponible</translation>
@@ -5049,6 +5068,17 @@
     </message>
 </context>
 <context>
+    <name>CaptureCountdown</name>
+    <message>
+        <source>%1 to cancel</source>
+        <translation>%1 pour annuler</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+Esc</source>
+        <translation>Super+Ctrl+Échap</translation>
+    </message>
+</context>
+<context>
     <name>CaptureThumbnailCard</name>
     <message>
         <source>Screen recording</source>
@@ -5077,6 +5107,10 @@
     <message>
         <source>Opens it in Viewer</source>
         <translation>L’ouvre dans la Visionneuse</translation>
+    </message>
+    <message>
+        <source>Recording</source>
+        <translation>Enregistrement</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5126,6 +5160,10 @@
         <translation>Destination</translation>
     </message>
     <message>
+        <source>Other Folder…</source>
+        <translation>Autre dossier…</translation>
+    </message>
+    <message>
         <source>Delay</source>
         <translation>Délai</translation>
     </message>
@@ -5152,6 +5190,10 @@
     <message>
         <source>Default Input</source>
         <translation>Entrée par défaut</translation>
+    </message>
+    <message>
+        <source>Default Input (%1)</source>
+        <translation>Entrée par défaut (%1)</translation>
     </message>
     <message>
         <source>Options</source>
@@ -5253,6 +5295,13 @@
     <message>
         <source>No apps from this source in this category.</source>
         <translation>Aucune app de cette source dans cette catégorie.</translation>
+    </message>
+</context>
+<context>
+    <name>ChooseFolder</name>
+    <message>
+        <source>Choose a folder for your captures</source>
+        <translation>Choisissez un dossier pour vos captures</translation>
     </message>
 </context>
 <context>
@@ -5654,6 +5703,21 @@
     </message>
 </context>
 <context>
+    <name>CropLayer</name>
+    <message>
+        <source>Part to keep, %1 by %2 pixels</source>
+        <translation>Partie à garder, %1 sur %2 pixels</translation>
+    </message>
+    <message>
+        <source>The arrow keys move it, with Shift they change its size. Return keeps it, Escape gives it up.</source>
+        <translation>Les flèches la déplacent&#xa0;; avec Maj, elles changent sa taille. Entrée la garde, Échap abandonne.</translation>
+    </message>
+    <message>
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+</context>
+<context>
     <name>CurrentNetworkRow</name>
     <message>
         <source>Secured</source>
@@ -5664,7 +5728,7 @@
         <translation>Ouvert</translation>
     </message>
     <message>
-        <source>Signal %1 %</source>
+        <source>Signal %1%</source>
         <translation>Signal %1&#xa0;%</translation>
     </message>
     <message>
@@ -6475,6 +6539,11 @@
         <translation>Apps</translation>
     </message>
     <message>
+        <source>%1% done</source>
+        <comment>a Dock item&apos;s progress; %1 is a whole percentage</comment>
+        <translation>terminé à %1&#xa0;%</translation>
+    </message>
+    <message>
         <source>Trash, empty</source>
         <translation>Corbeille, vide</translation>
     </message>
@@ -6497,11 +6566,6 @@
     <message>
         <source>%1, folder</source>
         <translation>%1, dossier</translation>
-    </message>
-    <message>
-        <source>%1 % done</source>
-        <comment>a Dock item&apos;s progress; %1 is a whole percentage</comment>
-        <translation>terminé à %1&#xa0;%</translation>
     </message>
     <message>
         <source>%1, minimized windows only</source>
@@ -6850,8 +6914,48 @@
         <translation>Ctrl+Maj+Z</translation>
     </message>
     <message>
+        <source>Put the picture back as it was captured. Undo brings your drawings back.</source>
+        <translation>Remettre l’image comme elle a été capturée. «&#xa0;Annuler&#xa0;» ramène vos dessins.</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy the picture (%1)</source>
+        <translation>Copier l’image (%1)</translation>
+    </message>
+    <message>
+        <source>Ctrl+C</source>
+        <translation>Ctrl+C</translation>
+    </message>
+    <message>
+        <source>Delete the original of “%1”?</source>
+        <translation>Supprimer l’original de «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The picture as it was captured, without your drawings, is removed from this computer. The saved picture stays as it is and can no longer be changed back.</source>
+        <translation>L’image telle qu’elle a été capturée, sans vos dessins, est enlevée de cet ordinateur. L’image enregistrée reste comme elle est&#xa0;; on ne pourra plus revenir en arrière.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
         <source>The capture was saved, but the clipboard could not be updated, so it was emptied. Choose Done again to try once more.</source>
         <translation>La capture a été enregistrée, mais le presse-papiers n’a pas pu être mis à jour&#xa0;: il a été vidé. Choisissez de nouveau Terminé pour réessayer.</translation>
+    </message>
+    <message>
+        <source>The picture could not be copied. Try once more.</source>
+        <translation>L’image n’a pas pu être copiée. Réessayez.</translation>
+    </message>
+    <message>
+        <source>The original could not be deleted. It is still on this computer.</source>
+        <translation>L’original n’a pas pu être supprimé. Il est toujours sur cet ordinateur.</translation>
     </message>
     <message>
         <source>The picture file was changed by another app after it was opened. Your edits are still here.</source>
@@ -6864,6 +6968,13 @@
     <message>
         <source>Redo</source>
         <translation>Refaire</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n days</source>
+        <translation>
+            <numerusform>%n jour</numerusform>
+            <numerusform>%n jours</numerusform>
+        </translation>
     </message>
     <message>
         <source>Capture</source>
@@ -6884,10 +6995,6 @@
     <message>
         <source>Revert to the original</source>
         <translation>Revenir à l’original</translation>
-    </message>
-    <message>
-        <source>Put the picture back as it was captured</source>
-        <translation>Remettre l’image telle qu’elle a été capturée</translation>
     </message>
     <message>
         <source>Done</source>
@@ -9737,6 +9844,22 @@
         <translation>Aller</translation>
     </message>
     <message>
+        <source>Open With…</source>
+        <translation>Ouvrir avec…</translation>
+    </message>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Send with LocalSend…</source>
+        <translation>Envoyer avec LocalSend…</translation>
+    </message>
+    <message>
+        <source>Save a Copy…</source>
+        <translation>Enregistrer une copie…</translation>
+    </message>
+    <message>
         <source>Use as Wallpaper</source>
         <translation>Utiliser comme fond d’écran</translation>
     </message>
@@ -9809,6 +9932,10 @@
         <translation>Pivoter à droite</translation>
     </message>
     <message>
+        <source>Crop…</source>
+        <translation>Recadrer…</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
@@ -9821,6 +9948,10 @@
         <translation>Nouveau mémo</translation>
     </message>
     <message>
+        <source>Show All Memos</source>
+        <translation>Afficher tous les mémos</translation>
+    </message>
+    <message>
         <source>Print…</source>
         <translation>Imprimer…</translation>
     </message>
@@ -9831,6 +9962,10 @@
     <message>
         <source>Cut</source>
         <translation>Couper</translation>
+    </message>
+    <message>
+        <source>Delete Memo…</source>
+        <translation>Supprimer le mémo…</translation>
     </message>
     <message>
         <source>Emoji &amp; Characters…</source>
@@ -9931,6 +10066,10 @@
     <message>
         <source>Revert to Original</source>
         <translation>Revenir à l’original</translation>
+    </message>
+    <message>
+        <source>Delete the Kept Original…</source>
+        <translation>Supprimer l’original gardé…</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -10843,6 +10982,14 @@
         <translation>Image %1</translation>
     </message>
     <message>
+        <source>Crop…</source>
+        <translation>Recadrer…</translation>
+    </message>
+    <message>
+        <source>Save a Copy…</source>
+        <translation>Enregistrer une copie…</translation>
+    </message>
+    <message>
         <source>Use as Wallpaper</source>
         <translation>Utiliser comme fond d’écran</translation>
     </message>
@@ -10851,12 +10998,24 @@
         <translation>Copier le texte</translation>
     </message>
     <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Turned on the screen only: this file can’t be changed.</source>
+        <translation>Tournée à l’écran seulement&#xa0;: ce fichier ne peut pas être modifié.</translation>
+    </message>
+    <message>
+        <source>Copy Picture</source>
+        <translation>Copier l’image</translation>
+    </message>
+    <message>
         <source>Select All Text</source>
         <translation>Sélectionner tout le texte</translation>
     </message>
     <message>
-        <source>Text in image</source>
-        <translation>Texte de l’image</translation>
+        <source>Picture</source>
+        <translation>Image</translation>
     </message>
     <message>
         <source>Pause</source>
@@ -15104,20 +15263,32 @@
         <translation>Document PDF %1</translation>
     </message>
     <message>
-        <source>Password protected</source>
-        <translation>Protégé par mot de passe</translation>
-    </message>
-    <message>
         <source>This PDF cannot be opened.</source>
         <translation>Ce PDF ne peut pas être ouvert.</translation>
     </message>
     <message>
-        <source>Encrypted documents are not supported yet.</source>
-        <translation>Les documents chiffrés ne sont pas encore pris en charge.</translation>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
     </message>
     <message>
         <source>The file is damaged or not a PDF document.</source>
         <translation>Le fichier est endommagé ou n’est pas un document PDF.</translation>
+    </message>
+    <message>
+        <source>This document is protected by a password</source>
+        <translation>Ce document est protégé par un mot de passe</translation>
+    </message>
+    <message>
+        <source>This password does not open it. Try again.</source>
+        <translation>Ce mot de passe ne l’ouvre pas. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Password of the document</source>
+        <translation>Mot de passe du document</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
     </message>
     <message>
         <source>Loading…</source>
@@ -15476,20 +15647,32 @@
         <translation>Ce fichier ne peut pas être lu.</translation>
     </message>
     <message>
-        <source>This image cannot be decoded.</source>
-        <translation>Cette image ne peut pas être décodée.</translation>
-    </message>
-    <message>
         <source>This image is too large to preview (%1 × %2 pixels; limit %3 per side and %4 MB in memory).</source>
         <translation>Cette image est trop grande pour l’aperçu (%1 × %2 pixels&#xa0;; limite de %3 par côté et de %4 Mo en mémoire).</translation>
     </message>
     <message>
-        <source>This file is too large to preview (%1; limit %2).</source>
-        <translation>Ce fichier est trop volumineux pour l’aperçu (%1&#xa0;; limite de %2).</translation>
+        <source>This file can’t be found. It may have been moved or deleted.</source>
+        <translation>Ce fichier est introuvable. Il a peut-être été déplacé ou supprimé.</translation>
+    </message>
+    <message>
+        <source>This file is empty.</source>
+        <translation>Ce fichier est vide.</translation>
     </message>
     <message>
         <source>This file is too large to preview.</source>
         <translation>Ce fichier est trop volumineux pour l’aperçu.</translation>
+    </message>
+    <message>
+        <source>This picture can’t be read. The file may be damaged.</source>
+        <translation>Cette image ne peut pas être lue. Le fichier est peut-être abîmé.</translation>
+    </message>
+    <message>
+        <source>This picture is damaged: the end of the file is missing.</source>
+        <translation>Cette image est abîmée&#xa0;: il manque la fin du fichier.</translation>
+    </message>
+    <message>
+        <source>Only the beginning is shown: %1 of %2.</source>
+        <translation>Seul le début est affiché&#xa0;: %1 sur %2.</translation>
     </message>
     <message>
         <source>This file is not text.</source>
@@ -15498,6 +15681,18 @@
     <message>
         <source>There is no preview for this kind of file.</source>
         <translation>Aucun aperçu n’est disponible pour ce type de fichier.</translation>
+    </message>
+    <message>
+        <source>Only the files of this computer can be shown here.</source>
+        <translation>Seuls les fichiers de cet ordinateur peuvent être affichés ici.</translation>
+    </message>
+    <message>
+        <source>This is not a file that can be shown.</source>
+        <translation>Ce n’est pas un fichier que l’on peut afficher.</translation>
+    </message>
+    <message>
+        <source>A film or a slideshow is playing</source>
+        <translation>Un film ou un diaporama est en cours</translation>
     </message>
 </context>
 <context>
@@ -16262,6 +16457,10 @@
         <source>Processes</source>
         <translation>Processus</translation>
     </message>
+    <message>
+        <source>Shows all the processes</source>
+        <translation>Affiche tous les processus</translation>
+    </message>
 </context>
 <context>
     <name>ProductPage</name>
@@ -16609,6 +16808,10 @@
         <translation>Modifier et annoter une capture d’écran</translation>
     </message>
     <message>
+        <source>Ask for the folder captures go to, and print it.</source>
+        <translation>Demander le dossier où vont les captures, et l’écrire.</translation>
+    </message>
+    <message>
         <source>A local PNG file or a file: URL.</source>
         <translation>Un fichier PNG local ou une URL file:.</translation>
     </message>
@@ -16950,6 +17153,53 @@
     <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
+    </message>
+</context>
+<context>
+    <name>SaveCopySheet</name>
+    <message>
+        <source>Save this part of “%1” as a copy</source>
+        <translation>Enregistrer cette partie de «&#xa0;%1&#xa0;» dans une copie</translation>
+    </message>
+    <message>
+        <source>Save a copy of “%1”</source>
+        <translation>Enregistrer une copie de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The copy is put beside it. The picture itself stays as it is.</source>
+        <translation>La copie est placée à côté. L’image elle-même reste comme elle est.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Largeur</translation>
+    </message>
+    <message>
+        <source>Width in pixels</source>
+        <translation>Largeur en pixels</translation>
+    </message>
+    <message>
+        <source>× %1 pixels</source>
+        <translation>× %1 pixels</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>JPEG (small, for photos)</source>
+        <translation>JPEG (léger, pour les photos)</translation>
+    </message>
+    <message>
+        <source>PNG (exact)</source>
+        <translation>PNG (exact)</translation>
+    </message>
+    <message>
+        <source>WebP (smallest)</source>
+        <translation>WebP (le plus léger)</translation>
     </message>
 </context>
 <context>
@@ -21034,8 +21284,8 @@
 <context>
     <name>StyleBar</name>
     <message>
-        <source>Hides what is under it in the saved picture. Use it for secrets.</source>
-        <translation>Masque ce qui se trouve dessous dans l’image enregistrée. À utiliser pour les secrets.</translation>
+        <source>For secrets: hidden in the saved picture. The original stays on this computer for %1.</source>
+        <translation>Pour les secrets&#xa0;: masqué dans l’image enregistrée. L’original reste %1 sur cet ordinateur.</translation>
     </message>
     <message>
         <source>Hides detail, but short text can still be guessed. Use Redact for secrets.</source>
@@ -21846,6 +22096,10 @@
 <context>
     <name>TextView</name>
     <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
         <source>Text %1</source>
         <translation>Texte %1</translation>
     </message>
@@ -22265,6 +22519,46 @@
         <translation>Page %1 sur %2</translation>
     </message>
     <message>
+        <source>In the Trash</source>
+        <translation>Dans la corbeille</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Saved as “%1”</source>
+        <translation>Enregistré sous «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be moved to the Trash.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être mis à la corbeille.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be turned.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être tourné.</translation>
+    </message>
+    <message>
+        <source>The copy of “%1” couldn’t be saved.</source>
+        <translation>La copie de «&#xa0;%1&#xa0;» n’a pas pu être enregistrée.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be copied.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être copié.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be opened.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être ouvert.</translation>
+    </message>
+    <message>
+        <source>The picture itself is unchanged. The disk may be full, or this folder can’t be written to.</source>
+        <translation>L’image elle-même n’a pas changé. Le disque est peut-être plein, ou ce dossier est protégé.</translation>
+    </message>
+    <message>
+        <source>The file is unchanged.</source>
+        <translation>Le fichier n’a pas changé.</translation>
+    </message>
+    <message>
         <source>%1 of %2</source>
         <translation>%1 sur %2</translation>
     </message>
@@ -22305,6 +22599,10 @@
         <translation>Pivoter à gauche</translation>
     </message>
     <message>
+        <source>Crop</source>
+        <translation>Recadrer</translation>
+    </message>
+    <message>
         <source>Show Markdown Source</source>
         <translation>Afficher la source Markdown</translation>
     </message>
@@ -22321,14 +22619,18 @@
         <translation>Rechercher dans le document</translation>
     </message>
     <message>
-        <source>1 found</source>
-        <translation>1 trouvé</translation>
+        <source>No results</source>
+        <translation>Aucun résultat</translation>
+    </message>
+    <message>
+        <source>1 result</source>
+        <translation>1 résultat</translation>
     </message>
     <message numerus="yes">
-        <source>%n found</source>
+        <source>%n results</source>
         <translation>
-            <numerusform>%n trouvé</numerusform>
-            <numerusform>%n trouvés</numerusform>
+            <numerusform>%n résultat</numerusform>
+            <numerusform>%n résultats</numerusform>
         </translation>
     </message>
     <message>
@@ -22366,6 +22668,14 @@
     <message>
         <source>Files</source>
         <translation>Fichiers</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Save This Part…</source>
+        <translation>Enregistrer cette partie…</translation>
     </message>
     <message>
         <source>Can’t print</source>
@@ -23768,6 +24078,10 @@
 <context>
     <name>ZoomView</name>
     <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
         <source>Picture %1, %2</source>
         <translation>Image %1, %2</translation>
     </message>
@@ -23998,6 +24312,10 @@
 </context>
 <context>
     <name>activity::Performance</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
     <message>
         <source>%1/s</source>
         <translation>%1/s</translation>
