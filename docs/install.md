@@ -285,8 +285,8 @@ votre mot de passe. Quand vous avez fini, tapez `exit`, puis appuyez sur **Ctrl+
 - **Les fenêtres n'ont plus de barre de titre** (après une mise à jour d'Hyprland). Il faut reconstruire l'extension des fenêtres de
   Grassfield : cliquez sur la notification qui le propose, ou choisissez Réparer dans Réglages › Fenêtres, ou tapez
   `grassfield-compositor-rebuild` dans un terminal. Cela prend quelques minutes ; fermez ensuite la session et rouvrez-la si les barres ne
-  sont pas revenues. En attendant, Super+W ferme une fenêtre et Super+M la range. Dans Réglages › Fenêtres, un interrupteur permet de la
-  reconstruire tout seul la prochaine fois.
+  sont pas revenues. En attendant, Super+W ferme une fenêtre et Super+M la range. Dans Réglages › Fenêtres, « Reconstruire l'extension des
+  fenêtres après les mises à jour d'Hyprland » le fait tout seul la prochaine fois.
 - **Une mise à jour a tout abîmé.** Redémarrez et choisissez un instantané d'avant dans le menu de démarrage (Limine), ou retirez
   Grassfield (plus haut).
 
