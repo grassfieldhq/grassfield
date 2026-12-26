@@ -2616,6 +2616,10 @@
 <context>
     <name>BatteryChart</name>
     <message>
+        <source>%1 %</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
@@ -6467,10 +6471,6 @@
         <translation>Caviarder</translation>
     </message>
     <message>
-        <source>Hides the area in the saved picture. Use it for secrets. The picture without it stays on this computer for %1: File &gt; Delete the Kept Original… removes it now.</source>
-        <translation>Masque la zone dans l’image enregistrée. À utiliser pour les secrets. L’image sans ce masque reste %1 sur cet ordinateur&#xa0;: Fichier &gt; Supprimer l’original gardé… l’enlève tout de suite.</translation>
-    </message>
-    <message>
         <source>Pixelate</source>
         <translation>Pixeliser</translation>
     </message>
@@ -6592,6 +6592,10 @@
     <message>
         <source>Capture</source>
         <translation>Capture</translation>
+    </message>
+    <message>
+        <source>Hides the area in the saved picture. Use it for secrets.</source>
+        <translation>Masque la zone dans l’image enregistrée. À utiliser pour les secrets.</translation>
     </message>
     <message>
         <source>Halo</source>
