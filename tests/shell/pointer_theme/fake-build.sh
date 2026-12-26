@@ -32,9 +32,11 @@ if ((remove)); then
   exit 0
 fi
 echo "start $outline $fill" >>"$log"
+# PointerTheme signals the process, then its group: the second SIGTERM can arrive while the trap runs, so the trap ignores it first
+# (else one stop writes "term" twice).
 case $fill in
   '#00ff00')
-    trap 'echo "term $fill" >>"$log"; exit 143' TERM
+    trap 'trap "" TERM; echo "term $fill" >>"$log"; exit 143' TERM
     sleep 4 &
     wait $!
     ;;
@@ -45,7 +47,7 @@ case $fill in
     wait
     ;;
   '#0000ff')
-    trap 'echo "term $fill" >>"$log"; exit 143' TERM
+    trap 'trap "" TERM; echo "term $fill" >>"$log"; exit 143' TERM
     mkdir -p "$out/$name-still" "$out/$name"
     echo "$outline $fill" >"$out/$name-still/colors"
     echo "$outline $fill" >"$out/$name/colors"
