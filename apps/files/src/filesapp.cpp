@@ -4070,6 +4070,8 @@ bool FilesApp::eventFilter(QObject *watched, QEvent *event)
     case QEvent::DragMove: {
         const auto *e = static_cast<QDragMoveEvent *>(event);
         m_drags.insert(watched, {e->position(), e->possibleActions(), e->mimeData(), e->buttons(), e->modifiers(), e->source() != nullptr});
+        if (e->mimeData() && e->mimeData()->hasUrls())
+            emit dragMoved(watched, e->position().x(), e->position().y());
         break;
     }
     case QEvent::DragLeave:
@@ -4077,6 +4079,7 @@ bool FilesApp::eventFilter(QObject *watched, QEvent *event)
         const auto it = m_drags.constFind(watched);
         const bool outside = it != m_drags.cend() && !it->local;
         m_drags.remove(watched);
+        emit dragGone(watched);
         if (outside)
             emit outsideDragEnded(watched, event->type() == QEvent::Drop);
         break;

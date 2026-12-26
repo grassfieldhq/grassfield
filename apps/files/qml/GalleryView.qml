@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
-import "IconSource.js" as IconSource
 import "Nav.js" as Nav
 
 // Gallery view: a large preview of the current item (its KIO thumbnail at the gallery size, the icon-size thumbnail
@@ -75,23 +74,16 @@ FocusScope {
         }
     }
 
-    // Drag source shared by the strip's cells (the system drag starts when Drag.active turns true).
-    Item {
-        id: dragProxy
-        width: Tokens.filesGalleryStripIconSize
-        height: Tokens.filesGalleryStripIconSize
-        visible: false
-        Drag.dragType: Drag.Automatic
-        // No link: Wayland drag and drop has none (a drop proposing it is refused); Files makes an alias itself
-        // for Option-Cmd (FilesApp.drop).
-        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-        Drag.proposedAction: Qt.MoveAction
-        Drag.hotSpot.x: Tokens.filesGalleryStripIconSize / 2
-        Drag.hotSpot.y: Tokens.filesGalleryStripIconSize / 2
-        Drag.onDragFinished: dropAction => {
-            dragProxy.Drag.active = false;
-            root.tab.dragFinished(dropAction);
-        }
+    // The drag of the selection, shared by the strip's cells, and the strip that scrolls under a drag held at its end.
+    DragSource {
+        id: dragSource
+        tab: root.tab
+    }
+
+    DragScroll {
+        view: strip
+        tab: root.tab
+        sideways: true
     }
 
     // Background: drops into this folder and the folder's context menu.
@@ -455,7 +447,7 @@ FocusScope {
                 id: mouse
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
-                drag.target: root.model.isApplications ? null : dragProxy
+                drag.target: root.model.isApplications ? null : dragSource
                 drag.threshold: Tokens.filesDragThreshold
                 property bool collapseOnRelease: false
 
@@ -470,6 +462,7 @@ FocusScope {
                     mouse.collapseOnRelease = cell.selected && mods === 0;
                     if (!cell.selected || mods !== 0)
                         root.model.select(cell.index, mods, true);
+                    dragSource.prepare(root.model, cell);
                 }
                 // A formal parameter: an injected `mouse` (the event) would hide the MouseArea's id.
                 onReleased: () => {
@@ -484,10 +477,7 @@ FocusScope {
                 drag.onActiveChanged: {
                     if (mouse.drag.active) {
                         mouse.collapseOnRelease = false;
-                        dragProxy.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(root.model.selectedUrls())};
-                        dragProxy.Drag.imageSource = cell.thumbnail !== "" ? cell.thumbnail : IconSource.url(cell.iconName);
-                        root.tab.dragStarted();
-                        dragProxy.Drag.active = true;
+                        dragSource.start(root.model);
                     }
                 }
             }

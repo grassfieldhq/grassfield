@@ -233,6 +233,7 @@
  {"path": "tests/unit/tst_panelmotion.qml", "layer": "headless"},
  {"path": "tests/unit/tst_sprout.qml", "layer": "headless"},
  {"path": "tests/unit/tst_glassclasses.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_filesdrag.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filesfinish.qml", "layer": "headless"},
  {"path": "tests/unit/tst_storefinish.qml", "layer": "headless"},
  {"path": "tests/unit/tst_dockdesktopfinish.qml", "layer": "logic"},
