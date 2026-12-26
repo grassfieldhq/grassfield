@@ -94,6 +94,8 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(bool isFileSearch READ isFileSearch NOTIFY urlChanged)
     Q_PROPERTY(int searchBackend READ searchBackend NOTIFY loadingChanged)
     Q_PROPERTY(bool searchContentsUnavailable READ searchContentsUnavailable NOTIFY loadingChanged)
+    // A search location that asks for nothing yet (a new smart folder): no text and no rule chosen.
+    Q_PROPERTY(bool searchBlank READ searchBlank NOTIFY urlChanged)
     // The Open and Save panels (grassfield-portal, ADR-0035 D-4): {globs, mimeTypes, foldersOnly, single}, empty in Files.
     // Files the panel cannot take (a folder panel: every file; else those its filter, FileLogic::passesFilter, refuses) are
     // dimmed (role "dimmed") and never selected; `single` keeps at most one item selected. Folders are
@@ -180,6 +182,7 @@ public:
     bool isFileSearch() const;
     int searchBackend() const { return m_searchBackend; }
     bool searchContentsUnavailable() const { return m_searchContentsUnavailable; }
+    bool searchBlank() const;
     // The folder a search stands for: a tag search's folder; a search's folder, or the root of "this computer".
     QUrl searchBase() const;
     QVariantMap chooser() const { return m_chooser; }
@@ -222,7 +225,13 @@ public:
 
     Q_INVOKABLE QUrl urlAt(int row) const;
     Q_INVOKABLE QString nameAt(int row) const;
+    // Writes the dates again ("Today at 23:59" is yesterday's after midnight), and groups the rows again, when the day is no
+    // longer the one they were written for (`today`: the tests' day).
+    void lookAtDay(const QDate &today = QDate::currentDate());
     Q_INVOKABLE bool isDirAt(int row) const;
+    // What the row is sorted by, as text, for a key that no column of the list shows (FileLogic::SortKey: Created, Opened, Tags,
+    // Application); "" for the others.
+    Q_INVOKABLE QString sortTextAt(int row, int key) const;
     Q_INVOKABLE int rowForUrl(const QUrl &url) const;
     // Type-to-select: first row at or after `from` (wrapping) whose name starts with `prefix`, or -1.
     Q_INVOKABLE int findPrefix(const QString &prefix, int from) const;
@@ -343,7 +352,7 @@ private:
     void clearGroupCache();
     // A new day: the items are grouped and sorted again, outside any sort (its comparisons must see one grouping).
     void regroupForNewDay();
-    // Arms m_dayTimer for the next midnight while the rows are grouped.
+    // Arms m_dayTimer for the next midnight.
     void armDayTimer();
     void dropTags(const QUrl &url);
     // The look of a shown folder, read once per row (one lgetxattr, nothing for files and links).
@@ -408,6 +417,8 @@ private:
     mutable QElapsedTimer m_groupClock;
     // The day the cached groups were made for; a new one (seen by groupFor, or the timer armed for midnight) regroups.
     mutable QDate m_groupDay;
+    // The day the shown dates were written for.
+    QDate m_datesDay;
     mutable bool m_newDayQueued = false;
     QTimer m_dayTimer;
     bool m_descending = false;

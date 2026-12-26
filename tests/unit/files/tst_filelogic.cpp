@@ -1,6 +1,7 @@
 // Unit tests for apps/files/src/filelogic.{h,cpp} (gtest). Built and run by scripts/dev/test.sh.
 #include "clockhours.h"
 #include "filelogic.h"
+#include "windowframe.h"
 
 #include <QCollator>
 #include <QDir>
@@ -190,6 +191,29 @@ TEST(Groups, DatesNewestFirst)
                                     at(2025, 7, 1), at(2024, 12, 31), file("f")};
     for (int i = 1; i < order.size(); i++)
         EXPECT_LT(compareGroups(groupOf(order[i - 1], GroupBy::Modified, now, en), groupOf(order[i], GroupBy::Modified, now, en), c), 0) << i;
+}
+
+// A title of the language's own capital: French writes "novembre" inside a sentence, never at the head of a group (A5-23).
+TEST(Groups, TheMonthHasItsCapital)
+{
+    SortEntry e = file("f");
+    e.modified = QDateTime(QDate(2026, 3, 4), QTime(9, 0));
+    const QDateTime now(QDate(2026, 10, 26), QTime(15, 0));
+    EXPECT_EQ(groupOf(e, GroupBy::Modified, now, QLocale(QLocale::French, QLocale::France)).title, QStringLiteral("Mars"));
+    e.modified = QDateTime(QDate(2026, 8, 4), QTime(9, 0));
+    EXPECT_EQ(groupOf(e, GroupBy::Modified, now, QLocale(QLocale::French, QLocale::France)).title, QStringLiteral("Août"));
+}
+
+// The Kind column has one case, and the usual types fit in it (A5-21).
+TEST(Kinds, OneCaseAndShortNamesForTheUsualTypes)
+{
+    const QLocale fr(QLocale::French, QLocale::France);
+    EXPECT_EQ(kindText(QStringLiteral("image/jpeg"), QStringLiteral("image JPEG"), fr), QStringLiteral("Image JPEG"));
+    EXPECT_EQ(kindText(QStringLiteral("inode/directory"), QStringLiteral("Dossier"), fr), QStringLiteral("Dossier"));
+    EXPECT_EQ(kindText(QStringLiteral("application/x-new"), QStringLiteral("élément nouveau"), fr), QStringLiteral("Élément nouveau"));
+    EXPECT_EQ(kindText(QStringLiteral("text/plain"), QStringLiteral("Document de texte brut"), fr), QStringLiteral("Text"));
+    EXPECT_EQ(kindText(QStringLiteral("application/x-compressed-tar"), QStringLiteral("archive tar (compressée gzip)"), fr), QStringLiteral("TAR archive"));
+    EXPECT_EQ(kindText(QStringLiteral("application/x-none"), QString(), fr), QString());
 }
 
 TEST(Groups, KindNameSizeTagsApplication)
@@ -517,6 +541,24 @@ TEST(WindowSize, OnlyASizeInBoundsIsKept)
 
 // The Open and Save panels' filters (grassfield-portal, ADR-0035 D-4): globs without regard to case, MIME types with their
 // ancestors and "major/*"; an empty filter passes everything.
+// Only a size the person gave a window is kept for the next one: Hyprland tells every window that it is maximized, so the session
+// itself is asked (A3-30).
+TEST(WindowSize, OnlyAFreeWindowsSizeIsKept)
+{
+    const QByteArray clients = R"([
+        {"address":"0x5a01","pid":7,"size":[733,446],"floating":true,"fullscreen":0},
+        {"address":"0x5a02","pid":7,"size":[1260,640],"floating":true,"fullscreen":1},
+        {"address":"0x5a03","pid":7,"size":[630,640],"floating":true,"fullscreen":0},
+        {"address":"0x5a04","pid":8,"size":[500,300],"floating":true,"fullscreen":0}])";
+    const QByteArray tiling = R"({"v":"gfc/1","type":"tiling","gen":3,"outputs":[{"name":"eDP-1","windows":[{"address":"5a03","state":"placed"}]}],"splits":[]})";
+    EXPECT_TRUE(WindowFrame::isFree(clients, tiling, 7, 733, 446));
+    EXPECT_FALSE(WindowFrame::isFree(clients, tiling, 7, 1260, 640)) << "zoomed";
+    EXPECT_FALSE(WindowFrame::isFree(clients, tiling, 7, 630, 640)) << "tiled";
+    EXPECT_FALSE(WindowFrame::isFree(clients, tiling, 7, 500, 300)) << "another program's";
+    EXPECT_TRUE(WindowFrame::isFree(clients, "unknown request", 7, 630, 640)) << "a session without the plugin places nothing";
+    EXPECT_FALSE(WindowFrame::isFree(QByteArray(), tiling, 7, 733, 446)) << "no answer: nothing is kept";
+}
+
 TEST(PanelFilter, GlobsAndMimeTypes)
 {
     const QStringList text{QStringLiteral("text/plain")};

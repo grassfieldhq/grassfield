@@ -110,8 +110,17 @@ struct Segment {
     QUrl url;
 };
 
+// The name a folder is shown under: one of the person's own folders (user-dirs.dirs: Downloads, Pictures...) that still has its
+// English name on the disk is shown in the person's language, as in the sidebar and wherever the folder appears (R-8.5; the
+// card tells the name on the disk). Every other item keeps its own name.
+QString shownFolderName(const QString &path, const QString &name);
+
+// An item's kind as the lists show it: a short name of our own for the usual types whose comment in the MIME database is long or
+// says little to a person, else that comment, with a capital in both cases.
+QString kindText(const QString &mimeType, const QString &comment, const QLocale &locale = QLocale());
+
 // Path bar and column view segments from the first visible ancestor to `url`:
-// inside the home folder the first segment is the home folder (labelled with its name),
+// inside the home folder the first segment is the home folder (labelled with its name; the folders under shownFolderName),
 // other local paths start at the root (`rootLabel`), trash:/ starts with `trashLabel`,
 // other schemes start at "<scheme>:/".
 QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel);

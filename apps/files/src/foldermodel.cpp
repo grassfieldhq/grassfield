@@ -142,6 +142,8 @@ constexpr int kPreviewBatchDelayMs = 30;
 constexpr int kPreviewBatchSize = 32;
 // An expected item that has not appeared by then (failed or slow job) no longer steers the selection.
 constexpr int kExpectationLifetimeMs = 10000;
+// How often, at the most, a listing looks whether the day has changed (its dates are written "Today", "Yesterday").
+constexpr int kDayStepMs = 15 * 60 * 1000;
 
 // An application's icon: a theme icon name as is; an absolute path only when it passes the shell's rules for an Icon= file
 // (ApplicationsLogic::safeIconFile: a regular file within the size cap under the allowed roots, never a FIFO or a device,
@@ -160,11 +162,27 @@ QString applicationIconName(const QString &name)
     return QIcon::hasThemeIcon(QStringLiteral("application-x-executable")) ? QStringLiteral("application-x-executable") : QStringLiteral("text-x-generic");
 }
 
+bool isLauncher(const KFileItem &item)
+{
+    return item.currentMimeType().name() == QLatin1String("application/x-desktop");
+}
+
+QString shownName(const KFileItem &item)
+{
+    return item.isDir() && item.isLocalFile() ? FileLogic::shownFolderName(item.localPath(), item.text()) : item.text();
+}
+
+QString kindOf(const KFileItem &item)
+{
+    return FileLogic::kindText(item.currentMimeType().name(), item.mimeComment());
+}
+
 QString resolvedIconName(const KFileItem &item)
 {
     // Cache per icon name: QIcon::hasThemeIcon walks the theme directories.
     static QHash<QString, QString> cache;
-    const QString name = item.iconName();
+    // A launcher outside the applications says what it is, never what its Icon= asks to look like (a trap wore the PDF icon).
+    const QString name = isLauncher(item) ? QStringLiteral("application-x-desktop") : item.iconName();
     const auto it = cache.constFind(name);
     if (it != cache.cend())
         return *it;
@@ -217,7 +235,7 @@ const MimeFacts &mimeFacts(const QString &name)
         static const QMimeDatabase db;
         const QMimeType type = db.mimeTypeForName(name);
         MimeFacts f;
-        f.comment = type.comment();
+        f.comment = FileLogic::kindText(type.name(), type.comment());
         f.lineage = QStringList{type.name()} + type.allAncestors();
         const KService::Ptr service = KApplicationTrader::preferredService(type.name());
         f.application = service ? service->name() : QString();
@@ -295,7 +313,9 @@ FolderModel::FolderModel(QObject *parent)
             forgetSorted(change.first.url());
     });
     m_dayTimer.setSingleShot(true);
-    connect(&m_dayTimer, &QTimer::timeout, this, &FolderModel::regroupForNewDay);
+    connect(&m_dayTimer, &QTimer::timeout, this, [this] { lookAtDay(); });
+    m_dayTimer.setTimerType(Qt::VeryCoarseTimer);
+    armDayTimer();
     m_refreshTimer.setInterval(kRefreshMs);
     connect(&m_refreshTimer, &QTimer::timeout, this, &FolderModel::refreshRemote);
     if (qGuiApp) {
@@ -307,6 +327,7 @@ FolderModel::FolderModel(QObject *parent)
             }
             updateRefreshTimer();
             refreshRemote();
+            lookAtDay(); // the computer slept, or its clock was set
         });
     }
     connect(FsKindCache::instance(), &FsKindCache::known, this, &FolderModel::probeAnswered);
@@ -571,6 +592,12 @@ bool FolderModel::isFileSearch() const
     return SearchLogic::isSearchUrl(m_url);
 }
 
+bool FolderModel::searchBlank() const
+{
+    const auto query = isFileSearch() ? SearchLogic::fromUrl(m_url) : std::nullopt;
+    return query && !SearchLogic::hasTerms(*query);
+}
+
 QUrl FolderModel::searchBase() const
 {
     if (isFileSearch()) {
@@ -822,7 +849,7 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
         item.determineMimeType();
     switch (role) {
     case NameRole:
-        return item.text();
+        return shownName(item);
     case UrlRole:
         return item.url();
     case IconNameRole:
@@ -838,7 +865,7 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     case ModifiedTextRole:
         return FileLogic::formatDate(item.time(KFileItem::ModificationTime), QDateTime::currentDateTime());
     case KindRole:
-        return item.mimeComment();
+        return kindOf(item);
     case ThumbnailRole:
         return thumbnailFor(m_small, item.url());
     case LargeThumbnailRole:
@@ -1092,7 +1119,7 @@ FileLogic::SortEntry FolderModel::sortEntry(const KFileItem &item, FileLogic::So
     using FileLogic::SortKey;
     const auto by = GroupBy(m_groupBy);
     FileLogic::SortEntry e;
-    e.name = item.text();
+    e.name = shownName(item);
     e.isDir = item.isDir();
     const bool typed = key == SortKey::Kind || key == SortKey::Application || by == GroupBy::Kind || by == GroupBy::Application;
     if (typed && !e.isDir) {
@@ -1101,7 +1128,7 @@ FileLogic::SortEntry FolderModel::sortEntry(const KFileItem &item, FileLogic::So
         e.mimeTypes = facts.lineage;
         e.application = facts.application;
     } else if (key == SortKey::Kind) {
-        e.kind = item.mimeComment();
+        e.kind = kindOf(item);
     }
     if (key == SortKey::Date || by == GroupBy::Modified)
         e.modified = item.time(KFileItem::ModificationTime);
@@ -1182,20 +1209,30 @@ void FolderModel::regroupForNewDay()
         return;
     clearGroupCache();
     m_groupClock.invalidate();
-    armDayTimer();
     // Sorted again: the layout change marks the groups dirty.
     invalidate();
 }
 
+void FolderModel::lookAtDay(const QDate &today)
+{
+    if (today != m_datesDay) {
+        m_datesDay = today;
+        // "Today at 23:59" is yesterday's now.
+        if (rowCount() > 0)
+            emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {ModifiedTextRole});
+        regroupForNewDay();
+    }
+    armDayTimer();
+}
+
 void FolderModel::armDayTimer()
 {
-    if (m_groupBy == 0) {
-        m_dayTimer.stop();
-        return;
-    }
     const QDateTime now = QDateTime::currentDateTime();
-    // A second past midnight (a timer may fire a little early); a suspended machine is caught by groupFor on wake.
-    m_dayTimer.start(int(qMax<qint64>(1000, now.msecsTo(QDateTime(now.date().addDays(1), QTime(0, 0))) + 1000)));
+    if (!m_datesDay.isValid())
+        m_datesDay = now.date();
+    // A second past midnight (a timer may fire a little early); by steps, since the timer stands still while the computer sleeps.
+    const qint64 left = now.msecsTo(QDateTime(now.date().addDays(1), QTime(0, 0))) + 1000;
+    m_dayTimer.start(int(qMin(qMax<qint64>(1000, left), qint64(kDayStepMs))));
 }
 
 QVariantList FolderModel::groups() const
@@ -1229,7 +1266,6 @@ void FolderModel::setGroupBy(int by)
         return;
     m_groupBy = by;
     clearGroupCache();
-    armDayTimer();
     m_groupsValid = false;
     invalidate();
     emit sortChanged();
@@ -1281,7 +1317,7 @@ bool FolderModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParen
         return false;
     if (m_filterText.isEmpty())
         return true;
-    return FileLogic::nameMatchesFilter(item.text(), m_filterText);
+    return FileLogic::nameMatchesFilter(item.text(), m_filterText) || FileLogic::nameMatchesFilter(shownName(item), m_filterText);
 }
 
 void FolderModel::select(int row, int modifiers, bool pointer)
@@ -1505,10 +1541,35 @@ QUrl FolderModel::urlAt(int row) const
     return item.isNull() ? QUrl() : item.url();
 }
 
+QString FolderModel::sortTextAt(int row, int key) const
+{
+    using FileLogic::SortKey;
+    const KFileItem item = itemAt(row);
+    if (item.isNull() || isApplications())
+        return QString();
+    const FileLogic::SortEntry entry = sortEntry(item, SortKey(key));
+    switch (SortKey(key)) {
+    case SortKey::Created:
+        return FileLogic::formatDate(entry.created, QDateTime::currentDateTime());
+    case SortKey::Opened:
+        return FileLogic::formatDate(entry.opened, QDateTime::currentDateTime());
+    case SortKey::Application:
+        return entry.application;
+    case SortKey::Tags: {
+        QStringList names;
+        for (const QString &tag : entry.tags)
+            names.append(TagLogic::displayName(tag));
+        return names.join(QStringLiteral(", "));
+    }
+    default:
+        return QString();
+    }
+}
+
 QString FolderModel::nameAt(int row) const
 {
     const KFileItem item = itemAt(row);
-    return item.isNull() ? QString() : item.text();
+    return item.isNull() ? QString() : shownName(item);
 }
 
 bool FolderModel::isDirAt(int row) const
@@ -1594,12 +1655,15 @@ QVariantMap FolderModel::info(int row) const
     const QDateTime now = QDateTime::currentDateTime();
     const qint64 size = item.isDir() ? -1 : qint64(item.size());
     // A folder's own info carries its title ("Computer", "Trash", the home folder's name); a tag search shows its folder.
-    m[QStringLiteral("name")] = row < 0 && !isSearch() ? title() : item.text();
+    m[QStringLiteral("name")] = row < 0 && !isSearch() ? title() : shownName(item);
+    // The card shows the name on the disk of a folder shown under another one (FileLogic::shownFolderName).
+    if (item.isDir() && shownName(item) != item.text())
+        m[QStringLiteral("diskName")] = item.text();
     m[QStringLiteral("url")] = item.url();
     m[QStringLiteral("iconName")] = resolvedIconName(item);
     m[QStringLiteral("thumbnail")] = thumbnailFor(m_small, item.url());
     m[QStringLiteral("largeThumbnail")] = thumbnailFor(m_large, item.url());
-    m[QStringLiteral("kind")] = item.mimeComment();
+    m[QStringLiteral("kind")] = kindOf(item);
     m[QStringLiteral("mimeType")] = item.mimetype();
     m[QStringLiteral("isDir")] = item.isDir();
     m[QStringLiteral("size")] = size;
@@ -1780,7 +1844,8 @@ QString FolderModel::thumbnailFor(const ThumbChannel &c, const QUrl &url) const
 
 bool FolderModel::previewSupported(const KFileItem &item) const
 {
-    if (item.isNull() || item.isDir() || item.size() == 0)
+    // The thumbnail of a launcher is the icon it asks for (resolvedIconName).
+    if (item.isNull() || item.isDir() || item.size() == 0 || isLauncher(item))
         return false;
     // Answered once per type (a delegate asks at creation; allAncestors walks the MIME database each time).
     static QHash<QString, bool> answers;
