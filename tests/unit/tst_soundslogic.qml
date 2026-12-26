@@ -34,6 +34,15 @@ TestCase {
         }
     }
 
+    // A timer or a reminder at its hour (A11-41): heard under Calm, and with the alerts at 0; the output chosen for effects still counts.
+    function test_timerRings() {
+        const argv = SoundEffects.argvFor("timer", settings({alert: "reed", alertVolume: 0, calm: true}), []);
+        compare(argv[argv.length - 1], SoundEffects.THEME_DIR + "/grassfield-alert-reed.wav");
+        compare(argv[argv.indexOf("--volume") + 1], SoundEffects.streamVolume(SoundEffects.TIMER_VOLUME));
+        const loud = SoundEffects.argvFor("timer", settings({alertVolume: 0.9}), []);
+        compare(loud[loud.indexOf("--volume") + 1], SoundEffects.streamVolume(0.9));
+    }
+
     function test_fileFor() {
         compare(SoundEffects.fileFor("alert", "reed"), "grassfield-alert-reed.wav");
         compare(SoundEffects.fileFor("alert", "Basso"), "grassfield-alert-meadow.wav", "an unknown alert is the default");
@@ -144,7 +153,7 @@ TestCase {
     function test_everyFileHasItsLength() {
         for (const a of SoundEffects.ALERTS)
             verify(SoundEffects.DURATION_MS[SoundEffects.alertFile(a)] > 0, a);
-        for (const e of Object.keys(SoundEffects.EVENTS).filter(k => k !== "alert"))
+        for (const e of Object.keys(SoundEffects.EVENTS).filter(k => k !== "alert" && k !== "timer"))
             verify(SoundEffects.DURATION_MS[SoundEffects.EVENTS[e].file] > 0, e);
     }
 

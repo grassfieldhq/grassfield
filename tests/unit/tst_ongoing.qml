@@ -134,10 +134,47 @@ TestCase {
         compare(Ongoing.compact(call, now), {kind: "time", text: "1:05"});
         compare(Ongoing.compact(parsed({progress: 0.426}), now), {kind: "percent", value: 42});
         compare(Ongoing.compact(parsed({progress: null}), now), {kind: "none"});
-        verify(Ongoing.ticking([timer]));
-        verify(!Ongoing.ticking([parsed({})]));
+        compare(Ongoing.nextTick([timer], now, false, false, 1000), 1000);
+        compare(Ongoing.nextTick([parsed({})], now, false, false, 1000), 0);
         compare(Ongoing.symbolOf("recording"), "record");
         compare(Ongoing.symbolOf("nonsense"), "activity");
+    }
+
+    // The shell's own timers and reminders (docs/specs/notifications.md): beside the applications' activities, never one of them.
+    function test_ownActivities() {
+        const now = 1700000000000;
+        const own = (n, kind, ends) => Ongoing.ownItem({n: n, kind: kind, title: "Thé", subtitle: "", started: now, ends: ends, actions: [{id: "stop", label: "Stop"}]});
+        const timer = own(1, "timer", now + 725000), reminder = own(2, "reminder", now + 90000);
+        verify(Ongoing.isOwnId(timer.id) && !Ongoing.isOwnId(keyA));
+        // No application can take such an id.
+        compare(Ongoing.parse(JSON.parse(line({id: timer.id}))), null);
+        // The bar: whole minutes, a timer's seconds in its last one. The capsule and the popover: the seconds.
+        compare(Ongoing.barText(timer, now), {kind: "minutes", value: 13});
+        compare(Ongoing.compact(timer, now), {kind: "time", text: "12:05"});
+        compare(Ongoing.barText(timer, now + 700000), {kind: "time", text: "0:25"});
+        compare(Ongoing.barText(reminder, now + 60000), {kind: "minutes", value: 1});
+        compare(Ongoing.compact(reminder, now), {kind: "none"});
+        // One wake-up a minute (P1), a second when someone looks or in the last minute, none under the lock.
+        compare(Ongoing.nextTick([timer], now, false, false, 1000), 5001);
+        compare(Ongoing.nextTick([timer], now + 5001, false, false, 1000), 60000);
+        compare(Ongoing.nextTick([timer], now, true, false, 1000), 1000);
+        compare(Ongoing.nextTick([timer], now + 700000, false, false, 1000), 1000);
+        compare(Ongoing.nextTick([timer], now, true, true, 1000), 0);
+        compare(Ongoing.nextTick([timer, reminder], now, false, false, 1000), 5001);
+        // They come and go together, keep their place, and stay when the bridge goes.
+        let s = Ongoing.apply(Ongoing.empty(), parsed({}));
+        s = Ongoing.withOwn(s, [timer, reminder]);
+        compare(Object.keys(s.items).length, 3);
+        const seq = s.items[timer.id].seq;
+        s = Ongoing.withOwn(s, [Object.assign({}, timer, {title: "Café"})]);
+        compare(s.items[timer.id].title, "Café");
+        compare(s.items[timer.id].seq, seq);
+        verify(s.items[reminder.id] === undefined && s.items[keyA] !== undefined);
+        compare(Object.keys(Ongoing.ownOnly(s).items), [timer.id]);
+        // They ring by their own clock: no moment of the capsule.
+        compare(Ongoing.dueTimers(s, now + 725000, 4000), []);
+        // Under the lock: the glyph and nothing the person wrote.
+        compare(Ongoing.view(timer, true).title, "");
     }
 
     function test_shellLines() {

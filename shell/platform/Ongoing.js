@@ -26,7 +26,9 @@ var symbols = {
     recording: "record",
     install: "download",
     call: "phone",
-    progress: "activity"
+    progress: "activity",
+    // The shell's own (shell/notifications/Countdowns.qml), never an application's: not in `kinds`.
+    reminder: "bell"
 };
 
 function symbolOf(kind) {
@@ -35,6 +37,43 @@ function symbolOf(kind) {
 
 function isKey(id) {
     return typeof id === "string" && /^[0-9a-f]{16}$/.test(id);
+}
+
+// ---- the shell's own activities: its timers and reminders (docs/specs/notifications.md) ----
+// They stand beside the applications' in the same item, capsule and popover, under ids no application can have.
+
+function isOwnId(id) {
+    return typeof id === "string" && /^fffffffffffe[0-9a-f]{4}$/.test(id);
+}
+
+function ownId(n) {
+    return "fffffffffffe" + (n & 0xffff).toString(16).padStart(4, "0");
+}
+
+// {n, kind: "timer" | "reminder", title, subtitle, started, ends, actions: [{id, label}]}
+function ownItem(o) {
+    return {id: ownId(o.n), app: "", kind: o.kind, title: o.title, subtitle: o.subtitle, progress: null, started: o.kind === "timer" ? o.started : null,
+        ends: o.ends, actions: o.actions, redacted: false, own: true};
+}
+
+// The state with exactly these activities of the shell's own (what the applications publish stays).
+function withOwn(state, list) {
+    const items = {};
+    let seq = state.seq;
+    for (const id in state.items) {
+        if (!isOwnId(id))
+            items[id] = state.items[id];
+    }
+    for (const it of list) {
+        const known = state.items[it.id];
+        items[it.id] = Object.assign({}, it, {seq: known !== undefined ? known.seq : ++seq, reached: false, rang: false});
+    }
+    return {items: items, seq: seq};
+}
+
+// What stays when the bridge goes: the shell's own.
+function ownOnly(state) {
+    return withOwn({items: {}, seq: state.seq}, ordered(state).filter(it => it.own === true));
 }
 
 function isActionId(id) {
@@ -47,7 +86,7 @@ function timeOrNull(value) {
 
 // A parsed "ongoing" JSON object -> {id, app, kind, title, subtitle, progress, started, ends, actions, redacted}, or null.
 function parse(msg) {
-    if (!msg || typeof msg !== "object" || !isKey(msg.id) || kinds.indexOf(msg.kind) < 0)
+    if (!msg || typeof msg !== "object" || !isKey(msg.id) || isOwnId(msg.id) || kinds.indexOf(msg.kind) < 0)
         return null;
     const redacted = msg.redacted === true;
     const app = typeof msg.app === "string" && /^[A-Za-z0-9._-]{0,255}$/.test(msg.app) ? msg.app : "";
@@ -150,6 +189,9 @@ function duration(seconds) {
 // {kind: "time", text} (the countdown's remaining or the elapsed time), {kind: "percent", value} (0..100, whole), or
 // {kind: "none"} (indeterminate). A countdown rounds up, as a kitchen timer shows 0:01 until the end.
 function compact(item, nowMs) {
+    // A reminder says its hour in words, not a countdown.
+    if (item.own === true && item.kind !== "timer")
+        return {kind: "none"};
     if (item.ends !== null)
         return {kind: "time", text: duration(Math.ceil((item.ends - nowMs) / 1000))};
     if (item.started !== null)
@@ -159,9 +201,38 @@ function compact(item, nowMs) {
     return {kind: "none"};
 }
 
-// True while some item shows a time that moves (the bar then ticks once a second).
-function ticking(items) {
-    return items.some(it => it.ends !== null || it.started !== null);
+// The text of a menu bar item: `compact`, but the shell's own activities count in whole minutes until the last one ({kind: "minutes",
+// value}), so that a timer nobody looks at does not wake the computer every second. The capsule and the popover say the seconds.
+function barText(item, nowMs) {
+    if (item.own !== true)
+        return compact(item, nowMs);
+    const left = item.ends - nowMs;
+    if (item.kind === "timer" && left <= MINUTE)
+        return compact(item, nowMs);
+    return {kind: "minutes", value: Math.max(1, Math.ceil(left / MINUTE))};
+}
+
+var MINUTE = 60000;
+
+// How long until a time shown moves (ms), 0 when none does: a second (`stepMs`) for an application's time and for a timer in its last
+// minute, else the shell's own next whole minute. `watched`: a capsule or a popover shows the seconds; `hidden`: the session is locked
+// (the bar is under the lock, and the shell's own timers ring by their own clock).
+function nextTick(items, nowMs, watched, hidden, stepMs) {
+    let wait = 0;
+    for (const it of items) {
+        if (it.ends === null && it.started === null)
+            continue;
+        let own = stepMs;
+        if (it.own === true) {
+            if (hidden)
+                continue;
+            const left = it.ends - nowMs;
+            if (it.kind !== "timer" || left > MINUTE && !watched)
+                own = left <= 0 ? MINUTE : left % MINUTE + 1;
+        }
+        wait = wait === 0 ? own : Math.min(wait, own);
+    }
+    return wait;
 }
 
 // ---- shell -> bridge lines ("" when an argument is invalid) ----
@@ -227,7 +298,7 @@ function momentOfEnd(known, nowMs) {
 // The timers whose end came within the last `freshMs` and was not a moment yet, oldest first: each one is "done" now (ring
 // marks it). A timer that ended long before the shell learned of it (a replay) rings no more.
 function dueTimers(state, nowMs, freshMs) {
-    return ordered(state).filter(it => it.kind === "timer" && !it.redacted && !it.rang && it.ends !== null && it.ends <= nowMs && nowMs - it.ends <= freshMs);
+    return ordered(state).filter(it => it.kind === "timer" && it.own !== true && !it.redacted && !it.rang && it.ends !== null && it.ends <= nowMs && nowMs - it.ends <= freshMs);
 }
 
 function ring(state, id) {

@@ -49,6 +49,11 @@ is read as people write it: a final "=", an "x" between two numbers, "**", "√"
 command); in French the Settings page reads "Écran verrouillé" and the command "Verrouiller l’écran". Tests: `tst_searchunits`,
 `tst_searchcalc`, `tests/shell/search_locale`.
 
+## Timers and reminders
+"timer 10 min", "rappel 15 h appeler Awa": one row before everything else ("Timer", "Reminder"), which Return sets (`docs/specs/notifications.md`,
+"Timers and reminders"; `Countdowns.read`). Without the word ("10 min") Search converts, as before. The words come with
+Settings > Search > Commands.
+
 ## Known limitations
 - The contents of documents are searched only where `localsearch` is installed and has indexed them (Omarchy 4.6 does not install it); its indexer runs in the session since `XDG_SESSION_CLASS=user` reaches the user manager (`packaging/uwsm/env-grassfield`).
 

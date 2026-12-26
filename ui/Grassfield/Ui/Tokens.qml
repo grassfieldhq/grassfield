@@ -780,6 +780,8 @@ QtObject {
     readonly property real controlToggleDisabledKnobOpacity: opacityO50
     // a slider's pill knob width, px: a pill a little wider than tall (control.sliderKnob 16); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlSliderKnobWidth: 20
+    // the part of an app's volume row its name takes, the level the rest: a long name ends in an ellipsis and the levels of all the apps start on one line (docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; ADR-0068]
+    readonly property real controlAppVolumeNameShare: 0.42
     // a compact slider's track (Quick Settings' levels), px: thinner than the windows' slider (control.sliderTrack) inside a card (docs/design-system.md section 12.12); on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlSliderTrackCompact: 4
     // a stepped slider's stops: dots 2 wide under the track (Settings' resolution and key repeat sliders), small enough not to read as a second control [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -1082,6 +1084,14 @@ QtObject {
     readonly property int notificationCalmForMs: 3600000
     // the local hour at which Calm's "until tomorrow" choice ends: the next morning, when a working day starts (Calme / Calm, Q-42) [ref: docs/cahier-des-charges.md section 13, Q-42; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationCalmTomorrowHour: 8
+    // ms, the longest one wait of the timers and reminders (one wake-up for the next thing to do; a far reminder looks again once an hour, since a timer does not count the time asleep and a QML timer holds 24 days at most) [ref: docs/cahier-des-charges.md section 10, P1; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Timers and reminders]
+    readonly property int notificationCountdownWaitMs: 3600000
+    // characters the timers' field takes: a length or an hour and a name of 64 with room for the words around them [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Timers and reminders]
+    readonly property int notificationCountdownFieldMax: 120
+    // ms between two sounds of a timer that rings: the longest alert sound (0.9 s) and twice as much silence, so that it calls without filling the room [ref: docs/cahier-des-charges.md R-4.7.1; docs/design-system.md § 9. Sound; docs/specs/notifications.md § Timers and reminders]
+    readonly property int notificationRingEveryMs: 3000
+    // how many times a timer sounds, half a minute with notification.ringEveryMs: heard from the next room, over by itself when nobody is there; its notice stays [ref: docs/cahier-des-charges.md R-4.7.1; docs/design-system.md § 9. Sound; docs/specs/notifications.md § Timers and reminders]
+    readonly property int notificationRingCount: 10
     // ms between two checks of Calm's deadline and schedule (a timer does not count the time asleep, so a resume ends or starts it at most this late) [ref: docs/cahier-des-charges.md section 13, Q-42; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationCalmCheckMs: 60000
     // ms to wait after the set of sender apps changes before notification-apps.json is rewritten, so a burst of new senders makes one write [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]

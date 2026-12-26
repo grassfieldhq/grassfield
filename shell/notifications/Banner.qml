@@ -117,7 +117,7 @@ Item {
             appName: root.appName
             urgency: root.urgency
             actionsJson: Notifications.actionsFor(root.actionsJson, root.appName)
-            live: root.nid >= 0
+            live: root.nid >= 0 || Notifications.isAlarm(root.key)
             body: Notifications.bodyFor(root.bodyHtml, root.appName)
             timeText: Notifications.timeFor(root.time)
             iconSource: Notifications.appIconSource(root.shownImage, Notifications.appIconFor(root.appIcon, root.appName)) || Notifications.senderIcon(root.key)

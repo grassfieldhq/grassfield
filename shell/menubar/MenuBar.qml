@@ -547,15 +547,15 @@ Scope {
             function ongoingText(item: var): string {
                 if (item.ended === true)
                     return "";
-                const shown = OngoingLogic.compact(item, win.ongoingNow);
-                return shown.kind === "time" ? shown.text : (shown.kind === "percent" ? qsTr("%1%").arg(shown.value) : "");
+                const shown = OngoingLogic.barText(item, win.ongoingNow);
+                return shown.kind === "minutes" ? Countdowns.minutesText(shown.value) : shown.kind === "time" ? shown.text : (shown.kind === "percent" ? qsTr("%1%").arg(shown.value) : "");
             }
             // "<App>: <title>" ("In Progress" when redacted), for assistive technologies.
             function ongoingName(item: var): string {
                 if (item.redacted || item.title === "")
                     return qsTr("In Progress");
                 const app = item.app !== "" ? Apps.nameFor(item.app) : "";
-                const name = app !== "" ? qsTr("%1: %2").arg(app).arg(item.title) : item.title;
+                const name = app !== "" ? qsTr("%1: %2").arg(app).arg(item.title) : item.own === true ? qsTr("%1, %2").arg(item.title).arg(item.subtitle) : item.title;
                 // An ended activity's item, while its moment is out: what became of it, in words.
                 if (item.ended === true && item.outcome === "done")
                     return qsTr("%1, done").arg(name);

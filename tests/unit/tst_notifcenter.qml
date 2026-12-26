@@ -192,6 +192,17 @@ TestCase {
         compare(CenterLogic.headStep("close", true, false, true), "clear");
     }
 
+    // The clock's card (timers and reminders), under the head: after Clear All, before the first card.
+    function test_headStepTimers() {
+        compare(CenterLogic.headStep("clear", true, true, true, false, true), "timers");
+        compare(CenterLogic.headStep("calm", true, true, false, false, true), "timers");
+        compare(CenterLogic.headStep("timers", true, true, true, false, true), "firstCard");
+        compare(CenterLogic.headStep("timers", false, true, true, false, true), "clear");
+        compare(CenterLogic.headStep("timers", false, true, false, false, true), "calm");
+        compare(CenterLogic.headStep("cardsStart", false, true, true, false, true), "timers");
+        compare(CenterLogic.headStep("panel", true, false, false, false, true), "timers");
+    }
+
     // S1-16, S1-17: what a click does, for each notification (a default action, other actions, none) with its application open or closed,
     // in the Feed and on a banner.
     function test_clickPlan() {
