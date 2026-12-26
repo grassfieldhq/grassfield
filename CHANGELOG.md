@@ -13,6 +13,9 @@ Format: one section per version, newest first.
 - New, Files: a drag of several items shows how many it carries, in every view, and a listing scrolls while files are held at
   its edge, so a drag reaches a folder that is not on screen.
 
+- Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
+  Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
+
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
   only the first) and sets the system (GTK) appearance and Chromium's own frame in it and in all your other profiles.
