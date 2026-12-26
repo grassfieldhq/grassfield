@@ -24,6 +24,9 @@ FocusScope {
     readonly property var item: Ongoing.view(Ongoing.find(MenuBridge.ongoing, root.activityId), SessionState.locked)
     readonly property bool alive: root.item !== null
     readonly property bool redacted: root.alive && root.item.redacted
+    // The shell's own entry (MenuBridge.showOwn): no app, so the kind's symbol, and no amount that could move.
+    readonly property bool own: root.alive && root.item.own === true
+    readonly property bool unnamed: root.redacted || root.own
     readonly property var entry: root.alive && root.item.app !== "" ? Apps.lookup(root.item.app) : null
     readonly property string appName: root.alive && root.item.app !== "" ? Apps.nameFor(root.item.app) : ""
     readonly property real pad: Tokens.quicksettingsPadding
@@ -82,7 +85,7 @@ FocusScope {
 
             // The app's own icon (resolved by the shell from the verified desktop id); the kind's symbol when redacted.
             TintedIcon {
-                visible: !root.redacted
+                visible: !root.unnamed
                 size: Tokens.ongoingAppIconSize
                 anchors.verticalCenter: parent.verticalCenter
                 source: root.redacted ? "" : ThemeIcons.appIcon(root.entry ? root.entry.icon : (root.alive ? root.item.app : ""), "application-x-executable")
@@ -90,7 +93,7 @@ FocusScope {
             }
 
             Icon {
-                visible: root.redacted
+                visible: root.unnamed
                 size: Tokens.ongoingAppIconSize
                 anchors.verticalCenter: parent.verticalCenter
                 color: Appearance.colors.text
@@ -136,7 +139,7 @@ FocusScope {
         Row {
             width: parent.width
             spacing: Tokens.spacingSm
-            visible: root.alive && root.shown.kind !== "time"
+            visible: root.alive && root.shown.kind !== "time" && !root.own
 
             ProgressBar {
                 id: bar

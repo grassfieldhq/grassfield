@@ -27,7 +27,10 @@ Format: one section per version, newest first.
 
 - New: your own agent, such as Claude Code or Codex, can read this desktop's state: the appearance, the volume, Calm, Night Light and
   whether Wi-Fi is on. It is off until you turn it on in Settings › Privacy & Security › Agents, which gives the line to paste for each agent.
-  An agent changes nothing, and never gets a network's name, a window, a file or the screen.
+  It can also set the appearance, the sound, the media, Calm, Night Light and the place of a window, and list which apps have one: Grassfield asks
+  you first, once or until the agent ends, and In Progress then shows it with Stop. It never gets a network's name, a window's title, a file or
+  the screen.
+- Fixed: the default button of the shell's alerts (Log Out, Empty Trash, a notice) has the keyboard again, so that Return presses it.
 
 - New: Search sets what you name. "Dark Appearance", "Light Appearance" and "Automatic Appearance" are commands of their own, and
   "volume 40" sets the volume to 40%. "files left" puts the window of Files on the left, and "minimize files" minimizes it, whatever

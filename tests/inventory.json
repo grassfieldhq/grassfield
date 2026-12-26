@@ -53,6 +53,7 @@
 "tests": [
  {"path": "tests/unit/tst_a11ypress.qml", "layer": "headless"},
  {"path": "tests/unit/tst_agentlink.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_agenttools.qml", "layer": "headless"},
  {"path": "tests/unit/tst_appearanceswitch.qml", "layer": "headless"},
  {"path": "tests/unit/tst_accent.qml", "layer": "headless"},
  {"path": "tests/unit/tst_accountpicker.qml", "layer": "headless"},
@@ -500,6 +501,7 @@
  {"path": "tests/shell/i18n_live/shell.qml", "layer": "headless"},
  {"path": "tests/shell/menu_shortcut_fr/shell.qml", "layer": "headless"},
  {"path": "tests/shell/notif_center_list/shell.qml", "layer": "headless"},
+ {"path": "tests/shell/agent_request/shell.qml", "layer": "headless"},
  {"path": "tests/shell/quick_feed/shell.qml", "layer": "headless"},
  {"path": "tests/shell/notif_center_random/shell.qml", "layer": "headless"},
  {"path": "tests/shell/notif_center_random2/shell.qml", "layer": "headless"},

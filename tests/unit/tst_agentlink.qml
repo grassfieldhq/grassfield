@@ -47,6 +47,13 @@ TestCase {
             compare(Link.request(bad), null, bad);
     }
 
+    function test_cancelled() {
+        compare(Link.cancelled('{"cancel": 3}'), 3);
+        for (const no of ["", "3", '{"cancel": 0}', '{"cancel": "3"}', '{"cancel": 1.5}', '{"cancel": 3, "n": 3}', '{"n": 1, "tool": "a"}'])
+            compare(Link.cancelled(no), 0, no);
+        compare(Link.request('{"cancel": 3}'), null);
+    }
+
     function test_split() {
         compare(Link.split("a\nb\nc"), {lines: ["a", "b"], rest: "c"});
         compare(Link.split("a"), {lines: [], rest: "a"});

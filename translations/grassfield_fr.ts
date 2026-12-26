@@ -1392,6 +1392,33 @@
     </message>
 </context>
 <context>
+    <name>AgentRequestPanel</name>
+    <message>
+        <source>%1 asks for this list: the app and the display of each window, never its title.</source>
+        <translation>%1 demande cette liste&#xa0;: l’app et l’écran de chaque fenêtre, jamais son titre.</translation>
+    </message>
+    <message>
+        <source>%1 asks for this change.</source>
+        <translation>%1 demande ce changement.</translation>
+    </message>
+    <message>
+        <source>Allowed until it ends, it can also list your windows, move them, and change the appearance, the sound, the media, Calm and Night Light, without asking again.</source>
+        <translation>Autorisé jusqu’à sa fin, il pourra aussi lister vos fenêtres, les déplacer, et modifier l’apparence, le son, les médias, Calme et l’éclairage nocturne, sans redemander.</translation>
+    </message>
+    <message>
+        <source>Allow Until It Ends</source>
+        <translation>Autoriser jusqu’à sa fin</translation>
+    </message>
+    <message>
+        <source>Allow Once</source>
+        <translation>Autoriser une fois</translation>
+    </message>
+    <message>
+        <source>Don&apos;t Allow</source>
+        <translation>Ne pas autoriser</translation>
+    </message>
+</context>
+<context>
     <name>AgentsPage</name>
     <message>
         <source>Agents</source>
@@ -1402,16 +1429,16 @@
         <translation>Un agent est un programme que vous lancez, comme Claude Code ou Codex, et qui travaille pour vous à l’aide d’un modèle.</translation>
     </message>
     <message>
-        <source>What an agent reads goes to whoever runs its model, most often a company. It is never told a network’s name, a window, a file or what is on the screen.</source>
-        <translation>Ce qu’un agent lit est transmis à qui fait fonctionner son modèle, le plus souvent une entreprise. Il ne reçoit jamais le nom d’un réseau, une fenêtre, un fichier ni ce qui est à l’écran.</translation>
+        <source>What an agent reads goes to whoever runs its model, most often a company. It is never told a network’s name, a window’s title, a file or what is on the screen.</source>
+        <translation>Ce qu’un agent lit part vers qui fait tourner son modèle, le plus souvent une entreprise. Il ne reçoit jamais le nom d’un réseau, le titre d’une fenêtre, un fichier ou ce qui est à l’écran.</translation>
     </message>
     <message>
-        <source>Let Agents Read This Desktop’s State</source>
-        <translation>Laisser les agents lire l’état de ce bureau</translation>
+        <source>Let Agents Use This Desktop</source>
+        <translation>Laisser les agents utiliser ce bureau</translation>
     </message>
     <message>
-        <source>The appearance, the volume, Calm, Night Light, and whether Wi-Fi is on. Nothing else, and an agent changes nothing.</source>
-        <translation>L’apparence, le volume, Calme, Éclairage nocturne, et si le Wi-Fi est activé. Rien d’autre, et un agent ne change rien.</translation>
+        <source>They read the appearance, the volume, Calm, Night Light, and whether Wi-Fi is on. This desktop asks you before one lists your windows or changes anything.</source>
+        <translation>Ils lisent l’apparence, le volume, Calme, l’éclairage nocturne et si le Wi-Fi est activé. Ce bureau vous demande avant que l’un d’eux liste vos fenêtres ou change quoi que ce soit.</translation>
     </message>
     <message>
         <source>Connect an Agent</source>
@@ -1440,6 +1467,29 @@
     <message>
         <source>Copy the line for %1</source>
         <translation>Copier la ligne pour %1</translation>
+    </message>
+</context>
+<context>
+    <name>Agreement</name>
+    <message>
+        <source>See the List of Open Windows</source>
+        <translation>Voir la liste des fenêtres ouvertes</translation>
+    </message>
+    <message>
+        <source>An agent can change this desktop</source>
+        <translation>Un agent peut modifier ce bureau</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>A program that calls itself “%1”</source>
+        <translation>Un programme qui se nomme «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>A program that gives no name</source>
+        <translation>Un programme qui ne donne pas de nom</translation>
     </message>
 </context>
 <context>

@@ -198,7 +198,8 @@ does not check its gate.
 
 `agent open` runs nothing either, but it opens a way to run something: the shell then connects to the socket of the program that asked, and
 answers a closed list of tools there (`docs/specs/act.md`, ADR-0094 D-6; **dedicated review R12 required**). It answers `off` until the person turns
-agents on in Settings, and no IPC function answers for the person.
+agents on in Settings. What changes something there waits for the person's answer to the shell's own request (section 4 of that file), and no IPC
+function gives that answer in a real session.
 
 <!-- ipc-inventory:begin -->
 | Target | Functions | Class | Caller, or why it is gated |
@@ -227,6 +228,9 @@ agents on in Settings, and no IPC function answers for the person.
 | activity | quit | action | Activity Monitor's Quit of a process that owns windows (`apps/activity/src/actions.cpp`, through `shellIpcArgs()`; ADR-0038 AM52, AM61): closes the windows whose client is that pid, as the Dock's Quit (an xdg close: the app may ask to save); answers `ok`, `no-windows` (the app then sends SIGTERM itself) or `refused` (a pid of 1 or below); never kills, reads no title; a shell reaches its own compositor's windows only (a nested session's, the nested ones) |
 | agent | open | action | `packaging/bin/grassfield-mcp`, which the person's own agent runs (ADR-0094 D-6). Answers `off` (the switch in Settings, off by default; asked first), `locked`, `refused` (an id or a socket not of the program's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/agent/`), `busy` (eight are open) or `accepted`; accepted, the shell connects to that socket only |
 | agent | status | dev | returns the open channels and the name each program gave itself (`tests/shell/agent_link.sh`) |
+| agent | tools | dev | returns the shell's list of tools and the values each takes, to compare with the program's (`tests/shell/agent_link.sh`) |
+| agent | asked | dev | returns the request on the screen: the tool, the name the program gave itself and the title |
+| agent | answer | dev | answers the request in the person's place, or presses Stop: **refused in a real session**, where only the person answers (ADR-0094 D-5) |
 | picker | request | action | `packaging/session-bin/hyprland-share-picker`, the stand-in xdph runs as its screen-sharing picker (ADR-0035 D-6). Answers `accepted`, `busy` (one picker at a time), `locked` (refused while the session is locked, owner decision Q15) or `refused` (an id or socket not of the stand-in's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/picker/`); accepted, the shell connects to that socket only, shows the panel once the stand-in's window list has come, and answers one choice or a cancel there. The stand-in checks the answer again before xdph reads it (a listed window, a display Hyprland lists) |
 | picker | status, choose | dev | `status` returns the open request and xdph's window titles; `choose` answers the open panel as the user would (`tests/shell/share_picker_ipc.sh`) |
 | update | check | action | `packaging/shims/omarchy-shell` (Omarchy's update status from inside `omarchy update`, ADR-0033 U9: origin `omarchy`); Grassfield Settings and Grassfield Store (origin `user`: "Check Now", opening the pane); `packaging/bin/grassfield-pacman-watch` from `grassfield-pacman-watch.service`, started by its path unit when pacman's local database changed (ADR-0041 U31: origin `system`, announced as a scheduled check is). Runs Grassfield's own checker once (a running check is joined, never a second one), answers `ok`, or `refused` for another origin; returns nothing it found (the result goes to `software-update.json`, ADR-0020) |

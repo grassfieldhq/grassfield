@@ -696,7 +696,7 @@ Scope {
                 for (let i = 0; i < trays.length; i++)
                     list.push({key: "tray" + i, width: statusIconWidth, optional: true});
                 for (let i = 0; i < ongoingItems.length; i++)
-                    list.push({key: "ongoing" + ongoingItems[i].id, width: ongoingWidth(ongoingItems[i]), optional: true});
+                    list.push({key: "ongoing" + ongoingItems[i].id, width: ongoingWidth(ongoingItems[i]), optional: ongoingItems[i].own !== true});
                 if (Settings.menubarShowScreenCapture)
                     list.push({key: "capture", width: statusIconWidth, optional: true});
                 if (showNowPlaying)

@@ -107,6 +107,24 @@ TestCase {
         compare(Ongoing.ordered(full).length, Ongoing.limits.activities);
     }
 
+    // The shell's own entries (ADR-0094 D-5): there whatever the others do, and no line of the bridge makes one.
+    function test_theShellsOwn() {
+        const own = id => Object.assign(parsed({id: id, app: ""}), {own: true});
+        const other = i => parsed({id: "00000000000000c" + i});
+        compare(parsed({own: true}).own, undefined);
+        let s = Ongoing.apply(Ongoing.empty(), own(keyA));
+        for (let i = 0; i < 4; i++)
+            s = Ongoing.apply(s, other(i));
+        compare(Ongoing.barItems(s, 3).map(i => i.id), [keyA, "00000000000000c2", "00000000000000c3"], "never pushed out of the bar");
+        s = Ongoing.apply(s, own(keyB));
+        compare(Ongoing.barItems(s, 1).map(i => i.id), [keyA, keyB]);
+        compare(Ongoing.ordered(Ongoing.ownOnly(s)).map(i => i.id), [keyA, keyB], "a bridge that is gone leaves them");
+        let full = Ongoing.empty();
+        for (let i = 0; i < Ongoing.limits.activities; i++)
+            full = Ongoing.apply(full, parsed({id: ("0000000000000000" + (1000 + i).toString(16)).slice(-16)}));
+        verify(Ongoing.find(Ongoing.apply(full, own(keyA)), keyA) !== null, "and always has room");
+    }
+
     function test_lockRedaction() {
         const it = parsed({});
         const locked = Ongoing.view(it, true);

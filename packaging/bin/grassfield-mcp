@@ -12,6 +12,7 @@ the shell with `agent open <id> <socket>`. The shell answers "accepted" and conn
 default), "locked", "busy" or "refused". Then each side writes one JSON object per line, in ASCII:
   this program   {"hello": <id>, "name": <the agent's own name>}, then {"n": 1, "tool": <name>, "args": {…}}
   the shell      {"ready": 1}, then {"n": 1, "result": {…}} or {"n": 1, "error": <a word of docs/specs/act.md>}
+A tool that needs the person's agreement is answered once they answered the shell's own request; {"cancel": 1} takes that request away.
 The end of either side ends the channel.
 
 Nothing here is a protection against another program of the same user (ADR-0094 D-7): it can ask the shell the same way. The folder keeps
@@ -21,6 +22,7 @@ import json
 import os
 import re
 import secrets
+import select
 import signal
 import socket
 import stat
@@ -33,6 +35,7 @@ SHELL_DIR = "/usr/share/grassfield/shell"
 ACK_SECONDS = 8.0  # a loaded machine answers `qs ipc` late (packaging/session-bin/hyprland-share-picker says what was measured)
 CONNECT_SECONDS = 2.0
 ANSWER_SECONDS = 10.0
+PERSON_SECONDS = 45.0  # the shell waits 30 s for the person's answer
 MAX_LINE = 65536
 MAX_MESSAGE = 1 << 20  # one message of the agent, in bytes
 WORDS = ("accepted", "off", "locked", "busy", "refused")
@@ -67,7 +70,7 @@ def tr(text):
 
 
 class Refused(Exception):
-    """The session said no, or nothing: `why` is a key of SAID, or the error word of an answer."""
+    """The session said no, or nothing: `why` is a key of SAID, or the error word of an answer; "given up" when the agent did."""
 
     def __init__(self, why):
         super().__init__(why)
@@ -83,16 +86,53 @@ TOLD = {
     "absent": "Grassfield is not running in this session.",
     "late": "The desktop did not answer in time.",
     "unknown": "This desktop does not have this tool: its version differs from the one of grassfield-mcp.",
+    "arguments": "The arguments are not those of the tool.",
+    "declined": "The person did not allow this. Nothing changed. Do not ask again unless they tell you to.",
+    "unanswered": "The person did not answer the desktop's request in time. Nothing changed. Tell them what you wanted to do, and wait for them.",
+    "later": "The person has something else open, so the desktop could not ask them. Nothing changed. Try again later.",
+    "window": "No window has this handle: it is closed, or the handle comes from an earlier connection. Call list_windows again.",
+    "unavailable": "This computer cannot do this now.",
+    "failed": "The desktop could not do it.",
 }
 
-INSTRUCTIONS = "Reads a few states of the person's Grassfield desktop. It cannot see windows, files, the screen or the clipboard."
+INSTRUCTIONS = (
+    "Reads a few states of the person's Grassfield desktop, and changes a few when the person agrees: the desktop asks them itself, before the first"
+    " change, and a call then takes up to 30 seconds. Use it only for what the person asked. It cannot read window titles, files, the screen or the"
+    " clipboard, and cannot turn the computer off, lock it, or change its other settings."
+)
 
 
 def _nullable(kind, text, **more):
     return dict({"type": [kind, "null"], "description": text}, **more)
 
 
-# The closed list (D-4), as the agent sees it. The shell has its own (AgentLink.qml): a name here opens nothing by itself.
+PLACES = ["left", "right", "top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right", "fill", "center", "previous"]
+LAYOUTS = ["left-right", "right-left", "top-bottom", "bottom-top", "quarters", "left-quarters", "right-quarters", "top-quarters", "bottom-quarters"]
+WINDOW = {"type": "string", "description": "A window's handle, from list_windows."}
+
+
+def _change(name, title, text, args, again=True):
+    """A tool that changes one state once the person agreed. `again`: a second call changes nothing more."""
+    return {
+        "name": name,
+        "title": title,
+        "description": text + " The desktop asks the person first, unless they agreed until you disconnect.",
+        "inputSchema": {"type": "object", "properties": args, "required": list(args), "additionalProperties": False},
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "done": {"type": "boolean"},
+                "changed": {"type": "boolean", "description": "False when it was so already: the person was then not asked."},
+            },
+            "required": ["done", "changed"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": again, "openWorldHint": False},
+    }
+
+
+# The closed list (D-4), as the agent sees it. The shell has its own (shell/agent/Tools.js): a name here opens nothing by itself, and
+# tests/shell/agent_link.sh holds the two together.
 TOOLS = [
     {
         "name": "read_desktop",
@@ -117,6 +157,69 @@ TOOLS = [
         },
         "annotations": {"readOnlyHint": True, "openWorldHint": False},
     },
+    {
+        "name": "list_windows",
+        "title": "List the open windows",
+        "description": "Returns the open windows, each with a handle, its app and its display, never its title. A handle is valid until you disconnect."
+        " The desktop asks the person first, unless they agreed until you disconnect.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "windows": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "window": {"type": "string", "description": "The handle."},
+                            "app": {"type": "string"},
+                            "display": _nullable("string", "The display's name; null for a window put away."),
+                        },
+                        "required": ["window", "app", "display"],
+                        "additionalProperties": False,
+                    },
+                }
+            },
+            "required": ["windows"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": True, "openWorldHint": False},
+    },
+    _change(
+        "set_appearance",
+        "Set the appearance",
+        "Makes the desktop light, dark, or light by day and dark by night (auto).",
+        {"appearance": {"type": "string", "enum": ["light", "dark", "auto"]}},
+    ),
+    _change("step_volume", "Step the volume", "Turns the sound up or down by one step of 5 per cent.", {"direction": {"type": "string", "enum": ["up", "down"]}}, False),
+    _change("set_muted", "Mute or unmute", "Turns the sound off (true) or on again (false).", {"muted": {"type": "boolean"}}),
+    _change(
+        "control_media",
+        "Control the media",
+        "Plays or pauses what the desktop's player has, or goes to its next or previous track.",
+        {"action": {"type": "string", "enum": ["play", "pause", "next", "previous"]}},
+        False,
+    ),
+    _change(
+        "set_calm",
+        "Set Calm",
+        "Turns Calm (do not disturb) on or off, or on for one hour or until tomorrow.",
+        {"calm": {"type": "string", "enum": ["on", "off", "hour", "tomorrow"]}},
+    ),
+    _change("set_night_light", "Set Night Light", "Turns the screen's warmer colours on or off.", {"on": {"type": "boolean"}}),
+    _change(
+        "place_window",
+        "Place a window",
+        "Moves and sizes one window: a half or a quarter of its display, the whole of it (fill), its centre, or where it was before (previous).",
+        {"window": WINDOW, "place": {"type": "string", "enum": PLACES}},
+    ),
+    _change(
+        "arrange_windows",
+        "Arrange windows",
+        "Lays out a window and the others last used on its display, side by side or in quarters. The first word of the layout is where this window goes.",
+        {"window": WINDOW, "layout": {"type": "string", "enum": LAYOUTS}},
+    ),
+    _change("minimize_window", "Minimize a window", "Puts a window away in the Dock.", {"window": WINDOW}),
 ]
 
 
@@ -239,14 +342,22 @@ class Channel:
         except OSError:
             raise Refused("ended") from None
 
-    def read(self, seconds):
-        # The next line, an object. The shell's silence, or a line that is none, is "late"; its end is "ended".
+    def read(self, seconds, given_up=None):
+        # The next line, an object. The shell's silence, or a line that is none, is "late"; its end is "ended". `given_up` (an Agent's) is
+        # asked as the agent writes meanwhile: "given up" once it says so.
         deadline = time.monotonic() + seconds
         while b"\n" not in self.buffer:
             left = deadline - time.monotonic()
             if left <= 0 or len(self.buffer) > MAX_LINE:
                 raise Refused("late")
             self.conn.settimeout(left)
+            if given_up is not None:
+                watched = [self.conn] + ([given_up.agent] if given_up.agent.open else [])
+                ready = select.select(watched, [], [], left)[0]
+                if given_up.agent in ready and given_up():
+                    raise Refused("given up")
+                if self.conn not in ready:
+                    continue
             try:
                 got = self.conn.recv(4096)
             except ConnectionError:
@@ -265,10 +376,18 @@ class Channel:
             raise Refused("late")
         return value
 
-    def request(self, tool, args, seconds=ANSWER_SECONDS):
+    def request(self, tool, args, given_up=None):
+        # `given_up`: for a tool the person may be asked about.
         self.n += 1
         self.write({"n": self.n, "tool": tool, "args": args})
-        answer = self.read(seconds)
+        try:
+            answer = self.read(ANSWER_SECONDS) if given_up is None else self.read(PERSON_SECONDS, given_up)
+            while type(answer.get("n")) is int and answer["n"] < self.n:  # the answer to one given up, that crossed the word of it
+                answer = self.read(ANSWER_SECONDS)
+        except Refused as e:
+            if e.why == "given up":
+                self.write({"cancel": self.n})
+            raise
         if answer.get("n") != self.n:
             raise Refused("late")
         if type(answer.get("error")) is str and re.fullmatch(r"[a-z]{1,20}", answer["error"]):
@@ -302,6 +421,10 @@ LIST_FRESH_MS = 3600000  # the list only changes with the package
 PARSE, INVALID, NO_METHOD, BAD_PARAMS, BAD_VERSION = -32700, -32600, -32601, -32602, -32022
 
 
+class GivenUpError(Exception):
+    """The agent gave its request up: it wants no answer."""
+
+
 class RpcError(Exception):
     def __init__(self, code, message, data=None):
         super().__init__(message)
@@ -317,8 +440,60 @@ def version():
         return "0"
 
 
+class Agent:
+    """What the agent writes: its messages, one per line."""
+
+    def __init__(self, fd):
+        self.fd = fd
+        self.open = True
+        self.buffer = b""
+        self.lines = []
+
+    def fileno(self):
+        return self.fd
+
+    def feed(self):
+        got = os.read(self.fd, 65536)
+        self.open = bool(got)
+        *lines, self.buffer = (self.buffer + got).split(b"\n")
+        self.lines += lines
+        if len(self.buffer) > MAX_MESSAGE or any(len(x) > MAX_MESSAGE for x in lines):
+            self.open, self.lines, self.buffer = False, [], b""
+        if not self.open and self.buffer:  # a last line without its end
+            self.lines.append(self.buffer)
+            self.buffer = b""
+
+    def next(self):
+        # The next line, or None at the end.
+        while self.open and not self.lines:
+            self.feed()
+        return self.lines.pop(0) if self.lines else None
+
+
+class GivenUp:
+    """Whether the agent gave up its request `request_id`, or ended, among what it wrote while the person is asked. The rest waits."""
+
+    def __init__(self, agent, request_id):
+        self.agent = agent
+        self.request_id = request_id
+
+    def __call__(self):
+        self.agent.feed()
+        for line in self.agent.lines:
+            try:
+                message = json.loads(line)
+            except (ValueError, RecursionError):
+                continue
+            params = message.get("params") if type(message) is dict and message.get("method") == "notifications/cancelled" else None
+            if type(params) is dict and type(params.get("requestId")) is type(self.request_id) and params["requestId"] == self.request_id:
+                return True
+        return not self.agent.open
+
+
 class Server:
-    def __init__(self):
+    def __init__(self, agent):
+        self.input = agent
+        self.given_up = None
         self.me = {"name": "grassfield", "title": "Grassfield", "version": version()}
         self.agent = ""  # the program's own name for itself
         self.channel = None
@@ -347,7 +522,10 @@ class Server:
             params = message.get("params", {})
             if type(params) is not dict:
                 raise RpcError(BAD_PARAMS, "params must be an object")
+            self.given_up = GivenUp(self.input, request_id)
             return {"jsonrpc": "2.0", "id": request_id, "result": self.result(message["method"], params)}
+        except GivenUpError:
+            return None
         except RpcError as e:
             return {"jsonrpc": "2.0", "id": request_id, "error": e.error}
 
@@ -396,11 +574,13 @@ class Server:
         tool = next((t for t in TOOLS if t["name"] == name), None)
         if tool is None:
             raise RpcError(BAD_PARAMS, "Unknown tool")
-        if type(args) is not dict or not set(args) <= set(tool["inputSchema"]["properties"]):
-            return self.told("The arguments are not those of the tool.")
+        if type(args) is not dict or set(args) != set(tool["inputSchema"]["properties"]):
+            return self.told(TOLD["arguments"])
         try:
             value = self.ask(name, args)
         except Refused as e:
+            if e.why == "given up":
+                raise GivenUpError from None
             return self.told(TOLD.get(e.why, "The desktop refused."))
         return {"content": [{"type": "text", "text": json.dumps(value)}], "structuredContent": value, "isError": False}
 
@@ -414,7 +594,7 @@ class Server:
             if self.channel is None:
                 self.channel = Channel(self.agent)
             try:
-                return self.channel.request(tool, args)
+                return self.channel.request(tool, args, None if tool == "read_desktop" else self.given_up)
             except Refused as e:
                 if e.why not in ("late", "ended"):
                     raise
@@ -429,15 +609,13 @@ class Server:
 
 
 def serve():
-    server = Server()
-    source, out = sys.stdin.buffer, sys.stdout.buffer
+    agent, out = Agent(sys.stdin.fileno()), sys.stdout.buffer
+    server = Server(agent)
     try:
         while True:
-            line = source.readline(MAX_MESSAGE + 1)
-            if not line:
+            line = agent.next()
+            if line is None:
                 return 0
-            if len(line) > MAX_MESSAGE:
-                return 1
             if line.strip():
                 answer = server.answer(line)
                 if answer is not None:

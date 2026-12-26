@@ -5,7 +5,6 @@ drive.py PROGRAM CONFIG_FILE SHELL_DIR: prints PASS or FAIL lines, exits 1 on an
 """
 import importlib.machinery
 import importlib.util
-import json
 import os
 import socket
 import stat
@@ -13,45 +12,15 @@ import subprocess
 import sys
 import time
 
-program, config, shell = sys.argv[1:4]
 sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common  # noqa: E402
+from common import check, ipc, program, status, switch, until  # noqa: E402
+
 loader = importlib.machinery.SourceFileLoader("grassfield_mcp", program)
 mcp = importlib.util.module_from_spec(importlib.util.spec_from_loader("grassfield_mcp", loader))
 loader.exec_module(mcp)
 folder = os.path.join(os.environ["XDG_RUNTIME_DIR"], "grassfield", "agent")
-failed = False
-
-
-def check(name, ok, seen=""):
-    global failed
-    failed = failed or not ok
-    print(("PASS" if ok else "FAIL") + ": agent_link: " + name + ("" if ok else " [%r]" % (seen,)), flush=True)
-
-
-def ipc(*args):
-    done = subprocess.run(["qs", "ipc", "-p", shell, "call", *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=8)
-    return done.stdout.decode().strip()
-
-
-def status():
-    return json.loads(ipc("agent", "status"))
-
-
-def until(cond, seconds=4):
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        if cond():
-            return True
-        time.sleep(0.05)
-    return False
-
-
-def switch(on):
-    text = json.dumps({"version": 1, "agents": {"enabled": on}})
-    with open(config + ".new", "w") as f:
-        f.write(text)
-    os.rename(config + ".new", config)
-    return until(lambda: status()["enabled"] is on)
 
 
 def says():
@@ -149,4 +118,4 @@ ipc("probe", "lock", "off")
 two = mcp.Channel("again")
 check("unlocked: it opens again", len(status()["channels"]) == 1)
 check("the switch turned off ends every channel", switch(False) and ended(two.conn)[0] and why() == "off", status())
-sys.exit(1 if failed else 0)
+common.leave()

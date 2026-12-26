@@ -88,13 +88,14 @@ function empty() {
     return {items: {}, seq: 0};
 }
 
-// `state` is not changed. A new activity past limits.activities is dropped. An item keeps two marks for the capsule's moments
+// `state` is not changed. A new activity past limits.activities is dropped, but the shell's own (`own`, MenuBridge.showOwn: no line of the
+// bridge can hold it). An item keeps two marks for the capsule's moments
 // (ADR-0074): `reached`, its progress was at 1 in some update (an end after it is "done"), and `rang`, its timer's end was
 // already a moment (cleared when the app moves the end).
 function apply(state, item) {
     const items = Object.assign({}, state.items);
     const known = items[item.id];
-    if (!known && Object.keys(items).length >= limits.activities)
+    if (!known && item.own !== true && Object.keys(items).length >= limits.activities)
         return state;
     const seq = known ? known.seq : state.seq + 1;
     const reached = (known !== undefined && known.reached === true) || item.progress === 1;
@@ -111,15 +112,27 @@ function end(state, id) {
     return {items: items, seq: state.seq};
 }
 
+// What a bridge that is gone leaves: the shell's own items.
+function ownOnly(state) {
+    const items = {};
+    for (const it of ordered(state).filter(it => it.own === true))
+        items[it.id] = it;
+    return {items: items, seq: state.seq};
+}
+
 // Oldest first.
 function ordered(state) {
     return Object.keys(state.items).map(k => state.items[k]).sort((a, b) => a.seq - b.seq);
 }
 
-// The menu bar's items: the `max` most recently started, left to right in the order they started.
+// The menu bar's items: the `max` most recently started, left to right in the order they started. The shell's own are always among them:
+// each has a Stop that must stay at hand.
 function barItems(state, max) {
     const all = ordered(state);
-    return all.slice(Math.max(0, all.length - max));
+    const own = all.filter(it => it.own === true).length;
+    let room = Math.max(0, max - own);
+    const kept = all.slice().reverse().filter(it => it.own === true || room-- > 0);
+    return kept.reverse();
 }
 
 // What a locked session may show: the kind, its progress and times, nothing the application wrote, no button.
