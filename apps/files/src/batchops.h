@@ -50,6 +50,10 @@ struct Failure {
 // The steps that revert `steps`: each inverted, in reverse order.
 Steps inverse(const Steps &steps);
 
+// Where each item `steps` renames started and where it ends: the names it only passed through (two items that take each
+// other's name) are left out.
+QList<QPair<QString, QString>> moves(const Steps &steps);
+
 // Applies the steps in order. When one fails, the ones done are reverted (in reverse order) and false is returned with
 // `failure` naming the step; nothing is left half done unless a revert itself fails: `failure.applied` then holds the steps
 // still in effect (the disk is as far along as the revert got). True: all done.

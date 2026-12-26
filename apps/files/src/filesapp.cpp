@@ -262,6 +262,17 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     QThreadPool::globalInstance()->start([] {
         ArchiveJob::sweepStaleStaging();
     });
+    // What KIO moves, for Files (an undo too) or another application, is said on the session bus.
+    auto *notify = new OrgKdeKDirNotifyInterface(QString(), QString(), QDBusConnection::sessionBus(), this);
+    connect(notify, &OrgKdeKDirNotifyInterface::FileRenamedWithLocalPath, this, [this](const QString &from, const QString &to, const QString &) {
+        emit itemsMoved({QUrl(from)}, {QUrl(to)});
+    });
+    connect(notify, &OrgKdeKDirNotifyInterface::FileRenamed, this, [this](const QString &from, const QString &to) {
+        emit itemsMoved({QUrl(from)}, {QUrl(to)});
+    });
+    connect(notify, &OrgKdeKDirNotifyInterface::FileMoved, this, [this](const QString &from, const QString &to) {
+        emit itemsMoved({QUrl(from)}, {QUrl(to)});
+    });
     auto *undo = KIO::FileUndoManager::self();
     connect(undo, &KIO::FileUndoManager::undoAvailable, this, &FilesApp::undoChanged);
     connect(undo, &KIO::FileUndoManager::redoAvailable, this, &FilesApp::undoChanged);
@@ -3395,14 +3406,58 @@ void FilesApp::makeFolder(const QUrl &directory, const QString &name, const QJSV
     });
 }
 
-void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
+QString FilesApp::renameUnavailable(const QUrl &url) const
+{
+    if (url.scheme() == QLatin1String("trash"))
+        return tr("Items in the Trash can’t be renamed.");
+    const QUrl folder = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+    return !url.isLocalFile() || QFileInfo(folder.toLocalFile()).isWritable() ? QString() : tr("Items of a read-only folder can’t be renamed.");
+}
+
+QVariantMap FilesApp::infoAfterMove(const QVariantMap &info, const QList<QUrl> &from, const QList<QUrl> &to) const
+{
+    const QUrl url = info.value(QStringLiteral("url")).toUrl();
+    QUrl now;
+    for (qsizetype i = 0; i < qMin(from.size(), to.size()); ++i) {
+        if (url.matches(from.at(i), QUrl::StripTrailingSlash)) {
+            now = to.at(i);
+            break;
+        }
+        // A folder above it; the item itself may still be named further on.
+        if (now.isEmpty() && from.at(i).isParentOf(url)) {
+            now = to.at(i);
+            const QString above = from.at(i).adjusted(QUrl::StripTrailingSlash).path();
+            now.setPath(now.adjusted(QUrl::StripTrailingSlash).path() + url.path().mid(above.size()));
+        }
+    }
+    if (now.isEmpty())
+        return {};
+    QVariantMap moved = info;
+    moved[QStringLiteral("url")] = now;
+    // A place has a title of its own ("Home"), which is not its name on the disk.
+    if (info.value(QStringLiteral("name")).toString() == url.fileName())
+        moved[QStringLiteral("name")] = now.fileName();
+    moved[QStringLiteral("where")] = FileLogic::placeOf(now);
+    return moved;
+}
+
+void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder, const QJSValue &done)
 {
     if (refuseApplicationItems({url}))
         return;
-    if (newName == url.fileName())
+    const auto tell = [this, done](const QString &sentence) {
+        QJSValue answer = done;
+        if (answer.isCallable())
+            answer.call({QJSValue(sentence)});
+        else if (!sentence.isEmpty())
+            emit operationFailed(sentence);
+    };
+    if (newName == url.fileName()) {
+        tell(QString());
         return;
+    }
     if (!FileLogic::isValidFileName(newName)) {
-        emit operationFailed(tr("The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.").arg(FileLogic::displayName(newName)));
+        tell(tr("The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.").arg(FileLogic::displayName(newName)));
         return;
     }
     const QUrl destination = childUrl(url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash), newName);
@@ -3410,7 +3465,7 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
     const QUrl parent = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
     if ((localExists(destination) && QFileInfo(destination.toLocalFile()).canonicalFilePath() != QFileInfo(url.toLocalFile()).canonicalFilePath())
         || folderIndex(parent).taken(newName, url.fileName())) {
-        emit operationFailed(tr("The name “%1” is already taken. Please choose a different name.").arg(FileLogic::displayName(newName)));
+        tell(tr("The name “%1” is already taken. Please choose a different name.").arg(FileLogic::displayName(newName)));
         return;
     }
     // KIO::moveAs (a CopyJob) rather than KIO::rename: FileUndoManager records CopyJob operations only.
@@ -3419,17 +3474,17 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Rename, {url}, destination, job);
     QPointer<QObject> target = folder;
     const QStringList pending = beginStyleMoves({url});
-    connect(job, &KJob::result, this, [this, job, url, destination, target, pending] {
+    connect(job, &KJob::result, this, [this, job, url, destination, target, pending, tell] {
         if (job->error()) {
             endStyleMoves(pending);
-            if (job->error() != KIO::ERR_USER_CANCELED)
-                emit operationFailed(job->errorString());
+            tell(job->error() != KIO::ERR_USER_CANCELED ? job->errorString() : QString());
             return;
         }
         styleMoved(url, destination);
         endStyleMoves(pending);
         if (auto *f = asFolder(target))
             f->expect(destination, false);
+        tell(QString());
     });
 }
 
@@ -3444,6 +3499,7 @@ QVariantMap FilesApp::extensionChange(const QUrl &url, const QString &newName) c
 // Files moved or renamed a folder: its look follows (the attribute travels by itself; the per-user entry is keyed by path).
 void FilesApp::styleMoved(const QUrl &from, const QUrl &to)
 {
+    emit itemsMoved({from}, {to});
     if (!from.isLocalFile() || !to.isLocalFile() || m_folderStyles.fallbackCount() == 0)
         return;
     if (m_folderStyles.moveEntries(from.toLocalFile(), to.toLocalFile())) {
@@ -3455,6 +3511,14 @@ void FilesApp::styleMoved(const QUrl &from, const QUrl &to)
 
 void FilesApp::styleMovedAll(const QList<QPair<QUrl, QUrl>> &pairs)
 {
+    if (pairs.isEmpty())
+        return;
+    QList<QUrl> from, to;
+    for (const auto &pair : pairs) {
+        from.append(pair.first);
+        to.append(pair.second);
+    }
+    emit itemsMoved(from, to);
     if (m_folderStyles.fallbackCount() == 0)
         return;
     QList<QPair<QString, QString>> local;
@@ -3467,6 +3531,14 @@ void FilesApp::styleMovedAll(const QList<QPair<QUrl, QUrl>> &pairs)
         emit folderStyleRevisionChanged();
         emit allFolderStylesChanged();
     }
+}
+
+void FilesApp::stepsDone(const BatchOps::Steps &steps)
+{
+    QList<QPair<QUrl, QUrl>> pairs;
+    for (const auto &move : BatchOps::moves(steps))
+        pairs.append({QUrl::fromLocalFile(move.first), QUrl::fromLocalFile(move.second)});
+    styleMovedAll(pairs);
 }
 
 QStringList FilesApp::beginStyleMoves(const QList<QUrl> &sources)
@@ -3637,12 +3709,14 @@ void FilesApp::undo()
         const int undone = int(failure.applied.size());
         if (undone > 0)
             m_undoCustom.last().steps = command.steps.mid(0, command.steps.size() - undone);
+        stepsDone(failure.applied);
         attributesWritten(command.steps);
         emit operationFailed(tr("“%1” can’t be undone: something has changed since.").arg(FileLogic::displayName(QFileInfo(failure.path).fileName())) + QLatin1Char(' ')
                              + (undone > 0 ? tr("Part of it was undone; Undo again after fixing the items.") : tr("Nothing was changed.")));
         emit undoChanged();
         return;
     }
+    stepsDone(BatchOps::inverse(command.steps));
     attributesWritten(command.steps);
     m_undoCustom.removeLast();
     m_redoCustom.append(command);
@@ -3678,11 +3752,13 @@ void FilesApp::redo()
             m_undoCustom.append({KIO::FileUndoManager::self()->newCommandSerialNumber(), command.text, failure.applied});
             note = rollbackNote(failure.applied);
         }
+        stepsDone(failure.applied);
         attributesWritten(command.steps);
         emit operationFailed(tr("“%1” can’t be redone: something has changed since.").arg(FileLogic::displayName(QFileInfo(failure.path).fileName())) + QLatin1Char(' ') + note);
         emit undoChanged();
         return;
     }
+    stepsDone(command.steps);
     attributesWritten(command.steps);
     m_redoCustom.removeLast();
     m_redoKinds.removeLast();
@@ -3690,12 +3766,13 @@ void FilesApp::redo()
     emit undoChanged();
 }
 
-namespace
+int FilesApp::reportSize(KIO::DirectorySizeJob *job, const QJSValue &callback)
 {
-void reportSize(KIO::DirectorySizeJob *job, QObject *context, const QJSValue &callback)
-{
+    const int request = ++m_lastMeasure;
+    m_measures.insert(request, job);
     QJSValue cb = callback;
-    QObject::connect(job, &KJob::result, context, [job, cb]() mutable {
+    connect(job, &KJob::result, this, [this, request, job, cb]() mutable {
+        m_measures.remove(request);
         if (!cb.isCallable())
             return;
         if (job->error())
@@ -3703,21 +3780,27 @@ void reportSize(KIO::DirectorySizeJob *job, QObject *context, const QJSValue &ca
         else
             cb.call({QJSValue(double(job->totalSize())), QJSValue(double(job->totalFiles())), QJSValue(double(job->totalSubdirs()))});
     });
+    return request;
 }
-} // namespace
 
-void FilesApp::directorySize(const QUrl &url, const QJSValue &callback)
+void FilesApp::stopMeasuring(int request)
 {
-    reportSize(KIO::directorySize(url), this, callback);
+    if (KJob *job = m_measures.take(request))
+        job->kill(KJob::Quietly);
 }
 
-void FilesApp::directorySizes(const QList<QUrl> &folders, const QJSValue &callback)
+int FilesApp::directorySize(const QUrl &url, const QJSValue &callback)
+{
+    return reportSize(KIO::directorySize(url), callback);
+}
+
+int FilesApp::directorySizes(const QList<QUrl> &folders, const QJSValue &callback)
 {
     KFileItemList items;
     // The type is known: no stat here, on the interface's thread.
     for (const QUrl &url : folders)
         items.append(KFileItem(url, QStringLiteral("inode/directory"), S_IFDIR));
-    reportSize(KIO::directorySize(items), this, callback);
+    return reportSize(KIO::directorySize(items), callback);
 }
 
 QStringList FilesApp::colorTagNames() const

@@ -325,7 +325,9 @@ bool FolderStyleStore::moveEntries(const QList<QPair<QString, QString>> &pairs)
     loadFile();
     if (m_broken)
         return false;
-    bool any = false;
+    // All of them are taken before any is put down: in "1 becomes 2, 2 becomes 3", the first must not be taken along by the
+    // second, nor replace it.
+    QList<QHash<QString, Style>> taken;
     for (const auto &pair : keyed) {
         const QString &a = pair.first;
         const QString &b = pair.second;
@@ -339,13 +341,16 @@ bool FolderStyleStore::moveEntries(const QList<QPair<QString, QString>> &pairs)
                 ++it;
             }
         }
-        // Whatever was at the destination is replaced: it belonged to a folder that is gone.
+        if (!moved.isEmpty())
+            taken.append(moved);
+    }
+    if (taken.isEmpty())
+        return false;
+    // Whatever was at the destination is replaced: it belonged to a folder that is gone.
+    for (const auto &moved : std::as_const(taken)) {
         for (auto it = moved.cbegin(); it != moved.cend(); ++it)
             m_entries.insert(it.key(), *it);
-        any = any || !moved.isEmpty();
     }
-    if (!any)
-        return false;
     ++m_serial;
     QString error;
     if (!saveFile(&error)) {

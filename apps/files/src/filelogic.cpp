@@ -706,6 +706,12 @@ std::optional<ExtensionChange> extensionChange(const QString &name, const QStrin
     return ExtensionChange{from, to, stem + QLatin1Char('.') + from};
 }
 
+QString placeOf(const QUrl &url)
+{
+    const QUrl folder = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+    return folder.isLocalFile() ? folder.toLocalFile() : folder.toDisplayString();
+}
+
 int baseNameLength(const QString &name, bool isDir)
 {
     if (isDir)

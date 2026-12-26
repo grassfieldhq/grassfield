@@ -4,7 +4,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/files/qml"
 
-// The real Files windows offscreen (Main.qml, BrowserWindow.qml, BrowserTab.qml, InfoWindow.qml, CustomizeFolderWindow.qml,
+// The real Files windows offscreen (Main.qml, BrowserWindow.qml, BrowserTab.qml, CardWindow.qml, CustomizeFolderWindow.qml,
 // GlobalMenu.qml) over a stand-in FilesApp.
 // - The window the browser opens for itself (Get Info, Customize Folder) is the key window once it opens: Ctrl+W closes it
 //   alone and the browser window stays with its tab (Cmd+W closes the key window only), with and without the
@@ -392,7 +392,17 @@ TestCase {
         function setDefaultApplication(mimeType: string, storageId: string): bool {
             return true;
         }
-        function directorySize(target: url, done: var): void {
+        function directorySize(target: url, done: var): int {
+            return 0;
+        }
+        function stopMeasuring(request: int): void {
+        }
+        signal itemsMoved(var from, var to)
+        function infoAfterMove(info: var, from: var, to: var): var {
+            return {};
+        }
+        function renameUnavailable(target: url): string {
+            return "";
         }
         signal sharedRead(int request, var result)
         function readShared(urls: var): int {
@@ -785,7 +795,7 @@ TestCase {
         keyClick(Qt.Key_Space);
         compare(fakeApp.glanced.length, 0, "Glance is not asked");
         const card = test.newOwnWindow(files.windows[0], 0);
-        verify(card instanceof InfoWindow, "its card is open");
+        verify(card instanceof CardWindow, "its card is open");
         card.close();
         folder.isApplications = false;
     }
@@ -1441,7 +1451,7 @@ TestCase {
         test.verifyBrowserKeys(browser, data.globalMenu, true, "the browser is the key window");
         test.type(Qt.Key_I, Qt.ControlModifier);
         const info = test.newOwnWindow(browser, 0);
-        verify(info instanceof InfoWindow);
+        verify(info instanceof CardWindow);
         verify(browser.childIsKey);
         test.verifyBrowserKeys(browser, data.globalMenu, false, "Get Info is the key window");
         const closed = signalSpy.createObject(test, {target: info, signalName: "closing"});
@@ -1474,7 +1484,7 @@ TestCase {
         browser.tab.folder.selected = Array.from({length: 12}, (_, i) => i);
         test.type(Qt.Key_I, Qt.ControlModifier);
         const card = test.newOwnWindow(browser, 0);
-        verify(card instanceof SharedInfoWindow);
+        verify(card.card instanceof SharedInfoCard);
         compare(card.info.count, 12);
         wait(50);
         compare(browser.ownWindows.length, 1, "one window");
@@ -1484,7 +1494,35 @@ TestCase {
         test.giveKeys(browser);
         browser.tab.folder.selected = [0];
         test.type(Qt.Key_I, Qt.ControlModifier);
-        verify(test.newOwnWindow(browser, 0) instanceof InfoWindow);
+        const one = test.newOwnWindow(browser, 0);
+        verify(one.card instanceof InfoCard);
+    }
+
+    // Ctrl+Alt+I: one card for the window, turned to what is selected there; the keyboard stays with the list (E2.6).
+    function test_theSelectionCardOfAWindow() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const second = {id: "selectionCard"};
+        const words = () => browser.tab.backgroundMenu(browser.tab.folder).find(i => i.id === second.id).text;
+        browser.tab.folder.selected = [0];
+        const shown = words();
+        test.type(Qt.Key_I, Qt.ControlModifier | Qt.AltModifier);
+        tryVerify(() => browser.selectionCard !== null);
+        const win = browser.selectionCard;
+        verify(win.follows && win.card instanceof InfoCard);
+        verify(words() !== shown, "the menu says what it does now");
+        browser.tab.folder.selected = [0, 1, 2];
+        browser.tab.folder.selectionChanged();
+        tryVerify(() => win.card instanceof SharedInfoCard);
+        // The cards of Show Card stay on their items.
+        test.giveKeys(browser);
+        browser.tab.runAction("info", browser.tab.folder);
+        compare(browser.ownWindows.length, 2);
+        verify(!browser.ownWindows[1].follows);
+        test.giveKeys(browser);
+        test.type(Qt.Key_I, Qt.ControlModifier | Qt.AltModifier);
+        tryVerify(() => browser.selectionCard === null);
+        compare(browser.ownWindows.length, 1, "the other card stays");
     }
 
     // Ctrl+, opens Files' settings: one window for all of Files, over the browser that asked for it last. Its keys close it alone.

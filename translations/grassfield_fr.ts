@@ -3627,6 +3627,18 @@
         <translation>Ctrl+Maj+P</translation>
     </message>
     <message>
+        <source>Hide Selection Card</source>
+        <translation>Masquer la fiche de la sélection</translation>
+    </message>
+    <message>
+        <source>Show Selection Card</source>
+        <translation>Afficher la fiche de la sélection</translation>
+    </message>
+    <message>
+        <source>Ctrl+Alt+I</source>
+        <translation>Ctrl+Alt+I</translation>
+    </message>
+    <message>
         <source>View Options</source>
         <translation>Options de présentation</translation>
     </message>
@@ -3911,30 +3923,6 @@
         <source>%1 (%2)</source>
         <comment>a selection and its size</comment>
         <translation>%1 (%2)</translation>
-    </message>
-    <message>
-        <source>Remove the Extension “.%1”?</source>
-        <translation>Retirer l’extension «&#xa0;.%1&#xa0;»&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Change the Extension from “.%1” to “.%2”?</source>
-        <translation>Remplacer l’extension «&#xa0;.%1&#xa0;» par «&#xa0;.%2&#xa0;»&#xa0;?</translation>
-    </message>
-    <message>
-        <source>The file’s content stays the same, but it may open with another application.</source>
-        <translation>Le contenu du fichier ne change pas, mais il s’ouvrira peut-être avec une autre application.</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Retirer</translation>
-    </message>
-    <message>
-        <source>Use “.%1”</source>
-        <translation>Utiliser «&#xa0;.%1&#xa0;»</translation>
-    </message>
-    <message>
-        <source>Keep “.%1”</source>
-        <translation>Garder «&#xa0;.%1&#xa0;»</translation>
     </message>
     <message numerus="yes">
         <source>Tags of %n Items</source>
@@ -4682,6 +4670,17 @@
     </message>
 </context>
 <context>
+    <name>CardName</name>
+    <message>
+        <source>Name:</source>
+        <translation>Nom&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+</context>
+<context>
     <name>CardShelf</name>
     <message>
         <source>Stories</source>
@@ -4701,6 +4700,13 @@
     <message>
         <source>Tags</source>
         <translation>Tags</translation>
+    </message>
+</context>
+<context>
+    <name>CardWindow</name>
+    <message>
+        <source>Selection Card</source>
+        <translation>Fiche de la sélection</translation>
     </message>
 </context>
 <context>
@@ -6255,6 +6261,33 @@
     </message>
 </context>
 <context>
+    <name>ExtensionSheet</name>
+    <message>
+        <source>Remove the Extension “.%1”?</source>
+        <translation>Retirer l’extension «&#xa0;.%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Change the Extension from “.%1” to “.%2”?</source>
+        <translation>Remplacer l’extension «&#xa0;.%1&#xa0;» par «&#xa0;.%2&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The file’s content stays the same, but it may open with another application.</source>
+        <translation>Le contenu du fichier ne change pas, mais il s’ouvrira peut-être avec une autre application.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Use “.%1”</source>
+        <translation>Utiliser «&#xa0;.%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Keep “.%1”</source>
+        <translation>Garder «&#xa0;.%1&#xa0;»</translation>
+    </message>
+</context>
+<context>
     <name>FailureNotice</name>
     <message>
         <source>The Trash could not be emptied</source>
@@ -7353,6 +7386,14 @@
             <numerusform>Les autorisations de %n élément n’ont pas pu être changées.</numerusform>
             <numerusform>Les autorisations de %n éléments n’ont pas pu être changées.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Items in the Trash can’t be renamed.</source>
+        <translation>Les éléments de la Corbeille ne peuvent pas être renommés.</translation>
+    </message>
+    <message>
+        <source>Items of a read-only folder can’t be renamed.</source>
+        <translation>Les éléments d’un dossier en lecture seule ne peuvent pas être renommés.</translation>
     </message>
     <message>
         <source>Only files and folders can be tagged.</source>
@@ -8869,6 +8910,14 @@
         </translation>
     </message>
     <message>
+        <source>Hide Selection Card</source>
+        <translation>Masquer la fiche de la sélection</translation>
+    </message>
+    <message>
+        <source>Show Selection Card</source>
+        <translation>Afficher la fiche de la sélection</translation>
+    </message>
+    <message>
         <source>Use Groups</source>
         <translation>Utiliser les groupes</translation>
     </message>
@@ -9732,10 +9781,21 @@
     </message>
 </context>
 <context>
-    <name>InfoWindow</name>
+    <name>InfoCard</name>
+    <message>
+        <source>%1 Card</source>
+        <translation>Fiche de %1</translation>
+    </message>
     <message>
         <source>1 item</source>
         <translation>1 élément</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items</source>
+        <translation>
+            <numerusform>%n élément</numerusform>
+            <numerusform>%n éléments</numerusform>
+        </translation>
     </message>
     <message>
         <source>Calculating…</source>
@@ -9748,6 +9808,13 @@
     <message>
         <source>%1 for 1 item</source>
         <translation>%1 pour 1 élément</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 for %n items</source>
+        <translation>
+            <numerusform>%1 pour %n élément</numerusform>
+            <numerusform>%1 pour %n éléments</numerusform>
+        </translation>
     </message>
     <message>
         <source>Kind:</source>
@@ -9762,6 +9829,10 @@
         <translation>Commentaire&#xa0;:</translation>
     </message>
     <message>
+        <source>Where:</source>
+        <translation>Emplacement&#xa0;:</translation>
+    </message>
+    <message>
         <source>Desktop entry:</source>
         <translation>Lanceur&#xa0;:</translation>
     </message>
@@ -9774,6 +9845,18 @@
         <translation>Catégories&#xa0;:</translation>
     </message>
     <message>
+        <source>Sharing &amp; Permissions</source>
+        <translation>Partage et permissions</translation>
+    </message>
+    <message>
+        <source>You can:</source>
+        <translation>Vous pouvez&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Read only</source>
+        <translation>Lecture seule</translation>
+    </message>
+    <message>
         <source>Size:</source>
         <translation>Taille&#xa0;:</translation>
     </message>
@@ -9784,6 +9867,38 @@
     <message>
         <source>%1:</source>
         <translation>%1&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Created:</source>
+        <translation>Création&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Modified:</source>
+        <translation>Modification&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Opened:</source>
+        <translation>Dernière ouverture&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Link to:</source>
+        <translation>Lien vers&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Read &amp; Write</source>
+        <translation>Lecture et écriture</translation>
+    </message>
+    <message>
+        <source>No Access</source>
+        <translation>Aucun accès</translation>
+    </message>
+    <message>
+        <source>Write only</source>
+        <translation>Écriture seule</translation>
+    </message>
+    <message>
+        <source>Customize Folder…</source>
+        <translation>Personnaliser le dossier…</translation>
     </message>
     <message>
         <source>Open with</source>
@@ -9848,72 +9963,6 @@
     <message>
         <source>OK</source>
         <translation>OK</translation>
-    </message>
-    <message>
-        <source>Where:</source>
-        <translation>Emplacement&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Created:</source>
-        <translation>Création&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Modified:</source>
-        <translation>Modification&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Opened:</source>
-        <translation>Dernière ouverture&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Link to:</source>
-        <translation>Lien vers&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Sharing &amp; Permissions</source>
-        <translation>Partage et permissions</translation>
-    </message>
-    <message>
-        <source>You can:</source>
-        <translation>Vous pouvez&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Read &amp; Write</source>
-        <translation>Lecture et écriture</translation>
-    </message>
-    <message>
-        <source>Read only</source>
-        <translation>Lecture seule</translation>
-    </message>
-    <message>
-        <source>%1 Card</source>
-        <translation>Fiche de %1</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n items</source>
-        <translation>
-            <numerusform>%n élément</numerusform>
-            <numerusform>%n éléments</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%1 for %n items</source>
-        <translation>
-            <numerusform>%1 pour %n élément</numerusform>
-            <numerusform>%1 pour %n éléments</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>No Access</source>
-        <translation>Aucun accès</translation>
-    </message>
-    <message>
-        <source>Write only</source>
-        <translation>Écriture seule</translation>
-    </message>
-    <message>
-        <source>Customize Folder…</source>
-        <translation>Personnaliser le dossier…</translation>
     </message>
 </context>
 <context>
@@ -16865,7 +16914,7 @@
     </message>
 </context>
 <context>
-    <name>SharedInfoWindow</name>
+    <name>SharedInfoCard</name>
     <message numerus="yes">
         <source>%n items</source>
         <translation>

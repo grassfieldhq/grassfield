@@ -234,13 +234,8 @@ Window {
     // Dialogs --------------------------------------------------------------------------------
 
     Component {
-        id: infoComponent
-        InfoWindow {}
-    }
-
-    Component {
-        id: sharedInfoComponent
-        SharedInfoWindow {}
+        id: cardComponent
+        CardWindow {}
     }
 
     Component {
@@ -256,7 +251,7 @@ Window {
     // of QtQuick.Templates, loaded with Grassfield.Ui's controls (GF-085), matches this window's Shortcuts and its global
     // menu's keys on that ground: Ctrl+W typed in Get Info closed this window, and Get Info with it. A key belongs to the
     // key window alone, so this window's keys wait meanwhile (and those windows' own keys wait while this one is
-    // the key window: InfoWindow, CustomizeFolderWindow).
+    // the key window: CardWindow, CustomizeFolderWindow).
     readonly property bool childIsKey: browserWin.app.focusWindow !== null && browserWin.app.focusWindow !== undefined && browserWin.ownWindows.indexOf(browserWin.app.focusWindow) >= 0
     // A sheet of this window is up: the window under it takes no key meanwhile (Delete typed on a confirmation's button
     // trashed the selection behind the sheet; audit 2026-11 F1).
@@ -283,15 +278,25 @@ Window {
             browserWin.openOwnWindow(customizeComponent, {app: browserWin.app, urls: urls, folderName: name, iconName: iconName});
     }
 
-    function showInfo(info: var): void {
-        if (info && info.name !== undefined)
-            browserWin.openOwnWindow(infoComponent, {app: browserWin.app, info: info, browser: browserWin});
+    // The card of one item (FolderModel.info) or of several (FolderModel.sharedInfo).
+    function showInfo(info: var, follows: bool): var {
+        if (info.name === undefined && info.urls === undefined)
+            return null;
+        return browserWin.openOwnWindow(cardComponent, {app: browserWin.app, info: info, browser: browserWin, follows: follows});
     }
 
-    // The card of several items (FolderModel.sharedInfo).
-    function showSharedInfo(info: var): void {
-        if (info && info.count > 0)
-            browserWin.openOwnWindow(sharedInfoComponent, {app: browserWin.app, info: info});
+    // The selection card (View > Show Selection Card): one for this window, turned to what is selected in it.
+    property var selectionCard: null
+    function toggleSelectionCard(): void {
+        if (browserWin.selectionCard) {
+            browserWin.selectionCard.close();
+            return;
+        }
+        const card = browserWin.tab ? browserWin.showInfo(browserWin.tab.cardInfo(), true) : null;
+        if (!card)
+            return;
+        card.closing.connect(() => browserWin.selectionCard = null);
+        browserWin.selectionCard = card;
     }
 
     function confirm(title: string, message: string, confirmText: string, action: var): void {
@@ -591,6 +596,12 @@ Window {
         sequence: "Ctrl+I"
         enabled: !browserWin.keysHeld && !browserWin.typing
         onActivated: browserWin.tab.getInfo()
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Ctrl+Alt+I"
+        enabled: !browserWin.keysHeld && !browserWin.typing
+        onActivated: browserWin.toggleSelectionCard()
         onActivatedAmbiguously: activated()
     }
     Shortcut {
@@ -1260,30 +1271,12 @@ Window {
     // A rename that changes the extension of a file (`change`: FilesApp.extensionChange) asks what it is for: the application the file
     // opens with may change. `answer(keep)`: the name typed, with the extension the file had or as it is. Esc and Return keep it.
     function askExtension(change: var, answer: var): void {
-        extensionSheet.change = change;
-        extensionSheet.answer = answer;
-        extensionSheet.focusBack = browserWin.tab ? browserWin.tab.view : null;
-        extensionSheet.open();
+        extensionSheet.ask(change, answer, browserWin.tab ? browserWin.tab.view : null);
     }
 
-    Sheet {
+    ExtensionSheet {
         id: extensionSheet
         objectName: "extensionSheet"
-        property var change: ({from: "", to: "", kept: ""})
-        property var answer: null
-        readonly property bool gone: extensionSheet.change.to === ""
-        title: extensionSheet.gone ? qsTr("Remove the Extension “.%1”?").arg(extensionSheet.change.from)
-                                   : qsTr("Change the Extension from “.%1” to “.%2”?").arg(extensionSheet.change.from).arg(extensionSheet.change.to)
-        message: qsTr("The file’s content stays the same, but it may open with another application.")
-        confirmText: extensionSheet.gone ? qsTr("Remove") : qsTr("Use “.%1”").arg(extensionSheet.change.to)
-        cancelText: qsTr("Keep “.%1”").arg(extensionSheet.change.from)
-        returnCancels: true
-        keepsKeyboard: true
-        confirmHandler: () => {
-            extensionSheet.answer(false);
-            return "";
-        }
-        onCanceled: extensionSheet.answer(true)
     }
 
     // Tags… (FP-63): the named tags of the selection, each removable, and a field that adds one (a colour's name gives

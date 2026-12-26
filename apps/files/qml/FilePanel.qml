@@ -441,10 +441,8 @@ Window {
         tab.navigate(url, true);
     }
 
-    function showInfo(info: var): void {
-    }
-
-    function showSharedInfo(info: var): void {
+    function showInfo(info: var, follows: bool): var {
+        return null;
     }
 
     function confirm(title: string, message: string, confirmText: string, action: var): void {

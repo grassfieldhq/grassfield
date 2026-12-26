@@ -4,7 +4,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/files/qml"
 
-// Get Info of an application and of the Applications location (apps/files/qml/InfoWindow.qml, FolderModel::info): the maps
+// Get Info of an application and of the Applications location (apps/files/qml/CardWindow.qml, InfoCard.qml, FolderModel::info): the maps
 // carry no file thumbnail, and the window must still bind every field without a QML warning ("Unable to assign [undefined] to
 // QString", gate Q2: scripts/dev/test.sh runs tests/ci/qml_warnings.py over this run's output, which fails the run on one).
 TestCase {
@@ -98,7 +98,40 @@ TestCase {
             if (fakeApp.otherAnswer)
                 done(fakeApp.otherAnswer.id, fakeApp.otherAnswer.name);
         }
-        function directorySize(url: url, done: var): void {
+        // A folder's size: what was asked and what was given up.
+        property var measured: []
+        property var stopped: []
+        function directorySize(url: url, done: var): int {
+            fakeApp.measured = fakeApp.measured.concat([{url: String(url), done: done}]);
+            return fakeApp.measured.length;
+        }
+        function stopMeasuring(request: int): void {
+            if (request > 0)
+                fakeApp.stopped = fakeApp.stopped.concat([request]);
+        }
+        // The name of the item (E2.6): what was asked for, and the answer still owed.
+        signal itemsMoved(var from, var to)
+        property string nameReason: ""
+        property bool warnsExtension: true
+        property var renames: []
+        function renameUnavailable(target: url): string {
+            return fakeApp.nameReason;
+        }
+        function rename(target: url, newName: string, folder: var, done: var): void {
+            fakeApp.renames = fakeApp.renames.concat([{url: String(target), name: newName, done: done}]);
+        }
+        function extensionChange(target: url, newName: string): var {
+            return newName.endsWith(".txt") ? {} : {from: "txt", to: "md", kept: newName.replace(/\.md$/, ".txt")};
+        }
+        function baseNameLength(name: string, isDir: bool): int {
+            return isDir ? name.length : name.lastIndexOf(".");
+        }
+        function sameUrl(a: url, b: url): bool {
+            return String(a) === String(b);
+        }
+        function infoAfterMove(info: var, from: var, to: var): var {
+            const at = from.findIndex(url => String(url) === String(info.url));
+            return at >= 0 ? Object.assign({}, info, {url: String(to[at]), name: String(to[at]).replace(/.*\//, "")}) : {};
         }
         function formatSize(bytes: real): string {
             return bytes + " B";
@@ -108,8 +141,9 @@ TestCase {
         property var sizesAsked: null
         property int reads: 0
         property var changes: []
-        function directorySizes(folders: var, done: var): void {
+        function directorySizes(folders: var, done: var): int {
             fakeApp.sizesAsked = {folders: folders, done: done};
+            return 1000;
         }
         function readShared(urls: var): int {
             return ++fakeApp.reads;
@@ -156,7 +190,7 @@ TestCase {
     Component {
         id: windowComponent
 
-        InfoWindow {
+        CardWindow {
             app: fakeApp
             info: test.appInfo
         }
@@ -165,7 +199,7 @@ TestCase {
     Component {
         id: locationComponent
 
-        InfoWindow {
+        CardWindow {
             app: fakeApp
             info: test.locationInfo
         }
@@ -174,7 +208,7 @@ TestCase {
     Component {
         id: fileComponent
 
-        InfoWindow {
+        CardWindow {
             app: fakeApp
             info: ({name: "report.txt", url: "file:///tmp/report.txt", iconName: "text-plain", kind: "Plain Text", isDir: false,
                     readable: true, writable: true, size: 10, stamp: "17-1", sizeText: "10 bytes", bytes: 10, where: "/tmp", created: "", modified: "",
@@ -201,7 +235,7 @@ TestCase {
         verify(win);
         win.show();
         tryVerify(() => win.visible && win.contentItem.width > 0, 3000);
-        verify(win.permissionsShown);
+        verify(win.card.permissionsShown);
         const privileges = test.items(win.contentItem, "privilege", []);
         compare(privileges.length, 3, "one privilege pop-up per row");
         const names = test.items(win.contentItem, "nameText", []).concat(test.items(win.contentItem, "groupChoice", [])).filter(i => i.visible);
@@ -247,8 +281,9 @@ TestCase {
         for (const names of [{owner: "alex", group: "alex", long: false}, {owner: "alex", group: "staff", long: false}, {owner: "a-user-with-a-really-quite-long-account-name", group: "a-group-with-a-long-name-too", long: true}]) {
             fakeApp.permissionsResult = {valid: true, mode: 420, modeText: "-rw-r--r--", owner: names.owner, group: names.group, ownedByMe: true, isDir: false,
                                          editable: true, reason: "", groups: [names.group, "wheel"], access: [3, 1, 1]};
-            const win = createTemporaryObject(fileComponent, test, {accessChoices: data.choices});
+            const win = createTemporaryObject(fileComponent, test);
             verify(win);
+            win.card.accessChoices = data.choices;
             win.show();
             tryVerify(() => win.visible && win.contentItem.width > 0, 3000);
             const privileges = test.items(win.contentItem, "privilege", []);
@@ -278,7 +313,7 @@ TestCase {
     function test_applicationInfoHasNoUndefinedThumbnail() {
         const win = createTemporaryObject(windowComponent, test);
         verify(win);
-        compare(win.isApplication, true);
+        compare(win.card.isApplication, true);
         // A warning here would be printed by Qt and caught by the Q2 gate; the info has no thumbnail and none is assigned.
         compare(win.info.thumbnail, undefined);
     }
@@ -286,15 +321,16 @@ TestCase {
     function test_applicationsLocationInfoHasNoUndefinedThumbnail() {
         const win = createTemporaryObject(locationComponent, test);
         verify(win);
-        compare(win.isApplication, false);
+        compare(win.card.isApplication, false);
     }
 
     // Owner report 2026-11-22: Get Info's Open with is shown for every document, also one no application lists, and ends with
     // Other…: the app picked there (a web app whose desktop file lists no type) is chosen, and Change All… makes it the
     // type's default.
     function test_openWithOtherChoosesAnyApplication() {
-        const w = createTemporaryObject(fileComponent, test);
-        verify(w);
+        const win = createTemporaryObject(fileComponent, test);
+        verify(win);
+        const w = win.card;
         verify(w.openWithShown, "shown although no application lists text/plain here");
         fakeApp.otherAnswer = {id: "webapp-docs.desktop", name: "Docs Web App"};
         fakeApp.defaultsSet = [];
@@ -420,7 +456,249 @@ TestCase {
         fakeApp.refusesComment = false;
     }
 
-    // The card of several items (SharedInfoWindow; R-6.13.8; audit of 25 December 2026, E1.6).
+    // The name (E2.6): given on Return, a refusal said under the field, a new extension asked about; the card goes with its item.
+    function nameField(card: var): var {
+        fakeApp.renames = [];
+        fakeApp.focusWindow = card;
+        const field = test.items(card.contentItem, "cardName", [])[0];
+        field.forceActiveFocus();
+        tryVerify(() => field.activeFocus, 3000);
+        return field;
+    }
+
+    function test_theNameIsGivenInTheCard() {
+        const card = test.commentCard("");
+        const field = test.nameField(card);
+        compare(field.text, "report.txt");
+        compare(field.selectedText, "report", "without its extension");
+        const ring = test.items(card.contentItem, "cardNameRing", [])[0];
+        verify(ring.visible && !ring.parent.clip && ring.parent !== field, "the ring is not cut with the name");
+        field.text = "taken.txt";
+        keyClick(Qt.Key_Return);
+        compare(fakeApp.renames.map(r => [r.url, r.name]), [["file:///tmp/report.txt", "taken.txt"]]);
+        keyClick(Qt.Key_Tab);
+        wait(20);
+        compare(fakeApp.renames.length, 1, "asked once, though the keyboard left the field meanwhile");
+        fakeApp.renames[0].done("The name is already taken.");
+        const why = test.items(card.contentItem, "cardNameReason", [])[0];
+        compare(why.text, "The name is already taken.");
+        verify(why.visible);
+        compare(field.text, "taken.txt", "to be corrected");
+        // Esc puts the name back and leaves the card open; the next one closes it.
+        field.forceActiveFocus();
+        keyClick(Qt.Key_Escape);
+        compare(field.text, "report.txt");
+        verify(!why.visible && card.visible);
+        // Leaving for another control of the card gives the name.
+        field.text = "annual.txt";
+        keyClick(Qt.Key_Tab);
+        tryVerify(() => fakeApp.renames.length === 2);
+        fakeApp.itemsMoved(["file:///tmp/report.txt"], ["file:///tmp/annual.txt"]);
+        fakeApp.renames[1].done("");
+        compare(card.title, "annual.txt Card");
+        compare(field.text, "annual.txt");
+        compare(String(card.info.url), "file:///tmp/annual.txt");
+        fakeApp.itemsMoved(["file:///tmp/other.txt"], ["file:///tmp/else.txt"]);
+        compare(card.title, "annual.txt Card", "another item");
+    }
+
+    // The field holds the name whole: a file whose name has a line break keeps it when the keyboard only passes through.
+    function test_aNameWithALineBreakIsNotChangedInPassing() {
+        const card = test.commentCard("");
+        card.info = Object.assign({}, card.info, {name: "two\nlines.txt"});
+        fakeApp.renames = [];
+        const field = test.nameField(card);
+        verify(field.activeFocus);
+        keyClick(Qt.Key_Tab);
+        tryVerify(() => !field.activeFocus);
+        wait(50);
+        compare(fakeApp.renames.length, 0);
+    }
+
+    function test_aNewExtensionIsAskedAboutInTheCard() {
+        const card = test.commentCard("");
+        const field = test.nameField(card);
+        field.text = "report.md";
+        keyClick(Qt.Key_Return);
+        verify(card.card.asking);
+        compare(fakeApp.renames.length, 0);
+        wait(50);
+        keyClick(Qt.Key_Return);
+        verify(!card.card.asking);
+        compare(fakeApp.renames.map(r => r.name), ["report.txt"], "Return keeps the extension");
+        fakeApp.renames[0].done("");
+        field.forceActiveFocus();
+        fakeApp.warnsExtension = false;
+        field.text = "report.md";
+        keyClick(Qt.Key_Return);
+        compare(fakeApp.renames[1].name, "report.md");
+        fakeApp.renames[1].done("");
+        fakeApp.warnsExtension = true;
+    }
+
+    function test_aNameThatCannotChange() {
+        fakeApp.nameReason = "Items of a read-only folder can’t be renamed.";
+        const card = test.commentCard("");
+        const field = test.nameField(card);
+        verify(field.readOnly);
+        verify(test.items(card.contentItem, "cardNameReason", [])[0].visible);
+        card.close();
+        fakeApp.nameReason = "";
+        // Not a file: no field at all.
+        const application = createTemporaryObject(windowComponent, test);
+        verify(!test.items(application.contentItem, "cardName", [])[0].visible);
+        const folder = createTemporaryObject(fileComponent, test);
+        folder.info = Object.assign({}, folder.info, {shownFolder: true});
+        verify(!test.items(folder.contentItem, "cardName", [])[0].visible);
+    }
+
+    // The selection card (E2.6; docs/specs/files.md "Selection card").
+    QtObject {
+        id: fakeListing
+        property url url: "file:///tmp"
+        property bool loading: false
+        property var info: null
+        signal selectionChanged()
+        signal dataChanged()
+    }
+    QtObject {
+        id: fakeBrowser
+        property int activations: 0
+        property QtObject tab: QtObject {
+            property var activeFolder: fakeListing
+            function cardInfo(): var {
+                return fakeListing.info;
+            }
+        }
+        function requestActivate(): void {
+            fakeBrowser.activations++;
+        }
+    }
+
+    Component {
+        id: selectionComponent
+
+        CardWindow {
+            app: fakeApp
+            browser: fakeBrowser
+            follows: true
+        }
+    }
+
+    function described(name: string, more: var): var {
+        return Object.assign({name: name, url: "file:///tmp/" + name, iconName: "text-plain", kind: "Plain Text", isDir: false, readable: true, writable: true,
+                              size: 10, stamp: "1", sizeText: "10 bytes", bytes: 10, where: "/tmp", created: "", modified: "", accessed: "", linkDest: "",
+                              thumbnail: ""}, more);
+    }
+
+    function choose(info: var): void {
+        fakeListing.info = info;
+        fakeListing.selectionChanged();
+    }
+
+    function selectionCard(info: var): var {
+        fakeApp.focusWindow = null;
+        fakeApp.comments = [];
+        fakeApp.comment = "";
+        fakeApp.commentReason = "";
+        fakeApp.refusesComment = false;
+        fakeApp.measured = [];
+        fakeApp.stopped = [];
+        fakeListing.info = info;
+        const win = createTemporaryObject(selectionComponent, test, {info: info});
+        verify(win);
+        tryVerify(() => win.visible && win.contentItem.width > 0, 3000);
+        return win;
+    }
+
+    function test_theSelectionCardFollows() {
+        const win = test.selectionCard(test.described("a.txt", {}));
+        compare(win.title, "Selection Card", "the window keeps its name");
+        compare(win.card.title, "a.txt Card");
+        win.card.scrolled = 40;
+        test.choose(test.described("b.txt", {}));
+        compare(win.card.title, "a.txt Card", "once the selection rests");
+        tryVerify(() => win.card.title === "b.txt Card");
+        compare(win.card.scrolled, 40, "the same place of the page");
+        // Several items, then none that is known yet.
+        test.choose({count: 2, urls: ["file:///tmp/a.txt", "file:///tmp/b.txt"], measure: [], files: 2, folders: 0, bytes: 30, kind: "", contents: "2 files", where: "/tmp",
+                     applications: false, created: "", modified: ""});
+        tryVerify(() => win.card instanceof SharedInfoCard);
+        compare(win.card.heading, "2 items");
+        test.choose({});
+        wait(Tokens.filesCardFollowDelay * 2);
+        compare(win.card.heading, "2 items", "a folder that has not answered");
+        // The same item, changed: the same card with the new facts.
+        test.choose(test.described("c.txt", {}));
+        tryVerify(() => win.card.title === "c.txt Card");
+        const before = win.card;
+        fakeListing.info = test.described("c.txt", {sizeText: "20 bytes", bytes: 20, stamp: "2"});
+        fakeListing.dataChanged();
+        tryVerify(() => win.info.bytes === 20);
+        verify(win.card === before);
+    }
+
+    function test_aFolderThatIsLeftIsNoLongerMeasured() {
+        const win = test.selectionCard(test.described("Big", {isDir: true}));
+        compare(fakeApp.measured.length, 1);
+        test.choose(test.described("a.txt", {}));
+        tryVerify(() => win.card.title === "a.txt Card");
+        tryCompare(fakeApp, "stopped", [1]);
+        // An answer that was already on its way finds nobody, without a word in the log (gate Q2).
+        fakeApp.measured[0].done(10, 1, 0);
+    }
+
+    function test_whatIsTypedInTheSelectionCard() {
+        const win = test.selectionCard(test.described("a.txt", {}));
+        win.requestActivate();
+        tryVerify(() => win.active, 3000);
+        const comment = test.items(win.contentItem, "textAreaEdit", [])[0];
+        comment.forceActiveFocus();
+        comment.text = "seen";
+        fakeApp.refusesComment = true;
+        test.choose(test.described("b.txt", {}));
+        tryVerify(() => fakeApp.comments.length > 0);
+        wait(20);
+        compare(win.card.title, "a.txt Card", "what can't be written keeps the card on its item");
+        compare(comment.text, "seen");
+        fakeApp.refusesComment = false;
+        test.choose(test.described("b.txt", {}));
+        tryVerify(() => win.card.title === "b.txt Card");
+        compare(fakeApp.comment, "seen");
+        // A question about the item is answered first.
+        const field = test.nameField(win);
+        field.text = "b.md";
+        keyClick(Qt.Key_Return);
+        verify(win.card.asking);
+        test.choose(test.described("c.txt", {}));
+        wait(Tokens.filesCardFollowDelay * 2);
+        compare(win.card.title, "b.txt Card");
+        keyClick(Qt.Key_Escape);
+        verify(win.visible, "Esc answers the question, the card stays");
+        tryVerify(() => win.card.title === "c.txt Card");
+        fakeApp.renames[0].done("too late for the card");
+        compare(test.items(win.contentItem, "cardNameReason", [])[0].text, "", "not said of another item");
+    }
+
+    function test_theKeyboardGoesBackToTheList() {
+        const win = test.selectionCard(test.described("a.txt", {}));
+        fakeBrowser.activations = 0;
+        fakeApp.focusWindow = win;
+        tryCompare(fakeBrowser, "activations", 1);
+        fakeApp.focusWindow = null;
+        fakeApp.focusWindow = win;
+        wait(20);
+        compare(fakeBrowser.activations, 1, "the first time only: a click in the card keeps it");
+        win.requestActivate();
+        tryVerify(() => win.active, 3000);
+        // Not keyClick: the release would go to the window the press has closed (tst_filesbrowser.qml, type()).
+        keyPress(Qt.Key_I, Qt.ControlModifier | Qt.AltModifier);
+        verify(!win.visible);
+        keyRelease(Qt.Key_I, Qt.ControlModifier | Qt.AltModifier);
+        fakeApp.focusWindow = null;
+    }
+
+    // The card of several items (SharedInfoCard; R-6.13.8; audit of 25 December 2026, E1.6).
     readonly property var sharedUrls: ["file:///tmp/a.txt", "file:///tmp/b.txt", "file:///tmp/Folder"]
     readonly property var sharedAnswer: ({local: true, owner: "alex", ownedByMe: true, group: "staff", access: [3, -1, 1], editable: true, reason: "",
                                           groups: ["staff", "wheel"], tagStates: [2, 1, 0, 0, 0, 0, 0], tagsReason: "", tags: ["Red"], someTags: ["Orange", "Work"]})
@@ -428,7 +706,7 @@ TestCase {
     Component {
         id: sharedComponent
 
-        SharedInfoWindow {
+        CardWindow {
             app: fakeApp
             info: ({count: 3, urls: test.sharedUrls, measure: ["file:///tmp/Folder"], files: 2, folders: 1, bytes: 30, kind: "", contents: "1 folder, 2 files",
                     where: "/tmp", applications: false, created: "", modified: "Yesterday at 09:00 – Today at 09:00"})
@@ -438,10 +716,11 @@ TestCase {
     function sharedCard(properties: var): var {
         fakeApp.sizesAsked = null;
         fakeApp.changes = [];
-        const card = createTemporaryObject(sharedComponent, test, properties);
-        verify(card);
-        tryVerify(() => card.visible && card.contentItem.width > 0, 3000);
-        return card;
+        const win = createTemporaryObject(sharedComponent, test, properties);
+        verify(win);
+        tryVerify(() => win.visible && win.contentItem.width > 0, 3000);
+        verify(win.card instanceof SharedInfoCard);
+        return win.card;
     }
 
     function rowValue(card: var, label: string): string {
@@ -453,7 +732,7 @@ TestCase {
         const card = test.sharedCard({});
         compare(card.heading, "3 items");
         compare(card.title, "3 items Card");
-        compare(test.items(card.contentItem, "contentsText", [])[0].text, "1 folder, 2 files");
+        compare(test.items(card, "contentsText", [])[0].text, "1 folder, 2 files");
         compare(test.rowValue(card, "Modified:"), "Yesterday at 09:00 – Today at 09:00");
         compare(test.rowValue(card, "Where:"), "/tmp");
         // The folder is measured with the files the listing knows.
@@ -483,9 +762,9 @@ TestCase {
         fakeApp.sharedRead(card.request, test.sharedAnswer);
         verify(card.permissionsShown && card.tagsShown);
         compare(card.tagNames, "Red; on some: Orange, Work");
-        const privileges = test.items(card.contentItem, "privilege", []);
+        const privileges = test.items(card, "privilege", []);
         compare(privileges.map(p => p.displayText), ["Read & Write", "Mixed", "Read only"]);
-        const names = test.items(card.contentItem, "nameText", []).filter(i => i.visible).map(i => i.text);
+        const names = test.items(card, "nameText", []).filter(i => i.visible).map(i => i.text);
         compare(names.length, 2);
         verify(names[0].indexOf("alex") >= 0 && names[0].indexOf("Me") >= 0, names[0]);
 
@@ -494,14 +773,14 @@ TestCase {
         compare(fakeApp.changes.length, 0);
         privileges[1].picked("0");
         compare(fakeApp.changes, [{urls: test.sharedUrls, who: 1, access: 0}]);
-        const group = test.items(card.contentItem, "groupChoice", []).find(i => i.visible);
+        const group = test.items(card, "groupChoice", []).find(i => i.visible);
         compare(group.displayText, "staff");
         group.picked("wheel");
         compare(fakeApp.changes[1], {urls: test.sharedUrls, group: "wheel"});
-        const tags = test.items(card.contentItem, "cardTags", [])[0];
+        const tags = test.items(card, "cardTags", [])[0];
         compare(tags.model.map(t => t.state), [2, 1, 0, 0, 0, 0, 0]);
         // Every disc is inside the window's margin (the last one was cut by its edge).
-        verify(tags.mapToItem(card.contentItem, Tokens.menuItemPadding, 0).x + tags.swatchesWidth <= card.width - Tokens.spacingLg + 0.5);
+        verify(tags.mapToItem(card, Tokens.menuItemPadding, 0).x + tags.swatchesWidth <= card.width - Tokens.spacingLg + 0.5);
         tags.chosen(1);
         compare(fakeApp.changes[2], {urls: test.sharedUrls, tag: 1});
         // A change is read again, once for many items.
@@ -514,10 +793,10 @@ TestCase {
     function test_severalOwnersCannotBeChanged() {
         const card = test.sharedCard({});
         fakeApp.sharedRead(card.request, Object.assign({}, test.sharedAnswer, {owner: "", ownedByMe: false, group: "", editable: false, reason: "Not yours.", groups: []}));
-        const names = test.items(card.contentItem, "nameText", []).filter(i => i.visible).map(i => i.text);
+        const names = test.items(card, "nameText", []).filter(i => i.visible).map(i => i.text);
         compare(names, ["Several owners", "Several groups", "everyone"]);
-        verify(test.items(card.contentItem, "privilege", []).every(p => !p.enabled));
-        const lock = test.items(card.contentItem, "cardLock", []).find(i => i.visible);
+        verify(test.items(card, "privilege", []).every(p => !p.enabled));
+        const lock = test.items(card, "cardLock", []).find(i => i.visible);
         compare(lock.reason, "Not yours.");
     }
 
@@ -526,7 +805,7 @@ TestCase {
         const card = test.sharedCard({});
         fakeApp.sharedRead(card.request, {local: false, tagsReason: "Tags are available for files on this computer only."});
         verify(!card.permissionsShown);
-        const tags = test.items(card.contentItem, "cardTags", [])[0];
+        const tags = test.items(card, "cardTags", [])[0];
         verify(!tags.enabled);
         compare(tags.caption, "Tags are available for files on this computer only.");
     }

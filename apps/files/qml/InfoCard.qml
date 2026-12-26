@@ -3,16 +3,16 @@ import QtQuick
 import Grassfield.Ui
 import "TagColors.js" as TagColors
 
-// Get Info: kind, size (folders are measured with KIO::directorySize), location, dates, and Sharing & Permissions: the
-// owner, the group and everyone with the Finder's privilege pop-ups, editable for the user's own items (ADR-0028 option
+// The card of one item (CardWindow): its name, kind, size (folders are measured with KIO::directorySize), location, dates, and Sharing &
+// Permissions: the owner, the group and everyone with their privilege pop-ups, editable for the user's own items (ADR-0028 option
 // 1), the reason shown beside the padlock otherwise.
-Window {
+Item {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
     // 1.25 px (UI audit 2026-11-05 U37); 1 px at 1x and 2 px at 2x as before.
     // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073; the screen's
     // ratio is 2 on a 1.25 output, UI audit of 2026-12-12, C2).
-    property real pixelRatio: PixelGrid.ratio(root, Screen.devicePixelRatio)
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var app
@@ -60,18 +60,21 @@ Window {
     }
     readonly property string customizeReason: root.info.isDir ? root.app.folderStyleUnavailable([root.info.url]) : "x"
 
-    title: qsTr("%1 Card").arg(DisplayName.text(root.info.name))
-    width: Tokens.filesInfoWindowWidth
-    height: Tokens.filesInfoWindowHeight
-    minimumWidth: Tokens.filesInfoWindowWidth
-    minimumHeight: Tokens.filesInfoWindowHeight / 2
-    color: Appearance.windowFill
-    visible: true
+    // Where the page starts, under the window's titlebar, and how far it is scrolled.
+    property real topMargin: 0
+    property alias scrolled: page.contentY
+    readonly property string title: qsTr("%1 Card").arg(DisplayName.text(root.info.name))
+    // A question is put to the person.
+    readonly property bool asking: extensionSheet.shown || changeAllSheet.shown || applySheet.shown
 
-    onClosing: {
-        commentLine.commit();
-        Qt.callLater(root.destroy);
+    // Before the card closes or turns to another item: keeps the comment being typed. False when it could not be written.
+    function commit(): bool {
+        return commentLine.commit();
     }
+
+    // The folder's size being measured (FilesApp.directorySize).
+    property int measuring: 0
+    Component.onDestruction: root.app.stopMeasuring(root.measuring)
 
     Component.onCompleted: {
         if (root.info.isDir && String(root.info.url).startsWith("grassfield-apps:")) {
@@ -80,7 +83,10 @@ Window {
             root.folderSize = n === 1 ? qsTr("1 item") : qsTr("%n items", "", n);
         } else if (root.info.isDir) {
             root.folderSize = qsTr("Calculating…");
-            root.app.directorySize(root.info.url, (bytes, files, folders) => {
+            root.measuring = root.app.directorySize(root.info.url, (bytes, files, folders) => {
+                // The card may be gone by then.
+                if (!root)
+                    return;
                 const n = files + folders;
                 const size = root.app.formatSize(bytes);
                 root.folderSize = bytes < 0 ? qsTr("Unknown") : n === 1 ? qsTr("%1 for 1 item").arg(size) : qsTr("%1 for %n items", "", n).arg(size);
@@ -94,14 +100,6 @@ Window {
     function customize(): void {
         if (root.browser)
             root.browser.customizeFolders([root.info.url], root.info.name, root.info.iconName);
-    }
-
-    // Only while this window is the key window: Qt also matches a window's Shortcuts while its transient parent (the
-    // browser) has the keyboard, and Escape or Ctrl+W typed there closed Get Info or went astray.
-    Shortcut {
-        sequences: [StandardKey.Close, "Escape"]
-        enabled: root.app.focusWindow === root
-        onActivated: root.close()
     }
 
     // An application of the Applications location: what its desktop entry says, read-only.
@@ -128,7 +126,7 @@ Window {
         font.weight: Tokens.typographySmallWeight
     }
     readonly property real labelColumn: {
-        let widest = root.isApplication ? 0 : Math.max(tagLine.labelImplicitWidth, commentLine.labelImplicitWidth);
+        let widest = root.isApplication ? 0 : Math.max(nameLine.labelImplicitWidth, tagLine.labelImplicitWidth, commentLine.labelImplicitWidth);
         const size = labelMetrics.font.pixelSize; // follows the text size
         for (const row of root.rows) {
             if (row && row.header === undefined && row.value !== undefined && row.value !== "")
@@ -190,23 +188,10 @@ Window {
         }
     }
 
-    // ADR-0015: the window draws its own chrome (the titlebar style of grassfield-ui); the apps' tagger
-    // (apps/windowchrome.h) names its role for the compositor, whose plugin then draws no titlebar on it.
-    property string gfChromeRole: "info"
-
-    UnifiedToolbar {
-        id: chrome
-        width: parent.width
-        window: root
-        style: "titlebar"
-        title: root.title
-        doubleClickAction: root.app.titlebarDoubleClick
-        canMinimize: root.app.canMinimize
-    }
-
     PageFlick {
+        id: page
         anchors.fill: parent
-        anchors.topMargin: chrome.height
+        anchors.topMargin: root.topMargin
         contentHeight: content.implicitHeight + 2 * Tokens.spacingLg
 
         Column {
@@ -274,6 +259,20 @@ Window {
                 width: parent.width
                 height: root.hairline
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+            }
+
+            CardName {
+                id: nameLine
+                // The folder a window shows is not renamed from inside; an application, a place (Trash, a volume) is not a file.
+                visible: !root.isApplication && root.info.shownFolder !== true
+                width: content.width
+                app: root.app
+                labelWidth: root.labelColumn
+                name: root.info.name // raw-name-ok: the name itself, to be edited; the title shows it through DisplayName
+                url: root.info.url
+                isDir: root.info.isDir
+                reason: nameLine.visible ? root.app.renameUnavailable(root.info.url) : ""
+                ask: (change, answer) => extensionSheet.ask(change, answer, nameLine)
             }
 
             CardTags {
@@ -409,6 +408,10 @@ Window {
                 }
             }
         }
+    }
+
+    ExtensionSheet {
+        id: extensionSheet
     }
 
     Sheet {

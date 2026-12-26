@@ -198,7 +198,7 @@ TestCase {
         // UI audit 2026-12-09 10.4): it is Highland Mist of the panel class, so the text drawn on the Mist itself takes the
         // material's secondary colour; its rows on the group fill keep the window's.
         return ["AccessAlert", "BrowserWindow", "ColumnView", "CustomizeFolderWindow", "FileList", "FilePanel", "GalleryView", "GoToFolderPanel", "IconView",
-                "InfoWindow", "KioSheets", "PathBar", "PreviewPane", "ProgressWindow", "ScopeBar", "SearchCapsule", "Sidebar", "TabBar"].map(n => ({tag: n, path: "apps/files/qml/" + n + ".qml"}));
+                "InfoCard", "SharedInfoCard", "CardName", "CardWindow", "KioSheets", "PathBar", "PreviewPane", "ProgressWindow", "ScopeBar", "SearchCapsule", "Sidebar", "TabBar"].map(n => ({tag: n, path: "apps/files/qml/" + n + ".qml"}));
     }
 
     function test_theWindowsSecondaryText(data) {

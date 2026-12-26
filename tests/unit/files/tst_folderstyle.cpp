@@ -633,6 +633,31 @@ TEST(FolderStyleStore, AFolderMovedByAJobThatFailedLaterKeepsItsColour)
     EXPECT_EQ(store.fallbackCount(), 2);
 }
 
+TEST(FolderStyleStore, FoldersThatTakeEachOthersNamesKeepTheirOwnLook)
+{
+    SKIP_WITHOUT_SANDBOX(dir);
+    if (::geteuid() == 0)
+        GTEST_SKIP() << "root ignores permissions";
+    FolderStyleStore store(dir->filePath(QStringLiteral("cfg/folder-styles.json")));
+    store.setMountsForTests(FolderStyleStore::Mounts::parse("1 0 0:1 / / rw - ext4 /dev/x rw\n", ""));
+    const QString one = makeFolder(*dir, QStringLiteral("1"));
+    const QString two = makeFolder(*dir, QStringLiteral("2"));
+    const QString three = dir->filePath(QStringLiteral("3"));
+    for (const QString &folder : {one, two})
+        ::chmod(QFile::encodeName(folder).constData(), 0555);
+    ASSERT_TRUE(store.write(one, style("#e5484d")).fellBack);
+    ASSERT_TRUE(store.write(two, style("#3fae5a")).fellBack);
+    // Rename Items, numbers shifted by one: 1 becomes 2 and 2 becomes 3, whichever is named first.
+    ASSERT_TRUE(QDir().rename(two, three));
+    ASSERT_TRUE(QDir().rename(one, two));
+    EXPECT_TRUE(store.moveEntries({{one, two}, {two, three}}));
+    EXPECT_EQ(store.read(two).color, QStringLiteral("#e5484d"));
+    EXPECT_EQ(store.read(three).color, QStringLiteral("#3fae5a"));
+    EXPECT_EQ(store.fallbackCount(), 2);
+    for (const QString &folder : {two, three})
+        ::chmod(QFile::encodeName(folder).constData(), 0755);
+}
+
 TEST(FolderStyleStore, EntriesFollowRenamesAndAreNotInheritedByNewFolders)
 {
     SKIP_WITHOUT_SANDBOX(dir);

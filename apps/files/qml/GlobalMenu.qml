@@ -451,6 +451,12 @@ Platform.MenuBar {
             enabled: bar.keysHere && bar.tab !== null
             onTriggered: bar.tab.togglePreview()
         }
+        Platform.MenuItem {
+            text: bar.win.selectionCard ? qsTr("Hide Selection Card") : qsTr("Show Selection Card")
+            shortcut: "Ctrl+Alt+I"
+            enabled: bar.selectionKeysHere && bar.tab !== null
+            onTriggered: bar.win.toggleSelectionCard()
+        }
         Platform.MenuSeparator {}
         MenuCheckItem {
             text: qsTr("Use Groups")

@@ -2315,6 +2315,8 @@ QtObject {
     readonly property int filesInfoLabelWidth: 100
     // the card window's and Customize Folder's right-aligned labels take a column as wide as the widest of them, never wider than this, so the values keep their room in the 264-wide card; past it a label ends in an ellipsis and its row keeps the whole label in its accessible name (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/files.md]
     readonly property int filesInfoLabelMaxWidth: 120
+    // ms the selection rests before the selection card turns to it, so an arrow held down makes no card for each item it passes [ref: docs/cahier-des-charges.md; docs/specs/files.md § Selection card]
+    readonly property int filesCardFollowDelay: 120
     // the card's comment field while it is short, px: three lines of small text and its margins, so it reads as a place to write more than a word [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Comments]
     readonly property int filesCardCommentHeight: 48
     // the card's comment field at most, px: about eight lines, then it scrolls: the rest of the card stays near [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Comments]
