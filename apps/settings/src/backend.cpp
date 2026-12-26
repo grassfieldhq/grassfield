@@ -501,7 +501,7 @@ void Backend::askShellAirplane(bool on, const QString &tag)
     const QStringList ipc = shellIpc(tag, &env);
     if (ipc.isEmpty())
         return;
-    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("network"), QStringLiteral("airplane"), on ? QStringLiteral("on") : QStringLiteral("off")}, tag,
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("network"), QStringLiteral("airplane"), on ? QStringLiteral("on") : QStringLiteral("off")}, tag, // i18n-ignore: the call's own words
           grassfield::apps::runmode::kShellIpcMs, Track::None, env);
 }
 
@@ -876,7 +876,9 @@ bool Backend::setUpFingerprint(const QString &finger, const QString &tag)
         const bool stopped = status == QProcess::NormalExit && (code == 126 || code == 130);
         const bool refused = status == QProcess::NormalExit && code == 127;
         over(status == QProcess::NormalExit && code == 0,
-             stopped ? QStringLiteral("enroll-stopped") : refused ? QCoreApplication::translate("SystemBus", "the password was not accepted") : QString());
+             stopped ? QStringLiteral("enroll-stopped") // i18n-ignore: a state the page reads, not shown
+                 : refused ? QCoreApplication::translate("SystemBus", "the password was not accepted")
+                           : QString());
     });
     p->start(QStringLiteral("/usr/bin/pkexec"), {kFingerprintHelper, QStringLiteral("enroll"), finger}, QIODevice::ReadWrite);
     return true;

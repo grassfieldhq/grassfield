@@ -28,6 +28,7 @@ using ManagedObjects = QMap<QDBusObjectPath, ConnectionSettings>;
 using PermissionTable = QMap<QString, QStringList>;
 
 constexpr int kReadMs = 3000;
+constexpr int kUnitFilesMs = 20000; // systemd reads every unit file from the disk again at each question: seconds on a busy computer
 constexpr int kActMs = 30000; // a Bluetooth connect or a Wi-Fi association can take a while
 constexpr int kPrivilegedMs = 120000; // the service asks the polkit agent first: the user reads the dialog and types a password
 constexpr int kMaxReason = 160;
@@ -1142,7 +1143,7 @@ StateResult userUnits(BusCaller &bus, const QStringList &ownDirs)
 {
     StateResult r;
     const BusReply reply = bus.call(kSystemd, kSystemdPath, kSystemdManager, QStringLiteral("ListUnitFilesByPatterns"),
-                                    {QStringList{QStringLiteral("enabled"), QStringLiteral("disabled")}, QStringList{QStringLiteral("*.service")}}, kReadMs);
+                                    {QStringList{QStringLiteral("enabled"), QStringLiteral("disabled")}, QStringList{QStringLiteral("*.service")}}, kUnitFilesMs);
     if (!reply.ok || reply.args.isEmpty()) {
         r.error = reasonOf(reply.ok ? QCoreApplication::translate("SystemBus", "empty reply") : reply.error);
         return r;
@@ -1266,7 +1267,7 @@ StateResult sharingState(BusCaller &bus)
     StateResult r;
     // Read from the disk at each call (systemd does not cache it): the state right after an EnableUnitFiles, without a Reload.
     const BusReply files = bus.call(kSystemd, kSystemdPath, kSystemdManager, QStringLiteral("ListUnitFilesByPatterns"),
-                                    {QStringList(), QStringList{kSshdUnit}}, kReadMs);
+                                    {QStringList(), QStringList{kSshdUnit}}, kUnitFilesMs);
     if (!files.ok || files.args.isEmpty()) {
         r.error = reasonOf(files.ok ? QCoreApplication::translate("SystemBus", "empty reply") : files.error);
         return r;
@@ -1820,7 +1821,7 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
         if (!reload.ok)
             return fail(reload.error);
         // At once too, not at the next login only: a switch does what it says when it is pressed (audit 2, A2b-11).
-        const BusReply now = bus.call(kSystemd, kSystemdPath, kSystemdManager, on ? QStringLiteral("StartUnit") : QStringLiteral("StopUnit"),
+        const BusReply now = bus.call(kSystemd, kSystemdPath, kSystemdManager, on ? QStringLiteral("StartUnit") : QStringLiteral("StopUnit"), // i18n-ignore: D-Bus methods
                                       {unit, QStringLiteral("replace")}, kActMs);
         return now.ok ? QString() : fail(now.error);
     }

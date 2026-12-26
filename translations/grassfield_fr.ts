@@ -6516,6 +6516,10 @@
 <context>
     <name>ErrorNote</name>
     <message>
+        <source>The change could not be made</source>
+        <translation>La modification n’a pas pu être faite</translation>
+    </message>
+    <message>
         <source>Try again in a moment.</source>
         <translation>Réessayez dans un instant.</translation>
     </message>

@@ -309,6 +309,7 @@
  {"path": "tests/unit/tst_settingsdesktop.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsmenubar.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsnotifications.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_settingslogin.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingslock.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingssearch.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsaccessibility.qml", "layer": "headless"},
