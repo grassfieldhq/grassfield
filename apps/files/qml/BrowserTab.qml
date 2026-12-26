@@ -58,6 +58,7 @@ FocusScope {
     // Inline rename target: an item of `renameModel` (a url survives re-sorting). Kept in a url-typed
     // property so it stringifies like the delegates' url roles (percent-encoded).
     property url renameTarget
+    property bool renamesFolder: false
     property var renameModel: null
     property string typeBuffer: ""
     property real typeTime: 0
@@ -507,7 +508,14 @@ FocusScope {
         }
         if (!q && root.searchText.trim() === "")
             return;
-        root.showSearch({text: root.searchText, folder: q ? q.folder : "", criteria: criteria});
+        root.showSearch({text: root.searchText, folder: q ? q.folder : root.startScope(), criteria: criteria});
+    }
+
+    // Where a search typed in this folder looks first: the home folder, or the folder when Files' settings say so and it can be looked
+    // in. The scope bar changes it for the search shown.
+    function startScope(): url {
+        const here = String(root.url).startsWith("file:") && !root.app.sameUrl(root.url, "file://" + encodeURI(root.app.homePath));
+        return root.app.searchesFolder && here ? root.url : "";
     }
 
     // Shows `query` ({text, folder, criteria}): in place of the shown search, or as a new location after a folder.
@@ -824,6 +832,7 @@ FocusScope {
             return;
         root.renameModel = model;
         root.renameTarget = model.urlAt(row);
+        root.renamesFolder = model.isDirAt(row);
     }
 
     function isRenaming(model: var, url: url): bool {
@@ -834,6 +843,11 @@ FocusScope {
         const m = root.renameModel;
         const target = root.renameTarget;
         root.renameModel = null;
+        const change = m && !root.renamesFolder && root.app.warnsExtension ? root.app.extensionChange(target, name) : {};
+        if (change.from !== undefined) {
+            root.win.askExtension(change, keep => root.app.rename(target, keep ? change.kept : name, m));
+            return;
+        }
         // FilesApp.rename ignores an unchanged name.
         if (m)
             root.app.rename(target, name, m);
@@ -1413,6 +1427,7 @@ FocusScope {
         items.push({id: "preview", text: root.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview"), shortcut: qsTr("Ctrl+Shift+P")});
         items.push({separator: true});
         items.push({id: "viewOptions", text: qsTr("View Options"), shortcut: qsTr("Ctrl+J")});
+        items.push({id: "settings", text: qsTr("Files Settings…"), shortcut: qsTr("Ctrl+,")});
         return items;
     }
 
@@ -1659,6 +1674,9 @@ FocusScope {
             break;
         case "preview":
             root.togglePreview();
+            break;
+        case "settings":
+            root.win.manager.openSettings(root.win);
             break;
         case "viewOptions":
             root.win.toggleViewOptions(root.menuByKeyboard ? Qt.ShortcutFocusReason : Qt.PopupFocusReason);

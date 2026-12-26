@@ -30,6 +30,31 @@ TestCase {
         }
     }
 
+    // A window with controls before and after its sheet, as a browser window has.
+    Component {
+        id: busyWindow
+        Item {
+            property alias sheet: over
+            width: 640
+            height: 480
+
+            Button {
+                text: "Before"
+            }
+            Sheet {
+                id: over
+                title: "Change the extension?"
+                cancelText: "Keep"
+                confirmText: "Use"
+                extraButtons: [{id: "more", text: "More"}]
+            }
+            Button {
+                y: 400
+                text: "After"
+            }
+        }
+    }
+
     Component {
         id: buttonComponent
         Button {}
@@ -236,6 +261,46 @@ TestCase {
         verify(quit.y < cancel.y, "the default button on top");
         const bottom = cancel.mapToItem(dialog, 0, cancel.height).y;
         compare(dialog.height - bottom, dialog.pad, "the stack ends one padding above the bottom edge");
+    }
+
+    // Tab and Shift+Tab go round the sheet's own controls, from the first key: they went to the window's controls under the dim, and with
+    // `keepsKeyboard` nowhere at all.
+    function test_tabStaysInTheSheet_data() {
+        return [{tag: "a sheet", keeps: false}, {tag: "a sheet that keeps the keyboard", keeps: true}];
+    }
+
+    function test_tabStaysInTheSheet(data) {
+        const win = createTemporaryObject(busyWindow, host);
+        win.sheet.keepsKeyboard = data.keeps;
+        const round = (key, first) => {
+            win.sheet.open();
+            const seen = [];
+            for (let i = 0; i < 4; i++) {
+                keyClick(key);
+                wait(0);
+                const item = tc.Window.window.activeFocusItem;
+                seen.push(item.text);
+                verify(item.visualFocus, "its ring shows");
+            }
+            win.sheet.close();
+            return seen;
+        };
+        compare(round(Qt.Key_Tab), ["More", "Keep", "Use", "More"]);
+        compare(round(Qt.Key_Backtab), ["Use", "Keep", "More", "Use"]);
+        // A key on the button the keyboard is on is that button's.
+        win.sheet.open();
+        const extra = createTemporaryObject(extraSpy, host, {target: win.sheet});
+        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_Space);
+        compare(extra.count, 1);
+        win.sheet.close();
+    }
+
+    Component {
+        id: extraSpy
+        SignalSpy {
+            signalName: "extra"
+        }
     }
 
     // The grain never moves (docs/design-system.md section 8; UI audit 2026-12-09 T5.7): while the panel travels as an image, its

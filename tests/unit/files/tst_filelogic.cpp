@@ -335,6 +335,29 @@ TEST(FileNames, BaseNameLength)
     EXPECT_EQ(baseNameLength("photos.2026", true), 11);
 }
 
+// A rename that gives a file another extension asks first (files.md, "Settings"): what counts as one.
+TEST(FileNames, ExtensionChange)
+{
+    const auto change = [](const char *name, const char *newName) {
+        const auto c = extensionChange(QString::fromUtf8(name), QString::fromUtf8(newName));
+        return c ? c->from + QLatin1Char('|') + c->to + QLatin1Char('|') + c->kept : QStringLiteral("-");
+    };
+    EXPECT_EQ(change("letter.txt", "letter.md"), "txt|md|letter.txt");
+    EXPECT_EQ(change("letter.txt", "note.md"), "txt|md|note.txt") << "the new name stays";
+    EXPECT_EQ(change("letter.txt", "letter"), "txt||letter.txt");
+    EXPECT_EQ(change("letter.txt", "letter.v2"), "txt|v2|letter.txt") << "of no known kind, but it looks like an extension";
+    EXPECT_EQ(change("letter.txt", "letter 1.2"), "txt||letter 1.2.txt") << "a number is no extension";
+    EXPECT_EQ(change("backup.tar.gz", "backup.zip"), "tar.gz|zip|backup.tar.gz");
+    EXPECT_EQ(change("letter.txt", ".txt"), "-") << "the extension stays";
+    EXPECT_EQ(change("letter.txt", "note.txt"), "-");
+    EXPECT_EQ(change("photo.JPG", "photo.jpg"), "-") << "only the letters' case";
+    EXPECT_EQ(change("photo.jpg", "photo.jpeg"), "-") << "the same kind";
+    EXPECT_EQ(change("photo.jpg", "photo.png"), "jpg|png|photo.jpg");
+    EXPECT_EQ(change("README", "README.md"), "-") << "there was none";
+    EXPECT_EQ(change("notes v1.2", "notes v1.3"), "-") << "there was none that is known";
+    EXPECT_EQ(change(".txt", "letter"), "-") << "a hidden file's name, not an extension";
+}
+
 TEST(FileNames, UniqueAndDuplicateNames)
 {
     QSet<QString> taken{"untitled folder", "untitled folder 2", "a copy.txt"};

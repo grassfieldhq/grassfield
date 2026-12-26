@@ -260,7 +260,7 @@ Window {
     readonly property bool childIsKey: browserWin.app.focusWindow !== null && browserWin.app.focusWindow !== undefined && browserWin.ownWindows.indexOf(browserWin.app.focusWindow) >= 0
     // A sheet of this window is up: the window under it takes no key meanwhile (Delete typed on a confirmation's button
     // trashed the selection behind the sheet; audit 2026-11 F1).
-    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || saveSheet.shown || renameSheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
+    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || extensionSheet.shown || saveSheet.shown || renameSheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
     // This window's Shortcuts and its global menu's keys wait (GlobalMenu.keysHere).
     readonly property bool keysHeld: browserWin.childIsKey || browserWin.sheetUp
     // A text field has the keyboard (a name being edited, the search field): the keys that act on the selection or that
@@ -802,6 +802,12 @@ Window {
         onActivatedAmbiguously: activated()
     }
     Shortcut {
+        sequence: "Ctrl+,"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.manager.openSettings(browserWin)
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
         sequence: "Ctrl+J"
         enabled: !browserWin.keysHeld
         onActivated: browserWin.toggleViewOptions(Qt.ShortcutFocusReason)
@@ -1245,6 +1251,35 @@ Window {
     Sheet {
         id: confirmSheet
         destructive: true
+    }
+
+    // A rename that changes the extension of a file (`change`: FilesApp.extensionChange) asks what it is for: the application the file
+    // opens with may change. `answer(keep)`: the name typed, with the extension the file had or as it is. Esc and Return keep it.
+    function askExtension(change: var, answer: var): void {
+        extensionSheet.change = change;
+        extensionSheet.answer = answer;
+        extensionSheet.focusBack = browserWin.tab ? browserWin.tab.view : null;
+        extensionSheet.open();
+    }
+
+    Sheet {
+        id: extensionSheet
+        objectName: "extensionSheet"
+        property var change: ({from: "", to: "", kept: ""})
+        property var answer: null
+        readonly property bool gone: extensionSheet.change.to === ""
+        title: extensionSheet.gone ? qsTr("Remove the Extension “.%1”?").arg(extensionSheet.change.from)
+                                   : qsTr("Change the Extension from “.%1” to “.%2”?").arg(extensionSheet.change.from).arg(extensionSheet.change.to)
+        message: qsTr("The file’s content stays the same, but it may open with another application.")
+        confirmText: extensionSheet.gone ? qsTr("Remove") : qsTr("Use “.%1”").arg(extensionSheet.change.to)
+        cancelText: qsTr("Keep “.%1”").arg(extensionSheet.change.from)
+        returnCancels: true
+        keepsKeyboard: true
+        confirmHandler: () => {
+            extensionSheet.answer(false);
+            return "";
+        }
+        onCanceled: extensionSheet.answer(true)
     }
 
     // Tags… (FP-63): the named tags of the selection, each removable, and a field that adds one (a colour's name gives

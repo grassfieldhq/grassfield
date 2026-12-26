@@ -39,6 +39,9 @@ class PlacesModel : public QAbstractListModel
     // there are none) and how many there are.
     Q_PROPERTY(int firstPinnedRow READ firstPinnedRow NOTIFY favoritesChanged)
     Q_PROPERTY(int pinnedCount READ pinnedCount NOTIFY favoritesChanged)
+    // The places Files lists by itself, in their order, shown in the sidebar or not (FilesSettings.qml): {url, name, kind, shown}. Recents,
+    // the user's folders that exist, Applications, Computer, Network, Trash; never a volume or a folder of the user's own.
+    Q_PROPERTY(QVariantList standardPlaces READ standardPlaces NOTIFY favoritesChanged)
 
 public:
     enum Roles {
@@ -105,6 +108,8 @@ public:
     void setFavorites(const QList<QUrl> &pinned, const QList<QUrl> &hidden);
     // Whether `url` is listed in Favorites now (a standard place not removed, or a folder of the user's).
     bool inFavorites(const QUrl &url) const;
+    QVariantList standardPlaces() const;
+    bool isStandard(const QUrl &url) const;
     // Whether a change the trash watch reported at `path` is one of a trash itself (the home trash's files folder or the Trash
     // folder that holds it, the files folder of another volume's trash), which the listings of trash:/ follow; a change in the
     // data folder (watched only until the home trash is made) is not.
@@ -187,6 +192,7 @@ private:
     QList<Place> devicePlaces();
 
     QList<Place> m_places;
+    QList<Place> m_standard; // hidden ones too
     QStringList m_tags;
     QList<SavedSearch> m_savedSearches;
     QList<QUrl> m_pinned;

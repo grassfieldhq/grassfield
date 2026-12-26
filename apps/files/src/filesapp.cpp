@@ -824,7 +824,60 @@ void FilesApp::saveWindows(const QVariantList &windows)
 
 QUrl FilesApp::newWindowUrl() const
 {
-    return QUrl::fromLocalFile(homePath());
+    const QUrl chosen = NavLogic::sidebarUrl(QUrl(m_settings.value(QStringLiteral("windows/newWindow")).toString(), QUrl::StrictMode));
+    return chosen.isValid() && !chosen.isRelative() ? chosen : QUrl::fromLocalFile(homePath());
+}
+
+void FilesApp::setNewWindowUrl(const QUrl &url)
+{
+    const QUrl before = newWindowUrl();
+    if (url.isEmpty() || sameUrl(url, QUrl::fromLocalFile(homePath())))
+        m_settings.remove(QStringLiteral("windows/newWindow"));
+    else
+        m_settings.setValue(QStringLiteral("windows/newWindow"), url.adjusted(QUrl::RemovePassword).toString(QUrl::FullyEncoded));
+    if (newWindowUrl() != before)
+        emit prefsChanged();
+}
+
+bool FilesApp::restoresWindows() const
+{
+    return m_settings.value(QStringLiteral("windows/restore"), true).toBool();
+}
+
+void FilesApp::setRestoresWindows(bool on)
+{
+    if (on == restoresWindows())
+        return;
+    m_settings.setValue(QStringLiteral("windows/restore"), on);
+    if (!on && m_remembersWindows)
+        saveWindows({}); // nothing is kept that will not come back
+    emit prefsChanged();
+}
+
+bool FilesApp::warnsExtension() const
+{
+    return m_settings.value(QStringLiteral("rename/warnExtension"), true).toBool();
+}
+
+void FilesApp::setWarnsExtension(bool on)
+{
+    if (on == warnsExtension())
+        return;
+    m_settings.setValue(QStringLiteral("rename/warnExtension"), on);
+    emit prefsChanged();
+}
+
+bool FilesApp::searchesFolder() const
+{
+    return m_settings.value(QStringLiteral("search/inFolder"), false).toBool();
+}
+
+void FilesApp::setSearchesFolder(bool on)
+{
+    if (on == searchesFolder())
+        return;
+    m_settings.setValue(QStringLiteral("search/inFolder"), on);
+    emit prefsChanged();
 }
 
 namespace
@@ -3322,6 +3375,14 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
     });
 }
 
+QVariantMap FilesApp::extensionChange(const QUrl &url, const QString &newName) const
+{
+    const auto change = FileLogic::extensionChange(url.fileName(), newName);
+    if (!change || !FileLogic::isValidFileName(newName))
+        return {};
+    return {{QStringLiteral("from"), FileLogic::displayName(change->from)}, {QStringLiteral("to"), FileLogic::displayName(change->to)}, {QStringLiteral("kept"), change->kept}};
+}
+
 // Files moved or renamed a folder: its look follows (the attribute travels by itself; the per-user entry is keyed by path).
 void FilesApp::styleMoved(const QUrl &from, const QUrl &to)
 {
@@ -4635,6 +4696,17 @@ void FilesApp::removeFromSidebar(const QUrl &raw)
         m_sidebarHidden.append(url);
         publishSidebar();
     }
+}
+
+void FilesApp::setPlaceShown(const QUrl &raw, bool shown)
+{
+    rereadShared();
+    const QUrl url = NavLogic::sidebarUrl(raw);
+    if (shown ? m_sidebarHidden.removeAll(url) == 0 : m_sidebarHidden.contains(url) || !m_places->isStandard(url) || m_sidebarHidden.size() >= NavLogic::kMaxSidebarFavorites)
+        return;
+    if (!shown)
+        m_sidebarHidden.append(url);
+    publishSidebar();
 }
 
 void FilesApp::moveInSidebar(const QUrl &url, int position)

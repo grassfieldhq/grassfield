@@ -3631,6 +3631,14 @@
         <translation>Ctrl+J</translation>
     </message>
     <message>
+        <source>Files Settings…</source>
+        <translation>Réglages de Fichiers…</translation>
+    </message>
+    <message>
+        <source>Ctrl+,</source>
+        <translation>Ctrl+,</translation>
+    </message>
+    <message>
         <source>View As</source>
         <translation>Présentation</translation>
     </message>
@@ -3899,6 +3907,30 @@
         <source>%1 (%2)</source>
         <comment>a selection and its size</comment>
         <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Remove the Extension “.%1”?</source>
+        <translation>Retirer l’extension «&#xa0;.%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Change the Extension from “.%1” to “.%2”?</source>
+        <translation>Remplacer l’extension «&#xa0;.%1&#xa0;» par «&#xa0;.%2&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The file’s content stays the same, but it may open with another application.</source>
+        <translation>Le contenu du fichier ne change pas, mais il s’ouvrira peut-être avec une autre application.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Use “.%1”</source>
+        <translation>Utiliser «&#xa0;.%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Keep “.%1”</source>
+        <translation>Garder «&#xa0;.%1&#xa0;»</translation>
     </message>
     <message numerus="yes">
         <source>Tags of %n Items</source>
@@ -7501,6 +7533,69 @@
     <message>
         <source>The tags of %1 items couldn’t be changed: %2</source>
         <translation>Impossible de modifier les tags de %1 éléments&#xa0;: %2</translation>
+    </message>
+</context>
+<context>
+    <name>FilesSettings</name>
+    <message>
+        <source>Files Settings</source>
+        <translation>Réglages de Fichiers</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Dossier personnel</translation>
+    </message>
+    <message>
+        <source>“%1”, the Folder Shown</source>
+        <translation>«&#xa0;%1&#xa0;», le dossier affiché</translation>
+    </message>
+    <message>
+        <source>Windows</source>
+        <translation>Fenêtres</translation>
+    </message>
+    <message>
+        <source>When Files starts, open</source>
+        <translation>À l’ouverture de Fichiers</translation>
+    </message>
+    <message>
+        <source>The Windows of Last Time</source>
+        <translation>Les dernières fenêtres</translation>
+    </message>
+    <message>
+        <source>A New Window</source>
+        <translation>Une nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>New windows and tabs open in</source>
+        <translation>Nouvelles fenêtres et onglets</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Recherche</translation>
+    </message>
+    <message>
+        <source>The search field looks in</source>
+        <translation>La recherche commence dans</translation>
+    </message>
+    <message>
+        <source>The Folder Shown</source>
+        <translation>Le dossier affiché</translation>
+    </message>
+    <message>
+        <source>Names</source>
+        <translation>Noms</translation>
+    </message>
+    <message>
+        <source>Ask before a file’s extension changes</source>
+        <translation>Demander avant de changer l’extension d’un fichier</translation>
+    </message>
+    <message>
+        <source>Sidebar</source>
+        <translation>Barre latérale</translation>
+    </message>
+    <message>
+        <source>The places Files lists itself. A folder of your own is added with File &gt; Add to Sidebar, or dropped there.</source>
+        <translation>Les emplacements que Fichiers propose. Ajoutez un dossier à vous avec Fichier &gt; Ajouter à la barre latérale, ou déposez-le dans la barre.</translation>
     </message>
 </context>
 <context>

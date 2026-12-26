@@ -77,6 +77,28 @@ QtObject {
         return w;
     }
 
+    // Files' settings (FilesSettings.qml): one window, over the browser that asked for it last.
+    property var settings: null
+    property Component settingsComponent: Component {
+        FilesSettings {}
+    }
+
+    function openSettings(browser: var): void {
+        if (root.settings && root.settings.browser !== browser)
+            root.settings.close();
+        else if (root.settings) {
+            root.settings.requestActivate();
+            return;
+        }
+        const w = browser.openOwnWindow(root.settingsComponent, {app: root.app, browser: browser});
+        root.settings = w;
+        if (w)
+            w.closing.connect(() => {
+                if (root.settings === w)
+                    root.settings = null;
+            });
+    }
+
     // The windows and tabs that come back at the next start.
     property WindowsMemory memory: WindowsMemory {
         app: root.app

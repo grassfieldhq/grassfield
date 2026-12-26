@@ -400,8 +400,8 @@ void PlacesModel::rebuild()
 void PlacesModel::probeFolders()
 {
     QStringList folders;
-    for (const Place &p : std::as_const(m_places))
-        if ((p.kind == QLatin1String("folder") || p.kind == QLatin1String("pinned")) && p.url.isLocalFile())
+    for (const Place &p : m_places + m_standard)
+        if ((p.kind == QLatin1String("folder") || p.kind == QLatin1String("pinned")) && p.url.isLocalFile() && !folders.contains(p.url.toLocalFile()))
             folders << p.url.toLocalFile();
     // The standard folders the list may not show (one answered missing before) are asked again too. One call each: a hung
     // one keeps no other from its answer.
@@ -416,6 +416,13 @@ void PlacesModel::probeFolders()
 void PlacesModel::relist()
 {
     QList<Place> places;
+    m_standard.clear();
+    // A place of Files' own, listed unless it was removed from the sidebar.
+    const auto addStandard = [this, &places](const Place &place) {
+        m_standard.append(place);
+        if (!m_hidden.contains(NavLogic::sidebarUrl(place.url)))
+            places.append(place);
+    };
     const QString home = QDir::homePath();
     // Recents first, under no heading (decision F-5).
     Place recents;
@@ -424,7 +431,7 @@ void PlacesModel::relist()
     recents.url = Recents::locationUrl();
     recents.iconName = PlaceSymbols::recents();
     recents.kind = QStringLiteral("recents");
-    places.append(recents);
+    addStandard(recents);
     struct Standard {
         QStandardPaths::StandardLocation location;
         QString name;
@@ -441,14 +448,14 @@ void PlacesModel::relist()
     };
     for (const Standard &s : standard) {
         // Finder's Favorites: the Applications folder comes before Desktop, Documents and Downloads.
-        if (s.location == QStandardPaths::DesktopLocation && !m_hidden.contains(ApplicationsLogic::locationUrl())) {
+        if (s.location == QStandardPaths::DesktopLocation) {
             Place apps;
             apps.section = QStringLiteral("favorites");
             apps.name = tr("Applications");
             apps.url = ApplicationsLogic::locationUrl();
             apps.iconName = PlaceSymbols::applications();
             apps.kind = QStringLiteral("applications");
-            places.append(apps);
+            addStandard(apps);
         }
         const QString path = QDir::cleanPath(QStandardPaths::writableLocation(s.location));
         // Only folders that exist (the disk's answer; a folder not asked yet is listed); xdg-user-dirs maps missing ones to
@@ -458,9 +465,6 @@ void PlacesModel::relist()
         const int kind = m_folderKinds.value(path, 2);
         if (kind == 0 || kind == 1)
             continue;
-        // Removed from the sidebar by the user (Add to Sidebar of the folder lists it again).
-        if (m_hidden.contains(NavLogic::sidebarUrl(QUrl::fromLocalFile(path))))
-            continue;
         Place p;
         p.section = QStringLiteral("favorites");
         p.name = s.name;
@@ -468,7 +472,7 @@ void PlacesModel::relist()
         p.iconName = PlaceSymbols::forLocation(s.location);
         p.kind = QStringLiteral("folder");
         p.unavailable = kind == DiskProbe::kNotResponding;
-        places.append(p);
+        addStandard(p);
     }
 
     // The folders the user added, after the standard places, in their order (the Finder's Favorites). Never read here: a
@@ -506,7 +510,7 @@ void PlacesModel::relist()
     computer.url = QUrl::fromLocalFile(QStringLiteral("/"));
     computer.iconName = PlaceSymbols::computer();
     computer.kind = QStringLiteral("volume");
-    places.append(computer);
+    addStandard(computer);
     places += devicePlaces();
 
     if (networkAvailable()) {
@@ -516,7 +520,7 @@ void PlacesModel::relist()
         network.url = QUrl(QStringLiteral("remote:/"));
         network.iconName = PlaceSymbols::network();
         network.kind = QStringLiteral("network");
-        places.append(network);
+        addStandard(network);
     }
 
     if (!devSession()) {
@@ -526,7 +530,7 @@ void PlacesModel::relist()
         trash.url = QUrl(QStringLiteral("trash:/"));
         trash.iconName = PlaceSymbols::trash(m_trashEmpty);
         trash.kind = QStringLiteral("trash");
-        places.append(trash);
+        addStandard(trash);
     }
 
     for (const QString &tag : std::as_const(m_tags)) {
@@ -634,6 +638,20 @@ bool PlacesModel::inFavorites(const QUrl &url) const
     return false;
 }
 
+QVariantList PlacesModel::standardPlaces() const
+{
+    QVariantList out;
+    for (const Place &p : m_standard)
+        out.append(QVariantMap{{QStringLiteral("url"), p.url}, {QStringLiteral("name"), p.name}, {QStringLiteral("kind"), p.kind},
+                               {QStringLiteral("shown"), !m_hidden.contains(NavLogic::sidebarUrl(p.url))}});
+    return out;
+}
+
+bool PlacesModel::isStandard(const QUrl &url) const
+{
+    return std::any_of(m_standard.cbegin(), m_standard.cend(), [clean = NavLogic::sidebarUrl(url)](const Place &p) { return NavLogic::sidebarUrl(p.url) == clean; });
+}
+
 QList<PlacesModel::Place> PlacesModel::devicePlaces()
 {
     QList<Place> out;
@@ -645,6 +663,10 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         if (!access || access->isIgnored())
             continue;
         if (volume && (volume->isIgnored() || volume->usage() != Solid::StorageVolume::FileSystem))
+            continue;
+        // The root is Computer, listed above or taken off the sidebar: Solid lists it as a volume when it is an overlay (a live
+        // image, a container).
+        if (access->isAccessible() && access->filePath() == QLatin1String("/"))
             continue;
         const auto *drive = driveOf(device);
         Place p;

@@ -6,6 +6,12 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: its own settings (Ctrl+, or File > Settings…). Choose what opens when Files starts and where new windows and tabs open, whether
+  the search field looks in your home folder or in the folder you see, and which places the sidebar lists.
+- Fixed: Tab goes round the buttons of a question asked over a window (Delete immediately?, a password, a printer's options, in every app).
+  It went to the controls of the window behind, so a question's other answer could not be reached with the keyboard.
+- New, Files: a rename that changes a file's extension asks first, and keeps the extension unless you say otherwise. Its settings turn the
+  question off.
 - New, Files: your windows and tabs come back when you open Files again, after a logout as after closing it. "Show in folder" shows that
   folder only; your windows wait for the next time you open Files itself.
 - Changed, Files: all its windows are one program, wherever they were opened from. A tab can go to any of them, Undo and Reopen Closed Tab

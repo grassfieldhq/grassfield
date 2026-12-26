@@ -2317,6 +2317,12 @@ QtObject {
     readonly property int filesInfoLabelMaxWidth: 120
     // Files' Show Card window (docs/design-system.md section 13: Show Card): the Privilege pop-up hugs its widest choice but not below this, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § Functional requirements]
     readonly property int filesInfoPrivilegeMinWidth: 96
+    // Files' settings window: its width, px: a question over two lines at most in French beside its pop-up button (files.settingsChoiceWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Settings]
+    readonly property int filesSettingsWidth: 480
+    // Files' settings window: never shorter than this on a small screen, px: its first two groups; the rest scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Settings]
+    readonly property int filesSettingsMinHeight: 320
+    // Files' settings window: its pop-up buttons, px, all of one width: the longest choice in French [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Settings]
+    readonly property int filesSettingsChoiceWidth: 220
     // Files' Customize Folder window: its width, px: the preview, the colour row and the symbol grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Folder colours and Customize Folder]
     readonly property int filesCustomizeWindowWidth: 440
     // Files' Customize Folder window: its height, px: the preview, the colour row, the custom colour, the symbol grid and field, the buttons; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Folder colours and Customize Folder]
