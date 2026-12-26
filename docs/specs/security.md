@@ -277,7 +277,8 @@ The one path by which a text typed in the shell reaches another program's model.
 - **What:** the model's name and the text on the row; for **Explain** (`docs/specs/diagnosis.md` section 2, slice 3.2), the findings that are on
   the screen, with the names of programs they hold, and what to do with them; for a **text command** (`docs/specs/text-commands.md`, slice 4.1), the copied text once it was shown whole, or the text
   typed on the row, and what to do with it; for a **text on the screen** (section 5 there, slice 4.2), the text of the area the person drew, once it was
-  shown whole, and their question; for **Say** (`docs/specs/say.md`, slice 2.5), the sentence on the row and the closed list of actions, never what is
+  shown whole, and their question; for a **picture on the screen** (section 6 there, slice 4.3), that picture once it was shown whole, and their question, to a
+  model of this computer that says it reads pictures; for **Say** (`docs/specs/say.md`, slice 2.5), the sentence on the row and the closed list of actions, never what is
   on this computer. On the standard input of `curl`, never in an argument; never in the journal.
 - **No redirect is followed** (`--max-redirs 0`), so a listener that passed the check cannot pass the text on through the shell. What Ollama
   itself does with it is Ollama's; models it runs elsewhere are refused (spec command-palette, spike A1).
@@ -287,8 +288,8 @@ The one path by which a text typed in the shell reaches another program's model.
   list of types and its content is not asked for (`shell/search/copied-text.sh`). A program that copies a password without the mark is
   not told apart: the text is then on the screen before it goes anywhere (residual, as for the clipboard history).
 - **The screen is read when the person draws an area**, once for each, after they ran the command: never by itself, never while locked, and no IPC
-  function draws one. The picture stays in the capture helper, which hands its text to the shell on its standard output: no file, no copy, no
-  notice, no journal. What the person encloses is sent if they ask about it, a password shown in clear included; it is on the screen before (residual).
+  function draws one. The capture helper hands the text, or the picture when that is what was asked, to the shell on its standard output: no file, no copy, no
+  notice, no journal. The shell shows a picture from memory, and takes nothing but a PNG for one (`Details.picture`), never an address. What the person encloses is sent if they ask about it, a password shown in clear included; it is on the screen before (residual).
 - **What comes back** is plain text without control characters or bidirectional overrides, at most 64 KiB, never run, copied or pasted
   without a button. Paste goes through ADR-0034's checks (same window, still open, no other surface).
 - **A model never runs anything.** Say's answer is a list of names, checked against the closed list; one unknown name or value refuses all of it.

@@ -72,10 +72,12 @@ ShellRoot {
     }
 
     // Runs the command; Search must be closed when the helper starts. The panel says when it has left the screen (there is none here).
+    property bool picture: false
+
     function choose(): void {
         search.show("");
-        search.setQuery("ask about text on the screen");
-        check("the command", search.items.length > 0 && search.items[0].title === "Ask About Text on the Screen…" && search.items[0].subtitle === "Draw an area. On this computer, with test:1b");
+        search.setQuery(picture ? "ask about a picture on the screen" : "ask about text on the screen");
+        check("the command", search.items.length > 0 && search.items[0].title === (picture ? "Ask About a Picture on the Screen…" : "Ask About Text on the Screen…") && search.items[0].subtitle === "Draw an area. On this computer, with " + (picture ? "vision:1b" : "test:1b"));
         search.activate(search.items[0], false);
         check("Search leaves first, and the helper waits for it", !search.open && !about.reading && about.closing);
         search.released();
@@ -96,6 +98,8 @@ ShellRoot {
         search.show("");
         search.setQuery("ask about text on the screen");
         check("no model, no command", !search.items.some(i => i.kind === "command"));
+        search.setQuery("ask about a picture on the screen");
+        check("nor the other", !search.items.some(i => i.kind === "command"));
         when("the model", () => search.localModel.model !== "", () => chosen("\n" + lake + "\u200b\n", 0, shown));
     }
 
@@ -140,7 +144,39 @@ ShellRoot {
                     check("closing Search ends it", search.question === null);
                     search.released();
                     check("and forgets", !search.asking && search.detail === null);
-                    refused();
+                    seen();
+                });
+            });
+        });
+    }
+
+    // A picture goes to the model that reads pictures, and to no other.
+    readonly property string chart: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+
+    function seen(): void {
+        picture = true;
+        chosen(chart, 0, () => {
+            check("the picture is shown, and nothing sent", search.askingPicture && search.asking && about.text === "" && search.detail.id === "screen" && search.detail.title === "Picture on the Screen" && search.detail.picture === chart && search.detail.text === "" && ids() === "describe" && search.question === null);
+            check("its row", search.items.length === 1 && search.items[0].title === "Type a question about this picture" && search.items[0].subtitle === "On this computer, with vision:1b");
+            search.runDetailAction("describe");
+            check("Describe", search.detail.id === "about" && search.detail.title === "Describe" && search.detail.subtitle === "On this computer, with vision:1b" && search.detail.picture === "");
+            when("the description", () => search.detail.state === "done", () => {
+                check("with a word of care", search.detail.message === "A model can misread a picture. Escape shows it again.");
+                search.setQuery("which month?");
+                check("typing goes back to the picture", search.detail.id === "screen" && search.detail.picture === chart && ids() === "ask");
+                search.runDetailAction("ask");
+                when("the answer about it", () => search.detail.state === "done", () => {
+                    search.hide();
+                    search.released();
+                    check("forgotten", !search.asking && about.picture === "" && search.detail === null);
+                    chosen("", 1, () => {
+                        check("no picture", search.open && !search.asking && search.detail.state === "failed" && search.detail.message === "The screen could not be read." && ids() === "choose");
+                        chosen("<svg/>", 0, () => {
+                            check("what is not a picture is not shown nor sent", !search.asking && search.detail.state === "failed");
+                            picture = false;
+                            refused();
+                        });
+                    });
                 });
             });
         });
@@ -172,7 +208,7 @@ ShellRoot {
     function late(): void {
         choose();
         // The stand-in has begun, and waits.
-        put.command = ["sh", "-c", "until [ $(wc -l <\"$1/asked\") = 8 ]; do sleep 0.02; done", "sh", Quickshell.env("GF_SCREEN")];
+        put.command = ["sh", "-c", "until [ $(wc -l <\"$1/asked\") = 11 ]; do sleep 0.02; done", "sh", Quickshell.env("GF_SCREEN")];
         put.running = true;
         when("the helper", () => !put.running, () => {
             search.show("");

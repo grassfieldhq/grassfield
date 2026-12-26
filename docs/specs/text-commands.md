@@ -1,6 +1,6 @@
 # Text commands: summarize, improve, translate, explain
 
-ADR-0094 D-12 (slices 4.1 and 4.2, built): `shell/search/TextCommands.js`, `TextCommands.qml`, `copied-text.sh`; `About.qml` for section 5. They need the local model of Ask
+ADR-0094 D-12 (slices 4.1 to 4.3, built): `shell/search/TextCommands.js`, `TextCommands.qml`, `copied-text.sh`; `About.qml` for sections 5 and 6. They need the local model of Ask
 (`docs/specs/command-palette.md` A2) and go with it: no model, or Ask turned off in Settings › Search, and they are not offered.
 
 ## 1. Two ways in
@@ -73,10 +73,33 @@ card):
 
 A small model still reads a table wrongly at times, and letters can be misread. The text stays one Esc away from the answer, to check it.
 
-## 6. Not built
+## 6. A picture on the screen
+**Ask About a Picture on the Screen…** is the same for what is not text: a chart, a drawing, a photo. The steps and the refusals are those of
+section 5, with these differences.
+
+- **Only a model of this computer that reads pictures** gets it: one that says so (`vision` in the `capabilities` Ollama gives). It is the chosen one
+  if it does, else the first that does, and the row names it. Without one the command is not there. No other provider ever gets a picture.
+- **What is shown is what is sent**: the picture itself, whole, in the view (`grassfield-capture picture --print`, a PNG in base64, held in
+  memory). The desktop's pixels are doubled when the area is small, and made fewer when it is large, to 1.5 million at most.
+- With an empty field the button is **Describe**.
+- Under an answer: "A model can misread a picture. Escape shows it again."
+
+**Why the area is enlarged.** Measured on what grim gives, six tries each, with Qwen 3.5 4B and Ollama 0.40.25: the year and the unit in the title
+of a chart of 350 × 218 pixels.
+
+| Pixels for each of the desktop's | Year read right | Unit read right | Time |
+|---|---|---|---|
+| 1 | 2 of 6 | 1 of 6 | 4 s |
+| 2 (chosen) | 5 of 6 | 6 of 6 | 14 s |
+| 3 | 6 of 6 | 6 of 6 | 27 s |
+
+Times on 4 processor cores without a graphics card; the largest pictures took up to 75 s. Even so a number can be read wrongly, hence the words under
+the answer.
+
+## 7. Not built
 - The selected text (`{selection}`), and commands of one's own (A7).
-- The picture itself (slice 4.3), a file (slice 5.3).
+- A file (slice 5.3).
 
 **Tests:** `tests/unit/tst_searchtext.qml`; `tests/shell/search_text.sh` (the real Search, script and curl; stand-ins for the clipboard and
-Ollama: what each was asked, whole); `tests/shell/search_screen.sh` (the same for section 5, with a stand-in for the capture);
+Ollama: what each was asked, whole); `tests/shell/search_screen.sh` (the same for sections 5 and 6, with a stand-in for the capture);
 `tests/shell/capture.d/text.py` (`--print`).

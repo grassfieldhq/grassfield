@@ -20,6 +20,9 @@ Scope {
     // The model a question goes to, "" when none is offered.
     readonly property string model: root.enabled && root.found.state === "present" ? Ollama.chooseModel(root.found.models, root.wanted) : ""
 
+    // The one a picture goes to: the same if it reads pictures, else the first that does.
+    readonly property string reader: root.model !== "" ? Ollama.chooseModel(root.found.readers, root.model) : ""
+
     // A dev session looks only when it is asked to (GRASSFIELD_LOCAL_MODEL=1): a test's results must not depend on what runs on the
     // machine, and a question typed in a test must not reach the owner's model.
     readonly property bool allowed: !Mode.dev || Mode.devValue("LOCAL_MODEL") === "1"
@@ -49,10 +52,10 @@ Scope {
         };
     }
 
-    // LocalModel.js's `ask`. `request`: {text, quick (no reasoning first)}.
+    // LocalModel.js's `ask`. `request`: {text, quick (no reasoning first), picture (it goes to `reader`)}.
     function ask(request: var, on: var): var {
         return detector.ask(Object.assign({}, request, {
-            model: root.model
+            model: request.picture ? root.reader : root.model
         }), on);
     }
 

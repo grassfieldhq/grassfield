@@ -416,8 +416,9 @@ Scope {
     // While the person names the list of actions they keep, the field holds the name and the only row is what Return does.
     readonly property bool naming: keeper.naming !== null
 
-    // While a text of the screen is shown, the field asks about it, and the only row is that question.
-    readonly property bool asking: about.text !== ""
+    // While a part of the screen is shown, the field asks about it, and the only row is that question.
+    readonly property bool asking: about.holding
+    readonly property bool askingPicture: about.picture !== ""
 
     // The field shows `text`, as if it had been typed there.
     function showQuery(text: string): void {
@@ -469,6 +470,8 @@ Scope {
         id: about
         model: root.localModel.model
         place: root.localPlace
+        reader: root.localModel.reader
+        readerPlace: root.placeWords.arg(reader)
         query: root.query
         title: texts.title
         onLeft: root.hide()
@@ -480,7 +483,11 @@ Scope {
                 root.compute();
         }
         onChanged: patch => root.updateDetail(textId, patch)
-        onAsked: request => root.putQuestion(request, answerId, text => root.updateDetail(about.answerId, {text: text, message: ""}), (why, text) => root.answerEnded(about.answerId, why, text))
+        onAsked: request => root.putQuestion(request, answerId, text => root.updateDetail(about.answerId, {text: text, message: ""}), (why, text) => {
+            root.answerEnded(about.answerId, why, text);
+            about.answered(why);
+        })
+        onTold: message => root.updateDetail(answerId, {message: message})
         onCommand: (what, to, text) => texts.ask(what, to, text)
     }
 
@@ -505,7 +512,7 @@ Scope {
 
     // Its level closed: nothing goes on being measured, and no text is kept.
     onDetailsChanged: {
-        if (about.text !== "" && !details.some(l => l.id === about.textId))
+        if (about.holding && !details.some(l => l.id === about.textId))
             about.forget();
         if (saying.sentence !== "" && !details.some(l => l.id === saying.levelId))
             saying.forget();
@@ -539,7 +546,8 @@ Scope {
     }
 
     // Where a text goes, in words, on every row that sends one.
-    readonly property string localPlace: qsTr("On this computer, with %1", "where a question goes; %1 is a model's name").arg(localModel.model)
+    readonly property string placeWords: qsTr("On this computer, with %1", "where a question goes; %1 is a model's name")
+    readonly property string localPlace: placeWords.arg(localModel.model)
 
     // The rows of a text command: on the text typed in the field, which the row shows, or on the copied one, which its view shows first.
     function mkText(t: var): var {
@@ -573,7 +581,7 @@ Scope {
         if (asking) {
             typedCommand = null;
             chips = [];
-            groups = [{id: "about", title: qsTr("This Text", "the results' group while the field asks about a text read on the screen"), items: [about.row()]}];
+            groups = [{id: "about", title: askingPicture ? qsTr("This Picture", "the results' group while the field asks about a part of the screen") : qsTr("This Text", "the results' group while the field asks about a text read on the screen"), items: [about.row()]}];
             setResults(groups[0].items.map(it => Object.assign({groupId: "about"}, it)), [{item: groups[0].items[0], itemIndex: 0, groupId: "about"}]);
             selected = query.trim() === "" ? -1 : 0;
             return;

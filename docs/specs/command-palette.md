@@ -313,7 +313,7 @@ text, announced when it comes (section 3.7).
 A text a row opened, beside the results: `Details.js` (pure: the stack, the keys, the scrolling), `DetailPane.qml` (draws one level),
 `Search.qml` (`openDetail`, `updateDetail`, `leaveDetail`, `closeDetails`, `runDetailAction`). Ask (section 3.8) is its first user; the
 visual tests open it over the fixtures' IPC `search detail`.
-- **A level** is `{id, title, subtitle, text, state, message, actions}`. The text is always plain, at most 64 KiB, without control
+- **A level** is `{id, title, subtitle, picture, text, state, message, actions}`. The picture is a PNG held in memory, shown whole over the text. The text is always plain, at most 64 KiB, without control
   characters or bidirectional overrides. `state` is `waiting` (the horizon line runs over its words, Q-53), `done` or `failed` (the
   message is an alert in words, never a colour).
 - **Levels stack.** Opening a level that is already open takes its place and closes what covered it. An update for a level that closed is

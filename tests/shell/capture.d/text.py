@@ -1,6 +1,7 @@
 # ADR-0066 D-7, slice C3 (`text`) and C8 (`selection --previous`) of packaging/bin/grassfield-capture, against fakes of grim,
 # slurp, tesseract, zbarimg, wl-copy, notify-send and hyprctl (run by tests/shell/capture.sh as `python3 -I text.py <root> <tmp>`).
 # The fakes log every call with its argv, its standard input's size and, for wl-copy, what it was given.
+import base64
 import json
 import os
 import re
@@ -258,6 +259,27 @@ os.chmod(marker, 0o600)
 r = go(["text", "--print"], FAKE_TEXT="x")
 check(r.returncode == 1 and r.stdout == b"" and calls("slurp") == [] and calls("grim") == [], "--print: nothing under the lock, exit 1")
 os.unlink(marker)
+# ---- picture --print: the area itself, for a model that reads pictures (ADR-0094 D-12) ----
+r = go(["picture", "--print"], FAKE_TEXT="x", FAKE_QR="QR-Code:x\n")
+shot = calls("grim")
+check(r.returncode == 0 and base64.b64decode(r.stdout, validate=True).startswith(b"P6") and calls("slurp") and tess() == [] and calls("zbarimg") == [],
+      "picture --print: the picture of the area the crosshair chose, in base64, and nothing reads it")
+check(nowhere_else(), "picture --print: nothing is copied, no notice, no result file")
+check(len(shot) == 1 and shot[0]["argv"] == ["-t", "png", "-s", "2.0000", "-g", "10,20 300x100", "-"], "picture --print: a PNG, enlarged for a model to read small letters [%r]" % shot[0]["argv"])
+r = go(["picture", "--print", "--geometry", "0,0 1920x1080"])
+scale = float(calls("grim")[0]["argv"][3])
+check(1.49e6 < 1920 * scale * 1080 * scale < 1.501e6, "picture --print: a large area is made smaller, to what a model reads [%r]" % scale)
+r = go(["picture", "--print"], FAKE_SLURP="")
+check(r.returncode == 3 and r.stdout == b"" and calls("grim") == [], "picture --print: nothing chosen, no picture, exit 3")
+with open(marker, "w") as f:
+    f.write("locked\n")
+os.chmod(marker, 0o600)
+r = go(["picture", "--print"])
+check(r.returncode == 1 and r.stdout == b"" and calls("slurp") == [] and calls("grim") == [], "picture --print: nothing under the lock, exit 1")
+os.unlink(marker)
+for bad in (["picture"], ["picture", "--geometry", "1,2 3x4"], ["picture", "--print", "x"], ["picture", "--print", "--geometry", "0,0 0x4"]):
+    r = go(bad)
+    check(r.returncode == 2 and r.stdout == b"" and calls("grim") == [], "bad arguments %r: the usage, exit 2" % " ".join(bad))
 for bad in (["text", "--print", "--print"], ["text", "--print", "--geometry"], ["text", "--geometry", "1,2 3x4", "--print"], ["text", "--print", "x"]):
     r = go(bad)
     check(r.returncode == 2 and r.stdout == b"" and calls("grim") == [], "bad arguments %r: the usage, exit 2" % " ".join(bad))

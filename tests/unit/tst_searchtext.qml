@@ -83,6 +83,13 @@ TestCase {
         verify(Texts.about("eggs?", "3", "fr").endsWith("Answer in the language of the question, or in French when that is not clear."));
     }
 
+    function test_aboutPicture() {
+        const asks = Texts.aboutPicture("quel est le mois le plus bas ?", "en");
+        verify(asks.indexOf("Question: quel est le mois le plus bas ?\n\n") > asks.indexOf("not for you") && asks.endsWith("Answer in French."));
+        verify(Texts.aboutPicture("", "fr").indexOf("Question") < 0);
+        verify(Texts.aboutPicture("", "fr").endsWith("Answer in French."), "a description is in the session's language");
+    }
+
     function test_room() {
         compare(Texts.room("summarize", "a".repeat(300)), 4096);
         compare(Texts.room("summarize", "a".repeat(12000)), 8192);

@@ -116,6 +116,11 @@ TestCase {
         compare(Object.keys(sizes).sort(), ["big:70b", "llama3.2:3b"], "only the models that are offered");
         compare(sizes["big:70b"], 42000000000);
         compare(LocalModel.parseSizes("nope"), {});
+        // Which read pictures: those that say so, and run here.
+        const all = {models: [{name: "b:1", size: 2e9, capabilities: ["completion", "vision"]}, {name: "a:1", size: 2e9, capabilities: ["vision", "completion"]}, {name: "c:1", size: 2e9, capabilities: ["completion"]},
+                {name: "d:1", size: 2e9}, {name: "e:1", size: 2e9, capabilities: ["vision"]}, {name: "f:cloud", size: 2e9, capabilities: ["completion", "vision"], remote_host: "https://ollama.com"}]};
+        compare(LocalModel.parseReaders(JSON.stringify(all)), ["a:1", "b:1"]);
+        compare(LocalModel.parseReaders("nope"), []);
     }
 
     function test_malformedModelFieldDropsEntry() {
