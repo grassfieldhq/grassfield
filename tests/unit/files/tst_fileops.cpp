@@ -770,8 +770,11 @@ TEST_F(FileOps, ChangeAllMakesAnyApplicationTheSessionDefaultEvenOneThatListsNoT
     const QString apps = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications");
     write(apps + QStringLiteral("/gf-test-webapp-docs.desktop"),
           "[Desktop Entry]\nType=Application\nName=Docs Web App\nExec=/usr/bin/env true %u\n");
-    KSycoca::self()->ensureCacheValid();
-    ASSERT_TRUE(KService::serviceByStorageId(QStringLiteral("gf-test-webapp-docs.desktop"))) << "KService sees the scratch entry";
+    // Asked until it answers: KSycoca looks at its folders at most every 1.5 s, and the test before this one may just have asked.
+    ASSERT_TRUE(waitFor([] {
+        KSycoca::self()->ensureCacheValid();
+        return bool(KService::serviceByStorageId(QStringLiteral("gf-test-webapp-docs.desktop")));
+    })) << "KService sees the scratch entry";
     FilesApp app(QList<QUrl>{});
     const QString type = QStringLiteral("application/msword");
     ASSERT_TRUE(app.setDefaultApplication(type, QStringLiteral("gf-test-webapp-docs.desktop")));
