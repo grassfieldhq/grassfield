@@ -48,13 +48,18 @@ import json, re, sys
 steps, now = {}, None
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
     if m := re.search(r"STEP (\w+)", line):
-        now = steps.setdefault(m.group(1), {"texts": [], "types": [], "carets": []})
+        now = steps.setdefault(m.group(1), {"texts": [], "types": [], "carets": [], "opened": []})
     elif now is None:
         continue
     elif m := re.search(r'set_surrounding_text\("(.*)", (-?\d+), (-?\d+)\)', line):
         now["texts"].append([m.group(1), int(m.group(2)), int(m.group(3))])
     elif m := re.search(r"set_content_type\((\d+), (\d+)\)", line):
         now["types"].append(int(m.group(1)))
+        now["opened"] = [o + ["type"] for o in now["opened"]]
+    elif "enable()" in line:
+        now["opened"].append([])
+    elif re.search(r"zwp_text_input_v3\S*\.commit\(\)", line):
+        now["opened"] = [o + ["commit"] for o in now["opened"]]
     elif m := re.search(r"set_cursor_rectangle\(([^)]*)\)", line):
         now["carets"].append(m.group(1))
 print(json.dumps(steps))
@@ -66,14 +71,19 @@ python3 -I "$tmp/read.py" "$tmp/trace" >"$tmp/steps.json"
 ask "$tmp/steps.json" "'end' in s" && pass "the client went through every field" || bad "the client did not finish: $(tail -3 "$tmp/trace")"
 ask "$tmp/steps.json" "s['ordinary']['texts'][-1] == ['bonjour', 7, 7] and s['again']['texts'][-1] == ['bonjoursoir', 11, 11]" \
   && pass "an ordinary field gives its text, before and after a password" || bad "an ordinary field: $(<"$tmp/steps.json")"
-for step in password shown settings; do
+for step in password shown settings checked back; do
   ask "$tmp/steps.json" "all(t == ['', 0, 0] for t in s['$step']['texts'])" && pass "$step: no text and no position" || bad "$step: $(<"$tmp/steps.json")"
   # One place at most: the field's own, when it takes the focus.
   ask "$tmp/steps.json" "len(set(s['$step']['carets'])) <= 1" && pass "$step: the caret does not move" || bad "$step: the caret moves: $(<"$tmp/steps.json")"
 done
-# Hidden text (64) and sensitive data (128), no completion, spell check or capitals (1, 2, 4), said once: the next fields say the same.
-ask "$tmp/steps.json" "s['password']['types'] == [192] and s['shown']['types'] == [] and s['settings']['types'] == []" \
-  && pass "the content type is hidden and sensitive for the three" || bad "content types: $(<"$tmp/steps.json")"
+# The protocol forgets a field that closes: each time one opens, it is said to be a password before anything is committed. Hidden text (64)
+# and sensitive data (128), no completion, spell check or capitals (1, 2, 4).
+for step in password shown settings closing checked back; do
+  ask "$tmp/steps.json" "all(o[:2] == ['type', 'commit'] for o in s['$step']['opened']) and all(t & 199 == 192 for t in s['$step']['types'])" \
+    && pass "$step: a field that opens says that it is a password" || bad "$step: $(<"$tmp/steps.json")"
+done
+ask "$tmp/steps.json" "sum(len(s[k]['opened']) for k in ('password', 'shown', 'settings', 'closing', 'back')) >= 5" \
+  && pass "every one of these fields opened" || bad "fields opened: $(<"$tmp/steps.json")"
 
 grep -v '^import Grassfield.I18n$' "$here/client.qml" >"$tmp/client.qml"
 run "$tmp/client.qml" "$tmp/trace"
