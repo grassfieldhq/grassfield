@@ -12,7 +12,8 @@ import qs.services
 // dev-session marker file). A state file from « before a restart » is written, then the shell's service is made:
 //  - what was due meanwhile rings (its notice shows under Calm and stays, its sound is asked for), and says its hour;
 //  - what is still to come is back, in the menu bar's activities, without a bridge;
-//  - a timer set now rings at its second; Stop ends the ringing and the notice in one step; the file follows and is private.
+//  - a timer set now rings at its second; Stop ends the ringing and the notice in one step; the file follows and is private;
+//  - the file cannot be written at first (a folder in the way): it is written again by itself, or what rang would ring once more.
 // Prints "countdowns: PASS" or the failures.
 ShellRoot {
     id: root
@@ -50,9 +51,22 @@ ShellRoot {
         running: true
         command: ["sh", Quickshell.shellPath("services/write-private.sh"), Mode.stateDir, Mode.stateDir + "/countdowns.json", root.before]
         onExited: {
+            blocker.running = true;
+        }
+    }
+
+    Process {
+        id: blocker
+        command: ["mkdir", "-p", "--", Mode.stateDir + "/countdowns.json.tmp"]
+        onExited: {
             Settings.setCalmOn(true);
             next.start();
         }
+    }
+
+    Process {
+        id: unblocker
+        command: ["rmdir", "--", Mode.stateDir + "/countdowns.json.tmp"]
     }
 
     Process {
@@ -62,6 +76,9 @@ ShellRoot {
             onStreamFinished: {
                 const mode = text.split("\n")[0];
                 const saved = JSON.parse(text.slice(mode.length));
+                // The next try comes by itself.
+                if (saved.items.length !== 2 && root.step < 45)
+                    return;
                 root.check("the file is private (" + mode + ")", mode === "600");
                 root.check("the file holds what waits: " + text, saved.items.length === 2 && saved.items.map(i => i.id).join() === "7,9");
                 root.finish();
@@ -98,10 +115,12 @@ ShellRoot {
                 if (b.length === 1)
                     Notifications.dismissBanner(b[0].key);
                 root.check("its x ends the ringing", Countdowns.ringing.length === 0);
+                root.check("no write went through yet", Countdowns.misses > 0);
+                unblocker.running = true;
                 break;
-            case 7:
-                next.stop();
-                reader.running = true;
+            default:
+                if (root.step > 7)
+                    reader.running = true;
                 break;
             }
         }

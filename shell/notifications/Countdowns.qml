@@ -249,7 +249,10 @@ Singleton {
 
     property string toWrite: ""
     property bool writeAgain: false
+    // Writes that failed in a row: the file is written again later, or what has rung would ring at the next session.
+    property int misses: 0
     function save(): void {
+        rewrite.stop();
         root.toWrite = Logic.serialize(root.state);
         if (writer.running) {
             root.writeAgain = true;
@@ -267,12 +270,24 @@ Singleton {
         // qmllint disable signal-handler-parameters
         onExited: code => {
             // qmllint enable signal-handler-parameters
-            if (code !== 0)
+            if (code !== 0) {
                 console.warn("grassfield: countdowns.json could not be written (" + code + ")");
+                root.writeAgain = false;
+                rewrite.interval = Math.min(Tokens.notificationCountdownWaitMs, Tokens.notificationCountdownRetryMs * Math.pow(2, root.misses));
+                root.misses++;
+                rewrite.restart();
+                return;
+            }
+            root.misses = 0;
             if (root.writeAgain) {
                 root.writeAgain = false;
                 Qt.callLater(root.save);
             }
         }
+    }
+
+    Timer {
+        id: rewrite
+        onTriggered: root.save()
     }
 }

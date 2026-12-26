@@ -126,6 +126,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 - **Nothing is lost**: the state is `$XDG_STATE_HOME/grassfield/countdowns.json` (0600; the text goes to the writer through standard input,
   never on a command line). After a restart of the shell, a sleep or a new session, what was due rings at once; more than a minute late, the
   notice says the hour it was for. The computer is not woken from its sleep for a timer (known limit).
+  A write that fails is tried again (`notification.countdownRetryMs`, doubled each time): what has rung does not ring again at the next
+  session.
 - **Cost** (gate P1): one wake-up, at the next hour. While something waits the shell also looks when the menu bar's minute changes, which
   is what finds a timer after a sleep (within 10 s). Nothing runs without a timer.
 

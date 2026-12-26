@@ -1088,6 +1088,8 @@ QtObject {
     readonly property int notificationCalmTomorrowHour: 8
     // ms, the longest one wait of the timers and reminders (one wake-up for the next thing to do; a far reminder looks again once an hour, since a timer does not count the time asleep and a QML timer holds 24 days at most) [ref: docs/cahier-des-charges.md section 10, P1; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Timers and reminders]
     readonly property int notificationCountdownWaitMs: 3600000
+    // ms before the timers' file is written again after a write that failed (a session that starts on a busy computer, a full disk); doubled after each further failure up to notification.countdownWaitMs, so that a timer the person stopped never rings a second time [ref: docs/cahier-des-charges.md section 10, P1; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Timers and reminders]
+    readonly property int notificationCountdownRetryMs: 1000
     // characters the timers' field takes: a length or an hour and a name of 64 with room for the words around them [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Timers and reminders]
     readonly property int notificationCountdownFieldMax: 120
     // ms between two sounds of a timer that rings: the longest alert sound (0.9 s) and twice as much silence, so that it calls without filling the room [ref: docs/cahier-des-charges.md R-4.7.1; docs/design-system.md § 9. Sound; docs/specs/notifications.md § Timers and reminders]
