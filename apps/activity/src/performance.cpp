@@ -258,7 +258,7 @@ QVariantMap Performance::graph(const QString &style, double max, const QVariantL
 
 QString Performance::percentText(double fraction) const
 {
-    return fraction < 0 ? dash() : m_locale.toString(std::lround(std::clamp(fraction, 0.0, 1.0) * 100)) + QStringLiteral("%");
+    return fraction < 0 ? dash() : tr("%1%").arg(m_locale.toString(std::lround(std::clamp(fraction, 0.0, 1.0) * 100)));
 }
 
 QString Performance::rateText(double bytesPerSec) const

@@ -26,10 +26,13 @@ FocusScope {
     // The headers' context menu (the tests open it).
     readonly property alias headerMenu: headerMenu
 
-    // A row's context menu (AM50): the window opens its action menu at (x, y) in this item, the row selected first.
-    signal contextMenuRequested(real x, real y)
+    // A row's context menu (AM50): the window opens its action menu at (x, y) in this item, the row selected first; `keyboard`:
+    // asked with the Menu key or Shift+F10.
+    signal contextMenuRequested(real x, real y, bool keyboard)
     // AM57: a row double-clicked (a process, not a group's header), by its index in the table.
     signal rowActivated(int row)
+    // AM80: the line of what belongs to no app was clicked: the person wants to see those processes.
+    signal othersActivated
 
     // A column's header, as the header draws it while it sorts (the heavier weight): its title is never cut at the default
     // width, in French either ("Fils d'exécution", "Temps processeur": owner report 2026-12-12).
@@ -80,6 +83,17 @@ FocusScope {
 
     function headerMenuItems(): var {
         return root.backend.columns.filter(c => c.hideable).map(c => ({id: c.key, text: c.title, checked: c.shown}));
+    }
+
+    // The context menu asked with the keyboard (Menu, Shift+F10), under the current row, as Files' lists do.
+    function menuAtRow(): void {
+        if (root.table.currentRow < 0)
+            root.move(1, false);
+        const item = root.table.currentRow >= 0 ? list.itemAtIndex(root.table.currentRow) : null;
+        if (!item)
+            return;
+        const p = item.mapToItem(root, Tokens.spacingLg, item.height);
+        root.contextMenuRequested(p.x, p.y, true);
     }
 
     function move(delta: int, extend: bool): void {
@@ -259,7 +273,7 @@ FocusScope {
         anchors.right: parent.right
         // The overlay scroll bar floats over the rows, no lane of its own (UI audit 2026-11-05 U32); the rows keep
         // their inner padding.
-        anchors.bottom: parent.bottom
+        anchors.bottom: othersRow.visible ? othersRow.top : parent.bottom
         model: root.table
         clip: true
         contentWidth: Math.max(list.width, root.columnsWidth)
@@ -299,6 +313,14 @@ FocusScope {
                 if (!root.outline || root.table.currentRow < 0)
                     return;
                 root.table.setExpanded(root.table.currentRow, event.key === Qt.Key_Right);
+                break;
+            case Qt.Key_F10:
+                if (!extend)
+                    return;
+                root.menuAtRow();
+                break;
+            case Qt.Key_Menu:
+                root.menuAtRow();
                 break;
             default:
                 return;
@@ -437,7 +459,7 @@ FocusScope {
                         if (!row.selected && !row.group)
                             root.table.click(row.index, 0);
                         const p = mapToItem(root, mouse.x, mouse.y);
-                        root.contextMenuRequested(p.x, p.y);
+                        root.contextMenuRequested(p.x, p.y, false);
                         return;
                     }
                     // The disclosure triangle (and a little around it) opens or closes the row; elsewhere a click selects.
@@ -462,7 +484,110 @@ FocusScope {
         flickable: list
         anchors.right: parent.right
         anchors.top: list.top
-        anchors.bottom: parent.bottom
+        anchors.bottom: list.bottom
         anchors.margins: Tokens.spacingXs
+    }
+
+    // AM80: what belongs to no app, as the last line of Apps, always in view under the rows: a program without a window that
+    // takes the processor is found there (audit of 2026-12-26, A13-07). It opens the processes; no row of the table (nothing
+    // acts on it).
+    Item {
+        id: othersRow
+        objectName: "othersRow"
+
+        readonly property var cells: root.table.others || []
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: Tokens.activityRowHeight + root.hairline
+        visible: othersRow.cells.length > 0
+        clip: true
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: {
+            const parts = [othersRow.cells[0] ?? ""];
+            for (let i = 1; i < othersRow.cells.length; i++) {
+                if (othersRow.cells[i] !== "" && root.columns[i])
+                    parts.push(root.columns[i].title + " " + othersRow.cells[i]);
+            }
+            return parts.join(", ");
+        }
+        Accessible.description: qsTr("Shows all the processes")
+        Accessible.onPressAction: root.othersActivated()
+        Keys.onSpacePressed: root.othersActivated()
+        Keys.onReturnPressed: root.othersActivated()
+        Keys.onEnterPressed: root.othersActivated()
+
+        Rectangle {
+            width: parent.width
+            height: root.hairline
+            color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+        }
+
+        SidebarRow {
+            anchors.fill: parent
+            anchors.topMargin: root.hairline
+            anchors.leftMargin: Tokens.spacingXs
+            anchors.rightMargin: Tokens.spacingXs
+            hovered: othersMouse.containsMouse
+            keyboardFocus: othersRow.activeFocus
+        }
+
+        Row {
+            y: root.hairline
+            x: headerRow.x
+            height: Tokens.activityRowHeight
+
+            Repeater {
+                model: root.columns
+
+                delegate: Item {
+                    id: otherCell
+
+                    required property var modelData
+                    required property int index
+                    readonly property bool isName: otherCell.modelData.key === "name"
+
+                    width: root.widthOf(otherCell.modelData)
+                    height: Tokens.activityRowHeight
+
+                    ElidedText {
+                        id: otherText
+                        textFormat: Text.PlainText
+                        anchors.left: parent.left
+                        anchors.leftMargin: otherCell.isName ? Tokens.spacingSm + 2 * Tokens.spacingXs + Tokens.activityIconSize : Tokens.spacingSm
+                        anchors.right: otherCell.isName ? undefined : parent.right
+                        anchors.rightMargin: Tokens.spacingSm
+                        width: otherCell.isName ? Math.min(implicitWidth, parent.width - anchors.leftMargin - Tokens.spacingSm - Appearance.symbolSize(Tokens.activityChevronSize)) : undefined
+                        anchors.verticalCenter: parent.verticalCenter
+                        horizontalAlignment: otherCell.modelData.numeric ? Text.AlignRight : Text.AlignLeft
+                        text: othersRow.cells[otherCell.index] ?? ""
+                        color: Appearance.colors.text
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyBodySize
+                        font.features: otherCell.modelData.numeric ? {"tnum": 1} : {}
+                    }
+
+                    // It leads somewhere.
+                    Icon {
+                        visible: otherCell.isName
+                        anchors.left: otherText.right
+                        anchors.leftMargin: Tokens.spacingXs
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: Tokens.activityChevronSize
+                        name: "chevron-right"
+                        color: Appearance.windowSecondary
+                    }
+                }
+            }
+        }
+
+        MouseArea {
+            id: othersMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: root.othersActivated()
+        }
     }
 }

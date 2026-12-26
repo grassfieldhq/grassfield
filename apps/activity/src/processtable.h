@@ -90,6 +90,9 @@ class ProcessTable : public QAbstractListModel
     Q_OBJECT
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
+    // AM80: in Apps, what belongs to no app, as one line: the shown columns' texts, in order (its name first; a column that says
+    // nothing of a group is ""). Empty in the other views, and while everything belongs to an app.
+    Q_PROPERTY(QStringList others READ others NOTIFY othersChanged)
     // The row the keyboard moves from (the last one clicked or moved to), -1 when none is shown.
     Q_PROPERTY(int currentRow READ currentRow NOTIFY selectionChanged)
 
@@ -130,6 +133,7 @@ public:
     int count() const { return static_cast<int>(m_shown.size()); }
     int selectedCount() const { return static_cast<int>(m_selected.size()); }
     int currentRow() const;
+    QStringList others() const { return m_others; }
     // The rows shown, in order (a copy, for the tests).
     std::vector<TableRow> shownRows() const;
     // The selected processes as the table shows them, once each (a process under two GPUs), in the table's order (AM50).
@@ -162,6 +166,7 @@ public:
 signals:
     void countChanged();
     void selectionChanged();
+    void othersChanged();
 
 private:
     bool accepts(const TableRow &row) const;
@@ -170,7 +175,9 @@ private:
     const QString &sortKeyOf(const TableRow &row) const;
     // Whether an entry that stays shows other values than before (its row in the last sample, its row now).
     bool entryChanged(const Entry &before, const Entry &now) const;
-    std::vector<TableRow> apps() const;
+    // `others`: the sum of what belongs to no app (its pid 0: nothing).
+    std::vector<TableRow> apps(TableRow *others) const;
+    void setOthers(const TableRow &others);
     std::vector<Entry> tree() const;
     std::vector<Entry> byGpu();
     std::vector<Entry> byType();
@@ -194,6 +201,7 @@ private:
     std::vector<TableRow> m_all;      // the last sample
     std::vector<TableRow> m_previous; // the sample before, alive while a new one's changes are signalled
     std::vector<TableRow> m_apps;     // Apps: a row per app, made at each rebuild from m_all
+    QStringList m_others;
     // What the view and the search keep, sorted (and grouped): rows of m_all (of m_previous while a new sample comes in),
     // never copied.
     std::vector<Entry> m_shown;

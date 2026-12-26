@@ -642,8 +642,9 @@ EntryKey ProcessTable::keyOf(const Entry &entry) const
 // from it (the nearest window owner among its ancestors) and the others of its unit, so a browser started from a terminal is
 // not the terminal's. Two window owners of one app in one unit are one row. The row is the app's own process (its pid, what
 // Quit, Inspect and Copy act on) under the app's name, with the sums of the group; the search keeps an app when any of its
-// processes matches (AM14).
-std::vector<TableRow> ProcessTable::apps() const
+// processes matches (AM14). What belongs to no app, the system's and the kernel's work included, is summed in `others`, so the
+// view says what it does not list (audit of 2026-12-26, A13-07).
+std::vector<TableRow> ProcessTable::apps(TableRow *others) const
 {
     QHash<int, const TableRow *> byPid;
     for (const TableRow &r : m_all) {
@@ -698,25 +699,8 @@ std::vector<TableRow> ProcessTable::apps() const
     const auto add = [](auto &sum, auto value) { sum += value; };
     // -1 is "not known" (a first sample, another reading): it never counts as a value.
     const auto addRate = [](double &sum, double value) { sum = value < 0 ? sum : sum < 0 ? value : sum + value; };
-    for (const TableRow *r : rows) {
-        const TableRow *app = appOf(r);
-        if (!app)
-            continue;
-        const auto at = placed.constFind(app);
-        if (at == placed.constEnd()) {
-            placed.insert(app, out.size());
-            TableRow row = *app;
-            row.name = nameOf(*app);
-            if (row.appName.isEmpty())
-                row.appName = row.name;
-            out.push_back(std::move(row));
-            kept.push_back(matches(*app));
-        }
-        const size_t index = placed.value(app);
-        kept[index] = kept[index] || matches(*r);
-        if (r == app)
-            continue;
-        TableRow &row = out[index];
+    // The values of `r` added to `row`'s.
+    const auto fold = [&](TableRow &row, const TableRow *r) {
         ProcessRow &p = row.process;
         const ProcessRow &q = r->process;
         addRate(p.cpuPercent, q.cpuPercent);
@@ -757,6 +741,40 @@ std::vector<TableRow> ProcessTable::apps() const
             row.icon = r->icon;
         row.preventingSleep = row.preventingSleep || r->preventingSleep;
         row.notResponding = row.notResponding || r->notResponding;
+    };
+    // What belongs to no app: its values are the readable ones of its processes.
+    const auto addOther = [&](const TableRow *r) {
+        if (others->process.pid == 0) {
+            others->process.pid = -1;
+            others->process.own = true; // so its cells show the sums
+        }
+        fold(*others, r);
+    };
+    for (const TableRow &r : m_all) {
+        if (!own(r))
+            addOther(&r);
+    }
+    for (const TableRow *r : rows) {
+        const TableRow *app = appOf(r);
+        if (!app) {
+            addOther(r);
+            continue;
+        }
+        const auto at = placed.constFind(app);
+        if (at == placed.constEnd()) {
+            placed.insert(app, out.size());
+            TableRow row = *app;
+            row.name = nameOf(*app);
+            if (row.appName.isEmpty())
+                row.appName = row.name;
+            out.push_back(std::move(row));
+            kept.push_back(matches(*app));
+        }
+        const size_t index = placed.value(app);
+        kept[index] = kept[index] || matches(*r);
+        if (r == app)
+            continue;
+        fold(out[index], r);
     }
     std::vector<TableRow> shown;
     shown.reserve(out.size());
@@ -1014,6 +1032,25 @@ std::vector<Entry> ProcessTable::byType()
     return out;
 }
 
+void ProcessTable::setOthers(const TableRow &others)
+{
+    QStringList cells;
+    if (others.process.pid != 0) {
+        for (Column c : m_columns) {
+            if (c == Column::Name)
+                cells << QCoreApplication::translate("ActivityTable", "Other programs");
+            else if (c == Column::Pid || !columnIsNumeric(c))
+                cells << QString();
+            else
+                cells << cellText(others, c);
+        }
+    }
+    if (cells == m_others)
+        return;
+    m_others = cells;
+    emit othersChanged();
+}
+
 bool ProcessTable::entryChanged(const Entry &before, const Entry &now) const
 {
     if (!before.row || !now.row || before.depth != now.depth || before.expandable != now.expandable || before.expanded != now.expanded
@@ -1042,8 +1079,9 @@ void ProcessTable::rebuild()
     // Apps' rows are made here: the last ones stay alive until the changes are signalled, as m_previous does for a sample's.
     const std::vector<TableRow> appsBefore = std::move(m_apps);
     m_apps.clear();
+    TableRow others;
     if (m_view == View::Apps) {
-        m_apps = apps();
+        m_apps = apps(&others);
         std::vector<const TableRow *> rows;
         rows.reserve(m_apps.size());
         for (const TableRow &r : m_apps)
@@ -1144,6 +1182,7 @@ void ProcessTable::rebuild()
         emit dataChanged(index(first), index(i - 1));
     }
     m_sortKeys.clear();
+    setOthers(others);
     pruneSelection();
     if (count() != before)
         emit countChanged();

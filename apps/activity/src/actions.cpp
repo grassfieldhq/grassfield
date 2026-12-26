@@ -41,6 +41,13 @@ ProcessActions::ProcessActions(std::string procRoot, QObject *parent) : QObject(
         for (int pid : open)
             takeShellAnswer(pid, QString());
     });
+    m_stillThere.setSingleShot(true);
+    m_stillThere.setInterval(kStillThereMs);
+    connect(&m_stillThere, &QTimer::timeout, this, [this] {
+        dropAnswered();
+        if (!m_asked.empty())
+            emit stillThere();
+    });
     // AM61: `qs ipc ... call activity quit <pid>`, its answer on stdout; killed at Quit's bound (AM52). Without a shell to
     // call (a dev session that names none) the answer is "" at once.
     m_shellQuit = [this](int pid, std::function<void(const QString &)> answer) {
@@ -209,6 +216,42 @@ void ProcessActions::release()
     ++m_generation; // a shell's answer still to come goes nowhere
 }
 
+void ProcessActions::watchAsked()
+{
+    m_asked.clear(); // a later Quit replaces the one before
+    for (Pending &p : m_pending) {
+        if (!p.self)
+            m_asked.push_back(std::move(p));
+    }
+    m_pending.clear();
+    if (!m_asked.empty())
+        m_stillThere.start();
+}
+
+void ProcessActions::dropAnswered()
+{
+    std::vector<Pending> left;
+    for (Pending &p : m_asked) {
+        if (!p.handle.ended() && !(m_projection && m_windowPids.contains(p.handle.pid())))
+            left.push_back(std::move(p));
+    }
+    m_asked = std::move(left);
+}
+
+QVariantMap ProcessActions::prepareStillThere()
+{
+    release();
+    dropAnswered();
+    m_pending = std::move(m_asked);
+    m_asked.clear();
+    if (m_pending.empty())
+        return {{QStringLiteral("ok"), false}};
+    return {{QStringLiteral("ok"), true},
+            {QStringLiteral("count"), static_cast<int>(m_pending.size())},
+            {QStringLiteral("name"), m_pending.front().name},
+            {QStringLiteral("pid"), m_pending.front().handle.pid()}};
+}
+
 QVariantMap ProcessActions::done()
 {
     return {{QStringLiteral("done"), true}};
@@ -292,9 +335,12 @@ QVariantMap ProcessActions::quit()
     }
     m_waitFailed = !deliverTo(plain, SIGTERM, "quit").value(QStringLiteral("done")).toBool();
     if (windowed == 0) {
-        if (m_waitSelf && !m_waitFailed)
+        if (m_waitFailed)
+            return failed(tr("The process couldn't be quit."));
+        watchAsked();
+        if (m_waitSelf)
             emit closeWindowRequested();
-        return m_waitFailed ? failed(tr("The process couldn't be quit.")) : done();
+        return done();
     }
     m_waiting = windowed;
     ++m_generation;
@@ -377,6 +423,8 @@ void ProcessActions::finishQuit()
         result = failed(tr("The process couldn't be quit."));
     else
         result = done();
+    if (!m_waitUnsafe && !m_waitFailed)
+        watchAsked();
     if (m_waitSelf && !m_waitUnsafe && !m_waitFailed)
         emit closeWindowRequested();
     emit quitFinished(result);
