@@ -24453,7 +24453,7 @@
     </message>
     <message>
         <source>The firewall then lets through what comes in by the Wi-Fi card that shares (%1) and goes out by “%2” (%3): to the internet, and to the devices of that network. It also lets them ask this computer for an address and for names. Every other way stays refused. It stays so after you stop sharing, until you take it away here. A Terminal window opens and asks for your password.</source>
-        <translation>Le pare-feu laisse alors passer ce qui entre par la carte Wi-Fi qui partage (%1) et sort par «&#xa0;%2&#xa0;» (%3)&#xa0;: vers internet, et vers les appareils de ce réseau. Il laisse aussi demander à cet ordinateur une adresse et des noms. Tout autre passage reste refusé. Cela reste ainsi après la fin du partage, jusqu’à ce que vous le retiriez ici. Une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
+        <translation>Le pare-feu laisse alors passer ce qui entre par la carte Wi-Fi qui partage (%1) et sort par «&#xa0;%2&#xa0;» (%3)&#xa0;: vers Internet, et vers les appareils de ce réseau. Il laisse aussi demander à cet ordinateur une adresse et des noms. Tout autre passage reste refusé. Cela reste ainsi après la fin du partage, jusqu’à ce que vous le retiriez ici. Une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
     </message>
     <message>
         <source>Close the Way Through the Firewall</source>
@@ -24461,7 +24461,7 @@
     </message>
     <message>
         <source>The firewall then refuses again what the shared connection was let through. Sharing still works, but the devices that join have no internet while the firewall is on. A Terminal window opens and asks for your password.</source>
-        <translation>Le pare-feu refuse alors de nouveau ce qui passait pour la connexion partagée. Le partage marche encore, mais les appareils qui le rejoignent n’ont pas internet tant que le pare-feu est activé. Une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
+        <translation>Le pare-feu refuse alors de nouveau ce qui passait pour la connexion partagée. Le partage marche encore, mais les appareils qui le rejoignent n’ont pas Internet tant que le pare-feu est activé. Une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
     </message>
     <message>
         <source>Turn the Picture with the Computer</source>
