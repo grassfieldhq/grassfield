@@ -8,7 +8,9 @@ in two, then five (ADR-0036 D40, D40 amended, D63, D70): 6a merged (PR #48: the 
 #56: the separator's reset and the swap), 6c merged (PR #70: full screen's reveal, Dock and green button; windows gathered
 after an unplug), 6d merged (PR #78: the Split View rows, the Overview's drop rule), 6e merged (PR #99: the titles hidden
 and revealed at the top, the revealed bar's drag). ADR-0036's plan is done (D77): the parity matrix's Later rows stay
-recorded for their modules. After the plan, ADR-0036 D78 (owner report on rc1-16) made Zoom Fill: TL35. Below, "Today"
+recorded for their modules. After the plan, ADR-0036 D78 (owner report on rc1-16) made Zoom Fill: TL35. **Planned, not built:**
+TL36 to TL41 (ADR-0079, owner decisions Q-73 and Q-74 of 2026-12-25): the person's own layouts and the layouts during a drag,
+which reopen TL31 and row W30. Below, "Today"
 is the state before step 1. A requirement
 marked (T<n>) follows the owner decision T<n> of `docs/audits/tiling-2026-10-27/decisions.md`, answered on 2026-10-27
 (the recommended option each time). The parity matrix (`docs/audits/tiling-2026-10-27/parity-matrix.md`,
@@ -62,10 +64,11 @@ spec extends them and takes precedence where it is more precise.
 Purpose: place windows in tiles, layouts and groups with macOS 27's look and gestures and the Windows 11 features the
 owner takes, through the compositor plugin, with nothing lost without it (C2).
 
-Non-goals: Hyprland's tiled layouts (dwindle, SUPER+T) as part of Grassfield's tiles; a custom zone editor; layout
+Non-goals: Hyprland's tiled layouts (dwindle, SUPER+T) as part of Grassfield's tiles; overlapping zones and a layout across
+several displays (ADR-0079; the custom zone editor left this list with Q-74: TL37); layout
 suggestions from app usage history (W05); browser tabs as suggestions (W13); tips (W06); Mission Control on a drag through
 the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); restoring windows when an output comes back
-(M55, W17; gate R3); tiling dialogs and sheets (M32); per-window xdg TILED states.
+(M55, W17; gate R3; planned: TL41); tiling dialogs and sheets (M32); per-window xdg TILED states.
 
 ## Terms
 - **Work area**: an output's box minus its reserved area (the menu bar's and the Dock's exclusive zones, none when they
@@ -490,9 +493,39 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   followed; a drag some did not follow fails), which fails without the loop's or the plugin's records, without the
   baseline, when the scenario never ran and when the animation holds no frame; the share on time is information. Nested pass of 3d56d60: the plugin's work at most 0.71 ms in a frame, 5.45/s per resized window
   against Hyprland's own 5.5/s: met; Windows' placeholders are dropped.
-- **TL31** Layout bar at the top of the screen during a drag (T1b): not built; the menu bar keeps its macOS role (fill,
-  TL21). Kept here so a later change of mind starts from the design: the plugin would hit-test zones the shell publishes
-  (as the Stages strip does) and post the hovered zone.
+- **TL31** Layout bar at the top of the screen during a drag (T1b): refused by the owner on 2026-10-27, **taken on 2026-12-25**
+  (Q-74, ADR-0079) as the Layout Strip, TL40. Not built yet. The design kept here is the one TL40 follows: the plugin hit-tests
+  zones the shell publishes (as the Stages strip does) and posts the hovered zone.
+
+### Custom layouts and layouts during a drag (planned, lot 8; ADR-0079 section 2)
+Nothing here is built. The payloads and the token values are fixed by the pull request that builds each requirement.
+- **TL36** The person's layouts (8a). Beside the built-in catalogue (TL5), at most 16 layouts of 1 to 8 zones, in 1/120 of the work
+  area, that tile it: no overlap, no hole. The shell keeps them (`windows.layouts`, names included) and sends the whole set, without
+  the names, by the verb `layouts(json)`. The plugin validates it strictly (count, bounds, ids `user-<n>`, tiling rule) and on any
+  error keeps the previous set. A changed layout places its windows again (as TL2's margins change); a removed layout or zone leaves
+  its windows where they are, Free. `arrange`, the suggestions, the groups and the shared edge work on 8 zones. Feature
+  `tiling-custom-layouts`; without it the built-in layouts only.
+- **TL37** The Layout Editor (8b). A full-screen surface of the shell on the display it edits, opened from the layout menu, Settings ›
+  Windows and Search. Split a zone, merge two neighbours whose union is a rectangle, move a divider (it stops on halves, thirds and
+  quarters, never under the minimum size); undo, duplicate, rename, remove, reset. Whole keyboard path, a name and a size for each
+  zone and divider. Written on Save only. Refused while locked (TL34).
+- **TL38** The active layout (8b). One per desktop: the desktop's own (by workspace id, gone with the desktop as its name is, ADR-0070),
+  else its display's (by `DisplayRole.identity`, ADR-0044), else the first of the output class. `windows.activeLayouts`. Changed from
+  the layout menu, Search and keys checked against `bindings.lua`, `forwarding.lua` and Omarchy's.
+- **TL39** Shift during a move (8c). Shift held during any move that tiles (TL16) shows the active layout's zones on the display under the
+  pointer, at once; the release places the window in the lit zone. Near a boundary both zones light up when their union is a
+  rectangle, and the window takes both. Alt keeps TL18; with both held, Shift wins. A switch in Settings, on.
+- **TL40** The Layout Strip (8c, was TL31). A dragged window resting near the top of the screen for `tiling.previewDelay` brings down, under
+  the menu bar, a strip of Mist with the layouts in miniature; each zone is a target, the desktop shows the preview of the one under
+  the pointer, and the release places the window and opens the suggestions (TL28). The menu bar keeps filling the screen at once
+  (TL17, TL21). The strip goes when the pointer leaves it, on Esc, on the lock, and at the end of the drag. A switch in Settings, on.
+- **TL41** A display that returns (8d, amends TL11). The record keeps the identity of the display that went away and the zone held there;
+  when it returns, a window still where the removal put it takes that zone again. A window moved, tiled, resized or closed since is
+  left alone.
+- **Tests.** `TilingTest.cpp` (validation, 8 zones at every scale of TL3, spans, records on a changed or removed layout, a display that
+  returns), `ParserFuzzTest.cpp` (the `layouts` verb), a unit suite for the editor's split and merge, `tests/compositor/tiling.sh` (drag
+  with Shift, the strip, unplug and replug, unload with the strip shown), `lock_surfaces.sh`, the soak. The shared edge's gate (ADR-0036
+  D34 final) is measured with 8 windows.
 
 ### Settings (step 5, waits for the merge of PRs #8-#10)
 - **TL32** Desktop & Dock > Windows, in this order: "Drag windows to left or right edge of screen to tile"
@@ -782,12 +815,13 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   system gives them.
 
 ## Refusals (with the reason; rows of the parity matrix)
-- W05 layout suggestions from usage history, W13 browser tabs, W06 tips, W29 Start-menu pairs, W30 custom zone editor:
-  outside both references' core or Windows-only integrations.
+- W05 layout suggestions from usage history, W13 browser tabs, W06 tips, W29 Start-menu pairs: outside both references' core or
+  Windows-only integrations. (W30, the custom zone editor, was in this row until Q-74: TL37.)
 - W22 stretch to full height, W24 minimize others: covered by macOS gestures (⌥-double-click, Hide Others).
 - M32 tiling dialogs and panels: they belong to their window (Hyprland centres them on it).
 - M41 a Quick Settings tiling control: not verified on Apple's pages.
-- T1b layout bar at the top of the screen: refused by the owner (the menu bar keeps its macOS role).
+- T1b layout bar at the top of the screen: refused on 2026-10-27, taken on 2026-12-25 (Q-74: TL40).
+- Overlapping zones, one layout across several displays, a new window opened by itself in its last zone (ADR-0079 section 7).
 
 ## Known limitations (honest, user-visible gaps vs macOS)
 - Third-party apps that draw their own title bar (Chromium, GTK header bars, Electron) get no popover on their green
@@ -799,7 +833,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   per-window change.
 - X11 windows: their minimum comes from size hints and Hyprland's commit clamp does not apply to them.
 - No per-move animation curve: every tile move uses the `windowsMove` animation.
-- Windows do not return to an output when it is connected again (macOS 27 does).
+- Windows do not return to an output when it is connected again (planned: TL41).
 - At output scales whose 1/120 step has no common grid of at most 4 logical pixels (1.2, 1.6, 1.8, 1.125…), two
   neighbouring tiles may show a one-device-pixel seam or overlap (TL3).
 - Tiles do not follow a later change of the work area (the Dock resized, moved or auto-hidden, the menu bar hidden, the

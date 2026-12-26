@@ -1,6 +1,6 @@
 # Grassfield design system
 
-Version 1.0 · 2026-12-01 · Status: the design reference for lots 0 to 7 of the direction change (ADR-0068).
+Version 1.0 · 2026-12-01 · Status: the design reference for lots 0 to 7 of the direction change (ADR-0068) and lots 8 to 12 (ADR-0079).
 Applies the cahier des charges v2.0 (`docs/cahier-des-charges.md`, French). Where the two disagree, the cahier wins and this file
 is fixed in the same pull request.
 
@@ -804,6 +804,26 @@ apps. Grassfield.Ui's `HorizonProgress` draws it; nothing else draws a progress 
   (the Dock's line under an open app), `horizon.pagerGap` apart; told by the length, never by colour alone. Horizontal under the
   Store's carousels, vertical along the Apps panel's edge (a page is a screenful of rows, as PageUp and PageDown step). Never dots.
 
+### 12.23 Layouts and zones (R-6.14.2 to R-6.14.4, ADR-0079; planned, lot 8)
+The forms of the custom layouts. Their tokens arrive with lot 8, each with this section as its source.
+
+- **A zone on the desktop** (Shift held during a move, the editor): a plate of Highland Mist (panel class) with a window's corner
+  (section 6), as far from its neighbours as tiled windows are (the margins setting), so what one sees is the window's future
+  place. The zone that will take the window wears the drop ring (12.19), and its number goes from the secondary ink to the text
+  colour: a ring, never colour alone.
+- **The Layout Strip**: one plate of Mist (panel class, radius 18) hanging `spacing.sm` under the menu bar, centred, holding the
+  miniatures of the layout menu (`TileGlyph`) larger, one row, the person's layouts first. It comes down on the enter curve and leaves
+  on the exit curve; under Reduce Motion it fades in at most `motion.reducedMax`. It never touches or covers the menu bar.
+- **The Layout Editor**: the wallpaper stays visible, the windows leave. The zones are plates as above; a **divider** is a short
+  round-ended handle in the middle of the gap between two zones, longer under the pointer, with the focus ring at the keyboard
+  and both sizes beside it while it moves. It is not the horizon line, which says a progress or a wait (12.22). The actions sit
+  in one Mist panel at the bottom: the name (a field), Split, Merge, Undo, Cancel, Save. No heading in Fraunces: it is a tool.
+- **Material opaque, Reduce Transparency, Increase Contrast**: opaque plates with the class's outline.
+- **The test** (R-0.4): the habit is to drop a window in a place; the form is plates of Mist with Grassfield's rings, never a sheet of grey
+  tiles pinned to the screen's top edge.
+
+---
+
 ## 13. Words
 
 Interface words are part of the design (cahier R-4.8.5). FR / EN:
@@ -835,6 +855,11 @@ Interface words are part of the design (cahier R-4.8.5). FR / EN:
 | Screenshot (the app) | Capture | Capture |
 | Focus (the Screenshot tool that dims all but a box) | Halo | Halo |
 | Emoji & Symbols | Émojis et caractères… | Emoji & Characters… |
+
+**Proposed with ADR-0079, to be confirmed by the owner before the lot that shows them:** Éditeur de dispositions / Layout Editor;
+Bandeau de dispositions / Layout Strip; Garder au premier plan / Keep on Top; Miniature vivante / Live Miniature; Mise en place /
+Mise en Place; Rester éveillé / Stay Awake; Pipette / Pick Color; Règle / Ruler; Coller comme / Paste As; Utilisé par… / Used By…;
+Retrouver le pointeur / Find Pointer; Annoter l'écran / Draw on Screen; Aide-mémoire des raccourcis / Shortcut Sheet.
 
 **States and casing.** States are in sentence case. A noun phrase, or a state line among controls (a list or menu row, a
 tile), takes no full stop ("No results", "Wi-Fi is off"). Prose (a view's message, a note, a notice, a detail line, a
