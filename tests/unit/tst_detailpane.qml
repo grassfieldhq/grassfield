@@ -1,27 +1,29 @@
 import QtQuick
 import QtTest
 import Grassfield.Ui
-import "../../shell/search"
 
 // The detail pane of Search (ADR-0067 P11): the text is plain, it scrolls inside the pane once it is long, the wait shows the
 // horizon line with its words, a failure is an alert in words, and the buttons say their action's id, by the pointer, with the
-// ring where Search puts it.
+// ring where Search puts it. `detailpane` holds the view alone: its folder has a type that needs Quickshell, which no unit test has.
 Item {
     id: scene
     width: 500
     height: 700
 
-    DetailPane {
-        id: pane
-        width: 440
-        height: implicitHeight
-        minHeight: 160
-        maxHeight: 400
+    Loader {
+        id: loader
+        Component.onCompleted: setSource("detailpane/DetailPane.qml", {width: 440, minHeight: 160, maxHeight: 400})
+    }
+
+    Binding {
+        target: loader.item
+        property: "height"
+        value: (loader.item as Item)?.implicitHeight ?? 0
     }
 
     SignalSpy {
         id: actions
-        target: pane
+        target: loader.item
         signalName: "actionTriggered"
     }
 
@@ -29,6 +31,7 @@ Item {
         name: "DetailPane"
         when: windowShown
 
+        readonly property var pane: loader.item // `var`: its properties are DetailPane's
         readonly property var both: [{id: "copy", text: "Copy"}, {id: "other", text: "Other"}]
 
         function show(more) {
