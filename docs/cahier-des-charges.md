@@ -24,7 +24,7 @@
   - la fenêtre active porte une ligne d'horizon (retirée le 12 décembre, Q-44) ;
   - les fichiers de règles et de design sont en anglais.
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
-- **Décisions du 25 décembre 2026 (§ 13, Q-66 à Q-71)** : Fichiers et Regard ont leurs règles (§ 6.13).
+- **Décisions des 25 et 26 décembre 2026 (§ 13, Q-66 à Q-72)** : Fichiers et Regard ont leurs règles (§ 6.13).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -604,6 +604,7 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-69 | 25 déc. | L'aperçu des documents bureautiques (question 4) | **Oui, avec LibreOffice**, dans un processus isolé, sans réseau, borné en temps et en mémoire, après revue de sécurité (R-6.13.6). |
 | Q-70 | 25 déc. | Deux volets dans une fenêtre (question 5) | **Oui, à l'étape 3 du plan de l'audit**, dans une forme propre à Grassfield (R-6.13.13). |
 | Q-71 | 25 déc. | Les dépendances de Fichiers (question 6) | **`udiskie`, `kimageformats` et `ffmpegthumbnailer` deviennent fermes** ; `papers` est déclaré facultatif, avec son rôle (les vignettes des PDF). |
+| Q-72 | 26 déc. | Google Drive et les téléphones dans Fichiers (ligne E3.6, ADR-0090) | **Google Drive : rien pour l'instant.** Google a retiré à KDE l'accès à Drive : `kio-gdrive` ne lit plus aucun fichier. La question se rouvre si cet accès revient. **`usbmuxd` est déclaré facultatif**, avec son rôle (les téléphones qui parlent AFC). |
 
 Toutes les questions de direction sont tranchées.
 
