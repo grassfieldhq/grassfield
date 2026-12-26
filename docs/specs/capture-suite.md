@@ -245,7 +245,8 @@ The existing keys and the toolbar keep their behaviour, and the toolbar grows:
 - A card (the picture itself with a rounded clip, a device-pixel rim and a shadow, no plate around it; sizes on whole device
   pixels; tokens `capture.thumbnail*`) appears at the bottom right of the display the capture came
   from, inside the Dock's band margin. The side is a setting.
-- It shows the picture, or a recording's first frame with its duration.
+- It shows the picture, or a recording's first frame (made by the helper with ffmpeg, `capture-poster.png` beside the result;
+  the film glyph when there is none) with "Recording", its length and its folder in a capsule at its foot.
 - It closes after 5 s (a setting: 5 s, 10 s or Never). Hovering pauses the timer.
 - A new capture stacks a card above it, up to 3; the oldest leaves.
 
@@ -277,7 +278,8 @@ The app is named **Capture** in English and French (owner decision Q-25); its Sp
 - Keys:
   - tool letters;
   - Ctrl+Z and Ctrl+Shift+Z for undo and redo;
-  - Ctrl+C copies the flattened picture, Ctrl+S is Done, Esc closes and asks to keep or discard changes;
+  - Ctrl+C copies the flattened picture as Done would write it, the file untouched (a button beside Done, which says Copied, and
+    the Edit menu; the text's own while one is typed), Ctrl+S is Done, Esc closes and asks to keep or discard changes;
   - Ctrl+0 shows the picture at its real size, Ctrl+9 fits it to the window.
 - The global menu has File, Edit, Tools and View.
 - After an export with a Redact, Pixelate or Blur layer, the exported picture replaces the clipboard's automatic copy
@@ -291,6 +293,8 @@ The app is named **Capture** in English and French (owner decision Q-25); its Sp
   - Select picks the topmost shape, moves it by dragging, resizes it by a handle (eight on a box, the ends and the control point
     on a line or curve); Shift keeps 45-degree angles and squares while drawing. The arrow keys move the selection by 1 px (10 with
     Shift) and Delete removes it.
+  - Revert puts the file back as it was captured and takes the layers off as one undo step: Undo shows them again, and Done saves
+    them (audit of 2026-12-26, A7-01).
   - Each gesture is one undo step (Ctrl+Z, Ctrl+Shift+Z), up to 200 steps; closing a window that has changes asks Done, Don't Save
     or Cancel (Esc first lets go of the selection).
   - The exporter is golden-tested at scale 1 and 1.25 (`tests/unit/screenshot/golden/README.md`: tolerance and regeneration).
@@ -346,7 +350,11 @@ The app is named **Capture** in English and French (owner decision Q-25); its Sp
     hid pixels the app ALWAYS replaces it (owner decision, "toujours remplacer": no check of what the clipboard holds, so a later copy of the user's is replaced too and no stale export can stay). The copy is `wl-copy --type image/png --sensitive` with the saved file's own bytes on its stdin, blocking for two seconds at most (no event loop, so a close request cannot cut it); if that fails or times out it runs
     `wl-copy --clear`, keeps the window open with the error (a written sentence for the kind of failure, the backend's own English reason in the journal only: UI audit 2026-12-09, section 10.6), and the next Done tries again. A Done that hides nothing, and a Done with no change, leave the clipboard alone.
     (2) The saved file is the redacted export. (3) **The history keeps the picture as captured** (private 0600 file in a 0700 folder, for Revert and re-editing, ADR-0066 D-9);
-    the layers are editable, so a redaction can be moved off its secret there: Redact hides the area **in the saved picture**, and the history original stays until B14's Clear History. B14 adds the history's retention and Clear History; until then the original stays until the entry is removed.
+    the layers are editable, so a redaction can be moved off its secret there: Redact hides the area **in the saved picture**. That original does not stay (audit of
+    2026-12-26, S1-25): a week after the capture was last edited (`CaptureHistory::kKeepSeconds`), or once its file is gone (thrown away or moved), it is removed with its
+    layers (`CaptureHistory::clean`: when the editor opens, when a capture is thrown away from its thumbnail, 2 minutes after the session starts and every 6 hours, by the
+    shell running `grassfield-screenshot --clean-history`; a folder the index does not name goes too). File > Delete the Kept Original… removes it at once, after a
+    question: the saved picture stays and can no longer be changed back. Redact's tooltip and the style bar say that the original stays, and for how long.
     The floating thumbnail copies the file's current bytes (`capture-thumb.sh`), which are the redacted ones after a Done.
   - **Screen = export.** Redact is a scene rectangle on whole pixels and Spotlight a veil from the same path; a Pixelate or Blur shows
     `image://screenshot/fx/<revision>/<id>`, the pixels `regionPatch` makes with the exporter's own code (what the layers before it drew, then the operation). While an
@@ -354,7 +362,7 @@ The app is named **Capture** in English and French (owner decision Q-25); its Sp
     shows the placeholder or a stale patch of the same kind (pixelated or blurred content), never the picture.
   - **Limitation: only Redact is for secrets.** The layers run in the user's order and only a Redact is filled in first. An earlier Blur still reads, and spreads outside its box, what a LATER Pixelate hides (the reviewer measured 3856 pixels depending on the secret, up to 13 levels). So Pixelate is not for secrets: the tooltips say it can still be guessed and point to Redact. The eyedropper reads a Redact's fill, and a Pixelate's or Blur's own pixel under them, never the source.
   - Bound fixed by the slice: a Pixelate's correlation with a per-pixel textured source stays under 0.15 (measured 0.02 to 0.07 at blocks of 12 to 24).
-  - Not in this slice: a strength control (the block and sigma come from tokens times the capture's scale), Copy and Ctrl+C in the editor, the history's retention.
+  - Not in this slice: a strength control (the block and sigma come from tokens times the capture's scale), the Recent Captures window (B15).
 
 **Pins**
 - A borderless floating picture with a thin rim (the window rim tokens).

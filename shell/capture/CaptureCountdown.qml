@@ -65,6 +65,11 @@ Variants {
             id: blur
             item: plate
             radius: Tokens.captureCountdownRadius
+
+            Region {
+                item: hint
+                radius: hint.height / 2
+            }
         }
 
         Item {
@@ -97,6 +102,41 @@ Variants {
                 font.pixelSize: Tokens.captureCountdownTextSize
                 font.letterSpacing: Appearance.trackingFor(Tokens.captureCountdownTextSize)
                 font.weight: Tokens.typographyTitleWeight
+            }
+        }
+
+        // How to call it off: the plate takes no key (the window being captured keeps the keyboard), so the session's own key does it,
+        // and it is written where the person looks (audit of 2026-12-26, A11-46).
+        Item {
+            id: hint
+            objectName: "countdownHint"
+
+            width: Math.min(hintText.implicitWidth + 2 * Tokens.spacingMd, win.area.width - 2 * Tokens.spacingSm)
+            height: Math.ceil(hintText.implicitHeight) + 2 * Tokens.spacingXs
+            x: Math.round(Math.max(Tokens.spacingSm, Math.min(win.area.width - width - Tokens.spacingSm, win.centre.x - width / 2)))
+            // Under the plate, or over it where the display ends.
+            y: plate.y + plate.height + Tokens.spacingSm + height <= win.area.height ? plate.y + plate.height + Tokens.spacingSm : plate.y - Tokens.spacingSm - height
+            Accessible.role: Accessible.StaticText
+            Accessible.name: hintText.text
+
+            Material {
+                mistClass: "panel"
+                anchors.fill: parent
+                radius: height / 2
+            }
+
+            ElidedText {
+                id: hintText
+                anchors.fill: parent
+                anchors.leftMargin: Tokens.spacingMd
+                anchors.rightMargin: Tokens.spacingMd
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                textFormat: Text.PlainText
+                text: qsTr("%1 to cancel").arg(MenuShortcut.label(qsTr("Super+Ctrl+Esc"), Appearance.shortcutStyle))
+                color: Appearance.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCalloutSize
             }
         }
     }

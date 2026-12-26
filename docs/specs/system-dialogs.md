@@ -1736,7 +1736,7 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
     Capture, Record and Return act on its geometry.
   - Capture Selected Window: the window under the pointer is tinted with the accent (`capture.windowHighlightOpacity`, its
     corner the window's own superellipse, `capture.windowHighlightRadius` at `capture.windowHighlightPower`): the window drawn on top there among the shown Desktop's windows of
-    the platform's window list (`Compositor.windowsOn`), the most recently activated one, a full-screen window hiding those
+    the platform's window list (`Compositor.windowsOn`), the most recently focused one in Hyprland's focus order (`focusHistoryID`, re-read when the toolbar opens; Hyprland raises the window it focuses, and its order covers XWayland windows, which have no foreign-toplevel handle for the shell's own recency), a full-screen window hiding those
     activated before it, clipped to the display. A click captures that window; a click where no window is does nothing; Esc
     closes. Every display's surface takes the pointer in this mode (input only; the bar stays on the toolbar's display, the keyboard
     follows the pointer's display: a layer with Exclusive keyboard keeps the pointer on its own display in the compositor). Grassfield's cursor theme has no camera pointer, so the arrow shows. Return and Capture take the window under the
@@ -1749,8 +1749,12 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
 - SC9 Options (the shared `PopupMenu` with section headers and check marks, opened above the button, inside the toolbar's
   surface), in Grassfield's words (UI audit 5.8: the former rows were another system's, word for word): Destination
   (Screenshots, Desktop, Documents, Clipboard, Viewer; a video lists Videos, Desktop, Documents and Viewer: Screenshots and
-  Videos are one choice, the default place, named after its folder), Delay (None, 3 Seconds, 5 Seconds, 10 Seconds),
-  Microphone for a video (None, and the default input by its name), then Options: Show a Thumbnail Afterwards, Keep the Last
+  Videos are one choice, the default place, named after its folder; then the person's own folder by its name once there is one,
+  and Other Folder…, which closes the toolbar, asks for a folder in the session's own panel (`grassfield-screenshot
+  --choose-folder`) and opens it again with the choice: `capture.folder`, and `capture.location` "folder"; a folder that is not
+  there falls back to the default place, nothing is lost), Delay (None, 3 Seconds, 5 Seconds, 10 Seconds),
+  Microphone for a video (None, the default input by its name and, with several inputs, each of them by its name; one that is not
+  connected is the default one), then Options: Show a Thumbnail Afterwards, Keep the Last
   Area (the area modes), Include the Pointer, Hide Icons on the Desktop, Calm While Recording (a video) and, for a picture of
   an area, the action Capture the Last Area Again (ADR-0066 A8; unavailable while Keep the Last Area is off). French: Destination,
   Délai, Microphone, Options; « Afficher une vignette ensuite », « Garder la dernière zone », « Inclure le pointeur »,
@@ -1789,20 +1793,24 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
   left on a plate of Mist (`capture.countdownSize`, the panel class of the OSD, ADR-0068 lot 4, `grassfield-capture-countdown`, no keyboard, clicks pass
   through) centred on what will be captured, and drops it when the time is up; the picture or the recording waits half a
   second more, so the plate is in none (Hyprland draws the plate's layer without a fade, `windows.lua`). Ctrl-Super-Esc or
-  the session locking cancels a countdown: nothing is captured.
+  the session locking cancels a countdown: nothing is captured. The key is written under the plate ("Super+Ctrl+Esc to cancel", in
+  the device's style of shortcuts; audit of 2026-12-26, A11-46).
 
 ### Screen recording
 - SC13 Record Entire Screen records the display clicked, else the toolbar's display; Record Selected Portion the toolbar's
   frame (a frame that is a whole display is recorded as that display, an area as `WxH+X+Y`), with gpu-screen-recorder and the
   backend arguments of Omarchy's `omarchy-capture-screenrecording` (pinned): `-w <display> -s <its size, 4K at most>` or
   `-w WxH+X+Y`, `-k auto -f 60 -fm cfr -fallback-cpu-encoding yes`, `-cursor yes|no` (Include the Pointer), and the
-  microphone as `-a default_input -ac aac` when chosen. The desktop's sound is never recorded (macOS).
+  microphone as `-a default_input -ac aac` when chosen (or `-a <node name>`, an input chosen by its name and connected). The desktop's sound is never recorded (macOS).
 - SC14 The movie is written to a hidden file of the helper's in the destination (by default the Videos folder, xdg-user-dir's
   VIDEOS; the Desktop, Documents; the clipboard is not offered and means the Videos folder) and then takes the name "Screen
   Recording <date> at <time>.mp4" (the start time, « Enregistrement de l’écran … à … » in French), never replacing a file; a
   notice "Screen Recording", "Saved to Videos." (the folder by its name; "Saved to the Desktop.", "Saved to Documents.") with
   "Open" follows, whose click plays it in Preview; with Destination Viewer it opens in Preview at once. A
-  recorder that writes nothing leaves no file and a notice says the recording could not be saved.
+  recorder that writes nothing leaves no file, and a notice says so: "The recording could not start. The graphics driver may not
+  allow it: see Graphics in Settings, About." when it ended by itself at once (nothing was recorded, nothing is lost; audit of
+  2026-12-26, A4-39), else that the recording could not be saved. The floating thumbnail shows its first frame, "Recording", its
+  length and its folder (docs/specs/capture-suite.md § 3.2).
 - SC15 While it records, the menu bar shows a stop item at the left of the system items (`record-stop` and the elapsed time,
   m:ss, then h:mm:ss; never hidden when the bar is crowded, as a privacy indicator); a click stops the recording, and so does
   Ctrl-Super-Esc (`config/hypr/grassfield/system.lua`, `grassfield-capture stop`).
@@ -1890,17 +1898,18 @@ The capture toolbar and recording (ADR-0045 OC-1) differ from macOS 27 here:
 - The frame of the Selected Portion modes is drawn on the toolbar's display only (to frame another display, open the toolbar
   there); the readout shows only while dragging; the handles, the veil, the readout and the highlight are estimates of macOS
   27's (`capture.*`), not measurements.
-- Capture Selected Window captures the window's box as it is on screen (whatever covers it, without its shadow and without
-  Grassfield's title bar where the plugin draws one): macOS captures the window alone with its shadow. "On top" is the most
-  recently activated window, not Hyprland's stacking order (the shell's window list has no stacking): a window raised without
-  being activated, or a pinned one, may lose to another. A window's geometry is the window data the shell last read (read again
+- Capture Selected Window captures the window clicked by itself, as one sees it alone (audit of 2026-12-26, A11-18 and A4-37):
+  its content comes from `grim -T` with its foreign-toplevel identifier (Hyprland's `stableId`; the toolbar passes its address as
+  `--window`), so whatever covers it is left out; the title bar the plugin draws above it is read from the screen, the window
+  brought in front for that moment when something covers the bar (what was in front is in front again after it); its round
+  corners are clear, and its shadow is not in the picture. A click on a window with the crosshair (Super+Shift+4) takes the very
+  same picture: the crosshair's boxes hold the title bar too. A window gone meanwhile falls back to its box as it is on screen. "On top" is the most
+  recently focused window in Hyprland's focus order, not its stacking order (the shell's window list has no stacking): a
+  window raised without being focused, or a pinned one, may lose to another. A window's geometry is the window data the shell last read (read again
   when the toolbar opens and when the mode is chosen): a window that moved meanwhile is tinted where it was. There is no camera
   pointer (none in Grassfield's cursor theme): the arrow shows.
 - In the Entire Screen modes nothing marks the display under the pointer before the click.
-- No floating thumbnail after a capture (the notice stands for it); no Mail, Messages or Other Location in Destination (Other
-  Location needs a folder chooser the shell does not have: the portal's FileChooser answers on D-Bus asynchronously, and the
-  toolbar has no clean way to wait for it; not offered rather than half done); no
-  Keep the Last Area and no Show a Thumbnail Afterwards options; the microphone list holds the default input only.
+- Destination has no Mail or Messages.
 - Destination Viewer keeps the file in the Screenshots folder (Preview cannot save a document); macOS keeps it unsaved in Preview.
 - A stored `capture.saveTo` of Desktop from before 1.0.0-rc7 moves to the Screenshots folder even if it was chosen: it cannot
   be told from the default every file the shell created held. Choosing Desktop again keeps it (`capture.location`).

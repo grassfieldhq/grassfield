@@ -27,7 +27,8 @@ var MAX_PATH = 4096;
 // The user's folders as the helper's user_dir() finds them: `text` is the answers of `xdg-user-dir` for DESKTOP, DOCUMENTS,
 // PICTURES and VIDEOS, one per line; an answer that is not an absolute path, or is the home folder or the root, is the folder
 // of that name in the home folder. A trailing slash is dropped.
-function userDirs(text, home) {
+// `other`: capture.folder, the folder chosen with Other Folder… (an absolute path that is not the root, or it is left out).
+function userDirs(text, home, other) {
     const lines = String(text || "").split("\n");
     const names = ["desktop", "documents", "pictures", "videos"];
     const fallbacks = ["Desktop", "Documents", "Pictures", "Videos"];
@@ -39,6 +40,8 @@ function userDirs(text, home) {
             p = h + "/" + fallbacks[i];
         out[names[i]] = p;
     }
+    const o = String(other || "").replace(/\/+$/, "");
+    out.other = o !== "" && o[0] === "/" && !CONTROL.test(o) ? o : "";
     return out;
 }
 
@@ -51,6 +54,9 @@ function foldersFor(location, kind, dirs) {
         return [dirs.desktop];
     if (location === "documents")
         return [dirs.documents];
+    // The folder chosen with Other Folder… (`other`: capture.folder, "" for none), else the default place, as the helper does.
+    if (location === "folder" && dirs.other)
+        return [dirs.other];
     if (kind === "recording")
         return [dirs.videos];
     return SCREENSHOT_FOLDERS.map(n => dirs.pictures + "/" + n).concat([dirs.pictures]);
@@ -133,6 +139,9 @@ function accept(result, dirs, screens) {
         folder: path.substring(0, path.lastIndexOf("/")),
         name: path.substring(path.lastIndexOf("/") + 1),
         pixels: result.pixels,
+        // A recording's length (ms), and whether its first frame is beside the result.
+        duration: result.duration || 0,
+        poster: result.poster === true,
         screen: screen,
         time: result.time
     };
@@ -298,6 +307,22 @@ function clickAction(card) {
 // images): the shell decodes only the PNG it made, never the capture file itself. Bounded in time and killed with the shell.
 function copyArgv(helper, path, cap, out) {
     return ["/usr/bin/timeout", "-k", "2", "20", "/usr/bin/setpriv", "--pdeathsig", "KILL", "--", "/usr/bin/python3", "-I", helper, "file", path, String(cap), out];
+}
+
+// The file a card's picture is made from: a screenshot itself, a recording's first frame (the helper's capture-poster.png beside
+// its result in `folder`, never a path a result names), "" for none.
+function pictureSource(card, folder) {
+    if (!card)
+        return "";
+    if (card.kind === "shot")
+        return card.path;
+    return card.kind === "recording" && card.poster === true && folder ? String(folder).replace(/\/+$/, "") + "/capture-poster.png" : "";
+}
+
+// What a recording's card says: its length as the menu bar counts it ("0:07"), "" when it is not known, and the folder it is in.
+function recordingLabel(card) {
+    return {time: card && card.duration > 0 ? CaptureFile.elapsed(card.duration) : "",
+            folder: card ? card.folder.substring(card.folder.lastIndexOf("/") + 1) : ""};
 }
 
 // The private folder of the pictures (0700, emptied at start and when the last card leaves: services/capture-thumb-dir.sh), in the

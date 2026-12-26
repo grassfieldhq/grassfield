@@ -3870,6 +3870,10 @@ QtObject {
     readonly property int captureIconsSettleMs: 2000
     // estimate: the longest the shell holds the acknowledgement of a shot for the hidden desktop icons to be presented; under the helper's 1 s wait, so a shot never hangs
     readonly property int captureIconsHideWaitMs: 400
+    // how long after the session starts the originals kept of edited captures are first looked at (a week old, or their capture gone), ms: after the start's own work [ref: docs/cahier-des-charges.md; docs/specs/capture-suite.md § 3.3 The Screenshot app]
+    readonly property int captureHistoryFirstCleanMs: 120000
+    // then every so often, ms: four times a day, so that the picture under a redaction does not outlive its capture by more than a few hours [ref: docs/cahier-des-charges.md; docs/specs/capture-suite.md § 3.3 The Screenshot app]
+    readonly property int captureHistoryCleanMs: 21600000
     // estimate: a result file older than this when the shell reads it is not shown (a file left from before the shell started)
     readonly property int captureThumbnailFreshMs: 30000
 

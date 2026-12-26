@@ -16,7 +16,8 @@ TestCase {
             clipboard: "Clipboard", preview: "Viewer", timer: "Delay", none: "None", three: "3 Seconds", five: "5 Seconds",
             ten: "10 Seconds", microphone: "Microphone", micNone: "None", micDefault: "Built-in Microphone", options: "Options",
             showThumbnail: "Show a Thumbnail Afterwards", rememberSelection: "Keep the Last Area", showPointer: "Include the Pointer",
-            hideDesktopIcons: "Hide Icons on the Desktop", recordCalm: "Calm While Recording", previousArea: "Capture the Last Area Again"
+            hideDesktopIcons: "Hide Icons on the Desktop", recordCalm: "Calm While Recording", previousArea: "Capture the Last Area Again",
+            otherFolder: "Other Folder…", folder: "Sorties"
         })
 
     function test_modesInOrder() {
@@ -120,6 +121,13 @@ TestCase {
         compare(Model.helperArgs("screen", plain, "DP-1"), ["screen", "--save", "screenshots", "--output", "DP-1"], "a display clicked");
         compare(Model.helperArgs("window", plain, "DP-1"), ["window", "--save", "screenshots"], "no window: the helper's crosshair");
         compare(Model.helperArgs("window", plain, "", "100,50 800x600"), ["window", "--save", "screenshots", "--geometry", "100,50 800x600"]);
+        compare(Model.helperArgs("window", plain, "", "100,50 800x600", "61e2d23ddeb0"),
+                ["window", "--save", "screenshots", "--geometry", "100,50 800x600", "--window", "61e2d23ddeb0"], "the window clicked, by itself");
+        compare(Model.helperArgs("window", plain, "", "", "61e2d23ddeb0"), ["window", "--save", "screenshots"], "no box: no window either");
+        compare(Model.helperArgs("selection", plain, "", "100,50 800x600", "61e2d23ddeb0"),
+                ["selection", "--save", "screenshots", "--geometry", "100,50 800x600"], "a window only in Capture Selected Window");
+        compare(Model.helperArgs("window", plain, "", "100,50 800x600", "0x61E2"),
+                ["window", "--save", "screenshots", "--geometry", "100,50 800x600"], "a malformed address: none");
         compare(Model.helperArgs("selection", plain, "", "-10,20 300x200"), ["selection", "--save", "screenshots", "--geometry", "-10,20 300x200"]);
         compare(Model.helperArgs("recordSelection", plain, "DP-1", "10,20 300x200"),
             ["record", "selection", "--save", "screenshots", "--geometry", "10,20 300x200"]);
@@ -157,12 +165,12 @@ TestCase {
     function test_menuForAScreenshot() {
         const rows = Model.menuModel("selection", {location: "documents", timer: "5", microphone: "default", showPointer: false}, labels);
         compare(ids(rows), ["#Destination", "location:screenshots", "location:desktop", "location:documents*", "location:clipboard",
-            "location:preview", "-", "#Delay", "timer:none", "timer:3", "timer:5*", "timer:10", "-", "#Options",
+            "location:preview", "location:other", "-", "#Delay", "timer:none", "timer:3", "timer:5*", "timer:10", "-", "#Options",
             "showThumbnail:toggle*", "rememberSelection:toggle*", "showPointer:toggle", "hideDesktopIcons:toggle", "-", "previous:run"]);
         compare(rows[1].text, "Screenshots", "a screenshot's default folder by its name");
-        compare(rows[10].text, "5 Seconds");
-        compare(rows[9].text, "3 Seconds");
-        verify(rows.filter(r => !r.header && !r.separator && r.id !== "previous:run").every(r => r.checked !== undefined),
+        compare(rows[11].text, "5 Seconds");
+        compare(rows[10].text, "3 Seconds");
+        verify(rows.filter(r => !r.header && !r.separator && r.id !== "previous:run" && r.id !== "location:other").every(r => r.checked !== undefined),
             "every choice but the action is checkable");
         verify(rows.filter(r => r.id === "previous:run")[0].checked === undefined, "Capture Previous Area is an action, not a check");
         compare(rows[rows.length - 1].text, "Capture the Last Area Again");
@@ -172,12 +180,36 @@ TestCase {
 
     function test_menuForARecording() {
         const rows = Model.menuModel("recordScreen", {location: "clipboard", timer: "nope", microphone: "default", showPointer: true}, labels);
-        compare(ids(rows), ["#Destination", "location:screenshots*", "location:desktop", "location:documents", "location:preview", "-",
+        compare(ids(rows), ["#Destination", "location:screenshots*", "location:desktop", "location:documents", "location:preview", "location:other", "-",
             "#Delay", "timer:none*", "timer:3", "timer:5", "timer:10", "-", "#Microphone", "microphone:none", "microphone:default*", "-",
             "#Options", "showThumbnail:toggle*", "showPointer:toggle*", "hideDesktopIcons:toggle", "recordCalm:toggle"]);
         compare(rows[1].text, "Videos", "a recording's default folder by its name");
-        compare(rows[14].text, "Built-in Microphone", "the default input by its name");
+        compare(rows[15].text, "Built-in Microphone", "the default input by its name");
         compare(rows[rows.length - 1].text, "Calm While Recording");
+    }
+
+    // Another folder, and the inputs by their names (audit of 2026-12-26, A11-46).
+    function test_menuForAnotherFolderAndAnotherMicrophone() {
+        const o = {location: "folder", folder: "/home/u/Sorties", microphone: "alsa_input.usb:1", inputs: [
+                {name: "alsa_input.usb:1", text: "USB microphone"}, {name: "alsa_input.pci", text: "Built-in"}, {name: "a b", text: "?"}]};
+        const rows = Model.menuModel("recordScreen", o, labels);
+        compare(ids(rows).slice(0, 7), ["#Destination", "location:screenshots", "location:desktop", "location:documents", "location:folder*",
+            "location:preview", "location:other"]);
+        compare(rows[4].text, "Sorties");
+        compare(ids(rows).filter(r => r.startsWith("microphone")), ["microphone:none", "microphone:default", "microphone:alsa_input.usb:1*",
+            "microphone:alsa_input.pci"], "a name that is no node name is left out");
+        const gone = Object.assign({}, o, {microphone: "alsa_input.gone"});
+        compare(ids(Model.menuModel("recordScreen", gone, labels)).filter(r => /^microphone.*\*$/.test(r)), ["microphone:default*"],
+            "an input that is not connected: the default one, which is what is recorded");
+        compare(ids(Model.menuModel("recordScreen", {inputs: [o.inputs[1]]}, labels)).filter(r => r.startsWith("microphone")).length, 2, "one input: it is the default one");
+        compare(Model.choice("location:other", o), {action: "folder"});
+        compare(Model.choice("location:folder", o), {key: "location", value: "folder"});
+        compare(Model.choice("microphone:alsa_input.usb:1", o), {key: "microphone", value: "alsa_input.usb:1"});
+        compare(Model.choice("microphone:a b", o), null);
+        compare(Model.helperArgs("recordScreen", o, ""), ["record", "screen", "--save", "folder", "--mic", "alsa_input.usb:1"]);
+        compare(Model.helperArgs("recordScreen", {microphone: "--output"}, ""), ["record", "screen", "--save", "screenshots"], "never an option");
+        compare(Location.effective("folder", undefined, false, "/home/u/Sorties"), "folder");
+        compare(Location.effective("folder", undefined, false, ""), "screenshots", "no folder chosen: the default place");
     }
 
     // The frame modes hold Keep the Last Area; a recording of an area holds Calm While Recording, never Capture the Last Area Again.

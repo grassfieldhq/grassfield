@@ -9,8 +9,12 @@
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QQmlApplicationEngine>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QTextStream>
 #include <QUrl>
+
+#include <memory>
 
 #include "translationloader.h"
 #include "globalmenu.h"
@@ -28,6 +32,40 @@
 #ifndef GRASSFIELD_VERSION
 #define GRASSFIELD_VERSION "unknown" // the real one comes from VERSION (cmake/GrassfieldVersion.cmake, build-direct.sh)
 #endif
+
+namespace {
+
+// The capture toolbar, opened through the running shell; the exit code.
+int openCaptureToolbar(QTextStream &err)
+{
+    QString why;
+    const int code = screenshot::openToolbar(
+        grassfield::apps::runmode::shellIpcArgs(),
+        [](const QStringList &qsArgs) {
+            QProcess process;
+            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+            for (const QString &key : env.keys()) {
+                if (key.startsWith(QLatin1String("QS_")))
+                    env.remove(key);
+            }
+            process.setProcessEnvironment(env);
+            process.setStandardErrorFile(QProcess::nullDevice());
+            process.setStandardOutputFile(QProcess::nullDevice());
+            process.start(QStringLiteral("qs"), qsArgs);
+            if (!process.waitForFinished(grassfield::apps::runmode::kShellIpcMs)) {
+                process.kill();
+                process.waitForFinished(1000);
+                return false;
+            }
+            return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+        },
+        &why);
+    if (code != 0)
+        err << "grassfield-screenshot: " << why << Qt::endl;
+    return code;
+}
+
+} // namespace
 
 // Exit codes: 0 the window closed, 1 the window could not be built, 2 the arguments were refused (nothing opened).
 int main(int argc, char *argv[])
@@ -73,6 +111,8 @@ int main(int argc, char *argv[])
     parser.setApplicationDescription(QObject::tr("Edit and annotate a screenshot"));
     parser.addHelpOption();
     parser.addVersionOption();
+    const QCommandLineOption chooseFolder(QStringLiteral("choose-folder"), QObject::tr("Ask for the folder captures go to, and print it."));
+    parser.addOption(chooseFolder);
     parser.addPositionalArgument(QStringLiteral("file"), QObject::tr("A local PNG file or a file: URL."), QStringLiteral("<file>"));
     QTextStream err(stderr);
     if (!parser.parse(app.arguments())) {
@@ -84,35 +124,36 @@ int main(int argc, char *argv[])
     if (parser.isSet(QStringLiteral("version")))
         parser.showVersion();
 
+    QString qmlDir = qEnvironmentVariable("GRASSFIELD_SCREENSHOT_QML");
+    if (qmlDir.isEmpty())
+        qmlDir = QStringLiteral(GRASSFIELD_SCREENSHOT_QML_DIR);
+
+    // The capture toolbar's Other Folder…: the folder chosen on standard output, exit 1 for none.
+    if (parser.isSet(chooseFolder)) {
+        QQmlEngine engine;
+        engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
+        QQmlComponent component(&engine, QUrl::fromLocalFile(QDir(qmlDir).absoluteFilePath(QStringLiteral("ChooseFolder.qml"))));
+        const std::unique_ptr<QObject> dialog(component.create());
+        if (!dialog) {
+            err << "grassfield-screenshot: " << component.errorString() << Qt::endl;
+            return 2;
+        }
+        QObject::connect(dialog.get(), SIGNAL(accepted()), &app, SLOT(quit()));
+        QObject::connect(dialog.get(), SIGNAL(rejected()), &app, SLOT(quit()));
+        QMetaObject::invokeMethod(dialog.get(), "open", Qt::QueuedConnection);
+        app.exec();
+        // QQuickAbstractDialog::StandardCode: 1 is Accepted.
+        const QString folder = dialog->property("result").toInt() == 1 ? dialog->property("selectedFolder").toUrl().toLocalFile() : QString();
+        if (folder.isEmpty())
+            return 1;
+        QTextStream(stdout) << folder << Qt::endl;
+        return 0;
+    }
+
     // No file (a click on the Apps entry): open the capture toolbar, the app's starting point. The call is bounded; with no
     // shell to call (a dev session that names none) or a failed call it is an error, exit 2.
-    if (parser.positionalArguments().isEmpty()) {
-        QString why;
-        const int code = screenshot::openToolbar(
-            grassfield::apps::runmode::shellIpcArgs(),
-            [](const QStringList &qsArgs) {
-                QProcess process;
-                QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-                for (const QString &key : env.keys()) {
-                    if (key.startsWith(QLatin1String("QS_")))
-                        env.remove(key);
-                }
-                process.setProcessEnvironment(env);
-                process.setStandardErrorFile(QProcess::nullDevice());
-                process.setStandardOutputFile(QProcess::nullDevice());
-                process.start(QStringLiteral("qs"), qsArgs);
-                if (!process.waitForFinished(grassfield::apps::runmode::kShellIpcMs)) {
-                    process.kill();
-                    process.waitForFinished(1000);
-                    return false;
-                }
-                return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
-            },
-            &why);
-        if (code != 0)
-            err << "grassfield-screenshot: " << why << Qt::endl;
-        return code;
-    }
+    if (parser.positionalArguments().isEmpty())
+        return openCaptureToolbar(err);
 
     const screenshot::Arguments args = screenshot::resolveArguments(parser.positionalArguments(), QDir::currentPath());
     if (args.path.isEmpty()) {
@@ -140,10 +181,6 @@ int main(int argc, char *argv[])
     for (auto it = devPaths.crbegin(); it != devPaths.crend(); ++it)
         engine.addImportPath(*it);
     engine.addImageProvider(QStringLiteral("screenshot"), new ScreenshotImageProvider(&backend));
-
-    QString qmlDir = qEnvironmentVariable("GRASSFIELD_SCREENSHOT_QML");
-    if (qmlDir.isEmpty())
-        qmlDir = QStringLiteral(GRASSFIELD_SCREENSHOT_QML_DIR);
 
     // Global menu (T1): the editor exports its menus only while the registrar is there (globalmenu.h).
     engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&backend)},

@@ -545,7 +545,8 @@ Scope {
     readonly property string captureMode: read("capture.mode")
     // Save to (capture.location; capture.saveTo is the older key, read only while location is absent: CaptureLocation.effective,
     // which keeps its documents, clipboard and preview and moves its desktop, the old default, to the Screenshots folder).
-    readonly property string captureLocation: CaptureLocation.effective(rawValue("capture.location"), rawValue("capture.saveTo"), root.unsafeFile)
+    readonly property string captureLocation: CaptureLocation.effective(rawValue("capture.location"), rawValue("capture.saveTo"), root.unsafeFile, captureFolder)
+    readonly property string captureFolder: read("capture.folder")
     // The older key as the contract reads it (the settings vectors; nothing else reads it).
     readonly property string captureSaveTo: read("capture.saveTo")
     readonly property string captureTimer: read("capture.timer")
