@@ -1465,6 +1465,8 @@ Variants {
             y: placed.y
             active: win.menuKind !== ""
             sourceComponent: PopupMenu {
+                // Over the rows of this window, which no blur softens: the opaque Mist.
+                opaque: true
                 bounds: win.contentItem
                 model: win.menuModel
                 accessibleName: win.menuKind === "more" ? qsTr("More") : qsTr("Clipboard item")

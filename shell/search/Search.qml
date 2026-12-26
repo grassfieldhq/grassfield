@@ -237,9 +237,14 @@ Scope {
         if (open)
             return;
         closePreview();
-        view = "";
         clipNotice = "";
         noticeSticky = false;
+        if (!clipboardView)
+            return;
+        view = "";
+        // Its rows go with it: Search opened again right after would show them under its own empty field.
+        query = "";
+        compute();
     }
 
     function toggle(): void {

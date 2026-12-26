@@ -59,7 +59,7 @@ TestCase {
         const id = made.id;
         let s = made.state;
         compare(id, "folder:1");
-        compare(shownOrder(s), ["agenda", "bureau", id, "echecs", "files"], "a folder goes by its name among the apps");
+        compare(shownOrder(s), ["agenda", "bureau", id, "echecs", "files"], "in the place of its first app");
         compare(Arrangement.folderApps(s, id, apps), ["dessin", "calc"]);
         s = Arrangement.addToFolder(s, id, "agenda");
         compare(Arrangement.folderApps(s, id, apps), ["dessin", "calc", "agenda"]);
@@ -67,20 +67,22 @@ TestCase {
         compare(Arrangement.folderApps(s, id, apps), ["agenda", "dessin", "calc"], "its own order");
         s = Arrangement.rename(s, id, "  Zone\nde travail ");
         compare(Arrangement.folder(s, id).name, "Zone de travail");
-        compare(shownOrder(s), ["bureau", "echecs", "files", id]);
+        compare(shownOrder(s), ["bureau", id, "echecs", "files"], "a new name does not move it");
+        compare(shownOrder(Arrangement.byName(s)), ["bureau", "echecs", "files", id], "by name, a folder goes by its own");
         compare(Arrangement.rename(s, id, "  "), s, "a folder keeps a name");
         s = moved(s, id, 0);
         compare(shownOrder(s)[0], id, "a folder is placed as an app is");
         s = Arrangement.takeOut(s, "dessin");
         compare(shownOrder(s), [id, "bureau", "dessin", "echecs", "files"]);
         s = Arrangement.removeFolder(s, id);
-        compare(shownOrder(s), apps, "its apps come back");
-        compare(s.placed, []);
+        compare(shownOrder(Arrangement.byName(s)), apps, "its apps come back");
+        compare(s.placed, ["bureau"], "the rest keeps its place");
     }
 
     function test_aFolderTakesThePlaceOfAPlacedApp() {
         const s = moved(moved(Arrangement.empty(), "files", 0), "calc", 1);
         const made = Arrangement.newFolder(s, shownOrder(s), "Z", ["files", "echecs"]);
+        compare(made.state.placed, [made.id, "calc"]);
         compare(shownOrder(made.state), [made.id, "calc", "agenda", "bureau", "dessin"]);
         // The last app out: the folder goes.
         const out = Arrangement.takeOut(Arrangement.takeOut(made.state, "files"), "echecs");

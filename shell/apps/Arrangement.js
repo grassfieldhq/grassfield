@@ -164,8 +164,8 @@ function _take(state, appId) {
         f.apps = f.apps.filter(id => id !== appId);
 }
 
-// A new folder with these apps, in the place of the first one: {state, id}, or null when it cannot be made. `shown`: the first level as
-// it is seen.
+// A new folder with these apps, in the place of the first one, where the person made it: {state, id}, or null when it cannot be made.
+// `shown`: the first level as it is seen.
 function newFolder(state, shown, name, apps) {
     const ids = _ids(apps).filter(id => !isFolder(id));
     if (ids.length === 0 || state.folders.length >= MAX_FOLDERS)
@@ -173,13 +173,15 @@ function newFolder(state, shown, name, apps) {
     const next = _copy(state);
     const number = next.folders.reduce((n, f) => Math.max(n, Number(f.id.slice(7))), 0) + 1;
     const id = "folder:" + number;
-    const at = next.placed.indexOf(ids[0]);
+    const first = shown.indexOf(ids[0]);
     for (const app of ids)
         _take(next, app);
     next.folders.push({id: id, name: cleanName(name), apps: ids});
-    // It takes the place of an app the person had placed; else it goes by its name, as everything they did not place.
-    if (at >= 0)
-        next.placed.splice(Math.min(at, next.placed.length), 0, id);
+    if (first >= 0) {
+        // What stands before it is placed as it stood; an app that is not shown (in another folder) has no place to give.
+        const before = shown.slice(0, first).filter(key => ids.indexOf(key) < 0);
+        next.placed = before.concat([id], next.placed.filter(key => before.indexOf(key) < 0));
+    }
     return {state: _tidy(next), id: id};
 }
 

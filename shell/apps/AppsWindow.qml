@@ -770,6 +770,8 @@ Scope {
                 y: placed.y
                 active: root.controller.menuKey !== ""
                 sourceComponent: PopupMenu {
+                    // Over the panel's own icons, which no blur softens: the opaque Mist.
+                    opaque: true
                     bounds: win.contentItem
                     model: root.controller.menuModel
                     accessibleName: root.controller.menuItem?.name ?? qsTr("View")

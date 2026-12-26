@@ -59,8 +59,8 @@ Browse and launch installed applications. The feature is called "Apps" (code: `a
      placed by dragging it (a line says where it goes; near the top or the foot the grid scrolls), by its menu (Move to the Top, Move
      Before, Move After) or, selected, by Ctrl+Left, Ctrl+Right and Ctrl+Home. What stands above the new place is placed as it stood,
      so the order is always the one seen. View > Arrange by Name goes back to the names; folders stay.
-   - **Folders.** An app dropped on another one, or its menu's Move to Folder > New Folder…, makes a folder, which opens with its name
-     ready to be typed; an app dropped on a folder, or sent there by its menu, joins it. A folder is a tile of an app's size with its first
+   - **Folders.** An app dropped on another one, or its menu's Move to Folder > New Folder…, makes a folder in its place, which opens with
+     its name ready to be typed; an app dropped on a folder, or sent there by its menu, joins it. A folder is a tile of an app's size with its first
      four apps, its name under it. A click or Return opens it in the panel: Back and the folder's name (a field) take the place of the
      chips, the grid shows its apps, in their own order, moved the same way; Esc, or Back, leaves. Its menu: Open, Rename…, the moves,
      Take All Apps Out. An app's menu in a folder: Take out of “<folder>”. A folder without apps goes by itself. A search and the
