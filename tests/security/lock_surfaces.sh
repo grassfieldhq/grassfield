@@ -557,10 +557,10 @@ def nocomments(text):
 allowed_dates = {
     "shell/security/lock/LockView.qml": ["WallClock {\n        id: clock\n    }"],
     "shell/security/polkit/AuthAgent.qml": ["root.requestStartedAt = dialogModel.active ? new Date() : null;"],
-    "shell/security/polkit/AuthDialogModel.qml": ["Qt.formatTime(new Date(arrivedAt), Qt.locale().timeFormat(Locale.ShortFormat))"],
+    "shell/security/polkit/AuthDialogModel.qml": ["Appearance.timeText(new Date(arrivedAt))"],
     # The secret sheets (ADR-0035 D-9, step 9b): the arrival time a held secret sheet prints, stamped once and only formatted.
     "shell/security/secret/SecretAgent.qml": ["request.arrivedAt = new Date();"],
-    "shell/security/secret/SecretSheetModel.qml": ["Qt.formatTime(new Date(arrivedAt), Qt.locale().timeFormat(Locale.ShortFormat))"],
+    "shell/security/secret/SecretSheetModel.qml": ["Appearance.timeText(new Date(arrivedAt))"],
 }
 clock_hits = []
 for base, _, files in os.walk(f"{root}/shell/security"):

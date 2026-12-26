@@ -15,7 +15,9 @@ namespace GrassfieldInput
 {
 inline void followColors(QQmlEngine *engine)
 {
-    if (!engine || !qGuiApp)
+    // A process without an input method (grassfield-security.service, which draws the lock and the password sheets) has no such text: its
+    // palette stays the platform theme's, so that nothing on the lock follows the appearance.
+    if (!engine || !qGuiApp || qgetenv("QT_IM_MODULES") == "compose")
         return;
     QObject::connect(qGuiApp, &QGuiApplication::focusObjectChanged, engine, [engine](QObject *focused) {
         if (!focused)

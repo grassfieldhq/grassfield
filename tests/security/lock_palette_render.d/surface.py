@@ -15,7 +15,8 @@ import re
 import sys
 
 ROOT_MEMBERS = {"userName", "shownLogin", "avatarReady", "backdrops", "backdropOf", "moving", "displaysOff", "motionOf", "restMotion", "resumes",
-                "fromDim", "recoveryDegraded", "filledFields", "focusedSurface", "verify", "groundOf", "stills"}
+                "fromDim", "recoveryDegraded", "filledFields", "focusedSurface", "verify", "groundOf", "stills",
+                "fingerprintOpen", "fingerprintReached", "readerMessage", "sleepPending"}
 CONTROLLER_MEMBERS = {"locked", "authenticating", "releasing", "pamAvailable", "pamSuppressed", "message", "submit", "clearMessage",
                       "failed", "clearRequested"}
 
@@ -147,6 +148,29 @@ Item {{
     function verify(): void {{
     }}
     property var stills: null
+    // The foot of the lock (ADR-0082) and the fingerprint reader: both named, so that their colours are looked at too.
+    property bool fingerprintOpen: true
+    property bool fingerprintReached: true
+    property string readerMessage: ""
+    property bool sleepPending: false
+
+    QtObject {{
+        id: layout
+
+        property string label: "FR"
+        function next(): void {{
+        }}
+    }}
+
+    QtObject {{
+        id: switchUser
+
+        property bool offered: true
+        property bool running: false
+        property bool failed: false
+        function ask(): void {{
+        }}
+    }}
 
     QtObject {{
         id: controller
