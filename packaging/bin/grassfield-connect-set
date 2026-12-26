@@ -36,8 +36,21 @@ fail() { # code message
   exit "$1"
 }
 
-# Connect's rules are in ufw (which keeps a rule's comment in hexadecimal), whether it is enabled or not.
-opened() { grep -qs "^### tuple ### allow udp 1716 .* comment=$(printf %s "$comment" | od -An -tx1 | tr -d ' \n')\$" "$root/etc/ufw/user.rules"; }
+# The rules that let a private network reach Connect are all in ufw, whether it is enabled or not: Connect's, or the person's own for the same
+# thing, which the helper leaves as they are. As grassfield-connect-helper writes them; the IPv6 ones are not looked for, since a system can
+# do without.
+opened() {
+  local ports network rules
+  rules=$(cat "$root/etc/ufw/user.rules" 2>/dev/null) || return 1
+  for ports in "udp 1716" "tcp 1716:1764"; do
+    for network in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16; do
+      grep -Eq "^### tuple ### allow $ports 0\.0\.0\.0/0 any ${network//./\\.} in( comment=[0-9a-f]+)?\$" <<<"$rules" || return 1
+    done
+  done
+}
+
+# At least one of them is Connect's own (ufw keeps a rule's comment in hexadecimal): there is something to close.
+left() { grep -qs "^### tuple ### allow .* comment=$(printf %s "$comment" | od -An -tx1 | tr -d ' \n')\$" "$root/etc/ufw/user.rules" "$root/etc/ufw/user6.rules"; }
 
 way() {
   [[ -x $root/usr/bin/kdeconnectd ]] || { echo missing; return; }
@@ -93,7 +106,7 @@ case ${1-} in
     "$systemctl" --user disable --now --quiet "$unit" || fail 1 "Connect did not stop"
     "$systemctl" --user stop --quiet "$engine_unit" || true
     # Also while ufw is off or the engine is gone: turned on again later, ufw would open the ports for nobody.
-    ! opened || as_root off || fail 1 "Connect is off, but its ports are still open in the firewall"
+    ! left || as_root off || fail 1 "Connect is off, but its ports are still open in the firewall"
     ;;
   *)
     echo "usage: grassfield-connect-set [on|off]" >&2

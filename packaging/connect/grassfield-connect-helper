@@ -49,18 +49,26 @@ if [[ $1 == on ]]; then
     esac
   fi
   [[ -x /usr/bin/ufw ]] || { say "on: no ufw on this system, nothing to open"; exit 0; }
-  added=$(ufw show added 2>/dev/null) || { say "ufw cannot say its rules"; exit 1; }
+  added=$'\n'$(ufw show added 2>/dev/null)$'\n' || { say "ufw cannot say its rules"; exit 1; }
+  new=()
   for ports in "${GC_PORTS[@]}"; do
     for network in "${GC_NETWORKS4[@]}" "${GC_NETWORKS6[@]}"; do
       rule=(allow from "$network" to any port "${ports% *}" proto "${ports#* }")
-      # The person's own rule for the same thing stays theirs: `off` must not take it out.
-      [[ $'\n'$added$'\n' == *$'\n'"ufw ${rule[*]}"$'\n'* ]] && continue
+      # The person's own rule for the same thing stays theirs, with the comment they gave it: ufw would put ours in its place, and `off` would
+      # take it out.
+      [[ $added == *$'\n'"ufw ${rule[*]}"$'\n'* || $added == *$'\n'"ufw ${rule[*]} comment '"* ]] && continue
       if ! ufw "${rule[@]}" comment "$GC_COMMENT" >/dev/null 2>&1 </dev/null; then
         # A system without IPv6 has nothing to open there.
         [[ $network == *:* ]] && continue
         say "ufw refused: ${rule[*]}"
+        # Connect does not start then: nothing stays open for it.
+        for line in "${new[@]}"; do
+          read -r -a rule <<<"$line"
+          ufw --force delete "${rule[@]}" >/dev/null 2>&1 </dev/null || say "ufw kept: $line"
+        done
         exit 1
       fi
+      new+=("${rule[*]}")
     done
   done
   say "on: ${GC_PORTS[*]} open to private networks"

@@ -49,9 +49,23 @@ echo 'ENABLED=yes' >"$tmp/root/etc/ufw/ufw.conf"
 check "ufw without the rules" "off closed" "$(set_cmd)"
 echo '### tuple ### allow udp 1716 0.0.0.0/0 any 10.0.0.0/8 in' >"$tmp/root/etc/ufw/user.rules"
 check "a rule that is not Connect's" "off closed" "$(set_cmd)"
-echo "### tuple ### allow udp 1716 0.0.0.0/0 any 10.0.0.0/8 in comment=$comment" >"$tmp/root/etc/ufw/user.rules"
+# The rules as ufw 0.36 writes them: "### tuple ### allow PROTOCOL PORTS TO any FROM in comment=HEX".
+tuples() { # <protocol> <ports> [comment]
+  local network
+  for network in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16; do printf '\n### tuple ### allow %s %s 0.0.0.0/0 any %s in%s\n' "$1" "$2" "$network" "${3+ comment=$3}"; done
+}
+tuples udp 1716 "$comment" >"$tmp/root/etc/ufw/user.rules"
 touch "$tmp/enabled"
+check "the discovery alone does not open Connect" "on closed" "$(set_cmd)"
+tuples tcp 1716:1764 "$comment" | head -n 6 >>"$tmp/root/etc/ufw/user.rules"
+check "nor three networks of four" "on closed" "$(set_cmd)"
+{ tuples udp 1716 "$comment"; tuples tcp 1716:1764 "$comment"; } >"$tmp/root/etc/ufw/user.rules"
 check "on, with the rules" "on open" "$(set_cmd)"
+sed -i "s|^\(.* udp .* 192.168.0.0/16 in\) comment=.*|\1|; s|^\(.* tcp .* 10.0.0.0/8 in\) comment=.*|\1 comment=6b6465|" "$tmp/root/etc/ufw/user.rules"
+check "one of them is the person's own" "on open" "$(set_cmd)"
+{ tuples udp 1716; tuples tcp 1716:1764; } >"$tmp/root/etc/ufw/user.rules"
+check "all of them are" "on open" "$(set_cmd)"
+{ tuples udp 1716 "$comment"; tuples tcp 1716:1764 "$comment"; } >"$tmp/root/etc/ufw/user.rules"
 rm -f "$tmp/calls"
 
 set_cmd on; check "on when nothing is missing asks no password" "0 $enable" "$? $(calls)"
@@ -69,6 +83,11 @@ stop="systemctl --user disable --now --quiet grassfield-connect.service|systemct
 set_cmd off; check "off with nothing to close" "0 $stop" "$? $(calls)"
 echo "### tuple ### allow udp 1716 0.0.0.0/0 any 10.0.0.0/8 in comment=$comment" >"$tmp/root/etc/ufw/user.rules"
 set_cmd off; check "off stops, then closes" "0 ${stop}pkexec grassfield-connect-helper off|" "$? $(calls)"
+tuples tcp 1716:1764 "$comment" | tail -n 2 >"$tmp/root/etc/ufw/user.rules"
+set_cmd off; check "whichever rule is left" "0 ${stop}pkexec grassfield-connect-helper off|" "$? $(calls)"
+{ tuples udp 1716; tuples tcp 1716:1764 6b6465; } >"$tmp/root/etc/ufw/user.rules"
+set_cmd off; check "the person's own rules are nothing to close" "0 $stop" "$? $(calls)"
+tuples udp 1716 "$comment" >"$tmp/root/etc/ufw/user.rules"
 sed -i 's/yes/no/' "$tmp/root/etc/ufw/ufw.conf"
 set_cmd off; check "off closes them in a firewall that is off too" "0 ${stop}pkexec grassfield-connect-helper off|" "$? $(calls)"
 sed -i 's/no/yes/' "$tmp/root/etc/ufw/ufw.conf"
@@ -91,9 +110,11 @@ case $1 in
   show) echo "Added user rules (see 'ufw status' for running firewall):"; cat "$T/rules" ;;
   allow)
     [[ $* == *::* && -e $T/no-ipv6 ]] && { echo "ERROR: IPv6 support not enabled" >&2; exit 1; }
-    [[ -e $T/ufw-broken ]] && exit 1
+    [[ -e $T/ufw-broken || (-e $T/ufw-no-tcp && $* == *"172.16.0.0/12"*"proto tcp"*) ]] && exit 1
     line="ufw $*"
     [[ $line == *" comment "* ]] && line="${line% comment *} comment '${line##* }'"
+    # The same rule with another comment is one rule, which takes the new one.
+    grep -vE "^${line% comment *}( comment .*)?\$" "$T/rules" >"$T/rules.new"; mv "$T/rules.new" "$T/rules"
     echo "$line" >>"$T/rules" ;;
   delete)
     shift
@@ -128,6 +149,18 @@ echo "ufw allow 53317/udp" >>"$tmp/rules"
 mine=$(rules)
 helper on; check "the person's own rule is not taken over" "0 13" "$? $(wc -l <"$tmp/rules")"
 helper off; check "and stays when Connect goes" "0 $mine" "$? $(rules)"
+echo "ufw allow from 10.0.0.0/8 to any port 1716 proto udp comment 'my phone'" >>"$tmp/rules"
+mine=$(rules)
+helper on; check "nor is one with a comment of theirs" "0 13 1" "$? $(wc -l <"$tmp/rules") $(grep -c "'my phone'" "$tmp/rules")"
+touch "$tmp/ufw-no-tcp"
+helper off; helper on; check "a rule refused half way: what was opened is closed again" "1 $mine" "$? $(rules)"
+rm "$tmp/ufw-no-tcp"
+helper on; before=$(rules); touch "$tmp/ufw-no-tcp"
+sed -i "/172.16.0.0.12 .*tcp/d" "$tmp/rules"; before=$(rules)
+helper on; check "but not what was open before" "1 $before" "$? $(rules)"
+rm "$tmp/ufw-no-tcp"
+helper on; check "and what was missing is added" "0 13" "$? $(wc -l <"$tmp/rules")"
+helper off; check "off again" "0 $mine" "$? $(rules)"
 
 : >"$tmp/rules"; touch "$tmp/no-ipv6"
 helper on; check "a system without IPv6" "0 8" "$? $(wc -l <"$tmp/rules")"
