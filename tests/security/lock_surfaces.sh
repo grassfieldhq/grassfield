@@ -557,10 +557,10 @@ def nocomments(text):
 allowed_dates = {
     "shell/security/lock/LockView.qml": ["WallClock {\n        id: clock\n    }"],
     "shell/security/polkit/AuthAgent.qml": ["root.requestStartedAt = dialogModel.active ? new Date() : null;"],
-    "shell/security/polkit/AuthDialogModel.qml": ["Qt.formatTime(new Date(arrivedAt), Qt.locale().timeFormat(Locale.ShortFormat))"],
+    "shell/security/polkit/AuthDialogModel.qml": ["Appearance.timeText(new Date(arrivedAt))"],
     # The secret sheets (ADR-0035 D-9, step 9b): the arrival time a held secret sheet prints, stamped once and only formatted.
     "shell/security/secret/SecretAgent.qml": ["request.arrivedAt = new Date();"],
-    "shell/security/secret/SecretSheetModel.qml": ["Qt.formatTime(new Date(arrivedAt), Qt.locale().timeFormat(Locale.ShortFormat))"],
+    "shell/security/secret/SecretSheetModel.qml": ["Appearance.timeText(new Date(arrivedAt))"],
 }
 clock_hits = []
 for base, _, files in os.walk(f"{root}/shell/security"):
@@ -779,6 +779,13 @@ expect("fingerprint: the pacing never unlocks (reads controller.lockState only; 
        and re.search(r"\brelease\s*\(|\bwriteMarker\s*\(|sessionLock\s*\.\s*locked\s*=|persist\s*\.\s*intent\s*=|\bunlockRequested\b|\bfingerprintSucceeded\b", fp_paths) is None)
 expect("fingerprint: the displays going off drop the pending attempt, their wake offers the reader",
        stmts(fp_wake) == ["if (root.displaysOff)", "fingerprintRetry.stop();", "else", "root.startFingerprint();"])
+fp_held_m = re.search(r"^\s*onReaderHeldChanged:\s*\{", lock, re.M)
+fp_held = code(block_after(lock, fp_held_m.start())) if fp_held_m else ""
+expect("fingerprint: going to sleep, or another console on the screen (ADR-0082), drops the open attempt and starts none; it only ever holds the reader back",
+       re.search(r"^\s*readonly property bool readerHeld: root\.sleepPending \|\| root\.offScreen$", lock, re.M) is not None
+       and stmts(fp_held) == ["if (root.readerHeld) {", "if (fingerprintPam.active)", "fingerprintPam.abort();", "root.fingerprintEnded();", "fingerprintRetry.stop();",
+                              "} else {", "fingerprintRetry.restart();", "}"]
+       and "if (root.readerHeld)" in stmts(fp_start) and len(re.findall(r"\boffScreen\b", lock)) == 2)
 expect("fingerprint: a resume forgets the misses, drops the attempt open across the sleep and offers the reader once, to a lock only (not after MaxTries, not while unlocked)",
        re.search(r"function resumed\(\): void \{\s*root\.resumes \+= 1;\s*root\.fingerprintAfterResume\(\);\s*\}", lock) is not None
        and stmts(fp_resume)[:3] == ["root.fingerprintMisses = 0;", "if (!Machine.fingerprintOfferedOnResume(fingerprintFile.available, root.fingerprintSpent, controller.lockState))", "return;"]
@@ -1091,6 +1098,8 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/lock/Lock.qml#if (result === PamResult.Success) {#if (result !== PamResult.MaxTries) {' \
   'shell/security/lock/Lock.qml#        if (root.displaysOff)\n            fingerprintRetry.stop();#        if (root.displaysOff)\n            ;' \
   'shell/security/lock/Lock.qml#        else\n            root.startFingerprint();#        else\n            ;' \
+  'shell/security/lock/Lock.qml#root.sleepPending || root.offScreen#root.sleepPending' \
+  'shell/security/lock/Lock.qml#        if (root.readerHeld)\n#        if (root.sleepPending)\n' \
   'shell/security/lock/Lock.qml#        root.resumes += 1;\n        root.fingerprintAfterResume();#        root.resumes += 1;' \
   'shell/security/lock/Lock.qml#Machine.fingerprintOfferedOnResume(fingerprintFile.available, root.fingerprintSpent, controller.lockState)#Machine.fingerprintOfferedOnResume(fingerprintFile.available, false, controller.lockState)' \
   'shell/security/lock/Lock.qml#        root.fingerprintResumePass = true;\n        fingerprintRetry.interval#        root.fingerprintResumePass = true;\n        root.release();\n        fingerprintRetry.interval' \

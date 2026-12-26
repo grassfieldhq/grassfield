@@ -158,8 +158,13 @@ Singleton {
     // password is checked and a fingerprint match is ignored (controller.sleepPending), the open fingerprint attempt is
     // dropped (abort: never a success) and no new one starts. Only ever refuses an unlock; never unlocks or locks.
     property bool sleepPending: false
-    onSleepPendingChanged: {
-        if (root.sleepPending) {
+    // Set by Idle (LogindSession.away): another console is on the screen (ADR-0082). The reader is then left to the session people see: the
+    // open attempt is dropped and no new one starts until this one is back, so a finger never opens a lock nobody looks at. Only ever
+    // keeps the reader from being offered; nothing that locks or unlocks reads it.
+    property bool offScreen: false
+    readonly property bool readerHeld: root.sleepPending || root.offScreen
+    onReaderHeldChanged: {
+        if (root.readerHeld) {
             if (fingerprintPam.active)
                 fingerprintPam.abort();
             // Settled like any attempt that ended without a match; the retry it arms is dropped.
@@ -291,7 +296,7 @@ Singleton {
         return controller.currentState();
     }
 
-    // Engage the lock. reason: "ipc" | "menu" | "idle" | "display-off" | "sleep" | "lid" | "logind" | "restore". Returns "ok",
+    // Engage the lock. reason: "ipc" | "menu" | "idle" | "display-off" | "sleep" | "lid" | "logind" | "off-screen" | "restore". Returns "ok",
     // "already-locked" or "refused: missing-pam". When this shell already holds a lock, the
     // compositor is asked again (verify()): a session found unlocked under it gets a fresh lock once
     // a fresh answer confirms it (checkOwnership), never here on an earlier answer alone: relock()
@@ -625,8 +630,8 @@ Singleton {
         // The displays are off (Idle): no new attempt; the wake starts one (onDisplaysOffChanged), a resume allows one.
         if (root.displaysOff && !root.fingerprintResumePass)
             return;
-        // The computer is going to sleep (SS-01, sleepPending): the reader is not armed until the resume.
-        if (root.sleepPending)
+        // The computer is going to sleep (SS-01, sleepPending), or another console is on the screen: not armed until that ends.
+        if (root.readerHeld)
             return;
         root.fingerprintResumePass = false;
         fingerprintRetry.stop();
