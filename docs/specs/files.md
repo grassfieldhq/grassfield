@@ -1114,7 +1114,8 @@ macOS 26 colours folders (System Settings > Appearance > Folder Color: the accen
 An app that reads files of this computer gets a working copy (`serverdocuments.h`): each save goes back to the server by itself, what an app
 saves beside it too, and a copy is deleted only once the server holds what it holds and the session is over (what an app that stopped
 short put aside to recover the work stays). What can't be sent stays, is tried again, also at the next session, and a notification says
-why; its Show Document opens the folder. A version someone else saved meanwhile is never written over. One password question per server and per session of Files (`serversession.h`).
+why; its Show Document opens the folder. A version someone else saved meanwhile is never written over. One password question per server
+and per session of Files (`serversession.h`).
 Tests: `tests/unit/files/tst_serverdocuments.cpp`; with a real SMB and a real SFTP server, on the screen of the virtual machine.
 
 ## Default file manager (owner request 2026-10-20; macOS model)

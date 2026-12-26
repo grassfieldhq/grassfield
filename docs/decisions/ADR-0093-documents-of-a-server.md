@@ -28,12 +28,14 @@ KIO still falls back to `kioexec`.
    copy is left. What an app saves beside the document ("Save As", "Export") goes to the document's folder on the server.
 3. **Nothing is deleted before the server holds it.** The record beside the folder keeps the digest of what the server was last given; a
    copy goes only when that is what it holds, the server's file has the same length, and the session it was opened in is over. A copy that
-   can't be sent is tried again (15 s, then longer, at most every 5 minutes), also after a restart, and a notification says once why, where the
-   work is, and offers Try Again and Show.
+   can't be sent is tried again (15 s, then longer, at most every 5 minutes), also after a restart, and a notification says once why, and offers
+   Show Document (its folder) and Try Again. A folder in which an app that stopped short left something newer than the documents, to
+   recover the work, is kept.
 4. **Nobody's work is written over.** When the server's file is not the one that was read (its size or its time changed), this version is
    saved beside it, "rapport (my version of 2026-12-26 10-30-05).odt", and both are said.
 5. **No question by itself.** Only a save, or Try Again, may bring the server's password question; the automatic tries carry KIO's `no-auth-prompt`. What only Files can
-   ask (whether an unknown server is the right one, a certificate) is said in the notification, whose button opens the server in Files.
+   ask (whether an unknown server is the right one, a certificate), and a password that lacks once the server is back (SMB says "denied"),
+   is said in the notification, whose button opens the server in Files; the next try then goes through.
 
 ## Consequences
 
