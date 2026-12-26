@@ -1,4 +1,6 @@
 #include <QCommandLineParser>
+#include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -15,6 +17,7 @@
 #include "keywindow.h"
 #include "windowchrome.h"
 #include "runmode.h"
+#include "capturehistory.h"
 #include "screenshotapp.h"
 #include "screenshotlogic.h"
 #include "textrender.h"
@@ -29,6 +32,13 @@
 // Exit codes: 0 the window closed, 1 the window could not be built, 2 the arguments were refused (nothing opened).
 int main(int argc, char *argv[])
 {
+    // The shell runs this now and then, and when a capture is thrown away: the originals kept long enough, or whose capture is
+    // gone, are removed (capturehistory.h). No window, no display.
+    if (argc == 2 && qstrcmp(argv[1], "--clean-history") == 0) {
+        QCoreApplication app(argc, argv);
+        screenshot::CaptureHistory(screenshot::CaptureHistory::defaultRoot()).clean(QDateTime::currentSecsSinceEpoch());
+        return 0;
+    }
     // The controls follow the Grassfield style when it is installed (ui/Grassfield), the Basic style otherwise; chosen here for
     // this app only, never for the session (GF-085); an explicit environment value wins.
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
@@ -113,6 +123,7 @@ int main(int argc, char *argv[])
 
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the window
     // down still see it.
+    screenshot::CaptureHistory(screenshot::CaptureHistory::defaultRoot()).clean(QDateTime::currentSecsSinceEpoch());
     ScreenshotApp backend(args.path, args.errors);
     if (!backend.errors().isEmpty()) { // the file passed the arguments but did not open (a decode failure)
         for (const QString &message : backend.errors())

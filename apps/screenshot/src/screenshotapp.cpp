@@ -811,13 +811,59 @@ bool ScreenshotApp::replaceClipboard(const QByteArray &png)
 bool ScreenshotApp::revert()
 {
     QString why;
+    finishText();
     const bool ok = m_document.revert(&why);
+    setLastError(ok ? QString() : why);
+    if (ok) {
+        m_tools.cancel();
+        m_picking = false;
+        m_crop.cancel();
+        m_tools.select(0);
+        m_undo.commit({}); // Undo brings the drawings back over the original
+        layersEdited();
+    }
+    m_lastDirty = m_document.dirty();
+    emit documentChanged();
+    return ok;
+}
+
+bool ScreenshotApp::forgetOriginal()
+{
+    QString why;
+    const bool ok = m_document.forgetOriginal(&why);
     setLastError(ok ? QString() : why);
     m_lastDirty = m_document.dirty();
     if (ok)
-        publish();
+        publish(); // the file is the picture now, with nothing over it
     else
         emit documentChanged();
+    return ok;
+}
+
+bool ScreenshotApp::copyPicture()
+{
+    finishText(); // the text being typed is part of the picture
+    if (!m_document.isOpen())
+        return false;
+    QString why;
+    const QByteArray png = m_document.exportPng(&why);
+    bool ok = !png.isEmpty();
+    if (ok) {
+        constexpr int kCopyMs = 1200; // as after a Done
+        if (m_clipboardWriter) {
+            ok = m_clipboardWriter(screenshot::clipboardArguments(false), png);
+        } else {
+            const screenshot::BoundedRun run = screenshot::runBlocking(screenshot::clipboardArguments(false), png, kCopyMs);
+            ok = run.finished && run.exitCode == 0;
+        }
+        if (!ok)
+            why = QStringLiteral("the picture could not be copied");
+    }
+    setLastError(ok ? QString() : why);
+    if (ok) {
+        m_clipboardPng.clear(); // the clipboard no longer holds the capture as it was taken
+        emit copied();
+    }
     return ok;
 }
 

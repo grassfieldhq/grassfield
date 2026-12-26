@@ -40,9 +40,12 @@ BoundedRun runBlocking(const QStringList &argv, const QByteArray &input, int tim
     return result;
 }
 
-QStringList clipboardArguments()
+QStringList clipboardArguments(bool automatic)
 {
-    return {QStringLiteral("wl-copy"), QStringLiteral("--type"), QStringLiteral("image/png"), QStringLiteral("--sensitive")};
+    QStringList out{QStringLiteral("wl-copy"), QStringLiteral("--type"), QStringLiteral("image/png")};
+    if (automatic)
+        out << QStringLiteral("--sensitive");
+    return out;
 }
 
 QStringList clipboardClearArguments()
