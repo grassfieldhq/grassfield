@@ -21,6 +21,8 @@ ADR-0094 D-12 (slice 4.1, built): `shell/search/TextCommands.js`, `TextCommands.
   what is done: Summarize, Improve, Translate to French, Explain. Return presses the first one.
 - **Translate** offers the session's language and English, the one the text is written in last (counted on its most common words, in
   English and French only). A language that was said is the only one offered.
+- **What does not show is not sent**: control characters, overrides of the reading order, spaces of no width, tags (`Details.cleanText`). A page can
+  hide a whole sentence for the model in them.
 - What cannot be sent is said, and nothing of it is kept: nothing copied; not a text; **marked as a password** (its content is never asked
   for); longer than 20,000 characters. A long text is refused, never cut: the summary of a half would read like one of the whole.
 - The text is forgotten when the view closes, with Search, and at the lock.

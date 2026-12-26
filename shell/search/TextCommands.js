@@ -1,4 +1,5 @@
 .pragma library
+.import "Details.js" as Details
 
 // The text commands (ADR-0094 D-12, docs/specs/text-commands.md): Summarize, Improve, Translate and Explain, on the copied text or on a
 // text typed in the field. Pure functions, unit-tested (tests/unit/tst_searchtext.qml): which command a query asks, what is put to
@@ -90,7 +91,7 @@ function _languageOf(word) {
 // "translate to spanish", "traduis bonjour en anglais", "résume ça", "corrige : il a manger". The name of a command alone is null:
 // the command's own row answers it. A text to explain, once typed, is a question: Ask has it.
 function typed(query) {
-    const whole = String(query).trim();
+    const whole = Details.cleanText(String(query)).trim();
     const flat = _flat(whole);
     const head = /^([a-z]+)(\s*:\s*|\s+|$)/.exec(flat);
     if (head === null)
@@ -145,12 +146,14 @@ function room(what, text) {
 }
 
 // The copied text as copied-text.sh hands it over: {why, text}. `why` is "" for a text that can be sent, else "empty" (nothing copied,
-// or nothing to read in it), "none" (no text in it), "secret" (a password), "long" or "failed".
+// or nothing to read in it), "none" (no text in it), "secret" (a password), "long" or "failed". The text is the one that is shown: what does
+// not show is not sent.
 function copied(code, text) {
     const why = {3: "empty", 4: "secret", 5: "none"}[code];
     if (code !== 0)
         return {why: why !== undefined ? why : "failed", text: ""};
-    if (text.trim() === "")
-        return {why: "empty", text: ""};
-    return {why: text.length > MAX_TEXT ? "long" : "", text: text};
+    if (text.length > MAX_TEXT)
+        return {why: "long", text: text};
+    const clean = Details.cleanText(text);
+    return {why: clean.trim() === "" ? "empty" : "", text: clean};
 }
