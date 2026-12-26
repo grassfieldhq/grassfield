@@ -2281,6 +2281,59 @@ void FilesApp::deletePermanently(const QList<QUrl> &urls)
     track(job, countText(tr("Deleting 1 item…"), tr("Deleting %n items…", "", int(urls.size())), urls.size()));
 }
 
+bool FilesApp::removesOldTrash() const
+{
+    return m_settings.value(QStringLiteral("trash/removeOld"), false).toBool();
+}
+
+void FilesApp::setRemovesOldTrash(bool on)
+{
+    if (on == removesOldTrash() || devSession())
+        return;
+    m_settings.setValue(QStringLiteral("trash/removeOld"), on);
+    m_settings.remove(QStringLiteral("trash/lastLook"));
+    if (m_keepsTrashAge) {
+        startTrashAge();
+        if (on)
+            m_trashAge.run(); // at once: the person has just said so
+    }
+    emit prefsChanged();
+}
+
+void FilesApp::startTrashAge()
+{
+    // Never the real trash from a dev session (ADR-0011).
+    if (devSession())
+        return;
+    if (!m_keepsTrashAge) {
+        m_keepsTrashAge = true;
+        connect(&m_trashAge, &TrashAge::done, this, [this](int deleted, int kept, const QString &why) {
+            m_settings.setValue(QStringLiteral("trash/lastLook"), QDate::currentDate().toString(Qt::ISODate));
+            if (deleted > 0) {
+                emit m_places->trashChanged();
+                emit noticed(countText(tr("1 item deleted from the Trash after 30 days"), tr("%n items deleted from the Trash after 30 days", "", deleted), deleted));
+            }
+            if (kept > 0)
+                emit operationFailed(countText(tr("1 item could not be deleted from the Trash after 30 days: %1"), tr("%n items could not be deleted from the Trash after 30 days: %1", "", kept), kept).arg(why));
+        });
+    }
+    if (removesOldTrash())
+        m_trashAge.start(QDate::fromString(m_settings.value(QStringLiteral("trash/lastLook")).toString(), Qt::ISODate));
+    else
+        m_trashAge.stop();
+}
+
+void FilesApp::countOldTrash()
+{
+    if (devSession())
+        return;
+    m_trashAge.look([this](const std::optional<QList<QUrl>> &items) {
+        if (!items)
+            emit operationFailed(tr("The Trash can’t be read."));
+        emit oldTrashCounted(items ? int(items->size()) : -1);
+    });
+}
+
 namespace {
 
 // The shell plays the "emptied" sound (FileLogic::trashEmptiedCall), not waited for: Quickshell's client, without the QS_*

@@ -6,6 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: in its settings, what has been in the Trash for more than 30 days can be deleted by itself, once a day while Files is open. Off
+  until you choose it; if there is anything that old, Files says how many items and asks first.
 - New, Files: its own settings (Ctrl+, or File > Settings…). Choose what opens when Files starts and where new windows and tabs open, whether
   the search field looks in your home folder or in the folder you see, and which places the sidebar lists.
 - Fixed: Tab goes round the buttons of a question asked over a window (Delete immediately?, a password, a printer's options, in every app).

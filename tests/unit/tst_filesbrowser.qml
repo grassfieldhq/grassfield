@@ -188,6 +188,7 @@ TestCase {
         property bool restoresWindows: true
         property bool warnsExtension: true
         property bool searchesFolder: false
+        property bool removesOldTrash: false
         property var renamed: []
         function rename(target: url, newName: string, folder: var): void {
             fakeApp.renamed = fakeApp.renamed.concat([newName]);
@@ -260,6 +261,7 @@ TestCase {
         property var folderViews: ({})
         signal prefsChanged
         signal operationFailed(string message)
+        signal noticed(string message)
         // FilesApp's: a drag from another application left a window (Main.qml outsideDrags).
         signal outsideDragEnded(var window, bool dropped)
         function createFolderModel(owner: var): var {
@@ -1495,6 +1497,18 @@ TestCase {
         tryCompare(second.ownWindows, "length", 0);
         compare(files.settings, null);
         compare(files.windows.length, 2, "the browsers stay");
+    }
+
+    // Something Files did by itself (the Trash after 30 days) is said in the status bar of the window used last, and there only.
+    function test_whatFilesDidByItselfIsSaid() {
+        const files = test.openFiles(false);
+        const first = files.windows[0];
+        const second = files.newWindow("file:///other", null);
+        test.giveKeys(second);
+        tryVerify(() => files.lastActiveWindow === second);
+        fakeApp.noticed("3 items deleted");
+        compare(second.notice, "3 items deleted");
+        compare(first.notice, "");
     }
 
     // A rename that changes a file's extension asks first; the name typed stays either way.

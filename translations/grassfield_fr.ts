@@ -7197,6 +7197,32 @@
         </translation>
     </message>
     <message>
+        <source>1 item deleted from the Trash after 30 days</source>
+        <translation>1 élément supprimé de la corbeille après 30 jours</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items deleted from the Trash after 30 days</source>
+        <translation>
+            <numerusform>%n élément supprimé de la corbeille après 30 jours</numerusform>
+            <numerusform>%n éléments supprimés de la corbeille après 30 jours</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 item could not be deleted from the Trash after 30 days: %1</source>
+        <translation>1 élément n’a pas pu être supprimé de la corbeille après 30 jours&#xa0;: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items could not be deleted from the Trash after 30 days: %1</source>
+        <translation>
+            <numerusform>%n élément n’a pas pu être supprimé de la corbeille après 30 jours&#xa0;: %1</numerusform>
+            <numerusform>%n éléments n’ont pas pu être supprimés de la corbeille après 30 jours&#xa0;: %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The Trash can’t be read.</source>
+        <translation>La corbeille ne peut pas être lue.</translation>
+    </message>
+    <message>
         <source>Links can only be made to items on this computer.</source>
         <translation>Les liens ne peuvent être créés que vers des éléments de cet ordinateur.</translation>
     </message>
@@ -7590,12 +7616,47 @@
         <translation>Demander avant de changer l’extension d’un fichier</translation>
     </message>
     <message>
+        <source>Trash</source>
+        <translation>Corbeille</translation>
+    </message>
+    <message>
+        <source>Once a day, while Files is open. What is deleted can’t be put back.</source>
+        <translation>Une fois par jour, quand Fichiers est ouvert. Ce qui est supprimé ne peut pas être remis en place.</translation>
+    </message>
+    <message>
+        <source>Delete what has been there for more than 30 days</source>
+        <translation>Supprimer ce qui y est depuis plus de 30 jours</translation>
+    </message>
+    <message>
         <source>Sidebar</source>
         <translation>Barre latérale</translation>
     </message>
     <message>
         <source>The places Files lists itself. A folder of your own is added with File &gt; Add to Sidebar, or dropped there.</source>
         <translation>Les emplacements que Fichiers propose. Ajoutez un dossier à vous avec Fichier &gt; Ajouter à la barre latérale, ou déposez-le dans la barre.</translation>
+    </message>
+    <message>
+        <source>Delete 1 Item from the Trash?</source>
+        <translation>Supprimer 1 élément de la corbeille&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n Items from the Trash?</source>
+        <translation>
+            <numerusform>Supprimer %n élément de la corbeille&#xa0;?</numerusform>
+            <numerusform>Supprimer %n éléments de la corbeille&#xa0;?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>It has been there for more than 30 days. You can’t undo this action.</source>
+        <translation>Il y est depuis plus de 30 jours. Vous ne pouvez pas annuler cette action.</translation>
+    </message>
+    <message>
+        <source>They have been there for more than 30 days. You can’t undo this action.</source>
+        <translation>Ils y sont depuis plus de 30 jours. Vous ne pouvez pas annuler cette action.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
     </message>
 </context>
 <context>
