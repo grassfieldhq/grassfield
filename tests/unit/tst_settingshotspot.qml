@@ -138,6 +138,22 @@ TestCase {
         compare(t.row.subtitle, "The network service does not answer.");
     }
 
+    // The switch keeps its place for the keyboard while the change runs, and a second flip waits for the first.
+    function test_whileItChanges() {
+        const t = make();
+        t.backend.finished("hotspot.state", true, stateWith({uuid: "u", ssid: "Awa"}));
+        t.toggle.forceActiveFocus();
+        t.toggle.toggled(true);
+        t.backend.pendingActions = {"hotspot.act": 1};
+        verify(t.toggle.enabled && t.toggle.activeFocus);
+        compare(t.row.subtitle, "Changing…");
+        t.toggle.toggled(true);
+        compare(t.backend.acts.length, 1);
+        t.backend.pendingActions = {};
+        t.toggle.toggled(false);
+        compare(t.backend.acts.length, 2);
+    }
+
     // What ufw 0.36.2 writes for the three rules (read in a machine).
     readonly property string mark: " comment=" + "grassfield-shared-connection".split("").map(c => c.charCodeAt(0).toString(16)).join("")
     function rulesFor(card, out) {

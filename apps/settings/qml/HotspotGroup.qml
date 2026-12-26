@@ -36,7 +36,10 @@ SettingsGroup {
         root.system.queryBus("hotspot.state", "hotspot.state");
     }
 
+    // While a change runs the switch keeps the keyboard's focus (one that is disabled hands it on) and does nothing more.
     function turn(on: bool): void {
+        if (root.busy)
+            return;
         if (!on)
             root.system.act("stop sharing", System.hotspotOn(false), "hotspot.act");
         else if (!root.backend.hasCommand("dnsmasq"))
@@ -120,7 +123,7 @@ SettingsGroup {
         Toggle {
             accessibleName: qsTr("Share the connection")
             visible: root.spot === null || root.spot.available
-            enabled: root.spot !== null && !root.busy
+            enabled: root.spot !== null
             checked: root.on
             onToggled: c => root.turn(c)
         }
