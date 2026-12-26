@@ -4,7 +4,7 @@
 # R12: runs as root, from grassfield-switch-user.service and grassfield-greetd@.service. Security review required for any change.
 #
 #   grassfield-switch-user          show a login screen: one that already waits, else one of the consoles kept for it
-#   grassfield-switch-user back     the greetd of a console is gone: show a person's locked session again, else a login screen that
+#   grassfield-switch-user back N   the greetd of console N is gone: show a person's locked session again, else a login screen that
 #                                   waits, else a text login (ExecStopPost)
 #
 # It takes nothing from who asks, reads nothing of theirs, and never touches a session: greetd authenticates (PAM) as at start, and a
@@ -64,10 +64,11 @@ lock_first() {
   done
 }
 
-[ $# -eq 0 ] || [ "$*" = back ] || { echo "usage: grassfield-switch-user [back]" >&2; exit 2; }
-if [ $# -eq 1 ]; then
-  # Only when nothing is on screen: a person who is at work elsewhere is left alone.
-  [ -n "$(active_session)" ] && exit 0
+case "$*" in '' | 'back 7' | 'back 8' | 'back 9') ;; *) echo "usage: grassfield-switch-user [back 7|8|9]" >&2; exit 2 ;; esac
+if [ $# -ne 0 ]; then
+  # Only when that console is the one on the screen: a person who is at work elsewhere is left alone. The console says it, not logind's
+  # active session, which stays the one that ended for as long as its last processes do.
+  read -r shown <"${GRASSFIELD_SWITCH_ROOT:-}/sys/class/tty/tty0/active" && [ "$shown" = "tty$2" ] || exit 0
   for id in $(sessions Class=user Type=wayland); do
     lock_first "$id" && exec loginctl activate "$id"
     say "session $id is not locked: not shown"

@@ -10,7 +10,7 @@ After=systemd-user-sessions.service greetd.service
 [Service]
 Type=simple
 ExecStart=greetd --config /run/grassfield-greetd/console-%i.toml
-ExecStopPost=-/usr/lib/grassfield/greetd/grassfield-switch-user back
+ExecStopPost=-/usr/lib/grassfield/greetd/grassfield-switch-user back %i
 IgnoreSIGPIPE=no
 SendSIGHUP=yes
 TimeoutStopSec=30s

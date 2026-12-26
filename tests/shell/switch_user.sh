@@ -102,23 +102,27 @@ rc=0; sh "$pk/grassfield-switch-user" 2>/dev/null || rc=$?
 desc="a configuration that is a link is refused"
 check bash -c '[[ $1 != 0 && ! -s $2 ]]' _ "$rc" "$tmp/log"
 
-reset; sh "$pk/grassfield-switch-user" back
-desc="back: nothing changes while a session is on screen"
+on_screen() { echo "tty$1" >"$tmp/fx/sys/class/tty/tty0/active"; : >"$tmp/log"; }
+mkdir -p "$tmp/fx/sys/class/tty/tty0"
+back() { sh "$pk/grassfield-switch-user" back 7 2>/dev/null; }
+reset; on_screen 1; back
+desc="back: nothing changes while another console is on the screen"
 check test ! -s "$tmp/log"
-: >"$tmp/active"; sed -i '1i t2 1000 user tty seat0 online 2' "$tmp/sessions"; sh "$pk/grassfield-switch-user" back
-desc="back: with nothing on screen, a person's session is shown again (never a text login)"
+# The login screen that ended is still logind's active session: its last processes are ending.
+on_screen 7; echo g7 >"$tmp/active"; sed -i '1i t2 1000 user tty seat0 online 2\ng7 963 greeter wayland seat0 closing 7' "$tmp/sessions"; back
+desc="back: with nothing on the console on the screen, a person's session is shown again (never a text login)"
 check test "$(cat "$tmp/log")" = "activate c3"
-: >"$tmp/active"; : >"$tmp/log"; : >"$tmp/locked"; sh "$pk/grassfield-switch-user" back
+on_screen 7; : >"$tmp/locked"; back
 desc="back: a session that is not locked is locked first, then shown"
 check test "$(log)" = "lock c3;activate c3;"
-: >"$tmp/active"; : >"$tmp/log"; : >"$tmp/locked"; touch "$tmp/slow"; sh "$pk/grassfield-switch-user" back 2>/dev/null
+on_screen 7; : >"$tmp/locked"; touch "$tmp/slow"; back
 desc="back: a session whose lock does not come is not shown, a text login is"
 check test "$(log)" = "lock c3;console 2;"
-echo 'g7 963 greeter wayland seat0 online 7' >>"$tmp/sessions"; : >"$tmp/log"; sh "$pk/grassfield-switch-user" back 2>/dev/null
+on_screen 7; echo 'g8 963 greeter wayland seat0 online 8' >>"$tmp/sessions"; back
 desc="back: a login screen that waits is shown instead"
-check test "$(log)" = "lock c3;activate g7;"
+check test "$(log)" = "lock c3;activate g8;"
 desc="any other argument is refused"
-rc=0; sh "$pk/grassfield-switch-user" elodie 2>/dev/null || rc=$?
+for args in elodie back "back 1" "back 7 8" "7"; do rc=0; sh "$pk/grassfield-switch-user" $args 2>/dev/null || rc=$?; [ "$rc" = 2 ] || break; done
 check test "$rc" = 2
 
 # ---- login-session: a person who comes back finds the session they left, still locked -------------------------------------------
@@ -144,7 +148,7 @@ done
 desc="the unit the lock starts runs the script and nothing else, with no argument"
 check bash -c '[[ $(grep -c "^Exec" "$1") == 1 ]] && grep -qx "ExecStart=/usr/lib/grassfield/greetd/grassfield-switch-user" "$1" && grep -qx "Type=oneshot" "$1"' _ "$pk/grassfield-switch-user.service"
 desc="the greetd of a console runs the configuration the script wrote, is not restarted for ever, and shows the locked session when it ends"
-check bash -c 'grep -qx "ExecStart=greetd --config /run/grassfield-greetd/console-%i.toml" "$1" && grep -qx "Restart=no" "$1" && grep -qx "ExecStopPost=-/usr/lib/grassfield/greetd/grassfield-switch-user back" "$1"' _ "$pk/grassfield-greetd@.service"
+check bash -c 'grep -qx "ExecStart=greetd --config /run/grassfield-greetd/console-%i.toml" "$1" && grep -qx "Restart=no" "$1" && grep -qx "ExecStopPost=-/usr/lib/grassfield/greetd/grassfield-switch-user back %i" "$1"' _ "$pk/grassfield-greetd@.service"
 desc="the greetd of a console is tied to no other unit: greetd.service starting again leaves a session there alone"
 check bash -c '! grep -Eq "^(PartOf|BindsTo|Requires|Requisite|Upholds|PropagatesStopTo|StopPropagatedFrom|Conflicts)=" "$1"' _ "$pk/grassfield-greetd@.service"
 desc="a console is made quiet before it is shown, and again by the login screen and the session as their first act"
