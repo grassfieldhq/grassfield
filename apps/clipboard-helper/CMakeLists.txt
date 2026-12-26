@@ -27,7 +27,8 @@ foreach(proto ext-data-control-v1 hyprland-lock-notify-v1)
 endforeach()
 
 add_executable(grassfield-clipboard-helper
-    src/main.cpp src/helper.cpp src/helper.h src/cliplogic.cpp src/cliplogic.h src/diskstore.cpp src/diskstore.h
+    src/main.cpp src/helper.cpp src/helper.h src/cliplogic.cpp src/cliplogic.h src/pasteas.cpp src/pasteas.h
+    src/diskstore.cpp src/diskstore.h
     src/thumbnail.cpp src/thumbnail.h src/wlclient.cpp src/wlclient.h ${GF_PROTO_SOURCES})
 target_include_directories(grassfield-clipboard-helper PRIVATE src ${GF_PROTO_DIR})
 target_link_libraries(grassfield-clipboard-helper PRIVATE Qt6::Core Qt6::Gui PkgConfig::WAYLAND_CLIENT)
@@ -40,7 +41,8 @@ if(GTest_FOUND)
     enable_testing()
     add_executable(clipboard-helper-unit-tests
         ../../tests/unit/clipboard-helper/tst_cliplogic.cpp ../../tests/unit/clipboard-helper/tst_diskstore.cpp
-        ../../tests/unit/clipboard-helper/tst_thumbnail.cpp src/cliplogic.cpp src/diskstore.cpp src/thumbnail.cpp)
+        ../../tests/unit/clipboard-helper/tst_thumbnail.cpp ../../tests/unit/clipboard-helper/tst_pasteas.cpp
+        src/cliplogic.cpp src/pasteas.cpp src/diskstore.cpp src/thumbnail.cpp)
     target_include_directories(clipboard-helper-unit-tests PRIVATE src)
     target_link_libraries(clipboard-helper-unit-tests PRIVATE Qt6::Core Qt6::Gui GTest::gtest GTest::gtest_main)
     add_test(NAME clipboard-helper-unit-tests COMMAND clipboard-helper-unit-tests)

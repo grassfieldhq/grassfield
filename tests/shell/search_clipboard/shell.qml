@@ -165,6 +165,15 @@ ShellRoot {
                     owned("");
                     check("a refused copy says so", search.open && search.clipNotice === "The item could not be copied" && Clipboard.pendingCopy === "");
 
+                    // Paste As ›: pasted as any choice is; a form the item does not have asks nothing; why JSON was refused is said.
+                    search.clipPasteAs(search.selectedClip(), "json");
+                    check("a form the item does not have asks nothing", Clipboard.pendingPaste === null);
+                    search.clipPasteAs(search.selectedClip(), "upper");
+                    check("Paste As waits for the helper as Paste does", search.open && Clipboard.pendingPaste !== null && Clipboard.pendingPaste.id === ids[3]);
+                    owned("");
+                    Clipboard.handle(Logic.line(["N", "not-json", ids[3]]));
+                    check("not JSON: Search stays and says why", search.open && Clipboard.pendingPaste === null && search.clipNotice === "The item is not valid JSON");
+
                     search.clipDelete(search.selectedClip());
                     Clipboard.handle(Logic.line(["X", ids[3]]));
                     check("Delete: the next row takes the selection (" + keys() + ", " + search.selected + ")", keys() === "321" && search.selected === 1);

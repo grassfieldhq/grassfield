@@ -125,6 +125,10 @@ Built build(const Plan &plan, const QHash<QByteArray, ReadResult> &results);
 
 // Text helpers (exposed for tests).
 bool decodePlain(const QByteArray &type, const QByteArray &data, QString *out);
+// The text of an HTML part: UTF-8, or UTF-16 with its byte order mark; false when it is neither.
+bool decodeHtml(const QByteArray &html, QString *out);
+// What an entity stands for, from its name ("amp", "#39", "#x2019").
+QString htmlEntity(const QString &name, bool *known);
 QString stripHtml(const QByteArray &html, bool *ok);
 bool parseUriList(const QByteArray &data, QStringList *paths);
 QString titleOf(const QString &text);

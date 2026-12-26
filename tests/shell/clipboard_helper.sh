@@ -298,6 +298,30 @@ hlp a C "$text_id" 1
 sleep 0.4
 last=$(grep -a '^SELECTION' "$tmp/main.out" | tail -1)
 [[ $last != *text/html* ]] && pass "Paste as Plain Text offers no HTML" || bad "plain only still offers HTML: $last"
+# Paste As › (CB-16): each form is served as plain text under the item's marker; the history keeps the item as it is.
+paste_as() { # <id> <form>: the text the clipboard then gives
+  local acks pastes
+  acks=$(count "$tmp/a.out" "^A\\|$1")
+  pastes=$(count "$tmp/main.out" '^PASTED')
+  hlp a C "$1" "$2"
+  waitline_nth "$tmp/a.out" "^A\\|$1" $((acks + 1)) 3 >/dev/null || { echo "(no A)"; return; }
+  rm -f "$tmp/as.txt"
+  srv main "PASTE text/plain;charset=utf-8 $tmp/as.txt"
+  waitline_nth "$tmp/main.out" '^PASTED' $((pastes + 1)) 5 >/dev/null
+  cat "$tmp/as.txt"
+}
+ids() { tr "$US" '|' <"$tmp/a.out" | awk -F'|' '$1 == "I" { print $2 }' | sort -u | wc -l; }
+known=$(ids)
+check "Paste As Upper Case" "HELLO ${canary^^}" "$(paste_as "$text_id" upper)"
+check "Paste As Markdown, from the HTML part" "**Hello $canary**" "$(paste_as "$text_id" markdown)"
+last=$(grep -a '^SELECTION' "$tmp/main.out" | tail -1)
+[[ $last != *text/html* && $last == *application/x-grassfield-clipboard-item* ]] && pass "a form is offered as plain text, with the marker" || bad "a form's types: $last"
+check "the history keeps the item, and no form of it" "$known" "$(ids)"
+check "the item is served as it was afterwards" "Hello $canary" "$(paste_as "$text_id" 0)"
+refused=$(count "$tmp/a.out" '^A(\||$)')
+hlp a C "$text_id" json
+waitline "$tmp/a.out" "^N\\|not-json\\|$text_id" 3 >/dev/null && pass "Paste As Indented JSON says when a text is not JSON" || bad "no not-json notice"
+check "...after refusing the copy" "$((refused + 1)) A" "$(count "$tmp/a.out" '^A(\||$)') $(tr "$US" '|' <"$tmp/a.out" | grep -a '^A' | tail -1 | tr -d '|')"
 # A reader that stops reading never holds a writer: 200,000 bytes fill the pipe, and the helper closes its end after 2 s.
 offers=$(count "$tmp/a.out" '^O\|')
 srv main "SELECT text/plain;charset=utf-8|big:200000"

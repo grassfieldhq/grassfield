@@ -702,7 +702,11 @@ void Helper::command(const QByteArray &line)
     } else if (verb == "UNPIN") {
         unpin(arg);
     } else if (verb == "C") {
-        copy(arg, f.value(2) == "1");
+        const QByteArray &how = f.value(2);
+        if (Form form = Form::OneLine; formFromName(how, &form))
+            copyAs(arg, form);
+        else
+            copy(arg, how == "1");
     } else if (verb == "Q") {
         QList<QByteArray> out = {"R", arg};
         out += m_store.search(QString::fromUtf8(f.value(2)));
@@ -945,6 +949,23 @@ void Helper::copy(const QByteArray &id, bool plainOnly)
         m_requestedId.clear();
         emitLine({"A", ""}); // paused (locked): nothing is set
     }
+}
+
+void Helper::copyAs(const QByteArray &id, ClipLogic::Form form)
+{
+    const Item *it = m_store.find(id);
+    QString text;
+    const FormResult result = it ? toForm(*it, form, &text) : FormResult::Unavailable;
+    if (result != FormResult::Ok) {
+        emitLine({"A", ""});
+        if (result == FormResult::NotJson)
+            emitLine({"N", "not-json", id}); // why: after the refusal it explains
+        return;
+    }
+    copy(id, true);
+    // The item served is a copy (m_owned): what the history keeps does not change.
+    if (m_requestedId == id)
+        m_owned.plain = text;
 }
 
 void Helper::ownSelectionConfirmed()

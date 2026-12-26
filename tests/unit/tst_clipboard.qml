@@ -361,9 +361,24 @@ TestCase {
     }
 
     function test_rowMenu() {
-        compare(View.menuIds({kind: "text", formatted: true, pinned: false}).join(" "), "paste pastePlain copy - pin - delete");
+        compare(View.menuIds({kind: "text", formatted: true, pinned: false}).join(" "), "paste pastePlain pasteAs copy - pin - delete");
         compare(View.menuIds({kind: "image", pinned: true}).join(" "), "paste copy - unpin - delete");
         compare(View.menuIds(null).length, 0);
+    }
+
+    // Paste As › (CB-16): text only, Markdown for a text with an HTML part, Indented JSON for a text that begins like JSON; the
+    // names are the helper's.
+    function test_pasteAsForms() {
+        compare(View.forms({kind: "text", mimes: ["text/plain"], excerpt: "Hello"}).join(" "), "one-line upper lower");
+        compare(View.forms({kind: "text", mimes: ["text/plain", "text/html"], excerpt: "[1]"}).join(" "), "one-line upper lower markdown json");
+        compare(View.forms({kind: "text", mimes: ["text/plain", "text/rtf"], excerpt: "{ \"a\": 1 }"}).join(" "), "one-line upper lower json");
+        compare(View.forms({kind: "files", mimes: ["text/uri-list"], excerpt: "[a].txt"}).length, 0);
+        compare(View.forms({kind: "image", mimes: ["image/png"], excerpt: ""}).length, 0);
+        compare(View.forms(null).length, 0);
+        const cpp = readRepo("apps/clipboard-helper/src/pasteas.cpp");
+        const names = /names = \{([\s\S]*?)\};/.exec(cpp);
+        verify(names !== null, "pasteas.cpp names its forms");
+        compare(names[1].match(/"[a-z-]+"/g).map(n => n.slice(1, -1)).join(" "), Logic.FORMS.join(" "));
     }
 
     // Audit fluidity note: the helper's "I"/"X" lines of one turn applied together give the very list applying them one by one
