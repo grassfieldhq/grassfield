@@ -50,7 +50,7 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
     person's own `input.lua` change it. Hyprland takes at most 2000 ms, and so do the file and Settings.
 14. **KS14 A slow start** loses no shortcut. Hyprland 0.57 stops a configuration that takes more than 1.5 s to read and goes on with what it read; the
     shortcuts come late in it. `config/hypr/grassfield/whole.lua`, loaded first, sees it once the reading has ended and has it read again
-    (everything is in memory by then), twice at most per session.
+    (everything is in memory by then), twice at most in a row; a reading that came to its end starts the count again (`tests/shell/config_whole.sh`).
 15. **KS15 The person's own shortcuts** (ADR-0097, `config/hypr/grassfield/shortcuts.lua`) are applied to the keys KS1 to KS7 chose for the keyboard in
     use, not before: a change is known by the action and the key it has there (on a French keyboard Super+Shift+: for the list of shortcuts),
     and `keys.lua` says which names are one key. The other keys of an action (a second layout's, Alt+F4, F1, the keypad's) go with the first

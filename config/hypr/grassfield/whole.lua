@@ -1,13 +1,18 @@
 -- Hyprland 0.57 stops a configuration that takes more than 1.5 s to read and goes on with what it read: on a computer that starts slowly
 -- (a cold disk, a loaded machine) the bindings, which come late, were left out, and the session began without one shortcut, under a red bar
 -- (seen on the test machine, 2026-12-26). The second reading finds every file in memory and takes a few milliseconds, so it is asked for
--- once more, twice at most per session: a module that fails for another reason fails again and keeps its error on screen.
+-- once more, twice at most in a row: a module that fails for another reason fails again and keeps its error on screen. A reading that
+-- came to its end starts the count again, so a reload hours later (Settings, an update) on a busy computer is read again too.
 --
 -- Loaded first by session.lua. The handler runs once the reading has ended, within a time of its own.
 
 local M = {}
 
-M.MODULES = { "core", "bindings", "forwarding", "autostart", "system" }
+-- Every module a session cannot be whole without (the ones that may be absent are left out: probe, qttheme, compositor).
+M.MODULES = {
+  "core", "omarchy", "input", "displays", "apps", "attention", "cursor", "looknfeel", "placement", "privacy", "stacking", "windows",
+  "shortcuts", "keysigns", "keys", "bindings", "forwarding", "autostart", "system",
+}
 M.TRIES = 2
 
 local function count_file()
@@ -28,8 +33,11 @@ end
 
 function M.check()
   local missing = M.missing()
-  if #missing == 0 then return false end
   local path = count_file()
+  if #missing == 0 then
+    if path then os.remove(path) end
+    return false
+  end
   if not path then return false end
   local f = io.open(path, "r")
   local tries = f and tonumber(f:read("l")) or 0
