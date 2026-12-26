@@ -220,9 +220,6 @@ bool launchingBlocked()
     return true;
 }
 
-// Files handed to one Glance at most.
-constexpr int kMaxGlanceFiles = 50;
-
 // Tags listed in the sidebar's Tags section at most.
 constexpr int kMaxKnownTags = 64;
 constexpr int kMaxHiddenTags = 256;
@@ -291,6 +288,11 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     readClipboardCut();
     connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, &FilesApp::focusWindowChanged);
     connect(m_places, &PlacesModel::error, this, &FilesApp::operationFailed);
+    connect(&m_glance, &GlanceLink::openChanged, this, &FilesApp::glanceOwnerChanged);
+    connect(&m_glance, &GlanceLink::moved, this, &FilesApp::glanceMoved);
+    connect(&m_glance, &GlanceLink::failed, this, [this](bool started) {
+        emit operationFailed(started ? tr("Glance stopped unexpectedly.") : tr("Glance could not be started."));
+    });
     m_savedSearches = new SavedSearches(QString(), this);
     connect(m_savedSearches, &SavedSearches::changed, this, &FilesApp::publishSavedSearches);
     publishSavedSearches();
@@ -1939,22 +1941,21 @@ void FilesApp::uninstallApplication(const QString &id)
         emit operationFailed(tr("The Store could not be started."));
 }
 
-void FilesApp::glance(const QList<QUrl> &urls)
+void FilesApp::glance(const QVariantMap &list, QObject *owner)
 {
-    // Glance shows what is on this computer (it validates the paths again): an item of a server is said, never skipped in silence.
-    QStringList paths;
+    // Glance shows what is on this computer (it validates the paths again): an item of a server that was asked for is said, never
+    // skipped in silence.
+    const auto places = list.value(QStringLiteral("places")).value<QList<QUrl>>();
     QList<QUrl> away;
-    for (const QUrl &url : urls) {
-        if (!url.isLocalFile())
-            away << url;
-        else if (paths.size() < kMaxGlanceFiles)
-            paths << url.toLocalFile();
-    }
+    if (list.value(QStringLiteral("several")).toBool())
+        std::copy_if(places.cbegin(), places.cend(), std::back_inserter(away), [](const QUrl &url) { return !url.isLocalFile(); });
+    else if (const QUrl url = places.value(list.value(QStringLiteral("current")).toInt()); !url.isEmpty() && !url.isLocalFile())
+        away << url;
     if (away.size() == 1)
         emit operationFailed(tr("Glance can’t look at “%1” where it is. Copy it to a folder on this computer first.").arg(FileLogic::displayName(away.constFirst().fileName())));
     else if (!away.isEmpty())
         emit operationFailed(tr("Glance can’t look at %n of these items where they are. Copy them to a folder on this computer first.", "", int(away.size())));
-    if (paths.isEmpty() || launchingBlocked())
+    if (GlanceLink::itemsOf(list).look.isEmpty() || launchingBlocked())
         return;
     // GRASSFIELD_PREVIEW_CMD (dev plumbing: honoured only in a dev session, runmode.h) wins, then a grassfield-preview next
     // to this binary, then the PATH.
@@ -1963,11 +1964,36 @@ void FilesApp::glance(const QList<QUrl> &urls)
         const QString sibling = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-preview");
         command << (QFileInfo(sibling).isExecutable() ? sibling : QStringLiteral("grassfield-preview"));
     }
-    const QString program = command.takeFirst();
     command.removeAll(QStringLiteral("--glance"));
-    const QStringList args = command + QStringList{QStringLiteral("--glance"), QStringLiteral("--")} + paths;
-    if (!grassfield::apps::startApplication(program, args))
+    if (QStandardPaths::findExecutable(command.constFirst()).isEmpty()) {
         emit operationFailed(tr("Glance could not be started: grassfield-preview was not found."));
+        return;
+    }
+    setGlanceOwner(owner);
+    m_glance.show(grassfield::apps::scopedCommand(command.constFirst(), command.mid(1) + QStringList{QStringLiteral("--glance"), QStringLiteral("--follow")}, grassfield::apps::scopedLaunch()), list);
+}
+
+void FilesApp::followGlance(const QVariantMap &list)
+{
+    m_glance.follow(list);
+}
+
+void FilesApp::closeGlance()
+{
+    m_glance.close();
+}
+
+void FilesApp::setGlanceOwner(QObject *owner)
+{
+    if (owner == m_glanceOwner)
+        return;
+    if (m_glanceOwner)
+        m_glanceOwner->disconnect(&m_glance);
+    m_glanceOwner = owner;
+    // The tab goes, its Glance with it.
+    if (owner)
+        connect(owner, &QObject::destroyed, &m_glance, &GlanceLink::close);
+    emit glanceOwnerChanged();
 }
 
 // The Applications location is read-only (Finder: the apps of /Applications cannot be renamed, moved or deleted by the

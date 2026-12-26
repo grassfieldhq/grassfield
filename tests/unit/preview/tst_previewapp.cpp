@@ -312,3 +312,52 @@ TEST(PreviewApp, PrintsPicturesPdfsAndTextsOnly)
     if (!session.isNull())
         qputenv("GRASSFIELD_SESSION", session);
 }
+
+// A Glance that Files opened (ADR-0084): Files' items take the place of the folder, one it has already shows at once, and only
+// where the Glance's own arrows went is said back.
+TEST(PreviewApp, GoesThroughTheItemsFilesGives)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    QStringList paths;
+    for (const char *name : {"a.txt", "b.txt", "c.txt", "d.txt"}) {
+        paths << dir.filePath(QString::fromLatin1(name));
+        write(paths.constLast(), name);
+    }
+    PreviewApp app({paths[1]}, {}, true, 0, true);
+    int lists = 0;
+    QList<int> asked;
+    QStringList looked;
+    QObject::connect(&app, &PreviewApp::filesChanged, &app, [&] { ++lists; });
+    QObject::connect(&app, &PreviewApp::asked, &app, [&](int index) { asked << index; });
+    QObject::connect(&app, &PreviewApp::looked, &app, [&](const QString &path) { looked << path; });
+    app.setItems(paths, paths[1], true);
+    EXPECT_EQ(lists, 0) << "the kinds are read on a worker";
+    ASSERT_TRUE(waitFor([&] { return lists == 1; }));
+    EXPECT_EQ(app.files().size(), 4);
+    EXPECT_EQ(app.startIndex(), 1);
+    EXPECT_FALSE(app.files().at(2).toMap().value(QStringLiteral("icon")).toString().isEmpty());
+    app.look(1);
+    EXPECT_TRUE(looked.isEmpty()) << "what Files asked for is not said back to it";
+    app.look(2);
+    EXPECT_EQ(looked, QStringList{paths[2]});
+    // What is around it changes: it stays.
+    app.setItems({paths[2], paths[3]}, QString(), true);
+    ASSERT_TRUE(waitFor([&] { return lists == 2; }));
+    EXPECT_EQ(app.startIndex(), 0);
+    EXPECT_EQ(app.pathAt(app.startIndex()), paths[2]);
+    // An item asked for, then only what is around: the item is not lost.
+    app.setItems(paths, paths[0], false);
+    app.setItems({paths[0], paths[1]}, QString(), false);
+    ASSERT_TRUE(waitFor([&] { return lists == 3; }));
+    EXPECT_EQ(app.pathAt(app.startIndex()), paths[0]);
+    EXPECT_FALSE(app.browsing());
+    asked.clear();
+    app.setItems({paths[0], paths[1]}, paths[1], false);
+    EXPECT_EQ(asked, QList<int>{1}) << "at once: it has it";
+    EXPECT_EQ(looked.size(), 1);
+    // A list without what is shown says nothing of it.
+    app.setItems({paths[3]}, QString(), true);
+    waitFor([] { return false; }, 100);
+    EXPECT_EQ(app.files().size(), 2);
+}

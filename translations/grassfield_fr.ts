@@ -3460,6 +3460,10 @@
         </translation>
     </message>
     <message>
+        <source>Glance shows %1 of the %2 items selected.</source>
+        <translation>Regard montre %1 des %2 éléments sélectionnés.</translation>
+    </message>
+    <message>
         <source>“%1” is hidden: Show Hidden Files shows it.</source>
         <translation>«&#xa0;%1&#xa0;» est caché&#xa0;: Afficher les fichiers cachés le montre.</translation>
     </message>
@@ -4938,6 +4942,13 @@
     <message>
         <source>Airplane Mode turns Wi-Fi and Bluetooth off one at a time on this computer.</source>
         <translation>Sur cet ordinateur, le mode Avion coupe le Wi-Fi et le Bluetooth l’un après l’autre.</translation>
+    </message>
+</context>
+<context>
+    <name>ContactSheet</name>
+    <message>
+        <source>Contact sheet</source>
+        <translation>Planche</translation>
     </message>
 </context>
 <context>
@@ -7088,6 +7099,14 @@
         <source>“%1” can’t be moved or copied into itself.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut pas être déplacé ou copié dans lui-même.</translation>
     </message>
+    <message>
+        <source>Glance stopped unexpectedly.</source>
+        <translation>Regard s’est arrêté de façon inattendue.</translation>
+    </message>
+    <message>
+        <source>Glance could not be started.</source>
+        <translation>Impossible d’ouvrir Regard.</translation>
+    </message>
     <message numerus="yes">
         <source> and %n more</source>
         <translation>
@@ -8149,6 +8168,18 @@
     <message>
         <source>Next</source>
         <translation>Suivant</translation>
+    </message>
+    <message>
+        <source>Contact Sheet</source>
+        <translation>Planche</translation>
+    </message>
+    <message>
+        <source>Leave Full Screen</source>
+        <translation>Quitter le plein écran</translation>
+    </message>
+    <message>
+        <source>Full Screen</source>
+        <translation>Plein écran</translation>
     </message>
     <message>
         <source>Open with Viewer</source>

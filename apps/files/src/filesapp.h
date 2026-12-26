@@ -24,6 +24,7 @@
 
 #include "folderstylestore.h"
 #include "folderviews.h"
+#include "glancelink.h"
 #include "savedsearches.h"
 #include "archivejob.h"
 #include "batchops.h"
@@ -64,6 +65,7 @@ class FilesApp : public QObject
     // location it may uninstall (ADR-0046). The QML reads it with UninstallLogic.parse and removes nothing itself.
     Q_PROPERTY(QString removableText READ removableText NOTIFY removableTextChanged)
     Q_PROPERTY(QString homePath READ homePath CONSTANT)
+    Q_PROPERTY(QObject *glanceOwner READ glanceOwner NOTIFY glanceOwnerChanged)
     Q_PROPERTY(QList<QUrl> initialUrls READ initialUrls CONSTANT)
     // The windows to open at the start: {folder, select: the items to select there} (NavLogic::startWindows).
     Q_PROPERTY(QVariantList startWindows READ startWindows CONSTANT)
@@ -328,9 +330,15 @@ public:
     // only after Delete there; Files asks nothing and runs nothing else. `id` is an Applications-location id; anything that is not one is refused.
     Q_INVOKABLE void uninstallApplication(const QString &id);
     QString removableText() const { return m_removableText; }
-    // Glance: starts `grassfield-preview --glance` (detached) for the items of `urls` that are on this computer (at most 50), and
-    // says which ones are not (R-6.13.3). FolderModel::selectedGlanceUrls gives the local file of an item of the Trash.
-    Q_INVOKABLE void glance(const QList<QUrl> &urls);
+    // Glance at a selection (`list`: FolderModel::glanceList) for `owner`, a tab: starts `grassfield-preview --glance --follow`, or shows
+    // it in the Glance that is open, and says which items are not on this computer (R-6.13.3). One Glance for all of Files' windows;
+    // it closes with its tab (ADR-0084).
+    Q_INVOKABLE void glance(const QVariantMap &list, QObject *owner);
+    // The selection of the owner's window moved.
+    Q_INVOKABLE void followGlance(const QVariantMap &list);
+    Q_INVOKABLE void closeGlance();
+    // The tab whose selection the open Glance shows; null: none is open.
+    QObject *glanceOwner() const { return m_glance.open() ? m_glanceOwner.data() : nullptr; }
 
     // Operations. `folder` (a FolderModel, may be null) selects the created items when they appear.
     // Copy, or Cut (decision F-18, owner request 2026-11-07): the items fade in every listing until Paste moves them; the
@@ -557,6 +565,9 @@ public:
     int folderStyleRevision() const { return m_folderStyleRevision; }
 
 signals:
+    void glanceOwnerChanged();
+    // The Glance went to `url`, an item of its owner's window; `several`: one of its selection, which stays.
+    void glanceMoved(const QUrl &url, bool several);
     // A drop at the edge of a sidebar place held no folder: the sidebar that sent `token` drops `urls` into `destination`.
     void sidebarDropFallback(const QString &token, const QList<QUrl> &urls, const QUrl &destination);
     // The cut items changed (listings fade them).
@@ -785,6 +796,9 @@ private:
     int m_folderStyleRevision = 0;
     // Read on first use and again when it changes (the state directory may not exist before a view is chosen).
     mutable FolderViews m_folderViews;
+    GlanceLink m_glance;
+    QPointer<QObject> m_glanceOwner;
+    void setGlanceOwner(QObject *owner);
     // The last drag move over each window (refreshDrag); dropped when the drag leaves or drops.
     struct DragState {
         QPointF position;

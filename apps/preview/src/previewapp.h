@@ -29,9 +29,10 @@ class PreviewApp : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool glance READ glance CONSTANT)
-    // The list is the folder of the one file that was opened (browsing with the arrow keys), not what the command line named.
-    Q_PROPERTY(bool browsing READ browsing CONSTANT)
-    // Index in `files` of the file that was opened.
+    // The list is what is around the one file that was opened (browsing with the arrow keys), not what the command line or a
+    // selection in Files named.
+    Q_PROPERTY(bool browsing READ browsing NOTIFY filesChanged)
+    // Index in `files` of the file that was opened, or that Files asked for (setItems).
     Q_PROPERTY(int startIndex READ startIndex NOTIFY filesChanged)
     // Starts as the opened file alone; the folder is listed in a worker thread and replaces it when done.
     Q_PROPERTY(QVariantList files READ files NOTIFY filesChanged)
@@ -75,13 +76,18 @@ public:
     bool listing() const { return m_listing; }
     // List the folder of the only file in a worker thread (GUI thread never blocks); the list replaces the file when ready.
     void startBrowse(preview::BrowseKinds kinds);
+    // What a Glance opened by Files goes through (ADR-0084), in place of the folder: `paths`, `wanted` shown ("": what is shown stays).
+    // The files' kinds are read on a worker; an item of the list there is shows at once (asked()).
+    void setItems(const QStringList &paths, const QString &wanted, bool browsing);
+    // Glance shows file `index` now: said to Files when its own arrows went there (looked()).
+    Q_INVOKABLE void look(int index);
     // Stop a running listing (window closing).
     void cancelBrowse();
 
     bool glance() const { return m_glance; }
     bool browsing() const { return m_browsing; }
     int startIndex() const { return m_startIndex; }
-    // [{path, name, url, kind}]
+    // [{path, name, url, kind, token, icon}]
     QVariantList files() const { return m_files; }
     QStringList errors() const { return m_errors; }
     bool dark() const { return m_dark; }
@@ -183,6 +189,9 @@ public:
 signals:
     void appearanceChanged();
     void filesChanged();
+    // Files asks for file `index` of the list there is.
+    void asked(int index);
+    void looked(const QString &path);
     void listingChanged();
     // The answer of recognition `request` of `tool`: the tool's exit code (-1 when it could not start, crashed, ran past
     // preview::kRecognitionTimeoutMs, wrote more than preview::kRecognitionOutputMax, or the image could not be decoded)
@@ -215,6 +224,9 @@ private:
     bool m_browsing = false;
     int m_startIndex = 0;
     QString m_firstPath;
+    QString m_shown; // the item Glance shows (look())
+    QThreadPool m_itemsPool;
+    std::atomic_int m_lastItems{0};
     bool m_listing = false;
     std::atomic_bool m_cancel{false};
     QThread *m_worker = nullptr;

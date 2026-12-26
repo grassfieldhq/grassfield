@@ -315,12 +315,15 @@ TEST(ApplicationChooser, GlanceSaysWhatItCannotReach)
     FilesApp app(QList<QUrl>{});
     QStringList said;
     QObject::connect(&app, &FilesApp::operationFailed, &app, [&said](const QString &message) { said << message; });
-    app.glance({QUrl::fromLocalFile(QDir::tempPath())});
+    const auto glance = [&app](const QList<QUrl> &urls) {
+        app.glance({{QStringLiteral("urls"), QVariant::fromValue(urls)}, {QStringLiteral("places"), QVariant::fromValue(urls)}, {QStringLiteral("current"), 0}, {QStringLiteral("several"), urls.size() > 1}}, &app);
+    };
+    glance({QUrl::fromLocalFile(QDir::tempPath())});
     EXPECT_TRUE(said.isEmpty());
-    app.glance({QUrl(QStringLiteral("sftp://host/srv/report.pdf"))});
+    glance({QUrl(QStringLiteral("sftp://host/srv/report.pdf"))});
     ASSERT_EQ(said.size(), 1);
     EXPECT_TRUE(said[0].contains(QLatin1String("report.pdf"))) << said[0].toStdString();
-    app.glance({QUrl::fromLocalFile(QDir::tempPath()), QUrl(QStringLiteral("sftp://host/a")), QUrl(QStringLiteral("sftp://host/b"))});
+    glance({QUrl::fromLocalFile(QDir::tempPath()), QUrl(QStringLiteral("sftp://host/a")), QUrl(QStringLiteral("sftp://host/b"))});
     EXPECT_EQ(said.size(), 2);
 }
 

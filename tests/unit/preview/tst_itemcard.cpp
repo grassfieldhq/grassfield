@@ -1,10 +1,14 @@
 // The card of an item whose content cannot show (R-6.13.5, ADR-0083): what its button may do, what a folder holds.
 #include "itemcard.h"
 
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QTemporaryDir>
+#include <QUrl>
 
 #include <gtest/gtest.h>
 
@@ -118,4 +122,38 @@ TEST(ItemCard, AFoldersWeightCountsEachFileOnceAndFollowsNoLink)
     int asked = 0;
     EXPECT_FALSE(folderWeight(dir.path(), [&asked] { return ++asked > 1; }).complete);
     EXPECT_FALSE(folderWeight(dir.path(), {}, -1).complete);
+}
+
+// The thumbnail Files made of a file that is no picture, by the shared cache's rules: its address' MD5, its date in the thumbnail.
+TEST(ItemCard, TheThumbnailFilesMade)
+{
+    QTemporaryDir dir;
+    const QByteArray cache = qgetenv("XDG_CACHE_HOME");
+    qputenv("XDG_CACHE_HOME", dir.filePath(QStringLiteral("cache")).toUtf8());
+    const QString path = dir.filePath(QStringLiteral("a film é.mp4"));
+    ASSERT_TRUE(QFile(path).open(QIODevice::WriteOnly));
+    const auto side = [&](int wanted) { return preview::cachedThumbnail(path, wanted).width(); };
+    EXPECT_EQ(side(256), 0);
+    const QString name = QString::fromLatin1(QCryptographicHash::hash(QUrl::fromLocalFile(path).toEncoded(QUrl::FullyEncoded), QCryptographicHash::Md5).toHex()) + QStringLiteral(".png");
+    const auto keep = [&](const char *folder, int pixels, qint64 date) {
+        const QString place = dir.filePath(QStringLiteral("cache/thumbnails/") + QLatin1String(folder));
+        QDir().mkpath(place);
+        QImage image(pixels, pixels, QImage::Format_RGB32);
+        image.fill(Qt::red);
+        image.setText(QStringLiteral("Thumb::MTime"), QString::number(date));
+        EXPECT_TRUE(image.save(place + QLatin1Char('/') + name));
+    };
+    const qint64 now = QFileInfo(path).lastModified().toSecsSinceEpoch();
+    keep("normal", 128, now);
+    EXPECT_EQ(side(256), 128) << "the largest there is";
+    keep("large", 256, now);
+    keep("x-large", 512, now);
+    EXPECT_EQ(side(256), 256) << "the smallest that is large enough";
+    EXPECT_EQ(side(300), 512);
+    keep("large", 256, now - 60);
+    EXPECT_EQ(side(256), 512) << "one of an older version of the file is not shown";
+    if (cache.isNull())
+        qunsetenv("XDG_CACHE_HOME");
+    else
+        qputenv("XDG_CACHE_HOME", cache);
 }

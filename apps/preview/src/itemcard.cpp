@@ -5,11 +5,14 @@
 #include "launchguard.h"
 
 #include <QCollator>
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QImageReader>
 #include <QLocale>
 #include <QMimeDatabase>
 #include <QRegularExpression>
@@ -76,6 +79,28 @@ QStringList iconNames(const QString &path)
             return {name, QStringLiteral("folder")};
     }
     return {QStringLiteral("folder")};
+}
+
+QImage cachedThumbnail(const QString &path, int side)
+{
+    const QFileInfo file(path);
+    if (!file.isFile())
+        return {};
+    const QByteArray url = QUrl::fromLocalFile(file.absoluteFilePath()).toEncoded(QUrl::FullyEncoded);
+    const QString name = QString::fromLatin1(QCryptographicHash::hash(url, QCryptographicHash::Md5).toHex()) + QStringLiteral(".png");
+    const QString root = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/thumbnails/");
+    QImage found;
+    for (const auto &[folder, pixels] : {std::pair{"xx-large", 1024}, {"x-large", 512}, {"large", 256}, {"normal", 128}}) {
+        const QString candidate = root + QLatin1String(folder) + QLatin1Char('/') + name;
+        if (!found.isNull() && pixels < side)
+            break;
+        if (!QFileInfo(candidate).isFile())
+            continue;
+        const QImage image = QImageReader(candidate, "png").read();
+        if (!image.isNull() && image.text(QStringLiteral("Thumb::MTime")).toLongLong() == file.lastModified().toSecsSinceEpoch())
+            found = image;
+    }
+    return found;
 }
 
 FolderItems folderItems(const QString &path, const SortSpec &sort, bool hidden, int max)

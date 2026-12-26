@@ -2,13 +2,14 @@
 
 #include "previewlogic.h"
 
+#include <QImage>
 #include <QString>
 #include <QStringList>
 
 #include <functional>
 
 // What Glance and the Viewer say of an item whose content they cannot show (R-6.13.5, ADR-0083): made of what the file system says,
-// never of the item's content but its first bytes (its type). Qt Core and POSIX, any thread. tests/unit/preview/tst_itemcard.cpp.
+// never of the item's content but its first bytes (its type). Qt Core, Qt Gui (a thumbnail) and POSIX, any thread. tests/unit/preview/tst_itemcard.cpp.
 namespace preview {
 
 // The button that opens an item. Glance only names it: Files decides again, by its own check, when it is pressed.
@@ -26,6 +27,10 @@ bool inTrash(const QString &path);
 
 // The names an icon theme may have for an item, the best first: its type's, or the one of a folder with a role (Documents, Downloads…).
 QStringList iconNames(const QString &path);
+
+// The thumbnail the session keeps of a file (the shared cache of freedesktop.org, which Files fills): the smallest of at least `side`
+// px, or the largest there is; null when there is none or it is of an older version of the file. Looked up, never made.
+QImage cachedThumbnail(const QString &path, int side);
 
 // A folder's visible items (hidden ones too when Files shows them): how many, and the first `max` in Files' order.
 struct FolderItems {

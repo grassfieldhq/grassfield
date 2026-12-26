@@ -719,7 +719,7 @@ Window {
     Shortcut {
         sequence: "Ctrl+Y"
         enabled: !browserWin.keysHeld && !browserWin.typing
-        onActivated: browserWin.tab.glance()
+        onActivated: browserWin.tab.toggleGlance()
         onActivatedAmbiguously: activated()
     }
     Shortcut {

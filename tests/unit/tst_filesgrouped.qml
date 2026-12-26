@@ -41,8 +41,9 @@ TestCase {
         }
         function select(row: int, modifiers: int): void {
         }
-        function selectedGlanceUrls(): var {
-            return selectedUrls();
+        function glanceList(): var {
+            const urls = selectedUrls();
+            return urls.length === 0 ? {} : {urls: urls, places: urls, current: 0, several: urls.length > 1, total: urls.length};
         }
         function selectedUrls(): var {
             return [];

@@ -4,6 +4,7 @@
 #include "applicationslogic.h"
 #include "filelogic.h"
 #include "filesearch.h"
+#include "glancewire.h"
 #include "folderstylestore.h"
 #include "fskind.h"
 #include "imageproviders.h"
@@ -1433,15 +1434,48 @@ QList<QUrl> FolderModel::selectedUrls() const
     return out;
 }
 
-QList<QUrl> FolderModel::selectedGlanceUrls() const
+QUrl FolderModel::placeAt(int row) const
 {
-    QList<QUrl> out;
-    for (int r : selectedRows()) {
-        const KFileItem item = itemAt(r);
-        // The Trash's worker says where the file lies (KIO's UDS_LOCAL_PATH); a server's items have no such place.
-        out.append(item.isNull() ? urlAt(r) : item.mostLocalUrl());
+    const KFileItem item = itemAt(row);
+    // The Trash's worker says where the file lies (KIO's UDS_LOCAL_PATH); a server's items have no such place.
+    return item.isNull() ? urlAt(row) : item.mostLocalUrl();
+}
+
+QVariantMap FolderModel::glanceList() const
+{
+    constexpr int kMax = grassfield::apps::glancewire::kMaxItems;
+    const QList<int> selected = selectedRows();
+    if (selected.isEmpty())
+        return {};
+    const bool several = selected.size() > 1;
+    const int count = several ? int(selected.size()) : rowCount();
+    const int at = several ? qMax(0, int(selected.indexOf(currentRow()))) : selected.constFirst();
+    // The ones around `at`, as many on each side as there are.
+    const int first = qBound(0, at - kMax / 2, qMax(0, count - kMax));
+    QList<QUrl> urls;
+    QList<QUrl> places;
+    int current = 0;
+    for (int i = first; i < qMin(count, first + kMax); ++i) {
+        const int row = several ? selected.at(i) : i;
+        const QUrl url = urlAt(row);
+        if (url.isEmpty())
+            continue;
+        if (i == at)
+            current = int(urls.size());
+        urls.append(url);
+        places.append(placeAt(row));
     }
-    return out;
+    return {{QStringLiteral("urls"), QVariant::fromValue(urls)},
+            {QStringLiteral("places"), QVariant::fromValue(places)},
+            {QStringLiteral("current"), current},
+            {QStringLiteral("several"), several},
+            {QStringLiteral("total"), int(selected.size())}};
+}
+
+void FolderModel::lookAt(const QUrl &url)
+{
+    if (rowForUrl(url) >= 0)
+        setCurrent(url);
 }
 
 QString FolderModel::selectedSizeText() const
