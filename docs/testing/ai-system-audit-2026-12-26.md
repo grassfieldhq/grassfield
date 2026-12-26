@@ -222,6 +222,10 @@ pas de personnage : une ligne de la Recherche, la Brume, et la ligne d'horizon p
 
 ## 8. Décisions attendues du propriétaire
 
+> **Réponses du 26 décembre 2026** : IA-1 **oui**, IA-2 **oui**, IA-3 **avant la 1.0** (contre la recommandation ci-dessous).
+> Elles sont inscrites au cahier (Q-60 à Q-62, lot 8) et mises en forme dans l'ADR-0078. IA-4 et IA-5 n'ont pas reçu de
+> réponse : l'ADR-0078 (D-9) suit la recommandation, par délégation. Le reste de ce rapport est laissé tel qu'il a été rendu.
+
 | N° | Question | Recommandation |
 |---|---|---|
 | IA-1 | D-net : garder « rien ne quitte la machine », ou autoriser un modèle distant ? | **Autoriser sur choix explicite**, comme Q-2 pour les scripts : désactivé par défaut, destination affichée à chaque envoi |
