@@ -62,7 +62,7 @@ Item {
                 visible: band.index % 2 === 0
                 x: Tokens.settingsChartLabelInset
                 y: band.lineY + 0.5 - height / 2
-                text: qsTr("%1 %").arg(100 - band.index * 25)
+                text: qsTr("%1%").arg(100 - band.index * 25)
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.settingsChartLabelSize

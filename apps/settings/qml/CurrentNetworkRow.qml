@@ -21,7 +21,7 @@ SettingsRow {
     title: root.name
     subtitle: root.status
     dotColor: root.signIn ? Appearance.colors.statusWarn : Appearance.colors.statusOn
-    accessibleDetail: [root.secured ? qsTr("Secured") : qsTr("Open"), qsTr("Signal %1 %").arg(root.strength)].join(", ")
+    accessibleDetail: [root.secured ? qsTr("Secured") : qsTr("Open"), qsTr("Signal %1%").arg(root.strength)].join(", ")
 
     Icon {
         visible: root.secured
