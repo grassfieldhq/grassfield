@@ -78,6 +78,8 @@ Scope {
     property int selected: -1
     property var fileHits: []
     // Filter chips under the field: the chip ids the unfiltered results offer, and the selected one ("" = all).
+    // Nothing was found: no row, or Ask alone, which is an offer and no result. The "No Results" notice stands above it.
+    readonly property bool nothingFound: items.length === 0 || items[0].kind === "ask"
     // File search still running or about to start: the "No Results" notice waits for it.
     readonly property bool filesPending: fileTimer.running || liveSearches.length > 0
     property var chips: []
@@ -507,8 +509,7 @@ Scope {
         groups = g;
         setResults(flat, rowList);
         // Ask is never chosen for the person: Return right after typing opens a result, and sends nothing when there is none.
-        const first = flat.length === 0 || flat[0].kind === "ask" ? -1 : 0;
-        selected = sel >= 0 ? sel : first;
+        selected = sel >= 0 ? sel : nothingFound ? -1 : 0;
         if (keyStartMs > 0)
             console.info("grassfield-shell: search keystroke->results", Date.now() - keyStartMs, "ms,", flat.length, "results");
     }

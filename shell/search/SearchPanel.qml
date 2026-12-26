@@ -553,8 +553,9 @@ Variants {
             // Chips need something to choose between; a lone category is the list itself.
             readonly property bool chipsShown: root.controller.chipsShown
             readonly property real chipBlock: chipsShown ? Tokens.launcherChipHeight + Tokens.searchChipBottom : 0
-            // A query nothing answers (file search settled): a centred notice instead of a bare field.
-            readonly property bool noResults: !win.clipView && !hasResults && root.controller.query.trim() !== "" && !root.controller.filesPending
+            // A query nothing answers (file search settled): a centred notice instead of a bare field, above the Ask row when there
+            // is one.
+            readonly property bool noResults: !win.clipView && root.controller.nothingFound && root.controller.query.trim() !== "" && !root.controller.filesPending
             // The Clipboard view without rows: a notice (No Items, No Results, the helper's state) or the first-use prompt.
             readonly property string clipStatus: win.clipView ? win.clipStatusText() : ""
             readonly property bool prompt: win.clipView && root.controller.clipPrompt
@@ -933,7 +934,7 @@ Variants {
             ListView {
                 id: list
                 x: Tokens.searchRowInset
-                y: panel.listTop
+                y: panel.listTop + (panel.notice ? Tokens.searchEmptyHeight : 0)
                 width: panel.width - 2 * Tokens.searchRowInset
                 height: panel.height - y - Tokens.spacingSm - (panel.footer ? footerText.height : 0)
                 visible: panel.hasResults
