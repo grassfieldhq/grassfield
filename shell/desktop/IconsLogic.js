@@ -873,52 +873,135 @@ function localeKeys(name) {
     return full === "" || lang === "C" ? [] : full === lang ? [lang] : [full, lang];
 }
 
-// Name, Icon and Exec of a .desktop file ([Desktop Entry] group), the Name in the language of `locale` when the file has one.
-// Never executes or expands anything: all are plain text, Exec only to compare and to show.
-function parseLauncher(text, locale) {
+// A value of a .desktop file with its escapes read (\s \n \t \r \\), as GLib's key files do; any other one stays as it is written.
+function launcherValue(raw) {
+    return raw.replace(/\\([sntr\\])/g, (m, c) => ({s: " ", n: "\n", t: "\t", r: "\r"})[c] ?? "\\");
+}
+
+// The words of a command line, quoted as in a shell, which is how GLib cuts an Exec: '…' as written, "…" where a backslash protects
+// " ` $ \, a backslash before any other character. null for a quote that is not closed.
+function commandWords(line) {
+    const words = [];
+    let word = null;
+    for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (/\s/.test(c)) {
+            if (word !== null)
+                words.push(word);
+            word = null;
+        } else if (c === "'") {
+            const end = line.indexOf("'", i + 1);
+            if (end < 0)
+                return null;
+            word = (word ?? "") + line.slice(i + 1, end);
+            i = end;
+        } else if (c === "\"") {
+            word = word ?? "";
+            for (i++; line[i] !== "\""; i++) {
+                if (i >= line.length)
+                    return null;
+                if (line[i] === "\\" && i + 1 < line.length && "\"`$\\".indexOf(line[i + 1]) >= 0)
+                    i++;
+                word += line[i];
+            }
+        } else if (c === "\\") {
+            if (++i >= line.length)
+                return null;
+            word = (word ?? "") + line[i];
+        } else {
+            word = (word ?? "") + c;
+        }
+    }
+    return word === null ? words : words.concat([word]);
+}
+
+// What a .desktop file says, its [Desktop Entry] group alone, for the desktop: `name` (in the language of `at.locale` when the file has
+// one), `icon` and `exec` as text, and what opening it starts: `command` (the words of Exec with its field codes filled in: %c the name,
+// %k this file, `at.path`, %i the icon, and nothing for the files it is not given), `folder` (Path; "" for none) and `terminal`. This is
+// the one reading of the file: the question shows `command` and the same words are started, so nothing else can be.
+// `command` is empty for a file that starts nothing: another Type, a command that cannot be cut into words, one too long to be shown
+// whole, a first word that the session would read as something else than a program (uwsm: another .desktop file; an option), and a file
+// that says something twice (a key, the group), which no two programs would read alike.
+const LAUNCHER_SHOWN_MAX = 500;
+// The icon of a launcher nobody vouches for: a program, whatever it says it is.
+const PROGRAM_ICON = "application-x-executable";
+
+function parseLauncher(text, at) {
+    const where = Object.assign({locale: "", path: "", home: "/"}, at || {});
+    const values = new Map();
+    let groups = 0;
     let inEntry = false;
-    const out = {name: "", icon: "", exec: ""};
-    const keys = localeKeys(locale);
-    let best = keys.length;
-    let localized = "";
+    let sound = true;
     for (const line of String(text).split(/\r?\n/)) {
         const l = line.trim();
+        if (l === "" || l.startsWith("#"))
+            continue;
         if (l.startsWith("[")) {
             inEntry = l === "[Desktop Entry]";
+            if (inEntry && ++groups > 1)
+                sound = false;
             continue;
         }
         if (!inEntry)
             continue;
-        if (l.startsWith("Name=") && out.name === "")
-            out.name = l.substring(5).trim();
-        else if (l.startsWith("Icon=") && out.icon === "")
-            out.icon = l.substring(5).trim();
-        else if (l.startsWith("Exec=") && out.exec === "")
-            out.exec = l.substring(5).trim();
-        else if (l.startsWith("Name[")) {
-            const m = /^Name\[([^\]]+)\]\s*=\s*(.*)$/.exec(l);
-            const at = m ? keys.indexOf(m[1]) : -1;
-            if (at >= 0 && at < best && m[2] !== "") {
-                best = at;
-                localized = m[2];
-            }
-        }
+        const equals = l.indexOf("=");
+        const key = l.slice(0, Math.max(0, equals)).trim();
+        if (key === "" || values.has(key))
+            sound = false;
+        if (key !== "" && !values.has(key))
+            values.set(key, launcherValue(l.slice(equals + 1).trim()));
     }
-    if (localized !== "")
-        out.name = localized;
+    const value = key => values.get(key) ?? "";
+    const localized = localeKeys(where.locale).map(k => value("Name[" + k + "]")).find(n => n !== "");
+    const out = {name: localized ?? value("Name"), icon: value("Icon"), exec: value("Exec"), command: [],
+        folder: value("Path").startsWith("/") ? value("Path") : "", terminal: value("Terminal") === "true"};
+    if (!sound || value("Type") !== "Application" || value("Hidden") === "true")
+        return out;
+    const words = commandWords(out.exec) ?? [];
+    const command = [];
+    for (const word of words) {
+        if (word === "%i" && out.icon !== "")
+            command.push("--icon", out.icon);
+        else if (!/^%[a-zA-Z]$/.test(word) || word === "%c" || word === "%k")
+            command.push(word.replace(/%(.)/g, (m, c) => ({"%": "%", c: out.name, k: where.path})[c] ?? ""));
+    }
+    let program = command[0] ?? "";
+    if (program.indexOf("/") > 0)
+        program = cleanPath((out.folder || where.home) + "/" + program);
+    if (program === "" || program.startsWith("-") || program.endsWith(".desktop") || program.indexOf(".desktop:") >= 0)
+        return out;
+    command[0] = program;
+    if (commandText(command).length <= LAUNCHER_SHOWN_MAX)
+        out.command = command;
     return out;
 }
 
+// A command as the question shows it: every word, in quotes when it holds anything but plain letters, so that where one ends is seen; the
+// characters that could move or hide the others are written out (`display`: DisplayName.text), and a word with right-to-left letters
+// keeps its place in the line (FIRST STRONG ISOLATE … POP DIRECTIONAL ISOLATE).
+function commandText(command, display) {
+    return command.map(word => {
+        const shown = display ? display(word) : word;
+        const quoted = /^[\w@%+=:,.\/~-]+$/.test(shown) ? shown : "\"" + shown.replace(/(["\\])/g, "\\$1") + "\"";
+        return /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc\ud802\ud803\ud83a\ud83b]/.test(quoted) ? String.fromCharCode(0x2068) + quoted + String.fromCharCode(0x2069) : quoted;
+    }).join(" ");
+}
+
+// What the person allows when they say yes: all that a launcher shows and starts. A launcher that changed in any of it is another one.
+function launcherKey(launcher) {
+    return JSON.stringify([launcher.name, launcher.icon, launcher.command, launcher.folder, launcher.terminal]);
+}
+
 // What opening a launcher of the desktop does: "app" when it runs what an installed app runs (`installed`: that app's own Exec, found by
-// the launcher's file name; "" for none), "start" when the person allowed this very text before (`allowed`: its fingerprint is known),
-// "ask" for any other that names a program, "text" for one that names none.
+// the launcher's file name; "" for none): the app itself is started; "start" when the person allowed it before (`allowed`: the keys of
+// those they did), "ask" for any other that starts a program, "text" for one that starts none (parseLauncher).
 function launcherVerdict(launcher, installed, allowed) {
     const plain = s => String(s || "").replace(/\s+/g, " ").trim();
-    if (plain(launcher.exec) === "")
+    if (launcher.command.length === 0)
         return "text";
     if (plain(installed) !== "" && plain(installed) === plain(launcher.exec))
         return "app";
-    return allowed === true ? "start" : "ask";
+    return (allowed || []).indexOf(launcherKey(launcher)) >= 0 ? "start" : "ask";
 }
 
 // Whether the desktop may show its icons: the surface is sized, the settings file was read (the Dock edge and size move the

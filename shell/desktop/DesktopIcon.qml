@@ -108,8 +108,12 @@ Item {
         const named = root.isDir ? "" : Apps.typeIcon(root.filePath);
         return named !== "" ? named : Logic.iconName(root.name, root.isDir);
     }
-    readonly property string iconTheme: root.volume ? "drive-removable-media" : launcher && info.icon !== "" ? info.icon : root.typeIcon
-    readonly property string label: root.volume ? root.volumeLabel : launcher && info.name !== "" ? info.name : name
+    // How a launcher is drawn, {label, icon}, from its text (DesktopFiles.launcherLook): under its own name and icon only when it is an
+    // installed app's or was allowed; null while its file is not read, or cannot be: a file like the others.
+    property var launcherLook: null
+    readonly property var look: root.launcher && info.text !== "" && root.launcherLook ? root.launcherLook(info.text) : null
+    readonly property string iconTheme: root.volume ? "drive-removable-media" : root.look !== null && root.look.icon !== "" ? root.look.icon : root.typeIcon
+    readonly property string label: root.volume ? root.volumeLabel : root.look !== null ? root.look.label : name
     readonly property alias dragActive: drag.active
 
     // A rename field is wider than its slot: over the neighbours.
@@ -117,26 +121,27 @@ Item {
     width: Tokens.desktopIconCellWidth
     height: Tokens.desktopIconCellHeight
     Accessible.role: Accessible.ListItem
-    Accessible.name: root.note === "" ? DisplayName.text(root.label) : qsTr("%1, %2").arg(root.label).arg(root.note)
+    Accessible.name: root.note === "" ? DisplayName.text(root.label) : qsTr("%1, %2").arg(DisplayName.text(root.label)).arg(root.note)
     Accessible.selected: root.selected
     Accessible.expandable: root.kindIcon !== ""
     Accessible.expanded: root.open
     Accessible.onPressAction: root.activated()
 
-    // Name and Icon of a launcher file, shown as text only: nothing is executed.
+    // The text of a launcher file: nothing is executed.
     QtObject {
         id: info
-        property string name: ""
-        property string icon: ""
+        property string text: ""
         // The launcher file was read (or could not be): its name and icon are final.
         property bool read: false
     }
+    // What the person allowed was read too (DesktopFiles.launchersRead).
+    property bool launchersRead: true
 
     // Shown whole, never in pieces: invisible until the image is in and a launcher's file was read, so no label stands without
     // its icon and no launcher changes its name once drawn. Latched; Tokens.desktopIconLoadTimeout bounds the wait.
     readonly property var iconItem: iconLoader.item as Item
     readonly property bool imageDone: thumbnail ? (thumb.status === Image.Ready || thumb.status === Image.Error) : (iconItem !== null && (iconItem.status === Image.Ready || iconItem.status === Image.Error))
-    readonly property bool whole: imageDone && (!launcher || info.read)
+    readonly property bool whole: imageDone && (!launcher || (info.read && root.launchersRead))
     property bool shown: false
     onWholeChanged: {
         if (whole)
@@ -155,9 +160,7 @@ Item {
         path: root.launcher ? root.filePath : ""
         printErrors: false
         onLoaded: {
-            const r = Logic.parseLauncher(launcherFile.text(), Qt.locale().name);
-            info.name = r.name;
-            info.icon = r.icon;
+            info.text = launcherFile.text();
             info.read = true;
         }
         onLoadFailed: info.read = true
