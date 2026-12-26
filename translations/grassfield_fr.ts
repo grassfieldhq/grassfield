@@ -3449,6 +3449,10 @@
         <source>Default Columns</source>
         <translation>Colonnes par défaut</translation>
     </message>
+    <message>
+        <source>With two folders the preview has no room. The selection card shows the same (Ctrl+Alt+I).</source>
+        <translation>Avec deux dossiers, l’aperçu n’a pas la place. La fiche de la sélection montre la même chose (Ctrl+Alt+I).</translation>
+    </message>
     <message numerus="yes">
         <source>%n items will be deleted immediately. You can’t undo this action.</source>
         <translation>
@@ -3959,6 +3963,10 @@
     <message>
         <source>Width of the sidebar</source>
         <translation>Largeur de la barre latérale</translation>
+    </message>
+    <message>
+        <source>Width of the left folder</source>
+        <translation>Largeur du dossier de gauche</translation>
     </message>
     <message numerus="yes">
         <source>%n of %1 selected</source>
@@ -9055,6 +9063,10 @@
         </translation>
     </message>
     <message>
+        <source>Two Folders</source>
+        <translation>Deux dossiers</translation>
+    </message>
+    <message>
         <source>Hide Selection Card</source>
         <translation>Masquer la fiche de la sélection</translation>
     </message>
@@ -9165,6 +9177,10 @@
     <message>
         <source>Enclosing Folder</source>
         <translation>Dossier parent</translation>
+    </message>
+    <message>
+        <source>Other Folder</source>
+        <translation>Autre dossier</translation>
     </message>
     <message>
         <source>Recent Folders</source>
@@ -20020,6 +20036,10 @@
     <message>
         <source>Close Other Tabs</source>
         <translation>Fermer les autres onglets</translation>
+    </message>
+    <message>
+        <source>Show Beside the Current Tab</source>
+        <translation>Afficher à côté de l’onglet actif</translation>
     </message>
     <message>
         <source>Move Tab to New Window</source>

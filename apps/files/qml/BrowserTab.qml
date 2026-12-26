@@ -68,6 +68,10 @@ FocusScope {
     readonly property bool scrolled: root.view !== null && root.view !== undefined && root.view.scrolled === true
     // The listing the selection actions apply to: the focused column in the column view.
     readonly property var activeFolder: root.viewMode === "columns" && root.view && root.view.activeModel ? root.view.activeModel : root.folder
+    // One of two folders shown face to face (BrowserWindow.panes), and the one of them without the keyboard: its selection looks as in a
+    // window that is not the key one.
+    readonly property bool halfWindow: root.win?.panes?.includes(root) === true
+    readonly property bool besideKeyboard: root.halfWindow && root.win.facing === root
     // Where Paste, Move Item Here and New Folder put items: the folder the title shows (the Finder's rule, audit F11). In the
     // column view that is the last column, not the focused one: with folder F selected the title reads F, and Paste goes into F.
     readonly property var targetFolder: root.viewMode === "columns" && root.view && root.view.titleModel ? root.view.titleModel : root.folder
@@ -200,8 +204,9 @@ FocusScope {
     }
 
     // View Options keeps the keyboard while the view changes under it.
+    // Not into the folder beside the current one: its listing may end while the person works in the other.
     function focusView(): void {
-        if (root.view && !(root.win && root.win.viewOptionsShown === true))
+        if (root.view && !root.besideKeyboard && !(root.win && root.win.viewOptionsShown === true))
             root.view.focusView();
     }
 
@@ -484,10 +489,12 @@ FocusScope {
 
     // View > Show Preview (Shift+Cmd+P): the gallery's pane, the column view's preview column, or the pane beside the icon
     // and list views (three settings, as each view keeps its own in the Finder).
-    readonly property bool previewShown: viewLoader.kind === "gallery" ? root.app.galleryInfo : viewLoader.kind === "columns" ? root.app.columnPreview : root.app.previewPane
+    readonly property bool previewShown: root.halfWindow && viewLoader.kind !== "columns" ? false : viewLoader.kind === "gallery" ? root.app.galleryInfo : viewLoader.kind === "columns" ? root.app.columnPreview : root.app.previewPane
 
     function togglePreview(): void {
-        if (viewLoader.kind === "gallery")
+        if (root.halfWindow && viewLoader.kind !== "columns")
+            root.win.showNotice(qsTr("With two folders the preview has no room. The selection card shows the same (Ctrl+Alt+I)."));
+        else if (viewLoader.kind === "gallery")
             root.app.galleryInfo = !root.app.galleryInfo;
         else if (viewLoader.kind === "columns")
             root.app.columnPreview = !root.app.columnPreview;
@@ -1844,7 +1851,7 @@ FocusScope {
     // The preview pane beside the icon and list views (the gallery and the column view have their own), made while shown.
     Loader {
         id: previewPane
-        active: (viewLoader.kind === "icons" || viewLoader.kind === "list") && root.app.previewPane
+        active: (viewLoader.kind === "icons" || viewLoader.kind === "list") && root.app.previewPane && !root.halfWindow
         anchors.right: parent.right
         height: parent.height
         sourceComponent: PreviewPane {

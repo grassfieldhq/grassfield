@@ -778,6 +778,23 @@ void FilesApp::setColumnPreview(bool on)
     emit prefsChanged();
 }
 
+double FilesApp::leftFolderShare() const
+{
+    const double share = m_settings.value(QStringLiteral("view/leftFolderShare")).toDouble();
+    return share > 0 && share < 1 ? share : 0;
+}
+
+void FilesApp::setLeftFolderShare(double share)
+{
+    if (qFuzzyCompare(1 + share, 1 + leftFolderShare()))
+        return;
+    if (share > 0 && share < 1)
+        m_settings.setValue(QStringLiteral("view/leftFolderShare"), share);
+    else
+        m_settings.remove(QStringLiteral("view/leftFolderShare"));
+    emit prefsChanged();
+}
+
 int FilesApp::keptWidth(const QString &key) const
 {
     const int width = m_settings.value(key).toInt();

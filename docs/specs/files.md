@@ -1244,6 +1244,26 @@ column view by their edge (`PaneEdge.qml`).
   too narrow for a chosen width, the pane is narrower for that time and the choice is kept.
 - The Open and Save panels keep the usual sidebar.
 
+## Two folders
+
+R-6.13.13, R-6.13.9 (audit of 2026-12-25, E3.1; decision Q-70). One window shows two folders face to face. One folder stays the default form.
+
+- **The form**: the two folders are two **tabs** shown together, a line between them. Nothing is new to learn: each keeps its own view, order, history and
+  search, and the bar of the tabs names them both, in their order. There is no second toolbar, sidebar or title: they all speak of the folder that has the
+  keyboard, the **current tab**. The other one is said by its tab, which keeps its outline without the fill, and by its selection, drawn as in a window that is
+  not the key one. A search's scopes stay in place while the other folder has the keyboard, so that nothing moves under the pointer.
+- **View > Two Folders (F3)** shows the current folder a second time beside itself, in a new tab that gets the keyboard: go elsewhere with it, and the first
+  folder is still there with its selection. F3 again leaves the folder with the keyboard alone and closes the other one (File > Reopen Closed Tab brings it back).
+- **Any two tabs**: a tab's menu > Show Beside the Current Tab. F3 then hides the second folder and closes nothing. A third tab shown hides them both; one of
+  the two shown again brings both back. A tab closed or moved to another window leaves the other one alone.
+- **From one to the other**: a click in the other folder, whatever it does there, or **F6** (Go > Other Folder), or Tab.
+- **The line** moves as the other widths do (section "Widths"): a drag, Left and Right with the keyboard, a double-click for two halves. Each folder keeps at
+  least `files.twoFoldersMinWidth`. What is kept is the share of the left one, for every window (`view/leftFolderShare`).
+- **The preview pane** has no room beside two folders: it is hidden meanwhile and its choice is kept. The selection card shows the same (View > Show Selection
+  Card), and Files says so when the preview is asked for with its key. The column view keeps its preview column.
+- **At the next start** the window comes back with its two folders (`facing` in `files-windows.json`).
+- The Open and Save panels show one folder.
+
 ## Quick actions
 
 What can be done to the selected pictures without opening them (`BrowserTab.quickActions`, one list for its three places): the strip under the preview

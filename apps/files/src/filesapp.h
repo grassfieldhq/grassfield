@@ -132,6 +132,8 @@ class FilesApp : public QObject
     // The person's templates, for New File: [{file, name}]; and whether the session has a folder for them.
     Q_PROPERTY(QVariantList templates READ templates NOTIFY templatesChanged)
     Q_PROPERTY(bool hasTemplatesFolder READ hasTemplatesFolder CONSTANT)
+    // The share of a window's width the left one of two folders has (view/leftFolderShare); 0: a half.
+    Q_PROPERTY(double leftFolderShare READ leftFolderShare WRITE setLeftFolderShare NOTIFY prefsChanged)
     // The widths chosen for the sidebar and the preview pane of every window (view/sidebarWidth, view/previewWidth); 0: the usual one.
     Q_PROPERTY(int sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY prefsChanged)
     Q_PROPERTY(int previewWidth READ previewWidth WRITE setPreviewWidth NOTIFY prefsChanged)
@@ -269,6 +271,8 @@ public:
     bool columnPreview() const;
     QVariantList templates() const;
     bool hasTemplatesFolder() const { return !m_templates.folder().isEmpty(); }
+    double leftFolderShare() const;
+    void setLeftFolderShare(double share);
     int sidebarWidth() const { return keptWidth(QStringLiteral("view/sidebarWidth")); }
     void setSidebarWidth(int width) { keepWidth(QStringLiteral("view/sidebarWidth"), width); }
     int previewWidth() const { return keptWidth(QStringLiteral("view/previewWidth")); }

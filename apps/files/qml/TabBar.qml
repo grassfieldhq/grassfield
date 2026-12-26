@@ -63,6 +63,7 @@ Item {
             {id: "close", text: qsTr("Close Tab")},
             {id: "closeOthers", text: qsTr("Close Other Tabs"), enabled: root.count > 1},
             {separator: true},
+            {id: "beside", text: qsTr("Show Beside the Current Tab"), enabled: root.win.tabs[index] !== root.win.tab && root.win.tabs[index] !== root.win.facing},
             {id: "moveToWindow", text: qsTr("Move Tab to New Window"), enabled: root.count > 1}
         ];
         const tab = root.win.tabs[index];
@@ -73,6 +74,8 @@ Item {
                 root.win.closeOtherTabs(tab);
             else if (id === "moveToWindow")
                 root.win.manager.moveTabToNewWindow(tab);
+            else if (id === "beside")
+                root.win.showBeside(tab);
         }, root.win.tab ? root.win.tab.view : null, false);
     }
 
@@ -121,6 +124,8 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool current: tabItem.index === root.win.currentIndex
+                // Shown beside the current tab (BrowserWindow.facing): a pill without its fill.
+                readonly property bool beside: root.win.facing !== undefined && root.win.facing === tabItem.modelData
                 // A HoverHandler sees the pointer over the close button too (a MouseArea's containsMouse would not).
                 readonly property bool hovered: tabHover.hovered || fileDrop.containsDrag
                 // Files can be dropped into a writable folder (not a search, not this tab's own items).
@@ -134,7 +139,7 @@ Item {
                 opacity: tabItem.index === root.dragFrom ? 0 : 1
                 Accessible.role: Accessible.PageTab
                 Accessible.name: tabItem.modelData.title
-                Accessible.selected: tabItem.current
+                Accessible.selected: tabItem.current || tabItem.beside
                 Accessible.onPressAction: root.win.selectTab(tabItem.index)
 
                 // Tabs make room for a dragged one on the move curve; under Reduce Motion they take their place without
@@ -158,6 +163,17 @@ Item {
                     color: root.pillColor
                 }
 
+                Rectangle {
+                    objectName: "besidePill"
+                    anchors.fill: parent
+                    anchors.margins: Tokens.filesTabPillInset
+                    radius: height / 2
+                    visible: tabItem.beside
+                    color: "transparent"
+                    border.width: root.hairline
+                    border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+                }
+
                 ElidedText {
                     textFormat: Text.PlainText
                     anchors.centerIn: parent
@@ -165,7 +181,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: DisplayName.text(tabItem.modelData.title)
                     elide: Text.ElideMiddle
-                    color: tabItem.current ? Appearance.colors.text : Appearance.windowSecondary
+                    color: tabItem.current || tabItem.beside ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
                     font.weight: Tokens.typographyMenuWeight

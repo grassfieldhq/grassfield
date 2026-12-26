@@ -504,6 +504,14 @@ Platform.MenuBar {
             onChosen: bar.tab.setViewMode("gallery")
         }
         Platform.MenuSeparator {}
+        // Two folders face to face (BrowserWindow.toggleTwoFolders).
+        MenuCheckItem {
+            text: qsTr("Two Folders")
+            shortcut: "F3"
+            enabled: bar.keysHere && bar.tab !== null
+            on: bar.win.facing !== undefined && bar.win.facing !== null
+            onChosen: bar.win.toggleTwoFolders()
+        }
         Platform.MenuItem {
             text: bar.app.sidebarShown ? qsTr("Hide Sidebar") : qsTr("Show Sidebar")
             shortcut: "Ctrl+Super+S"
@@ -513,7 +521,7 @@ Platform.MenuBar {
         Platform.MenuItem {
             text: bar.tab !== null && bar.tab.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview")
             shortcut: "Ctrl+Shift+P"
-            enabled: bar.keysHere && bar.tab !== null
+            enabled: bar.keysHere && bar.tab !== null && !(bar.tab.halfWindow === true && bar.tab.viewMode !== "columns")
             onTriggered: bar.tab.togglePreview()
         }
         Platform.MenuItem {
@@ -702,6 +710,12 @@ Platform.MenuBar {
             shortcut: "Super+Up"
             enabled: bar.keysHere && bar.tab !== null && bar.tab.segments.length > 1
             onTriggered: bar.tab.up()
+        }
+        Platform.MenuItem {
+            text: qsTr("Other Folder")
+            shortcut: "F6"
+            enabled: bar.keysHere && bar.win.facing !== undefined && bar.win.facing !== null
+            onTriggered: bar.win.goToOtherFolder()
         }
         Platform.MenuSeparator {}
         // The sidebar places (Favorites, then Locations), opened like a sidebar click (an unmounted volume is mounted).

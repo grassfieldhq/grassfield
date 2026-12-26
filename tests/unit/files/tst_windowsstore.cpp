@@ -109,6 +109,25 @@ TEST_F(WindowsStoreTest, WhatIsNotAWindowIsLeftOut)
     EXPECT_EQ(kept[1].toMap().value(QStringLiteral("height")).toInt(), 0);
 }
 
+// The folder beside the one shown is the same one when a tab before it goes; none when it goes, or when the file names the tab shown.
+TEST_F(WindowsStoreTest, TheTwoFoldersOfAWindow)
+{
+    const QVariantList tabs{tab(QStringLiteral("relative")), tab(QStringLiteral("file:///a")), tab(QStringLiteral("file:///b"))};
+    const auto facing = [&tabs](int current, const QVariant &beside) {
+        QVariantMap w = window(tabs, current);
+        if (beside.isValid())
+            w.insert(QStringLiteral("facing"), beside);
+        const QVariantList kept = WindowsStore::clean({w});
+        return kept.isEmpty() ? -2 : kept.constFirst().toMap().value(QStringLiteral("facing"), -1).toInt();
+    };
+    EXPECT_EQ(facing(1, 2), 1);
+    EXPECT_EQ(facing(2, 1), 0);
+    EXPECT_EQ(facing(2, 0), -1) << "that tab is not kept";
+    EXPECT_EQ(facing(2, 2), -1);
+    EXPECT_EQ(facing(2, 40), -1);
+    EXPECT_EQ(facing(2, {}), -1) << "a file of before";
+}
+
 TEST_F(WindowsStoreTest, ManyWindowsAreBounded)
 {
     QVariantList tabs, windows;

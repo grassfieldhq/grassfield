@@ -2313,6 +2313,8 @@ QtObject {
     readonly property int filesPreviewPaneMinWidth: 200
     // Files: what the view keeps beside the preview pane, px: a cell of the icon view (files.iconCellWidth) and its margins; the pane as it opens leaves as much in the smallest window (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
     readonly property int filesViewMinWidth: 160
+    // Files: the narrowest one of two folders face to face gets, px: a column of the icon view with its margins, or an icon and a name of about twenty letters in the list; the smallest window with its sidebar holds two (R-6.13.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Two folders]
+    readonly property int filesTwoFoldersMinWidth: 200
     // Files: the narrowest a column of the column view gets, px: the icon, about eight letters and the chevron (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
     readonly property int filesColumnMinWidth: 120
     // Files: a column of the column view, px: a name and its chevron; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
