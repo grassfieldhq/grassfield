@@ -127,6 +127,8 @@ signals:
     void favoritesChanged();
     void mounted(const QUrl &url);
     void error(const QString &message);
+    // The volume mounted at `volume` could not be ejected; `busy`: something holds it open.
+    void ejectFailed(const QString &message, const QUrl &volume, bool busy);
 
 private slots:
     // udisks2's ObjectManager and Properties signals: a disk came, went, mounted or unmounted (event driven, no polling).

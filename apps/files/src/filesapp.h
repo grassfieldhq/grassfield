@@ -27,6 +27,7 @@
 #include "savedsearches.h"
 #include "archivejob.h"
 #include "batchops.h"
+#include "imageconvert.h"
 #include "tagstore.h"
 
 #include <functional>
@@ -330,6 +331,16 @@ public:
     // The UI confirms first. Never called by automated tests.
     Q_INVOKABLE void emptyTrash();
     Q_INVOKABLE void newFolder(const QUrl &directory, QObject *folder);
+    // New From Template › (R-6.14.6): the names of the files of the XDG templates folder, read off the GUI thread when Files
+    // starts, when that folder changes and when a menu that shows them opens.
+    Q_PROPERTY(QStringList templates READ templates NOTIFY templatesChanged)
+    QStringList templates() const { return m_templates; }
+    Q_INVOKABLE void refreshTemplates();
+    // The templates folder, made when it is missing; an empty URL (and a notice) when it can't be.
+    Q_INVOKABLE QUrl templatesFolder();
+    // The template `name` copied into `directory` under its own name, or the next free one, dated now and renamed in place. One
+    // undo step, which keeps the new file if it was changed since; a server's folder is KIO's step.
+    Q_INVOKABLE void newFromTemplate(const QString &name, const QUrl &directory, QObject *folder);
     // New Folder of the Save panel (grassfield-portal): a folder named `name` in `directory`, then callback(url, error): the
     // new folder's URL, or "" and why it was not made (an invalid name at once; a taken name or KIO's error when KIO answers,
     // never from a look at the disk on the GUI thread).
@@ -354,11 +365,28 @@ public:
     // the send. `argv` is ShareLogic.js's vector, Omarchy's own invocation followed by the items; anything else is refused.
     Q_INVOKABLE bool localSendAvailable() const;
     Q_INVOKABLE void sendWithLocalSend(const QStringList &argv);
-    // Rename N Items (RenameLogic): options {mode, find, replaceWith, addText, where, format, customFormat, startAt}. The
-    // preview is the new names; renameItems returns "" or why nothing was renamed. Local items: all renamed or none (a
-    // failure part-way puts back what was done), ONE undo step; items on a server are renamed one by one through KIO.
-    Q_INVOKABLE QStringList renamePreview(const QList<QUrl> &urls, const QVariantMap &options) const;
+    // Rename N Items (RenameLogic): options {mode, find, replaceWith, pattern, matchCase, addText, where, format, customFormat,
+    // startAt}. The preview is every new name, {names, error}: `error` says why a pattern gives none (it is not valid, or the
+    // engine stopped at its match limit); its entries [{name, dir}] are read once, when the sheet opens. renameItems returns
+    // "" or why nothing was renamed. Local items: all renamed or none (a failure part-way puts back what was done), ONE undo
+    // step; items on a server are renamed one by one through KIO.
+    Q_INVOKABLE QVariantList renameEntries(const QList<QUrl> &urls) const;
+    Q_INVOKABLE QVariantMap renamePreview(const QVariantList &entries, const QVariantMap &options) const;
     Q_INVOKABLE QString renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder);
+    // Convert Images… (R-6.14.6; ConvertJob): whether every item is a picture on this computer that can be converted (by its type,
+    // nothing is read), and the conversion: options {format, resize, amount, quality, keepDetails} (ImageConvert::Options). The
+    // originals stay; the new pictures are one undo step, which removes those unchanged since, and Redo makes them again.
+    Q_INVOKABLE bool convertibleImages(const QList<QUrl> &urls) const;
+    Q_INVOKABLE void convertImages(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder);
+    // Used By… (R-6.14.6; UsedBy): the person's own processes that hold the item open, read on a worker thread; usedByRead gives
+    // them, [{pid, name}] by name. Files stops none: openStopAnApp opens the shell's Stop an App and returns why it can't ("").
+    Q_INVOKABLE void readUsedBy(const QUrl &url);
+    Q_INVOKABLE QString openStopAnApp();
+    // The name of an item, or of the volume mounted there.
+    Q_INVOKABLE QString itemName(const QUrl &url) const;
+    // An eject or a removal of `items` failed with `message`: inUse follows when an item is said to be in use (`busy`), or when one
+    // of the person's processes holds one.
+    void offerUsedBy(const QString &message, const QList<QUrl> &items, bool busy);
     // Compress and Expand (ADR-0029, ArchiveJob): local items of one folder into a zip there; an archive next to itself.
     Q_INVOKABLE bool isArchive(const QUrl &url) const;
     Q_INVOKABLE void compress(const QList<QUrl> &urls, QObject *folder);
@@ -532,6 +560,7 @@ signals:
     void cutUrlsChanged();
     void removableTextChanged();
     void appearanceChanged();
+    void templatesChanged();
     void undoChanged();
     void clipboardChanged();
     void prefsChanged();
@@ -539,6 +568,9 @@ signals:
     void focusWindowChanged();
     void activityChanged();
     void operationFailed(const QString &message);
+    // The failure operationFailed just told is about `item`, which is in use: the window offers Used By….
+    void inUse(const QString &message, const QUrl &item);
+    void usedByRead(const QUrl &url, const QVariantList &holders);
     // Files wrote the tags of `urls` (every listing reads them again).
     void tagsChanged(const QList<QUrl> &urls);
     void tagRevisionChanged();
@@ -691,19 +723,34 @@ private:
         quint64 serial = 0;
         QString text;
         BatchOps::Steps steps;
+        // Files the command made from others (Convert Images, New From Template): Undo removes them, and Redo runs the command again.
+        QList<BatchOps::Made> made = {};
+        std::function<void()> again = {};
     };
     void recordCustom(const QString &text, const BatchOps::Steps &steps);
+    void offerUsedByAfter(KJob *removal, const QList<QUrl> &items);
+    // The commands that make files from others (`made`, `again` above). `redone`: this is the command Redo ran again, so the
+    // commands undone before it stay to be redone.
+    void startConvert(const QStringList &paths, const ImageConvert::Options &options, QObject *folder, bool redone);
+    void startFromTemplate(const QString &name, const QUrl &directory, QObject *folder, bool redone);
+    void recordMade(const QString &text, const QList<BatchOps::Made> &made, const std::function<void()> &again, bool redone);
     bool customUndoIsNext() const;
     QList<CustomCommand> m_undoCustom;
     QList<CustomCommand> m_redoCustom;
     QList<bool> m_redoKinds;
     // The names Duplicate gave to copies whose jobs have not ended yet: taken for the next Duplicate.
     QSet<QUrl> m_duplicateNames;
+    QStringList m_templates;
+    QFileSystemWatcher m_templatesWatcher;
+    bool m_templatesReading = false;
+    bool m_templatesAgain = false;
     QList<QPointer<KJob>> m_jobs;
     QList<QPointer<ArchiveJob>> m_archiveJobs;
     QVariantList m_jobList;
     void startArchiveJob(ArchiveJob *job, const QString &activity, QObject *folder);
     void archiveActivityEnded();
+    // Rename N Items: the new names, or none and why in `error` (a pattern that can't be used).
+    QStringList renamedNames(const QVariantList &entries, const QVariantMap &options, QString *error) const;
     QStringList m_knownTags;
     // Tags removed from the sidebar (not listed again when seen), persisted as tags/hidden.
     QStringList m_hiddenTags;

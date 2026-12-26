@@ -1,6 +1,7 @@
 #include "placesmodel.h"
 
 #include "applicationslogic.h"
+#include "filelogic.h"
 #include "navlogic.h"
 #include "placesymbols.h"
 #include "recents.h"
@@ -964,10 +965,12 @@ void PlacesModel::eject(int row)
         return;
     connect(
         access, &Solid::StorageAccess::teardownDone, this,
-        [this, udi](Solid::ErrorType error, const QVariant &errorData, const QString &) {
+        [this, udi, name = m_places[row].name, volume = m_places[row].url](Solid::ErrorType error, const QVariant &errorData, const QString &) {
             setBusy(udi, false);
             if (error != Solid::NoError) {
-                emit this->error(errorData.toString().isEmpty() ? tr("The volume could not be ejected.") : errorData.toString());
+                const bool busy = error == Solid::DeviceBusy;
+                const QString said = errorData.toString();
+                emit ejectFailed(busy ? tr("“%1” is in use, so it couldn’t be ejected.").arg(FileLogic::displayName(name)) : said.isEmpty() ? tr("The volume could not be ejected.") : said, volume, busy);
                 return;
             }
             // Optical media also leave the drive.

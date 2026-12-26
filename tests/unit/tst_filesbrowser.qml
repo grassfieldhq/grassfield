@@ -208,6 +208,19 @@ TestCase {
         property var folderViews: ({})
         signal prefsChanged
         signal operationFailed(string message)
+        // Used By… after an eject or a removal that failed (FilesApp.inUse, readUsedBy, itemName).
+        signal inUse(string message, url item)
+        signal usedByRead(url url, var holders)
+        property var usedByAsked: []
+        function readUsedBy(target: url): void {
+            fakeApp.usedByAsked = fakeApp.usedByAsked.concat([String(target)]);
+        }
+        function openStopAnApp(): string {
+            return "";
+        }
+        function itemName(target: url): string {
+            return "USB";
+        }
         // FilesApp's: a drag from another application left a window (Main.qml outsideDrags).
         signal outsideDragEnded(var window, bool dropped)
         function createFolderModel(owner: var): var {
@@ -384,6 +397,41 @@ TestCase {
         }
         function baseNameLength(name: string, isDir: bool): int {
             return name.length;
+        }
+        // Rename N Items (FilesApp.renamePreview): the options asked last, the reason a pattern gives no name, and what Rename answers.
+        property var renameAsked: null
+        property string renameError: ""
+        property string renameAnswer: ""
+        property int renames: 0
+        function renameEntries(urls: var): var {
+            return urls.map(u => ({name: String(u).split("/").pop(), dir: false}));
+        }
+        function renamePreview(entries: var, options: var): var {
+            fakeApp.renameAsked = options;
+            return fakeApp.renameError !== "" ? {names: [], error: fakeApp.renameError} : {names: entries.map(e => e.name.replace(options.find, options.replaceWith)), error: ""};
+        }
+        function renameItems(urls: var, options: var, folder: var): string {
+            fakeApp.renames++;
+            return fakeApp.renameAnswer;
+        }
+        // Convert Images… (FilesApp.convertibleImages, convertImages): pictures by their names, and what was asked.
+        property var converted: []
+        function convertibleImages(urls: var): bool {
+            return urls.length > 0 && urls.every(u => /\.(jpg|png)$/.test(String(u)));
+        }
+        function convertImages(urls: var, options: var, folder: var): void {
+            fakeApp.converted = fakeApp.converted.concat([{urls: urls, options: options}]);
+        }
+        // New From Template (FilesApp.templates, newFromTemplate, templatesFolder).
+        property var templates: []
+        property var fromTemplate: []
+        function refreshTemplates(): void {
+        }
+        function newFromTemplate(name: string, directory: url, folder: var): void {
+            fakeApp.fromTemplate = fakeApp.fromTemplate.concat([[name, String(directory)]]);
+        }
+        function templatesFolder(): url {
+            return "file:///sandbox/Templates";
         }
         function uriList(urls: var): string {
             return "";
@@ -568,6 +616,181 @@ TestCase {
         browser.width = Tokens.filesWindowWidth;
         tryVerify(() => browser.toolbarTagsShown, 1000, "wide: Tags and Action back");
         tab.setSearch("");
+    }
+
+    function findItem(root: Item, pred: var): Item {
+        if (pred(root))
+            return root;
+        for (const c of root.children) {
+            const found = test.findItem(c, pred);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    // Rename N Items (R-6.14.6): the sheet lists every new name; Pattern and Match Case reach the engine; a pattern that can't be
+    // used shows why in the list's place and Rename waits.
+    function test_renameItemsShowsEveryNewName() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const urls = Array.from({length: 9}, (_, i) => "file:///sandbox/IMG_" + (i + 1) + ".jpg");
+        fakeApp.renameError = "";
+        fakeApp.renameAnswer = "";
+        fakeApp.renames = 0;
+        browser.renameItems(urls, browser.tab.folder);
+        verify(browser.sheetUp);
+        const named = name => test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === name);
+        const list = named("New names");
+        verify(list, "the list of the new names");
+        compare(list.count, 9, "all of them");
+        compare(list.height, Tokens.filesSheetListRows * Tokens.filesGoRowHeight, "a few rows, then it scrolls");
+        named("Find").text = "IMG_";
+        named("Replace with").text = "Trip ";
+        verify(named("IMG_1.jpg becomes Trip 1.jpg"), "the first");
+        list.positionViewAtEnd();
+        tryVerify(() => named("IMG_9.jpg becomes Trip 9.jpg"), 1000, "and the last");
+        // The two switches: plain text and Match Case at first.
+        const pattern = named("Pattern (regular expression)");
+        const matchCase = named("Match Case");
+        verify(pattern && !pattern.checked && matchCase && matchCase.checked);
+        compare(fakeApp.renameAsked.pattern, false);
+        compare(fakeApp.renameAsked.matchCase, true);
+        mouseClick(pattern);
+        mouseClick(matchCase);
+        compare(fakeApp.renameAsked.pattern, true);
+        compare(fakeApp.renameAsked.matchCase, false);
+        // A refusal said for some options goes with them.
+        fakeApp.renameAnswer = "Taken.";
+        const confirm = test.findItem(browser.contentItem, i => i.visible && i.primary === true && i.text === "Rename");
+        verify(confirm);
+        mouseClick(confirm);
+        compare(fakeApp.renames, 1);
+        verify(named("Taken."));
+        // The pattern can't be used.
+        fakeApp.renameError = "Not a pattern.";
+        named("Find").text = "IMG_(";
+        verify(!named("Taken."), "the former refusal went");
+        verify(named("Not a pattern."), "the sheet says why");
+        verify(!named("New names"), "in the list's place");
+        verify(!confirm.enabled);
+        named("Find").forceActiveFocus();
+        type(Qt.Key_Return, Qt.NoModifier);
+        compare(fakeApp.renames, 1, "Return renames nothing either");
+        fakeApp.renameError = "";
+        fakeApp.renameAnswer = "";
+        named("Find").text = "IMG_";
+        verify(confirm.enabled);
+        type(Qt.Key_Return, Qt.NoModifier);
+        compare(fakeApp.renames, 2);
+        verify(!browser.sheetUp, "renamed: the sheet closes");
+        // Opened again, it starts plain.
+        browser.renameItems(urls, browser.tab.folder);
+        verify(!pattern.checked && matchCase.checked);
+        type(Qt.Key_Escape, Qt.NoModifier);
+    }
+
+    // Convert Images… (R-6.14.6): the sheet's choices are what is asked, the location and camera details removed unless kept on
+    // purpose, each time; a number that is none converts nothing.
+    function test_convertImagesAsksForTheChoices() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        fakeApp.converted = [];
+        browser.convertImages(["file:///sandbox/a.jpg", "file:///sandbox/b.png"], browser.tab.folder);
+        verify(browser.sheetUp);
+        const named = name => test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === name);
+        const chooser = name => test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === name && i.picked !== undefined);
+        const confirm = test.findItem(browser.contentItem, i => i.visible && i.primary === true && i.text === "Convert");
+        verify(chooser("Format") && chooser("Size") && named("Quality") && confirm);
+        verify(!named("Percent of the original size"), "the original size needs no number");
+        const details = named("Keep Location and Camera Details");
+        verify(details && !details.checked, "removed unless asked");
+        type(Qt.Key_Return, Qt.NoModifier);
+        compare(fakeApp.converted.length, 1, "Return converts");
+        compare(fakeApp.converted[0].urls.length, 2);
+        compare(fakeApp.converted[0].options.format, 1);
+        compare(fakeApp.converted[0].options.resize, 0);
+        compare(fakeApp.converted[0].options.quality, 85);
+        compare(fakeApp.converted[0].options.keepDetails, false);
+        verify(!browser.sheetUp);
+        // Opened again: a PNG at half its size, with its details.
+        browser.convertImages(["file:///sandbox/a.jpg"], browser.tab.folder);
+        chooser("Format").picked("0");
+        verify(!named("Quality"), "a PNG loses nothing");
+        chooser("Size").picked("1");
+        const amount = named("Percent of the original size");
+        compare(amount.text, "50");
+        amount.text = "";
+        verify(!confirm.enabled, "no number, no conversion");
+        amount.text = "101";
+        verify(!confirm.enabled, "never larger");
+        amount.text = "25";
+        verify(confirm.enabled);
+        mouseClick(details);
+        mouseClick(confirm);
+        compare(fakeApp.converted.length, 2);
+        compare(fakeApp.converted[1].options.format, 0);
+        compare(fakeApp.converted[1].options.resize, 1);
+        compare(fakeApp.converted[1].options.amount, 25);
+        compare(fakeApp.converted[1].options.keepDetails, true);
+        // The details are asked for each time.
+        browser.convertImages(["file:///sandbox/a.jpg"], browser.tab.folder);
+        verify(!details.checked);
+        type(Qt.Key_Escape, Qt.NoModifier);
+        compare(fakeApp.converted.length, 2, "Esc converts nothing");
+    }
+
+    // New From Template › (R-6.14.6): the templates in the folder background's menu, each made in the folder of the menu; none:
+    // one row that leads to the templates folder.
+    function test_newFromTemplate() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.selected = [];
+        folder.selectedCount = 0;
+        fakeApp.fromTemplate = [];
+        fakeApp.templates = ["Letter.odt", "Budget %1.ods"];
+        const item = tab.backgroundMenu(folder).find(i => i.id === "newFromTemplate");
+        verify(item && item.enabled);
+        compare(item.submenu.length, 2);
+        compare(item.submenu[1].name, "Budget %1.ods");
+        const here = String(folder.url);
+        tab.runAction(item.submenu[1].id, folder);
+        compare(fakeApp.fromTemplate, [["Budget %1.ods", here]]);
+        fakeApp.templates = [];
+        const empty = tab.backgroundMenu(folder).find(i => i.id === "newFromTemplate").submenu;
+        compare(empty.length, 1);
+        compare(empty[0].text, "Open Templates Folder");
+        tab.runAction(empty[0].id, folder);
+        compare(String(tab.url), "file:///sandbox/Templates");
+    }
+
+    // Used By… is offered in the banner of an eject or a removal that failed over an item in use (R-6.14.6), until it is answered;
+    // any other failure has no such button.
+    function test_usedByIsOfferedAfterAFailure() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const offer = () => test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === "Used By…");
+        fakeApp.usedByAsked = [];
+        fakeApp.operationFailed("“USB” is in use, so it couldn’t be ejected.");
+        verify(!offer());
+        fakeApp.inUse("“USB” is in use, so it couldn’t be ejected.", "file:///run/media/me/USB");
+        compare(browser.bannerText, "“USB” is in use, so it couldn’t be ejected.");
+        const button = offer();
+        verify(button);
+        mouseClick(button);
+        compare(fakeApp.usedByAsked, ["file:///run/media/me/USB"]);
+        compare(browser.bannerText, "", "the banner was answered");
+        verify(browser.sheetUp);
+        fakeApp.usedByRead("file:///run/media/me/USB", [{pid: 41, name: "Foot (bash)"}]);
+        verify(test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === "Foot (bash), Process 41"));
+        type(Qt.Key_Return, Qt.NoModifier);
+        verify(!browser.sheetUp);
+        // Another failure takes the offer away.
+        fakeApp.inUse("In use.", "file:///run/media/me/USB");
+        fakeApp.operationFailed("Something else.");
+        verify(!offer());
+        browser.bannerText = "";
     }
 
     // New Terminal at Folder (owner report 2026-11-22: "opening a terminal from a folder takes acrobatics through Services"): a

@@ -8,12 +8,15 @@
 #include "permissionlogic.h"
 #include "placesmodel.h"
 #include "runmode.h"
+#include "workers.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -27,6 +30,7 @@
 
 #include <gtest/gtest.h>
 
+#include <fcntl.h>
 #include <sys/stat.h>
 
 namespace
@@ -362,6 +366,52 @@ TEST_F(FileOps, RenameNItemsIsAllOrNothingAndOneUndoStep)
     EXPECT_EQ(read(d("c.txt")), QByteArray("c.txt"));
     EXPECT_FALSE(present(d("a-new.txt")));
     EXPECT_FALSE(present(d("c-new.txt")));
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore);
+}
+
+// Pattern in Replace Text (R-6.14.6): the preview is every new name; a pattern that can't be used, or one the engine gives up
+// on, renames nothing and says why.
+TEST_F(FileOps, RenameNItemsByAPattern)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    for (const char *n : {"IMG_1.txt", "IMG_2.txt", "notes.txt"})
+        write(d(n), QByteArray(n));
+    ASSERT_TRUE(QDir(m_dir.path()).mkdir(QStringLiteral("IMG_3.d")));
+    const QList<QUrl> urls = {url(d("IMG_1.txt")), url(d("IMG_2.txt")), url(d("notes.txt")), url(d("IMG_3.d"))};
+    const QVariantList entries = app.renameEntries(urls);
+    ASSERT_EQ(entries.size(), 4);
+    EXPECT_FALSE(entries.at(0).toMap().value(QStringLiteral("dir")).toBool());
+    EXPECT_TRUE(entries.at(3).toMap().value(QStringLiteral("dir")).toBool());
+    QVariantMap options{{QStringLiteral("mode"), 0},
+                        {QStringLiteral("pattern"), true},
+                        {QStringLiteral("find"), QStringLiteral("img_(\\d)")},
+                        {QStringLiteral("replaceWith"), QStringLiteral("\\1 trip")}};
+    EXPECT_EQ(app.renamePreview(entries, options).value(QStringLiteral("names")).toStringList(),
+              (QStringList{QStringLiteral("IMG_1.txt"), QStringLiteral("IMG_2.txt"), QStringLiteral("notes.txt"), QStringLiteral("IMG_3.d")}))
+        << "Match Case is on unless it is turned off";
+    options.insert(QStringLiteral("matchCase"), false);
+    EXPECT_EQ(app.renamePreview(entries, options).value(QStringLiteral("names")).toStringList(),
+              (QStringList{QStringLiteral("1 trip.txt"), QStringLiteral("2 trip.txt"), QStringLiteral("notes.txt"), QStringLiteral("3 trip.d")}));
+    EXPECT_EQ(app.renameItems(urls, options, nullptr), QString());
+    EXPECT_EQ(read(d("2 trip.txt")), QByteArray("IMG_2.txt"));
+    EXPECT_TRUE(present(d("notes.txt")));
+    app.undo();
+    EXPECT_EQ(read(d("IMG_2.txt")), QByteArray("IMG_2.txt"));
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore) << "ONE step";
+
+    options.insert(QStringLiteral("find"), QStringLiteral("IMG_("));
+    const QVariantMap invalid = app.renamePreview(entries, options);
+    EXPECT_TRUE(invalid.value(QStringLiteral("names")).toStringList().isEmpty());
+    EXPECT_TRUE(invalid.value(QStringLiteral("error")).toString().contains(QStringLiteral("at character 6"))) << invalid.value(QStringLiteral("error")).toString().toStdString();
+    EXPECT_EQ(app.renameItems(urls, options, nullptr), invalid.value(QStringLiteral("error")).toString());
+
+    const QString hard = QString(200, QLatin1Char('x'));
+    write(d(hard.toUtf8().constData()), "x");
+    options.insert(QStringLiteral("find"), QStringLiteral("(x+x+)+y|IMG"));
+    const QString why = app.renameItems({url(d("IMG_1.txt")), url(d(hard.toUtf8().constData()))}, options, nullptr);
+    EXPECT_TRUE(why.contains(QStringLiteral("too much work"))) << why.toStdString();
+    EXPECT_TRUE(present(d("IMG_1.txt"))) << "not even the name the pattern did match";
     EXPECT_EQ(app.canUndo(), m_kioUndoBefore);
 }
 
@@ -804,4 +854,103 @@ TEST_F(FileOps, AChangeInTheHomeTrashTellsTheTrashListingsAtOnceAndKeepsTellingD
     EXPECT_GE(told, 3) << "told " << told << " times during the stream";
     for (int i = 0; i < n; ++i)
         QFile::remove(files + QStringLiteral("/item-%1").arg(i));
+}
+
+// New From Template › (R-6.14.6): the files of the XDG templates folder, one copied here under a free name, dated now and writable,
+// one undo step; what was written into it since is never lost.
+TEST_F(FileOps, NewFromTemplateIsANewFileOfItsOwn)
+{
+    const QString templates = d("My Templates");
+    const QString config = qEnvironmentVariable("XDG_CONFIG_HOME") + QStringLiteral("/user-dirs.dirs");
+    write(config, "XDG_TEMPLATES_DIR=\"" + templates.toLocal8Bit() + "\"\n");
+    write(templates + QStringLiteral("/Letter 10.txt"), "Dear");
+    write(templates + QStringLiteral("/Letter 9.txt"));
+    write(templates + QStringLiteral("/.hidden"));
+    write(templates + QStringLiteral("/folder/inside.txt"));
+    ASSERT_TRUE(setMode(templates + QStringLiteral("/Letter 10.txt"), 0444));
+    const timespec old[2] = {{1000000000, 0}, {1000000000, 0}};
+    ASSERT_EQ(::utimensat(AT_FDCWD, QFile::encodeName(templates + QStringLiteral("/Letter 10.txt")).constData(), old, 0), 0);
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    const QStringList listed{QStringLiteral("Letter 9.txt"), QStringLiteral("Letter 10.txt")};
+    ASSERT_TRUE(waitFor([&] { return app.templates() == listed; })) << app.templates().join(QLatin1Char('|')).toStdString();
+    EXPECT_EQ(app.templatesFolder(), url(templates));
+
+    write(d("here/Letter 10.txt"), "mine");
+    app.newFromTemplate(QStringLiteral("Letter 10.txt"), url(d("here")), nullptr);
+    app.newFromTemplate(QStringLiteral("Letter 10.txt"), url(d("here")), nullptr);
+    const QString made = d("here/Letter 10 2.txt");
+    ASSERT_TRUE(waitFor([&] { return app.activity().isEmpty() && present(made) && present(d("here/Letter 10 3.txt")); })) << "twice in a row: two files";
+    EXPECT_EQ(read(d("here/Letter 10.txt")), "mine");
+    EXPECT_EQ(read(made), "Dear");
+    EXPECT_EQ(modeOf(made) & 0200u, 0200u) << "one's own to write in";
+    EXPECT_GT(QFileInfo(made).lastModified().toSecsSinceEpoch(), QDateTime::currentSecsSinceEpoch() - 3600) << "a new file is dated now";
+    EXPECT_TRUE(app.undoText().contains(QStringLiteral("New From Template"))) << app.undoText().toStdString();
+    app.undo();
+    app.undo();
+    EXPECT_FALSE(present(made) || present(d("here/Letter 10 3.txt")));
+    app.redo();
+    ASSERT_TRUE(waitFor([&] { return app.activity().isEmpty() && present(made); }));
+    EXPECT_TRUE(app.canRedo()) << "the other one can still be redone";
+    write(made, "Dear friend");
+    app.undo();
+    EXPECT_EQ(read(made), "Dear friend") << "written in since: kept";
+    ASSERT_EQ(told.messages.size(), 1) << told.messages.join(QLatin1Char('|')).toStdString();
+    told.messages.clear();
+
+    // The list follows the folder; one that is gone says so.
+    ASSERT_TRUE(QFile::remove(templates + QStringLiteral("/Letter 9.txt")));
+    ASSERT_TRUE(waitFor([&] { return app.templates().size() == 1; }));
+    app.newFromTemplate(QStringLiteral("Letter 9.txt"), url(d("here")), nullptr);
+    app.newFromTemplate(QStringLiteral("folder/inside.txt"), url(d("here")), nullptr);
+    EXPECT_EQ(told.messages.size(), 1);
+
+    // Removed, as xdg-user-dirs says it (the home folder): the folder is made when it is asked for, and it is empty.
+    write(config, "XDG_TEMPLATES_DIR=\"$HOME/\"\n");
+    EXPECT_EQ(app.templatesFolder(), url(QDir::homePath() + QStringLiteral("/Templates")));
+    EXPECT_TRUE(QFileInfo(QDir::homePath() + QStringLiteral("/Templates")).isDir());
+    EXPECT_TRUE(waitFor([&] { return app.templates().isEmpty(); }));
+    write(QDir::homePath() + QStringLiteral("/Templates/Sheet.ods"));
+    EXPECT_TRUE(waitFor([&] { return app.templates() == QStringList{QStringLiteral("Sheet.ods")}; })) << "watched from then on";
+    ASSERT_TRUE(QDir(QDir::homePath() + QStringLiteral("/Templates")).removeRecursively());
+    ASSERT_TRUE(QFile::remove(config));
+}
+
+// Used By… (R-6.14.6): the person's processes that hold an item, by name; offered after a failure only when one is held, or when the
+// system said so.
+TEST_F(FileOps, UsedByIsReadAndOfferedOnlyForAnItemInUse)
+{
+    write(d("volume/notes.txt"));
+    write(d("free.txt"));
+    QProcess holder;
+    holder.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("exec 3<\"$1\"; echo ready; exec sleep 60 >/dev/null"), QStringLiteral("sh"), d("volume/notes.txt")});
+    ASSERT_TRUE(holder.waitForReadyRead(10000));
+    FilesApp app(QList<QUrl>{});
+    QVariantList holders;
+    QUrl of;
+    QObject::connect(&app, &FilesApp::usedByRead, &app, [&](const QUrl &url, const QVariantList &h) {
+        of = url;
+        holders = h;
+    });
+    app.readUsedBy(url(d("volume")));
+    ASSERT_TRUE(waitFor([&] { return of.isValid(); }));
+    EXPECT_EQ(of, url(d("volume")));
+    ASSERT_EQ(holders.size(), 1);
+    EXPECT_EQ(holders.first().toMap().value(QStringLiteral("pid")).toLongLong(), holder.processId());
+    EXPECT_FALSE(holders.first().toMap().value(QStringLiteral("name")).toString().isEmpty());
+
+    QList<QPair<QString, QUrl>> offered;
+    QObject::connect(&app, &FilesApp::inUse, &app, [&offered](const QString &message, const QUrl &item) { offered.append({message, item}); });
+    app.offerUsedBy(QStringLiteral("Not removed."), {url(d("free.txt"))}, false);
+    app.offerUsedBy(QStringLiteral("Not removed."), {url(d("free.txt")), url(d("volume"))}, false);
+    ASSERT_TRUE(waitFor([&] { return !offered.isEmpty() && Workers::running() == 0; }));
+    waitFor([] { return false; }, 100);
+    ASSERT_EQ(offered.size(), 1) << "an item no process of ours holds failed for another reason";
+    EXPECT_EQ(offered.first().second, url(d("volume"))) << "the one that is held";
+    app.offerUsedBy(QStringLiteral("In use."), {url(d("free.txt"))}, true);
+    EXPECT_EQ(offered.size(), 2) << "the system says it is in use: another account's process may hold it";
+    app.offerUsedBy(QStringLiteral("In use."), {QUrl(QStringLiteral("sftp://host/a"))}, true);
+    EXPECT_EQ(offered.size(), 2);
+    holder.kill();
+    holder.waitForFinished();
 }

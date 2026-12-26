@@ -401,6 +401,8 @@ TEST(TrashSound, EmptyTrashAsksTheShellForTheEmptiedSoundOnlyOnSuccess)
                            QStringLiteral("call"), QStringLiteral("sounds"), QStringLiteral("trashEmptied")}));
     EXPECT_TRUE(trashEmptiedCall(ipc, false).isEmpty());
     EXPECT_TRUE(trashEmptiedCall({}, true).isEmpty());
+    // Used By…'s Stop an App: the shell's own panel, on the output in use (an empty name).
+    EXPECT_EQ(stopAnAppCall(ipc), QStringList({QStringLiteral("qs")}) + ipc + QStringList({QStringLiteral("menubar"), QStringLiteral("panel"), QStringLiteral("forcequit"), QString()}));
 }
 
 TEST(UnicodeNames, DisplayNameWritesOutBidiControlsAndBreaks)

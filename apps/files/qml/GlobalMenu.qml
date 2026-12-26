@@ -71,6 +71,14 @@ Platform.MenuBar {
         return bar.app.applicationsFor(f.selectedUrls(), true);
     }
 
+    // Convert Images… is there for a selection of pictures only (R-6.14.6).
+    readonly property bool imagesOnly: {
+        const f = bar.folder;
+        if (!f || f.selectedCount === 0 || f.isTrash || f.isApplications)
+            return false;
+        return f.selectedRows().every(r => !f.isDirAt(r)) && bar.app.convertibleImages(f.selectedUrls());
+    }
+
     // What Add to Sidebar would add (BrowserTab.sidebarCandidates), read again on every selection and Favorites change.
     readonly property var sidebarCandidates: {
         void bar.app.places.pinnedCount;
@@ -94,6 +102,8 @@ Platform.MenuBar {
     // View > Sort By and Group By (their check marks follow the shown folder's arrangement; tst_filesglobalmenu reads them).
     readonly property var sortMenu: sortByMenu
     readonly property var groupMenu: groupByMenu
+    // File > New From Template's rows (tst_filesglobalmenu reads them).
+    readonly property var templateRows: templatesMenu
     readonly property var sortKeys: [
         {key: 0, text: qsTr("Name")}, {key: 1, text: qsTr("Kind")}, {key: 7, text: qsTr("Application")},
         {key: 5, text: qsTr("Date Last Opened")}, {key: 2, text: qsTr("Date Modified")}, {key: 4, text: qsTr("Date Created")},
@@ -125,6 +135,30 @@ Platform.MenuBar {
             shortcut: "Ctrl+Shift+N"
             enabled: bar.keysHere && bar.targetWritable && !bar.inTrash
             onTriggered: bar.tab.newFolder(null)
+        }
+        Platform.Menu {
+            id: templatesMenu
+            title: qsTr("New From Template")
+            enabled: bar.keysHere && bar.targetWritable && !bar.inTrash
+
+            Instantiator {
+                model: bar.app.templates
+
+                delegate: Platform.MenuItem {
+                    required property string modelData
+
+                    text: bar.label(modelData)
+                    onTriggered: bar.tab.newFromTemplate(modelData)
+                }
+
+                onObjectAdded: (index, object) => templatesMenu.insertItem(index, object as Platform.MenuItem)
+                onObjectRemoved: (index, object) => templatesMenu.removeItem(object as Platform.MenuItem)
+            }
+            Platform.MenuItem {
+                text: qsTr("Open Templates Folder")
+                visible: bar.app.templates.length === 0
+                onTriggered: bar.tab.openTemplatesFolder()
+            }
         }
         Platform.MenuItem {
             text: bar.count > 1 ? qsTr("New Folder with Selection (%n Items)", "", bar.count) : qsTr("New Folder with Selection")
@@ -251,6 +285,12 @@ Platform.MenuBar {
             text: bar.count > 1 ? qsTr("Compress %n Items", "", bar.count) : bar.count === 1 ? qsTr("Compress “%1”").arg(bar.firstName) : qsTr("Compress")
             enabled: bar.keysHere && bar.count > 0 && !bar.inTrash && bar.folder !== null && !bar.folder.isSearch && String(bar.folder.url).startsWith("file:")
             onTriggered: bar.app.compress(bar.tab.selection(), bar.folder)
+        }
+        Platform.MenuItem {
+            text: bar.count > 1 ? qsTr("Convert Images…") : qsTr("Convert Image…")
+            visible: bar.imagesOnly
+            enabled: bar.keysHere && (bar.writable || (bar.folder !== null && bar.folder.isSearch))
+            onTriggered: bar.win.convertImages(bar.tab.selection(), bar.folder)
         }
         Platform.MenuItem {
             text: qsTr("Duplicate")

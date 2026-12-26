@@ -524,7 +524,19 @@ Window {
                     onClicked: applySheet.open()
                 }
             }
+
+            // The person's own processes that have the item open (R-6.14.6): an item on this computer only.
+            Button {
+                visible: !root.isApplication && String(root.info.url).startsWith("file:")
+                text: qsTr("Used By…")
+                onClicked: usedBySheet.show(root.info.url, root.info.name)
+            }
         }
+    }
+
+    UsedBySheet {
+        id: usedBySheet
+        app: root.app
     }
 
     Sheet {

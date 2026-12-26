@@ -76,6 +76,11 @@ TestCase {
         function applicationsFor(urls: var): var {
             return [{storageId: "editor", name: "Editor"}];
         }
+        property var templates: []
+        // Convert Images…: item0 to item4 are pictures here.
+        function convertibleImages(urls: var): bool {
+            return urls.length > 0 && urls.every(u => /item[0-4]$/.test(String(u)));
+        }
     }
 
     QtObject {
@@ -127,6 +132,34 @@ TestCase {
         folderItem.rows = rows;
         folderItem.selectedCount = rows.length;
         folderItem.selectionChanged();
+    }
+
+    // Convert Images… is there for pictures alone (R-6.14.6).
+    function test_convertImagesFollowsTheSelection() {
+        const bar = createTemporaryObject(menuComponent, test);
+        select([], {});
+        compare(bar.imagesOnly, false, "nothing selected");
+        select([1, 2], {});
+        compare(bar.imagesOnly, true);
+        select([1, 7], {});
+        compare(bar.imagesOnly, false, "another file among them");
+        select([1], {1: true});
+        compare(bar.imagesOnly, false, "a folder named like a picture");
+        select([1], {});
+        folderItem.isTrash = true;
+        compare(bar.imagesOnly, false, "in the Trash");
+        folderItem.isTrash = false;
+    }
+
+    // File > New From Template: the templates, or the one row that leads to their folder (R-6.14.6).
+    function test_newFromTemplateFollowsTheFolder() {
+        const bar = createTemporaryObject(menuComponent, test);
+        const rows = () => bar.templateRows.items.filter(i => i.visible).map(i => i.text);
+        compare(rows(), ["Open Templates Folder"]);
+        fakeApp.templates = ["Letter.odt", "R&D.ods"];
+        compare(rows(), ["Letter.odt", "R&&D.ods"]);
+        fakeApp.templates = [];
+        compare(rows(), ["Open Templates Folder"]);
     }
 
     function test_customizeFollowsTheSelection() {

@@ -626,6 +626,18 @@ FocusScope {
             root.app.newFolder(m.url, m);
     }
 
+    function newFromTemplate(name: string): void {
+        const m = root.targetFolder;
+        if (m && m.writable)
+            root.app.newFromTemplate(name, m.url, m);
+    }
+
+    function openTemplatesFolder(): void {
+        const folder = root.app.templatesFolder();
+        if (String(folder) !== "")
+            root.navigate(folder, true);
+    }
+
     function duplicateSelection(): void {
         const urls = root.selection();
         if (urls.length > 0 && root.activeFolder.writable)
@@ -1109,6 +1121,9 @@ FocusScope {
             items.push({id: "rename", text: qsTr("Rename"), shortcut: qsTr("F2"), enabled: count === 1 && editable});
         const local = model.selectedUrls().every(u => String(u).startsWith("file:"));
         items.push({id: "compress", text: count === 1 ? qsTr("Compress “%1”") : qsTr("Compress %n Items", "", count), name: count === 1 ? name : "", enabled: local && !model.isSearch});
+        // Pictures only (R-6.14.6): the item is not there for anything else.
+        if (allFiles && root.app.convertibleImages(model.selectedUrls()))
+            items.push({id: "convertImages", text: count === 1 ? qsTr("Convert Image…") : qsTr("Convert Images…"), enabled: model.writable || model.isSearch});
         items.push({id: "duplicate", text: qsTr("Duplicate"), shortcut: qsTr("Ctrl+D"), enabled: model.writable});
         items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Ctrl+Super+A"), enabled: local && model.writable});
         if (count === 1 && String(root.app.linkTarget(model.selectedUrls()[0])) !== "")
@@ -1149,6 +1164,11 @@ FocusScope {
             }
         } else {
             items.push({id: "newFolder", text: qsTr("New Folder"), shortcut: qsTr("Ctrl+Shift+N"), enabled: model.writable});
+            // The files of the templates folder; one row leads there while it has none (R-6.14.6).
+            root.app.refreshTemplates();
+            const names = root.app.templates;
+            items.push({id: "newFromTemplate", text: qsTr("New From Template"), enabled: model.writable,
+                        submenu: names.length > 0 ? names.map(n => ({id: "template:" + n, text: "%1", name: DisplayName.text(n)})) : [{id: "openTemplates", text: qsTr("Open Templates Folder")}]});
             // A terminal in the folder shown (owner report 2026-11-22), dimmed where the folder is not on this computer.
             items.push({id: "terminalHere", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
             items.push({separator: true});
@@ -1292,6 +1312,10 @@ FocusScope {
             root.app.alwaysOpenWith(id.substring(7), model.selectedUrls());
             return;
         }
+        if (id.startsWith("template:")) {
+            root.app.newFromTemplate(id.substring(9), model.url, model);
+            return;
+        }
         if (id === "openWithOther") {
             root.app.chooseApplication(model.selectedUrls());
             return;
@@ -1369,6 +1393,9 @@ FocusScope {
             else
                 root.newFolder(model);
             break;
+        case "openTemplates":
+            root.openTemplatesFolder();
+            break;
         case "enclosing":
             root.showInEnclosingFolder();
             break;
@@ -1377,6 +1404,9 @@ FocusScope {
             break;
         case "compress":
             root.app.compress(model.selectedUrls(), model);
+            break;
+        case "convertImages":
+            root.win.convertImages(model.selectedUrls(), model);
             break;
         case "alias":
             root.app.makeAlias(model.selectedUrls(), model);

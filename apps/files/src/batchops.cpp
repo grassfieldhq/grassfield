@@ -1,6 +1,7 @@
 #include "batchops.h"
 
 #include <QFile>
+#include <QFileInfo>
 
 #include <cerrno>
 #include <cstdio>
@@ -172,6 +173,36 @@ Steps inverse(const Steps &steps)
     for (auto it = steps.crbegin(); it != steps.crend(); ++it)
         out.append(inverted(*it));
     return out;
+}
+
+Made made(const QString &path, const QString &source)
+{
+    Made out;
+    out.path = path;
+    out.source = source;
+    struct stat st;
+    if (::lstat(QFile::encodeName(path).constData(), &st) != 0)
+        return out;
+    out.device = st.st_dev;
+    out.inode = st.st_ino;
+    out.size = st.st_size;
+    out.modifiedNs = qint64(st.st_mtim.tv_sec) * 1000000000 + st.st_mtim.tv_nsec;
+    return out;
+}
+
+QStringList removeMade(const QList<Made> &files)
+{
+    QStringList kept;
+    for (const Made &file : files) {
+        const Made now = made(file.path);
+        if (now.inode == 0)
+            continue;
+        const bool same = now.device == file.device && now.inode == file.inode && now.size == file.size && now.modifiedNs == file.modifiedNs;
+        const bool copy = file.source.isEmpty() || QFileInfo(file.source).isFile();
+        if (!same || !copy || ::unlink(QFile::encodeName(file.path).constData()) != 0)
+            kept << file.path;
+    }
+    return kept;
 }
 
 void forceNoReplaceFallback(bool on)

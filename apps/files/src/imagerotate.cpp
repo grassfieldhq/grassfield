@@ -211,6 +211,13 @@ int turned(int orientation, bool clockwise)
     return orientationOf({p.mirrored, (p.turns + (clockwise ? 1 : 3)) % 4});
 }
 
+QImage upright(const QImage &image, int orientation)
+{
+    const Pose p = kPoses[orientation >= 1 && orientation <= 8 ? orientation : 1];
+    const QImage mirrored = p.mirrored ? image.flipped(Qt::Horizontal) : image;
+    return p.turns == 0 ? mirrored : mirrored.transformed(QTransform().rotate(90 * p.turns));
+}
+
 JpegOrientation findOrientation(const QByteArray &head)
 {
     JpegOrientation r;
