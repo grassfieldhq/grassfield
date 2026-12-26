@@ -16,6 +16,7 @@
 #include "appicons.h"
 #include "imageproviders.h"
 #include "navlogic.h"
+#include "searchcommand.h"
 #include "textrender.h"
 
 #include <QDBusConnection>
@@ -90,6 +91,17 @@ int main(int argc, char *argv[])
             return 1;
         }
         return 0;
+    }
+    // The shell's Search (ADR-0027, amendment 2): the files of a search location, one JSON object a line, no window.
+    if (argc >= 2 && qstrcmp(argv[1], "--search") == 0) {
+        QCoreApplication core(argc, argv);
+        const int status = SearchCommand::run(core.arguments().mid(2), [](const QByteArray &lines) {
+            std::fwrite(lines.constData(), 1, size_t(lines.size()), stdout);
+            std::fflush(stdout);
+        });
+        if (status == 2)
+            std::fprintf(stderr, "usage: grassfield-files --search grassfield-search:/?…\n");
+        return status;
     }
     // QApplication (not QGuiApplication): KIO's widgets library (KDirLister, its job delegate class) expects one; its
     // dialogs are not used (Grassfield's sheets, ADR-0035 D-12 a, src/kioprompts.h).

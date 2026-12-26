@@ -43,6 +43,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/permissionlogic.cpp ${GF_FILES_SRC}/permissionlogic.h
     ${GF_FILES_SRC}/sharedlogic.cpp ${GF_FILES_SRC}/sharedlogic.h
     ${GF_FILES_SRC}/filesearch.cpp ${GF_FILES_SRC}/filesearch.h
+    ${GF_FILES_SRC}/searchcommand.cpp ${GF_FILES_SRC}/searchcommand.h
     ${GF_FILES_SRC}/savedsearches.cpp ${GF_FILES_SRC}/savedsearches.h
     ${GF_FILES_SRC}/applicationslogic.cpp ${GF_FILES_SRC}/applicationslogic.h
     ${GF_FILES_SRC}/appicons.cpp ${GF_FILES_SRC}/appicons.h
