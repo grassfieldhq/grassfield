@@ -441,7 +441,7 @@ Every surface says its edge states with one component and one set of words (cahi
 - **One wording per state.** Empty: "No …" (No notifications, No results, No paired devices, No networks found). Loading: the
   Spinner, with a gerund and an ellipsis where a word helps (Searching for networks…, Loading…). Offline: "This computer is
   offline." everywhere (Settings › Updates, the Store, the Weather widget). **Offline has one rule** (audit 2, A6-22): the computer
-  has no way out (no connection, or one that stays inside the local network). A network NetworkManager's own check does not pass
+  has no way out (no connection, networking turned off, or a connection that stays inside the local network). A network NetworkManager's own check does not pass
   ("limited", "site only": the check's address is down or blocked, or a sign-in page answers) is not offline: what a person asks for
   is tried, and says itself that it failed. Only what starts by itself waits for a network NetworkManager calls fully usable
   (`shell/services/Connectivity.qml` `fullyConnected`: the online wallpaper, the background check for updates). Missing service: "<Feature> is not available", and

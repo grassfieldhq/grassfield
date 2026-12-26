@@ -2001,11 +2001,12 @@ TEST(StoreBackend, TheButtonsFollowTheNetwork)
 TEST(StoreBackend, WhatCountsAsOnline)
 {
     using R = QNetworkInformation::Reachability;
-    EXPECT_TRUE(StoreBackend::countsAsOnline(R::Online));
-    EXPECT_TRUE(StoreBackend::countsAsOnline(R::Unknown));
-    EXPECT_TRUE(StoreBackend::countsAsOnline(R::Site)) << "NetworkManager's check address did not answer: the Store tries";
-    EXPECT_FALSE(StoreBackend::countsAsOnline(R::Local));
-    EXPECT_FALSE(StoreBackend::countsAsOnline(R::Disconnected));
+    EXPECT_TRUE(StoreBackend::countsAsOnline(R::Online, true));
+    EXPECT_TRUE(StoreBackend::countsAsOnline(R::Site, true)) << "NetworkManager's check address did not answer: the Store tries";
+    EXPECT_FALSE(StoreBackend::countsAsOnline(R::Local, true));
+    EXPECT_FALSE(StoreBackend::countsAsOnline(R::Disconnected, true));
+    EXPECT_TRUE(StoreBackend::countsAsOnline(R::Unknown, true));
+    EXPECT_FALSE(StoreBackend::countsAsOnline(R::Unknown, false)) << "networking turned off";
 }
 
 // ADR-0052: the running operation is the Store's one ongoing activity in the menu bar; a waiting queue shows nothing.

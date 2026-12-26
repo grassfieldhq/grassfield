@@ -308,8 +308,8 @@ public:
     bool canUpdateFirst() const { return m_systemUpdate && m_systemUpdate->available(); }
 
     // Whether a network counts as online: anything but none, or one with no way out of the local network (the one rule of
-    // docs/specs/ui.md, States).
-    static bool countsAsOnline(QNetworkInformation::Reachability reach);
+    // docs/specs/ui.md, States). `linked`: a link is up, what decides when NetworkManager does not say.
+    static bool countsAsOnline(QNetworkInformation::Reachability reach, bool linked);
 
     // The first load; the window calls it once its first frame is up.
     void start();

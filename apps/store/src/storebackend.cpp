@@ -35,6 +35,7 @@
 #include <QJsonObject>
 #include <QMimeDatabase>
 #include <QNetworkInformation>
+#include <QNetworkInterface>
 #include <QPointer>
 #include <QProcessEnvironment>
 #include <QSaveFile>
@@ -862,10 +863,27 @@ void StoreBackend::readAppearance()
     }
 }
 
-bool StoreBackend::countsAsOnline(QNetworkInformation::Reachability reach)
+bool StoreBackend::countsAsOnline(QNetworkInformation::Reachability reach, bool linked)
 {
+    // Unknown is what Qt makes of a NetworkManager that is connecting, or asleep (networking turned off): the links say it.
+    if (reach == QNetworkInformation::Reachability::Unknown)
+        return linked;
     return reach != QNetworkInformation::Reachability::Disconnected && reach != QNetworkInformation::Reachability::Local;
 }
+
+namespace {
+// A link that is up and has an address other computers can answer to.
+bool anyLink()
+{
+    const QList<QNetworkInterface> all = QNetworkInterface::allInterfaces();
+    return std::any_of(all.cbegin(), all.cend(), [](const QNetworkInterface &i) {
+        const auto flags = i.flags();
+        const QList<QNetworkAddressEntry> entries = i.addressEntries();
+        return flags.testFlag(QNetworkInterface::IsUp) && flags.testFlag(QNetworkInterface::IsRunning) && !flags.testFlag(QNetworkInterface::IsLoopBack)
+            && std::any_of(entries.cbegin(), entries.cend(), [](const QNetworkAddressEntry &e) { return !e.ip().isLinkLocal() && !e.ip().isLoopback(); });
+    });
+}
+} // namespace
 
 void StoreBackend::readNetwork()
 {
@@ -884,11 +902,17 @@ void StoreBackend::readNetwork()
     if (!QNetworkInformation::instance() && !QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability))
         return;
     QNetworkInformation *info = QNetworkInformation::instance();
-    const auto update = [this, info] {
+    const auto look = [this, info] {
         // Offline is a computer with no way out (docs/specs/ui.md, States: the one rule). A network NetworkManager's own check
         // did not pass ("site only": the check's address is down, or blocked) is tried: what fails says so itself.
-        const bool online = countsAsOnline(info->reachability());
+        const bool online = countsAsOnline(info->reachability(), anyLink());
         networkMoved(online, info->supports(QNetworkInformation::Feature::Metered) && info->isMetered());
+    };
+    const auto update = [this, info, look] {
+        look();
+        // NetworkManager says it goes to sleep before its links are down: they are looked at once more.
+        if (info->reachability() == QNetworkInformation::Reachability::Unknown)
+            QTimer::singleShot(3000, this, look);
     };
     connect(info, &QNetworkInformation::reachabilityChanged, this, update);
     connect(info, &QNetworkInformation::isMeteredChanged, this, update);
