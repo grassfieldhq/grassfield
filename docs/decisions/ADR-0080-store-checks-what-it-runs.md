@@ -1,6 +1,6 @@
 # ADR-0080: The Store checks what a setup really runs, and updates the system before an install that needs it
 
-Status: Proposed · Date: 2026-12-24 · Decider: owner (the usage audit of 24 December, T5, accepted as a whole), design by the
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed · Date: 2026-12-24 · Decider: owner (the usage audit of 24 December, T5, accepted as a whole), design by the
 Settings and Store lot · Related: ADR-0037 (g, e.4, SD19, SD21, SD24, SD29), ADR-0033 (the update's runner), cahier des charges
 § 13 (a Grassfield interface drives updates and setups) · R12: the pins of the terminal's commands, and who starts the update
 

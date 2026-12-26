@@ -66,7 +66,7 @@ QStringList thumb(const QString &tool, const QString &width, const QString &out,
 
 } // namespace
 
-// Keyboard > Input Sources (ADR-0083): fcitx5 is given the input methods to have, or asked to keep them; nothing else through busctl.
+// Keyboard > Input Sources (ADR-0097): fcitx5 is given the input methods to have, or asked to keep them; nothing else through busctl.
 TEST(SystemGuard, InputMethodCalls)
 {
     const QStringList controller{QStringLiteral("busctl"), QStringLiteral("--user"), QStringLiteral("call"), QStringLiteral("org.fcitx.Fcitx5"),

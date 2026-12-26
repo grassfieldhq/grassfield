@@ -46,7 +46,7 @@ The release candidate is 1.0.0-rc15: rc10 (lots 0 to 7, PR #56, with the indepen
 Chromium and Google Chrome on Omarchy 4.6, PR #61, and a Software Update that never spins without end, PR #62, R12
 reviewed), rc13 (the UI audit remediation with the owner's decisions Q-20 to Q-42, PR #64, R12 reviewed), rc14 (the owner's rc13
 fixes, PR #66, and the December finish campaign, PR #92, decisions Q-43 to Q-58, its lock changes R12 reviewed), and rc15 (the usage
-audit of 24 December, decisions Q-60 to Q-65, R12 reviewed; Sanaga and Notes no longer draw three coloured dots nor a look of their own). The release
+audit of 24 December, decisions Q-61 to Q-65 and Q-83, R12 reviewed; Sanaga and Notes no longer draw three coloured dots nor a look of their own). The release
 candidates go to the beta channel unannounced (owner decision, 2026-12-08); this review still gates the public 1.0 and any
 announcement. Their notes are the `1.0.0-rc10` to `1.0.0-rc15` sections of `CHANGELOG.md`;
 `docs/release/1.0.0-rc15-notes.md` lists the steps. Owner decision Q-20 (2026-12-10) keeps the MacTahoe icon theme as the

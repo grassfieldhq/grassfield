@@ -38,7 +38,7 @@ SettingsPage {
     }
     // "Play sound effects through": the selected output device, then each output; a remembered one that is not connected.
     readonly property var outputChoices: {
-        const out = [{id: "", text: qsTr("Selected Sound Output Device")}].concat(root.outputs.map(o => ({id: o.node, text: o.text})));
+        const out = [{id: "", text: qsTr("Chosen Sound Output Device")}].concat(root.outputs.map(o => ({id: o.node, text: o.text})));
         if (root.effectsOutput !== "" && !out.some(c => c.id === root.effectsOutput))
             out.push({id: root.effectsOutput, text: qsTr("Device not connected")});
         return out;

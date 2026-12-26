@@ -113,7 +113,7 @@ Singleton {
             const owned = pids.filter(p => NotResponding.stillOwns(p, args.cls ?? ""));
             if (owned.length < pids.length) {
                 console.warn("grassfield-shell: force quit refused for a process that no longer owns the app's window");
-                Popups.notice(qsTr("Stop an App"), qsTr("The application had already quit."), "close-glyph");
+                Popups.notice(qsTr("Stop an App"), qsTr("The app had already quit."), "close-glyph");
             }
             owned.forEach(p => forceQuit(p));
             return;

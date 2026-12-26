@@ -428,7 +428,7 @@ application localized them; Grassfield strings use `qsTr()`.
 - A Flatpak application started where systemd made no scope for it, and any other sandbox behind a D-Bus proxy, fails the pid check
   (`pid-mismatch`) and keeps T0.
 - Only first-level submenus get `AboutToShow` from the shell (deeper ones are shown as the layout has them).
-- Shortcut text follows Grassfield's "Ctrl+N" style, not macOS glyphs; icons in application menus are not drawn.
+- Shortcuts are written as symbols or as key names, as Settings › Keyboard says (`MenuShortcut.label`); icons in application menus are not drawn.
 - The registrar check of apps happens once at their start: apps started while the shell or bridge was down keep
   in-window menus until restarted (by design: nothing hidden).
 - The T0 File menu is replaced by the app's menus; desktop entry actions stay reachable in the Dock menu only.
@@ -450,6 +450,6 @@ application localized them; Grassfield strings use `qsTr()`.
   application's scope (`systemd-run --scope --unit=app-…`), can still set that application's badge (cosmetic); an
   application started from a terminal has no badge (its updates name another application than the terminal's scope);
   `count` must be an int64 (`x`) and `progress` a double (`d`) as in the Unity specification, an application sending
-  `int32` counts is dropped as malformed; the `quicklist` property is not supported; the urgent hint bounces only an
+  `int32` counts is dropped as malformed; the `quicklist` property is not supported; the urgent hint marks only an
   app that already has a window; an application sending a huge a{sv} is read in full by QtDBus before the 32-entry cap
   (the MB14 message-size limit applies).

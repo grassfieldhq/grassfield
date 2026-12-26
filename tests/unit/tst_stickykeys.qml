@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/platform/StickyKeys.js" as Sticky
 
-// The modifier keys Sticky Keys holds (ADR-0083): the compositor plugin's "keys-held" event and what the menu bar draws.
+// The modifier keys Sticky Keys holds (ADR-0097): the compositor plugin's "keys-held" event and what the menu bar draws.
 TestCase {
     name: "StickyKeys"
 

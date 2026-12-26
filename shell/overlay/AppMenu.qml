@@ -15,7 +15,7 @@ PopupMenu {
     readonly property var ctx: AppMenus.context(appId, address)
 
     // The kind it was opened as, kept while it fades out after it closed (Popups.shownKind).
-    accessibleName: Popups.shownKind === "appfile" ? qsTr("File menu") : (Popups.shownKind === "appwindow" ? qsTr("Window menu") : qsTr("Application menu"))
+    accessibleName: Popups.shownKind === "appfile" ? qsTr("File menu") : (Popups.shownKind === "appwindow" ? qsTr("Window menu") : qsTr("App menu"))
     currentIndex: -1
 
     model: {

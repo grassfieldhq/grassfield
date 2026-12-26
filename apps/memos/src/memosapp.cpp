@@ -107,18 +107,18 @@ QString MemosApp::failureText(WriteFailure failure)
 {
     switch (failure) {
     case WriteFailure::TooLarge:
-        return tr("There's too much text to save. Shorten a memo.");
+        return tr("There’s too much text to save. Shorten a memo.");
     case WriteFailure::NoSpace:
         return tr("The disk is full.");
     case WriteFailure::ReadOnly:
         return tr("The disk is read-only.");
     case WriteFailure::Denied:
-        return tr("You don't have permission to save the memos.");
+        return tr("You don’t have permission to save the memos.");
     case WriteFailure::None:
     case WriteFailure::Other:
         break;
     }
-    return tr("The memos couldn't be written.");
+    return tr("The memos couldn’t be written.");
 }
 
 QVariantList MemosApp::open(int defaultWidth, int defaultHeight)

@@ -1,6 +1,6 @@
 .pragma library
 
-// Input methods: what turns keys into Japanese, Chinese or Korean (ADR-0083). Omarchy installs them and runs fcitx5
+// Input methods: what turns keys into Japanese, Chinese or Korean (ADR-0097). Omarchy installs them and runs fcitx5
 // (default/input-methods/presets.json, omarchy-setup-input); fcitx5 keeps the ones in use in its profile, which the shell's Input menu
 // and Settings > Keyboard > Input Sources read. Pure functions, tested in tests/unit/tst_inputmethods.qml.
 

@@ -1,6 +1,6 @@
 # ADR-0075: Highland Mist follows the time of day
 
-Status: Proposed · Date: 2026-12-12 · Decider: owner (decision Q-52 of 12 December, `docs/cahier-des-charges.md` § 13),
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed · Date: 2026-12-12 · Decider: owner (decision Q-52 of 12 December, `docs/cahier-des-charges.md` § 13),
 design by the UI engineer · Related: ADR-0040 (the artwork's phases of the day, IQ-W1 C), ADR-0024 (the adaptive tint, G-3),
 ADR-0068 (Highland Mist, D-8), ADR-0071 (the login screen), `docs/testing/finish-plan-2026-12-12.md` (J4, J6) · Number: 0075
 (the next free number: `docs/decisions/` ends at ADR-0074; renumber at merge if another change took it)

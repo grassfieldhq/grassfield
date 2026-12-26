@@ -2,8 +2,8 @@
 
 ## Purpose
 One place that says how a key of the session is chosen, on any keyboard, and what the person is told of it. The actions themselves
-belong to their modules (`tiling.md`, `stages.md`, `switcher.md`, `osd.md`…); the words are ADR-0078 (Super is the command key of the
-applications, Super with Ctrl is the shell's) and the owner's decisions Q-60 and Q-61.
+belong to their modules (`tiling.md`, `stages.md`, `switcher.md`, `osd.md`…); the words are ADR-0098 (Super is the command key of the
+applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and Q-61.
 
 ## Functional requirements
 1. **KS1 A sign follows the keyboard.** A shortcut named by a sign (`-`, `=`, `+`, `/`, `,`, `[`, `]`) is on the key that carries the sign,
@@ -51,7 +51,7 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-60 and
 14. **KS14 A slow start** loses no shortcut. Hyprland 0.57 stops a configuration that takes more than 1.5 s to read and goes on with what it read; the
     shortcuts come late in it. `config/hypr/grassfield/whole.lua`, loaded first, sees it once the reading has ended and has it read again
     (everything is in memory by then), twice at most per session.
-15. **KS15 The person's own shortcuts** (ADR-0083, `config/hypr/grassfield/shortcuts.lua`) are applied to the keys KS1 to KS7 chose for the keyboard in
+15. **KS15 The person's own shortcuts** (ADR-0097, `config/hypr/grassfield/shortcuts.lua`) are applied to the keys KS1 to KS7 chose for the keyboard in
     use, not before: a change is known by the action and the key it has there (on a French keyboard Super+Shift+: for the list of shortcuts),
     and `keys.lua` says which names are one key. The other keys of an action (a second layout's, Alt+F4, F1, the keypad's) go with the first
     one. Changing a shortcut never moves another one: the keys are chosen as if nothing had changed, then a key given to an action is

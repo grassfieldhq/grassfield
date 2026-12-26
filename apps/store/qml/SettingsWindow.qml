@@ -37,19 +37,19 @@ Window {
     function catalogLine(): string {
         switch (root.catalog.problem) {
         case "unconfigured":
-            return qsTr("No catalog yet: this version of Grassfield has no catalog host.");
+            return qsTr("The catalogue isn’t online yet.");
         case "untrusted":
-            return qsTr("The catalog could not be verified: no trusted Grassfield key is installed yet.");
+            return qsTr("The catalogue could not be verified: no trusted Grassfield key is installed yet.");
         case "refused":
-            return qsTr("The catalog could not be verified.");
+            return qsTr("The catalogue could not be verified.");
         case "unavailable":
-            return root.catalog.inUse ? qsTr("The catalog could not be fetched; the copy from %1 is in use.").arg(root.catalog.date)
-                                      : qsTr("The catalog could not be fetched.");
+            return root.catalog.inUse ? qsTr("The catalogue could not be fetched; the copy from %1 is in use.").arg(root.catalog.date)
+                                      : qsTr("The catalogue could not be fetched.");
         }
         // Older than 30 days (SR29): said here, where it is of use, not over the pages; Refresh fetches the newest there is.
         if (root.catalog.inUse && root.catalog.old)
-            return qsTr("The catalog from %1, verified. It may be out of date.").arg(root.catalog.date);
-        return root.catalog.inUse ? qsTr("The catalog from %1, verified.").arg(root.catalog.date) : "";
+            return qsTr("The catalogue from %1, verified. It may be out of date.").arg(root.catalog.date);
+        return root.catalog.inUse ? qsTr("The catalogue from %1, verified.").arg(root.catalog.date) : "";
     }
 
     function flatpakLine(): string {
@@ -189,7 +189,7 @@ Window {
             }
 
             SettingsGroup {
-                title: qsTr("Catalog")
+                title: qsTr("Catalogue")
 
                 SettingsLine {
                     text: qsTr("Channel: %1").arg(root.catalog.channel === "beta" ? qsTr("Beta") : qsTr("Stable"))
@@ -225,7 +225,7 @@ Window {
                 title: qsTr("What the Store fetches")
 
                 SettingsLine {
-                    text: qsTr("The Grassfield catalog, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.")
+                    text: qsTr("The Grassfield catalogue, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.")
                 }
 
                 SettingsLine {

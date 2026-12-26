@@ -292,7 +292,7 @@ SettingsPage {
     SettingsGroup {
         visible: root.allApps.length > 0
         caption: qsTr("Open Documents With")
-        footnote: qsTr("You can also choose the app for one kind of document in Files: Show Card > Open with > Change All…")
+        footnote: qsTr("You can also choose the app for one kind of document in Files: Show Card › Open with › Change All…")
 
         Repeater {
             model: root.kindRows

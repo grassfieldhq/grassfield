@@ -14,12 +14,15 @@ concept helps; please do not run it against systems you do not own.
 
 Reports about any of these are treated as security issues:
 
+- the **login screen** (`packaging/greetd/`), whose start script runs as root in greetd's service and asks for passwords;
 - the **lock screen** (`shell/security/lock/`): any way to see the desktop, bypass the password, or leave the session unlocked
   after a crash or a restart of the shell;
 - the **polkit agent** and the **secret sheets** (`shell/security/`, `grassfield-prompter`): spoofed or mislabeled requests,
   leaking or logging a password or PIN, a sheet answering for another requester;
-- the **update helper** and its **polkit action** and rule (`packaging/pacman/`: `org.grassfield.packages.policy`,
-  `49-grassfield-update.rules`), including anything that lets a non-administrator run privileged code or change the channel;
+- the **programs that run as root through polkit**, their actions and rules, including anything that lets a non-administrator run
+  privileged code: the update helper, the channel helper and the hold helper (`packaging/pacman/`, `org.grassfield.packages.policy`,
+  `49-grassfield-update.rules`), the Store's helper (`packaging/store/`, `org.grassfield.store.policy`), and the way from the lock
+  screen to the login screen (`packaging/greetd/49-grassfield-switch-user.rules`);
 - the **install script** (`packaging/install/`, served from `packages.grassfield.site`) and the checksum and key it checks;
 - **package signing**: the signing key, the keyring package (`grassfield-keyring`), the repository metadata, and the way pacman is
   told to trust them;
@@ -32,7 +35,7 @@ account.
 ## Supported versions
 
 Only the current beta (the 1.0.0 release candidates on the `beta` channel of `packages.grassfield.site`) gets fixes. There is no
-stable channel yet. Update (Settings > General > Software Update) before reporting.
+stable channel yet. Update (Settings › General › Updates) before reporting.
 
 ## What to expect
 

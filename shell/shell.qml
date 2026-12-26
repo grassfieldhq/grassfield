@@ -490,20 +490,20 @@ ShellRoot {
         switch (key) {
         case "stale-rebuilding":
             // GF-083's wording: an update finishes at the next login.
-            degradedNoticeKey = Notifications.postInternal(qsTr("Updating the compositor extension"), qsTr("Grassfield was updated, and its compositor extension is being updated in the background. The title bars of windows come back once it is done, or after the next login. Meanwhile, Super+W closes a window."));
+            degradedNoticeKey = Notifications.postInternal(qsTr("Updating the window extension"), qsTr("Grassfield was updated, and its window extension is being updated in the background. The title bars of windows come back once it is done, or after the next login. Meanwhile, Super+W closes a window."));
             break;
         case "stale-manual":
             // ADR-0041 step 2d (SP-6): no command to type; a click runs the rebuild the opt-in setting would have run.
-            degradedNoticeKey = Notifications.postInternalAction(qsTr("Log out to finish updating"), qsTr("Grassfield was updated. Click to update its compositor extension, then log out and back in. Until then windows have no title bar: Super+W closes one."), () => root.startExtensionRebuild("the notice"));
+            degradedNoticeKey = Notifications.postInternalAction(qsTr("Log out to finish updating"), qsTr("Grassfield was updated. Click to update its window extension, then log out and back in. Until then windows have no title bar: Super+W closes one."), () => root.startExtensionRebuild("the notice"));
             break;
         case "mismatch-rebuilding":
-            degradedNoticeKey = Notifications.postInternal(qsTr("Compositor extension needs a rebuild"), qsTr("It is not built for %1 yet. Windows have no title bar while it is built in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.").arg(hyprlandName()));
+            degradedNoticeKey = Notifications.postInternal(qsTr("Window extension needs a rebuild"), qsTr("It is not built for %1 yet. Windows have no title bar while it is built in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.").arg(hyprlandName()));
             break;
         case "mismatch-manual":
-            degradedNoticeKey = Notifications.postInternalAction(qsTr("Compositor extension needs a rebuild"), qsTr("It is not built for %1 yet, so windows have no title bar. Click to build it: a few minutes, in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.").arg(hyprlandName()), () => root.startExtensionRebuild("the notice"));
+            degradedNoticeKey = Notifications.postInternalAction(qsTr("Window extension needs a rebuild"), qsTr("It is not built for %1 yet, so windows have no title bar. Click to build it: a few minutes, in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.").arg(hyprlandName()), () => root.startExtensionRebuild("the notice"));
             break;
         default:
-            degradedNoticeKey = Notifications.postInternal(qsTr("Compositor extension not loaded"), qsTr("Windows have no title bar. Super+W closes a window and Super+M minimizes it."));
+            degradedNoticeKey = Notifications.postInternal(qsTr("Window extension not loaded"), qsTr("Windows have no title bar. Super+W closes a window and Super+M minimizes it."));
             return;
         }
         if (rebuild)
@@ -527,17 +527,17 @@ ShellRoot {
         const outcome = ExtensionStatus.resultNotice(status, extensionStale);
         console.info("grassfield: compositor extension rebuild: " + ExtensionStatus.outcome(status));
         if (outcome === "updated-loaded")
-            Notifications.postInternal(qsTr("Compositor extension updated"), qsTr("It is up to date and active."));
+            Notifications.postInternal(qsTr("Window extension updated"), qsTr("It is up to date and active."));
         else if (outcome === "updated-built")
-            Notifications.postInternal(qsTr("Log out to finish updating"), qsTr("The compositor extension was updated. Log out and back in to use it."));
+            Notifications.postInternal(qsTr("Log out to finish updating"), qsTr("The window extension was updated. Log out and back in to use it."));
         else if (outcome === "rebuilt-loaded")
-            Notifications.postInternal(qsTr("Compositor extension rebuilt"), qsTr("It is built for %1 and loaded.").arg(hyprlandName()));
+            Notifications.postInternal(qsTr("Window extension rebuilt"), qsTr("It is built for %1 and loaded.").arg(hyprlandName()));
         else if (outcome === "rebuilt-built")
-            Notifications.postInternal(qsTr("Compositor extension rebuilt"), qsTr("It is built for %1. Log out and back in to use it.").arg(hyprlandName()));
+            Notifications.postInternal(qsTr("Window extension rebuilt"), qsTr("It is built for %1. Log out and back in to use it.").arg(hyprlandName()));
         else if (outcome === "cannot-build")
-            Notifications.postInternalAction(qsTr("Compositor extension not rebuilt"), qsTr("Its build tools are missing, or another build is running. Click to open Windows in Settings, which installs them and tries again."), () => SettingsApp.openSection("windows"));
+            Notifications.postInternalAction(qsTr("Window extension not rebuilt"), qsTr("Its build tools are missing, or another build is running. Click to open Windows in Settings, which installs them and tries again."), () => SettingsApp.openSection("windows"));
         else
-            Notifications.postInternalAction(qsTr("Compositor extension not rebuilt"), qsTr("The build failed. Click to open Windows in Settings and try again. A new version of Grassfield brings the extension ready made."), () => SettingsApp.openSection("windows"));
+            Notifications.postInternalAction(qsTr("Window extension not rebuilt"), qsTr("The build failed. Click to open Windows in Settings and try again. A new version of Grassfield brings the extension ready made."), () => SettingsApp.openSection("windows"));
     }
 
     Process {
@@ -645,7 +645,7 @@ ShellRoot {
                 "migrations": [qsTr("Some of Omarchy’s last steps need its terminal"), qsTr("The updates are installed. Open Updates to finish them.")],
                 "aur": [qsTr("Updates installed"), qsTr("Apps from the AUR are updated in Omarchy’s terminal. Open Updates to update them.")],
                 "installed": [qsTr("Updates installed"), qsTr("This computer is up to date.")],
-                "bootimage": [qsTr("Don’t restart this computer yet"), qsTr("The update could not prepare the computer’s startup files. Open Updates for details.")],
+                "bootimage": [qsTr("Don’t restart this computer yet"), qsTr("The update could not prepare the computer’s start-up files. Open Updates for details.")],
                 "incompatible": [qsTr("This update needs a newer version of Grassfield"), SoftwareUpdate.holdWaitOver()
                     ? qsTr("It’s taking longer than expected. Open Updates to allow system updates Grassfield hasn’t tested.")
                     : qsTr("A compatible Grassfield update is expected soon. You’ll be told when it’s ready.")],

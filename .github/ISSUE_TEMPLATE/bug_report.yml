@@ -1,81 +1,74 @@
-name: Bug report
-description: Something in Grassfield does not work or looks wrong.
+name: Bug report / Signaler un défaut
+description: Something in Grassfield does not work or looks wrong. / Quelque chose ne marche pas ou s’affiche mal.
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the report. Security problems (lock screen, polkit, secret sheets, update helper, install script, package
-        signing) must NOT be reported here: see SECURITY.md and use "Report a vulnerability" in the Security tab.
-  - type: input
-    id: grassfield
+        Thank you for the report. Write in English or in French, in your own words.
+        Security problems (the lock or login screen, password sheets, updates, the install script, package signing) must NOT be reported
+        here: see SECURITY.md and use "Report a vulnerability" in the Security tab.
+
+        Merci. Écrivez en français ou en anglais, avec vos mots.
+        Les problèmes de sécurité (écran verrouillé ou de connexion, demandes de mot de passe, mises à jour, script d’installation) ne se
+        signalent PAS ici : voyez SECURITY.md et « Report a vulnerability » dans l’onglet Security.
+  - type: textarea
+    id: report
     attributes:
-      label: Grassfield version
-      description: Output of `pacman -Q grassfield-desktop`
-      placeholder: grassfield-desktop 1.0.0rc5-1
-    validations:
-      required: true
-  - type: input
-    id: omarchy
-    attributes:
-      label: Omarchy version
-      description: Output of `omarchy-version`
-    validations:
-      required: true
-  - type: input
-    id: hyprland
-    attributes:
-      label: Hyprland and Quickshell versions
-      description: Output of `pacman -Q hyprland quickshell`
+      label: Diagnostic report / Rapport de diagnostic
+      description: |
+        In Settings › General › About, choose **Create Diagnostic Report…**. It writes one file in your Downloads, with the versions, the
+        displays and the logs, without your name nor your documents. Read it, then drag it here. If Settings does not open, type
+        `grassfield-report` in a terminal (Super+Return).
+        Dans Réglages › Général › À propos, choisissez **Créer un rapport de diagnostic…**. Il écrit un fichier dans vos Téléchargements :
+        versions, écrans, journaux, sans votre nom ni vos documents. Lisez-le, puis faites-le glisser ici. Si Réglages ne s’ouvre pas,
+        tapez `grassfield-report` dans un terminal (Super+Entrée).
+      placeholder: grassfield-report-20261226-101500.txt
     validations:
       required: false
   - type: textarea
-    id: hardware
-    attributes:
-      label: Hardware and display scale
-      description: CPU, GPU, laptop or desktop, each display with its resolution and scale (for example eDP-1 2880x1800 at scale 1.25).
-    validations:
-      required: true
-  - type: textarea
     id: steps
     attributes:
-      label: Steps to reproduce
+      label: What did you do? / Qu’avez-vous fait ?
+      description: Step by step, so that someone else can do the same. / Pas à pas, pour que quelqu’un d’autre puisse faire pareil.
       placeholder: |
         1. ...
         2. ...
     validations:
       required: true
   - type: textarea
-    id: expected
-    attributes:
-      label: Expected behavior
-    validations:
-      required: true
-  - type: textarea
     id: actual
     attributes:
-      label: Actual behavior
-      description: Add a screenshot or a screen recording for anything visual (say if the scale is not 1).
+      label: What did you see? / Qu’avez-vous vu ?
+      description: |
+        For anything visual, add a picture (Super+Shift+4) or a video. / Pour un défaut visible, ajoutez une image (Super+Maj+4) ou une vidéo.
     validations:
       required: true
   - type: textarea
-    id: logs
+    id: expected
     attributes:
-      label: Logs
+      label: What did you expect? / Qu’attendiez-vous ?
+    validations:
+      required: true
+  - type: textarea
+    id: byhand
+    attributes:
+      label: Without the report / Sans le rapport
       description: |
-        The shell and its helpers log to the user journal. Useful commands, run in the Grassfield session right after the problem:
-        `journalctl --user -u grassfield-shell -b --no-pager | tail -n 200`
-        `journalctl --user -b -p warning --no-pager | tail -n 200`
-        In a nested development session the shell log is `.dev/shell.log`. Remove anything private before pasting.
+        Only if the report could not be made: your computer and displays, and what these commands print in a terminal of Grassfield.
+        Remove anything private. / Seulement si le rapport n’a pas pu être créé : votre ordinateur, vos écrans, et ce que ces commandes
+        affichent dans un terminal de Grassfield. Retirez ce qui est privé.
+        `pacman -Q grassfield-desktop hyprland quickshell; omarchy-version`
+        `journalctl --user -b -u grassfield-shell -u grassfield-security --no-pager | tail -n 200`
       render: shell
     validations:
       required: false
   - type: checkboxes
     id: checks
     attributes:
-      label: Before you send
+      label: Before you send / Avant d’envoyer
       options:
-        - label: I searched the open issues for the same problem.
+        - label: I searched the open reports for the same problem. / J’ai cherché le même défaut parmi les signalements ouverts.
           required: true
-        - label: This is not a security vulnerability (see SECURITY.md).
+        - label: This is not a security vulnerability (see SECURITY.md). / Ce n’est pas un problème de sécurité (voir SECURITY.md).
           required: true

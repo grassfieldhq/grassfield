@@ -20,7 +20,7 @@
 #                                                          the language per person, so that file alone greeted everyone in English
 #
 # If this exits, or Hyprland or the UI dies, greetd ends (its greeter ended without a session) and systemd starts it again;
-# grassfield-greetd-start gives the third start in 300 s Omarchy's login screen for the rest of the boot. On consoles 7 to 9 (ADR-0082)
+# grassfield-greetd-start gives the third start in 300 s Omarchy's login screen for the rest of the boot. On consoles 7 to 9 (ADR-0096)
 # nothing starts it again: a person's locked session is shown instead.
 #
 # Test hooks: GRASSFIELD_GREETER_DRY_RUN=1 prints the environment it would export and the command, instead of running it;
@@ -171,7 +171,7 @@ if [[ -z $judged || $judged != "$(fingerprint)" ]]; then
     exit 1
   fi
 fi
-# The computer's power and restart keys switch nothing off while a login screen runs (ADR-0082: somebody's session may be open on another
+# The computer's power and restart keys switch nothing off while a login screen runs (ADR-0096: somebody's session may be open on another
 # console): logind leaves them alone, as Omarchy's own setting makes it do for the power button. It ends with this process. Without it the
 # login screen comes all the same.
 setpriv --pdeathsig TERM -- systemd-inhibit --what=handle-power-key:handle-reboot-key --mode=block --who=Grassfield --why="Login screen" \

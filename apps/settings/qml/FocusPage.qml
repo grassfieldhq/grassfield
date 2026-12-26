@@ -81,7 +81,7 @@ SettingsPage {
 
     SettingsGroup {
         caption: qsTr("Schedule")
-        footnote: qsTr("Turned off during its hours, Calm stays off until they start again.")
+        footnote: qsTr("If you turn Calm off during its hours, it stays off until the next ones.")
 
         SettingsRow {
             title: qsTr("Turn on automatically")

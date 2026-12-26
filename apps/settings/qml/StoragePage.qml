@@ -150,7 +150,7 @@ SettingsPage {
                 x: Tokens.settingsRowInset
                 y: Tokens.settingsStorageNameBaseline - baselineOffset
                 width: Math.min(implicitWidth, (card.stacked ? allVolumes.x - Tokens.spacingSm : usedText.x - Tokens.spacingLg) - x)
-                text: root.volume && root.volume.name !== "" ? root.volume.name : qsTr("Startup Disk")
+                text: root.volume && root.volume.name !== "" ? root.volume.name : qsTr("Start-up Disk")
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize

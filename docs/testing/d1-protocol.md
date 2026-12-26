@@ -31,8 +31,10 @@ cahier is silent; the owner can change it before the first run.
   use daily. No name in the report.
 
 ### Material
-- **Four captures**, taken with `just shot` at 1920 × 1080, scale 1.25, in the default settings (light appearance, default
-  accent, Mist level, the default Dock form Ligne d'horizon, the default Grassfield wallpaper):
+- **Four captures**, taken with `just shot` at 1920 × 1080, scale 1.25, in the default settings, those a new
+  account starts with (`config/defaults/grassfield.json`: dark appearance, default accent, Mist level, the default Dock form Ligne
+  d'horizon, the default Grassfield wallpaper). People are asked about what they would really see first, so the verdict is the dark
+  set's; the same captures in light are a second set, reported apart like the Étagère's:
   1. **the desktop**: menu bar, Dock, desktop icons, no window;
   2. **an app window**: Files or Settings, active, over the desktop, with its capsule and sidebar visible;
   3. **the Overview**: three named desktops and four windows, one of them minimized.

@@ -1,6 +1,6 @@
 # ADR-0077: Settings › Users through AccountsService
 
-Status: Proposed · Date: 2026-12-13 · Decider: owner (decision Q-59 of 2026-12-13: « un panneau Utilisateurs complet via
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed · Date: 2026-12-13 · Decider: owner (decision Q-59 of 2026-12-13: « un panneau Utilisateurs complet via
 AccountsService »), design by the integrator · Related: cahier des charges § 13 (Q-59, and Q-31: the account picker of the login
 screen), ADR-0045 (Fingerprint & Key: a system D-Bus service plus polkit, the model followed here), ADR-0030 (the system
 services of Settings ask polkit themselves), ADR-0019 (dev sessions change nothing), ADR-0071 (the login screen), R12 (security

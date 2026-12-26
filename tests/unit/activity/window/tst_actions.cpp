@@ -305,13 +305,13 @@ TEST(ProcessActions, TheAppItself)
     t.actions.setSelection({own(getpid(), "Activity Monitor")});
     QVariantMap sheet = t.actions.prepare(QStringLiteral("quit"));
     EXPECT_TRUE(sheet.value(QStringLiteral("self")).toBool());
-    EXPECT_EQ(t.actions.forceQuit().value(QStringLiteral("error")).toString(), "This app can't stop itself.");
+    EXPECT_EQ(t.actions.forceQuit().value(QStringLiteral("error")).toString(), "This app can’t stop itself.");
     EXPECT_EQ(close.count(), 0);
     EXPECT_TRUE(t.actions.quit().value(QStringLiteral("done")).toBool());
     EXPECT_EQ(close.count(), 1);
     sheet = t.actions.prepare(QStringLiteral("signal"));
     EXPECT_FALSE(titles(sheet.value(QStringLiteral("signals")).toList()).contains("Stop (SIGSTOP)"));
-    EXPECT_EQ(t.actions.send(SIGTERM).value(QStringLiteral("error")).toString(), "This app can't send a signal to itself.");
+    EXPECT_EQ(t.actions.send(SIGTERM).value(QStringLiteral("error")).toString(), "This app can’t send a signal to itself.");
     // With another process: Quit signals it and closes the window too.
     const pid_t child = idleChild();
     t.actions.setSelection({own(getpid(), "Activity Monitor"), own(child)});
@@ -334,9 +334,9 @@ TEST(ProcessActions, ASessionProcess)
     EXPECT_FALSE(offered.contains("Stop (SIGSTOP)"));
     EXPECT_EQ(offered.first(), "Hangup (SIGHUP)");
     EXPECT_EQ(offered.last(), "Continue (SIGCONT)");
-    EXPECT_EQ(t.actions.send(SIGSTOP).value(QStringLiteral("error")).toString(), "The signal couldn't be sent.");
+    EXPECT_EQ(t.actions.send(SIGSTOP).value(QStringLiteral("error")).toString(), "The signal couldn’t be sent.");
     EXPECT_EQ(ending(child, false), -1);
-    EXPECT_EQ(t.actions.send(99).value(QStringLiteral("error")).toString(), "The signal couldn't be sent.");
+    EXPECT_EQ(t.actions.send(99).value(QStringLiteral("error")).toString(), "The signal couldn’t be sent.");
     // A session process is quit by SIGTERM once the second sheet is passed (the window asks; AM54).
     sheet = t.actions.prepare(QStringLiteral("quit"));
     EXPECT_EQ(sheet.value(QStringLiteral("session")).toString(), "Hyprland");
@@ -379,14 +379,14 @@ TEST(ProcessActions, AnAppUnitProcessIsNotQuitByASignal)
     QVariantMap result = t.actions.quit();
     EXPECT_FALSE(result.value(QStringLiteral("done")).toBool());
     EXPECT_TRUE(result.value(QStringLiteral("unsafe")).toBool());
-    EXPECT_EQ(result.value(QStringLiteral("error")).toString(), "The process couldn't be quit safely.");
+    EXPECT_EQ(result.value(QStringLiteral("error")).toString(), "The process couldn’t be quit safely.");
     EXPECT_EQ(ending(child, false), -1);
     EXPECT_TRUE(t.actions.forceQuit().value(QStringLiteral("done")).toBool());
     EXPECT_EQ(ending(child), SIGKILL);
     const pid_t a = idleChild(), b = idleChild();
     t.actions.setSelection({own(a), own(b)});
     t.actions.prepare(QStringLiteral("quit"));
-    EXPECT_EQ(t.actions.quit().value(QStringLiteral("error")).toString(), "These processes couldn't all be quit safely.");
+    EXPECT_EQ(t.actions.quit().value(QStringLiteral("error")).toString(), "These processes couldn’t all be quit safely.");
     t.actions.forceQuit();
     EXPECT_EQ(ending(a), SIGKILL);
     EXPECT_EQ(ending(b), SIGKILL);
@@ -444,13 +444,13 @@ TEST(ProcessActions, TheDevGuard)
         t.actions.setSelection({own(child)});
         t.actions.prepare(QStringLiteral("quit"));
         EXPECT_EQ(t.actions.quit().value(QStringLiteral("error")).toString(),
-                  "Development session: only the nested session's processes can be quit.");
+                  "Development session: only the nested session’s processes can be quit.");
         EXPECT_EQ(t.actions.forceQuit().value(QStringLiteral("error")).toString(),
-                  "Development session: only the nested session's processes can be quit.");
+                  "Development session: only the nested session’s processes can be quit.");
         // Send Signal too (the review of 1153365: its guard was untested).
         t.actions.prepare(QStringLiteral("signal"));
         EXPECT_EQ(t.actions.send(SIGTERM).value(QStringLiteral("error")).toString(),
-                  "Development session: only the nested session's processes can be quit.");
+                  "Development session: only the nested session’s processes can be quit.");
         EXPECT_EQ(ending(child, false), -1);
     }
     {
@@ -470,12 +470,12 @@ TEST(ProcessActions, AFailedSignalIsShown)
     ProcessActions a(f.proc());
     a.setSelection({{4242, 777, QStringLiteral("fixture"), true, false}});
     ASSERT_TRUE(a.prepare(QStringLiteral("quit")).value(QStringLiteral("ok")).toBool());
-    EXPECT_EQ(a.quit().value(QStringLiteral("error")).toString(), "The process couldn't be quit.");
-    EXPECT_EQ(a.forceQuit().value(QStringLiteral("error")).toString(), "The process couldn't be quit.");
+    EXPECT_EQ(a.quit().value(QStringLiteral("error")).toString(), "The process couldn’t be quit.");
+    EXPECT_EQ(a.forceQuit().value(QStringLiteral("error")).toString(), "The process couldn’t be quit.");
     a.setSelection({{4242, 777, QStringLiteral("fixture"), true, false}});
     a.prepare(QStringLiteral("signal"));
-    EXPECT_EQ(a.send(SIGHUP).value(QStringLiteral("error")).toString(), "The signal couldn't be sent.");
-    EXPECT_EQ(a.send(SIGTERM).value(QStringLiteral("error")).toString(), "The signal couldn't be sent."); // the action's words
+    EXPECT_EQ(a.send(SIGHUP).value(QStringLiteral("error")).toString(), "The signal couldn’t be sent.");
+    EXPECT_EQ(a.send(SIGTERM).value(QStringLiteral("error")).toString(), "The signal couldn’t be sent."); // the action's words
     // The unit is read through the descriptor: the fixture's session unit names the second sheet's process.
     f.write("proc/4242/cgroup", std::string("0::") + kSession + "\n");
     EXPECT_EQ(a.prepare(QStringLiteral("quit")).value(QStringLiteral("session")).toString(), "fixture");
@@ -526,7 +526,7 @@ TEST(ProcessActions, AWindowedProcessIsQuitByTheShell)
         ASSERT_TRUE(finished.wait(2000));
         const QVariantMap f = finished.at(0).at(0).toMap();
         EXPECT_TRUE(f.value(QStringLiteral("unsafe")).toBool()) << answer.toStdString();
-        EXPECT_EQ(f.value(QStringLiteral("error")).toString(), "The process couldn't be quit safely.");
+        EXPECT_EQ(f.value(QStringLiteral("error")).toString(), "The process couldn’t be quit safely.");
         EXPECT_EQ(ending(b, false), -1);
         EXPECT_TRUE(t.actions.forceQuit().value(QStringLiteral("done")).toBool());
         EXPECT_EQ(ending(b), SIGKILL);

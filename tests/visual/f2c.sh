@@ -127,7 +127,7 @@ case $surface in
       [[ $(vs_ipc notifications status) == *center=true* ]] || { echo "f2c gallery: the Notification Center did not open ($ap)" >&2; exit 1; }
       shot "gallery-$tag-$ap-center"
       # The "Edit Widgets" pill sits under the last widget, so its row depends on how many notices the Center holds (a start-up
-      # notice such as "Compositor extension not loaded" adds a row, 142 px lower): try each known row and keep the first
+      # notice such as "Window extension not loaded" adds a row, 142 px lower): try each known row and keep the first
       # click that opens the gallery (its panel changes at least 5000 pixels of that region, the dark one differed by 28863 over the whole screen, measured). F2C_PILL overrides the first row. No
       # click opening it is a failure, never a "gallery" shot that is the Center again.
       opened=""

@@ -136,7 +136,7 @@ Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows giv
   and 12.13; ADR-0068 lot 4: it was the clear "gallery" glass; full width, 164 pt with the menu bar, hairline under it, no dew
   rim at the screen's top edge), raised to the legibility floor over the backdrop, and its names use the primary text colour on it;
   the hovered window's name plate is the menu class (a small text plate under the pointer), so the old "overview captions" exemption is gone (the window count captions were removed).
-- v1 shows thumbnails, not the real windows moving; real-window transforms need the plugin (v2).
+- Without the plugin the Overview shows thumbnails; with it the real windows move ("v2" below).
 - v2 (plugin side): popups are not transformed, full-screen windows are not transformed, fractional scales and
   rotated outputs are not verified (see "Shell contract" item 8).
 - Close focus, what is left (R13 follow-up 2026-10-20):
@@ -182,7 +182,7 @@ Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows giv
   its apps ("%1 and %2", one app's name alone, else Full Screen).
 - Desktops bar tiles (v1; since lot 5 the row of named desktops, "Direction and named desktops" above): "Desktop N", window count and up to 4 app icons; no capture of the workspace (the real
   tile thumbnails need v2). Click a tile: switch and close. "+": focus the next workspace id, Overview stays open.
-  macOS details (ADR-0024 lot 5, C-19; docs/audits/visual-tahoe-2026-10-25.md § Overview): N is the tile's position
+  macOS details (ADR-0024 lot 5, C-19): N is the tile's position
   (Desktop 1, 2, ... from the left), never the Hyprland workspace id (the Window menu's Move to Desktop numbers them the
   same way); the selection ring is drawn outside the 138 x 90 thumbnail, 1 clear of it (`overview.selectionWidth` 3,
   `ringGap` 1), whose top is `overview.barTopMargin` 21 below the bar; the name is `overview.tileLabelGap` 6 below; the "+"

@@ -283,11 +283,11 @@ FocusScope {
         case "image":
             return qsTr("Images");
         case "movie":
-            return qsTr("Movies");
+            return qsTr("Videos");
         case "music":
             return qsTr("Music");
         case "application":
-            return qsTr("Applications");
+            return qsTr("Apps");
         case "archive":
             return qsTr("Archives");
         }

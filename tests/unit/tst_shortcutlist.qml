@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// The list of the keyboard shortcuts (ADR-0078): the shell's sheet (Super+/) and Settings > Keyboard show the session's own keys by
+// The list of the keyboard shortcuts (ADR-0098): the shell's sheet (Super+/) and Settings > Keyboard show the session's own keys by
 // group, the field filters them, an unknown word says so.
 TestCase {
     id: testCase

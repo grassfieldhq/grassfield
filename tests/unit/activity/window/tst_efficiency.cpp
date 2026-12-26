@@ -67,14 +67,14 @@ TEST(Efficiency, AvailableForAnOwnAppUnitWithTheReasonOtherwise)
     EXPECT_TRUE(f.e.on());
     f.e.setTarget(target(true, false));
     EXPECT_FALSE(f.e.available());
-    EXPECT_EQ(f.e.reason(), QStringLiteral("This process isn't running as an app."));
+    EXPECT_EQ(f.e.reason(), QStringLiteral("This process isn’t running as an app."));
     f.e.setTarget(target(true, false, true));
     EXPECT_EQ(f.e.reason(), QStringLiteral("This process is part of your session."));
     f.e.setTarget(target(true, true, true)); // an app unit's name, but the session's process: never
     EXPECT_FALSE(f.e.available());
     EXPECT_EQ(f.e.reason(), QStringLiteral("This process is part of your session."));
     f.e.setTarget(target(false, false));
-    EXPECT_EQ(f.e.reason(), QStringLiteral("This process isn't running as an app."));
+    EXPECT_EQ(f.e.reason(), QStringLiteral("This process isn’t running as an app."));
     // AM76: no user manager, no item at all.
     f.e.setTarget(target());
     QSignalSpy changed(&f.e, &Efficiency::changed);
@@ -126,10 +126,10 @@ TEST(Efficiency, AFailureSaysSoAndTurningOffNeverFallsBack)
     f.e.set(false);
     ASSERT_EQ(f.calls.size(), 1u);
     ASSERT_EQ(finished.count(), 1);
-    EXPECT_EQ(finished.at(0).at(0).toString(), QStringLiteral("Efficiency Mode couldn't be turned off."));
+    EXPECT_EQ(finished.at(0).at(0).toString(), QStringLiteral("Efficiency Mode couldn’t be turned off."));
     f.answers = {QStringLiteral("org.freedesktop.systemd1.NoSuchUnit")};
     f.e.set(true);
-    EXPECT_EQ(finished.at(1).at(0).toString(), QStringLiteral("Efficiency Mode couldn't be turned on."));
+    EXPECT_EQ(finished.at(1).at(0).toString(), QStringLiteral("Efficiency Mode couldn’t be turned on."));
     EXPECT_EQ(f.calls.size(), 2u); // only InvalidArgs on the idle weight falls back
 }
 
@@ -141,7 +141,7 @@ TEST(Efficiency, TheUnitIsReadAgainWhenChosen)
     f.cgroup = kSession; // the row was an app's; the process is in the session's unit now
     f.e.set(true);
     EXPECT_TRUE(f.calls.empty());
-    EXPECT_EQ(finished.at(0).at(0).toString(), QStringLiteral("This process isn't running as an app."));
+    EXPECT_EQ(finished.at(0).at(0).toString(), QStringLiteral("This process isn’t running as an app."));
     f.cgroup.clear(); // it ended
     f.e.set(true);
     EXPECT_TRUE(f.calls.empty());

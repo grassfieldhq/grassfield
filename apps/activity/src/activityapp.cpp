@@ -535,7 +535,7 @@ void ActivityApp::setGraphMode(const QString &graph, const QString &mode)
 
 QVariantList ActivityApp::dockIcons() const
 {
-    const char *const titles[] = {QT_TRANSLATE_NOOP("ActivityApp", "Show Application Icon"), QT_TRANSLATE_NOOP("ActivityApp", "Show Network Usage"),
+    const char *const titles[] = {QT_TRANSLATE_NOOP("ActivityApp", "Show App Icon"), QT_TRANSLATE_NOOP("ActivityApp", "Show Network Usage"),
                                   QT_TRANSLATE_NOOP("ActivityApp", "Show Disk Activity"), QT_TRANSLATE_NOOP("ActivityApp", "Show CPU Usage"),
                                   QT_TRANSLATE_NOOP("ActivityApp", "Show CPU History")};
     QVariantList list;

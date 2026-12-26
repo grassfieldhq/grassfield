@@ -1,6 +1,6 @@
 #pragma once
 
-// Sticky Keys (ADR-0083, docs/specs/compositor.md FR61): the modifier keys that hold for the next key, for the menu bar's sign. Pure:
+// Sticky Keys (ADR-0097, docs/specs/compositor.md FR61): the modifier keys that hold for the next key, for the menu bar's sign. Pure:
 // no Hyprland, no key is ever seen here, only which modifiers are latched or locked.
 
 #include <cstdint>

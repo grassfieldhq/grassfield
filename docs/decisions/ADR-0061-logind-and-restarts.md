@@ -1,5 +1,5 @@
 # ADR-0061: The lock follows logind's Lock signal, sets LockedHint, and keeps its idle count across a restart
-Status: Proposed (security-session audit, round 2) · Date: 2026-11-19 · Decider: integrator · Related: ADR-0010, ADR-0041 (step 1, S2), docs/specs/security.md "logind, restarts and refusals"
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed (security-session audit, round 2) · Date: 2026-11-19 · Decider: integrator · Related: ADR-0010, ADR-0041 (step 1, S2), docs/specs/security.md "logind, restarts and refusals"
 
 ## Context
 

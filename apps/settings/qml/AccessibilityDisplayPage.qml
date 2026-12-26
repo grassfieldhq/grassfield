@@ -176,7 +176,7 @@ SettingsPage {
     function statusText(): string {
         return themeStatus.result === "failed" ? root.failureText()
             : themeStatus.result === "building" && root.customColors ? qsTr("Applying the new pointer colours…")
-            : qsTr("The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield compositor extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.");
+            : qsTr("The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield window extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.");
     }
 
     SettingsGroup {

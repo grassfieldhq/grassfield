@@ -65,7 +65,7 @@ end
 local kb_layout, kb_variant = hl.get_config("input.kb_layout"), hl.get_config("input.kb_variant")
 local keys_of = require("grassfield.keys").setup(kb_layout, kb_variant)
 
--- The person's own shortcuts (Settings > Keyboard, ADR-0083): shortcuts.lua beside keyboard.lua. Without the module every bind keeps its keys.
+-- The person's own shortcuts (Settings > Keyboard, ADR-0097): shortcuts.lua beside keyboard.lua. Without the module every bind keeps its keys.
 local own_ok, own = pcall(require, "grassfield.shortcuts")
 if not own_ok then own = nil end
 if own then own.setup(keys_of.layouts[1] and keys_of.place or nil) end
@@ -270,7 +270,7 @@ end
 
 -- Desktops. Super+Alt+Left/Right goes to the next one, with Shift the window goes along; Super+Ctrl+1..9 goes to the n-th of the
 -- display in use, with Shift the window goes there and the view follows it. Ctrl+Left/Right and Ctrl+1..9 stay with the
--- applications, where they move by word and open tabs and views (ADR-0078, which amends ADR-0002); Settings > Keyboard gives
+-- applications, where they move by word and open tabs and views (ADR-0098, which amends ADR-0002); Settings > Keyboard gives
 -- them back to the Desktops (desktop_keys = "control" in keyboard.lua, read by input.lua).
 -- The shell finds the desktop (Compositor.goToDesktop): the number is the one it shows, the place in the display's row, not
 -- Hyprland's own number, which skips (ADR-0070, amendment of 2026-12-25); past the last one it makes one new desktop, never a
@@ -338,7 +338,7 @@ if type(kb_layout) == "string" and kb_layout ~= "" then
     all_latin = all_latin and not (type(input) == "table" and input.latin and not input.latin(layout))
   end
 end
--- An input method (Japanese, Chinese, Korean: fcitx5's, ADR-0083) counts as a source: with one, the shell steps through the layouts and
+-- An input method (Japanese, Chinese, Korean: fcitx5's, ADR-0097) counts as a source: with one, the shell steps through the layouts and
 -- the methods (InputSource.stepSource), since Hyprland knows only the layouts. The shell has this file read again when the first one comes.
 local methods = (not dev_session and type(input) == "table" and input.input_methods) and input.input_methods() or 0
 if layouts + methods >= 2 then

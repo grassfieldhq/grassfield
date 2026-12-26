@@ -152,7 +152,7 @@ TestCase {
         compare(s.title, "Update your system first");
         verify(!find(s, i => i.text !== undefined && String(i.text).indexOf("HTTP 404") >= 0 && i.visible), "the mirror’s answer stays in the log");
         // The system older than the mirror (the integrator's note on PR #36): plain words and one action, Software Update.
-        compare(s.message, "Your system needs to be updated before you can install apps. Update it in Settings > General > Updates, then get the app again.");
+        compare(s.message, "Your system needs to be updated before you can install apps. Update it in Settings › General › Updates, then get the app again.");
         compare(s.confirmText, "Update Now…");
         s.cancel();
 
@@ -220,7 +220,7 @@ TestCase {
         t.win.requestGet(t.backend.find("org.example.Games"));
         t.backend.planReady("org.example.Games", "install", {refusal: "omarchyChanged", packages: [], detail: "install/helpers/gpu.sh"});
         compare(s.title, "“Game Hub” can’t be installed now");
-        compare(s.message, "This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        compare(s.message, "This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.");
         compare(s.confirmText, "OK");
         verify(find(s, i => i.text === "install/helpers/gpu.sh") !== null, "the file that differs, for whoever checks");
         s.close();
@@ -274,7 +274,7 @@ TestCase {
         for (const c of [["repository", "", "“example-app-bin” is in a repository", "A repository has this package, or one that provides it: the Store installs it from there, without building it."],
                          ["notOnAur", "python-pytest", "“example-app-bin” can’t be installed now", "It needs python-pytest, which neither the repositories nor the AUR have."],
                          ["omarchyChanged", "bin/omarchy-pkg-aur-add", "“example-app-bin” can’t be installed now",
-                          "Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been."]]) {
+                          "Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been."]]) {
             t.win.requestGet(app);
             t.backend.planReady("aur:example-app-bin", "install", {refusal: c[0], packages: [], detail: c[1]});
             compare(s.title, c[2]);

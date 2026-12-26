@@ -17,7 +17,7 @@ TestCase {
         compare(InputSource.parse("k," + "a".repeat(200)), null);
     }
 
-    // ADR-0083: the layouts, then the input methods; the method that is on is the one in use, else the layout.
+    // ADR-0097: the layouts, then the input methods; the method that is on is the one in use, else the layout.
     function test_layoutsThenMethods() {
         const list = [{layout: "fr", variant: "", index: 0}, {layout: "us", variant: "", index: 1}];
         compare(InputSource.entries(list, ["mozc"]), [{kind: "layout", at: 0}, {kind: "layout", at: 1}, {kind: "method", id: "mozc"}]);

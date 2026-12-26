@@ -1,6 +1,6 @@
 # ADR-0073: One device pixel grid for the shell and the apps
 
-Status: Proposed · Date: 2026-12-12 · Decider: owner (the finish request of 12 December: "des traits nets à 1 et à 1,25", and
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed · Date: 2026-12-12 · Decider: owner (the finish request of 12 December: "des traits nets à 1 et à 1,25", and
 "il faut aussi auditer en 200 %"), design by the UI engineer · Related: ADR-0024 (the pixel grid at scale 1), ADR-0039 (rule 6:
 tokens only), ADR-0068, `docs/testing/ui-audit-2026-12-12.md` (C2, P1 to P11, K10) · Number: 0073 (the next free number:
 `docs/decisions/` ends at ADR-0072; renumber at merge if another change took it)

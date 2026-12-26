@@ -353,7 +353,7 @@ above do not change. The windows' Hyprland shadows keep their pair (the composit
 ## 8. Motion
 
 Tokens: `motion.fast` 120, `normal` 220, `slow` 350, `panel` 650, `reducedMax` 100; curves `curveStandard`
-(0.2, 0, 0, 1), `curvePanel` (0.24, 0.24, 0.15, 1.04), `curveEnter` (0.32, 0.72, 0, 1), `curveExit` (0.4, 0, 1, 1).
+(0.2, 0, 0, 1), `curvePanel` (0.3, 0.9, 0.3, 1.08; an overshoot of about 1.7 %, owner decision Q-23), `curveEnter` (0.32, 0.72, 0, 1), `curveExit` (0.4, 0, 1, 1).
 New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350, `sproutOvershoot` 0.03, `sproutStiffness` 260, `sproutDamping` 0.82, `foldDuration` 220,
 `foldTravel` 330, `restoreDuration` 450, `overviewStagger` 70, `overviewOpen` 300.
 
@@ -762,7 +762,7 @@ the chips.
 
 ### 12.16 Lock and login
 Lock: wallpaper from the Grassfield collection, Mist lock class, clock in Fraunces 96, the user's name, password field
-radius 26. "Change User" at the foot only when the machine has more than one account (ADR-0082; the login screen's foot capsule); the
+radius 26. "Change User" at the foot only when the machine has more than one account (ADR-0096; the login screen's foot capsule); the
 layout's code at the start of the field with several layouts; the line under the field says what the fingerprint reader waits for or
 refused (security.md). Security code (`WlSessionLock`,
 PAM) is untouched; any visual change gets the security review (R12).
@@ -771,7 +771,7 @@ Login (greetd, ADR-0071): the same lock face on the default artwork, from the sa
 (the picture or the initials), `PasswordField` (the dark inset, radius 26, the return arrow, no ring: U23), `LockMessage`
 (the line under the field, the Caps Lock hint, `lock.messageSize`) and `ShakeCue` (the wrong-password cue, section 8). At
 the foot: the keyboard layout ("Keyboard: French", a keyboard glyph before it, the name in the screen's language), Restart and Shut Down (not while somebody's session is
-open: a line in the same place says so, `lock.messageSize`, ADR-0082), capsules in the field's dark inset with the lock
+open: a line in the same place says so, `lock.messageSize`, ADR-0096), capsules in the field's dark inset with the lock
 face's white ring (`lock.focusRingOpacity`, 3.48:1 over the Mist; the accent ring would fall to 2.06:1), reached with Tab, a
 click never taking the keyboard from the field. Restart and Shut Down ask twice: the first press arms the button, whose word
 becomes the question ("Restart now?", its new name announced), a second press within `lock.powerConfirmMs` confirms; Escape,
@@ -918,10 +918,54 @@ Interface words are part of the design (cahier R-4.8.5). FR / EN:
 | Focus (the Screenshot tool that dims all but a box) | Halo | Halo |
 | Emoji & Symbols | Émojis et caractères… | Emoji & Characters… |
 
+**One thing, one word** (audit of 2026-12-26, A7-31). What a person meets in two places has one name in each language; the words of the last
+column are not shown any more. `tests/ci/ui_names.py` (`HOUSE`) refuses those that can be told by a program.
+
+| Thing | French | English | Not |
+|---|---|---|---|
+| A program | app | app | application (but the folder « Applications » of the disk keeps its name) |
+| Sleep | mettre en veille, la veille, la mise en veille | sleep | suspendre l’activité, suspension |
+| Open and close a session | ouvrir / fermer la session, l’ouverture de session | log in, log out | se connecter, déconnexion |
+| The login screen and the moment | écran de connexion ; à la prochaine connexion | login screen, next login | |
+| « Connexion » alone | the network, a server | connection | a session |
+| A network that wants a name or a code | s’identifier, « Identifiez-vous » | sign in | connexion à faire |
+| Bluetooth | jumeler | pair | associer |
+| The way a keyboard writes | méthode de saisie | input source | source de saisie |
+| Undo taken back | Rétablir | Redo | Refaire |
+| The button that ends a sheet whose changes are already made | Terminé | Done | « OK » for “Done” (« OK » is “OK”: something was only read) |
+| Turn a picture | Pivoter à gauche, pivoter | Rotate Left | Faire pivoter |
+| What someone or an app may do | autorisation | permission | privilège, permission (in French) |
+| End an app that no longer answers | Arrêter | Stop | Fin de tâche, End Task |
+| The same picture on two displays | en miroir | mirrored | recopie |
+| The Feed, in a sentence | le Fil | the Feed | « Le Fil » after a word |
+| Settings, in a sentence | dans Réglages ; « Réglages › Général » | in Settings; Settings › General | dans les Réglages ; “>” |
+| A page of Settings, in a menu | Réglages du son… | Sound Settings… | Réglages Son… |
+| Search, in a sentence | la Recherche | Search | Recherche (alone) |
+| The Store | le Store | the Store | la Boutique |
+| Light of the keys | luminosité du clavier | keyboard brightness | rétroéclairage |
+| The chip that calculates | processeur | CPU | CPU (in French) |
+| Where sound goes | périphérique | device | appareil (that one is Bluetooth's and USB's) |
+| Make a package or the extension | construire | build | compiler |
+| Two files of one name | Conserver les deux | Keep Both | garder les deux |
+| Windows side by side | Disposer | Arrange | Organiser |
+| A search kept in Files | recherche enregistrée | saved search | dossier intelligent, Smart Folder |
+| Films and clips | Vidéos | Videos | Movies |
+| Films the screen | Filmer | Record | Enregistrer (it is “Save”) |
+| A change that failed | La modification n’a pas pu être enregistrée. | The change could not be saved. | Le changement n’a pas pu… |
+| Keys | Super first: Super+Ctrl+T ; Ctrl, Entrée, Échap | Super+Ctrl+T; Ctrl, Return, Esc | Contrôle, Retour ; Ctrl+Super+… |
+| Hyprland | d’Hyprland | of Hyprland | de Hyprland |
+| The net | Internet | the internet | internet (in French) |
+| Units | ko, Mo, Go (1000) | kB, MB, GB | KB |
+
+English is spelt as in Britain: colour, centre, grey, favourites, catalogue, licence, behaviour, cancelled, recognise. "Title bar" and "start-up"
+are written so. A name of a button in a sentence stands between « » (“ ” in English): « Choisissez « Annuler » ». Sentences are those a
+person would say: a verb, no noun piled on a noun, nothing a person of twelve would have to look up.
+
 **States and casing.** States are in sentence case. A noun phrase, or a state line among controls (a list or menu row, a
 tile), takes no full stop ("No results", "Wi-Fi is off"). Prose (a view's message, a note, a notice, a detail line, a
 footnote) is full sentences that each end with a full stop ("This folder is empty.", "This computer is offline."). Use …
-for work under way, and the typographic ’ “ ” (`tests/ci/typographic_apostrophes.py`). Offline always reads "This computer
+for work under way, and the typographic ’ “ ” in both languages, in the QML, the C++, the polkit messages and the catalogue
+(`tests/ci/typographic_apostrophes.py`). Offline always reads "This computer
 is offline". A visible string never names a daemon, a protocol or a command.
 
 English is the source language of the strings (`qsTr`), French the first translation. Generic words (File, Edit, View,
@@ -1148,8 +1192,8 @@ Lot 6 (2026-12-02):
   the panel class (R-4.4.1); no surface changes. Updated with what they pinned: `tst_glassclasses`, `tst_mist`,
   `tst_glasstint`, `tst_materialshadow`, `tst_tokens`, `tst_pixelgrid`, `tst_glassrects`, `tst_sheetbuttons`,
   `contrast-roles.json`, the provenance ratchet (1130).
-- **Open**: the sprout's origin and rise (plugin); `motion.curvePanel`'s overshoot is 0.14 %, invisible (a visible 2 %
-  would change a curve sheets and banners share: an owner decision); the security host binds neither the transparency,
+- **Open**: the sprout's origin and rise (plugin); `motion.curvePanel`'s overshoot was 0.14 %, invisible (settled since:
+  about 1.7 %, owner decision Q-23); the security host binds neither the transparency,
   the Mist level nor the density (a pinned file: after the review); the screen saver keeps the old scrim and Inter
   clock (the SDDM greeter was dropped, Q-30); the
   words left by the lexicon pass: `bindings.lua` keeps "Notification Center", "Force Quit Applications" and "Activity

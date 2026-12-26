@@ -104,10 +104,10 @@ function getBlockText(reason, kind) {
 // A setup, or an AUR app, while the installed Omarchy differs from the release the catalog checked (ADR-0037 b.2, g).
 function omarchyChangedText(kind) {
     if (kind === "aur")
-        return qsTr("Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        return qsTr("Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.");
     if (kind === "getFlatpak")
-        return qsTr("Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
-    return qsTr("This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        return qsTr("Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.");
+    return qsTr("This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.");
 }
 
 // An AUR result's line (SR7): its votes, and the out-of-date flag; "" for any other app.
@@ -183,7 +183,7 @@ function resultText(result) {
         case "notFinished":
             return qsTr("The update did not finish. Check your connection to the internet, then try again.");
         case "lostTrack":
-            return qsTr("The Store stopped following this operation after a long time. Check what is installed in Installed.");
+            return qsTr("The Store stopped following this operation after a long time. Look in “Installed” to see what was installed.");
         case "noSpace":
             return qsTr("There is no room left on the disk for this update.");
         case "connection":
@@ -203,7 +203,7 @@ function resultText(result) {
     case "notFinished":
         return removing ? qsTr("The uninstallation did not finish.") : qsTr("The installation did not finish.");
     case "lostTrack":
-        return qsTr("The Store stopped following this operation after a long time. Check what is installed in Installed.");
+        return qsTr("The Store stopped following this operation after a long time. Look in “Installed” to see what was installed.");
     case "timedOut":
         return qsTr("The request for permission timed out.");
     case "didNotStart":
@@ -218,9 +218,9 @@ function resultText(result) {
         return qsTr("Your system needs to be updated before you can install apps.");
     case "updateTerminal":
         // "Update, Then Install" (ADR-0080 s3), and an update that asks something: Software Update says what, and opens the terminal.
-        return qsTr("The system’s update runs in Omarchy’s terminal this time. Finish it in Settings > General > Updates, then get the app again.");
+        return qsTr("The system’s update runs in Omarchy’s terminal this time. Finish it in Settings › General › Updates, then get the app again.");
     case "updateFailed":
-        return qsTr("The system’s update did not finish, so the app was not installed. Settings > General > Updates says what happened.");
+        return qsTr("The system’s update did not finish, so the app was not installed. Settings › General › Updates says what happened.");
     case "refused":
         // The AUR's plan checked again in the terminal (a repository has the package now, or it is protected or needed).
         return removing ? qsTr("This app can’t be uninstalled from the Store.")
@@ -578,7 +578,7 @@ function asksForMoreText(app) {
     if (!app || !app.asksForMore)
         return "";
     if (app.permissionsUnknown)
-        return qsTr("What this update can reach couldn’t be checked.");
+        return qsTr("Can’t tell what this update can reach.");
     const words = [];
     for (const c of app.permissionChanges || []) {
         if (c.change !== "added" && c.change !== "widened")
@@ -742,20 +742,20 @@ function hostOf(url) {
 // then what would bring it.
 function unavailableReason(catalog, appData, online) {
     if (!online)
-        return qsTr("This computer is offline, and it has no saved catalog or app data yet.");
+        return qsTr("This computer is offline, and it has no saved catalogue or app data yet.");
     const parts = [];
     switch (catalog ? catalog.problem : "") {
     case "unconfigured":
-        parts.push(qsTr("This version of Grassfield has no catalog host yet."));
+        parts.push(qsTr("The catalogue isn’t online yet."));
         break;
     case "untrusted":
-        parts.push(qsTr("The Grassfield catalog can’t be verified: no trusted Grassfield key is installed yet."));
+        parts.push(qsTr("The Grassfield catalogue can’t be verified: no trusted Grassfield key is installed yet."));
         break;
     case "refused":
-        parts.push(qsTr("The Grassfield catalog could not be verified."));
+        parts.push(qsTr("The Grassfield catalogue could not be verified."));
         break;
     case "unavailable":
-        parts.push(qsTr("The Grassfield catalog could not be fetched."));
+        parts.push(qsTr("The Grassfield catalogue could not be fetched."));
         break;
     }
     if (appData && appData.problem === "download")

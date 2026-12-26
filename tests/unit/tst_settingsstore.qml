@@ -516,19 +516,19 @@ TestCase {
         const keysOf = (layout, title) => (Bindings.rows(sessionBinds(layout), "", t => t, k => k).find(r => r.title === title) ?? {keys: []}).keys.join(" | ");
         for (const [title, us, fr] of [
                 ["Search", "Super+Space", "Super+Space"],
-                ["Switch application", "Super+Tab", "Super+Tab"],
-                ["Next window of the application", "Super+Key above Tab", "Super+Key above Tab"],
+                ["Switch app", "Super+Tab", "Super+Tab"],
+                ["Next window of the app", "Super+Key above Tab", "Super+Key above Tab"],
                 ["Go to Desktop 1 to 9", "Super+Ctrl+1…9", "Super+Ctrl+1…9"],
                 ["Move the window to Desktop 1 to 9", "Super+Ctrl+Shift+1…9", "Super+Ctrl+Shift+1…9"],
                 ["Bring plateau 1 to 4 forward", "Super+Alt+1…4", "Super+Alt+1…4"],
-                ["Tab or view 1 to 9 in the application", "Super+1…9", "Super+1…5 | Super+Shift+6 | Super+7…9"],
+                ["Tab or view 1 to 9 in the app", "Super+1…9", "Super+1…5 | Super+Shift+6 | Super+7…9"],
                 ["Screenshot of the screen", "Super+Shift+3", "Super+Shift+3"],
                 ["Screenshot of a selection", "Super+Shift+4 | Print Screen", "Super+Shift+4 | Print Screen"],
                 ["Capture text from the screen", "Super+Shift+2", "Super+Shift+2"],
                 ["Stop the screen recording", "Super+Ctrl+Esc", "Super+Ctrl+Esc"],
                 ["Back", "Super+[", "Super+^"],
                 ["Forward", "Super+]", "Super+$"],
-                ["Zoom out in the application", "Super+-", "Super+-"],
+                ["Zoom out in the app", "Super+-", "Super+-"],
                 ["Tile the window to the top-left quarter", "Super+Ctrl+U", "Super+Ctrl+U"],
                 ["Keyboard shortcuts", "Super+/ | Super+F1 | F1", "Super+Shift+: | Super+F1 | F1"],
                 ["Apps", "F4 | Super", "F4 | Super"],
@@ -568,11 +568,11 @@ TestCase {
         // The sheet's rows (ShortcutList): by group, in their order, several keys of one action in one row, the filter on every
         // word without accents or case, no media key.
         const rows = Bindings.rows(list, "", t => t, k => k);
-        compare(rows[0].group, "Applications");
-        verify(rows.some(r => r.title === "Save" && r.keys[0] === "Super+S" && r.group === "In the Application"));
+        compare(rows[0].group, "Apps");
+        verify(rows.some(r => r.title === "Save" && r.keys[0] === "Super+S" && r.group === "In the App"));
         verify(rows.some(r => r.title === "Next Desktop" && r.keys.indexOf("Super+Alt+Right") >= 0));
         verify(rows.every(r => r.keys.every(k => k.indexOf("XF86") < 0)));
-        compare(rows.filter(r => r.title === "Quit the application").length, 1);
+        compare(rows.filter(r => r.title === "Quit the app").length, 1);
         compare(Bindings.rows(list, "DESKTOP next", t => t, k => k).map(r => r.title), ["Next Desktop", "Move the window to the next Desktop"]);
         compare(Bindings.rows(list, "enregistrer", t => t === "Save" ? "Enregistrer" : t, k => k).length, 1);
         compare(Bindings.rows(list, "fermer fenetre", t => t === "Close window" ? "Fermer la fenêtre" : t, k => k).length, 1);

@@ -1,5 +1,5 @@
 # ADR-0024: Visual direction: macOS 27 coherence, macOS 26 glass
-Status: Accepted (owner decision 2026-10-25: « Je veux la cohérence de Golden Gate et l'approche glass de Tahoe »); the
+Status: **Superseded by ADR-0068** (2026-12-02), but for the corner radii (cahier Q-11). It was: Accepted (owner decision 2026-10-25: « Je veux la cohérence de Golden Gate et l'approche glass de Tahoe »); the
 values and the implementation plan below are the integrator's proposal, applied provisionally and refined on captures ·
 Date: 2026-10-25 · Decider: owner (direction), integrator (values)
 

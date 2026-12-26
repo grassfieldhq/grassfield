@@ -1,6 +1,6 @@
-# ADR-0082: Another person opens their session from a locked computer
+# ADR-0096: Another person opens their session from a locked computer
 
-Status: Proposed · Date: 2026-12-25 · Decider: owner (cahier des charges § 6.8 asks for "Changer d'utilisateur" with several accounts;
+Status: Accepted (2026-12-26, by the lead's delegation, to be confirmed by the owner; built, not published yet) · Number: ADR-0082 until 26 December 2026 · Date: 2026-12-25 · Decider: owner (cahier des charges § 6.8 asks for "Changer d'utilisateur" with several accounts;
 the audit of 24 December, A11-44), design by the shared components lot · Related: ADR-0010 (the lock), ADR-0041 (the security process),
 ADR-0071 (the login screen on greetd; owner decision Q-31, its account picker) · R12: the lock, a system unit, a polkit rule and a script
 run as root; an independent security review reads all of it

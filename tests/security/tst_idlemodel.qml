@@ -849,7 +849,7 @@ TestCase {
         compare(IdleModel.sessionSignal(path + ": org.freedesktop.login1.Session.Unlock ()", path), "unlock");
         compare(IdleModel.sessionSignal("/org/freedesktop/login1/session/_33: org.freedesktop.login1.Session.Lock ()", path), null, "another session");
         compare(IdleModel.sessionSignal(path + ": org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {'LockedHint': <true>}, @as [])", path), null);
-        // The session leaves the screen (ADR-0082): Active becomes false; coming back, another property or another session say nothing.
+        // The session leaves the screen (ADR-0096): Active becomes false; coming back, another property or another session say nothing.
         const changed = (p, props) => p + ": org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {" + props + "}, @as [])";
         compare(IdleModel.sessionSignal(changed(path, "'Active': <false>"), path), "away");
         compare(IdleModel.sessionSignal(changed(path, "'Active': <false>, 'State': <'online'>"), path), "away");

@@ -181,7 +181,7 @@ ScrollPage {
     Text {
         width: Math.min(root.contentWidth, Tokens.storeTextMaxWidth)
         textFormat: Text.PlainText
-        text: qsTr("Apps from the repositories update with the whole system, in Settings > General > Updates.")
+        text: qsTr("Apps from the repositories update with the whole system, in Settings › General › Updates.")
         wrapMode: Text.Wrap
         lineHeightMode: Text.FixedHeight
         lineHeight: Tokens.typographyCalloutLineHeight

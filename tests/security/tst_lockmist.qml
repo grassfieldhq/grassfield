@@ -13,7 +13,7 @@ import Grassfield.Ui
 //   - the Mist is decoration: it reaches neither the field nor its input, the field and the error and notice lines keep no
 //     layer or effect, and the content's fade is one (the Mist, the date and clock, the account column, Change User);
 //   - the clock is the heading face's clock role (ClockText), the date and the name stay Inter;
-//   - "Change User" is shown only with several accounts, and reaches one fixed command, never the lock's own state (ADR-0082);
+//   - "Change User" is shown only with several accounts, and reaches one fixed command, never the lock's own state (ADR-0096);
 //   - the security process's other surfaces (the sheets, their notices, the safe mode alert) are Mist of the panel class with
 //     an alert's elevation, and no glass is left in shell/security.
 TestCase {
@@ -238,7 +238,7 @@ TestCase {
         verify(Tokens.lockTopMargin + face.height <= 768 / 2, "date and clock end at " + (Tokens.lockTopMargin + face.height));
     }
 
-    // Cahier des charges § 6.8, ADR-0082: "Change User" appears only with several accounts, and all it can do is ask for a login screen on
+    // Cahier des charges § 6.8, ADR-0096: "Change User" appears only with several accounts, and all it can do is ask for a login screen on
     // another console, by one fixed command without a word of who asks. The session stays locked: nothing of it reaches the controller,
     // the session lock or PAM.
     function test_changeUserOnlyAsksForALoginScreen() {

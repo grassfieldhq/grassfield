@@ -125,7 +125,7 @@ SettingsPage {
         case "keyring":
             return qsTr("The keys that check where packages come from are brought up to date first.");
         case "finishing":
-            return qsTr("Running the last steps, such as preparing the startup files.");
+            return qsTr("Running the last steps, such as preparing the start-up files.");
         case "migrating":
             return qsTr("Running Omarchy’s steps for this update.");
         case "configuring":
@@ -182,7 +182,7 @@ SettingsPage {
         case "unreviewed":
             return qsTr("This version of Omarchy is newer than the ones Grassfield has checked, so its steps run where you can follow them.");
         }
-        return qsTr("Omarchy’s update asks them there and installs everything listed here.");
+        return qsTr("Omarchy asks questions during this update, so it runs in its terminal and installs everything listed here.");
     }
 
     // What the last run says when it failed (U26-U30): {title, detail, action ("allow" or ""), details}; null for an end that is
@@ -239,7 +239,7 @@ SettingsPage {
         // U29, U48: the gravest end of all. The status says it, not a row above a tick.
         case "bootimage":
             return { title: qsTr("Don’t restart this computer yet"),
-                detail: qsTr("The updates are installed, but the startup files could not be prepared: this computer may not start again. Try Again prepares them; it asks for an administrator’s password."),
+                detail: qsTr("The updates are installed, but the start-up files could not be prepared: this computer may not start again. Try Again prepares them; it asks for an administrator’s password."),
                 action: "", details: true };
         case "failed":
             return { title: root.run.synced ? qsTr("The update could not be installed.") : qsTr("The update could not be installed. Nothing was changed."),

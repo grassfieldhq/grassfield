@@ -47,7 +47,7 @@ decision T5 of 2026-10-27 in `docs/audits/tiling-2026-10-27/decisions.md`, to re
 - Cmd-style app shortcuts (Cmd+C) are not remapped; known limitation, possible post-1.0 ADR.
 - The plugin must not decorate CSD windows twice; it decorates only windows without client decorations.
 
-## Amendment 2026-12-24 (ADR-0078, owner decisions Q-60 and Q-61)
+## Amendment 2026-12-24 (ADR-0098, owner decisions Q-83 and Q-61)
 The Keyboard paragraph above is superseded: Super with a letter reaches the application as its Ctrl chord, the Desktops are on
 Super+Alt+Left/Right and Super+Ctrl+1 to 9 (Ctrl+Left/Right and Ctrl+1 to 9 only when Settings › Keyboard asks for them),
 Super+Q quits the application and Super+W closes the window. `CTRL+UP` stays the Overview.

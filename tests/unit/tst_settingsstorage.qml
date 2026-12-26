@@ -149,7 +149,7 @@ TestCase {
         const backend = createTemporaryObject(fakeBackend, testCase);
         const sheet = createTemporaryObject(volumesComp, testCase, {backend: backend, width: 420, height: 700});
         sheet.open();
-        const row = all(sheet, i => i.title === "Startup Disk")[0];
+        const row = all(sheet, i => i.title === "Start-up Disk")[0];
         compare(row.valueText, "");
         verify(row.subtitle.indexOf("21.55 GB available of 31.59 GB\n/ · /dev/vda2 · btrfs") === 0, row.subtitle);
     }

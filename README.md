@@ -1,116 +1,77 @@
 # Grassfield
 
-A polished, familiar desktop for Omarchy 4, delivered as **Grassfield Desktop**: an add-on Hyprland session installed
-next to an unmodified Omarchy system ("built for Omarchy", "based on Arch Linux"). You choose Grassfield or Omarchy at
-login; nothing of Omarchy is changed. **Grassfield OS** (an ISO and installer) comes after the desktop beta.
+A calm, complete desktop for [Omarchy](https://omarchy.org), in English and French. It installs beside Omarchy, not over it: nothing of
+Omarchy is changed, you choose which of the two starts, and you can go back or remove it at any time.
 
-Status: pre-release (1.0.0 release candidates on the beta channel). Specifications: [`docs/specs/`](docs/specs/). Decisions:
-[`docs/decisions/`](docs/decisions/). Install guide: [`docs/install.md`](docs/install.md). Contributions are welcome: see
-[Contributing](#contributing).
+**Status: beta.** Version 1.0.0 is not out; the release candidates are published on the beta channel.
 
 ## What it is
 
-- A Hyprland session (Lua config) with a menu bar on every display, one Dock that follows the display you use,
-  Overview, Search, Quick Settings, Notifications, lock screen, polkit agent and idle handling, all drawn by one
-  Quickshell instance (`grassfield-shell`, a systemd user unit that only runs inside the Grassfield session).
-- Native apps on one Qt Quick design system: Settings, Files (on KDE KIO), Preview and a wallpaper tool.
-- A global menu: a bridge exports the menus of Qt, KDE and Chromium apps to the menu bar.
-- An optional compositor plugin (`grassfield-compositor`): titlebars, real minimize, window tiling preview and
-  Stage-style layouts. Without it the shell runs in a reduced mode and tells you so.
-- English and French, Dark and Light, a material with adjustable transparency, Reduce Motion, Increase Contrast.
+- **A desktop session**: a menu bar with the menus of the app in front, a Dock on each display, the Overview with desktops you can
+  name, Search, Quick Settings, the Feed (your notifications), a lock screen and a login screen.
+- **Its own apps**: Files, Settings, Viewer (pictures, PDF, sound, video), Capture, Memos, Activity and the Store. Two sister projects
+  come with it: the browser Sanaga and Grassfield Notes.
+- **Windows you place as you like**, or in halves, quarters and groups, with the keyboard, the mouse or the trackpad.
+- **Yours to adjust**: light, dark or by the time of day; three levels of the Mist, its translucent material; text size, more contrast, less
+  motion, less transparency, a screen reader.
 
-## Install (Arch Linux with Omarchy 4)
+The habits are familiar; the forms are Grassfield's own. The rules of the design are in
+[`docs/cahier-des-charges.md`](docs/cahier-des-charges.md) (French) and [`docs/design-system.md`](docs/design-system.md).
 
-Requirements: Omarchy 4, Hyprland 0.56.x, Quickshell 0.3.x, Qt 6.11. The packages never pin Hyprland to one version;
-the plugin is built against the Hyprland you have and is rebuilt after a Hyprland update
-(`grassfield-compositor-rebuild`).
+## Install
 
-```bash
-cd packaging/arch && makepkg -si
-```
-
-This builds and installs `grassfield-desktop`, `grassfield-compositor` and `grassfield-icons`. `grassfield-desktop` depends
-on `grassfield-keyring` (the keys of Grassfield's package repository, ADR-0033), built by `grassfieldhq/grassfield-packages`:
-until that repository is published, install it first from there (`cd keyring && makepkg -si`). Then log out and choose
-Grassfield (the login drop-in starts it; `grassfield-login set omarchy` goes back). The step-by-step guide with
-checks and recovery is [`docs/owner-setup/real-session.md`](docs/owner-setup/real-session.md); take a snapshot first.
-The desktop runs as your user (only Software Update's and the update channel's helpers run as root, through polkit);
-no service starts by itself, no file is written under `$HOME` by the install.
-
-## Uninstall
+You need **Omarchy 4.6 or newer** (Arch Linux, x86_64), about 4 GB free and an administrator account. In a terminal of Omarchy, as
+yourself (not with `sudo`):
 
 ```bash
-sudo pacman -Rns grassfield-login-themes grassfield-desktop grassfield-wallpapers grassfield-compositor grassfield-icons
+curl -fsSL https://packages.grassfield.site/install/grassfield-install.sh | bash
 ```
 
-If you made Grassfield's login or boot theme the current one, revert it first
-([`docs/owner-setup/login-boot-themes.md`](docs/owner-setup/login-boot-themes.md), section 3).
+The script checks the computer, shows what it will change and asks before it does anything. To read it or check it first, to know what
+the signing key is, and for every step: [`docs/install.md`](docs/install.md) (English and French). Updates then come in Settings ›
+General › Updates.
 
-Your own data stays and can be removed by hand: `~/.config/grassfield`, `~/.local/state/grassfield`,
-`~/.local/share/icons/grassfield-cursors-custom` (section 9 of the guide above). Omarchy keeps working untouched.
+**Something goes wrong?** [`docs/install.md`](docs/install.md#if-something-goes-wrong) says what to type when the screen stays locked,
+stays black, or when windows lose their title bars.
 
-## Architecture
+## Go back, uninstall
 
-| Path | What |
-|---|---|
-| `config/hypr/` | Grassfield Hyprland session (Lua): `session.lua` (real session), `dev.lua` (nested dev session) |
-| `shell/` | `grassfield-shell`: menu bar, Dock, Overview, Search, Quick Settings, notifications, lock, polkit, idle |
-| `ui/` | `Grassfield.Ui` QML design system: tokens, material, components |
-| `apps/` | Settings, Files, Preview, wallpaper tool |
-| `bridges/` | `grassfield-menu-bridge`: global menu (DBusMenu and appmenu) and app badges |
-| `compositor/` | `grassfield-compositor`, optional C++ Hyprland plugin |
-| `packaging/` | Arch package, systemd user units, session files, dconf, fontconfig, licences |
-| `branding/` | Grassfield's own icons and artwork (see `branding/LICENSES.md`) |
-| `docs/specs/`, `docs/decisions/` | Per-module specifications and architecture decision records |
+To start Omarchy at the next login: Settings › General › At the Next Login, or `grassfield-login set omarchy`, then log out.
+To remove Grassfield (your files stay; its settings stay too, and the script says how to delete them):
 
-The shell talks to the compositor plugin over a small versioned protocol and works without it. The lock screen is a
-Wayland session lock held by the compositor, so killing the shell never unlocks the screen. Security modules
-(`shell/security/`) use only the session-lock protocol, PAM and the Quickshell polkit service.
+```bash
+curl -fsSL https://packages.grassfield.site/install/grassfield-install.sh | bash -s -- --uninstall
+```
 
 ## Known limits
 
-- Pre-release. Several gates need the owner's real hardware (suspend cycles, display hotplug, a multi-day soak, a
-  hardware matrix); see the gate table in `docs/testing/gates.md`.
-- After an update, a running session keeps the old compositor plugin until you log out. The shell has a "Log out to finish
-  updating" notice for that, but it works only once the release build ships `/usr/share/grassfield/VERSION` and the plugin
-  reports its version (not merged yet): until then nothing is announced.
-- Settings > Mouse, Trackpad and Keyboard apply a choice through a reload of the session configuration (ADR-0031
-  amendment); not yet verified on real hardware.
-- Fonts requested by name that are not installed fall back to Liberation Sans, not Inter.
-- Omarchy's own shell (bar, launcher, lock) does not run inside Grassfield, by design.
-- The visual identity is close to macOS and carries trade-dress risk (ADR-0003, ADR-0024). Not affiliated with Apple, Arch Linux or Omarchy. No Apple assets are used.
+- It is a beta, tried on few computers. The script takes a snapshot first when Omarchy's snapshots are set up.
+- It needs Omarchy: there is no version for another distribution, and no installer of its own yet (Grassfield OS comes later).
+- English and French only; no language written from right to left.
+- The windows' title bars, the fold into the Dock and Plateaus come from an extension built for one version of Hyprland. After an update
+  of Hyprland, a notice offers to build it again (Settings › Windows can do it by itself); until then windows have no title bar and
+  Super+W closes one.
+- Apps that draw their own title bar (Chrome, some GTK apps) keep their own look there, without the layout menu.
+- The legal review of the visual identity comes before the public 1.0. Grassfield uses no Apple asset, and is affiliated neither with
+  Apple, nor with Arch Linux, nor with Omarchy.
 
-## Development (nested only)
+The limits of each part are at the end of its page in [`docs/specs/`](docs/specs/).
 
-Requirements as above plus `cmake ninja just qt6-tools`.
+## Help
 
-```bash
-just check          # Lua config validation, qmllint, i18n, inventory, secret scan
-just test           # offscreen unit tests and logic tests
-just nested-up      # nested Hyprland + grassfield-shell, state in .dev/
-just shot NAME      # screenshot of the 1920x1080 reference output to .dev/shots/NAME.png
-just nested-down
-```
+- A question, an idea: [Discussions](https://github.com/grassfieldhq/grassfield/discussions). In the session: the Grassfield menu › Help.
+- Something does not work: [report it](https://github.com/grassfieldhq/grassfield/issues/new/choose), with the file that Settings ›
+  General › About › Create Diagnostic Report… writes.
+- A security problem: never in public; [`SECURITY.md`](SECURITY.md) says how.
 
-Never run the shell or the plugin against your real session while developing; see [`CONTRIBUTING.md`](CONTRIBUTING.md) and ADR-0019.
-Every gate run can leave a dated report: `scripts/dev/gate-run.sh` and `just gate-archive`
-([`docs/testing/README.md`](docs/testing/README.md)).
+## Take part
 
-## Contributing
+[`CONTRIBUTING.md`](CONTRIBUTING.md) explains how to build Grassfield, try a change in a nested session (never in your own), and which
+checks to run; [`CLAUDE.md`](CLAUDE.md) holds the working rules for people and agents. One page per part is in
+[`docs/specs/`](docs/specs/), the reasons for the choices in [`docs/decisions/`](docs/decisions/). Please read the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
-Issues and pull requests are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how to build and try a change in the nested
-session, the checks to run (`just check`, `just test`), Conventional Commits, the design rules (the cahier des charges,
-[`docs/cahier-des-charges.md`](docs/cahier-des-charges.md): familiar in habits, distinct in form; tokens only; no Apple assets
-or names), the extra review of the security modules, and the licensing of contributions. The working rules for people and
-agents are in [`CLAUDE.md`](CLAUDE.md). Please read the [Code of Conduct](CODE_OF_CONDUCT.md).
+## Licence
 
-## Security
-
-Report vulnerabilities privately with GitHub Security Advisories ("Report a vulnerability"), never in a public issue. Scope,
-supported versions and what to expect: [`SECURITY.md`](SECURITY.md).
-
-## License
-
-Grassfield's own code is MIT, see [`LICENSE`](LICENSE) (decision ADR-0005). Third-party components, their licences
-and the open legal questions are in [`THIRD_PARTY.md`](THIRD_PARTY.md); the licence texts shipped with the packages are in
-`packaging/licenses/`. Icons and wallpapers: [`branding/LICENSES.md`](branding/LICENSES.md).
+Grassfield's code is under the MIT licence ([`LICENSE`](LICENSE)). Icons, wallpapers and sounds: [`branding/LICENSES.md`](branding/LICENSES.md).
+What comes from other projects, with its licence: [`THIRD_PARTY.md`](THIRD_PARTY.md).

@@ -210,7 +210,7 @@ TEST(Summary, DiskGraphShowsIoOrDataAndKeepsItsHistory)
     EXPECT_EQ(figureOf(s, QStringLiteral("Data read/sec:")).value(QStringLiteral("swatch")).toString(), QString());
     EXPECT_EQ(figureOf(s, QStringLiteral("Reads in:")).value(QStringLiteral("value")).toString(), QStringLiteral("1000"));
     EXPECT_EQ(figureOf(s, QStringLiteral("Data written:")).value(QStringLiteral("value")).toString(), QStringLiteral("7.00 MB"));
-    EXPECT_EQ(figureOf(s, QStringLiteral("Data written/sec:")).value(QStringLiteral("value")).toString(), QStringLiteral("12 KB"));
+    EXPECT_EQ(figureOf(s, QStringLiteral("Data written/sec:")).value(QStringLiteral("value")).toString(), QStringLiteral("12 kB"));
 
     s.setDiskMode(QStringLiteral("data"));
     g = graphOf(s, QStringLiteral("disk"));
@@ -253,7 +253,7 @@ TEST(Summary, NetworkGraphShowsPacketsOrData)
     EXPECT_EQ(values(g, 1), (QList<double>{3}));
     EXPECT_EQ(g.value(QStringLiteral("series")).toList().at(0).toMap().value(QStringLiteral("color")).toString(), QStringLiteral("activityGraphIn"));
     EXPECT_EQ(figureOf(s, QStringLiteral("Packets in/sec:")).value(QStringLiteral("swatch")).toString(), QStringLiteral("activityGraphIn"));
-    EXPECT_EQ(figureOf(s, QStringLiteral("Data received:")).value(QStringLiteral("value")).toString(), QStringLiteral("50 KB"));
+    EXPECT_EQ(figureOf(s, QStringLiteral("Data received:")).value(QStringLiteral("value")).toString(), QStringLiteral("50 kB"));
     s.setNetworkMode(QStringLiteral("data"));
     g = graphOf(s, QStringLiteral("network"));
     EXPECT_EQ(values(g, 0), (QList<double>{5000}));
