@@ -96,8 +96,9 @@ greetd_checks() {
   # drop-in does not: every update of the package writes the file again, and this asked for a restart after each of them.
   args=${GRASSFIELD_LOGIN_GREETD_ARGS-}
   if [ -z "${GRASSFIELD_LOGIN_GREETD_ARGS+x}" ]; then
-    pid=$(pgrep -xo greetd 2>/dev/null)
-    [ -n "$pid" ] && args=$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null)
+    # greetd.service's own: the greetd of consoles 7 to 9 ("Change User") may be older.
+    pid=$(systemctl show greetd.service -p MainPID --value 2>/dev/null)
+    [ "${pid:-0}" != 0 ] && args=$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null)
   fi
   case $args in
     '' | *"/run/grassfield-greetd/config.toml"*) ;;

@@ -51,6 +51,13 @@ sessions() {
   done
 }
 
+# The sessions read from the standard input, the locked ones first: one in which a login-session waits has nothing to show and never locks.
+by_lock() {
+  while read -r id; do
+    if [ "$(loginctl show-session "$id" -p LockedHint --value 2>/dev/null)" = yes ]; then echo "0 $id"; else echo "1 $id"; fi
+  done | sort -s -k1,1 | cut -d' ' -f2
+}
+
 active_session() { loginctl show-seat seat0 -p ActiveSession --value 2>/dev/null; }
 
 # lock_first ID: the session's lock holds; asked for when it does not yet. Not 0 when it did not come in time.
@@ -69,7 +76,7 @@ if [ $# -ne 0 ]; then
   # Only when that console is the one on the screen: a person who is at work elsewhere is left alone. The console says it, not logind's
   # active session, which stays the one that ended for as long as its last processes do.
   read -r shown <"${GRASSFIELD_SWITCH_ROOT:-}/sys/class/tty/tty0/active" && [ "$shown" = "tty$2" ] || exit 0
-  for id in $(sessions Class=user Type=wayland); do
+  for id in $(sessions Class=user Type=wayland | by_lock); do
     lock_first "$id" && exec loginctl activate "$id"
     say "session $id is not locked: not shown"
   done

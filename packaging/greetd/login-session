@@ -10,6 +10,9 @@
 # waits, doing nothing, for as long as the other lasts.
 [ -t 0 ] && "${0%/*}/quiet-console"
 own=$(id -u)
+# The locked ones first: a login-session that waits here for another console is, for logind, a session of the person too, with nothing
+# drawn in it; it never locks.
+locked='' others=''
 for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{ print $1 }'); do
   [ "$id" = "${XDG_SESSION_ID:-}" ] && continue
   props=$(loginctl show-session "$id" -p User -p Class -p Type -p Seat -p State 2>/dev/null | sort | tr '\n' ' ') || continue
@@ -17,6 +20,9 @@ for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{ print $1 }')
     "Class=user Seat=seat0 State=active Type=wayland User=$own " | "Class=user Seat=seat0 State=online Type=wayland User=$own ") ;;
     *) continue ;;
   esac
+  if [ "$(loginctl show-session "$id" -p LockedHint --value 2>/dev/null)" = yes ]; then locked="$locked $id"; else others="$others $id"; fi
+done
+for id in $locked $others; do
   # Locked before it shows, whatever left it open (it locks itself when it leaves the screen; its lock may be slow, 8 s at most).
   loginctl lock-session "$id" 2>/dev/null
   tick=0
