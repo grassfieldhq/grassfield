@@ -14,14 +14,19 @@ import "Placements.js" as Placements
 // as widgets.json (directory 0700, file 0600, written atomically, version 1). Ids that are not in
 // the registry, sizes a widget does not offer and entries past the cap are dropped when the file is read
 // (and a file over Tokens.widgetMaxFileBytes is rejected); desktop entries that are off the grid or
-// overlap are moved to the nearest free cell. A file that
+// overlap are drawn in the nearest free cell (`shown`) and keep the one they have in the file. A file that
 // cannot be parsed is copied to widgets.json.bak before the next write replaces it.
 Singleton {
     id: root
 
     property var placements: Placements.empty()
     readonly property var center: placements.center
+    // The desktop's widgets as they are saved; `shown` is where they are drawn now (Placements.layout): on each display's grid,
+    // never overlapping, one without room left out. Only what the person does writes a cell (audit of 2026-12-25: a tried
+    // display size moved widgets for good and dropped some, an unplugged display piled its widgets on the other's).
     readonly property var desktop: placements.desktop
+    readonly property var shown: Placements.layout(placements, screenGrids)
+    readonly property var screenGrids: Screens.list.map(s => gridOf(s))
     property bool loaded: false
     // The shell's one dev rule (qs.lib Mode, ADR-0019, SEC-03): the IPC test hooks below answer only in a dev session.
     readonly property bool devHooks: Mode.dev
@@ -55,6 +60,12 @@ Singleton {
             cell: Tokens.widgetCell,
             gap: Tokens.widgetGap
         };
+    }
+
+    // What Placements needs of a screen: {name, key, cols, rows}, `key` the display's identity.
+    function gridOf(screen: var): var {
+        const g = gridFor(screen);
+        return {name: screen.name, key: WallpaperConfig.displayKey(DisplayScope.identity(screen)), cols: g.cols, rows: g.rows};
     }
 
     // Desktop widgets follow their display, not the port (audit 10.1): `display` keeps its identity (Placements.relink).
@@ -106,7 +117,7 @@ Singleton {
         if (!screen || !available(id))
             return false;
         const grid = gridFor(screen);
-        const next = Placements.addDesktop(placements, id, size, screenName, grid.cols, grid.rows);
+        const next = Placements.addDesktop(placements, id, size, screenName, shown, grid.cols, grid.rows);
         if (next.desktop.length === placements.desktop.length)
             return false;
         apply(Placements.relink(next, screenKeys(), MainDisplay.screenName));
@@ -120,19 +131,17 @@ Singleton {
     function setSize(uid: string, size: string): void {
         const entry = placements.desktop.find(e => e.uid === uid);
         const screen = entry ? screenByName(entry.screen) : null;
-        const grid = screen ? gridFor(screen) : null;
-        apply(Placements.setSize(placements, uid, size, grid));
+        apply(Placements.setSize(placements, uid, size, shown, screen ? gridOf(screen) : null));
     }
 
     function moveDesktop(uid: string, col: int, row: int, screenName: string): void {
         const screen = screenByName(screenName);
         if (!screen)
             return;
-        const grid = gridFor(screen);
         apply(Placements.moveDesktop(placements, uid, {
             col: col,
             row: row
-        }, grid.cols, grid.rows));
+        }, shown, gridOf(screen)));
     }
 
     // Keyboard moves (GF-106; the widget menu): one cell on the desktop, one place in the Notifications panel.
@@ -141,33 +150,20 @@ Singleton {
         if (!screen)
             return false;
         const grid = gridFor(screen);
-        return Placements.stepSpot(placements, uid, dir, grid.cols, grid.rows) !== null;
+        return Placements.stepSpot(shown, uid, dir, grid.cols, grid.rows) !== null;
     }
 
     function stepDesktop(uid: string, dir: string, screenName: string): void {
         const screen = screenByName(screenName);
         if (!screen)
             return;
-        const grid = gridFor(screen);
-        apply(Placements.stepDesktop(placements, uid, dir, grid.cols, grid.rows));
+        apply(Placements.stepDesktop(placements, uid, dir, shown, gridOf(screen)));
     }
 
     function stepCenter(uid: string, delta: int): void {
         const at = placements.center.findIndex(e => e.uid === uid);
         if (at >= 0)
             apply(Placements.moveCenter(placements, uid, at + delta));
-    }
-
-    // Moves the desktop widgets of a screen onto its grid (off-grid or overlapping ones go to the
-    // nearest free cell; none that fits is dropped). Called on load and when the grid changes.
-    function fitScreen(screenName: string): void {
-        const screen = screenByName(screenName);
-        if (!screen || !loaded)
-            return;
-        const grid = gridFor(screen);
-        const r = Placements.fitScreen(placements, screenName, grid.cols, grid.rows);
-        if (r.changed)
-            apply(r.state);
     }
 
     // ---- persistence ----------------------------------------------------------------------------
@@ -181,8 +177,6 @@ Singleton {
         placements = r.ok && text.trim() === "" ? Placements.firstRun() : r.state;
         loaded = true;
         relink();
-        for (const screen of Screens.list)
-            fitScreen(screen.name);
     }
 
     Component.onCompleted: prepare.running = true
@@ -223,7 +217,7 @@ Singleton {
             if (!s)
                 return "[]";
             const grid = root.gridFor(s);
-            return JSON.stringify(root.desktop.filter(e => e.screen === screen).map(e => {
+            return JSON.stringify(root.shown.filter(e => e.screen === screen).map(e => {
                 const size = Placements.px(e.size, grid.cell, grid.gap);
                 return {uid: e.uid, id: e.id, size: e.size, x: grid.x0 + e.col * (grid.cell + grid.gap), y: grid.y0 + e.row * (grid.cell + grid.gap), w: size.w, h: size.h};
             }));

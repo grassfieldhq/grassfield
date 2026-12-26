@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <QJsonArray>
 #include <QBuffer>
 #include <QCoreApplication>
 #include <QDateTime>
@@ -253,6 +254,31 @@ TEST(WallpaperTool, StripStatsSeeTheTopRowsOnly)
     EXPECT_NEAR(stripStats(grey, 5).value(QStringLiteral("all")).toObject().value(QStringLiteral("mean")).toDouble(), 0.2158, 2e-3);
     // More rows than the image has.
     EXPECT_EQ(stripStats(grey, 500).value(QStringLiteral("rows")).toInt(), 10);
+}
+
+// A4-45: the grid the shell reads the ink of the desktop's labels from, made with the picture.
+TEST(WallpaperTool, GridOfLuminance)
+{
+    QImage img(1600, 1000, QImage::Format_RGB32);
+    img.fill(Qt::black);
+    QPainter p(&img);
+    p.fillRect(800, 0, 800, 1000, Qt::white); // the right half: columns 8 to 15
+    p.end();
+    const QJsonObject g = gridStats(img);
+    EXPECT_EQ(g.value(QStringLiteral("cols")).toInt(), 16);
+    EXPECT_EQ(g.value(QStringLiteral("rows")).toInt(), 10);
+    const QJsonArray min = g.value(QStringLiteral("min")).toArray(), max = g.value(QStringLiteral("max")).toArray();
+    ASSERT_EQ(min.size(), 160);
+    ASSERT_EQ(max.size(), 160);
+    for (int r = 0; r < 10; ++r) {
+        EXPECT_NEAR(max.at(r * 16 + 2).toDouble(), 0.0, 1e-9);
+        EXPECT_NEAR(min.at(r * 16 + 12).toDouble(), 1.0, 1e-9);
+    }
+    // A picture smaller than the grid, and none.
+    QImage tiny(3, 2, QImage::Format_RGB32);
+    tiny.fill(QColor(128, 128, 128));
+    EXPECT_NEAR(gridStats(tiny).value(QStringLiteral("min")).toArray().at(80).toDouble(), 0.216, 2e-3);
+    EXPECT_TRUE(gridStats(QImage()).isEmpty());
 }
 
 TEST(WallpaperTool, MeanColour)

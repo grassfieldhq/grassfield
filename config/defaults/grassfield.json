@@ -92,7 +92,10 @@
     "outputs": []
   },
   "desktop": {
-    "showIcons": true
+    "showIcons": true,
+    "iconSize": "medium",
+    "sortBy": "none",
+    "showVolumes": true
   },
   "desktops": {
     "names": []

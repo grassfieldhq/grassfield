@@ -446,6 +446,13 @@ function configCall(key, value) {
     return guardedPluginCall("config", ["\"" + key + "\"", "\"" + value + "\""]);
 }
 
+// A list of Hyprland's window data (`tags`, `at`, `size` of a Quickshell lastIpcObject) as a JavaScript array, `fallback` when there is
+// none. Quickshell gives a QVariantList, for which Array.isArray() is false: the test by Array.isArray lost every window's tags, place
+// and size (audit of 2026-12-25; the Overview then left an empty band over the windows that draw their own bar).
+function listOf(value, fallback) {
+    return value !== null && value !== undefined && typeof value === "object" && value.length > 0 ? Array.from(value) : fallback;
+}
+
 // Validated lowercase hex of a Hyprland window address ("0x" prefix optional), "" if invalid.
 function normalizeAddress(address) {
     const m = /^(?:0x)?([0-9a-fA-F]{1,16})$/.exec(String(address));

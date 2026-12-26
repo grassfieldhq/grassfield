@@ -27,33 +27,43 @@ TestCase {
         return JSON.parse(xhr.responseText);
     }
 
+    // One display of a grid, and the widgets as they are drawn on it.
+    function grid(cols, rows, name, key) {
+        return {name: name || "A", key: key || "", cols: cols, rows: rows};
+    }
+    function add(s, id, size, cols, rows) {
+        return Placements.addDesktop(s, id, size, "A", Placements.layout(s, [grid(cols, rows)]), cols, rows);
+    }
+    function cellsOf(shown) {
+        return shown.map(e => e.uid + "@" + e.screen + "(" + e.col + "," + e.row + ")").join(" ");
+    }
+
     // ---- registry --------------------------------------------------------------------------
 
     // GF-106: the keyboard moves a desktop widget one cell and never hops over a neighbour or off the grid.
     function test_stepDesktopMovesOneCell() {
-        let s = Placements.empty();
-        s = Placements.addDesktop(s, "clock", "small", "A", 6, 4);
+        const g = grid(6, 4);
+        const s = add(Placements.empty(), "clock", "small", 6, 4);
         const uid = s.desktop[0].uid;
+        const shown = Placements.layout(s, [g]);
         compare(s.desktop[0].col, 0);
-        compare(Placements.stepSpot(s, uid, "left", 6, 4), null);
-        compare(Placements.stepSpot(s, uid, "up", 6, 4), null);
-        const right = Placements.stepDesktop(s, uid, "right", 6, 4);
+        compare(Placements.stepSpot(shown, uid, "left", 6, 4), null);
+        compare(Placements.stepSpot(shown, uid, "up", 6, 4), null);
+        const right = Placements.stepDesktop(s, uid, "right", shown, g);
         compare(right.desktop[0].col, 1);
         compare(right.desktop[0].row, 0);
-        const down = Placements.stepDesktop(right, uid, "down", 6, 4);
+        const down = Placements.stepDesktop(right, uid, "down", Placements.layout(right, [g]), g);
         compare(down.desktop[0].row, 1);
-        compare(Placements.stepDesktop(s, uid, "left", 6, 4).desktop[0].col, 0);
-        compare(Placements.stepDesktop(s, "nope", "right", 6, 4).desktop.length, 1);
-        compare(Placements.stepSpot(s, uid, "sideways", 6, 4), null);
+        compare(Placements.stepDesktop(s, uid, "left", shown, g).desktop[0].col, 0);
+        compare(Placements.stepDesktop(s, "nope", "right", shown, g).desktop.length, 1);
+        compare(Placements.stepSpot(shown, uid, "sideways", 6, 4), null);
     }
 
     function test_stepDesktopRefusesATakenCell() {
-        let s = Placements.empty();
-        s = Placements.addDesktop(s, "clock", "small", "A", 6, 4);
-        s = Placements.addDesktop(s, "clock", "small", "A", 6, 4);
+        const s = add(add(Placements.empty(), "clock", "small", 6, 4), "clock", "small", 6, 4);
         const a = s.desktop[0];
         const b = s.desktop[1];
-        const spot = Placements.stepSpot(s, a.uid, b.row === a.row ? (b.col > a.col ? "right" : "left") : (b.row > a.row ? "down" : "up"), 6, 4);
+        const spot = Placements.stepSpot(Placements.layout(s, [grid(6, 4)]), a.uid, b.row === a.row ? (b.col > a.col ? "right" : "left") : (b.row > a.row ? "down" : "up"), 6, 4);
         compare(spot, null);
     }
 
@@ -92,8 +102,7 @@ TestCase {
         let s = Placements.empty();
         s = Placements.addCenter(s, "clock", "medium");
         s = Placements.addCenter(s, "clock", "small");
-        s = Placements.addDesktop(s, "calendar", "large", "GF-REF", 11, 6);
-        s = Placements.addDesktop(s, "system", "small", "GF-REF", 11, 6);
+        s = add(add(s, "calendar", "large", 11, 6), "system", "small", 11, 6);
         const back = Placements.parse(Placements.serialize(s));
         verify(back.ok);
         compare(JSON.stringify(back.state), JSON.stringify(s));
@@ -140,9 +149,9 @@ TestCase {
 
     function test_removeAndResize() {
         let s = Placements.addCenter(Placements.empty(), "battery", "small");
-        s = Placements.setSize(s, "battery-1", "medium", null);
+        s = Placements.setSize(s, "battery-1", "medium", [], null);
         compare(s.center[0].size, "medium");
-        s = Placements.setSize(s, "battery-1", "large", null);
+        s = Placements.setSize(s, "battery-1", "large", [], null);
         compare(s.center[0].size, "medium", "battery has no large size");
         s = Placements.remove(s, "battery-1");
         compare(s.center.length, 0);
@@ -192,23 +201,29 @@ TestCase {
     }
 
     function test_moveDesktopAvoidsOverlap() {
-        let s = Placements.addDesktop(Placements.empty(), "clock", "small", "A", 11, 6);
-        s = Placements.addDesktop(s, "system", "small", "A", 11, 6);
+        const g = grid(11, 6);
+        let s = add(add(Placements.empty(), "clock", "small", 11, 6), "system", "small", 11, 6);
         compare(s.desktop[0].col, 0, "first widget goes to the left edge, top row");
         compare(s.desktop[0].row, 0);
         compare(s.desktop[1].row, 1);
-        s = Placements.moveDesktop(s, "system-1", {col: 0, row: 0}, 11, 6);
+        s = Placements.moveDesktop(s, "system-1", {col: 0, row: 0}, Placements.layout(s, [g]), g);
         verify(!(s.desktop[1].col === 0 && s.desktop[1].row === 0));
-        s = Placements.moveDesktop(s, "system-1", {col: 3, row: 3}, 11, 6);
+        s = Placements.moveDesktop(s, "system-1", {col: 3, row: 3}, Placements.layout(s, [g]), g);
         compare(s.desktop[1].col, 3);
         compare(s.desktop[1].row, 3);
     }
 
     function test_addDesktopFull() {
-        let s = Placements.empty();
-        s = Placements.addDesktop(s, "clock", "large", "A", 2, 2);
-        s = Placements.addDesktop(s, "system", "small", "A", 2, 2);
+        const s = add(add(Placements.empty(), "clock", "large", 2, 2), "system", "small", 2, 2);
         compare(s.desktop.length, 1, "no room: not added");
+    }
+
+    // A larger size takes the nearest free cell when it does not fit where the widget is.
+    function test_setSizeOnTheDesktop() {
+        const g = grid(3, 1);
+        let s = add(add(Placements.empty(), "clock", "small", 3, 1), "system", "small", 3, 1);
+        s = Placements.setSize(s, "clock-1", "medium", Placements.layout(s, [g]), g);
+        compare(cellsOf(Placements.layout(s, [g])), "clock-1@A(0,0) system-1@A(2,0)", "no room beside the other: both are still drawn, none over the other");
     }
 
     // ---- calendar --------------------------------------------------------------------------
@@ -347,22 +362,66 @@ TestCase {
         verify(ratio < 3.2, "3000 entries took " + tLarge + " ms, 1500 took " + tSmall + " ms (ratio " + ratio + ")");
     }
 
-    function test_fitScreenMovesOffGridAndOverlaps() {
+    function test_layoutMovesOffGridAndOverlaps() {
         const mk = (uid, size, col, row, screen) => ({uid: uid, id: "clock", size: size, screen: screen || "S", col: col, row: row});
         const s = {version: 1, center: [], desktop: [mk("clock-1", "large", 0, 0), mk("clock-2", "small", 1, 1), mk("clock-3", "small", 1000, 1000), mk("clock-4", "small", 9, 9, "OTHER")]};
-        const r = Placements.fitScreen(s, "S", 6, 4);
-        verify(r.changed);
-        const mine = r.state.desktop.filter(e => e.screen === "S");
-        compare(mine.length, 3);
+        const before = JSON.stringify(s);
+        const mine = Placements.layout(s, [grid(6, 4, "S")]);
+        compare(mine.length, 3, "a display that is not there draws nothing");
         mine.forEach(e => verify(Placements.isFree(mine.filter(o => o !== e), e.size, e, 6, 4), e.uid + " is inside the grid and free"));
-        const other = r.state.desktop.find(e => e.screen === "OTHER");
-        compare(other.col, 9, "other screens are untouched");
-        compare(s.desktop[2].col, 1000, "input is not modified");
-        // A fitted state is stable.
-        verify(!Placements.fitScreen(r.state, "S", 6, 4).changed);
-        // No room: the entry is dropped.
-        const full = Placements.fitScreen({version: 1, center: [], desktop: [mk("clock-1", "large", 0, 0), mk("clock-2", "large", 0, 0)]}, "S", 2, 2);
-        compare(full.state.desktop.length, 1);
+        compare(JSON.stringify(s), before, "the saved cells are not touched");
+        // No room: not drawn, and still in the state.
+        const full = {version: 1, center: [], desktop: [mk("clock-1", "large", 0, 0), mk("clock-2", "large", 0, 0)]};
+        compare(Placements.layout(full, [grid(2, 2, "S")]).length, 1);
+        compare(full.desktop.length, 2);
+    }
+
+    // A11-13: a display size that is only tried (a smaller grid, then the first one again) changes nothing for good.
+    function test_aSmallerGridForAWhileKeepsEveryWidget() {
+        const wide = grid(9, 4);
+        let s = Placements.empty();
+        for (let i = 0; i < 10; i++)
+            s = add(s, "clock", "small", 9, 4);
+        s = Placements.moveDesktop(s, "clock-1", {col: 8, row: 0}, Placements.layout(s, [wide]), wide);
+        const file = Placements.serialize(s);
+        const seen = cellsOf(Placements.layout(s, [wide]));
+        const small = Placements.layout(s, [grid(2, 1)]);
+        compare(small.length, 2, "two cells, two widgets; the others wait");
+        compare(Placements.serialize(s), file);
+        compare(cellsOf(Placements.layout(s, [wide])), seen, "all ten are back in their cells");
+        // One moved on the small grid keeps that cell; the others still go back to theirs.
+        const g = grid(5, 4);
+        const moved = Placements.moveDesktop(s, "clock-1", {col: 3, row: 3}, Placements.layout(s, [g]), g);
+        const back = Placements.layout(moved, [wide]);
+        compare(back.find(e => e.uid === "clock-1").col, 3);
+        compare(cellsOf(back.filter(e => e.uid !== "clock-1")), cellsOf(Placements.layout(s, [wide]).filter(e => e.uid !== "clock-1")));
+        // Dropped where it is drawn: the cell it waits for is kept.
+        const still = Placements.layout(s, [g]).find(e => e.uid === "clock-1");
+        compare(Placements.serialize(Placements.moveDesktop(s, "clock-1", still, Placements.layout(s, [g]), g)), file);
+    }
+
+    // S1-23: the widgets of an unplugged display take free cells of the one that stays; everything goes home with it.
+    function test_guestsTakeFreeCells() {
+        const two = [grid(6, 4, "eDP-1", "s:In|1"), grid(6, 4, "DP-1", "s:Out|2")];
+        const one = [two[0]];
+        const mk = (uid, id, screen, display, col, row) => ({uid: uid, id: id, size: "small", screen: screen, display: display, col: col, row: row});
+        const s = {version: 1, center: [], desktop: [
+            mk("weather-1", "weather", "DP-1", "s:Out|2", 0, 0), mk("system-1", "system", "DP-1", "s:Out|2", 0, 1),
+            mk("clock-1", "clock", "eDP-1", "s:In|1", 0, 0), mk("calendar-1", "calendar", "eDP-1", "s:In|1", 0, 1)]};
+        const home = cellsOf(Placements.layout(s, two));
+        const alone = Placements.relink(s, one, "eDP-1");
+        const shown = Placements.layout(alone, one);
+        compare(shown.length, 4);
+        shown.forEach(e => verify(Placements.isFree(shown.filter(o => o !== e), e.size, e, 6, 4), e.uid + " overlaps nothing"));
+        compare(cellsOf(shown.filter(e => e.display === "s:In|1")), "clock-1@eDP-1(0,0) calendar-1@eDP-1(0,1)", "those that live there do not move");
+        compare(cellsOf(Placements.layout(Placements.relink(alone, two, "eDP-1"), two)), home);
+        // A guest the person moves keeps that cell here and its own cell there, across a restart too.
+        const guest = Placements.moveDesktop(alone, "weather-1", {col: 4, row: 2}, shown, one[0]);
+        const read = Placements.parse(Placements.serialize(guest)).state;
+        const w = Placements.layout(read, one).find(e => e.uid === "weather-1");
+        compare(w.col, 4);
+        compare(w.row, 2);
+        compare(cellsOf(Placements.layout(Placements.relink(read, two, "eDP-1"), two)), home);
     }
 
     // ---- grid below the menu bar and above the Dock ------------------------------------------------

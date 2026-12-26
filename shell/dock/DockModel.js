@@ -535,7 +535,7 @@ function draggedOut(y, threshold) {
 function parseMimeData(text) {
     // Maps without a prototype: an entry id or a file name such as "constructor" is a key like any other.
     const out = {entries: Object.create(null), suffix: Object.create(null), names: Object.create(null), parents: Object.create(null),
-        aliases: Object.create(null), ready: false};
+        aliases: Object.create(null), icons: Object.create(null), ready: false};
     for (const raw of String(text || "").split("\n")) {
         const f = raw.replace(/\r$/, "").split("\t");
         if (f[0] === "E" && f.length >= 3) {
@@ -552,6 +552,10 @@ function parseMimeData(text) {
                 const k = glob.toLowerCase();
                 (out.names[k] = out.names[k] || []).push(g[1]);
             }
+        } else if (f[0] === "I" && f.length >= 2) {
+            const p = f[1].split(":");
+            if (p.length === 2 && out.icons[p[0]] === undefined)
+                out.icons[p[0]] = p[1];
         } else if (f[0] === "S" && f.length >= 2) {
             const p = f[1].split(/\s+/);
             if (p.length === 2)

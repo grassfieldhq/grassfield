@@ -61,6 +61,9 @@ Scope {
 
             function feed(event: var): void {
                 win.kb = Focus.next(win.kb, event, win.policy);
+                // Pressed again while it waits: the wait starts again from this press.
+                if (event.type === "press" && win.armed)
+                    armTimer.restart();
                 if (Focus.rearmAfter(event, win.policy))
                     rearmTimer.restart();
             }
@@ -192,6 +195,17 @@ Scope {
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 WlrLayershell.namespace: "grassfield-desktop-kicker"
             }
+
+            // The screen zoom follows the arrows from icon to icon.
+            ZoomFollow {
+                screen: win.modelData
+                place: {
+                    const r = view.current !== "" && view.renaming === "" ? view.rectOf(view.current) : null;
+                    return r && r.width > 0 ? {x: r.x, y: r.y, w: r.width, h: r.height} : null;
+                }
+            }
+
+            RepaintOnResize {}
 
             IconsView {
                 id: view

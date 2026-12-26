@@ -61,6 +61,11 @@ Singleton {
         case "emptytrash":
             Trash.emptyNow();
             return;
+        case "desktopkeepboth":
+        case "desktoplauncher":
+            // The desktop's own questions (shell/desktop/DesktopFiles.qml).
+            DesktopState.confirmed(action);
+            return;
         case "clearclipboard":
             // Search's More menu > Clear History… once confirmed (owner decision Q-37): every unpinned item.
             Clipboard.clearHistory();

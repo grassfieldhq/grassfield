@@ -648,7 +648,16 @@ are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. A
 tiling popover from the zoom light. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
 destructive label, Cancel is the filled default and takes Return and Esc, with no exception (Files' copy and move conflict asks
 with Keep Both as its default since 2026-12-24: ADR-0035 Q18, amended). `Sheet` and the shell's confirmation apply it by themselves; a
-sheet's extra button that loses something says so with `destructive: true`. Popovers: radius 18, a tail of 19 × 13.
+sheet's extra button that loses something says so with `destructive: true`. Popovers: radius 18, a tail of 19 × 13. **A
+question that answers itself** is the one other case: Restart, Shut Down and Log Out, just chosen and with a countdown, have the
+action as their default, so that Return does now what waiting would do; Esc cancels, and the question names the commands that still
+run in a terminal (docs/specs/menubar.md).
+
+**The Help sheet** (« Aide » in the Grassfield menu, and from the search) is the shell's sheet shape, `panel.helpWidth` 720: its
+topics in the sidebar's rows on the left (`panel.helpTopicsWidth` 212, a glyph and a name, the accent on the chosen one), the page
+on the right with its title, at most three short paragraphs of body text, its keys in rows (the command in `textSecondary`, the
+keys right-aligned at 600) and at most two buttons. `panel.helpHeight` 408 holds its twelve topics without scrolling on 1280 × 720.
+At the standard text size no page scrolls: a text that does not fit is shortened.
 
 **The popover** is Grassfield.Ui's `Popover` (UI audit of 2026-12-09, T4: the bar's popovers had corners of 12, 18 and 30 and
 two Mist classes): the panel class at the menu's elevation, `radius.popover`, and an optional tail (`popover.tailWidth` ×
@@ -741,7 +750,17 @@ highlights after a short horizon line, "Continuer"; it enters as an alert (from 
 
 ### 12.18 Desktop
 Icons with labels in `text` on a light wallpaper (and white on a dark one, chosen by the wallpaper luminance), selection
-plate in accent at 20 %. Widgets in the Mist panel class, sizes S / M / L. Third-party widgets are not in v1.
+plate in accent at 20 %. An icon is `desktopIcon.sizeSmall` 48, `size` 64 or `sizeLarge` 96 (Icon Size in the desktop's menu and in
+Settings); its slot grows with it, and its name stands right under it, nearer to its own icon than to the next one. A name of two
+lines breaks between words, else before its extension. When there are more items than slots, the last slot is a tile of the size of
+an icon, neutral (`desktopIcon.moreFillOpacity`), with an ellipsis, named by what is not shown (« 39 autres éléments »): it opens the folder. A drive in use has its
+icon among the files, with its label. While an icon is dragged, its picture is under the pointer, where it was taken.
+
+Widgets in the Mist panel class, sizes S / M / L, each in the cells it was given: a widget that has no room on a smaller screen is
+not shown there, and comes back in its place. Third-party widgets are not in v1. The widget gallery (`widget.galleryWidth` 624,
+`galleryHeightFraction` 0.92) has two columns between the first column of cells (`widget.galleryInsetLeft` 196), where a new widget
+lands in sight, and the Feed; under each preview its name, its sizes in a `SegmentedControl` and two quiet buttons (Add to Desktop,
+Add to Feed): the one filled button is Done.
 
 ---
 

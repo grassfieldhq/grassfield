@@ -315,9 +315,9 @@ for site in 'shell/overview/MiniDesktop.qml:ThemeIcons.appIcon(Apps.lookup(card.
   'shell/overview/OverviewWindow.qml:ThemeIcons.appIcon(label.entry ? label.entry.icon' 'shell/overlay/ForceQuitPanel.qml:return ThemeIcons.appIcon(e ? e.icon' \
   'shell/overlay/AppAboutPanel.qml:ThemeIcons.appIcon(root.entry ? root.entry.icon' 'shell/switcher/SwitcherWindow.qml:ThemeIcons.appIcon(tile.modelData.icon' \
   'shell/search/SearchPanel.qml:ThemeIcons.appIcon(row.info.appIcon' 'shell/search/Search.qml:iconSource: "", appIcon: r.app.icon' \
-  'shell/dock/Dock.qml:ThemeIcons.appIcon(tile.modelData.icon, "application-x-executable")' 'shell/dock/StackIcon.qml:ThemeIcons.fileSource(root.path)' \
+  'shell/dock/Dock.qml:ThemeIcons.appIcon(tile.modelData.icon, "application-x-executable")' 'shell/dock/StackIcon.qml:ThemeIcons.pictureSource(root.path' \
   'shell/dock/StackIcon.qml:ThemeIcons.appIcon(names.length > 0 ? names[0] : ""' 'shell/plateaus/Plateaus.qml:ThemeIcons.appIcon(tier.entry ? tier.entry.icon' \
-  'shell/desktop/DesktopIcon.qml:ThemeIcons.fileSource(root.filePath)' \
+  'shell/desktop/DesktopIcon.qml:ThemeIcons.pictureSource(root.filePath' \
   'shell/widgets/builtin/nowplaying/NowPlaying.qml:source: root.hasTrack ? ThemeIcons.artSource(Media.artShown) : ""' \
   'shell/overlay/controlcenter/NowPlaying.qml:source: ThemeIcons.artSource(Media.artShown)' 'shell/services/Media.qml:onTriggered: root.artShown = root.artUrl' \
   'shell/security/lock/Lock.qml:Machine.avatarSource(Machine.accountsIconPath(loginName), facePath, path => avatar.sourceOf(path), path => avatar.stateOf(path))' \

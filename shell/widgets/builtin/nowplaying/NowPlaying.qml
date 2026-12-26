@@ -55,6 +55,7 @@ WidgetBase {
         }
 
         Image {
+            id: cover
             anchors.fill: parent
             // Never the player's URL: a PNG the shell made from its file or https resource (ThemeIcons.artSource).
             source: root.hasTrack ? ThemeIcons.artSource(Media.artShown) : ""
@@ -68,9 +69,10 @@ WidgetBase {
             followsText: false
             anchors.centerIn: parent
             size: parent.width / 2
-            name: "media-play"
+            // A track without a cover (a radio, a podcast, a page's video) wears the menu bar's note, never an empty square.
+            name: root.hasTrack ? "music-note" : "media-play"
             color: Appearance.colors.textSecondary
-            visible: !root.hasTrack
+            visible: !root.hasTrack || String(cover.source) === "" || cover.status === Image.Error
         }
     }
 

@@ -2699,6 +2699,12 @@ Scope {
                                         readonly property bool refused: false
                                         onDropped: drop => {
                                             drop.accept(Qt.MoveAction);
+                                            // The desktop's own files: the desktop moves them, so that its Undo takes them back; their
+                                            // paths from memory, not from the drag's data (IconsView.cargoOf).
+                                            if (drop.formats.indexOf("application/x-grassfield-desktop-icons") >= 0 && DesktopState.cargo !== null) {
+                                                DesktopState.trashRequested(DesktopState.cargo.paths);
+                                                return;
+                                            }
                                             const paths = Icons.parseUriList(drop.getDataAsString("text/uri-list"));
                                             // KIO's trash in a session (ADR-0022, as the desktop's Move to Trash: KIO keeps its
                                             // record and tells the open Trash windows); gio trash on the isolated homes in dev.

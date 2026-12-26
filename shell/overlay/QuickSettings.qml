@@ -30,6 +30,8 @@ FocusScope {
 
     // "", "wifi", "bluetooth", "sound" or "appearance".
     property string expanded: ""
+    // The detail this panel was opened on, "" for none (Popups' payload: {section, network}).
+    readonly property string wanted: Popups.kind === "controlcenter" && root.titleOf(Popups.data.section ?? "") !== "" ? Popups.data.section : ""
     // Shown while a GRASSFIELD_DEV session suppresses a change to the owner's machine.
     property bool devNote: false
     // Text of the note: "dev: not applied" for the dev guard, or why Airplane Mode used its fallback.
@@ -137,6 +139,12 @@ FocusScope {
     Component.onCompleted: {
         // Night Light has no event source: its state is read each time Quick Settings opens.
         NightShift.refresh();
+        // Opened on one of its details (the menu bar's network menu: the Wi-Fi list).
+        // A network chosen there keeps the keyboard for its password (WifiList.joinChosen); else the back button has it.
+        if (root.wanted !== "" && Popups.data.network)
+            root.expanded = root.wanted;
+        else if (root.wanted !== "")
+            root.open(root.wanted);
         Qt.callLater(root.measureRest);
     }
     onWidthChanged: Qt.callLater(root.measureRest)
@@ -673,6 +681,7 @@ FocusScope {
                         visible: active
                         sourceComponent: WifiList {
                             glide: !root.swapping
+                            joinWanted: Popups.kind === "controlcenter" ? (Popups.data.network ?? "") : ""
                         }
                     }
 

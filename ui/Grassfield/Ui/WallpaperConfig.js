@@ -1057,7 +1057,15 @@ function cacheFile(file, dirs) {
     return dirs.some(d => validPath(d) && d.replace(/\/+$/, "") === dir) ? file : "";
 }
 
-// The last picture shown on `output` ({file, strip, image, mean}) for the desktop's first frame, or null. The file must be one
+// The luminance grid of a prepared picture as the helper gives it ({cols, rows, min: [], max: []}, grassfield-wallpaper's gridStats),
+// or null for anything of another shape (an older helper, a hand-edited record).
+function gridStats(g) {
+    const cells = v => Array.isArray(v) && v.length === g.cols * g.rows && v.every(x => typeof x === "number" && x >= 0 && x <= 1);
+    return isPlainObject(g) && Number.isInteger(g.cols) && Number.isInteger(g.rows) && g.cols > 0 && g.rows > 0 && g.cols * g.rows <= 1024 && cells(g.min) && cells(g.max)
+        ? {cols: g.cols, rows: g.rows, min: g.min, max: g.max} : null;
+}
+
+// The last picture shown on `output` ({file, strip, image, grid, mean}) for the desktop's first frame, or null. The file must be one
 // of the helper's own prepared pictures (a plain cache name in `preparedDir`): the shell decodes nothing else (ADR-0016). A
 // video's poster is not one (it waits for the feed). The statistics are kept only when they have the helper's shape.
 function stillOf(saved, output, preparedDir) {
@@ -1069,7 +1077,7 @@ function stillOf(saved, output, preparedDir) {
         return null;
     const stats = v => isPlainObject(v) && typeof v.mean === "number" && typeof v.p5 === "number" && typeof v.p95 === "number" ? v : null;
     const strip = isPlainObject(s.strip) && stats(s.strip.all) ? s.strip : null;
-    return {file: file, strip: strip, image: stats(s.image), mean: typeof s.mean === "string" && HEX.test(s.mean) ? s.mean : "", src: typeof s.src === "string" ? s.src : ""};
+    return {file: file, strip: strip, image: stats(s.image), grid: gridStats(s.grid), mean: typeof s.mean === "string" && HEX.test(s.mean) ? s.mean : "", src: typeof s.src === "string" ? s.src : ""};
 }
 
 // What the wallpaper settings of an output choose, as one string ("<source>|<path>"; a colour or the artwork has no path): a
@@ -1100,6 +1108,7 @@ function withShown(saved, output, desc, art) {
         r.video = typeof desc.video === "string" && desc.video !== "";
         r.strip = desc.strip || null;
         r.image = desc.image || null;
+        r.grid = desc.grid || null;
         r.mean = typeof desc.mean === "string" ? desc.mean : "";
     } else if (desc && desc.kind === "color" && validColor(desc.color)) {
         r.kind = "color";

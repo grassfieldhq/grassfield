@@ -175,7 +175,7 @@ TestCase {
         const cc = source("shell/overlay/QuickSettings.qml");
         verify(/Behavior on height \{\s*enabled: root\.swapping && !Appearance\.reduceMotion/.test(cc), "the panel glides on a swap only");
         verify(cc.indexOf("Appearance.duration(Tokens.motionNormal)") >= 0, "on motion.normal");
-        verify(/WifiList \{\s*glide: !root\.swapping\s*\}/.test(cc) && /BluetoothList \{\s*glide: !root\.swapping\s*\}/.test(cc), "the lists glide between swaps");
+        verify(/WifiList \{\s*glide: !root\.swapping\s/.test(cc) && /BluetoothList \{\s*glide: !root\.swapping\s*\}/.test(cc), "the lists glide between swaps");
         for (const f of ["shell/overlay/controlcenter/WifiList.qml", "shell/overlay/controlcenter/BluetoothList.qml"]) {
             const src = source(f);
             verify(/Behavior on height \{\s*enabled: root\.glide && !Appearance\.reduceMotion/.test(src), f + ": its height glides");

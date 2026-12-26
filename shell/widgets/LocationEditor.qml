@@ -21,9 +21,27 @@ FocusScope {
     Accessible.name: qsTr("Weather location")
     Keys.onEscapePressed: root.closed()
 
+    // The name is looked up first: one the service does not know keeps the popover open with the reason, and the saved place stays
+    // (audit of 2026-12-25: a mistyped town replaced it, and the widget then only said that the weather was unavailable). Without a
+    // network the name is saved as it is.
+    property bool checking: false
+    property string problem: ""
+
     function save(): void {
-        WeatherSampler.setLocation(field.text);
-        root.closed();
+        if (root.checking)
+            return;
+        root.checking = true;
+        root.problem = "";
+        WeatherSampler.checkPlace(field.text, verdict => {
+            root.checking = false;
+            if (verdict === "unknown") {
+                root.problem = qsTr("Place not found. Check its spelling, or add its country: “Lyon, France”.");
+                field.forceActiveFocus();
+                return;
+            }
+            WeatherSampler.setLocation(field.text);
+            root.closed();
+        });
     }
 
     // The one popover (Grassfield.Ui's Popover, docs/design-system.md section 12.10; UI audit of 2026-12-12, K6): the panel Mist
@@ -63,11 +81,28 @@ FocusScope {
             accessibleName: qsTr("Location")
             maximumLength: Tokens.widgetWeatherLocationMaxChars
             onAccepted: root.save()
+            onTextChanged: root.problem = ""
             Component.onCompleted: selectAll()
         }
 
         WidgetLabel {
+            objectName: "locationProblem"
             width: parent.width
+            visible: root.problem !== ""
+            text: root.problem
+            size: Tokens.typographyCaptionSize
+            color: Appearance.colors.danger
+            wrapMode: Text.WordWrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
+            elide: Text.ElideNone
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: root.problem
+        }
+
+        WidgetLabel {
+            width: parent.width
+            visible: root.problem === ""
             text: qsTr("Leave it empty to use the place wttr.in finds from your IP address.")
             size: Tokens.typographyCaptionSize
             color: Appearance.colors.textSecondary
@@ -90,7 +125,8 @@ FocusScope {
             Button {
                 push: true
                 primary: true
-                text: qsTr("Done")
+                enabled: !root.checking
+                text: root.checking ? qsTr("Looking…") : qsTr("Done")
                 onClicked: root.save()
             }
         }

@@ -263,4 +263,30 @@ TestCase {
             compare(head, "ElidedText", path + ": the cut text is ElidedText");
         }
     }
+
+    // A12-02: a name in Arabic or Hebrew starts where the others start, beside its icon, in the shared text and in a menu's row.
+    function test_everyScriptStartsAtTheSameEdge_data() {
+        return [{tag: "latin", name: "Maison"}, {tag: "arabic", name: "واي فاي العائلة"}, {tag: "hebrew", name: "בית"}, {tag: "chinese", name: "家"}];
+    }
+    function test_everyScriptStartsAtTheSameEdge(data) {
+        for (const file of ["ElidedText.qml", "MenuItem.qml"]) {
+            const component = Qt.createComponent(Qt.resolvedUrl("../../ui/Grassfield/Ui/" + file));
+            verify(component.status === Component.Ready, component.errorString());
+            const item = component.createObject(null, {text: data.name, width: 300});
+            const label = file === "ElidedText.qml" ? item : findLabel(item, data.name);
+            verify(label !== null, file);
+            compare(label.effectiveHorizontalAlignment, Text.AlignLeft, file);
+            item.destroy();
+        }
+    }
+    function findLabel(item, text) {
+        for (const c of item.children) {
+            if (c.text === text && c.effectiveHorizontalAlignment !== undefined)
+                return c;
+            const inner = findLabel(c, text);
+            if (inner !== null)
+                return inner;
+        }
+        return null;
+    }
 }

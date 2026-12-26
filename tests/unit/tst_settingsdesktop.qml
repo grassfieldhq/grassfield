@@ -407,6 +407,24 @@ TestCase {
         compare(last(t.store), {"desktop.showIcons": false});
     }
 
+    // A11-49: the drives and the size of the icons; both wait for the items to be shown at all.
+    function test_drivesAndIconSizeOnDesktop() {
+        const t = make();
+        const box = named(t.page.contentItem, "Show memory sticks and external drives on the desktop");
+        verify(box);
+        verify(box.checked);
+        mouseClick(box);
+        compare(last(t.store), {"desktop.showVolumes": false});
+        const size = named(t.page.contentItem, "Icon size on the desktop");
+        verify(size);
+        compare(size.value, "medium");
+        size.picked("large");
+        compare(last(t.store), {"desktop.iconSize": "large"});
+        t.store.set("desktop.showIcons", false);
+        verify(!size.enabled);
+        verify(!box.enabled);
+    }
+
     function test_screenCorners() {
         const t = make();
         const button = find(t.page.contentItem, i => i.text === "Screen Corners…" && i.clicked !== undefined);

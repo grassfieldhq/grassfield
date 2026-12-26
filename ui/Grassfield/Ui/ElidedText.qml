@@ -73,6 +73,9 @@ Text {
 
     textFormat: Text.PlainText
     elide: Text.ElideRight
+    // Stated: without it Qt aligns each text by its first letter, and an Arabic or a Hebrew name went to the far end of its row, away
+    // from its icon (audit of 2026-12-25). In a mirrored layout this left is the right.
+    horizontalAlignment: Text.AlignLeft
     Accessible.role: Accessible.StaticText
     Accessible.name: root.tipText
 

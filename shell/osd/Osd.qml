@@ -21,7 +21,8 @@ Singleton {
     property real level: 0
     property bool muted: false
     property bool shown: false
-    // kind "inputsource": the name of the keyboard layout now active (O9): the card shows it instead of a level.
+    // kind "inputsource": the name of the keyboard layout now active (O9): the card shows it instead of a level. Kind "notice": a few
+    // words on why a key did nothing, with the symbol of what it is about.
     property string label: ""
     // The output whose brightness the card shows ("" for the active display): a brightness change shows on the display that
     // changed (ADR-0045 OC-4), everything else on the active display.
@@ -29,7 +30,7 @@ Singleton {
     // Where the card shows: `output` while it is connected, else the active display (Compositor.activeScreenName).
     readonly property string screenName: root.output !== "" && Screens.list.some(s => s.name === root.output) ? root.output : Compositor.activeScreenName
 
-    readonly property string iconName: kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
+    readonly property string iconName: kind === "notice" ? "desktop" : kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
 
     // Changes before this are start-up noise (initial volume read), not user actions.
     property bool armed: false
@@ -89,6 +90,20 @@ Singleton {
         shown = true;
         lastEventMs = clock.elapsedMs();
         hideTimer.restart();
+    }
+
+    // Show Desktop with Plateaus on: said, never a silent key (S1-15).
+    Connections {
+        target: Compositor
+
+        function onShowDesktopRefused(): void {
+            root.showNotice(qsTr("Not available with Plateaus"));
+        }
+    }
+
+    function showNotice(text: string): void {
+        root.showInputSource(text);
+        root.kind = "notice";
     }
 
     function showVolume(): void {
@@ -163,7 +178,8 @@ Singleton {
 
     Timer {
         id: hideTimer
-        interval: Tokens.osdHideDelay
+        // Words nobody waited for take longer to read than a level.
+        interval: root.kind === "notice" ? 2 * Tokens.osdHideDelay : Tokens.osdHideDelay
         onTriggered: root.shown = false
     }
 

@@ -301,7 +301,7 @@ Scope {
             // Restart, Shut Down and Log Out: no message, the dialog shows its countdown (ADR-0040 ID-21).
             restart: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to restart your computer now?"), "", qsTranslate("Search", "Restart"), "restart", {}, true, screenName),
             shutdown: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to shut down your computer now?"), "", qsTranslate("Search", "Shut Down"), "shutdown", {}, true, screenName),
-            logout: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to quit all apps and log out %1?").arg(SystemInfo.user), "", qsTranslate("Search", "Log Out"), "logout", {}, true, screenName)
+            logout: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to quit all apps and log out?"), "", qsTranslate("Search", "Log Out"), "logout", {}, true, screenName)
         }, lockAvailable),
         // S1, S3, S6: system extras, window commands for the window Search opened over, and the Control Center toggles.
         builtins.entries,

@@ -219,6 +219,9 @@ Scope {
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "grassfield-wallpaper"
 
+            // Two display changes in a row could leave the picture small in a corner of the screen.
+            RepaintOnResize {}
+
             HoverHandler {
                 onPointChanged: if (hovered)
                     PointerTracker.report(win.outputKey, point.position.x, point.position.y)
@@ -306,10 +309,13 @@ Scope {
             }
 
             // The luminance grid of what this output shows (ADR-0024 G-3 per surface: the backdrop under each glass surface,
-            // GlassTint.gridRange): the shown slot is grabbed small and read back cell by cell when a wallpaper becomes dominant,
-            // never per frame. None for a colour (its one luminance is exact), a video or the dev image override.
+            // GlassTint.gridRange), reported when a wallpaper becomes dominant, never per frame. A picture's comes with it: the helper
+            // measures it as it prepares the picture (it was read back from the screen, which gave nothing after a live change: the
+            // desktop's names stayed white on a pale photo until the next session, audit of 2026-12-25). The Grassfield artwork's
+            // is known from its geometry. Only another artwork is read back from its slot. None for a colour (its one luminance is
+            // exact), a video or the dev image override.
             property var gridGrab: null
-            function measureGrid(desc: var): void {
+            function measureGrid(desc: var, slot: WallpaperSlot): void {
                 if (!win.modelData)
                     return;
                 // (Not before the first frame: the window is not mapped yet, nothing can be grabbed; markReady measures again.)
@@ -318,11 +324,10 @@ Scope {
                     Backdrop.reportGrid(win.modelData.name, null);
                     return;
                 }
-                // The Grassfield artwork is known from its geometry, before any pixel is read: the horizon line has the right ink at
-                // every start (audit of 2026-12-24, D1: the reading below came or not, and the line was then dark on dark hills).
-                Backdrop.reportGrid(win.modelData.name, desc.kind === "art"
-                    ? win.shown.luminanceGrid(Tokens.mistGridColumns, Tokens.mistGridRows, win.width, win.height) : null);
-                if (!win.firstReady)
+                const known = desc.kind === "art" ? slot.luminanceGrid(Tokens.mistGridColumns, Tokens.mistGridRows, win.width, win.height)
+                    : desc.grid ? Object.assign({width: win.width, height: win.height}, desc.grid) : null;
+                Backdrop.reportGrid(win.modelData.name, known);
+                if (known !== null || !win.firstReady)
                     return;
                 win.gridTries = 0;
                 win.grabGrid();
@@ -417,7 +422,7 @@ Scope {
                 // Only the still of the wallpaper now chosen (settings read): any other would show first and change after.
                 if (st !== null && !WallpaperConfig.stillMatches(st, WallpaperConfig.sourceKey(feed.cfg)))
                     return null;
-                return st ? {kind: "picture", color: "", url: "file://" + st.file, strip: st.strip, image: st.image, mean: st.mean, video: ""} : null;
+                return st ? {kind: "picture", color: "", url: "file://" + st.file, strip: st.strip, image: st.image, grid: st.grid, mean: st.mean, video: ""} : null;
             }
             function begin(): void {
                 if (win.firstReady)
@@ -998,7 +1003,7 @@ Scope {
                 // (Under the dev image override the probe canvas reports the range once it has read the image.)
                 if (VisualFixtures.wallpaperFile === "")
                     Backdrop.reportWallpaper(win.modelData.name, Backdrop.rangeOf(desc, slot.art));
-                win.measureGrid(desc);
+                win.measureGrid(desc, slot);
                 if (VisualFixtures.wallpaperFile !== "")
                     return;
                 // The tone comes from the pixels of what is on screen: a picture's or a video's own strip (the helper measured the

@@ -378,6 +378,17 @@ Singleton {
         Quickshell.execDetached(context);
     }
 
+    // The theme's icon for the type a file's name says: its own ("text-csv"), else that of its family in the shared database ("application/
+    // epub+zip": x-office-document), "" when the theme has neither or the database is not read yet. The rule of Files (QMimeType).
+    function typeIcon(path: string): string {
+        if (!mimeData || !mimeData.ready)
+            return "";
+        const types = DockModel.mimeTypesOf(path, mimeData);
+        if (types.length === 0)
+            return "";
+        return [types[0].replace("/", "-"), mimeData.icons[types[0]] ?? ""].find(name => name !== "" && Quickshell.hasThemeIcon(name)) ?? "";
+    }
+
     // MimeType keys of the desktop entries and the shared MIME database (dock/mime-data.sh), rebuilt with the entry list.
     // Until it has loaded nothing accepts a drop.
     property var mimeData: DockModel.parseMimeData("")

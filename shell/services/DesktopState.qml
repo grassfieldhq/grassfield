@@ -21,4 +21,11 @@ Singleton {
     signal letGoRequested
     // The menu bar's Desktop menu asks for a new folder: the surface that holds the icons makes it and opens its name.
     signal newFolderRequested
+    // What the last drag begun on the desktop carries: {names, paths, anchor, hx, hy}. Read only for a drop that has the desktop's own
+    // format, so it is always that drag's; kept until the next one begins (a drop can come after Qt has ended its side of the drag).
+    property var cargo: null
+    // The person confirmed what the desktop asked in a dialog ("desktopkeepboth", "desktoplauncher": Power.run).
+    signal confirmed(string action)
+    // Files dragged from the desktop onto the Dock's Trash (absolute paths): the desktop moves them there, so that it can undo it.
+    signal trashRequested(var paths)
 }

@@ -295,7 +295,7 @@ SettingsPage {
         case "update-running":
             // U41: no live process holds Omarchy's lock any more; the pane checks again.
             if (root.updates.staleRunning)
-                return qsTr("The update in Omarchy’s terminal has ended");
+                return qsTr("The update has ended");
             return qsTr("An update is running in Omarchy’s terminal");
         case "up-to-date":
             return root.upToDateText;
@@ -334,7 +334,8 @@ SettingsPage {
         case "up-to-date":
         case "available":
             if (root.hasReleases)
-                return root.updates.canUpdate ? qsTr("Update Now installs everything listed below. It asks for an administrator’s password and saves a snapshot first.")
+                return root.updates.canUpdate ? (root.updates.snapshots ? qsTr("Update Now installs everything listed below. It asks for an administrator’s password and saves a snapshot first.")
+                    : qsTr("Update Now installs everything listed below. It asks for an administrator’s password."))
                     : !root.updates.canUseTerminal ? qsTr("Update Now needs Grassfield’s update helper, which this system does not have.") : "";
             return installed.grassfield !== "" && installed.omarchy !== ""
                 ? qsTr("Grassfield %1, Omarchy %2").arg(SoftwareUpdateLogic.displayVersion(installed.grassfield)).arg(SoftwareUpdateLogic.displayVersion(installed.omarchy))

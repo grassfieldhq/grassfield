@@ -1920,6 +1920,13 @@ minimize a test window, `qs ipc -p shell call lock lock`, then `scripts/nestctl 
 'hl.plugin.grassfield.restore("0x<addr>",0,0,10,10)'` → Hyprland log `restore …: refused while the session is locked`, the
 window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed with `wtype` reach only the lock field.
 
+## Drag picture
+The picture of a drag and drop stays where it was taken (audit of 2026-12-25, A4-14; `DragIcon.cpp`, `core/DragIcon.hpp`, `tests/DragIconTest.cpp`).
+Hyprland 0.57.2 draws it at the pointer plus the offset of the picture surface's last commit; an offset is relative to the buffer before it, and Qt sends
+the whole one once, then (0, 0) with each frame, so every picture dragged from a Qt app jumped until its corner was at the pointer. The plugin adds the
+offsets of that surface up and leaves the sum in the surface's state. Every other surface is let go at its first commit with a role (Qt commits the picture once before it starts the drag). Without the plugin the picture
+is drawn as Hyprland does.
+
 ## Known limitations (honest, user-visible gaps vs macOS)
 
 - Activation (spike above): every activation request focuses its window (`focus_on_activate = true`); macOS lets only an
@@ -2105,7 +2112,7 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
   <progress>` from Hyprland's Lua gesture callbacks (begin, updates per 1 %, end with commit or back, cancel). Until the
   Overview and Apps surfaces follow it, the shell opens or closes at a committed end.
 - Forwarded chords (`forwarding.lua`) decide terminal / Files by the keyboard's holder, `hl.plugin.grassfield.keyboard_holder()`
-  ("window:<class>", "layer", "none"); without the plugin a mapped exclusive layer holds the keys. Search open over a terminal
+  ("window:<class>", "layer:<namespace>", "none"); without the plugin a mapped exclusive layer holds the keys. Search open over a terminal
   gets Ctrl+Left for Alt+Left.
 - The config forks nothing on a reload: the plugin's `file_identity`, `read_file` and `list_files` (core/FileProbe: lstat, a
   non-blocking regular-file read, a plain sorted listing) replace `stat`, `[ -f ] && timeout head` and `find | sort`;

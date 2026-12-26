@@ -24,6 +24,11 @@ function sortNetworks(rows) {
     });
 }
 
+// The glyph of a network's strength (0 to 1): one, two or three arcs, the same thresholds as the menu bar's.
+function signalIcon(strength) {
+    return strength < 0.34 ? "wifi-1" : (strength < 0.67 ? "wifi-2" : "wifi-3");
+}
+
 // What clicking a Wi-Fi row does: "details" | "connect" | "password" | "signin".
 // The network in use shows its details, where Disconnect is a button of its own: a click never cuts a connection. A network
 // that asks for an account (802.1X) has more to fill in than a password: Settings has its form.

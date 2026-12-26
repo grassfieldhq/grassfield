@@ -19,6 +19,18 @@ Column {
     property string detailsName: ""
     readonly property var detailsRow: root.detailsName === "" ? null : (Connectivity.networks.find(r => r.name === root.detailsName && r.connected) ?? null)
 
+    // The network chosen in the menu bar's network menu (NetworkMenu.qml), joined as soon as the scan lists it, as a click on its row
+    // would; "" for none.
+    property string joinWanted: ""
+    function joinChosen(): void {
+        const row = root.joinWanted !== "" ? Connectivity.networks.find(r => r.name === root.joinWanted) : undefined;
+        if (!row)
+            return;
+        root.joinWanted = "";
+        root.activateRow(row);
+    }
+    onJoinWantedChanged: Qt.callLater(root.joinChosen)
+
     // The network waiting for a password (name; the row objects are rebuilt on every scan update).
     property string pendingName: ""
     // The network of the last join attempt: kept after submit so a late failure still reaches us.
@@ -168,6 +180,7 @@ Column {
             if (Connectivity.networks.length > 0)
                 root.scanTimedOut = false;
             root.refreshRows();
+            root.joinChosen();
         }
     }
 
@@ -215,7 +228,7 @@ Column {
 
             width: list.width
             text: modelData.name
-            iconName: modelData.strength < 0.34 ? "wifi-1" : (modelData.strength < 0.67 ? "wifi-2" : "wifi-3")
+            iconName: Model.signalIcon(modelData.strength)
             trailingIcon: modelData.secured ? "lock" : ""
             trailing: modelData.connecting ? qsTr("Connecting") : modelData.connected && Connectivity.signInNeeded ? qsTr("Sign-in needed") : ""
             selected: modelData.connected

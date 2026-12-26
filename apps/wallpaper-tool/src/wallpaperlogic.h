@@ -65,6 +65,15 @@ QImage compose(const QImage &src, const QSize &target, Fit fit, const QColor &ba
 // Relative luminance (WCAG, 0 black .. 1 white) statistics of the top `rows` rows of an image: the mean, the 5th and the
 // 95th percentile, for the whole width and for each half (the menu bar's tone, ADR-0016 section 7).
 QJsonObject stripStats(const QImage &img, int rows);
+
+// The luminance of each cell of a grid laid over the picture: {cols, rows, min: [...], max: [...]}, row by row, three decimals. The
+// picture is first made small (kGridSample pixels to a cell's side), so a lone bright or dark pixel does not speak for its cell. The
+// shell chooses the ink of what stands on the wallpaper with it (the desktop's labels, the Dock's line, the glass): mist.gridColumns
+// x mist.gridRows of ui/tokens/tokens.json.
+constexpr int kGridColumns = 16;
+constexpr int kGridRows = 10;
+constexpr int kGridSample = 8;
+QJsonObject gridStats(const QImage &img);
 // The mean colour of an image as a "#rrggbb" string.
 QString meanColor(const QImage &img);
 

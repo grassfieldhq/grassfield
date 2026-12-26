@@ -221,7 +221,7 @@ Option 1 adapted to the Lua config, versioned `gfc/1`:
 - The configuration's own calls (2026-11-19, additive, audit round 2 CIO-03, CIO-08, CIO-10, CIO-17). None is a shell verb;
   each is a plain Lua function the session's config calls under `pcall`, and the config works as before without it (the
   first parse of a login, a session without the plugin):
-  - `keyboard_holder()` → `"window:<class>"` (the class, at most 128 bytes) | `"layer"` | `"none"`: who holds the keyboard;
+  - `keyboard_holder()` → `"window:<class>"` (the class, at most 128 bytes) | `"layer:<namespace>"` | `"none"`: who holds the keyboard;
     `forwarding.lua` decides a forwarded chord on it (a terminal or Files behind Search no longer decides for Search).
   - `file_identity(path)` → string|nil: lstat identity (`d:dev:ino:mode:uid` for a directory, `f|l|o:dev:ino:mode:uid:size:
     mtime_ns:ctime_ns` otherwise); `read_file(path, max)` → string|nil (a regular file only: O_NOFOLLOW, O_NONBLOCK, at most

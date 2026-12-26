@@ -376,6 +376,8 @@ QtObject {
     readonly property int motionNormal: 220
     // estimate, no measured value yet, F1 sign-off pending (no F1 capture) [ref: docs/specs/ui.md § Functional requirements; no F1 capture of motion exists]
     readonly property int motionSlow: 350
+    // how long after a surface changed its size or its scale it is drawn once more, ms: the compositor's answer (a configure, a scale) has come by then, and a picture left from the size before goes while the eye still reads the change; not a motion (shell/platform/RepaintOnResize.qml) [ref: docs/cahier-des-charges.md; docs/specs/ui.md § Functional requirements; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
+    readonly property int motionRepaintDelay: 300
     // master-prompt § 5.5: Reduce Motion = crossfades of at most 100 ms [ref: docs/specs/ui.md § Functional requirements; no F1 capture of motion exists]
     readonly property int motionReducedMax: 100
     // estimate; Easing.BezierSpline control points [ref: docs/specs/ui.md § Functional requirements; no F1 capture of motion exists]
@@ -920,6 +922,12 @@ QtObject {
     readonly property int panelForceQuitWidth: 380
     // the width of the Keyboard Shortcuts sheet, px: an action and its longest shortcut (Super+Ctrl+Alt+Shift+Right) on one line in French, inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0078]
     readonly property int panelShortcutsWidth: 520
+    // the width of the Help sheet, px: its topics beside a page of about seventy characters a line in French, inside 1280 x 720 (a 14-inch panel at 1.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    readonly property int panelHelpWidth: 720
+    // the column of the Help sheet's topics, px: the longest one on one line in French beside its glyph [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    readonly property int panelHelpTopicsWidth: 212
+    // the height of the Help sheet's topics and page, px: its twelve topics in sidebar rows without scrolling, the sheet with its title and footer inside 1280 x 720 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    readonly property int panelHelpHeight: 408
     // the visible part of the shortcut list, px: about fifteen rows of menu.itemHeight, the sheet with its field and footer inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0078]
     readonly property int panelShortcutsListHeight: 360
     // an app's icon in a row of Stop an App: the menu row height less 6, unchanged value, was a literal offset in ForceQuitPanel.qml (ADR-0039 step 3, the literals guard)
@@ -2123,12 +2131,12 @@ QtObject {
     readonly property real widgetDimBrightness: -0.12
     // the widgets dim on the motion scale (UI audit 2026-12-09, T5: 300 off the scale) (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int widgetDimMs: motionNormal
-    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the widget gallery's distance from the screen's left edge, px, anchored at the bottom left; off the spacing scale (docs/design-system.md section 3), kept at 41: the nearest step (32) would move it by 9, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
-    readonly property int widgetGalleryInsetLeft: 41
-    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the single-column widget gallery, px: a column of previews as wide as the Feed's (344) with room for the size choice; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
-    readonly property int widgetGalleryWidth: 360
-    // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the widget gallery takes this share of the screen's height, so it stays a panel at 1366 x 768 (docs/design-system.md section 3); kept from the first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
-    readonly property real widgetGalleryHeightFraction: 0.62
+    // the widget gallery's distance from the screen's left edge, px: the first column of widget cells stays in sight beside it (widget.desktopMargin 16, a cell 164, a gap 16), since that is where a new widget lands [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
+    readonly property int widgetGalleryInsetLeft: 196
+    // the widget gallery, px: two columns of widgets, each as wide as its two buttons in French, between the first column of cells and the Feed on 1280 x 720 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
+    readonly property int widgetGalleryWidth: 624
+    // the widget gallery takes this share of the height between the menu bar and the Dock, so that two rows of widgets are seen at once on 1280 x 720; it stays a panel, under widget.galleryMaxHeight on a large screen [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
+    readonly property real widgetGalleryHeightFraction: 0.92
     // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): the widget gallery's tallest, px, on a large screen; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetGalleryMaxHeight: 720
     // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a preview row of the widget gallery, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Functional requirements]
@@ -2186,6 +2194,10 @@ QtObject {
     readonly property int desktopIconCellHeight: 112
     // the desktop icon column's distance from the screen edge, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconMargin: 10
+    // a desktop icon's edge, px, with Icon Size › Small (desktop.iconSize): two more columns and two more rows on 1280 x 720 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
+    readonly property int desktopIconSizeSmall: 48
+    // a desktop icon's edge, px, with Icon Size › Large (desktop.iconSize): pictures told apart from afar [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
+    readonly property int desktopIconSizeLarge: 96
     // a desktop icon's edge, px: the squircle tile (R-4.9.1), larger than the Dock's default; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property int desktopIconSize: 64
     // a desktop icon's label, px: Callout, 12 (docs/design-system.md section 5); follows Text Size (UI audit of 2026-12-12, T6: it was fixed) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/desktop.md § Desktop icons v1 · shell-engineer; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
@@ -2206,6 +2218,8 @@ QtObject {
     readonly property int desktopIconLabelShadowOffsetY: 0
     // the backing of the inline rename field (color.*.fieldFill at this opacity), so a name being edited reads over any wallpaper (was materialBodyOpacity) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconRenameFillOpacity: opacityO85
+    // the ground of the tile that says how many items a full desktop does not show (color.*.fieldFill at this opacity): its symbol reads over any wallpaper, as the rename field does [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
+    readonly property real desktopIconMoreFillOpacity: opacityO85
     // the rubber band's fill: the accent at this opacity, the icons under it still visible (docs/design-system.md section 12.18: selection in accent) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconRubberBandOpacity: 0.18
     // the largest side image thumbnails on the desktop are decoded at (sourceSize), px: twice the icon's edge, sharp at 2x [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
@@ -2218,8 +2232,8 @@ QtObject {
     readonly property int desktopIconSaveMs: 300
     // ADR-0012 spike: ms the 1x1 kicker surface is mapped (and unmapped) so Hyprland re-evaluates the keyboard focus without pointer motion; 60 measured, 30 untested
     readonly property int desktopIconFocusKickMs: 60
-    // ADR-0012 spike: ms the desktop waits for the keyboard after a press before giving up and going back to None (grant measured at 60 to 120)
-    readonly property int desktopIconFocusArmMs: 400
+    // ms the desktop waits for the keyboard after a press before it stops asking: the plugin gives it for 1000 after the press (kGrantWindow), and it can take as long again to come and be read on a slow computer; at 400 (ADR-0012 spike, a grant measured at 60 to 120) the desktop took its request back just as the keyboard came, which ended the drag that had begun [ref: ADR-0012; docs/specs/desktop.md § Keyboard focus]
+    readonly property int desktopIconFocusArmMs: 2000
 
     // Files: the default window width, px: the sidebar, a list with its columns and the toolbar's groups, inside 1366 x 768 (docs/design-system.md section 3); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Windows and tabs]
     readonly property int filesWindowWidth: 920
