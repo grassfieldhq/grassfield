@@ -194,17 +194,27 @@ Item {
         flickable: flick
     }
 
-    Row {
+    // On one line at the end of the view; on two when it is too narrow for them (a small screen at a large scale).
+    Flow {
         id: foot
         // The room the buttons take under the text, their margins with them.
         readonly property real space: root.actions.length > 0 ? height + Tokens.spacingMd + Tokens.searchFieldInset : Tokens.searchFieldInset
 
+        readonly property real oneLine: {
+            let w = 0;
+            for (let i = 0; i < buttons.count; i++)
+                w += (i > 0 ? spacing : 0) + (buttons.itemAt(i)?.implicitWidth ?? 0);
+            return w;
+        }
+
         visible: root.actions.length > 0
+        width: Math.min(oneLine, root.width - 2 * Tokens.searchFieldInset)
         x: root.width - Tokens.searchFieldInset - width
         y: root.height - Tokens.searchFieldInset - height
         spacing: Tokens.spacingSm
 
         Repeater {
+            id: buttons
             model: root.actions.length
 
             // The field keeps the focus: the keyboard ring is Search's (R-8.3), as on the clipboard prompt's buttons.

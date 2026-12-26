@@ -6,4 +6,5 @@ LocalModel 1.0 LocalModel.qml
 Scripts 1.0 Scripts.qml
 Search 1.0 Search.qml
 SearchPanel 1.0 SearchPanel.qml
+TextCommands 1.0 TextCommands.qml
 Why 1.0 Why.qml

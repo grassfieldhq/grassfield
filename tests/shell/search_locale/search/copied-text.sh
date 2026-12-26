@@ -1,0 +1,1 @@
+../../../../shell/search/copied-text.sh

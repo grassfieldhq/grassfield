@@ -310,7 +310,7 @@ visual tests open it over the fixtures' IPC `search detail`.
   dropped, so a late answer never comes back on the screen.
 - **Keys** (the field keeps the text focus). Esc, or Backspace in the empty field: one level back; on a button, Esc goes back to the field
   first. Return: the level's first action, and nothing while an answer is awaited (a second Return, or one held down, would stop the
-  question it has just asked). Tab and Shift+Tab walk the buttons. Ctrl+C copies the text when nothing is selected in
+  question it has just asked). Tab and Shift+Tab walk the buttons (on two lines in a narrow view). Ctrl+C copies the text when nothing is selected in
   the field. ↑ ↓, Page Up/Down, Ctrl+Home/End scroll the text. Any other key types, and a new query closes every level.
 - **Closing.** The Clipboard view and a lock close it at once; when Search closes, it stays through the panel's fade, then it is dropped.
 - **Copy** gives the text to `wl-copy` on its standard input (a process's arguments can be read by others) and keeps Search open; the
@@ -494,7 +494,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | A3 | **Built** (section 3.8). Answer actions and the fallback row. | A2, P14 | Unit. |
 | A4 | Conversation in the pane (follow-ups), memory only. | A2 | Unit: context window cap, New Conversation clears. |
 | A5 | Keep conversations (7 days, 0600 store, Clear). | A4, E4 | Unit: retention pruning, modes, clear. |
-| A6 | Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |
+| A6 | **Built** (`docs/specs/text-commands.md`). Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |
 | A7 | User-defined AI commands (name, prompt, placeholders) in `commands.json`. | A6 | Unit: placeholders resolved only at run; export excludes nothing secret (no history). |
 
 **Lane E: settings and schema** (`config/schema/grassfield.schema.json`, `apps/settings/`)

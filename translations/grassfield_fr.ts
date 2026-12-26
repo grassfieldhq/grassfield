@@ -15078,6 +15078,11 @@
         <translation>Sur cet ordinateur, avec %1</translation>
     </message>
     <message>
+        <source>%1: %2</source>
+        <comment>a command, then the text it is done to</comment>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+    <message>
         <source>%1 (Return copies the result)</source>
         <comment>the typed expression, then a hint</comment>
         <translation>%1 (Retour copie le résultat)</translation>
@@ -15166,6 +15171,10 @@
     <message>
         <source>This model isn’t installed any more</source>
         <translation>Ce modèle n’est plus installé</translation>
+    </message>
+    <message>
+        <source>This is too long for this model</source>
+        <translation>C’est trop long pour ce modèle</translation>
     </message>
     <message>
         <source>There isn’t enough free memory for this model</source>
@@ -15306,8 +15315,8 @@
         <translation>Demander</translation>
     </message>
     <message>
-        <source>The last row of Search puts what you typed to a model that runs on this computer with Ollama, when you choose it. Only the text is sent, and it stays on this computer.</source>
-        <translation>La dernière ligne de la Recherche transmet ce que vous avez saisi à un modèle qui fonctionne sur cet ordinateur avec Ollama, quand vous la choisissez. Seul le texte est transmis, et il reste sur cet ordinateur.</translation>
+        <source>When you choose it, Search puts what you typed, or what it shows you, to a model that runs on this computer with Ollama. Nothing else is sent, and it stays on this computer.</source>
+        <translation>Quand vous le choisissez, la Recherche transmet ce que vous avez tapé, ou ce qu’elle vous montre, à un modèle qui fonctionne sur cet ordinateur avec Ollama. Rien d’autre n’est envoyé, et cela reste sur cet ordinateur.</translation>
     </message>
     <message>
         <source>Ask a model from Search</source>
@@ -19179,6 +19188,197 @@
     <message>
         <source>Open Terminal</source>
         <translation>Ouvrir le Terminal</translation>
+    </message>
+</context>
+<context>
+    <name>TextCommands</name>
+    <message>
+        <source>summary</source>
+        <translation>résumé</translation>
+    </message>
+    <message>
+        <source>correct</source>
+        <translation>corriger</translation>
+    </message>
+    <message>
+        <source>rewrite</source>
+        <translation>reformuler</translation>
+    </message>
+    <message>
+        <source>spelling</source>
+        <translation>orthographe</translation>
+    </message>
+    <message>
+        <source>translation</source>
+        <translation>traduction</translation>
+    </message>
+    <message>
+        <source>language</source>
+        <translation>langue</translation>
+    </message>
+    <message>
+        <source>meaning</source>
+        <translation>sens</translation>
+    </message>
+    <message>
+        <source>English</source>
+        <comment>in: Translate to English</comment>
+        <translation>anglais</translation>
+    </message>
+    <message>
+        <source>French</source>
+        <comment>in: Translate to French</comment>
+        <translation>français</translation>
+    </message>
+    <message>
+        <source>Spanish</source>
+        <comment>in: Translate to Spanish</comment>
+        <translation>espagnol</translation>
+    </message>
+    <message>
+        <source>German</source>
+        <comment>in: Translate to German</comment>
+        <translation>allemand</translation>
+    </message>
+    <message>
+        <source>Italian</source>
+        <comment>in: Translate to Italian</comment>
+        <translation>italien</translation>
+    </message>
+    <message>
+        <source>Portuguese</source>
+        <comment>in: Translate to Portuguese</comment>
+        <translation>portugais</translation>
+    </message>
+    <message>
+        <source>Dutch</source>
+        <comment>in: Translate to Dutch</comment>
+        <translation>néerlandais</translation>
+    </message>
+    <message>
+        <source>Polish</source>
+        <comment>in: Translate to Polish</comment>
+        <translation>polonais</translation>
+    </message>
+    <message>
+        <source>Swedish</source>
+        <comment>in: Translate to Swedish</comment>
+        <translation>suédois</translation>
+    </message>
+    <message>
+        <source>Turkish</source>
+        <comment>in: Translate to Turkish</comment>
+        <translation>turc</translation>
+    </message>
+    <message>
+        <source>Russian</source>
+        <comment>in: Translate to Russian</comment>
+        <translation>russe</translation>
+    </message>
+    <message>
+        <source>Ukrainian</source>
+        <comment>in: Translate to Ukrainian</comment>
+        <translation>ukrainien</translation>
+    </message>
+    <message>
+        <source>Arabic</source>
+        <comment>in: Translate to Arabic</comment>
+        <translation>arabe</translation>
+    </message>
+    <message>
+        <source>Hindi</source>
+        <comment>in: Translate to Hindi</comment>
+        <translation>hindi</translation>
+    </message>
+    <message>
+        <source>Chinese</source>
+        <comment>in: Translate to Chinese</comment>
+        <translation>chinois</translation>
+    </message>
+    <message>
+        <source>Japanese</source>
+        <comment>in: Translate to Japanese</comment>
+        <translation>japonais</translation>
+    </message>
+    <message>
+        <source>Korean</source>
+        <comment>in: Translate to Korean</comment>
+        <translation>coréen</translation>
+    </message>
+    <message>
+        <source>Translate Copied Text to %1</source>
+        <comment>a language</comment>
+        <translation>Traduire le texte copié en %1</translation>
+    </message>
+    <message>
+        <source>Summarize Copied Text</source>
+        <translation>Résumer le texte copié</translation>
+    </message>
+    <message>
+        <source>Improve Copied Text</source>
+        <translation>Améliorer le texte copié</translation>
+    </message>
+    <message>
+        <source>Translate Copied Text</source>
+        <translation>Traduire le texte copié</translation>
+    </message>
+    <message>
+        <source>Explain Copied Text</source>
+        <translation>Expliquer le texte copié</translation>
+    </message>
+    <message>
+        <source>Summarize</source>
+        <translation>Résumer</translation>
+    </message>
+    <message>
+        <source>Improve</source>
+        <translation>Améliorer</translation>
+    </message>
+    <message>
+        <source>Translate to %1</source>
+        <comment>a language</comment>
+        <translation>Traduire en %1</translation>
+    </message>
+    <message>
+        <source>Explain</source>
+        <translation>Expliquer</translation>
+    </message>
+    <message>
+        <source>There is no copied text. Copy a text, then try again.</source>
+        <translation>Aucun texte n’est copié. Copiez un texte, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>What you copied is not a text.</source>
+        <translation>Ce que vous avez copié n’est pas un texte.</translation>
+    </message>
+    <message>
+        <source>What you copied is marked as a password: it is not read.</source>
+        <translation>Ce que vous avez copié est marqué comme un mot de passe&#xa0;: il n’est pas lu.</translation>
+    </message>
+    <message>
+        <source>The copied text is too long: %1 characters, and a model gets %2 at most.</source>
+        <translation>Le texte copié est trop long&#xa0;: %1 caractères, et un modèle en reçoit %2 au plus.</translation>
+    </message>
+    <message>
+        <source>The copied text could not be read</source>
+        <translation>Le texte copié n’a pas pu être lu</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>The model gets this text when you choose, and nothing before.</source>
+        <comment>under the copied text, shown whole</comment>
+        <translation>Le modèle reçoit ce texte quand vous choisissez, et rien avant.</translation>
+    </message>
+    <message>
+        <source>Waiting for an answer…</source>
+        <translation>En attente d’une réponse…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
     </message>
 </context>
 <context>
