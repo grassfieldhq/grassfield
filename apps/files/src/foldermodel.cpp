@@ -325,9 +325,9 @@ FolderModel::FolderModel(QObject *parent)
                 m_refreshTimer.stop();
                 return;
             }
+            lookAtDay(); // the computer slept, or its clock was set
             updateRefreshTimer();
             refreshRemote();
-            lookAtDay(); // the computer slept, or its clock was set
         });
     }
     connect(FsKindCache::instance(), &FsKindCache::known, this, &FolderModel::probeAnswered);
@@ -1315,9 +1315,9 @@ bool FolderModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParen
     // Grassfield's Choose Application lists the applications it takes until it takes every one (its "Show all apps").
     if (chooserGrouped() && !m_chooserAllApplications && !m_chooserApplications.contains(ApplicationsLogic::entryId(item.url())))
         return false;
-    if (m_filterText.isEmpty())
+    if (m_filterText.isEmpty() || (shownName(item) != item.text() && FileLogic::nameMatchesFilter(shownName(item), m_filterText)))
         return true;
-    return FileLogic::nameMatchesFilter(item.text(), m_filterText) || FileLogic::nameMatchesFilter(shownName(item), m_filterText);
+    return FileLogic::nameMatchesFilter(item.text(), m_filterText);
 }
 
 void FolderModel::select(int row, int modifiers, bool pointer)

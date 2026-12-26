@@ -4,11 +4,11 @@
 
 #include "clockhours.h"
 
-#include <QCollator>
-#include <QCoreApplication>
 #include <QDir>
 #include <QHash>
 #include <QStandardPaths>
+#include <QCollator>
+#include <QCoreApplication>
 
 #include <algorithm>
 #include <climits>
@@ -387,19 +387,6 @@ int copyPercent(qulonglong processed, qulonglong total, int percent)
     return percent > 0 ? qMin(percent, 100) : -1;
 }
 
-QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &locale)
-{
-    if (!when.isValid())
-        return QStringLiteral("--");
-    const QString time = grassfield::apps::shortTime(when.time(), locale);
-    const qint64 days = when.date().daysTo(now.date());
-    if (days == 0)
-        return tr("Today at %1").arg(time);
-    if (days == 1)
-        return tr("Yesterday at %1").arg(time);
-    return tr("%1 at %2").arg(locale.toString(when.date(), QLocale::ShortFormat), time);
-}
-
 QString shownFolderName(const QString &path, const QString &name)
 {
     struct Own {
@@ -450,6 +437,19 @@ QString kindText(const QString &mimeType, const QString &comment, const QLocale 
     };
     const char *name = shorter.value(mimeType, nullptr);
     return name ? tr(name) : capitalized(comment, locale);
+}
+
+QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &locale)
+{
+    if (!when.isValid())
+        return QStringLiteral("--");
+    const QString time = grassfield::apps::shortTime(when.time(), locale);
+    const qint64 days = when.date().daysTo(now.date());
+    if (days == 0)
+        return tr("Today at %1").arg(time);
+    if (days == 1)
+        return tr("Yesterday at %1").arg(time);
+    return tr("%1 at %2").arg(locale.toString(when.date(), QLocale::ShortFormat), time);
 }
 
 QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel)

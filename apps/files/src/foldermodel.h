@@ -60,6 +60,8 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(int sortKey READ sortKey WRITE setSortKey NOTIFY sortChanged)
     Q_PROPERTY(bool sortDescending READ sortDescending WRITE setSortDescending NOTIFY sortChanged)
     Q_PROPERTY(bool foldersFirst READ foldersFirst WRITE setFoldersFirst NOTIFY sortChanged)
+    // A search location that asks for nothing yet (a new smart folder): no text and no rule chosen.
+    Q_PROPERTY(bool searchBlank READ searchBlank NOTIFY urlChanged)
     // View > Group By (FileLogic::GroupBy; 0: no groups). The rows are sorted group by group, then by sortKey.
     Q_PROPERTY(int groupBy READ groupBy WRITE setGroupBy NOTIFY sortChanged)
     // The groups in row order: [{title, first, count}] (empty without groups), for the grouped icon view.
@@ -94,8 +96,6 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(bool isFileSearch READ isFileSearch NOTIFY urlChanged)
     Q_PROPERTY(int searchBackend READ searchBackend NOTIFY loadingChanged)
     Q_PROPERTY(bool searchContentsUnavailable READ searchContentsUnavailable NOTIFY loadingChanged)
-    // A search location that asks for nothing yet (a new smart folder): no text and no rule chosen.
-    Q_PROPERTY(bool searchBlank READ searchBlank NOTIFY urlChanged)
     // The Open and Save panels (grassfield-portal, ADR-0035 D-4): {globs, mimeTypes, foldersOnly, single}, empty in Files.
     // Files the panel cannot take (a folder panel: every file; else those its filter, FileLogic::passesFilter, refuses) are
     // dimmed (role "dimmed") and never selected; `single` keeps at most one item selected. Folders are
@@ -182,7 +182,6 @@ public:
     bool isFileSearch() const;
     int searchBackend() const { return m_searchBackend; }
     bool searchContentsUnavailable() const { return m_searchContentsUnavailable; }
-    bool searchBlank() const;
     // The folder a search stands for: a tag search's folder; a search's folder, or the root of "this computer".
     QUrl searchBase() const;
     QVariantMap chooser() const { return m_chooser; }
@@ -225,6 +224,7 @@ public:
 
     Q_INVOKABLE QUrl urlAt(int row) const;
     Q_INVOKABLE QString nameAt(int row) const;
+    bool searchBlank() const;
     // Writes the dates again ("Today at 23:59" is yesterday's after midnight), and groups the rows again, when the day is no
     // longer the one they were written for (`today`: the tests' day).
     void lookAtDay(const QDate &today = QDate::currentDate());

@@ -359,9 +359,9 @@ FocusScope {
             opacity: cell.dimmed ? Tokens.materialDisabledOpacity : cell.hidden || cell.cut ? Tokens.filesHiddenOpacity : 1
             Accessible.role: Accessible.ListItem
             Accessible.name: DisplayName.text(cell.name)
-            Accessible.description: cellDots.names
             Accessible.selectable: true
             Accessible.selected: cell.selected
+            Accessible.description: cellDots.names
             Accessible.onPressAction: root.tab.activate(cell.index, root.model, Qt.NoModifier)
 
             // Reused (reuseItems): a cell put in the pool drops its thumbnail's request; taken again (its required properties

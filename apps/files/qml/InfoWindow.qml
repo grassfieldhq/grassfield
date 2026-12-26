@@ -112,7 +112,7 @@ Window {
     readonly property real labelColumn: {
         let widest = root.isApplication ? 0 : tagLabel.implicitWidth;
         const size = labelMetrics.font.pixelSize; // follows the text size
-        for (const row of root.rows.concat(root.sharingRows)) {
+        for (const row of root.rows) {
             if (row && row.header === undefined && row.value !== undefined && row.value !== "")
                 widest = Math.max(widest, labelMetrics.advanceWidth(row.label));
         }
@@ -121,19 +121,22 @@ Window {
 
     readonly property var rows: root.isApplication ? root.applicationRows : [
         {label: qsTr("Kind:"), value: root.info.kind},
-        {label: qsTr("Size:"), value: root.info.isDir ? root.folderSize : root.info.size < 1000 ? root.info.sizeText : qsTr("%1 (%2 bytes)").arg(root.info.sizeText).arg(root.info.bytes)},
+        {label: qsTr("Size:"), value: root.info.isDir ? root.folderSize : qsTr("%1 (%2 bytes)").arg(root.info.sizeText).arg(root.info.bytes)},
         {label: qsTr("Where:"), value: DisplayName.text(root.info.where)},
         {label: qsTr("Name on disk:"), value: DisplayName.text(root.info.diskName ?? "")},
         {label: qsTr("Created:"), value: root.info.created},
         {label: qsTr("Modified:"), value: root.info.modified},
         {label: qsTr("Opened:"), value: root.info.accessed},
-        {label: qsTr("Link to:"), value: root.info.linkDest}
-    ]
-    // After Open with, above the owner's, the group's and everyone's rows.
-    readonly property var sharingRows: root.isApplication ? [] : [
+        {label: qsTr("Link to:"), value: root.info.linkDest},
         {header: qsTr("Sharing & Permissions")},
         {label: qsTr("You can:"), value: root.info.writable ? qsTr("Read & Write") : root.info.readable ? qsTr("Read only") : qsTr("No Access")}
     ]
+
+    // Open with stands before Sharing & Permissions and its rows, which end with the owner's, the group's and everyone's.
+    readonly property int sharingAt: root.rows.findIndex(row => row.header !== undefined)
+    readonly property var firstRows: root.rows.slice(0, root.sharingAt).map(row => root.info.isDir !== true && root.info.size < 1000 && row.label === qsTr("Size:")
+                                                                               ? {label: row.label, value: root.info.sizeText} : row) // once: "47 bytes (47 bytes)"
+    readonly property var sharingRows: root.rows.slice(root.sharingAt)
 
     // Open with (FP-65): the applications of the item's type, the default first chosen; Change All… makes the chosen one
     // the default for every document of the type (mimeapps.list). Files only, not folders or applications.
@@ -313,7 +316,7 @@ Window {
 
             Repeater {
                 id: lines
-                model: root.rows
+                model: root.firstRows
 
                 delegate: Item {
                     id: line

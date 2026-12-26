@@ -10,6 +10,12 @@ namespace RenameLogic
 {
 namespace
 {
+// "2026-12-25 at 05.10.22", as the capture tool writes it, with the word in the person's language.
+QString dateMark(const QDateTime &now)
+{
+    return QCoreApplication::translate("FileLogic", "%1 at %2").arg(now.toString(QStringLiteral("yyyy-MM-dd")), now.toString(QStringLiteral("HH.mm.ss")));
+}
+
 // The name's stem and its extension with the dot (".txt"; "" for a folder, a dot file without another dot, no dot).
 QPair<QString, QString> split(const QString &name, bool isDir)
 {
@@ -17,11 +23,6 @@ QPair<QString, QString> split(const QString &name, bool isDir)
     return {name.left(stem), name.mid(stem)};
 }
 
-// "2026-12-25 at 05.10.22", as the capture tool writes it, with the word in the person's language.
-QString dateMark(const QDateTime &now)
-{
-    return QCoreApplication::translate("FileLogic", "%1 at %2").arg(now.toString(QStringLiteral("yyyy-MM-dd")), now.toString(QStringLiteral("HH.mm.ss")));
-}
 } // namespace
 
 QStringList newNames(const QStringList &names, const QList<bool> &isDir, const Options &options, const QDateTime &now)

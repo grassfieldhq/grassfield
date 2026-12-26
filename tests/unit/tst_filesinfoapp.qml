@@ -228,29 +228,6 @@ TestCase {
         fakeApp.permissionsResult = {valid: false};
     }
 
-    // The card's sections in the order they are read: Open with, then Sharing & Permissions with all its rows under it (A5-36); a
-    // small file's size once; the name on the disk of a folder shown under another one (A5-41).
-    function test_sectionsAndSize() {
-        fakeApp.permissionsResult = {valid: true, mode: 420, modeText: "-rw-r--r--", owner: "alex", group: "alex", ownedByMe: true, isDir: false,
-                                     editable: true, reason: "", groups: ["alex"], access: [3, 1, 1]};
-        const win = createTemporaryObject(fileComponent, test);
-        verify(win);
-        win.show();
-        tryVerify(() => win.visible && win.contentItem.width > 0, 3000);
-        const y = item => item.mapToItem(null, 0, 0).y;
-        const openWith = test.items(win.contentItem, "openWithHeader", [])[0];
-        const headers = test.items(win.contentItem, "infoSectionHeader", []).filter(i => i.visible);
-        compare(headers.map(h => h.text), ["Sharing & Permissions"]);
-        const table = test.items(win.contentItem, "privilege", [])[0];
-        tryVerify(() => y(openWith) < y(headers[0]) && y(headers[0]) < y(table));
-        compare(win.rows.find(r => r.label === "Size:").value, "10 bytes");
-        compare(win.rows.find(r => r.label === "Name on disk:").value, "");
-        win.info = Object.assign({}, win.info, {size: 120000, sizeText: "120 KB", bytes: "120,000", diskName: "Downloads"});
-        compare(win.rows.find(r => r.label === "Size:").value, "120 KB (120,000 bytes)");
-        compare(win.rows.find(r => r.label === "Name on disk:").value, "Downloads");
-        fakeApp.permissionsResult = {valid: false};
-    }
-
     function test_applicationInfoHasNoUndefinedThumbnail() {
         const win = createTemporaryObject(windowComponent, test);
         verify(win);
@@ -280,5 +257,28 @@ TestCase {
         verify(fakeApp.setDefaultApplication(w.mimeType, w.chosenApp));
         compare(fakeApp.defaultsSet[0].id, "webapp-docs.desktop");
         fakeApp.otherAnswer = null;
+    }
+
+    // The card's sections in the order they are read: Open with, then Sharing & Permissions with all its rows under it (A5-36); a
+    // small file's size once; the name on the disk of a folder shown under another one (A5-41).
+    function test_sectionsAndSize() {
+        fakeApp.permissionsResult = {valid: true, mode: 420, modeText: "-rw-r--r--", owner: "alex", group: "alex", ownedByMe: true, isDir: false,
+                                     editable: true, reason: "", groups: ["alex"], access: [3, 1, 1]};
+        const win = createTemporaryObject(fileComponent, test);
+        verify(win);
+        win.show();
+        tryVerify(() => win.visible && win.contentItem.width > 0, 3000);
+        const y = item => item.mapToItem(null, 0, 0).y;
+        const openWith = test.items(win.contentItem, "openWithHeader", [])[0];
+        const headers = test.items(win.contentItem, "infoSectionHeader", []).filter(i => i.visible);
+        compare(headers.map(h => h.text), ["Sharing & Permissions"]);
+        const table = test.items(win.contentItem, "privilege", [])[0];
+        tryVerify(() => y(openWith) < y(headers[0]) && y(headers[0]) < y(table));
+        compare(win.firstRows.find(r => r.label === "Size:").value, "10 bytes");
+        compare(win.rows.find(r => r.label === "Name on disk:").value, "");
+        win.info = Object.assign({}, win.info, {size: 120000, sizeText: "120 KB", bytes: "120,000", diskName: "Downloads"});
+        compare(win.firstRows.find(r => r.label === "Size:").value, "120 KB (120,000 bytes)");
+        compare(win.rows.find(r => r.label === "Name on disk:").value, "Downloads");
+        fakeApp.permissionsResult = {valid: false};
     }
 }

@@ -191,7 +191,7 @@ TestCase {
         compare(Thumbs.plan("copy", c, dirs, script), {check: null, run: guarded("copy")});
         compare(Thumbs.plan("trash", c, dirs, script), {check: null, run: guarded("trash")});
         compare(Thumbs.plan("open", c, dirs, script), {check: guarded("check"), run: ["gio", "open", c.path]});
-        compare(Thumbs.plan("reveal", c, dirs, script), {check: guarded("check"), run: ["grassfield-files", "--select", "--", c.path]}, "selected in its folder");
+        compare(Thumbs.plan("reveal", c, dirs, script), {check: guarded("check"), run: ["grassfield-files", "--select", "--", c.path]});
         compare(Thumbs.plan("delete", c, dirs, script), null, "no action deletes");
         compare(Thumbs.plan("", c, dirs, script), null);
     }

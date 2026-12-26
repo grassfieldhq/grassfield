@@ -451,9 +451,9 @@ FocusScope {
                 opacity: entry.dimmed ? Tokens.materialDisabledOpacity : entry.hidden || entry.cut ? Tokens.filesHiddenOpacity : 1
                 Accessible.role: Accessible.ListItem
                 Accessible.name: DisplayName.text(entry.name)
-                Accessible.description: entryDots.names
                 Accessible.selectable: true
                 Accessible.selected: entry.selected
+                Accessible.description: entryDots.names
 
                 Rectangle {
                     id: entryPlate

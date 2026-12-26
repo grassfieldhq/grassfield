@@ -71,14 +71,6 @@ Platform.MenuBar {
         return bar.app.applicationsFor(f.selectedUrls(), true);
     }
 
-    // A picture or a text copied in an app, which Paste makes a file of ("image", "text", else "").
-    readonly property string pastedContent: bar.inTrash ? "" : bar.app.clipboardContent ?? ""
-    // One link whose original can be shown: read from folder.selectedCount, as firstName (from one item to the next `count` stays 1).
-    readonly property bool originalToShow: {
-        const f = bar.folder;
-        return !!f && f.selectedCount === 1 && String(bar.app.linkTarget(f.selectedUrls()[0])) !== "";
-    }
-
     // What Add to Sidebar would add (BrowserTab.sidebarCandidates), read again on every selection and Favorites change.
     readonly property var sidebarCandidates: {
         void bar.app.places.pinnedCount;
@@ -97,6 +89,14 @@ Platform.MenuBar {
         if (!f || f.selectedCount === 0)
             return false;
         return f.selectedRows().every(r => f.isDirAt(r)) && bar.app.folderStyleUnavailable(f.selectedUrls()) === "";
+    }
+
+    // A picture or a text copied in an app, which Paste makes a file of ("image", "text", else "").
+    readonly property string pastedContent: bar.inTrash ? "" : bar.app.clipboardContent ?? ""
+    // One link whose original can be shown: read from folder.selectedCount, as firstName (from one item to the next `count` stays 1).
+    readonly property bool originalToShow: {
+        const f = bar.folder;
+        return !!f && f.selectedCount === 1 && String(bar.app.linkTarget(f.selectedUrls()[0])) !== "";
     }
 
     // View > Sort By and Group By (their check marks follow the shown folder's arrangement; tst_filesglobalmenu reads them).

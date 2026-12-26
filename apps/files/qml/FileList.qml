@@ -21,10 +21,6 @@ FocusScope {
     // The columns keep their widths: a list narrower than them (a narrow window, the preview pane) scrolls sideways, the
     // header with it.
     readonly property real columnsWidth: root.nameWidth + Tokens.filesListDateWidth + Tokens.filesListSizeWidth + Tokens.filesListKindWidth
-    // The last column says the kind or, when the list is sorted by something that has no column of its own, that: the order in force can
-    // always be read on the list.
-    readonly property var lastTitles: ({1: qsTr("Kind"), 4: qsTr("Created"), 5: qsTr("Last Opened"), 6: qsTr("Tags"), 7: qsTr("Application")})
-    readonly property int lastKey: root.tab.sortKey > 1 && root.lastTitles[root.tab.sortKey] !== undefined ? root.tab.sortKey : 1
     readonly property int pageRows: Math.max(1, Math.floor(list.height / Tokens.filesListRowHeight))
     // The rows have moved up under the toolbar (the window draws the toolbar's hairline then).
     readonly property bool scrolled: list.contentY > list.originY
@@ -37,6 +33,11 @@ FocusScope {
     property var bandBase: []
     // The rows the band covered at the last move: the same rows are not selected again (IconView's bandCells).
     property string bandRows: ""
+
+    // The last column says the kind or, when the list is sorted by something that has no column of its own, that: the order in force can
+    // always be read on the list.
+    readonly property var lastTitles: ({1: qsTr("Kind"), 4: qsTr("Created"), 5: qsTr("Last Opened"), 6: qsTr("Tags"), 7: qsTr("Application")})
+    readonly property int lastKey: root.tab.sortKey > 1 && root.lastTitles[root.tab.sortKey] !== undefined ? root.tab.sortKey : 1
 
     function bandPress(item: Item, x: real, y: real, modifiers: int): void {
         root.bandOrigin = item.mapToItem(list.contentItem, x, y);

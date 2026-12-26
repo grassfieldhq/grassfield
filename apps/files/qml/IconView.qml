@@ -593,9 +593,9 @@ FocusScope {
         opacity: cell.dimmed ? Tokens.materialDisabledOpacity : cell.hidden || cell.cut ? Tokens.filesHiddenOpacity : 1
         Accessible.role: Accessible.ListItem
         Accessible.name: DisplayName.text(cell.name)
-        Accessible.description: dots.names
         Accessible.selectable: true
         Accessible.selected: cell.selected
+        Accessible.description: dots.names
         Accessible.onPressAction: root.tab.activate(cell.row, root.model, Qt.NoModifier)
 
         // The views reuse their cells (reuseItems). In the pool a cell is hidden but kept: it drops its row's thumbnail request

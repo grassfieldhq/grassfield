@@ -46,7 +46,9 @@ Item {
         const m = root.model;
         if (!m || root.selectedCount > 1)
             return null;
-        return m.info(root.row);
+        // Nothing is said of an item the listing does not know yet (a server's folder that loads: "undefined – undefined").
+        const item = m.info(root.row);
+        return item && item.kind !== undefined ? item : null;
     }
     // A picture's size in pixels (FolderModel.dimensionsAt): read off the GUI thread, "" until it arrives (the row's
     // dataChanged then bumps the revision).
@@ -298,7 +300,7 @@ Item {
                         textFormat: Text.PlainText
                         width: parent.width
                         visible: text !== ""
-                        text: !root.info || !root.info.kind ? "" : root.info.isDir || root.info.size < 0 ? root.info.kind : qsTr("%1 – %2").arg(root.info.kind).arg(root.info.sizeText)
+                        text: !root.info ? "" : root.info.isDir || root.info.size < 0 ? root.info.kind : qsTr("%1 – %2").arg(root.info.kind).arg(root.info.sizeText)
                         wrapMode: Text.Wrap
                         lineHeightMode: Text.FixedHeight
                         lineHeight: Tokens.typographyBodyLineHeight
