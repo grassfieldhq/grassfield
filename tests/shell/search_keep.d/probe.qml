@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Grassfield.Ui
 import qs.search
 import qs.services
 
@@ -38,8 +39,8 @@ ShellRoot {
             const u = root.until;
             if (u === null)
                 return;
-            // Counted first: a condition that throws ends the test too.
-            if (++root.ticks > 400) {
+            // Counted first: a condition that throws ends the test too. Longer than a list waits for a window that never opens.
+            if (++root.ticks * interval > Tokens.searchStepWindowWaitMs * 2) {
                 root.check("waited in vain for " + root.waited, false);
                 root.until = null;
                 root.finish();
