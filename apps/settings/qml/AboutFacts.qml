@@ -16,6 +16,8 @@ QtObject {
 
     readonly property var cpu: SysInfo.cpu(root.backend.readText("/proc/cpuinfo").text)
     readonly property real memoryBytes: SysInfo.memoryBytes(root.backend.readText("/proc/meminfo").text)
+    // "Arch Linux" on Omarchy, the distribution's own name elsewhere (About This Computer's "based on …").
+    readonly property string baseSystem: SysInfo.baseSystem(SysInfo.osReleaseText(path => root.backend.readText(path)))
 
     // The model name of /proc/cpuinfo ("11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz": About This Computer's tooltip) and
     // the name shown (SysInfo.cpuShortName: "Intel Core i7-1165G7").
