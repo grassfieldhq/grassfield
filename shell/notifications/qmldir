@@ -1,5 +1,6 @@
 module qs.notifications
 singleton Notifications 1.0 Notifications.qml
+singleton Countdowns 1.0 Countdowns.qml
 Banners 1.0 Banners.qml
 BannerStack 1.0 BannerStack.qml
 Banner 1.0 Banner.qml
@@ -7,3 +8,4 @@ NotificationContent 1.0 NotificationContent.qml
 NotificationList 1.0 NotificationList.qml
 Feed 1.0 Feed.qml
 FeedHead 1.0 FeedHead.qml
+FeedCountdowns 1.0 FeedCountdowns.qml

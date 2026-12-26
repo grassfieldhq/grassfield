@@ -1,9 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import qs.overlay.controlcenter
 import qs.services
 
-// Sound menu: output volume slider with mute, and the list of output devices (PipeWire). On PopupMenu's metrics (ADR-0039
+// Sound menu: output volume slider with mute, the volume of each app that plays, and the list of output devices (PipeWire). On PopupMenu's metrics (ADR-0039
 // step 8, G17): rows a row tall with no gap between them, the Output section titled by the menus' MenuHeader after the check
 // column, and one highlight, the pointer's and the keyboard's.
 FocusScope {
@@ -123,6 +124,26 @@ FocusScope {
                 value: Audio.volume
                 onMoved: v => Audio.setVolume(v)
             }
+        }
+
+        // The apps that play or have just played, each with its own level (A11-41).
+        MenuSeparator {
+            width: parent.width
+            visible: apps.visible
+        }
+
+        MenuHeader {
+            width: parent.width
+            visible: apps.visible
+            text: qsTr("Apps")
+        }
+
+        AppVolumeList {
+            id: apps
+            objectName: "appVolumes"
+            visible: Audio.ready && apps.count > 0
+            x: Tokens.menuItemPadding
+            width: parent.width - 2 * Tokens.menuItemPadding
         }
 
         MenuSeparator {

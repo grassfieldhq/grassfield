@@ -426,6 +426,8 @@ Apple sound.
 - **Calm** (one mode since Q-42) holds the alert and the notification sound; the answers to the person's own action
   (capture, Empty Trash, Dock removal, power, volume) stay (Q-28). The notification sound has its switch in Settings › Sound
   (Q-38); an app allowed during Calm keeps its banner and its sound.
+- **A timer or a reminder** at its hour (A11-41) is the answer to the person's own request: the chosen alert sound, under Calm too, at half
+  volume at least, every 3 s for half a minute (`notification.ringEveryMs`, `ringCount`) or until its notice is stopped.
 - **Visual alert** (Q-27): Settings › Accessibility › Alerts, off by default; the active display's edge lights up in
   Mist with the horizon line on each alert sound, at most three times a second, a fade under Reduce Motion (`osd.alert*`).
 
@@ -589,7 +591,10 @@ Focus ring as section 11. **The slider's track is the horizon line** (12.22, Q-5
 the value; Increase Contrast raises the track (`horizon.trackOpacity`) and outlines the knob. The knobless level of Quick Settings
 is the OSD's level (12.11): the whole range is the thin line at `horizon.trackOpacity`, the level the line thickened
 (`control.sliderTrackCompact`) in `accentLine`, or the text colour where that holds under 3.5:1, so the level is the strong part in
-both appearances (2026-12-25; it was a white fill on a dark track, read the wrong way round in light). A progress bar is the horizon line (`ProgressBar` draws `HorizonProgress`).
+both appearances (2026-12-25; it was a white fill on a dark track, read the wrong way round in light). **An app's volume** (`AppVolumeRow`, A11-41:
+the bar's Sound menu, Quick Settings' Sound, Settings › Sound) is one row: the volume glyph, which mutes the app, its name in the body
+role over `control.appVolumeNameShare` of the row, and that knobless level; in a menu, narrower than `control.appVolumeStackWidth`, the
+name stands over the level. A progress bar is the horizon line (`ProgressBar` draws `HorizonProgress`).
 
 **What is off can be seen** (A2; 2026-12-25). A switch that is off, an empty check box and an empty radio button have an edge at
 `control.offEdgeOpacity` of the neutral edge colour: 3:1 on every window surface and every Mist class
@@ -710,7 +715,9 @@ Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "
 from the right edge; groups by app; Calm's switch at its top. Calm is one mode (Q-42: the former Quiet merged into it, with its
 schedule and its allowed apps in Settings › Calm): its switch is on the head (a Mist plate with "The Feed" in Fraunces and Clear
 All); a collapsed group shows its newest card and "N more"; a card's first line ends with its sender's name and the time (a line of their own above the title where it has no room for them); Undo stands beside the
-name of the Feed for a while after a clear; a bell before the menu bar's clock says that something came and went unseen. The OSD
+name of the Feed for a while after a clear; under the head the clock's card (A11-41), a second plate of the same class: a field that sets a
+timer or a reminder in words, what it understood in the caption role under it, then a row of a menu item's height for each one that waits
+(glyph 16, name, when in the secondary colour, an x); a bell before the menu bar's clock says that something came and went unseen. The OSD
 is the first card of the Feed's column (UI audit 5.8; owner decision Q-35): a banner's width, the panel class, its glyph and
 name, the level in words and the level drawn as the horizon line (the Dock's 2 px line thickening to 4 px over the level). It can say a
 sentence in place of a name and a level (a place too small for a window): then twice as long, `osd.sentenceDelay`.

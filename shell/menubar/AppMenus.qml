@@ -28,6 +28,24 @@ Singleton {
         }
     }
 
+    // The other button on a window's titlebar: its Window menu at the pointer, Close last (docs/specs/menubar.md, 5). The plugin brought the
+    // window to the front already; the menu acts on that window whatever else happens.
+    Connections {
+        target: Compositor
+
+        function onTitlebarMenu(menu: var): void {
+            const window = Compositor.toplevelByAddress(menu.address);
+            const at = window ? Compositor.pointOn(menu.x, menu.y) : null;
+            if (at)
+                Popups.open("appwindow", at.screen, at.x, at.y, "left", {appId: Compositor.appIdOf(window), address: menu.address});
+        }
+
+        function onWindowClosed(address: string): void {
+            if (Popups.kind === "appwindow" && Popups.data.address === address)
+                Popups.close();
+        }
+    }
+
     // Desktop entry id -> SingleMainWindow=true. Quickshell does not expose that key, so one
     // small shell loop reads it from the entry file (absent key = false).
     property var singleMain: ({})
@@ -71,19 +89,22 @@ Singleton {
     }
 
     // Context for AppMenuModel; re-evaluates with the topology and desktop entries.
-    function context(appId: string): var {
+    // `address`: the window the menu is of (a titlebar's), "" for the one the app has in front.
+    function context(appId: string, address = ""): var {
         void Apps.revision;
         const hasApp = appId !== "";
         const entry = hasApp ? Apps.lookup(appId) : null;
         const wins = hasApp ? Compositor.toplevelsFor(appId) : [];
         const visible = wins.filter(t => !Compositor.isMinimized(t));
         // A popup holds the keyboard focus, so the active toplevel can be empty: fall back to the most recent.
-        const focusedHere = wins.indexOf(Compositor.focusedToplevel) >= 0 ? Compositor.focusedToplevel : Compositor.mostRecent(visible);
+        const asked = address !== "" ? wins.find(t => Compositor.toplevelByAddress(address) === t) ?? null : null;
+        const focusedHere = asked !== null ? asked : wins.indexOf(Compositor.focusedToplevel) >= 0 ? Compositor.focusedToplevel : Compositor.mostRecent(visible);
         const rev = Compositor.topologyRevision;
         // The app is named from the Stages state only (no window has the keyboard, no popup is open): display only.
         const displayOnly = hasApp && !Compositor.focusedToplevel && !Popups.active && Compositor.stagesFrontAppId === appId;
         return {
             displayOnly: displayOnly,
+            fromTitlebar: asked !== null,
             hasApp: hasApp,
             desktopItems: Settings.desktopShowIcons,
             appName: hasApp ? Apps.nameFor(appId) : "",
@@ -156,6 +177,9 @@ Singleton {
         case "entryAction":
             if (entry && entry.actions[item.index])
                 Apps.launch(entry.actions[item.index]);
+            break;
+        case "closeWindow":
+            Compositor.close(ctx.focusedWindow);
             break;
         case "minimize":
             Compositor.minimize(ctx.focusedWindow);

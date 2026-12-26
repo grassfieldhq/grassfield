@@ -261,6 +261,10 @@ Grassfield has since ADR-0034. Corrected with this ADR.
   Omarchy's saved location (`omarchy-weather-location`, shared with the Omarchy session), refreshed every 30 minutes while the
   widget is placed, never otherwise. The gallery says that the weather comes from wttr.in. "Edit Location…" in its menu writes
   through `omarchy-weather-location --set`.
+- Amendment 2026-12-18 (the World Clock, docs/specs/menubar.md item 6): the menu bar's World Clock reads its cities' current
+  weather from the same service, wttr.in (format `j2`, a city's `zone1970.tab` point, through the same curl vector), only while
+  its popover is open and at most every `worldClock.weatherRefreshMs` per city. No other weather service is used (the ported
+  Elsewhen panel's Open-Meteo forecast and geocoder are not).
 
 ### OC-15 Deferred to M6 (Grassfield OS, owner go/no-go)
 - "Erase All Content and Settings…" (Omarchy's `omarchy-system-factory-reset`, which needs the `@factory` snapshot that only the

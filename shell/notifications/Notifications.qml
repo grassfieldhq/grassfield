@@ -384,7 +384,23 @@ Singleton {
         return key;
     }
 
-    function addInternal(summary: string, body: string, urgency: int): string {
+    // A timer or a reminder at its hour (Countdowns): it shows under Calm and stays, with one button (`stop`); a click, the button and
+    // the x all end it (bannerGone).
+    function postAlarm(summary: string, body: string, stop: string): string {
+        const key = root.addInternal(summary, body, 2, [{id: "stop", text: stop}]);
+        internalActions[key] = () => {};
+        return key;
+    }
+    // Its button shows on the banner (no sender is asked: the shell answers it).
+    function isAlarm(key: string): bool {
+        const e = entryFor(key);
+        return e !== null && e.nid < 0 && e.actions.length > 0 && typeof internalActions[key] === "function";
+    }
+
+    // A banner went (its time, its x, a click, a clear).
+    signal bannerGone(string key)
+
+    function addInternal(summary: string, body: string, urgency: int, actions: var): string {
         counter++;
         const key = Date.now() + "-" + counter;
         const entry = {
@@ -401,7 +417,7 @@ Singleton {
             urgency: urgency,
             transient: true,
             resident: false,
-            actions: [],
+            actions: actions ?? [],
             restored: false
         };
         addEntry(entry);
@@ -624,6 +640,7 @@ Singleton {
         if (i >= 0) {
             bannerStore.remove(i);
             bannerKeys.splice(i, 1);
+            bannerGone(key);
         }
         delete heldKeys[key];
         delete spoken[key];
@@ -705,8 +722,12 @@ Singleton {
 
     function invokeAction(key: string, actionId: string): void {
         const n = liveByKey[key];
-        if (!n)
+        if (!n) {
+            // The button of a notice of the shell's own does what a click on it does.
+            if (typeof internalActions[key] === "function")
+                activateDefault(key);
             return;
+        }
         const action = (n.actions || []).find(a => a.identifier === actionId);
         if (action)
             action.invoke();
@@ -1066,6 +1087,7 @@ Singleton {
         const key = bannerKeys[at];
         bannerStore.remove(at);
         bannerKeys.splice(at, 1);
+        bannerGone(key);
         delete heldKeys[key];
         dropTimer(key);
     }

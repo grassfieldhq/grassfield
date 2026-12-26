@@ -496,10 +496,20 @@ Variants {
                     Component.onCompleted: hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)
                 }
 
+                // The clock's card: timers and reminders.
+                FeedCountdowns {
+                    id: countdowns
+                    objectName: "feedCountdowns"
+                    y: head.height + Tokens.notificationBannerGap
+                    width: parent.width
+                    backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y + countdowns.y, panelItem.width, countdowns.height)
+                    Component.onCompleted: hostItem.addSurface(countdowns.plate, false, Tokens.radiusBanner, null)
+                }
+
                 NotificationList {
                     id: list
                     x: -panelItem.gutter
-                    y: head.height + Tokens.notificationBannerGap - panelItem.gutter
+                    y: countdowns.y + countdowns.height + Tokens.notificationBannerGap - panelItem.gutter
                     width: parent.width + panelItem.gutter
                     host: hostItem
                     panel: panelItem
@@ -508,6 +518,9 @@ Variants {
                     headTarget: head.calmSwitch
                     clearTarget: head.clearAllButton
                     undoTarget: head.undoButton
+                    timersCard: countdowns
+                    timersTarget: countdowns.field
+                    timersLast: countdowns.lastStop
                     // As tall as its content (the area below the last card is outside the list, so a click there closes);
                     // the footer sits one spacing.lg below it, or at the bottom of the column when the list fills it.
                     bottomReserve: widgetsFooter.height + Tokens.spacingLg

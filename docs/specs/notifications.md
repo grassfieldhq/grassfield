@@ -105,6 +105,32 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   `tst_motionroles.qml`, `tests/shell/reduce_motion_wiring.sh`, `tests/shell/focus_ring_wiring.sh`, `tests/shell/notif_sender` (the
   sender, what was not seen, undo, a repeated alert).
 
+## Timers and reminders
+(audit of 2026-12-25, A11-41; `shell/notifications/Countdowns.qml`, `CountdownsLogic.js`, `FeedCountdowns.qml`; tests: `tests/unit/tst_countdowns.qml`,
+`tests/unit/tst_ongoing.qml`, `tests/shell/countdowns`.)
+
+- **Asked in words**, in English or in French whatever the session's language. In Search: "timer 10 min", "minuteur 1h30 gâteau",
+  "reminder 3 pm call Awa", "rappel demain 9 h dentiste", "remind me in 20 min to…", "10 min timer": the first row says what it
+  understood and until when, Return sets it. In the Feed (a click on the clock) the card under the head holds a field where the word may be
+  left out ("10 min pasta", "15 h appeler Awa"), with what was understood under it as one types. "New Timer or Reminder" in Search opens
+  the Feed on that field. A timer lasts a second to 24 hours, a reminder is at most a year away, 24 wait at most. An hour that has passed
+  today is tomorrow's; "at 3" where hours are said twice a day is read in the daytime. A day without an hour is the morning
+  (`notification.calmTomorrowHour`).
+- **Seen**: a timer is an activity in progress of the menu bar (`menubar.md`, 6c: glyph, time, capsule, popover with Stop); it counts
+  whole minutes, the seconds in the last one, and always the seconds where the capsule or the popover shows it. A reminder joins the bar
+  in its last hour; before, it is in the Feed's card, which lists everything that waits, each with an x.
+- **At the hour**: a notice that shows under Calm and stays, "Stop" on it, and the chosen alert sound (at half volume at least, even where
+  the alerts are at 0; the output's volume and mute rule), again every `notification.ringEveryMs`, `notification.ringCount` times. One
+  step ends it: Stop, a click, the x, Clear All. The edge of the screen flashes where the visual alert is on. Under the lock the sound plays and
+  the notice waits.
+- **Nothing is lost**: the state is `$XDG_STATE_HOME/grassfield/countdowns.json` (0600; the text goes to the writer through standard input,
+  never on a command line). After a restart of the shell, a sleep or a new session, what was due rings at once; more than a minute late, the
+  notice says the hour it was for. The computer is not woken from its sleep for a timer (known limit).
+  A write that fails is tried again (`notification.countdownRetryMs`, doubled each time): what has rung does not ring again at the next
+  session.
+- **Cost** (gate P1): one wake-up, at the next hour. While something waits the shell also looks when the menu bar's minute changes, which
+  is what finds a timer after a sleep (within 10 s). Nothing runs without a timer.
+
 ## Purpose and non-goals
 Single `org.freedesktop.Notifications` server for the session (Quickshell `Quickshell.Services.Notifications`),
 banners, history (ADR-0004), the Feed, Calm (Q-42), the notification sound (§ Sound, Q-38). Non-goals: a sound per app or

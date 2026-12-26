@@ -104,6 +104,7 @@ add DropRing
 add StateMessage
 add BatteryLogic
 add AlertFrame
+add AppVolumeRow
 add AlertButtons
 add AlertDetails
 add SelectionRing
@@ -124,6 +125,7 @@ add Bindings
 add ShortcutList
 add TextMenu
 add SearchIndex
+add PointerDevices
 add InputMethods
 add OwnShortcuts
 ```

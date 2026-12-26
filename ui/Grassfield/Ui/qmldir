@@ -82,6 +82,7 @@ UnifiedToolbar 1.0 UnifiedToolbar.qml
 RimmedCapsule 1.0 RimmedCapsule.qml
 ToolbarGroup 1.0 ToolbarGroup.qml
 AlertFrame 1.0 AlertFrame.qml
+AppVolumeRow 1.0 AppVolumeRow.qml
 AlertButtons 1.0 AlertButtons.qml
 AlertDetails 1.0 AlertDetails.qml
 DropRing 1.0 DropRing.qml
@@ -119,3 +120,4 @@ OwnShortcuts 1.0 OwnShortcuts.js
 ShortcutList 1.0 ShortcutList.qml
 TextMenu 1.0 TextMenu.qml
 SearchIndex 1.0 SearchIndex.js
+PointerDevices 1.0 PointerDevices.js

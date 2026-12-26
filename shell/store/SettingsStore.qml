@@ -473,6 +473,9 @@ Scope {
     readonly property bool menubarShowCalm: read("menubar.showCalm")
     // The Screen Capture item, off by default: it opens the capture toolbar.
     readonly property bool menubarShowScreenCapture: read("menubar.showScreenCapture")
+    // The World Clock item, and its cities besides your own (tzdata zone names, in order).
+    readonly property bool menubarShowWorldClock: read("menubar.showWorldClock")
+    readonly property var menubarWorldClockZones: stable("menubarWorldClockZones", read("menubar.worldClockZones"))
     // The desktop's name, leftmost in the status area (on by default; the owner may remove it).
     readonly property bool menubarShowDesktop: read("menubar.showDesktop")
     readonly property string menubarClockDate: read("menubar.clockDate")
@@ -716,6 +719,14 @@ Scope {
 
     function setDockPinned(list: var): void {
         change("dock.pinned", list);
+    }
+
+    function setMenubarShowWorldClock(on: bool): void {
+        change("menubar.showWorldClock", on);
+    }
+
+    function setMenubarWorldClockZones(list: var): void {
+        change("menubar.worldClockZones", stringList(list));
     }
 
     function setDockRecent(list: var): void {

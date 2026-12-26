@@ -22,7 +22,22 @@ TestCase {
             property var writes: []
             property string failure: ""
             property var queries: []
+            property string homeDir: "/home/awa"
+            property var acts: []
+            function hasCommand(name: string): bool {
+                return true;
+            }
+            function act(what: string, argv: var, tag: string): bool {
+                acts.push(argv);
+                return true;
+            }
             signal finished(string tag, bool ok, string output)
+            signal fileChanged(string path)
+            property var watched: []
+            function watch(path: string): bool {
+                watched.push(path);
+                return true;
+            }
             function query(argv: var, tag: string, timeoutMs: int, quiet: bool): void {
                 queries.push(tag);
             }
@@ -228,29 +243,29 @@ TestCase {
         const usbTouchpadMouse = device("0003", "05ac", "0265", "USB Touchpad Mouse", "mouse8 event15", {PROP: "0", EV: "17", KEY: "70000 0 0 0 0", REL: "3"});
         const notPointer = device("0003", "3c52", "0003", "Keyboard Mouse", "kbd event16", {PROP: "0", EV: "17", KEY: "70000 0 0 0 0", REL: "3"});
         const all = list => list.join("\n");
-        compare(MT.pointers(""), {mouse: false, touchpad: false});
-        compare(MT.pointers(undefined), {mouse: false, touchpad: false});
-        compare(MT.pointers(all([lid, keyboard, touchpad, touchpadMouse])), {mouse: false, touchpad: true});
-        compare(MT.pointers(all([lid, keyboard, touchpad, touchpadMouse, usbMouse])), {mouse: true, touchpad: true});
-        compare(MT.pointers(all([keyboard, btMouse])), {mouse: true, touchpad: false});
-        compare(MT.pointers(all([keyboard, trackpoint, touchscreen, pen])), {mouse: false, touchpad: false});
-        compare(MT.pointers(all([usbTouchpad, usbTouchpadMouse])), {mouse: false, touchpad: true});
-        compare(MT.pointers(all([notPointer])), {mouse: false, touchpad: false});
+        compare(MT.pointers(""), {mouse: false, stick: false, touchpad: false});
+        compare(MT.pointers(undefined), {mouse: false, stick: false, touchpad: false});
+        compare(MT.pointers(all([lid, keyboard, touchpad, touchpadMouse])), {mouse: false, stick: false, touchpad: true});
+        compare(MT.pointers(all([lid, keyboard, touchpad, touchpadMouse, usbMouse])), {mouse: true, stick: false, touchpad: true});
+        compare(MT.pointers(all([keyboard, btMouse])), {mouse: true, stick: false, touchpad: false});
+        compare(MT.pointers(all([keyboard, trackpoint, touchscreen, pen])), {mouse: false, stick: true, touchpad: false});
+        compare(MT.pointers(all([usbTouchpad, usbTouchpadMouse])), {mouse: false, stick: false, touchpad: true});
+        compare(MT.pointers(all([notPointer])), {mouse: false, stick: false, touchpad: false});
         // The bitmaps: 64-bit words, the most significant first; a missing word is zero.
-        verify(MT.bit(["e520", "10000", "0", "0", "0", "0"], 0x145));
-        verify(MT.bit(["e520", "10000", "0", "0", "0", "0"], 0x110));
-        verify(!MT.bit(["e520", "10000", "0", "0", "0", "0"], 0x140));
-        verify(!MT.bit(["3"], 64));
-        verify(!MT.bit([], 0));
+        verify(PointerDevices.bit(["e520", "10000", "0", "0", "0", "0"], 0x145));
+        verify(PointerDevices.bit(["e520", "10000", "0", "0", "0", "0"], 0x110));
+        verify(!PointerDevices.bit(["e520", "10000", "0", "0", "0", "0"], 0x140));
+        verify(!PointerDevices.bit(["3"], 64));
+        verify(!PointerDevices.bit([], 0));
     }
 
     function test_paneFor() {
-        compare(MT.paneFor("mouse", {mouse: false, touchpad: true}), "trackpad");
-        compare(MT.paneFor("trackpad", {mouse: true, touchpad: false}), "mouse");
-        compare(MT.paneFor("mouse", {mouse: true, touchpad: true}), "mouse");
+        compare(MT.paneFor("mouse", {mouse: false, stick: false, touchpad: true}), "trackpad");
+        compare(MT.paneFor("trackpad", {mouse: true, stick: false, touchpad: false}), "mouse");
+        compare(MT.paneFor("mouse", {mouse: true, stick: false, touchpad: true}), "mouse");
         // Neither there: the pane asked for (its choices apply when a device comes).
-        compare(MT.paneFor("trackpad", {mouse: false, touchpad: false}), "trackpad");
-        compare(MT.paneFor("sound", {mouse: false, touchpad: true}), "sound");
+        compare(MT.paneFor("trackpad", {mouse: false, stick: false, touchpad: false}), "trackpad");
+        compare(MT.paneFor("sound", {mouse: false, stick: false, touchpad: true}), "sound");
     }
 
     function test_trackingStops() {
@@ -293,6 +308,36 @@ TestCase {
             }
         }
         compare(MT.fingersAt("nothing", 0), []);
+    }
+
+    // The trackpad's own switch (A11-41): off only while something else moves the pointer, on whatever there is.
+    function test_trackpadSwitch() {
+        const list = "/proc/bus/input/devices", state = "/home/awa/.local/state/omarchy/toggles/hypr/touchpad-disabled-name";
+        const pad = device("0018", "04f3", "31ad", "ELAN Touchpad", "mouse0 event5", {PROP: "5", EV: "1b", KEY: "e520 10000 0 0 0 0", ABS: "2e0800000000003"});
+        const mouse = device("0003", "046d", "c077", "Logitech USB Optical Mouse", "mouse1 event9", {PROP: "0", EV: "17", KEY: "70000 0 0 0 0", REL: "903"});
+        const backend = createTemporaryObject(fakeBackend, testCase, {files: {[list]: pad}});
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/TrackpadPage.qml"));
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: testCase.made(fakeStore, {}), width: 700, height: 900});
+        const toggle = find(page, i => i.objectName === "trackpadSwitch");
+        verify(toggle.checked && !toggle.enabled, "no mouse: nothing would move the pointer");
+        backend.files = {[list]: pad + "\n" + mouse};
+        page.readSwitch();
+        verify(toggle.checked && toggle.enabled);
+        toggle.toggled(false);
+        compare(backend.acts, [["omarchy-device-touchpad", "off"]]);
+        // Omarchy's file says it; the mouse gone, the way back stays open.
+        backend.files = {[list]: pad, [state]: "elan-touchpad\n"};
+        backend.finished("trackpad.switch", true, "");
+        verify(!toggle.checked && toggle.enabled);
+        toggle.toggled(true);
+        compare(backend.acts[1], ["omarchy-device-touchpad", "on"]);
+        // The key, Search or the last mouse that went changes it while the page is open.
+        compare(backend.watched, [state]);
+        backend.files = {[list]: pad};
+        backend.fileChanged("/elsewhere");
+        verify(!toggle.checked, "another file says nothing");
+        backend.fileChanged(state);
+        verify(toggle.checked && !toggle.enabled);
     }
 
     function test_trackpadPane() {

@@ -1,0 +1,145 @@
+import QtQuick
+import QtTest
+import "../../shell/notifications/CountdownsLogic.js" as Logic
+
+// Timers and reminders (docs/specs/notifications.md): what is typed is read in both languages, the file read back keeps only
+// what was written, nothing outlives its hour, and the shell wakes once for the next thing to do.
+TestCase {
+    name: "Countdowns"
+
+    // Wednesday 25 December 2030, 14:00.
+    readonly property double now: new Date(2030, 11, 25, 14, 0, 0).getTime()
+
+    function at(day: int, h: int, m: int): double {
+        return new Date(2030, 11, day, h, m, 0).getTime();
+    }
+
+    function test_timers_data() {
+        return [
+            {tag: "minuteur 10 min", ms: 600000, label: ""},
+            {tag: "Minuteur 10", ms: 600000, label: ""},
+            {tag: "minuteur de 10 minutes pour les pâtes", ms: 600000, label: "Les pâtes"},
+            {tag: "minuterie 1 h 30", ms: 5400000, label: ""},
+            {tag: "minuteur 1h30 gâteau", ms: 5400000, label: "Gâteau"},
+            {tag: "minuteur 5:30", ms: 330000, label: ""},
+            {tag: "lance un minuteur de 2 min 15 s", ms: 135000, label: ""},
+            {tag: "minuteur une demi-heure", ms: 1800000, label: ""},
+            {tag: "minuteur un quart d’heure", ms: 900000, label: ""},
+            {tag: "minuteur 1 heure et demie", ms: 5400000, label: ""},
+            {tag: "minuteur 1,5 h", ms: 5400000, label: ""},
+            {tag: "compte à rebours 90 s", ms: 90000, label: ""},
+            {tag: "timer 10 min", ms: 600000, label: ""},
+            {tag: "10 min timer", ms: 600000, label: ""},
+            {tag: "set a timer for 1 hour and 5 minutes", ms: 3900000, label: ""},
+            {tag: "timer 10 min tea", ms: 600000, label: "Tea"},
+            {tag: "timer half an hour", ms: 1800000, label: ""}
+        ];
+    }
+    function test_timers(d) {
+        const r = Logic.parse(d.tag, now, {hours12: false, morning: 8});
+        verify(r !== null, d.tag);
+        compare(r.kind, "timer");
+        compare(r.ms, d.ms);
+        compare(r.label, d.label);
+    }
+
+    function test_reminders_data() {
+        return [
+            {tag: "rappel 15 h appeler Awa", at: at(25, 15, 0), label: "Appeler Awa"},
+            {tag: "rappel 15h30 appeler Awa", at: at(25, 15, 30), label: "Appeler Awa"},
+            {tag: "rappelle-moi à 15 h d’appeler Awa", at: at(25, 15, 0), label: "Appeler Awa"},
+            {tag: "rappel 9 h dentiste", at: at(26, 9, 0), label: "Dentiste"},
+            {tag: "rappel demain 9 h dentiste", at: at(26, 9, 0), label: "Dentiste"},
+            {tag: "rappel demain dentiste", at: at(26, 8, 0), label: "Dentiste"},
+            {tag: "rappel vendredi à 10h15 train", at: at(27, 10, 15), label: "Train"},
+            {tag: "rappel mercredi 15 h bibliothèque", at: at(25, 15, 0), label: "Bibliothèque"},
+            {tag: "rappel dans 20 min sortir le pain", at: at(25, 14, 20), label: "Sortir le pain"},
+            {tag: "rappel midi manger", at: at(26, 12, 0), label: "Manger"},
+            {tag: "réveil 6h45", at: at(26, 6, 45), label: ""},
+            {tag: "remind me at 3 pm to call Awa", at: at(25, 15, 0), label: "Call Awa"},
+            {tag: "remind me in 2 hours to call Awa", at: at(25, 16, 0), label: "Call Awa"},
+            {tag: "reminder 3:30 pm call Awa", at: at(25, 15, 30), label: "Call Awa"},
+            {tag: "reminder tomorrow at 9 am dentist", at: at(26, 9, 0), label: "Dentist"},
+            {tag: "reminder in 2 days pay the rent", at: at(27, 14, 0), label: "Pay the rent"},
+            {tag: "remind me at 3 to call Awa", at: at(25, 15, 0), label: "Call Awa", half: true},
+            {tag: "remind me at 8 to eat", at: at(25, 20, 0), label: "Eat", half: true},
+            {tag: "remind me tomorrow at 3 to call Awa", at: at(26, 15, 0), label: "Call Awa", half: true}
+        ];
+    }
+    function test_reminders(d) {
+        const r = Logic.parse(d.tag, now, {hours12: d.half === true, morning: 8});
+        verify(r !== null, d.tag);
+        compare(r.kind, "reminder");
+        compare(new Date(r.at).toString(), new Date(d.at).toString());
+        compare(r.label, d.label);
+    }
+
+    // Words that ask for neither: Search answers something else.
+    function test_nothing_data() {
+        return ["10 min", "15 h", "minuteur", "rappel", "timeline 10", "timers.txt", "rappels", "minuteur 0 min", "minuteur 48 h", "rappel 32 h", "remind", "10 min en s", "rappel appeler Awa", "rappel 1.5.2027", "", "   "].map(t => ({tag: t}));
+    }
+    function test_nothing(d) {
+        compare(Logic.parse(d.tag, now, {hours12: false, morning: 8}), null);
+    }
+
+    // The Feed's field: the word may be left out.
+    function test_field_data() {
+        return [
+            {tag: "10 min", kind: "timer", ms: 600000, label: ""},
+            {tag: "10 min pâtes", kind: "timer", ms: 600000, label: "Pâtes"},
+            {tag: "2 h", kind: "timer", ms: 7200000, label: ""},
+            {tag: "15 h appeler Awa", kind: "reminder", at: at(25, 15, 0), label: "Appeler Awa"},
+            {tag: "7h30 réveil", kind: "reminder", at: at(26, 7, 30), label: "Réveil"},
+            {tag: "demain 9 h dentiste", kind: "reminder", at: at(26, 9, 0), label: "Dentiste"},
+            {tag: "15:45 train", kind: "reminder", at: at(25, 15, 45), label: "Train"},
+            {tag: "minuteur 3 min", kind: "timer", ms: 180000, label: ""}
+        ];
+    }
+    function test_field(d) {
+        const r = Logic.parse(d.tag, now, {hours12: false, morning: 8, field: true});
+        verify(r !== null, d.tag);
+        compare(r.kind, d.kind);
+        if (d.kind === "timer")
+            compare(r.ms, d.ms);
+        else
+            compare(new Date(r.at).toString(), new Date(d.at).toString());
+        compare(r.label, d.label);
+        compare(Logic.parse("appeler Awa", now, {field: true}), null);
+    }
+
+    function test_state(): void {
+        let s = Logic.empty();
+        s = Logic.added(s, {kind: "reminder", at: now + 7200000, label: "B"}, now);
+        s = Logic.added(s, {kind: "timer", ms: 600000, label: "A"}, now);
+        compare(s.items.map(i => i.label), ["A", "B"]);
+        // The reminder is in the Feed only until its last hour; the shell wakes for that too.
+        compare(s.items.map(i => Logic.inBar(i, now)), [true, false]);
+        verify(Logic.inBar(s.items[1], now + 3600000));
+        compare(Logic.nextWait(Logic.removed(s, s.items[0].id), now, 1e9), 3600000);
+        compare(Logic.nextWait(Logic.removed(s, s.items[0].id), now + 3600000, 1e9), 3600000);
+        compare(Logic.nextWait(s, now, 1e9), 600000);
+        compare(Logic.nextWait(s, now, 3600), 3600);
+        compare(Logic.due(s, now + 599999).length, 0);
+        const d = Logic.due(s, now + 600000);
+        compare(d.length, 1);
+        verify(!Logic.late(d[0], now + 600500));
+        verify(Logic.late(d[0], now + 600000 + 60000));
+        s = Logic.removed(s, d[0].id);
+        compare(s.items.length, 1);
+        compare(Logic.nextWait(Logic.empty(), now, 1e9), 0);
+        // The list is bounded.
+        for (let i = 0; i < 100; i++)
+            s = Logic.added(s, {kind: "timer", ms: 1000 * (i + 1), label: ""}, now);
+        compare(s.items.length, Logic.MAX_ITEMS);
+        compare(new Set(s.items.map(i => i.id)).size, Logic.MAX_ITEMS);
+    }
+
+    // After a restart: what was written comes back, a passed one too (it then rings, late); anything else is left out.
+    function test_restore(): void {
+        let s = Logic.added(Logic.empty(), {kind: "timer", ms: 600000, label: "Pâtes"}, now);
+        const back = Logic.restore(Logic.serialize(s), now + 700000);
+        compare(back.items, s.items);
+        for (const bad of ["", "null", "[]", "{\"items\":3}", "{\"items\":[{\"id\":1}]}", "{\"items\":[{\"id\":1,\"kind\":\"timer\",\"label\":\"x\",\"started\":1,\"ends\":\"2\"}]}"])
+            compare(Logic.restore(bad, now), Logic.empty());
+    }
+}

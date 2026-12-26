@@ -131,8 +131,8 @@ TestCase {
         compare(t.backend.busQueries.length, 1);
         t.service.query(System.QUERY.audio, "audio.status");
         compare(t.backend.queries.length, 1);
-        // No command is left that reads the network or Bluetooth: Sound's two are all.
-        compare(Object.keys(System.QUERY), ["audio", "audioNames", "audioFed"]);
+        // No command is left that reads the network or Bluetooth: Sound's are all.
+        compare(Object.keys(System.QUERY), ["audio", "audioNames", "audioStream", "audioFed"]);
         compare(System.QUERY.audioFed, ["omarchy-audio-output-sink"]);
         compare(System.QUERY.audioNames, ["wpctl", "status", "-n"]);
     }
@@ -1521,14 +1521,51 @@ TestCase {
         verify(soundRow(page, "HDMI [Main]") === hdmi, "row rebuilt");
         verify(hdmi.selected);
         verify(!builtin.selected);
-        compare(t.backend.queries.filter(q => q.length === 3).length, 1);
+        compare(t.backend.queries.filter(q => q[2] === "-n").length, 1);
         // A device whose kind the names did not give is not asked about again.
         t.backend.finished("audio.status", true, wpctlStatus.replace(" │      55. HDMI", " │      57. Dock Speakers                       [vol: 0.50]\n │      55. HDMI"));
-        compare(t.backend.queries.filter(q => q.length === 3).length, 2);
+        compare(t.backend.queries.filter(q => q[2] === "-n").length, 2);
         t.backend.finished("audio.names", true, wpctlNames);
         t.backend.finished("audio.status", true, wpctlStatus.replace(" │      55. HDMI", " │      57. Dock Speakers                       [vol: 0.50]\n │      55. HDMI"));
-        compare(t.backend.queries.filter(q => q.length === 3).length, 2);
+        compare(t.backend.queries.filter(q => q[2] === "-n").length, 2);
         compare(soundRow(page, "Dock Speakers").kind, "");
+    }
+
+    // The volume of each app (A11-41): asked for the apps that play, shown once it is known, set on every stream of the app.
+    function test_soundAppVolumes() {
+        const t = makeService(false);
+        const page = openPage("SoundPage.qml", t);
+        const group = findChild(page, "", c => c.objectName === "appVolumes");
+        t.backend.finished("audio.status", true, wpctlStatus.replace("Video\n", "        90. Firefox\n             91. output_FL > Built-in:playback_FL   [active]\n\nVideo\n"));
+        verify(!group.visible, "no level is known yet");
+        compare(t.backend.queries.filter(q => q[1] === "get-volume").map(q => q[2]), ["60", "90"]);
+        t.backend.finished("audio.stream.60", true, "Volume: 0.40\n");
+        t.backend.finished("audio.stream.90", true, "Volume: 0.40\n");
+        verify(group.visible);
+        const rows = [];
+        const walk = item => {
+            for (let k = 0; k < item.children.length; k++) {
+                if (item.children[k].slider !== undefined && item.children[k].name === "Firefox")
+                    rows.push(item.children[k]);
+                walk(item.children[k]);
+            }
+        };
+        walk(group);
+        compare(rows.length, 1, "one row for the two streams");
+        compare(rows[0].volume, 0.4);
+        const before = t.backend.actions.length;
+        rows[0].muteToggled();
+        compare(t.backend.actions.slice(before).map(a => a.argv), [["wpctl", "set-mute", "60", "1"], ["wpctl", "set-mute", "90", "1"]]);
+        verify(rows[0].muted, "the press shows at once, before the next reading");
+        // Its slider moved: the sound is back, at that level.
+        rows[0].moved(0.25);
+        compare(t.backend.actions.slice(before + 2).map(a => a.argv), [["wpctl", "set-volume", "60", "0.25"], ["wpctl", "set-volume", "90", "0.25"],
+            ["wpctl", "set-mute", "60", "0"], ["wpctl", "set-mute", "90", "0"]]);
+        verify(!rows[0].muted);
+        compare(rows[0].volume, 0.25);
+        // Nothing plays any more: the group goes.
+        t.backend.finished("audio.status", true, wpctlStatus.replace(/ └─ Streams:[^]*?\nVideo/, " └─ Streams:\n\nVideo"));
+        verify(!group.visible);
     }
 
     // The column of a pane's groups (SettingsPage), under its heading.

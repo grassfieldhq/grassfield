@@ -112,10 +112,35 @@ function windowCommands(t, ctx, act, refuses) {
     return out;
 }
 
+// "heure", "monde" or "time" alone name no wish to see other cities.
+const CITIES_WORDS = ["world", "zone", "zones", "cities", "fuseau", "fuseaux", "decalage", "mondiale", "villes"];
+const HIBERNATE_WORDS = ["hibernate", "hibernation", "hiberner", "prolongee"];
+
 // The verbs a toggle answers to besides its title's ("couper le wifi", "disable bluetooth"), in both languages: the ones of what it
 // would do now.
 const OFF_VERBS = ["turn off", "switch off", "disable", "stop", "cut", "disconnect", "couper", "coupe", "désactiver", "désactive", "éteindre", "éteins", "arrêter", "arrête", "déconnecter"];
 const ON_VERBS = ["turn on", "switch on", "enable", "activer", "active", "allumer", "allume", "rallumer", "remettre", "rétablir"];
+
+// ---- the session's small tools ------------------------------------------------------------------------------------------
+
+// The Feed's field for a timer or a reminder. A length typed with its word ("minuteur 10 min") is no command: Search answers it itself
+// (Search.qml, Countdowns.read). Hibernate, only where it can. The trackpad off or on. The time in other cities (the menu
+// bar's World Clock). `st`: {canHibernate, trackpad: {present, off}}; `act`: {timer(), hibernate(), trackpad(off), cities()}.
+function toolCommands(t, st, act, refuses) {
+    const tool = (id, title, words, wordsEn, glyph, run, available, subtitle, own) =>
+        _entry({id: id, title: title, subtitle: subtitle !== undefined ? subtitle : t.subtitleSystem, words: words, wordsEn: wordsEn, glyph: glyph,
+            kind: KIND_SYSTEM, run: run, available: available, own: own}, refuses);
+    return [
+        tool("sys.timer", t.timer, t.timerWords, ["timer", "reminder", "alarm", "countdown", "remind me", "minuteur", "minuterie", "rappel", "réveil", "alarme", "compte à rebours"], "clock",
+            () => act.timer(), true, t.timerHint),
+        tool("sys.cities", t.cities, t.citiesWords, ["world clock", "time zones", "time in other cities", "fuseaux horaires", "décalage horaire", "heure dans le monde"], "globe",
+            () => act.cities(), true, undefined, CITIES_WORDS),
+        tool("sys.hibernate", t.hibernate, t.hibernateWords, ["hibernate", "hibernation", "veille prolongée", "hiberner"], "moon",
+            () => act.hibernate(), st.canHibernate, undefined, HIBERNATE_WORDS),
+        Object.assign(tool("set.trackpad", st.trackpad.off ? t.trackpadOn : t.trackpadOff, t.trackpadWords, ["trackpad", "touchpad", "pavé tactile"].concat(st.trackpad.off ? ON_VERBS : OFF_VERBS), "trackpad",
+            () => act.trackpad(!st.trackpad.off), st.trackpad.present, st.trackpad.off ? t.stateOff : t.stateOn), {kind: KIND_SETTING, cuts: !st.trackpad.off})
+    ];
+}
 
 // The words that ask for Calm (folded): "heure" and "demain" are in the titles of its timed rows and ask for nothing.
 const CALM_WORDS = ["calm", "calme", "quiet", "silence", "silencieux", "disturb", "deranger", "dnd", "focus", "concentration"];

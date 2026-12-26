@@ -1842,6 +1842,10 @@
         <translation>Super+H</translation>
     </message>
     <message>
+        <source>Super+W</source>
+        <translation>Super+W</translation>
+    </message>
+    <message>
         <source>Super+M</source>
         <translation>Super+M</translation>
     </message>
@@ -2162,6 +2166,10 @@
         <translation>Tout ramener au premier plan</translation>
     </message>
     <message>
+        <source>Close Window</source>
+        <translation>Fermer la fenêtre</translation>
+    </message>
+    <message>
         <source>%1 (minimized)</source>
         <translation>%1 (réduite)</translation>
     </message>
@@ -2195,6 +2203,24 @@
     <message>
         <source>No apps</source>
         <translation>Aucune app</translation>
+    </message>
+</context>
+<context>
+    <name>AppVolumeRow</name>
+    <message>
+        <source>Unmute %1</source>
+        <comment>an app</comment>
+        <translation>Réactiver le son de&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Mute %1</source>
+        <comment>an app</comment>
+        <translation>Couper le son de&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Volume of %1</source>
+        <comment>an app</comment>
+        <translation>Volume de&#xa0;%1</translation>
     </message>
 </context>
 <context>
@@ -5112,6 +5138,62 @@
         <translation>calme</translation>
     </message>
     <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
+    </message>
+    <message>
+        <source>time in other cities</source>
+        <translation>heure dans d’autres villes</translation>
+    </message>
+    <message>
+        <source>time zones</source>
+        <translation>fuseaux horaires</translation>
+    </message>
+    <message>
+        <source>Hibernate</source>
+        <translation>Veille prolongée</translation>
+    </message>
+    <message>
+        <source>hibernation</source>
+        <translation>hibernation</translation>
+    </message>
+    <message>
+        <source>Turn Trackpad On</source>
+        <translation>Allumer le trackpad</translation>
+    </message>
+    <message>
+        <source>Turn Trackpad Off</source>
+        <translation>Éteindre le trackpad</translation>
+    </message>
+    <message>
+        <source>trackpad</source>
+        <translation>trackpad</translation>
+    </message>
+    <message>
+        <source>touchpad</source>
+        <translation>pavé tactile</translation>
+    </message>
+    <message>
+        <source>New Timer or Reminder</source>
+        <translation>Nouveau minuteur ou rappel</translation>
+    </message>
+    <message>
+        <source>timer</source>
+        <translation>minuteur</translation>
+    </message>
+    <message>
+        <source>reminder</source>
+        <translation>rappel</translation>
+    </message>
+    <message>
+        <source>alarm</source>
+        <translation>alarme</translation>
+    </message>
+    <message>
+        <source>Or type it here: “timer 10 min”, “reminder 3 pm call Awa”</source>
+        <translation>Ou écrivez ici&#xa0;: «&#xa0;minuteur 10&#xa0;min&#xa0;», «&#xa0;rappel 15&#xa0;h appeler Awa&#xa0;»</translation>
+    </message>
+    <message>
         <source>Turn Night Light On</source>
         <translation>Activer l’éclairage nocturne</translation>
     </message>
@@ -5776,6 +5858,83 @@
             <numerusform>%n mise à jour</numerusform>
             <numerusform>%n mises à jour</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>Countdowns</name>
+    <message>
+        <source>Timer</source>
+        <translation>Minuteur</translation>
+    </message>
+    <message>
+        <source>Reminder</source>
+        <translation>Rappel</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <comment>hours</comment>
+        <translation>%1&#xa0;h</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <comment>minutes</comment>
+        <translation>%1&#xa0;min</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <comment>seconds</comment>
+        <translation>%1&#xa0;s</translation>
+    </message>
+    <message>
+        <source>%1 h %2</source>
+        <comment>hours and minutes, 1 h 05</comment>
+        <translation>%1&#xa0;h&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>tomorrow %1</source>
+        <comment>a time</comment>
+        <translation>demain à&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Timer: %1, until %2</source>
+        <translation>Minuteur&#xa0;:&#xa0;%1, jusqu’à&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Reminder: %1</source>
+        <translation>Rappel&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>Jusqu’à&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>For %1</source>
+        <comment>an hour</comment>
+        <translation>Pour&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Time is up: %1. It ended at %2.</source>
+        <translation>Temps écoulé&#xa0;:&#xa0;%1. C’était fini à&#xa0;%2.</translation>
+    </message>
+    <message>
+        <source>Time is up: %1.</source>
+        <translation>Temps écoulé&#xa0;:&#xa0;%1.</translation>
+    </message>
+    <message>
+        <source>Late: this reminder was for %1.</source>
+        <translation>En retard&#xa0;: ce rappel était pour&#xa0;%1.</translation>
+    </message>
+    <message>
+        <source>It is %1.</source>
+        <translation>Il est&#xa0;%1.</translation>
     </message>
 </context>
 <context>
@@ -7461,6 +7620,14 @@
         <translation>Le dossier est peut-être plein, ou vous n’avez pas le droit de le modifier. Rien n’a été remplacé.</translation>
     </message>
     <message>
+        <source>The computer could not hibernate</source>
+        <translation>L’ordinateur n’a pas pu passer en veille prolongée</translation>
+    </message>
+    <message>
+        <source>Nothing was lost. Close a few large apps and try again, or choose Sleep.</source>
+        <translation>Rien n’est perdu. Fermez quelques grosses apps et réessayez, ou choisissez Mettre en veille.</translation>
+    </message>
+    <message>
         <source>The Trash could not be emptied</source>
         <translation>La corbeille n’a pas pu être vidée</translation>
     </message>
@@ -7522,6 +7689,38 @@
     <message>
         <source>Close</source>
         <translation>Fermer</translation>
+    </message>
+</context>
+<context>
+    <name>FeedCountdowns</name>
+    <message>
+        <source>Timers and Reminders</source>
+        <translation>Minuteurs et rappels</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Delete %1</source>
+        <comment>a timer or a reminder</comment>
+        <translation>Supprimer&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>New timer or reminder</source>
+        <translation>Nouveau minuteur ou rappel</translation>
+    </message>
+    <message>
+        <source>The list is full: delete one first.</source>
+        <translation>La liste est pleine&#xa0;: supprimez-en un d’abord.</translation>
+    </message>
+    <message>
+        <source>%1. Return sets it.</source>
+        <translation>%1. Entrée pour valider.</translation>
+    </message>
+    <message>
+        <source>For example: 10 min pasta, or 3 pm call Awa</source>
+        <translation>Par exemple&#xa0;: 10&#xa0;min pâtes, ou 15&#xa0;h appeler Awa</translation>
     </message>
 </context>
 <context>
@@ -14436,6 +14635,10 @@
         <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
         <source>%1, done</source>
         <translation>%1, terminé</translation>
     </message>
@@ -14450,6 +14653,10 @@
     <message>
         <source>Camera in use: %1</source>
         <translation>Caméra utilisée par&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
     </message>
     <message>
         <source>Grassfield menu</source>
@@ -14593,6 +14800,10 @@
     <message>
         <source>Never</source>
         <translation>Jamais</translation>
+    </message>
+    <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
     </message>
     <message>
         <source>Choosing which app may show an item is not available: this switch covers all of them.</source>
@@ -16272,6 +16483,14 @@
 </context>
 <context>
     <name>Power</name>
+    <message>
+        <source>Hibernate</source>
+        <translation>Veille prolongée</translation>
+    </message>
+    <message>
+        <source>Development session: Hibernate is disabled here so it cannot turn off your real computer.</source>
+        <translation>Session de développement&#xa0;: la veille prolongée est désactivée ici pour ne pas éteindre votre vrai ordinateur.</translation>
+    </message>
     <message>
         <source>Sleep</source>
         <translation>Mettre en veille</translation>
@@ -18411,8 +18630,25 @@
         <translation>Réglages › %1</translation>
     </message>
     <message>
+        <source>The list is full: delete one first.</source>
+        <translation>La liste est pleine&#xa0;: supprimez-en un d’abord.</translation>
+    </message>
+    <message>
+        <source>%1 (%2 sets it)</source>
+        <comment>what is set; a key: Return</comment>
+        <translation>%1 (%2 pour valider)</translation>
+    </message>
+    <message>
         <source>Help</source>
         <translation>Aide</translation>
+    </message>
+    <message>
+        <source>Timer</source>
+        <translation>Minuteur</translation>
+    </message>
+    <message>
+        <source>Reminder</source>
+        <translation>Rappel</translation>
     </message>
     <message>
         <source>Best Result</source>
@@ -20748,6 +20984,10 @@
 <context>
     <name>SoundList</name>
     <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
         <source>Output</source>
         <translation>Sortie</translation>
     </message>
@@ -20917,6 +21157,18 @@
     <message>
         <source>For a sound that is too quiet: up to 150%. Loud sounds may be distorted.</source>
         <translation>Pour un son trop faible&#xa0;: jusqu’à 150&#xa0;%. Les sons forts peuvent grésiller.</translation>
+    </message>
+    <message>
+        <source>Apps That Play Sound</source>
+        <translation>Apps qui jouent du son</translation>
+    </message>
+    <message>
+        <source>An app keeps its volume for the next time it plays.</source>
+        <translation>Une app garde son volume pour la prochaine fois.</translation>
+    </message>
+    <message>
+        <source>The volume of the app could not be changed</source>
+        <translation>Le volume de l’app n’a pas pu être changé</translation>
     </message>
     <message>
         <source>The sound setting could not be changed</source>
@@ -22440,6 +22692,27 @@
 <context>
     <name>System</name>
     <message>
+        <source>%1 GB/s</source>
+        <translation>%1&#xa0;Go/s</translation>
+    </message>
+    <message>
+        <source>%1 MB/s</source>
+        <translation>%1&#xa0;Mo/s</translation>
+    </message>
+    <message>
+        <source>%1 KB/s</source>
+        <translation>%1&#xa0;Ko/s</translation>
+    </message>
+    <message>
+        <source>Network: ↓ %1, ↑ %2</source>
+        <comment>received, sent</comment>
+        <translation>Réseau&#xa0;: ↓&#xa0;%1, ↑&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>network: %1 received, %2 sent</source>
+        <translation>réseau&#xa0;:&#xa0;%1 reçus,&#xa0;%2 envoyés</translation>
+    </message>
+    <message>
         <source>System, CPU %1%, memory %2%</source>
         <translation>Système, CPU %1&#xa0;%, mémoire %2&#xa0;%</translation>
     </message>
@@ -22764,6 +23037,10 @@
     <message>
         <source>Stop an App…</source>
         <translation>Arrêter une app…</translation>
+    </message>
+    <message>
+        <source>Hibernate</source>
+        <translation>Veille prolongée</translation>
     </message>
     <message>
         <source>Sleep</source>
@@ -23200,6 +23477,25 @@
     </message>
 </context>
 <context>
+    <name>Touchpad</name>
+    <message>
+        <source>Trackpad on: no mouse is connected</source>
+        <translation>Trackpad allumé&#xa0;: aucune souris branchée</translation>
+    </message>
+    <message>
+        <source>Trackpad on</source>
+        <translation>Trackpad allumé</translation>
+    </message>
+    <message>
+        <source>Trackpad off</source>
+        <translation>Trackpad éteint</translation>
+    </message>
+    <message>
+        <source>Trackpad off (Search turns it on)</source>
+        <translation>Trackpad éteint (la Recherche le rallume)</translation>
+    </message>
+</context>
+<context>
     <name>TrackingSpeedRow</name>
     <message>
         <source>Tracking speed</source>
@@ -23235,6 +23531,18 @@
     <message>
         <source>More Gestures</source>
         <translation>Autres gestes</translation>
+    </message>
+    <message>
+        <source>Off. It turns on again by itself when no mouse is connected.</source>
+        <translation>Éteint. Il se rallume tout seul quand aucune souris n’est branchée.</translation>
+    </message>
+    <message>
+        <source>Turn it off while you use a mouse.</source>
+        <translation>Éteignez-le quand vous utilisez une souris.</translation>
+    </message>
+    <message>
+        <source>Connect a mouse to turn it off here: without one, nothing would move the pointer.</source>
+        <translation>Branchez une souris pour l’éteindre ici&#xa0;: sans elle, rien ne ferait bouger le pointeur.</translation>
     </message>
     <message>
         <source>Secondary click</source>
@@ -23342,6 +23650,26 @@
     <message>
         <source>Toolbar</source>
         <translation>Barre d’outils</translation>
+    </message>
+    <message>
+        <source>Minimize</source>
+        <translation>Réduire</translation>
+    </message>
+    <message>
+        <source>Fill the Screen or Go Back</source>
+        <translation>Remplir l’écran ou revenir</translation>
+    </message>
+    <message>
+        <source>Enter Full Screen</source>
+        <translation>Passer en plein écran</translation>
+    </message>
+    <message>
+        <source>Close Window</source>
+        <translation>Fermer la fenêtre</translation>
+    </message>
+    <message>
+        <source>Window menu</source>
+        <translation>Menu Fenêtre</translation>
     </message>
 </context>
 <context>
@@ -23784,6 +24112,10 @@
     <message>
         <source>Output volume</source>
         <translation>Volume de sortie</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Output</source>
@@ -25150,6 +25482,89 @@
     <message>
         <source>Window titlebars, minimize and global menus need it. After an update of Hyprland, Grassfield builds it again in the background.</source>
         <translation>Les barres de titre, la réduction des fenêtres et les menus globaux en dépendent. Après une mise à jour de Hyprland, Grassfield la recompile en arrière-plan.</translation>
+    </message>
+</context>
+<context>
+    <name>WorldClockPopover</name>
+    <message>
+        <source>ddd MMM d</source>
+        <translation>ddd d MMM</translation>
+    </message>
+    <message>
+        <source>Tomorrow</source>
+        <translation>Demain</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Hier</translation>
+    </message>
+    <message>
+        <source>Your time</source>
+        <translation>Votre heure</translation>
+    </message>
+    <message>
+        <source>Same time</source>
+        <translation>Même heure</translation>
+    </message>
+    <message>
+        <source>%1%2 h</source>
+        <translation>%1%2&#xa0;h</translation>
+    </message>
+    <message>
+        <source>%1%2 h %3</source>
+        <translation>%1%2&#xa0;h&#xa0;%3</translation>
+    </message>
+    <message>
+        <source>Sun up all day</source>
+        <translation>Soleil levé toute la journée</translation>
+    </message>
+    <message>
+        <source>Sun down all day</source>
+        <translation>Soleil couché toute la journée</translation>
+    </message>
+    <message>
+        <source>Sunrise %1 · Sunset %2</source>
+        <translation>Lever&#xa0;%1 · Coucher&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
+    </message>
+    <message>
+        <source>Add City (the list is full)</source>
+        <translation>Ajouter une ville (la liste est pleine)</translation>
+    </message>
+    <message>
+        <source>Add City</source>
+        <translation>Ajouter une ville</translation>
+    </message>
+    <message>
+        <source>City or country</source>
+        <translation>Ville ou pays</translation>
+    </message>
+    <message>
+        <source>Search for a city</source>
+        <translation>Rechercher une ville</translation>
+    </message>
+    <message>
+        <source>No city found</source>
+        <translation>Aucune ville trouvée</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Retirer&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Add a city with + to see its time here.</source>
+        <translation>Ajoutez une ville avec + pour voir son heure ici.</translation>
+    </message>
+    <message>
+        <source>Weather: wttr.in</source>
+        <translation>Météo&#xa0;: wttr.in</translation>
     </message>
 </context>
 <context>

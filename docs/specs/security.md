@@ -264,6 +264,7 @@ does not check its gate.
 | power | button | action | the computer's power button (XF86PowerOff): asks Sleep, Restart or Shut Down, nothing without a choice; under the lock it only puts the computer to sleep |
 | brightness | up, down | action | brightness keys |
 | keyboard | up, down | action | keyboard backlight keys (XF86KbdBrightnessUp/Down) |
+| input | previous, next | action | Ctrl+Space and Ctrl+Alt+Space while an input method (Japanese, Chinese, Korean) is in use, as the keys themselves: the next layout or method in the person's own list (`InputSource.stepSource`), under the lock too since the password must be typeable. Nothing is read or answered |
 | capabilities | status, devBlock | dev | visual tests wait on `status` (until ADR-0041's amendment of 2026-12-01 the liveness probe asked it too; it now reads the shell's beat file and asks nothing). `devBlock` holds the GUI thread 1 to 300 s (the probe's nested proof: the beat stops with the thread) |
 | session | cover, lift | action | `packaging/bin/grassfield-session-end` once every window has gone (ADR-0040 ID-10): `cover` brings up the exit cover, one opaque fade to the ground over every output (it answers the fade's length and lifts itself after `session.exitCoverHoldMs`), `lift` takes it down when the session could not be ended. Neither ends the session; another process of the user can hide the desktop for that long at most |
 | session | state | dev | the exit cover's nested check (`shown` or `hidden`) |

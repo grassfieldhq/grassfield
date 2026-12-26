@@ -81,6 +81,24 @@ SettingsPage {
     readonly property var current: root.side === "output" ? System.levelOutput(root.output, root.audio.sinks, root.nodeNames, root.fed) : root.input
     readonly property bool available: root.audio.sinks.length > 0 || root.audio.sources.length > 0
 
+    // The apps that play or have just played, and their levels (System.parseStreams, streamVolume), read with the devices.
+    property var streams: []
+    property var levels: ({})
+    readonly property var apps: System.appRows(root.streams, root.levels)
+    function askLevels(): void {
+        for (const s of root.streams)
+            root.system.query(System.streamQuery(s.id), "audio.stream." + s.id);
+    }
+    // `command`: what is said to each stream of the app; `change`: what the row shows at once ({volume} or {muted}), before the next reading.
+    function actApp(app: var, what: string, command: var, change: var): void {
+        const next = Object.assign({}, root.levels);
+        for (const id of app.ids) {
+            root.system.act(what, command(id), "audio.app");
+            next[id] = Object.assign({}, next[id], change);
+        }
+        root.levels = next;
+    }
+
     // The device rows, keyed by node id: a refresh updates, inserts and removes rows in place.
     ListModel {
         id: sinkModel
@@ -148,6 +166,13 @@ SettingsPage {
         target: root.backend
 
         function onFinished(tag: string, ok: bool, output: string): void {
+            if (tag.startsWith("audio.stream.")) {
+                // A level being changed keeps its own value; the next reading follows.
+                const level = ok ? System.streamVolume(output) : null;
+                if (level !== null && !appRest.running)
+                    root.levels = Object.assign({}, root.levels, {[tag.slice("audio.stream.".length)]: level});
+                return;
+            }
             switch (tag) {
             case "audio.status":
                 root.asking = false;
@@ -160,6 +185,8 @@ SettingsPage {
                 // A drag in progress keeps its own value; the next reading follows.
                 if (!volume.busy)
                     root.audio = ok ? System.parseAudio(output) : {sinks: [], sources: []};
+                root.streams = ok ? System.parseStreams(output) : [];
+                root.askLevels();
                 break;
             case "audio.names":
                 root.naming = false;
@@ -364,6 +391,68 @@ SettingsPage {
                 onToggled: c => root.store.set("sound.above100", c)
             }
         }
+    }
+
+    // The volume of each app (A11-41), the row of the bar's Sound menu (AppVolumeRow): only while something plays or has just played.
+    SettingsGroup {
+        objectName: "appVolumes"
+        visible: root.apps.length > 0
+        caption: qsTr("Apps That Play Sound")
+        footnote: qsTr("An app keeps its volume for the next time it plays.")
+
+        Repeater {
+            // By name, so that a new level does not make the row again under the pointer.
+            model: appNames
+
+            delegate: Item {
+                id: appRow
+                required property string name
+                readonly property var app: root.apps.find(a => a.name === appRow.name) ?? {name: appRow.name, ids: [], volume: 0, muted: false}
+
+                width: parent.width
+                height: Math.max(Tokens.settingsRowHeight, row.implicitHeight)
+
+                AppVolumeRow {
+                    id: row
+                    x: Tokens.settingsRowInset
+                    width: parent.width - 2 * Tokens.settingsRowInset
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: appRow.name
+                    volume: appRow.app.volume
+                    muted: appRow.app.muted
+                    onMoved: v => {
+                        appRest.restart();
+                        const app = appRow.app;
+                        root.actApp(app, "app volume", id => System.setVolume(id, v, 1), {volume: v});
+                        if (app.muted && v > 0)
+                            root.actApp(app, "app mute", id => System.setMute(id, false), {muted: false});
+                    }
+                    onMuteToggled: {
+                        appRest.restart();
+                        const muted = !appRow.app.muted;
+                        root.actApp(appRow.app, "app mute", id => System.setMute(id, muted), {muted: muted});
+                    }
+                }
+            }
+        }
+    }
+
+    ListModel {
+        id: appNames
+    }
+    onAppsChanged: System.syncModel(appNames, root.apps.map(a => ({name: a.name})), "name")
+
+    // Their levels are read again once the change rests.
+    Timer {
+        id: appRest
+        interval: Tokens.settingsVolumeApplyMs * 2
+        onTriggered: root.askLevels()
+    }
+
+    ErrorNote {
+        system: root.system
+        tag: "audio.app"
+        what: qsTr("The volume of the app could not be changed")
     }
 
     ErrorNote {
