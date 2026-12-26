@@ -1292,6 +1292,8 @@ QtObject {
     // a category button of the bar: the tool button, its hover and selected square [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
     readonly property int emojiBarButtonSize: controlToolButtonSize
 
+    // the keyboard glyph of the login screen's layout capsule, px: the symbol grid's smallest optical size, beside a menu-size label [ref: docs/cahier-des-charges.md; docs/design-system.md section 10, section 12.16]
+    readonly property int lockFootGlyphSize: 16
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date and clock block's distance below the screen's top, px; on the 4 px grid; off the spacing scale (docs/design-system.md section 3), kept at 64: the nearest step (32) would move it by 32, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockTopMargin: 64
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date above the clock, px: the type scale's 26 (typography.headingSmall, docs/design-system.md section 5), the nearest display step, set in Inter Display (Appearance.fontFamilyFor) since the date is not one of Fraunces' headings (the clock is, typography.clockSize; R-5.3.1, R-5.3.2); it was 22, off the scale (UI audit of 2026-12-12, T6, settled in the R12 security review); follows Text Size as the clock does, and at 1.3 the date and clock stay in the top half of a 768-pixel screen (tst_lockmist); the screen saver's date refers to it (saver.dateSize, ADR-0032) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look; docs/testing/ui-audit-2026-12-12.md]
@@ -4036,6 +4038,8 @@ QtObject {
     readonly property int softwareUpdateRunConfigureStallMs: 2400000
     // while the answer is update-running the pane reads every 5 s whether a live process still holds Omarchy's update lock, from /proc/locks without taking it; a lock no one holds makes the answer stale (U41) [ref: docs/specs/updates.md § Functional requirements; ADR-0033 d]
     readonly property int softwareUpdateLockPollMs: 5000
+    // estimate: grassfield-channel-set hold-state that gave no answer within the Backend's limit (a busy computer) is asked once more after this; the pane keeps the last answer meanwhile (U39) [ref: docs/specs/updates.md § Functional requirements; ADR-0041]
+    readonly property int softwareUpdateHoldRetryMs: 5000
     // Show Details of a run shows the end of each of its two logs (the root helper's, the runner's), at most this many characters each: pacman's last lines and the failure, about a screenful, never the whole 8 MiB log on the pane (owner decision Q-40, U44; StateMessage's rule that the system's own text is behind Show Details) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md section 12.20; docs/specs/updates.md § Functional requirements]
     readonly property int softwareUpdateDetailsMaxChars: 6000
     // Updates' status block: between its sentence, its detail and the run's current step, the extra-small step of the spacing scale, so the three lines read as one statement (owner decision Q-40, U44) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md section 3, section 12.20]

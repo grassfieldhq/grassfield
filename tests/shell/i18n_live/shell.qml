@@ -13,6 +13,9 @@ ShellRoot {
     property var failures: []
     property int phase: 0
     readonly property string rename: qsTranslate("IconMenu", "Rename")
+    // The context of a shared control, which a text gets when that control's click evaluates it again; and one of Qt's own classes.
+    readonly property string otherContext: qsTranslate("Button", "Rename")
+    readonly property string qtContext: qsTranslate("QFileSystemModel", "Rename")
 
     function check(name: string, ok: bool): void {
         if (!ok)
@@ -29,6 +32,8 @@ ShellRoot {
                 Translator.language = "fr";
             } else if (root.phase === 1) {
                 root.check("fr: binding re-evaluated", root.rename === "Renommer");
+                root.check("fr: a text whose context the catalog does not have keeps its French", root.otherContext === "Renommer");
+                root.check("fr: Qt's own texts are left to Qt", root.qtContext === "Rename");
                 Translator.language = "en";
             } else if (root.phase === 2) {
                 root.check("en again: binding re-evaluated", root.rename === "Rename");

@@ -34,6 +34,6 @@ for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{ print $1 }')
   exit 0
 done
 if command -v systemd-cat >/dev/null 2>&1; then
-  exec systemd-cat --identifier=grassfield-session /usr/lib/grassfield/grassfield-login
+  exec systemd-cat --identifier=grassfield-session /usr/lib/grassfield/grassfield-login start
 fi
-exec /usr/lib/grassfield/grassfield-login
+exec /usr/lib/grassfield/grassfield-login start

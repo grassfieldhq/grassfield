@@ -9,7 +9,8 @@
 // with KColorScheme, which reads the colour scheme file named by the application property KDE_COLOR_SCHEME_PATH (KF6
 // kcolorscheme) and otherwise lets KDE's colour scheme manager apply Breeze: the plugin names Grassfield's scheme of the same
 // appearance, accent and contrast (ui/tools/gen-kde-colors.py, installed in grassfield/color-schemes of the data directories)
-// and keeps it named, live. No file of the user's (kdeglobals) is read or written; a scheme the user chose in an app stays.
+// and keeps it named, live. The fonts are the base theme's at the session's text size (Accessibility > Display): the portal's
+// text-scaling-factor, which GTK and Electron read themselves and Qt does not, multiplies them, live. No file of the user's (kdeglobals) is read or written; a scheme the user chose in an app stays.
 // QPA is private API: this file builds against Qt's private headers and is rebuilt with every Qt minor release.
 #include "QtPaletteTokens.hpp"
 
@@ -27,6 +28,7 @@
 #include <QtDBus/QDBusMetaType>
 #include <QtDBus/QDBusVariant>
 #include <QtGui/QColor>
+#include <QtGui/QFont>
 #include <QtGui/QPalette>
 #include <qpa/qplatformtheme.h>
 #include <qpa/qplatformthemefactory_p.h>
@@ -36,6 +38,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <map>
 #include <memory>
 
 Q_LOGGING_CATEGORY(lcGrassfieldTheme, "grassfield.platformtheme")
@@ -49,6 +52,11 @@ const QString kPortalPath = QStringLiteral("/org/freedesktop/portal/desktop");
 const QString kSettings = QStringLiteral("org.freedesktop.portal.Settings");
 const QString kAppearance = QStringLiteral("org.freedesktop.appearance");
 const QString kContrast = QStringLiteral("contrast");
+const QString kInterface = QStringLiteral("org.gnome.desktop.interface");
+const QString kTextScale = QStringLiteral("text-scaling-factor");
+// What a text size can be: GNOME's own setting goes from half to three times (Grassfield's from 1 to 1.3, portalvalues.h).
+constexpr double kTextScaleMin = 0.5;
+constexpr double kTextScaleMax = 3.0;
 // The application property KColorScheme reads its colour scheme file from (KF6 kcolorscheme: kcolorschemehelpers_p.h
 // defaultConfig(), kcolorschememanager.cpp), and where the Grassfield schemes are installed under the data directories.
 constexpr char kSchemeProperty[] = "KDE_COLOR_SCHEME_PATH";
@@ -147,13 +155,14 @@ public:
         QDBusConnection bus = QDBusConnection::sessionBus();
         if (bus.isConnected()) {
             QDBusMessage call = QDBusMessage::createMethodCall(kPortalService, kPortalPath, kSettings, QStringLiteral("ReadAll"));
-            call << QStringList{kAppearance};
+            call << QStringList{kAppearance, kInterface};
             const QDBusMessage reply = bus.call(call, QDBus::Block, kPortalTimeoutMs);
             if (reply.type() == QDBusMessage::ReplyMessage && !reply.arguments().isEmpty()) {
                 const auto all = qdbus_cast<QMap<QString, QVariantMap>>(reply.arguments().constFirst());
                 const QVariantMap appearance = all.value(kAppearance);
                 for (auto it = appearance.cbegin(); it != appearance.cend(); ++it)
                     take(it.key(), it.value());
+                takeTextScale(all.value(kInterface).value(kTextScale));
             }
             bus.connect(kPortalService, kPortalPath, kSettings, QStringLiteral("SettingChanged"), this,
                         SLOT(settingChanged(QString, QString, QDBusVariant)));
@@ -212,7 +221,21 @@ public:
         return m_base ? m_base->createPlatformSystemTrayIcon() : QPlatformTheme::createPlatformSystemTrayIcon();
     }
 #endif
-    const QFont *font(Font type = SystemFont) const override { return m_base ? m_base->font(type) : QPlatformTheme::font(type); }
+    // The base theme's font at the text size. The scaled copies live as long as the theme: Qt keeps the pointer, and asks again
+    // after a theme change.
+    const QFont *font(Font type = SystemFont) const override
+    {
+        const QFont *plain = m_base ? m_base->font(type) : QPlatformTheme::font(type);
+        if (plain == nullptr || m_textScale == 1.0)
+            return plain;
+        // Never a default QFont: its constructor asks for the application's font, under the lock Qt holds while it asks for this one.
+        QFont &scaled = m_fonts.insert_or_assign(type, *plain).first->second;
+        if (plain->pointSizeF() > 0)
+            scaled.setPointSizeF(plain->pointSizeF() * m_textScale);
+        else if (plain->pixelSize() > 0)
+            scaled.setPixelSize(int(std::lround(plain->pixelSize() * m_textScale)));
+        return &scaled;
+    }
     QVariant themeHint(ThemeHint hint) const override
     {
         return m_base ? m_base->themeHint(hint) : QPlatformTheme::themeHint(hint);
@@ -273,6 +296,17 @@ public:
 private Q_SLOTS:
     void settingChanged(const QString &ns, const QString &key, const QDBusVariant &value)
     {
+        if (ns == kInterface && key == kTextScale) {
+            // Qt reads the theme's fonts again on a theme change, for what is made after it; what is on the screen follows an
+            // application font change, which Qt sends for a font set by the application only.
+            QCoreApplication *app = QCoreApplication::instance();
+            if (takeTextScale(value.variant()) && app != nullptr) {
+                QWindowSystemInterface::handleThemeChange<QWindowSystemInterface::SynchronousDelivery>();
+                QEvent changed(QEvent::ApplicationFontChange);
+                QCoreApplication::sendEvent(app, &changed);
+            }
+            return;
+        }
         if (ns != kAppearance || !take(key, value.variant()))
             return;
         rebuild();
@@ -316,6 +350,17 @@ private:
         }
         return false;
     }
+    // The text size: true when it changed. Anything that is no such number is 1.
+    bool takeTextScale(const QVariant &value)
+    {
+        bool number = false;
+        double scale = value.toDouble(&number);
+        scale = number && scale >= kTextScaleMin && scale <= kTextScaleMax ? scale : 1.0;
+        if (scale == m_textScale)
+            return false;
+        m_textScale = scale;
+        return true;
+    }
     void rebuild() { m_palette = grassfieldPalette(dark(), accentOf(m_accent, m_accentKnown)); }
 
     // The Grassfield KDE colour scheme of the current appearance, accent and contrast (gen-kde-colors.py names them as the GTK
@@ -355,6 +400,8 @@ private:
     bool m_highContrast = false;
     QString m_schemePath;
     bool m_schemeMissingSaid = false;
+    double m_textScale = 1.0;
+    mutable std::map<Font, QFont> m_fonts;
 };
 
 class GrassfieldThemePlugin : public QPlatformThemePlugin

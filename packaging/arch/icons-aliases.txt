@@ -3,15 +3,12 @@
 #   <alias> <target name>
 # Each alias becomes a link in our own scalable/apps directory (the first one searched) to the composed drawing of the
 # target name, so the app shows the pack's icon in the Grassfield session; outside it (another icon theme) the app keeps
-# its own icon (Grassfield's apps install theirs in hicolor). The composer fails when a target has no drawing (pin drift,
+# its own icon. The composer fails when a target has no drawing (pin drift,
 # or a name dropped by icons-apple-logos.txt) or when an alias is already an icon name of a layer.
 # Chosen by eye on the composed pack (integrator, 2026-10-23); no target carries an Apple mark (the guard checks the output).
 
-# ---- Grassfield's own apps (the Store, Activity Monitor and the Dock's Apps tile have Grassfield's own icons, ADR-0040
-# IQ-B5 C: installed in hicolor, never aliased here)
-org.grassfield.Files            file-manager            # Pebble's folder (the file manager; the Finder face is removed)
-org.grassfield.Settings         preferences-system      # the gear
-org.grassfield.Preview          org.gnome.Loupe         # a photo with a magnifier
+# ---- Grassfield's own apps are not here: each has Grassfield's own icon (branding/icons/apps, installed in hicolor, cahier des
+# charges R-4.9.1; Files, Settings and the Viewer took the pack's folder, gear and magnifier until 2026-12-25). tests/ci/app_tiles.py
 
 # ---- the session's system tools (Omarchy) whose own icon names the pack does not have
 imv                             eog                     # Image Viewer

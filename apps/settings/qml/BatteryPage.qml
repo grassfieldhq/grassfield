@@ -94,7 +94,7 @@ SettingsPage {
         const span = days * 24 * 3600;
         const history = root.power ? (days === 1 ? root.power.history24 : root.power.history10) : [];
         const labels = [];
-        const twelve = !General.uses24Hour("auto", Qt.locale().timeFormat(Locale.ShortFormat));
+        const twelve = !General.uses24Hour(Appearance.clockHours, Qt.locale().timeFormat(Locale.ShortFormat));
         for (let k = 0; k < (days === 1 ? 8 : 10); k++) {
             const d = new Date((end - span) * 1000 + k * (days === 1 ? 3 * 3600 : 24 * 3600) * 1000);
             if (days !== 1)

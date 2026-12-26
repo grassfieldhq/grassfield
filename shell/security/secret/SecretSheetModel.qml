@@ -202,7 +202,7 @@ QtObject {
     // when it arrived), "queued" (right after another one), "confirm" (a confirmation: always held, decision 9-23) or
     // "unlock".
     function heldNotice(arrivedAt: var, why: string): string {
-        const at = Qt.formatTime(new Date(arrivedAt), Qt.locale().timeFormat(Locale.ShortFormat));
+        const at = Appearance.timeText(new Date(arrivedAt));
         if (why === "locked")
             return qsTr("This request arrived at %1, while the screen was locked. Click the alert to answer it.").arg(at);
         if (why === "saver")

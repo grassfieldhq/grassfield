@@ -12,7 +12,7 @@
 # grassfield-security.service (loads that root by path from the system tree, the same cleared environment as the UI's
 # unit, Restart=always with a start limit a loop reaches, session-only, no NoNewPrivileges for the helpers of S2/S3, memory
 # guards from the measurement and the UI unit's CPU quota, OnFailure=omarchy-sleep-lock.service since S2 while the UI's
-# unit lost it), the autostart (started just before the shell, --no-block), the PKGBUILD, grassfield-security-status
+# unit lost it), the autostart (started with the shell, --no-block), the PKGBUILD, grassfield-security-status
 # (read-only, calls the targets by the unit's path), the IPC surface table, and the S2/S3 scan
 # (tests/security/security_process_scan.py: no lock, idle, polkit agent or secret sheet in the UI tree, one Idle, one
 # AuthAgent, one SecretAgent and one queue in the host, one PolkitAgent in the tree, no UI service in the security process,
@@ -40,7 +40,7 @@ check bash -c '[[ "$(sha256sum "$1" | cut -d" " -f1)" == "$2" ]] || { echo "shel
 # What the root instantiates (S2: the security process's whole content, its one Idle and the lock singleton's first use;
 # S3: the sheets' session and the run-time creation of SheetHost.qml; S4: the one SafeMode and its two inputs), pinned the
 # same way (the opus review of 77a0ceb3, NIT: the root's pin alone left the host free to change).
-host_pinned=ed970105742b66e7cecf906970db371f54a0abe9aafd810e009638861b99ef0b
+host_pinned=4f191d5b3e647aa64847a6763de5730ac48c35951e6c6f60047527c824337687
 desc="host: the reviewed shell/security/host/SecurityHost.qml is pinned by its SHA-256 too (any change: security review required, then update the pinned hash)"
 check bash -c '[[ "$(sha256sum shell/security/host/SecurityHost.qml | cut -d" " -f1)" == "$1" ]] || { echo "shell/security/host/SecurityHost.qml changed: security review required, then update the pinned hash" >&2; exit 1; }' _ "$host_pinned"
 # The tool that makes the shipped UI tree (ADR-0056, Proposed): it rewrites the imports of every file the UI process loads, the
@@ -150,8 +150,8 @@ check bash -c 'mb() { sed -nE "s/^$1=([0-9]+)([MG])$/\1 \2/p" "$2" | awk "{ prin
   high=$(mb MemoryHigh "$1") && max=$(mb MemoryMax "$1") && uihigh=$(mb MemoryHigh "$2") && uimax=$(mb MemoryMax "$2") && cpu=$(sed -nE "s/^CPUQuota=([0-9]+)%$/\1/p" "$1") &&
   [[ -n $high && -n $max && -n $uihigh && -n $uimax && -n $cpu ]] && ((high >= uihigh && max >= uimax && max > high && cpu >= 100)) &&
   [[ $cpu == "$(sed -nE "s/^CPUQuota=([0-9]+)%$/\1/p" "$2")" ]] && grep -q "157 MB" "$1" && grep -q "MemoryPeak" "$1"' _ "$unit" "$ui"
-desc="autostart: started just before the shell, without waiting for it (--no-block), and the shell still starts if it failed"
-check bash -c 'grep -q "systemctl --user start --no-block grassfield-security.service; systemctl --user start grassfield-shell.service" "$1"' _ config/hypr/grassfield/autostart.lua
+desc="autostart: started with the shell in one request, neither waiting for the other (tests/shell/session_services.sh runs the command)"
+check bash -c 'grep -q "local units = \"grassfield-shell.service grassfield-security.service " "$1" && grep -q "systemctl --user start --no-block \" .. units" "$1"' _ config/hypr/grassfield/autostart.lua
 desc="package: the unit is installed with the session units; the root ships with the shell tree; the helper from packaging/bin"
 check bash -c 'grep -q "for unit in .*security" "$1" && grep -q "cp -a --no-preserve=ownership \"\$root/shell\" \"\$pkgdir/usr/share/grassfield/shell\"" "$1"' _ packaging/arch/PKGBUILD
 desc="helper: read-only, calls the targets by the unit's path with Quickshell's option variables cleared (security state and heartbeat, lock state), never start, stop, kill or unlock"

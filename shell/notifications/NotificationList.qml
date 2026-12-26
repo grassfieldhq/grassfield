@@ -1017,7 +1017,7 @@ ListView {
                                     radius: height / 2
                                     color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
                                     Accessible.role: Accessible.StaticText
-                                    Accessible.name: qsTr("%1 notifications").arg(item.headCount)
+                                    Accessible.name: qsTr("%n notifications", "", item.headCount)
 
                                     Text {
                                         id: counterText

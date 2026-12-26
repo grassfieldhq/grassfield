@@ -1,0 +1,28 @@
+[Unit]
+Description=Grassfield login screen language (this account's)
+Documentation=file:///usr/share/doc/grassfield/README.md
+After=graphical-session.target
+ConditionEnvironment=GRASSFIELD_SESSION=1
+
+[Service]
+Type=oneshot
+Slice=session.slice
+ExecStart=/usr/lib/grassfield/grassfield-login-language
+TimeoutStartSec=60
+# Hardening: it reads one file of the person's and asks AccountsService over the system bus.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+MemoryMax=32M
+TasksMax=8

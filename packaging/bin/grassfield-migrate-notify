@@ -5,6 +5,8 @@
 # understands, so in Grassfield the click did nothing. This sends a normal notification whose default action (a click on
 # the banner) opens Omarchy's own migration terminal. Run once per login by grassfield-migrate-notify.service.
 # packaging/systemd/omarchy-migrate-notify.service.d/10-grassfield.conf keeps Omarchy's own unit off in this session.
+#   grassfield-migrate-notify --pending   prints how many are pending (0 and up) and exits; 1 when Omarchy gives no answer.
+#                                         Read by Settings > Updates, whose "Finish in Terminal…" goes once none is left.
 
 set -u
 
@@ -23,17 +25,32 @@ lang=${GRASSFIELD_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}
 lang=${lang%%[_.@]*}
 tr() {
   case "$lang:$1" in
-    fr:"Pending Omarchy migrations") printf '%s' "Migrations Omarchy en attente" ;;
-    fr:"Click to run 1 pending migration.") printf '%s' "Cliquez pour exécuter 1 migration en attente." ;;
-    fr:"Click to run %s pending migrations.") printf '%s' "Cliquez pour exécuter %s migrations en attente." ;;
-    fr:"Run") printf '%s' "Exécuter" ;;
+    fr:"Omarchy still has settings to finish") printf '%s' "Omarchy a encore des réglages à terminer" ;;
+    fr:"Click to finish them in its terminal.") printf '%s' "Cliquez pour les terminer dans son terminal." ;;
+    fr:"Finish") printf '%s' "Terminer" ;;
     *) printf '%s' "$1" ;;
   esac
 }
 
+# How many are pending: Omarchy's reader prints their names (exit 0), or nothing (exit 1) when none is; anything else is no answer.
+count_pending() {
+  local names rc
+  command -v omarchy-migrate >/dev/null || return 1
+  names=$(omarchy-migrate --pending 2>/dev/null)
+  rc=$?
+  names=$(sed '/^[[:space:]]*$/d' <<<"$names")
+  if [[ -n $names ]]; then grep -c . <<<"$names"
+  elif ((rc <= 1)); then echo 0
+  else return 1; fi
+}
+
+if [[ ${1-} == --pending ]]; then
+  count_pending
+  exit
+fi
+
 update_in_progress && exit 0
-command -v omarchy-migrate >/dev/null || exit 0
-pending=$(omarchy-migrate --pending 2>/dev/null | sed '/^[[:space:]]*$/d' | wc -l)
+pending=$(count_pending) || exit 0
 ((pending > 0)) || exit 0
 
 # The shell claims org.freedesktop.Notifications a moment after the session starts. Asked with --auto-start=no, and nothing is
@@ -51,10 +68,11 @@ done
 ((server)) || exit 0
 update_in_progress && exit 0
 
-if ((pending == 1)); then body=$(tr "Click to run 1 pending migration."); else body=$(printf "$(tr "Click to run %s pending migrations.")" "$pending"); fi
 # -w waits for the click or the dismissal; the action id of a click on the banner is "default".
-answer=$(notify-send -a Grassfield -u critical -w -A "default=$(tr "Run")" -- "$(tr "Pending Omarchy migrations")" "$body" 2>/dev/null) || exit 0
+answer=$(notify-send -a Grassfield -u critical -w -A "default=$(tr "Finish")" -- "$(tr "Omarchy still has settings to finish")" "$(tr "Click to finish them in its terminal.")" 2>/dev/null) || exit 0
 if [[ $answer == default ]]; then
-  # A transient unit of the user manager, outside this service's sandbox: the migration terminal may use sudo.
-  exec systemd-run --user --collect --quiet -- omarchy-launch-floating-terminal-with-presentation omarchy-migrate
+  # A transient unit of the user manager, outside this service's sandbox: the migration terminal may use sudo. Its end is the
+  # end of its last process, not of the first one (ExitType=cgroup): Omarchy's launcher ends with setsid, which forks, and
+  # systemd stopped everything the moment the first process was gone, before the terminal could open.
+  exec systemd-run --user --collect --quiet --property=ExitType=cgroup -- omarchy-launch-floating-terminal-with-presentation omarchy-migrate
 fi

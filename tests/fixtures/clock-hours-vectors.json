@@ -1,0 +1,22 @@
+{"comment": "A time pattern of a locale, the setting menubar.clockHours, and the pattern to write with (ui/Grassfield/Ui/ClockHours.js, apps/clockhours.h).",
+ "vectors": [
+  {"pattern": "h:mm AP", "hours": "auto", "want": "h:mm AP"},
+  {"pattern": "HH:mm", "hours": "auto", "want": "HH:mm"},
+  {"pattern": "h:mm AP", "hours": "", "want": "h:mm AP"},
+  {"pattern": "h:mm AP", "hours": "24", "want": "HH:mm"},
+  {"pattern": "h:mm\u202fAP", "hours": "24", "want": "HH:mm"},
+  {"pattern": "HH:mm", "hours": "24", "want": "HH:mm"},
+  {"pattern": "H:mm", "hours": "24", "want": "HH:mm"},
+  {"pattern": "HH:mm", "hours": "12", "want": "h:mm AP"},
+  {"pattern": "h:mm\u202fAP", "hours": "12", "want": "h:mm\u202fAP"},
+  {"pattern": "M/d/yy h:mm\u202fAP", "hours": "24", "want": "M/d/yy HH:mm"},
+  {"pattern": "dd/MM/yyyy HH:mm", "hours": "12", "want": "dd/MM/yyyy h:mm AP"},
+  {"pattern": "h:mm:ss AP t", "hours": "24", "want": "HH:mm:ss t"},
+  {"pattern": "HH:mm:ss t", "hours": "12", "want": "h:mm:ss AP t"},
+  {"pattern": "APh:mm", "hours": "24", "want": "HH:mm"},
+  {"pattern": "AP h:mm", "hours": "24", "want": "HH:mm"},
+  {"pattern": "HH.mm", "hours": "12", "want": "h.mm AP"},
+  {"pattern": "HH 'h' mm", "hours": "24", "want": "HH 'h' mm"},
+  {"pattern": "d MMM yyyy 'à' HH:mm", "hours": "12", "want": "d MMM yyyy 'à' h:mm AP"},
+  {"pattern": "", "hours": "24", "want": ""}
+ ]}

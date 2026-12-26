@@ -1,8 +1,8 @@
 [Unit]
 Description=Grassfield removable media (mounts USB drives and cards when they are connected)
 Documentation=file:///usr/share/doc/grassfield/README.md
-# Connected volumes are mounted and shown in Files; Omarchy's session starts udiskie for this and Grassfield does not
-# load that autostart. udiskie only asks udisks2 over the system bus (polkit decides); it has no tray and no notifications.
+# Connected volumes are mounted and shown in Files. Omarchy's session has its own program for this (omarchy-drive-automount since
+# 4.6.3, udiskie before), started by an autostart Grassfield does not load; udiskie is a dependency of grassfield-desktop. It only asks udisks2 over the system bus (polkit decides); it has no tray and no notifications.
 PartOf=graphical-session.target
 After=graphical-session.target
 Requisite=graphical-session.target
@@ -15,12 +15,8 @@ StartLimitBurst=5
 [Service]
 Type=simple
 Slice=session.slice
-# An encrypted disk's password (ADR-0035 D-9, step 9c): udiskie runs grassfield-askpass, a gcr client, instead of its own GTK
-# dialog; the shell's secret sheet draws the prompt (or the stock gcr-prompter while the shell is not connected) and the
-# helper hands the passphrase back on its standard output. udiskie formats {device_presentation} (the device file) into its
-# own argument after splitting the line, so a disk's name never becomes another argument; a cancellation or any failure
-# leaves the disk locked.
-ExecStart=/usr/bin/udiskie --automount --no-notify --no-tray --password-prompt "/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}"
+# udiskie, held while the session is locked (packaging/bin/grassfield-automount says how, and how a disk's password is asked).
+ExecStart=/usr/lib/grassfield/grassfield-automount
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=5

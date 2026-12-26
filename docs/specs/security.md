@@ -226,6 +226,7 @@ does not check its gate.
 | picker | status, choose | dev | `status` returns the open request and xdph's window titles; `choose` answers the open panel as the user would (`tests/shell/share_picker_ipc.sh`) |
 | update | check | action | `packaging/shims/omarchy-shell` (Omarchy's update status from inside `omarchy update`, ADR-0033 U9: origin `omarchy`); Grassfield Settings and Grassfield Store (origin `user`: "Check Now", opening the pane); `packaging/bin/grassfield-pacman-watch` from `grassfield-pacman-watch.service`, started by its path unit when pacman's local database changed (ADR-0041 U31: origin `system`, announced as a scheduled check is). Runs Grassfield's own checker once (a running check is joined, never a second one), answers `ok`, or `refused` for another origin; returns nothing it found (the result goes to `software-update.json`, ADR-0020) |
 | network | airplane | action | Grassfield Settings' Network page (`apps/settings/src/backend.cpp` `askShellAirplane`, through `shellIpcArgs()`): Airplane Mode on or off, as Quick Settings' tile does (REQ-QS-CC3; a soft block of the radios, which any process of the user can set itself). Answers `ok`, `unavailable` or `invalid`; returns no state |
+| launcher | open | action | `packaging/bin/grassfield-launch-key` (the keyboard's launch keys: Calculator, Mail, Web, Files, Settings, Music, Activity): an installed desktop entry's id, which `Apps.open` brings forward when it is open and starts otherwise (audit of 2026-12-24, T7); answers `activated`, `launched` or `unknown`; it takes no command and no argument for the app |
 | apps | toggle, open, close | action | XF86LaunchA, screen corner, 4-finger pinch |
 | apps | status | dev | returns the typed query |
 | apps | edit, removable, ask | dev | test hooks of deleting apps (ADR-0046): `edit` starts the delete mode, `removable <json>` gives the Store's answer instead of asking it, `ask <id>` is a Remove button's click: for a removable app it hands the app to the Store (`grassfield-store --page=uninstall:<entry>`, which opens the Store's own alert; the launcher shows none); refused outside a dev session; none removes anything (only Delete in the Store's alert does) |
@@ -309,6 +310,12 @@ each one).
 the passphrase on its standard output to udiskie, its parent (never to a terminal).
 
 ## Lock coverage: restart, Omarchy's sleep-lock, failing inhibitor (GF-030, D-12)
+- **Nothing connected to a locked session is opened before the unlock.** A USB stick or a card plugged in while the screen is
+  locked is not mounted (whoever walks by could otherwise have the kernel read a file system of their choice):
+  `grassfield-automount` holds udiskie (SIGSTOP) while logind says the session is locked (`LockedHint`, kept by
+  `grassfield-security`: true once the lock holds, false once the session is unlocked) and lets it go on at the unlock, when what
+  is still connected is mounted. What was mounted before stays; what the person ejected does not come back. udisks' own polkit
+  rules are unchanged, and no answer from logind means udiskie runs.
 macOS model: the screen always locks before sleep, and the lock never silently goes away.
 - Since ADR-0041 S2 the lock, idle and the sleep inhibitor run in `grassfield-security.service` (`Restart=always`,
   `RestartSec=1`, 5 starts in 300 s): its `OnFailure=omarchy-sleep-lock.service` arms Omarchy's sleep lock after every
@@ -933,7 +940,7 @@ header, a `#!` line, the MIME type of name and content) and by the execute bit, 
   remote executable). A copy made by Files carries the source address as its download mark (above).
 - Opened as before: folders, documents (also with the permission bit: every file of a FAT/NTFS volume has it), scripts
   without the permission bit (text, in their editor, as KIO and macOS do).
-- Refusals are one banner (several: "%1 items were not opened."); the journal gets one line per decision, never the file's
+- Refusals are one banner (several: "%n items were not opened."); the journal gets one line per decision, never the file's
   contents: `grassfield-files: open <decision> (<kind>): "<name>"[ from <host>]` (decisions: refused, run, asked, approved,
   canceled, changed, explained, in the text editor, run in Terminal, failed); names and hosts have their C0, C1 and
   bidirectional control characters and quotes replaced (`LaunchGuard::logName`).
@@ -1212,7 +1219,9 @@ screen): NOT VERIFIED.
   `tests/shell/lid.sh`). Clamshell mode is a state (audit G4): every decision applies it again (`hl.monitor({ output =
   <panel>, disabled = true })`, idempotent), `system.lua` keeps the panel named by the marker off at each parse (a
   configuration reload no longer lights it) and runs `reconcile` after each reload, the monitor events settle 1.5 s before
-  a decision (a display gone for a moment during a resume no longer ends clamshell mode), and the panel comes back with
+  a decision (a display gone for a moment during a resume no longer ends clamshell mode). The lid's state is ACPI's button
+  (`/proc/acpi/button/lid`); a laptop without one (Apple Silicon, Snapdragon) goes by the switch's newest event, and by logind's
+  `LidClosed` for a reconcile. The panel comes back with
   `disabled = false` on its rule plus Settings > Displays' rules again, never a configuration reload. `Lock.lockOnLid()` locks at
   once, whether or not logind suspends (`HandleLidSwitchExternalPower=ignore`, a docked lid, a failed suspend), except
   in clamshell mode: a physical external output is active (`LockMachine.lidShouldLock`: `DP-n`, `HDMI-X-n`, `DVI-X-n`,
@@ -1847,7 +1856,7 @@ exactly when grassfield-desktop is removed.
   `exec greetd`.
 - **The greeter.** greetd runs `greeter <user>` as the `greeter` user (no home): it validates the user (else the first
   person's account, as Omarchy's), exports the layouts (Omarchy's `default/splash/layouts` helper, else
-  `/etc/vconsole.conf`; XKB name characters only), `LANG` from `/etc/locale.conf` when unset, and runs Hyprland on
+  `/etc/vconsole.conf`; XKB name characters only), the language (next item), and runs Hyprland on
   `/usr/share/grassfield/greeter/greeter.lua`, which registers `quickshell --path /usr/share/grassfield/greeter/ui/shell.qml`
   (and the exit after it) before any setting, and applies each setting block through `pcall`: a setting this Hyprland
   refuses never costs the greeter (Hyprland 0.56.2 records an unknown key and goes on; verified). Output goes to the
@@ -1856,6 +1865,15 @@ exactly when grassfield-desktop is removed.
   `misc.startup_hold_layer` (absent from Hyprland 0.56.2; a hold whose layer never appears would leave the splash on
   screen), so the ground colour may show for a frame. Test hooks (`GRASSFIELD_GREETD_*`, `GRASSFIELD_GREETER_*`) act only
   in a development process that is not root (ADR-0019); greetd's start and its greeter never read them.
+- **Its language is the person's.** Omarchy keeps the system's locale in English and each person's language in a file of
+  their own (`~/.config/uwsm/env.d/50-omarchy-language`), which the `greeter` user cannot read. `grassfield-login-language`
+  (a user unit, run at each login and by a `.path` unit whenever that file changes, and once by the installation script)
+  reads the file's `LANG` without running it and writes it, when it differs, as the account's `Language` in AccountsService (a
+  person may change their own without a password). The launcher asks AccountsService for the language of each listed account
+  (locale names only; it gives up at the first question left without an answer, 3 s) and exports `LANG` (the named account's,
+  else `/etc/locale.conf`'s), `GRASSFIELD_GREETER_LANGUAGES` and the layouts' names in those languages
+  (`GRASSFIELD_GREETER_XKBNAMES`, from xkeyboard-config's own catalogs through `shell/platform/layout-names.py`). With several
+  accounts the screen changes to an account's language when it is chosen.
 - **No emergency config** (R12 review, round 2). A Hyprland config that fails at its top level (a syntax error, an API a
   later Hyprland renamed) and so registers no bind gets Hyprland's emergency binds (`Config::Lua::EMERGENCY_PCALL`:
   SUPER+Q a terminal, SUPER+R `hyprland-run`): a shell as `greeter` at the login screen. Two guards: `greeter.lua` binds a
@@ -1875,9 +1893,10 @@ exactly when grassfield-desktop is removed.
   the user's choice): every motion takes its
   Reduce Motion form, so a wrong password dims the field within 100 ms instead of shaking it (the cue that does not rely
   on colour). Highland Mist of the lock class and the lock's own face from Grassfield.Ui (`LockMist`, `LockClock`,
-  `AccountPicture`, `PasswordField`, `LockMessage`, `ShakeCue`): no third copy of the lock screen. The keyboard button names
-  the layout from `/usr/share/X11/xkb/rules/evdev.lst` (xkeyboard-config, a Hyprland dependency; XKB's English names, not
-  translated), the code when it has none. `GRASSFIELD_GREETER_OUTPUT` (the nested test's output) is read only in a
+  `AccountPicture`, `PasswordField`, `LockMessage`, `ShakeCue`): no third copy of the lock screen. The keyboard button says
+  what it changes ("Keyboard: French", a keyboard glyph before it) with the layout's name in the screen's language; without a
+  translation it is the English name of `/usr/share/X11/xkb/rules/evdev.lst` (xkeyboard-config, a Hyprland dependency), and
+  the code when it has none. A wrong password typed with another layout than the first also says which one is set. `GRASSFIELD_GREETER_OUTPUT` (the nested test's output) is read only in a
   development process; the launcher unsets it and `GRASSFIELD_DEV` outside one.
 - **Several accounts: the account picker** (owner decision Q-31, ADR-0071 A-14; R12). A person's account is a UID in
   `/etc/login.defs`' `UID_MIN`..`UID_MAX` (1000..60000 when unset) with a shell that is not `nologin` or `false`: the
@@ -1905,7 +1924,9 @@ exactly when grassfield-desktop is removed.
   `Greetd.createSession`; it answers the first secret prompt only and the copy is cleared at once; a failure, a greetd
   error, Escape (`cancelSession`) or a second secret prompt clears it and empties the field. Never logged or written.
   What the screen says is a sentence of its own in the StateMessage voice (UI audit 2026-12-09, 10.5; ADR-0071 A-15): a
-  wrong password "Incorrect password. Try again."; any other PAM refusal (a locked or expired account) "Signing in was refused
+  wrong password "Incorrect password. Try again.", as often as it is wrong (greetd has ended that attempt itself: the greeter
+  does not cancel it, and an error that arrives while no attempt is under way is not said; tests/shell/greeter_conversation.sh);
+  any other PAM refusal (a locked or expired account) "Signing in was refused
   for this account. Try again later, or ask the computer's administrator."; a greetd error before the session "The login
   service stopped this attempt. Try again; if it happens again, restart the computer.", after it "Your session could not
   start. …". PAM's or greetd's own words (cleaned, one paragraph, 160 characters at most) only go behind **Show Details**, a
@@ -1916,11 +1937,14 @@ exactly when grassfield-desktop is removed.
   (`grassfield-session`), for the greeter's logins and greetd's autologin alike. `grassfield-login` takes the account's home
   when `HOME` is unset; its Omarchy session on 4.6 is Omarchy's `default/splash/login-session`, then 4.6's
   `default/wayland-sessions/omarchy.desktop`, then 4.5's and the stock session files. SS-11 is unchanged.
-- **Checks.** `grassfield-login-check`'s test hooks (`GRASSFIELD_LOGIN_ROOT`, the daemon start times) act only in a
+- **Checks.** `grassfield-login-check`'s test hooks (`GRASSFIELD_LOGIN_ROOT`, the daemon's command line) act only in a
   development process that is not root; the package's scriptlet (root) always checks the real system. It follows
   `display-manager.service`: on greetd it reports the drop-in (missing or
   masked), a later drop-in that sets ExecStart, the greeter's files, whether the configuration can be taken over, this
-  boot's fallback, and a greetd older than the drop-in (restart once).
+  boot's fallback, and a greetd that was not started on Grassfield's configuration (restart once; asked of the running process,
+  never of a file's date, which every update changes). `login-session` starts `grassfield-login start`; typed by a person without
+  an argument (on a terminal, or inside a session) `grassfield-login` only says the choice and its usage, and a start uwsm refuses
+  because a session runs counts for no quick exit (SS-11).
 - **Way out when the login screen draws but cannot be used** (no fallback: greetd sees nothing wrong): Ctrl+Alt+F2 for a
   text console (systemd's on-demand getty; greetd holds only vt 1), log in, then as root a link
   `/etc/systemd/system/greetd.service.d/zz-grassfield.conf -> /dev/null` (or remove grassfield-desktop) and restart: greetd

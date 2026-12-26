@@ -253,3 +253,23 @@ Tests: `tests/shell/surface_demand/shell.qml` (headless: a real LazyLoader bound
 use, a request builds it, destroyed after the linger and not before, kept while in use, the linger counted from the last use, built
 again after it); `tests/shell/deferred_early.sh` (nested, bare: `drained` now asks that every surface a request wanted is built, and
 case 7 checks the destruction after a 3 s linger and the rebuild on the next toggle; not run in the fix lane, no nested session).
+
+## Amendment 3 2026-12-25 (usage audit of 24 December, A11-59 and A11-04; delegated)
+
+The package ships each `.qml` and `.js` of the shell and of Grassfield.Ui with its bytecode beside it (`packaging/arch/compile-qml.sh`,
+run by the PKGBUILD on the migrated copy: `Core.qmlc`, `Logic.jsc`). Option 3 above refused a compiled QML module in a Qt resource: a
+second source of truth and another way to load the shell. This is neither. Quickshell still loads the same `.qml` files by the same
+paths; Qt itself looks for "<file>c" beside a source before it looks in the person's cache, and takes it only from its own exact version
+(any other: ignored, and the cache of D-1 serves as before). The dev loop has none: `just` and the tests load the sources.
+
+Why. Qt fills the person's cache at the first load only, so the first login after an installation or an update compiled 341 files while
+the desktop was starting: 9 s more on the test laptop with rc14 (GF-RQ-400), then about six minutes of work behind. The login screen,
+whose user has no home and keeps its cache in memory, compiled Grassfield.Ui at every boot.
+
+Consequences. About 9 MB more on the disk. `qmlcachegen` writes no date into the file, so Qt does not see a source changed by hand in an
+installed tree: remove the compiled file beside it (nothing in Grassfield edits an installed file; `scripts/dev` never compiles). The
+security process loads by `qs:` (D-5) and does not use them for its own files. Test: `tests/shell/qml_precompiled.sh` (the whole
+migrated tree compiles; Qt loads the compiled files with an empty cache and writes none).
+
+The exit cover and the capture toolbar (D-6, amendment 2) are built once the menu bar and the Dock are on the screen (`Usable`), no longer
+right after "started": that moment is before the first frame, and building them there delayed it.

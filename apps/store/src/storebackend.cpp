@@ -2,6 +2,7 @@
 
 #include "appscope.h"
 #include "autoappearance.h"
+#include "clockhours.h"
 #include "controlsside.h"
 #include "density.h"
 #include "catalog.h"
@@ -688,6 +689,8 @@ void StoreBackend::readAppearance()
         scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
         density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
         controlsSide = grassfield::apps::controlsSideName(root);
+        // The hours of every time shown (menubar.clockHours): the next text written has them.
+        grassfield::apps::readClockHours(root);
         const QString d = root.value(QStringLiteral("windows")).toObject().value(QStringLiteral("titlebarDoubleClick")).toString();
         if (d == QLatin1String("minimize") || d == QLatin1String("none"))
             doubleClick = d;
