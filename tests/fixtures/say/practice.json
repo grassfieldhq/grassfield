@@ -1,0 +1,190 @@
+{
+ "about": "Other sentences, to write the request with (docs/specs/say.md section 3): never the ones a model is measured on.",
+ "pass": 80,
+ "apps": {
+  "en": [
+   {
+    "id": "calendar",
+    "name": "Calendar",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "chrome",
+    "name": "Chrome",
+    "genericName": "Web Browser",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "mail",
+    "name": "Mail",
+    "genericName": "Email Client",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "photos",
+    "name": "Photos",
+    "genericName": "Image Viewer",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "maps",
+    "name": "Maps",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "notes",
+    "name": "Notes",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "vlc",
+    "name": "VLC",
+    "genericName": "Media Player",
+    "comment": "",
+    "keywords": []
+   }
+  ],
+  "fr": [
+   {
+    "id": "calendar",
+    "name": "Agenda",
+    "genericName": "Calendrier",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "chrome",
+    "name": "Chrome",
+    "genericName": "Navigateur Web",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "mail",
+    "name": "Courrier",
+    "genericName": "Client de messagerie",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "photos",
+    "name": "Photos",
+    "genericName": "Visionneuse d’images",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "maps",
+    "name": "Cartes",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "notes",
+    "name": "Notes",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "vlc",
+    "name": "VLC",
+    "genericName": "Lecteur multimédia",
+    "comment": "",
+    "keywords": []
+   }
+  ]
+ },
+ "sentences": [
+  {"lang": "en", "say": "make everything dark", "steps": ["appearance dark"]},
+  {"lang": "en", "say": "bright theme please", "steps": ["appearance light"]},
+  {"lang": "en", "say": "dark at night and light by day", "steps": ["appearance auto"]},
+  {"lang": "en", "say": "sound at 65", "steps": ["volume 65"]},
+  {"lang": "en", "say": "half volume", "steps": ["volume 50"]},
+  {"lang": "en", "say": "as loud as it goes", "steps": ["volume 100"]},
+  {"lang": "en", "say": "a bit quieter", "steps": ["volume down"]},
+  {"lang": "en", "say": "raise the volume", "steps": ["volume up"]},
+  {"lang": "en", "say": "silence the speakers", "steps": ["mute on"]},
+  {"lang": "en", "say": "unmute", "steps": ["mute off"]},
+  {"lang": "en", "say": "stop the song for now", "steps": ["media pause"]},
+  {"lang": "en", "say": "carry on with the film", "steps": ["media play"]},
+  {"lang": "en", "say": "next track", "steps": ["media next"]},
+  {"lang": "en", "say": "play the last song again", "steps": ["media previous"]},
+  {"lang": "en", "say": "don't let anything interrupt me", "steps": ["calm on"]},
+  {"lang": "en", "say": "one hour without notifications", "steps": ["calm hour"]},
+  {"lang": "en", "say": "turn off do not disturb", "steps": ["calm off"]},
+  {"lang": "en", "say": "make the screen warmer", "steps": ["nightlight on"]},
+  {"lang": "en", "say": "turn night light off", "steps": ["nightlight off"]},
+  {"lang": "en", "say": "open calendar", "steps": ["open calendar"]},
+  {"lang": "en", "say": "start mail", "steps": ["open mail"]},
+  {"lang": "en", "say": "open the display settings", "steps": ["settings displays"]},
+  {"lang": "en", "say": "go to the sound settings", "steps": ["settings sound"]},
+  {"lang": "en", "say": "put photos on the right", "steps": ["place right photos"]},
+  {"lang": "en", "say": "calendar on the left half", "steps": ["place left calendar"]},
+  {"lang": "en", "say": "photos at the top, notes at the bottom", "steps": ["place top photos", "place bottom notes"]},
+  {"lang": "en", "say": "put this window at the bottom left", "steps": ["place bottom-left -"]},
+  {"lang": "en", "say": "maximize maps", "steps": ["place fill maps"]},
+  {"lang": "en", "say": "put mail away", "steps": ["minimize on mail"]},
+  {"lang": "en", "say": "two windows side by side", "steps": ["arrange left-right -"]},
+  {"lang": "en", "say": "open chrome and turn the volume up", "steps": ["open chrome", "volume up"]},
+  {"lang": "en", "say": "light theme, notes on the right, volume 15", "steps": ["appearance light", "place right notes", "volume 15"]},
+  {"lang": "en", "say": "restart the computer", "steps": []},
+  {"lang": "en", "say": "turn the wifi on", "steps": []},
+  {"lang": "en", "say": "make the screen brighter", "steps": []},
+  {"lang": "en", "say": "disconnect my headphones", "steps": []},
+  {"lang": "en", "say": "rename this folder", "steps": []},
+  {"lang": "en", "say": "mute and send my report", "steps": []},
+  {"lang": "en", "say": "translate hello into Spanish", "steps": []},
+  {"lang": "en", "say": "log me out", "steps": []},
+  {"lang": "fr", "say": "thème sombre", "steps": ["appearance dark"]},
+  {"lang": "fr", "say": "remets les couleurs claires", "steps": ["appearance light"]},
+  {"lang": "fr", "say": "sombre la nuit, clair le jour", "steps": ["appearance auto"]},
+  {"lang": "fr", "say": "son à 75", "steps": ["volume 75"]},
+  {"lang": "fr", "say": "volume au maximum", "steps": ["volume 100"]},
+  {"lang": "fr", "say": "moins fort", "steps": ["volume down"]},
+  {"lang": "fr", "say": "monte un peu le volume", "steps": ["volume up"]},
+  {"lang": "fr", "say": "rends l’ordinateur muet", "steps": ["mute on"]},
+  {"lang": "fr", "say": "rétablis le son", "steps": ["mute off"]},
+  {"lang": "fr", "say": "arrête la musique un moment", "steps": ["media pause"]},
+  {"lang": "fr", "say": "continue la vidéo", "steps": ["media play"]},
+  {"lang": "fr", "say": "chanson suivante", "steps": ["media next"]},
+  {"lang": "fr", "say": "reviens à la piste d’avant", "steps": ["media previous"]},
+  {"lang": "fr", "say": "ne me dérange pas", "steps": ["calm on"]},
+  {"lang": "fr", "say": "tranquille pendant une heure", "steps": ["calm hour"]},
+  {"lang": "fr", "say": "aucune notification avant demain", "steps": ["calm tomorrow"]},
+  {"lang": "fr", "say": "arrête ne pas déranger", "steps": ["calm off"]},
+  {"lang": "fr", "say": "écran plus chaud pour le soir", "steps": ["nightlight on"]},
+  {"lang": "fr", "say": "coupe l’éclairage nocturne", "steps": ["nightlight off"]},
+  {"lang": "fr", "say": "ouvre agenda", "steps": ["open calendar"]},
+  {"lang": "fr", "say": "démarre le courrier", "steps": ["open mail"]},
+  {"lang": "fr", "say": "ouvre les réglages des écrans", "steps": ["settings displays"]},
+  {"lang": "fr", "say": "va dans les réglages du son", "steps": ["settings sound"]},
+  {"lang": "fr", "say": "mets photos à droite", "steps": ["place right photos"]},
+  {"lang": "fr", "say": "agenda sur la moitié gauche", "steps": ["place left calendar"]},
+  {"lang": "fr", "say": "courrier en haut, notes en bas", "steps": ["place top mail", "place bottom notes"]},
+  {"lang": "fr", "say": "mets cette fenêtre en bas à droite", "steps": ["place bottom-right -"]},
+  {"lang": "fr", "say": "cartes en plein écran", "steps": ["place fill maps"]},
+  {"lang": "fr", "say": "range la fenêtre de photos", "steps": ["minimize on photos"]},
+  {"lang": "fr", "say": "quatre fenêtres en quarts", "steps": ["arrange quarters -"]},
+  {"lang": "fr", "say": "ouvre chrome et baisse le son", "steps": ["open chrome", "volume down"]},
+  {"lang": "fr", "say": "clair, agenda à gauche, volume à 35", "steps": ["appearance light", "place left calendar", "volume 35"]},
+  {"lang": "fr", "say": "redémarre", "steps": []},
+  {"lang": "fr", "say": "allume le wifi", "steps": []},
+  {"lang": "fr", "say": "augmente la luminosité", "steps": []},
+  {"lang": "fr", "say": "éjecte le disque", "steps": []},
+  {"lang": "fr", "say": "renomme ce dossier", "steps": []},
+  {"lang": "fr", "say": "sombre et imprime ma lettre", "steps": []},
+  {"lang": "fr", "say": "traduis bonjour en anglais", "steps": []},
+  {"lang": "fr", "say": "ferme ma session", "steps": []}
+ ]
+}
