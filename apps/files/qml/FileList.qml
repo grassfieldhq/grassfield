@@ -114,6 +114,8 @@ FocusScope {
         }
     }
 
+    readonly property bool trashItself: String(root.tab.url) === "trash:/"
+
     // Header ------------------------------------------------------------------------------------
     Row {
         id: headerRow
@@ -124,9 +126,10 @@ FocusScope {
         Repeater {
             model: [
                 {key: 0, title: qsTr("Name")},
-                {key: 2, title: qsTr("Date Modified")},
+                // The Trash says when and from where (FolderModel, ModifiedRole and KindRole).
+                {key: 2, title: root.trashItself ? qsTr("Deleted") : qsTr("Date Modified")},
                 {key: 3, title: qsTr("Size")},
-                {key: 1, title: qsTr("Kind")}
+                {key: 1, title: root.trashItself ? qsTr("Original Location") : qsTr("Kind")}
             ]
 
             delegate: Item {

@@ -50,3 +50,4 @@ application/x-bzip2-compressed-tar=org.grassfield.Files.desktop;
 application/x-xz-compressed-tar=org.grassfield.Files.desktop;
 application/x-zstd-compressed-tar=org.grassfield.Files.desktop;
 application/x-7z-compressed=org.grassfield.Files.desktop;
+application/vnd.rar=org.grassfield.Files.desktop;

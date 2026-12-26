@@ -20,16 +20,13 @@ function conflict(request) {
     if (request.resume)
         return resumable(request);
     const merge = request.merge === true;
-    const older = age(request);
+    // Of a whole pasted folder, the question may be about one far below it: the folder is named.
+    const folder = request.folder || "";
     let title;
     if (merge)
-        title = qsTr("A folder named “%1” already exists in this location.").arg(name);
-    else if (older === "older")
-        title = qsTr("An older item named “%1” already exists in this location.").arg(name);
-    else if (older === "newer")
-        title = qsTr("A newer item named “%1” already exists in this location.").arg(name);
+        title = folder !== "" ? qsTr("“%2” already has a folder named “%1”.").arg(name).arg(folder) : qsTr("A folder named “%1” already exists in this location.").arg(name);
     else
-        title = qsTr("An item named “%1” already exists in this location.").arg(name);
+        title = folder !== "" ? qsTr("“%2” already has an item named “%1”.").arg(name).arg(folder) : qsTr("An item named “%1” already exists in this location.").arg(name);
 
     let message;
     if (merge && request.replace)
@@ -37,9 +34,12 @@ function conflict(request) {
     else if (!request.replace)
         message = qsTr("Do you want to keep both items?");
     else if (request.keepBoth)
-        message = request.mode === "move" ? qsTr("Do you want to keep both, or replace it with the one you’re moving? A replaced item can’t be recovered.") : qsTr("Do you want to keep both, or replace it with the one you’re copying? A replaced item can’t be recovered.");
+        message = request.mode === "move" ? qsTr("Do you want to keep both, or replace it with the one you’re moving?") : qsTr("Do you want to keep both, or replace it with the one you’re copying?");
     else
-        message = request.mode === "move" ? qsTr("Do you want to replace it with the one you’re moving? A replaced item can’t be recovered.") : qsTr("Do you want to replace it with the one you’re copying? A replaced item can’t be recovered.");
+        message = request.mode === "move" ? qsTr("Do you want to replace it with the one you’re moving?") : qsTr("Do you want to replace it with the one you’re copying?");
+    // What Replace does to the one in the way: the Trash keeps it where there is one, and Undo puts it back.
+    if (request.replace && !merge)
+        message += " " + (request.kept === true ? qsTr("The replaced item goes to the Trash.") : qsTr("The replaced item can’t be recovered."));
 
     // The default button never loses anything (common rule 3; ADR-0035 Q18 as amended on 2026-12-24): Merge for a folder onto a
     // folder (the items inside are asked about one by one, by this rule), else Keep Both, else Skip. Replace stays one click away,
@@ -76,8 +76,25 @@ function conflict(request) {
         cancelId: "stop",
         returnCancels: onlyReplace,
         extras: extras,
-        applyToAll: request.applyToAll === true
+        applyToAll: request.applyToAll === true,
+        versions: merge ? [] : versions(request)
     };
+}
+
+// The two items a name is disputed between, with what tells them apart: when each was changed, and its size. The names of the
+// dates are the list's. [] when nothing is known of either.
+function versions(request) {
+    const facts = (when, size) => [when || "", size || ""].filter(s => s !== "").join(" – ");
+    const there = facts(request.destWhen, request.destSizeText);
+    const coming = facts(request.srcWhen, request.srcSizeText);
+    if (there === "" && coming === "")
+        return [];
+    const order = age(request); // of the one that is there
+    const mark = (text, newer) => newer ? qsTr("%1 (newer)").arg(text) : text;
+    return [
+        {label: mark(qsTr("Already there"), order === "newer"), detail: there, icon: request.icon || ""},
+        {label: mark(request.mode === "move" ? qsTr("The one you’re moving") : qsTr("The one you’re copying"), order === "older"), detail: coming, icon: request.icon || ""}
+    ];
 }
 
 // Part of the item is already there: a copy that stopped part way (KIO's FileCopyJob asks Resume / Overwrite / Cancel).
@@ -111,7 +128,6 @@ function skip(request) {
     if (request.rename) {
         confirmText = qsTr("Rename");
         confirmId = "rename";
-        message = (message !== "" ? message + "\n\n" : "") + qsTr("Rename replaces the characters the destination doesn’t allow with “_”.");
     } else if (request.retry) {
         confirmText = qsTr("Try Again");
         confirmId = "retry";
@@ -125,8 +141,10 @@ function skip(request) {
     }
     if (request.skip && confirmId !== "skip")
         extras.push({id: "skip", text: qsTr("Skip")});
+    if (request.details)
+        extras.push({id: "details", text: qsTr("Show Details")});
     return {
-        title: qsTr("The operation can’t be completed."),
+        title: request.title ? request.title : qsTr("The operation can’t be completed."),
         message: message,
         confirmText: confirmText,
         confirmId: confirmId,
@@ -253,9 +271,52 @@ function notice(request) {
         cancelText: qsTr("Cancel"),
         cancelId: "ok",
         returnCancels: false,
+        extras: request.details ? [{id: "details", text: qsTr("Show Details")}] : [],
+        applyToAll: false
+    };
+}
+
+// Files' own questions about the Trash and about Undo: one thing to agree to, or Cancel.
+function agree(title, message, button, id, destructive) {
+    return {
+        title: title,
+        message: message,
+        confirmText: button,
+        confirmId: id,
+        destructive: destructive,
+        showCancel: true,
+        cancelText: qsTr("Cancel"),
+        cancelId: "cancel",
+        returnCancels: destructive,
         extras: [],
         applyToAll: false
     };
+}
+
+// Put Back, and the folder it was in is gone.
+function folderGone(request) {
+    const one = request.count === 1;
+    return agree(qsTr("The folder “%1” isn’t there any more.").arg(request.folder),
+                 one ? qsTr("“%1” was in this folder, in “%2”. Make the folder again and put it back there?").arg(request.name).arg(request.inside)
+                     : qsTr("These items were in this folder, in “%1”. Make the folder again and put them back there?").arg(request.inside),
+                 qsTr("Make the Folder"), "make", false);
+}
+
+// A double click on a document of the Trash.
+function inTrash(request) {
+    const one = request.count === 1;
+    const title = one ? qsTr("“%1” is in the Trash.").arg(request.name) : qsTr("These %n items are in the Trash.", "", request.count);
+    const message = request.folder ? qsTr("Its folder “%1” is in the Trash too. Put the folder back in its place to open the document?").arg(request.folder)
+                                   : one ? qsTr("Put it back in its place to open it? What you change in the Trash is erased with it.")
+                                         : qsTr("Put them back in their places to open them? What you change in the Trash is erased with it.");
+    return agree(title, message, qsTr("Put Back and Open"), "open", false);
+}
+
+// Undo of a copy that replaced an item nothing kept (a server, a disk without room).
+function undoLoses(request) {
+    const one = request.count === 1;
+    return agree(one ? qsTr("Undo can’t bring back the “%1” that was replaced.").arg(request.name) : qsTr("Undo can’t bring back the %n items that were replaced.", "", request.count),
+                 qsTr("It would only delete the copy, and nothing would be left of either one."), qsTr("Delete the Copy"), "undo", true);
 }
 
 // A document whose type has no application (KIO's Open With question; ADR-0035 5c-3): Finder's alert. Choose Application…
@@ -395,6 +456,12 @@ function sheet(request) {
         return certificate(request);
     case "notice":
         return notice(request);
+    case "folderGone":
+        return folderGone(request);
+    case "inTrash":
+        return inTrash(request);
+    case "undoLoses":
+        return undoLoses(request);
     case "noApplication":
         return noApplication(request);
     case "openProgram":

@@ -8,6 +8,7 @@
 #include "taglogic.h"
 #include "workers.h"
 
+#include "operationerror.h"
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusMetaType>
@@ -805,7 +806,12 @@ void PlacesModel::mountUdisks(const QString &path)
                 });
                 return;
             }
-            emit error(tr("The volume could not be mounted."));
+            QString name;
+            for (const VolumeLogic::Volume &v : std::as_const(m_udisks)) {
+                if (v.path == path)
+                    name = v.name;
+            }
+            emit error(OperationError::mountFailure(name, reply.error().name(), reply.error().message()), reply.error().message());
             return;
         }
         refreshUdisks();
@@ -940,7 +946,7 @@ void PlacesModel::mount(int row)
             auto *a = d.as<Solid::StorageAccess>();
             // Mounted meanwhile by someone else (udiskie): opened, not an error.
             if (error != Solid::NoError && !(a && a->isAccessible())) {
-                emit this->error(errorData.toString().isEmpty() ? tr("The volume could not be mounted.") : errorData.toString());
+                emit this->error(OperationError::mountFailure(d.displayName(), error == Solid::UnauthorizedOperation ? QStringLiteral("NotAuthorized") : error == Solid::UserCanceled ? QStringLiteral("Dismissed") : QString(), errorData.toString()), errorData.toString());
                 return;
             }
             if (a)
@@ -967,7 +973,7 @@ void PlacesModel::eject(int row)
         [this, udi](Solid::ErrorType error, const QVariant &errorData, const QString &) {
             setBusy(udi, false);
             if (error != Solid::NoError) {
-                emit this->error(errorData.toString().isEmpty() ? tr("The volume could not be ejected.") : errorData.toString());
+                emit this->error(OperationError::ejectFailure(Solid::Device(udi).displayName(), error == Solid::DeviceBusy || errorData.toString().contains(QLatin1String("busy"))), errorData.toString());
                 return;
             }
             // Optical media also leave the drive.

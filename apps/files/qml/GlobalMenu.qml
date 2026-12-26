@@ -308,7 +308,8 @@ Platform.MenuBar {
         }
         Platform.MenuSeparator {}
         Platform.MenuItem {
-            text: bar.inTrash ? qsTr("Put Back") : qsTr("Move to Trash")
+            // A server and a phone have no Trash: the command deletes there, after its question (BrowserTab.trashSelection).
+            text: bar.inTrash ? qsTr("Put Back") : bar.tab !== null && bar.tab.withoutTrash === true ? qsTr("Delete…") : qsTr("Move to Trash")
             shortcut: "Ctrl+Backspace"
             // An application of the Applications location the Store may uninstall (ADR-0046): the Store is asked, as the item menu does.
             enabled: bar.selectionKeysHere && bar.count > 0 && (bar.inTrash || bar.editable || (bar.inApplications && bar.tab !== null && bar.tab.applicationRemovable()))
@@ -343,13 +344,14 @@ Platform.MenuBar {
         title: qsTr("Edit")
 
         Platform.MenuItem {
-            text: qsTr("Undo")
+            // What it takes back ("Undo Copy of “x”"): the last command may be of another folder, and an hour old.
+            text: bar.label(bar.app.undoText ?? qsTr("Undo"))
             shortcut: "Ctrl+Z"
             enabled: bar.selectionKeysHere && bar.app.canUndo
             onTriggered: bar.app.undo()
         }
         Platform.MenuItem {
-            text: qsTr("Redo")
+            text: bar.label(bar.app.redoText ?? qsTr("Redo"))
             shortcut: "Ctrl+Shift+Z"
             enabled: bar.selectionKeysHere && bar.app.canRedo
             onTriggered: bar.app.redo()

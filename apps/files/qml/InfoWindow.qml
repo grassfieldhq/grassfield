@@ -122,8 +122,9 @@ Window {
     readonly property var rows: root.isApplication ? root.applicationRows : [
         {label: qsTr("Kind:"), value: root.info.kind},
         {label: qsTr("Size:"), value: root.info.isDir ? root.folderSize : qsTr("%1 (%2 bytes)").arg(root.info.sizeText).arg(root.info.bytes)},
-        {label: qsTr("Where:"), value: DisplayName.text(root.info.where)},
-        {label: qsTr("Created:"), value: root.info.created},
+        {label: root.info.deleted !== undefined ? qsTr("Was in:") : qsTr("Where:"), value: DisplayName.text(root.info.where)},
+        {label: qsTr("Deleted:"), value: root.info.deleted},
+        {label: qsTr("Created:"), value: root.info.created === "--" ? "" : root.info.created},
         {label: qsTr("Modified:"), value: root.info.modified},
         {label: qsTr("Opened:"), value: root.info.accessed},
         {label: qsTr("Link to:"), value: root.info.linkDest},

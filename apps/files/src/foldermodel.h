@@ -77,6 +77,8 @@ class FolderModel : public QSortFilterProxyModel
     // What KIO said when the listing failed (its errorString(), a developer's text), "" otherwise: the view's Show Details only;
     // `error` is the written sentence (KioPromptLogic::folderError).
     Q_PROPERTY(QString errorDetail READ errorDetail NOTIFY errorChanged)
+    // Asking again may bring the folder (a server, a phone, a disk).
+    Q_PROPERTY(bool errorRetries READ errorRetries NOTIFY errorChanged)
     Q_PROPERTY(bool isTrash READ isTrash NOTIFY urlChanged)
     Q_PROPERTY(bool writable READ writable NOTIFY rootChanged)
     Q_PROPERTY(QString title READ title NOTIFY rootChanged)
@@ -167,6 +169,7 @@ public:
     qint64 freeSpace() const { return m_freeSpace; }
     QString error() const { return m_error; }
     QString errorDetail() const { return m_errorDetail; }
+    bool errorRetries() const { return m_errorRetries; }
     bool isTrash() const { return m_url.scheme() == QLatin1String("trash"); }
     bool writable() const;
     QString title() const;
@@ -242,6 +245,8 @@ public:
     // Select `url` (and ask the view to start renaming it) once it appears in the listing. Successive calls
     // before the items appear build one selection.
     Q_INVOKABLE void expect(const QUrl &url, bool rename);
+    // The items of one command, selected together.
+    void expectAll(const QList<QUrl> &urls);
     // The column view's wish for this listing (the folder its next column shows): `url` selected alone once it is listed,
     // as expect() would, but each call replaces the wish before it instead of adding to it, an empty URL drops it, and any
     // selection made in the listing meanwhile (a click, a key, Select All) drops it too. A wish still waiting for a slow
@@ -277,6 +282,8 @@ signals:
     void revealRequested(int row, bool rename);
     // The listed folder was deleted or the listing redirected elsewhere.
     void redirected(const QUrl &url);
+    // The removable volume mounted at `root`, which held the shown folder, was ejected or pulled out.
+    void volumeGone(const QUrl &root);
     // Tags found on shown items (batched): FilesApp keeps the list of tags in use for the sidebar.
     void tagsSeen(const QStringList &tags);
 
@@ -308,7 +315,13 @@ private:
     // A file the panel cannot take (see chooser).
     bool dimmed(const KFileItem &item) const;
     void setCurrent(const QUrl &url);
-    void setError(const QString &error, const QString &detail = QString());
+    // The Trash, not a folder inside it: only its own items have a place and a date of deletion.
+    bool isTrashItself() const { return isTrash() && (m_url.path().isEmpty() || m_url.path() == QLatin1String("/")); }
+    static QDateTime deletedAt(const KFileItem &item);
+    static QString originOf(const KFileItem &item);
+    void setError(const QString &error, const QString &detail = QString(), bool retries = false);
+    // The volume the shown folder was on is there no more: true, and said (volumeGone).
+    bool volumeLeft();
     void checkExpected();
     void dropExpiredExpectations();
     // A selection made in the listing (not by checkExpected) ends expectAlone's wish.
@@ -419,6 +432,8 @@ private:
     qint64 m_freeSpace = -1;
     QString m_error;
     QString m_errorDetail;
+    bool m_errorRetries = false;
+    bool m_listedOnce = false; // the shown folder was read, at least once since it is shown
     QSet<QUrl> m_selected;
     QUrl m_current;
     QUrl m_anchor;

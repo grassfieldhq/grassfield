@@ -1636,7 +1636,7 @@ Other… opens the Choose Application panel. No progress window opens for Undo.
 - KD6 Return never takes a warning's action or a deletion (Cancel, or the secondary action where there is no Cancel,
   4a-17); in the copy/move conflict sheet Return keeps both items, or skips the item where no other name is possible, and stops
   where only Replace is left (Merge onto a folder, whose items are asked about one by one by the same rule; Resume for a copy
-  that stopped part way): no item is lost by habit, and the sheet says that a replaced item can't be recovered (ADR-0035 Q18,
+  that stopped part way): no item is lost by habit, and the sheet says what becomes of a replaced item: to the Trash, from which Undo brings it back, or gone where nothing can keep it (ADR-0035 Q18,
   amended on 2026-12-24); a question takes no input for the double-click interval after it shows, a key's auto-repeat answers nothing,
   and a question opens with the keyboard on the sheet,
   not on a button clicked before (4a-18); a long text scrolls inside the sheet, the buttons stay on screen (4a-19); names

@@ -2,6 +2,7 @@
 
 #include "filelogic.h"
 #include "kiopromptlogic.h"
+#include "undobook.h"
 #include "appscope.h"
 
 #include <QCoreApplication>
@@ -23,7 +24,9 @@
 #include <kio/jobtracker.h>
 
 #include <QMimeData>
+#include <QMimeDatabase>
 
+#include <algorithm>
 #include <memory>
 
 using namespace KioPromptLogic;
@@ -211,9 +214,43 @@ int KioPrompts::ask(const QVariantMap &request, QObject *owner, const Answer &an
     return id;
 }
 
-void KioPrompts::tell(const QString &title, const QString &text)
+bool KioPrompts::waitsFor(const QObject *job) const
 {
-    ask({{kKind, QStringLiteral("notice")}, {QStringLiteral("title"), title}, {QStringLiteral("text"), text}}, nullptr, [](const QVariantMap &) {});
+    return std::any_of(m_queue.cbegin(), m_queue.cend(), [job](const Pending &p) {
+        for (const QObject *o = p.owner; o; o = o->parent()) {
+            if (o == job)
+                return true;
+        }
+        return false;
+    });
+}
+
+void KioPrompts::setPlaces(QObject *job, const OperationError::Place &to, const OperationError::Place &from)
+{
+    m_places.insert(job, {to, from, QDateTime::currentDateTime()});
+    connect(job, &QObject::destroyed, this, [this, job] { m_places.remove(job); });
+}
+
+KioPrompts::Places KioPrompts::placesOf(const QObject *job) const
+{
+    for (const QObject *o = job; o; o = o->parent()) {
+        if (const auto it = m_places.constFind(o); it != m_places.cend())
+            return *it;
+    }
+    return {};
+}
+
+void KioPrompts::setReplacesAll(QObject *job)
+{
+    if (m_replaceAll.contains(job))
+        return;
+    m_replaceAll.insert(job);
+    connect(job, &QObject::destroyed, this, [this, job] { m_replaceAll.remove(job); });
+}
+
+void KioPrompts::tell(const QString &title, const QString &text, const QString &details)
+{
+    ask({{kKind, QStringLiteral("notice")}, {QStringLiteral("title"), title}, {QStringLiteral("text"), text}, {QStringLiteral("details"), details}}, nullptr, [](const QVariantMap &) {});
 }
 
 void KioPrompts::reply(int id, const QVariantMap &reply)
@@ -269,6 +306,17 @@ GrassfieldAskUserAction::GrassfieldAskUserAction(KioPrompts *prompts, QObject *p
 {
 }
 
+struct GrassfieldAskUserAction::Conflict {
+    QPointer<KJob> job;
+    QUrl src;
+    QUrl dest;
+    KIO::RenameDialog_Options options;
+    qint64 srcSize = -1;
+    qint64 destSize = -1;
+    QDateTime srcModified;
+    QDateTime destModified;
+};
+
 void GrassfieldAskUserAction::askUserRename(KJob *job,
                                             const QString &,
                                             const QUrl &src,
@@ -282,18 +330,34 @@ void GrassfieldAskUserAction::askUserRename(KJob *job,
                                             const QDateTime &mtimeDest)
 {
     m_alwaysTrust.reset();
+    const Conflict conflict{job, src, dest, options, knownSize(sizeSrc), knownSize(sizeDest), mtimeSrc, mtimeDest};
+    const bool file = options.testFlag(KIO::RenameDialog_Overwrite) && !options.testFlag(KIO::RenameDialog_DestIsDirectory) && !options.testFlag(KIO::RenameDialog_OverwriteItself);
+    const bool keep = file && m_prompts && m_prompts->undoBook() && !options.testFlag(KIO::RenameDialog_Resume) && UndoBook::canKeep(dest, conflict.srcSize);
+    // "Replace" for all: KIO's own way would write over the next ones without a word to us, and none of them could come back.
+    if (file && m_prompts && m_prompts->replacesAll(job)) {
+        answerConflict(conflict, ConflictChoice::Replace, true, keep);
+        return;
+    }
+    askConflict(conflict, keep);
+}
+
+void GrassfieldAskUserAction::askConflict(const Conflict &conflict, bool keep)
+{
+    const KIO::RenameDialog_Options options = conflict.options;
     const ConflictButtons b = conflictButtons(options);
     QString mode;
-    if (auto *copyJob = qobject_cast<KIO::CopyJob *>(job)) {
+    if (auto *copyJob = qobject_cast<KIO::CopyJob *>(conflict.job)) {
         if (copyJob->operationMode() == KIO::CopyJob::Move)
             mode = QStringLiteral("move");
         else if (copyJob->operationMode() == KIO::CopyJob::Copy)
             mode = QStringLiteral("copy");
     }
-    const QUrl folder = dest.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+    const QUrl folder = conflict.dest.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+    const auto when = [](const QDateTime &time) { return time.isValid() ? FileLogic::formatDate(time.toLocalTime(), QDateTime::currentDateTime()) : QString(); };
+    const auto size = [](qint64 bytes) { return bytes < 0 ? QString() : FileLogic::formatSize(bytes); };
     const QVariantMap request{
         {kKind, QStringLiteral("conflict")},
-        {QStringLiteral("name"), itemName(dest)},
+        {QStringLiteral("name"), itemName(conflict.dest)},
         {QStringLiteral("folder"), itemName(folder)},
         {QStringLiteral("mode"), mode},
         // Overwrite onto a folder: KIO writes into it (a merge), it does not replace it (RenameDialog's "Write Into",
@@ -307,14 +371,21 @@ void GrassfieldAskUserAction::askUserRename(KJob *job,
         {QStringLiteral("skip"), b.skip},
         {QStringLiteral("resume"), b.resume},
         {QStringLiteral("applyToAll"), b.applyToAll},
-        {QStringLiteral("srcSize"), knownSize(sizeSrc)},
-        {QStringLiteral("destSize"), knownSize(sizeDest)},
-        {QStringLiteral("srcModified"), mtimeSrc},
-        {QStringLiteral("destModified"), mtimeDest},
-        {QStringLiteral("srcName"), itemName(src)},
+        {QStringLiteral("srcSize"), conflict.srcSize},
+        {QStringLiteral("destSize"), conflict.destSize},
+        {QStringLiteral("srcModified"), conflict.srcModified},
+        {QStringLiteral("destModified"), conflict.destModified},
+        {QStringLiteral("srcName"), itemName(conflict.src)},
+        // What tells the two apart, written as in the list.
+        {QStringLiteral("srcWhen"), when(conflict.srcModified)},
+        {QStringLiteral("destWhen"), when(conflict.destModified)},
+        {QStringLiteral("srcSizeText"), size(conflict.srcSize)},
+        {QStringLiteral("destSizeText"), size(conflict.destSize)},
+        {QStringLiteral("kept"), keep},
+        {QStringLiteral("icon"), QMimeDatabase().mimeTypeForFile(conflict.dest.fileName(), QMimeDatabase::MatchExtension).iconName()},
     };
-    askOrStop(m_prompts, request, job, [self = QPointer<GrassfieldAskUserAction>(this), job, options, dest](const QVariantMap &reply) {
-        if (!self)
+    askOrStop(m_prompts, request, conflict.job, [self = QPointer<GrassfieldAskUserAction>(this), conflict, keep](const QVariantMap &reply) {
+        if (!self || !conflict.job)
             return;
         const QString button = reply.value(kButton).toString();
         const ConflictChoice choice = button == QLatin1String("keepBoth") ? ConflictChoice::KeepBoth
@@ -322,30 +393,94 @@ void GrassfieldAskUserAction::askUserRename(KJob *job,
             : button == QLatin1String("replace")                          ? ConflictChoice::Replace
             : button == QLatin1String("resume")                           ? ConflictChoice::Resume
                                                                           : ConflictChoice::Stop;
-        const KIO::RenameDialog_Result result = conflictResult(options, choice, reply.value(QStringLiteral("applyToAll")).toBool());
-        QUrl newUrl;
-        if (result == KIO::Result_Rename || result == KIO::Result_AutoRename) {
-            // KIO's own suggestion (RenameDialog's "Suggest New Name", and what it names the next ones under Apply to All).
-            const QUrl dir = dest.adjusted(QUrl::RemoveFilename);
-            newUrl = dir;
-            newUrl.setPath(dir.path() + KFileUtils::suggestName(dir, dest.fileName()));
-        }
-        Q_EMIT self->askUserRenameResult(result, newUrl, job);
+        self->answerConflict(conflict, choice, reply.value(QStringLiteral("applyToAll")).toBool(), keep);
     });
+}
+
+void GrassfieldAskUserAction::answerConflict(const Conflict &conflict, ConflictChoice choice, bool applyToAll, bool keep)
+{
+    const KIO::RenameDialog_Options options = conflict.options;
+    const bool replacesFile = choice == ConflictChoice::Replace && conflictButtons(options).replace && !options.testFlag(KIO::RenameDialog_DestIsDirectory);
+    if (replacesFile && m_prompts) {
+        if (applyToAll && conflictButtons(options).applyToAll)
+            m_prompts->setReplacesAll(conflict.job);
+        const auto replace = [self = QPointer<GrassfieldAskUserAction>(this), conflict] {
+            if (self && conflict.job)
+                Q_EMIT self->askUserRenameResult(KIO::Result_Overwrite, QUrl(), conflict.job);
+        };
+        UndoBook *book = m_prompts->undoBook();
+        if (book && keep) {
+            // The one in the way goes to the Trash, and the copy finds its place free. Where the Trash can't take it nothing was
+            // touched, and the question comes again, saying so.
+            book->keep(conflict.job, conflict.dest, [self = QPointer<GrassfieldAskUserAction>(this), conflict, replace](bool kept) {
+                if (kept)
+                    replace();
+                else if (self && conflict.job)
+                    self->askConflict(conflict, false);
+            });
+            return;
+        }
+        if (book)
+            book->lose(conflict.job, conflict.dest);
+        // After this returns: KIO connects to the answer only once it has asked.
+        QTimer::singleShot(0, this, replace);
+        return;
+    }
+    const KIO::RenameDialog_Result result = conflictResult(options, choice, applyToAll);
+    QUrl newUrl;
+    if (result == KIO::Result_Rename || result == KIO::Result_AutoRename) {
+        // KIO's own suggestion (RenameDialog's "Suggest New Name", and what it names the next ones under Apply to All).
+        const QUrl dir = conflict.dest.adjusted(QUrl::RemoveFilename);
+        newUrl = dir;
+        newUrl.setPath(dir.path() + KFileUtils::suggestName(dir, conflict.dest.fileName()));
+    }
+    Q_EMIT askUserRenameResult(result, newUrl, conflict.job);
 }
 
 void GrassfieldAskUserAction::askUserSkip(KJob *job, KIO::SkipDialog_Options options, const QString &errorText)
 {
     m_alwaysTrust.reset();
     const SkipButtons b = skipButtons(options);
+    // KIO gives its sentence alone, in its words and with the whole address: what it is about is found again in it, and said in ours.
+    const QString said = plainText(errorText);
+    auto *copy = qobject_cast<KIO::CopyJob *>(job);
+    KioPrompts::Places places = m_prompts ? m_prompts->placesOf(job) : KioPrompts::Places();
+    if (copy && places.to.root.isEmpty() && places.to.name.isEmpty())
+        places.to = OperationError::placeOf(copy->destUrl());
+    const QString folder = copy && copy->destUrl().isLocalFile() ? copy->destUrl().toLocalFile() : QString();
+    const OperationError::Recognized what = OperationError::recognize(errorText);
+    QString text;
+    QString title;
+    if (b.rename) {
+        const QString name = OperationError::nameIn(said, folder);
+        title = name.isEmpty() ? QString() : tr("“%1” can’t have this name there.").arg(FileLogic::displayName(name));
+        text = OperationError::refusedName(name, places.to);
+    } else if (what.error == 0 && options.testFlag(KIO::SkipDialog_Hide_Retry)) {
+        text = OperationError::refusedLink(OperationError::nameIn(said, folder), places.to);
+    } else {
+        OperationError::Facts facts = OperationError::factsOf(job, places.to, places.from);
+        facts.moving = copy && copy->operationMode() == KIO::CopyJob::Move;
+        facts.item = what.subject.section(QLatin1Char('/'), -1);
+        facts.retry = b.retry;
+        facts.done = 0; // it is not over
+        text = OperationError::sentence(what.error, facts);
+    }
+    qInfo().noquote() << "grassfield-files: an operation asks:" << said;
+    const bool gone = places.to.gone();
+    const QString half = gone && what.subject.startsWith(places.to.root + QLatin1Char('/')) ? what.subject : QString();
+    const QDateTime stopped = QDateTime::currentDateTime();
     const QVariantMap request{
         {kKind, QStringLiteral("skip")},
-        {QStringLiteral("text"), plainText(errorText)},
+        {QStringLiteral("title"), title},
+        {QStringLiteral("text"), text},
+        {QStringLiteral("details"), said},
         {QStringLiteral("rename"), b.rename},
         {QStringLiteral("retry"), b.retry},
         {QStringLiteral("skip"), b.skip},
         {QStringLiteral("applyToAll"), b.applyToAll},
     };
+    if (!half.isEmpty() && m_prompts)
+        Q_EMIT m_prompts->halfWritten(half, places.since, stopped);
     askOrStop(m_prompts, request, job, [self = QPointer<GrassfieldAskUserAction>(this), job, options](const QVariantMap &reply) {
         if (!self)
             return;
@@ -533,7 +668,7 @@ GrassfieldJobUiDelegate::GrassfieldJobUiDelegate(KioPrompts *prompts, KJobUiDele
 void GrassfieldJobUiDelegate::showErrorMessage()
 {
     if (m_prompts && job() && job()->error() && job()->error() != KIO::ERR_USER_CANCELED)
-        m_prompts->tell(tr("The operation can’t be completed."), plainText(job()->errorString()));
+        m_prompts->tell(tr("The operation can’t be completed."), OperationError::sentence(job()->error(), OperationError::factsOf(job(), {}, {})), plainText(job()->errorString()));
 }
 
 void GrassfieldJobUiDelegate::slotWarning(KJob *, const QString &message)
@@ -542,7 +677,7 @@ void GrassfieldJobUiDelegate::slotWarning(KJob *, const QString &message)
         m_prompts->tell(tr("The operation can’t be completed."), plainText(message));
 }
 
-GrassfieldUndoUi::GrassfieldUndoUi(const std::function<void(const QString &)> &reportError)
+GrassfieldUndoUi::GrassfieldUndoUi(const std::function<void(const QString &, const QString &)> &reportError)
     : m_reportError(reportError)
 {
     // An undo's progress would go to KIO's job tracker, which, with no KDE job server on the bus (a Grassfield session),
@@ -554,19 +689,19 @@ GrassfieldUndoUi::GrassfieldUndoUi(const std::function<void(const QString &)> &r
 void GrassfieldUndoUi::jobError(KIO::Job *job)
 {
     if (job->error() != KIO::ERR_USER_CANCELED)
-        m_reportError(job->errorString());
+        m_reportError(OperationError::sentence(job->error(), OperationError::factsOf(job, {}, {})), plainText(job->errorString()));
 }
 
 bool GrassfieldUndoUi::copiedFileWasModified(const QUrl &, const QUrl &dest, const QDateTime &, const QDateTime &)
 {
     m_reportError(QCoreApplication::translate("GrassfieldUndoUi", "The copy “%1” was changed after it was made, so Undo stopped and kept it. Move it to the Trash if you no longer need it.")
-                      .arg(itemName(dest)));
+                      .arg(itemName(dest)), QString());
     return false;
 }
 
 namespace KioDialogs
 {
-KioPrompts *install(KioPrompts *prompts, const std::function<void(const QString &)> &reportError)
+KioPrompts *install(KioPrompts *prompts, const std::function<void(const QString &, const QString &)> &reportError)
 {
     if (s_prompts) // one FilesApp, one install
         return prompts;
@@ -588,6 +723,11 @@ KioPrompts *install(KioPrompts *prompts, const std::function<void(const QString 
         KIO::setJobTracker(previousTracker);
     });
     return prompts;
+}
+
+KioPrompts *prompts()
+{
+    return s_prompts;
 }
 
 KJobUiDelegate *createDelegate(KJobUiDelegate::Flags flags)

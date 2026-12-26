@@ -830,6 +830,10 @@ folder), no search result (a cairn on empty hills), the empty Feed (a low sun), 
 sentence says everything and assistive technologies skip the picture; still, so no motion. Not in a leading message, a narrow
 column or while busy. Familiar in the habit (an empty view that is drawn, not blank), Grassfield's in the form (its own
 Highlands, its own palette). Each drawing passes the legal review of gate D1c before a public release.
+- **Two items of one name** (Files' question about a taken name): both are shown, one under the other, each with its icon, its date and
+  its size, the newer one marked in words. **A read-only folder** has the lock symbol after its name, in the secondary colour, named for the
+  screen reader. **A window that shows work in the background** (Files' In Progress) opens without the keyboard, in the lower right
+  corner of the window it belongs to, 16 points in; a question never opens under it.
 
 ### 12.21 Section header
 `SectionHeader` (Grassfield.Ui) is the one caption of a group of rows (UI audit of 2026-12-09, 8.4: one section anatomy):
