@@ -85,7 +85,8 @@ just test             # QML and C++ unit tests, logic tests
 ```
 
 `just check` covers: Hyprland Lua config validation (`Hyprland --verify-config`), QML lint (zero warnings), the token and
-literal rules, i18n completeness, the test inventory, licence notices, and a secret scan. A new test file is listed in
+literal rules, i18n completeness, the test inventory, licence notices, a secret scan, and that every file, token, setting and shortcut a
+specification names exists (`tests/ci/doc_refs.py`: a page that names something gone says so in the same paragraph). A new test file is listed in
 `tests/inventory.json` (see `docs/testing/README.md`). Tests that need the nested session or screen captures are listed in the
 same file; run the ones your change touches and say which in the pull request.
 

@@ -826,6 +826,7 @@
  {"path": "tests/ci/qml_literals.py", "layer": "logic"},
  {"path": "tests/ci/motion_curves.py", "layer": "logic"},
  {"path": "tests/ci/typographic_apostrophes.py", "layer": "logic"},
+ {"path": "tests/ci/doc_refs.py", "layer": "logic"},
  {"path": "tests/ci/token_sources.py", "layer": "logic"},
  {"path": "tests/ci/token_primitives.py", "layer": "logic"},
  {"path": "tests/ci/rings.py", "layer": "logic"},
