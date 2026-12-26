@@ -475,6 +475,9 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   Settings > Privacy > Screen Sharing lists nothing. The menu bar shows every share as before (SP8).
 - SP10a an app that asks for more (persist_mode 2, OBS's way) gets the token only from the box, which still opens unticked (Q14).
   So does any app whose mode is not known for certain: the mode not read, or two apps waiting for a choice at once.
+- SP10c the panel says so before the choice is given: under the box, "This app can share your choice again without asking until you quit
+  it." (`SharePicker.keptUntilQuit`), which is also the description of Share for a screen reader. An app of SP10a is told nothing: there
+  the box decides.
 - SP10b choosing another screen from the browser's own dialog opens the picker again: the browser asks without the token.
 - How the mode is known: xdph gives its picker neither the app nor the mode. `shell/services/SharePicker.qml` keeps
   `busctl --user monitor` running, narrowed to the portal's `SelectSources` call to xdph and to xdph's own answers
@@ -486,7 +489,7 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   without one picture, which is the white preview of URR-045. After: one picker, and the page's first pictures within seconds.
 - **Still to be seen on real hardware**: Google Meet itself (an account), and a capture that goes through a graphics card's
   buffers. The five steps for the owner are in `docs/testing/user-reported-regressions.md`, URR-045.
-- **Tests:** `tst_sharepicker.qml` (`test_aChoiceKeptUntilTheAppQuits`).
+- **Tests:** `tst_sharepicker.qml` (`test_aChoiceKeptUntilTheAppQuits`); `share_picker_ipc.sh`, case 2b (the sentence).
 
 ### After rc6: a browser asked several times for one share (the box ticked beforehand: declined by the owner on 2026-11-08)
 
