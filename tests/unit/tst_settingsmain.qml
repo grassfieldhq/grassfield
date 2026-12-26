@@ -52,6 +52,8 @@ TestCase {
             function screens(): var {
                 return [];
             }
+            function followBus(topic: string): void {
+            }
             function hasCommand(name: string): bool {
                 return commands.indexOf(name) >= 0;
             }
@@ -627,7 +629,20 @@ TestCase {
         wait(50);
         compare(shownSheet(t.win), null, "no sheet under the arrows");
         t.win.searchField.text = "";
-        // Their own account's password, once the accounts are known; a stale or foreign place opens the page alone.
+        // Their own account's password, once the accounts are known; then a new account.
+        t.win.select("users#password");
+        tryVerify(() => t.win.selectedId === "users" && t.win.pageItem.accountsState !== undefined, 5000);
+        compare(shownSheet(t.win), null, "which account is theirs is not known yet");
+        t.win.pageItem.accountsState = {admins: 1, accounts: [{uid: 1001, name: "bo", fullName: "Bo", admin: false, self: false}, {uid: 1000, name: "ada", fullName: "Ada", admin: true, self: true}]};
+        tryVerify(() => shownSheet(t.win) !== null, 5000);
+        compare(shownSheet(t.win).title, "Change the password of “Ada”");
+        shownSheet(t.win).close();
+        tryVerify(() => shownSheet(t.win) === null, 5000);
+        t.win.select("users#add");
+        tryVerify(() => shownSheet(t.win) !== null, 5000);
+        compare(shownSheet(t.win).title, "Add an account");
+        shownSheet(t.win).close();
+        // A stale or foreign place opens the page alone.
         const other = make(testCase.touchpad, {startSection: "search#clipboard"});
         const first = findDeep(other.win.pageItem, i => i.place === "clipboard");
         tryVerify(() => first.marked, 2000, "asked for by another process, at the start");
