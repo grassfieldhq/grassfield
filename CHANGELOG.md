@@ -28,6 +28,8 @@ Format: one section per version, newest first.
   Create PDF puts the selected pictures in one PDF, a page for each. Undo takes them back.
 - New, Files: Quick Actions > Annotate a Copy makes a copy of a picture and opens it in the editor of Capture, to crop it, draw or write on it.
 - New, Files: Undo and Redo work for a picture's rotation, one step for all the pictures turned at once.
+- Fixed, Files: a context menu could open with one of its rows selected, Move to Trash for instance, and Return did it. It was the row that lay under the
+  pointer where the menu before had been.
 - Fixed, Files: in the sidebar, the ring that shows where the keyboard is was cut on its sides, and at the top for the first place. It is whole.
 - Fixed, Files: the Menu key after Select All opens the menu of the selected items. In a folder just opened it opened the folder's menu, and
   the selection was lost.
