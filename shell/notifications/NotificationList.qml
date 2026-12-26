@@ -1106,7 +1106,7 @@ ListView {
                             onControlsChanged: list.queueResolve()
                             summary: Notifications.summaryFor(item.summary, item.appName)
                             appName: item.appName
-                            urgency: item.urgency
+                            urgency: Notifications.isAlarm(item.key) ? 1 : item.urgency
                             actionsJson: Notifications.actionsFor(item.actionsJson, item.appName)
                             live: row.live
                             body: Notifications.bodyFor(item.bodyHtml, item.appName)

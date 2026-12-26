@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Window
+import Quickshell
 import Grassfield.Ui
 import qs.platform
 
@@ -16,16 +17,13 @@ Item {
     readonly property alias field: input
     // Where Shift+Tab comes in from the cards.
     readonly property Item lastStop: {
-        const at = root.rows.length - 1;
-        const row = at >= 0 && rowsView.count > at ? rowsView.itemAt(at) as WaitRow : null;
+        const row = rowsView.count > 0 ? rowsView.itemAt(rowsView.count - 1) as WaitRow : null;
         return row ? row.stop : input;
     }
 
-    // {id, title, when}
-    readonly property var rows: {
-        const now = MenuBridge.ongoingNow;
-        return Countdowns.items.map(i => ({id: i.id, title: Countdowns.titleOf(i.kind, i.label),
-            when: i.kind === "timer" ? Countdowns.leftText(i, now) : Countdowns.hourText(i.ends)}));
+    // When an item rings, as its row says it.
+    function whenText(item: var): string {
+        return item.kind === "timer" ? Countdowns.leftText(item, MenuBridge.ongoingNow) : Countdowns.hourText(item.ends);
     }
 
     // What Return would set, read again as one types.
@@ -73,13 +71,17 @@ Item {
     component WaitRow: Item {
         id: row
 
-        required property var modelData
+        // The item's number: a row is not made again when what it says changes, so the keyboard stays on it.
+        required property int modelData
+        readonly property var item: Countdowns.items.find(i => i.id === row.modelData) ?? null
+        readonly property string title: row.item !== null ? Countdowns.titleOf(row.item.kind, row.item.label) : ""
+        readonly property string when: row.item !== null ? root.whenText(row.item) : ""
         readonly property Item stop: end
 
         width: content.width
         height: Tokens.menuItemHeight
         Accessible.role: Accessible.ListItem
-        Accessible.name: qsTr("%1, %2").arg(row.modelData.title).arg(row.modelData.when)
+        Accessible.name: qsTr("%1, %2").arg(row.title).arg(row.when)
 
         Icon {
             id: glyph
@@ -91,11 +93,11 @@ Item {
         ElidedText {
             anchors.left: glyph.right
             anchors.leftMargin: Tokens.spacingSm
-            anchors.right: when.left
+            anchors.right: hour.left
             anchors.rightMargin: Tokens.spacingSm
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
-            text: row.modelData.title
+            text: row.title
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
@@ -104,12 +106,12 @@ Item {
         }
 
         Text {
-            id: when
+            id: hour
             anchors.right: end.left
             anchors.rightMargin: Tokens.spacingXs
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
-            text: row.modelData.when
+            text: row.when
             color: Appearance.colors.textSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
@@ -124,12 +126,12 @@ Item {
             compact: true
             dimsWithWindow: false
             iconName: "close-glyph"
-            accessibleName: qsTr("Delete %1", "a timer or a reminder").arg(row.modelData.title)
+            accessibleName: qsTr("Delete %1", "a timer or a reminder").arg(row.title)
             onClicked: {
                 // The row goes with what it shows: the keyboard moves to the field.
                 if (end.activeFocus)
                     input.forceActiveFocus(Qt.TabFocusReason);
-                Countdowns.remove(row.modelData.id);
+                Countdowns.remove(row.modelData);
             }
         }
     }
@@ -174,7 +176,9 @@ Item {
 
         Repeater {
             id: rowsView
-            model: root.rows
+            model: ScriptModel {
+                values: Countdowns.items.map(i => i.id)
+            }
 
             delegate: WaitRow {}
         }
