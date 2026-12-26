@@ -7,12 +7,11 @@
   table) are history: they no longer justify a value.
 - Grassfield's form (lot 5, 2026-12-02): one panel of Highland Mist (the overlay class) holding, on its first row, the heading
   "Apps" in Fraunces and the search field (the field is inside the panel, not a separate capsule above it as ADR-0024 had),
-  then the category chips and the alphabetical grid; the panel rises into place as it clears.
+  then the category chips and the grid, by name until the person arranges it (A13); the panel rises into place as it clears.
 
 ## Purpose and non-goals
 Browse and launch installed applications. The feature is called "Apps" (code: `apps`, directory
-`shell/apps/` kept as an internal name). Non-goals: app installation or removal, folders, drag to reorder,
-a recents row, the header more-menu and the grid/list switch of the reference (not requested).
+`shell/apps/` kept as an internal name). Non-goals: app installation or removal (the Store's), a recents row, widgets.
 
 ## Functional requirements
 1. A1 IPC target `apps`: `toggle()`, `open()`, `close()`, `status()` (JSON: open, query, category, chips, zone, selected, selectedId, keyNav, total, cols, panel {x, y, w, h}, visible ids = the items whose row is in the view). The hot-corner action `apps` calls `toggle()`.
@@ -27,7 +26,7 @@ a recents row, the header more-menu and the grid/list switch of the reference (n
    - **the heading's row**: the heading "Apps" at the start, in Fraunces through the shared `Heading` (the **page** role, 34/500, `typography.heading`: the title of a whole surface, as a Settings pane's is, R-5.3.5; not the large role of a hero, whose 44 would take a grid row from a 768-high screen), and the search field at the end, `fieldWidth` 280 wide, both centred on the row. The field is the shared `SearchField` of `Grassfield.Ui` (the field fill, the search field's round corner, the search glyph, its clear button, the secondary placeholder "Search", Inter at the body size): the query is typed there. The heading keeps its own width up to half the row; the field takes the rest up to its width; a heading longer than half the row ends with an ellipsis (R-8.5);
    - **the chip row** `spacing.md` under the heading's row (`chipHeight` 26, labels at the body size, `typography.bodySize`, as the running text around them: `chipTextSize` 15 is retired; `chipGap` 8; from the column's start to its end, scrolls sideways if it overflows);
    - **the grid** down to the panel edge, its first row `gridGap` (30) plus the ring room below the chips (rows scroll up to them).
-   No recents row and no hairline (deliberate, below). Material: Highland Mist, the **overlay** class (`docs/design-system.md` § 4.3), whose geometry is the compositor blur region (BackgroundEffect; never faked; opaque with Reduce Transparency, raised by Increase Contrast). No dim behind the panel. Checked at 1366 x 768 with French strings and Text Size 1.3: three rows of apps or more under the heading and the chips (`tests/unit/tst_appsheader.qml`).
+   At the row's end, the View button (A13). No recents row and no hairline (deliberate, below). Material: Highland Mist, the **overlay** class (`docs/design-system.md` § 4.3), whose geometry is the compositor blur region (BackgroundEffect; never faked; opaque with Reduce Transparency, raised by Increase Contrast). No dim behind the panel. Checked at 1366 x 768 with French strings and Text Size 1.3: three rows of apps or more under the heading and the chips (`tests/unit/tst_appsheader.qml`).
 4. A4 Grid: `columns` 7 (fewer when the panel is narrower: cell width at least `minCellWidth` 80, at least `minColumns` 3), cell height `cellHeight` 102, icon `iconSize` 62, the name under it in `labelSize` 12, wrapped to at most `labelLines` 2 lines and elided; a cut name shows whole in the shared tooltip on hover or while the keyboard's selection is on the cell (`ElidedText`, R-8.5; UI audit of 2026-12-12, T11). The grid scrolls vertically (wheel, touch); its pages show as dashes on the horizon line along the panel's right edge (owner decision Q-53, docs/design-system.md section 12.22: Grassfield.Ui's `HorizonPager`, vertical): a page is a screenful of rows, the step of PageUp and PageDown (`Model.pages`, `Model.pageFirstRow`), the current page's dash longer and in the horizon line's colour, named "Apps 2 of 3" for assistive technologies; a click on a dash scrolls to its page; hidden while the apps fit in one screen. The overlay scroll indicator and its `launcher.scrollbar*` tokens are retired. A click on a cell launches. Hover shows a rounded highlight behind the icon.
 5. A5 Categories. Chips: All, Productivity, Creativity, Utilities, Games, Other (en; fr: Tous, Productivité, Créativité, Utilitaires, Jeux, Autres). Every app belongs to exactly one chip, taken from its `Categories=` values (Quickshell `DesktopEntry.categories`) with the table in `Model.js` (`CATEGORY_MAP`, freedesktop.org Menu Specification names): the first chip in the order Games, Creativity, Productivity, Utilities whose list holds one of the values wins (a game that also lists Utility is a game; a graphics tool that also lists Office is creative); values that match nothing (Network, WebBrowser, X-* extensions, Qt, GTK, an empty list) put the app in Other. Mapping: Games = Game and its sub-categories, Emulator, KidsGame; Creativity = Graphics, 2D/3D/Vector/Raster graphics, Photography, Scanning, OCR, AudioVideo, Audio, Video, Music, Midi, Mixer, Sequencer, Tuner, Recorder, Player, AudioVideoEditing, Publishing; Productivity = Office and its documents (a document viewer, Office with Viewer, e.g. a PDF reader that also lists Graphics, is Productivity, checked before Creativity), Calendar, ContactManagement, Email, Database, Dictionary, Chart, Finance, FlowChart, PDA, ProjectManagement, Development and its tools, Translation, WebDevelopment, Education, Science, Math, Engineering, Literature, Languages, Maps; Utilities = Utility, System, Settings and its kinds, PackageManager, Monitor, Security, TerminalEmulator, FileManager and file tools, Archiving, Compression, Accessibility, TextEditor, TextTools, Calculator, Clock, Core. A chip with no app is hidden (All is always shown). A click on a chip (or Return/Space on the focused chip) selects it and clears the query; the selected chip is accent-filled.
 6. A6 Search: typing filters with `shell/search/Ranking.js` (imported, the same ranking as Search, including its usage boost read from `search-usage.json`, read only). The query ranks every app, whatever the selected chip (while searching no chip is shown selected); the first result is selected, Return launches it; with an empty query and nothing selected Return does nothing. Rule (review 2026-10-19): Return launches only an item whose selection ring is visible, so the selection is dropped when the focus leaves the grid (Tab, Up from the first row) except in the field with a query, which selects the first result. Esc clears the query first (in the field: SearchField's own Esc), then ends the delete mode, then closes. In the delete mode
@@ -41,18 +40,40 @@ a recents row, the header more-menu and the grid/list switch of the reference (n
 11. A11 Discoverability (the habits kept, cahier § 1: a Dock tile, a dedicated key and a pinch gesture open Apps). (a) The Dock has a fixed first "Apps" tile (docs/specs/dock.md item 19). (b) Keyboard: F4 (owner decision Q-36 of 2026-12-10) and the XF86LaunchA key (the dedicated Apps media key) toggle Apps: `bind("F4", "Apps", …)` and `bind("XF86LaunchA", "Apps", …)` in `config/hypr/grassfield/bindings.lua` (shown in Settings > Keyboard from that file). F4 is taken from the applications that used it (htop, mc). (c) Trackpad: a four-finger pinch in (thumb and three fingers closing) opens Apps following the fingers (bindings.lua `tracked.gesture("apps-open", pinch_in)`: the panel's fade and rise follow the pinch, shell/platform/shortcuts GestureFollower; at the end it completes from where the fingers left it, or goes back), and the pinch out closes it the same way (`tracked.gesture("apps-close", pinch_out)`). With Reduce Motion the pinch opens or closes at its end. A Hyprland without the event dispatcher keeps the discrete gesture (`call apps open` / `close`). A hot corner set to Apps (Settings > Desktop & Dock > Screen Corners) also opens it. (b) and (c) are Hyprland configuration (not shell code); nested sessions have no touchpad, so the gesture is verified on real hardware only (L2).
 
 12. A12 Delete mode (ADR-0046 D6), static (UI audit of 2026-12-09, 5.7: the rocking icons and the red × badge were a copy of
-   another system's; owner decision Q-35, R-0.4, R-7.1): a press held on an icon (`launcher.holdDelay`), the right button or Alt
-   starts it; Alt again, Esc, a Remove button or closing the panel ends it. Nothing moves: an app the Store may remove
+   another system's; owner decision Q-35, R-0.4, R-7.1): a press held on an icon (`launcher.holdDelay`) or Alt starts it (the right button
+   opens the app's menu, A14); Alt again, Esc, a Remove button or closing the panel ends it. Nothing moves: an app the Store may remove
    (`grassfield-store --removable`, fail closed) stands on **a plate of Highland Mist** (the panel class over the panel's
    overlay Mist, no shadow, the card corner `launcher.removePlateRadius` = `radius.group`, `spacing.xs` inside the cell round
-   the icon and its name) with its **Remove** button (fr « Retirer »: the shared push button, its middle on the icon's foot,
-   narrowed to the cell and elided, named "Remove “<app>”" so the visible word is in the name, WCAG 2.5.3). The plates and the
+   the icon and its name) with its **Remove** button (fr « Retirer »: the shared push button, in the place of the name, clear of
+   the icon (audit A4-33: it was written across the icon's foot and the name), narrowed to the cell and elided, named "Remove “<app>”" so the visible word is in the name, WCAG 2.5.3). The plates and the
    buttons say the mode is on; apps the Store will not remove keep their place without either. A click on a cell launches
    nothing in the mode; a Remove button's click, or Return on the selected removable app (the keyboard's way to it, R-8.3),
    hands the app to the Store (`--page=uninstall:<entry>`), whose own alert is the one confirmation; Return on another app
    does nothing. Reduce Motion has nothing to change (there is no motion), Increase Contrast raises the plates as every Mist,
    Reduce Transparency makes them opaque. Tests: `tests/unit/tst_shellforms.qml` (`test_theDeleteModeIsStatic`, read as
    source), `tests/unit/tst_uninstall.qml` (no rocking left), nested `tests/shell/uninstall_nested.sh`.
+13. A13 A person's own arrangement (audit A11-50: with sixty apps by name alone, the everyday ones were lost). `Arrangement.js` (pure)
+   holds the rules, `AppsController.qml` runs them, `~/.local/state/grassfield/apps-arrangement.json` keeps them
+   (`{"v": 1, "view", "placed": [...], "folders": [{"id", "name", "apps"}]}`, 0600, written atomically).
+   - **Order.** What the person placed comes first, in their order; every other app and folder follows by name, a new app too. An item is
+     placed by dragging it (a line says where it goes; near the top or the foot the grid scrolls), by its menu (Move to the Top, Move
+     Before, Move After) or, selected, by Ctrl+Left, Ctrl+Right and Ctrl+Home. What stands above the new place is placed as it stood,
+     so the order is always the one seen. View > Arrange by Name goes back to the names; folders stay.
+   - **Folders.** An app dropped on another one, or its menu's Move to Folder > New Folder…, makes a folder, which opens with its name
+     ready to be typed; an app dropped on a folder, or sent there by its menu, joins it. A folder is a tile of an app's size with its first
+     four apps, its name under it. A click or Return opens it in the panel: Back and the folder's name (a field) take the place of the
+     chips, the grid shows its apps, in their own order, moved the same way; Esc, or Back, leaves. Its menu: Open, Rename…, the moves,
+     Take All Apps Out. An app's menu in a folder: Take out of “<folder>”. A folder without apps goes by itself. A search and the
+     category chips look through the folders.
+   - **List.** The View button at the end of the chips (Tab to the chips, End, Return): As Icons, or As a List, one app a row with its
+     icon, its name and what it is; kept from one opening to the next. Every key and gesture is the same.
+   - An app that is uninstalled keeps its place in the file, so it is back there when it is installed again.
+   Tests: `tests/unit/tst_appsarrangement.qml`, `tests/shell/apps_arrangement` (the real controller).
+14. A14 The menu of an app (audit A13-08): the right button on it, anywhere in the panel and in a search, or the Menu key (Shift+F10) on
+   the selected one: Open, Keep in Dock or Remove from Dock, the moves of A13, Uninstall…, which hands the app to the Store as A12's
+   Remove does (dimmed, with the Store's reason, for an app it will not remove).
+15. A15 A search that finds nothing offers two buttons under "No results", Search the Store and Search the Web, as Search does
+   (search.md; Tab reaches them, Left and Right go from one to the other; audit A13-06).
 
 **Components (UI audit of 2026-12-12, K11).** The selected app (keyboard or query) wears the one selection ring round the icon's box, concentric with it; the hover plate is the pointer's alone and shows under the selected app too.
 
@@ -70,7 +91,7 @@ a recents row, the header more-menu and the grid/list switch of the reference (n
 ## Implementation notes (`shell/apps/`)
 - `Model.js` pure model (categories, order, panel and grid metrics, keyboard step, hidden-entry parsing shared with the `Apps` service and Search); `AppsController.qml` state, ranking, IPC; `AppsWindow.qml` layer-shell window per screen with the panel, field, chip row and scroll indicator; `AppsGrid.qml` the virtualised grid; `AppsCell.qml`, `AppsChip.qml`; `hidden-entries.sh` and `watch-applications.sh` (run by the `Apps` service, `shell/services/Apps.qml`: ids hidden by OnlyShowIn/NotShowIn, which Quickshell does not expose, rebuilt debounced when `DesktopEntries` changes; tested by `tests/shell/hidden_entries.sh` and `tests/shell/watch_applications_pdeathsig.sh`); `entry-names.sh` (each entry's localized values in the shell's language, read again with them and when the language changes; tested by `tests/shell/entry_names.sh`, which also runs the real `Apps` service with `LANG` English and the shell French). `tests/ci/desktop_names.py` (`just check`) requires a French Name, and a French GenericName, Comment and Keywords where the English ones exist, in every tracked `.desktop` file.
 - Tokens: `launcher.*` (the sizes above). Lot 5: `fieldWidth`, `openRise`, `heightFraction` (0.59 -> 0.68) and `topFraction` cite the cahier (§ 6.9, R-7.3); `panelRadius` (the panel takes `radius.panel`), `chipsTop` (the chips follow the heading's row), `selectionWidth` (the shared FocusRing) and `openScale` (the panel rises, it no longer grows) are retired. The other `launcher.*` tokens keep their former sources until their values are decided again. `apps.borderWidth` stays: other surfaces (Files, Ui components) use it as their hairline width.
-- The earlier full-screen layout (pages, dots, folders, drag, `apps-layout.json`) is gone; an old `apps-layout.json` in the state directory is ignored and never written again.
+- The earlier full-screen layout (pages, dots, `apps-layout.json`) is gone; an old `apps-layout.json` in the state directory is ignored and never written again (A13's file is another one).
 - Search usage (`search-usage.json`) is read for ranking only; launching from Apps does not bump it.
 
 ### One window (audit 2026-11-18)
@@ -80,7 +101,7 @@ Apps has ONE layer window (`AppsWindow.qml`), on the controller's display: one g
 - The chip padding is an estimate.
 - The delete mode (A12) is not yet captured on a compositor (its plates over a real blur, French « Retirer » at Text Size 1.3
   in an 80-wide cell: worked out, not seen).
-- No recents row, no more-menu, no list view; no folders or custom order.
+- No recents row. A folder holds apps, never another folder.
 - Without compositor blur (nested dev session) the panel is the tinted material only; legibility relies on the tint (A2 tested at the tint alpha floor).
 - Apps launched from the grid do not feed the Search usage boost.
 - A filter returns the grid to the top; an app-list change keeps the scroll position and the selected app (dropped when the app is gone).

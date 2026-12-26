@@ -75,7 +75,7 @@ PY
       for term in alpha report 4711 zzzz notes-9; do
         for ((r = 0; r < runs; r++)); do
           t0=$(date +%s%N)
-          timeout -k 1 2 python3 -I "$root/shell/search/find-files.py" --db "$fixture/plocate.db" "$fixture/root" "$term" >/dev/null 2>&1
+          timeout -k 1 8 python3 -I "$root/shell/search/find-files.py" --db "$fixture/plocate.db" "$fixture/root" "$term" >/dev/null 2>&1
           t1=$(date +%s%N)
           times+=($(((t1 - t0) / 1000000)))
         done

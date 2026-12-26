@@ -210,7 +210,8 @@ TestCase {
         compare(Model.headerLayout(844, opts()).headingX, 20, "no inset: the padding");
         const text = source("shell/apps/AppsWindow.qml");
         verify(text.indexOf("inset: Model.columnInset(root.controller.grid.cellW, Tokens.launcherIconSize)") > 0, "the window passes the grid's inset");
-        verify(/x: panel\.header\.columnX - ringRoom/.test(text) && /width: panel\.header\.columnWidth \+ 2 \* ringRoom/.test(text), "the chips on the column");
+        verify(/x: panel\.header\.columnX - ringRoom/.test(text) && /width: panel\.header\.columnWidth - viewButton\.width - Tokens\.spacingSm \+ 2 \* ringRoom/.test(text), "the chips on the column, up to the View button");
+        verify(/id: viewButton[\s\S]{0,120}x: panel\.header\.columnX \+ panel\.header\.columnWidth - width/.test(text), "which ends on it");
     }
 
     // The chips' labels are running text's size (body), not larger (UI audit 2026-12-09, 5.7).
@@ -229,8 +230,8 @@ TestCase {
         verify(/\bMaterial \{[^}]*mistClass: "overlay"[^}]*radius: Tokens\.radiusPanel/.test(text), "the panel's Mist and corner");
         verify(text.indexOf("searchCapsule") < 0, "no separate search capsule");
         verify(text.indexOf("capsuleFrame") < 0);
-        // The blur region is the panel alone.
-        verify(/Region \{\s*id: blur\s*item: frame\s*radius: Tokens\.radiusPanel\s*\}/.test(text), "the panel's blur region alone");
+        // The blur region is the panel, and a menu while one is open.
+        verify(/Region \{\s*id: blur\s*item: frame\s*radius: Tokens\.radiusPanel\s*(?:\/\/[^\n]*\s*)*Region \{\s*item: root\.controller\.menuKey !== "" \? menuLoader : null\s*radius: Tokens\.radiusMenu\s*\}\s*\}/.test(text), "the panel's blur region, and the open menu's");
         // The heading and the field are children of the panel, in its header row.
         const panelAt = text.indexOf("id: panel");
         verify(panelAt > 0);

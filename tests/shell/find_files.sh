@@ -71,6 +71,13 @@ else
   echo "SKIP find-files: plocate/updatedb not installed"
 fi
 
+# A source that does not answer keeps nobody waiting: what the others found is given.
+printf '#!/bin/sh\nexec sleep 20\n' >"$tmp/bin/localsearch"
+t0=$(date +%s)
+check "a source that hangs holds nothing up" "$(ask devis)" "$(f 'Documents/Devis toiture 2026.txt')"
+(($(date +%s) - t0 < 10)); check "...and is given up" $? 0
+printf '#!/bin/sh\nexit 1\n' >"$tmp/bin/localsearch"
+
 # The parts that need no program: localsearch's answer, the walk's bounds and its order.
 python3 -I - "$script" "$home" <<'PY' || fails=1
 import importlib.util, os, sys

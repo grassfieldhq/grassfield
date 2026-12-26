@@ -149,15 +149,21 @@ TestCase {
         compare((cell.match(/NumberAnimation/g) ?? []).length, 1, "one animation: the hover plate's fade out");
         verify(cell.indexOf("Tokens.colors.destructive") < 0 && cell.indexOf("colors.destructive") < 0, "no red badge");
         verify(cell.indexOf("CloseGlyph") < 0, "no cross on the icon");
-        verify(/objectName: "appsRemovePlate"\s*visible: root\.editing && root\.removable\s*mistClass: "panel"\s*shadowEnabled: false/.test(cell), "the plate of Mist");
+        verify(/objectName: "appsRemovePlate"\s*visible: root\.removing\s*mistClass: "panel"\s*shadowEnabled: false/.test(cell), "the plate of Mist");
         verify(/radius: Tokens\.launcherRemovePlateRadius/.test(cell));
-        verify(/objectName: "appsRemove"\s*visible: root\.editing && root\.removable/.test(cell), "the Remove button");
+        verify(/objectName: "appsRemove"\s*visible: root\.removing/.test(cell), "the Remove button");
+        verify(cell.indexOf("readonly property bool removing: root.editing && root.removable") > 0);
+        // It stands in the place of the name, clear of the icon (audit A4-33).
+        verify(/y: PixelGrid\.snap\(root\.list \? \(root\.cellH - height\) \/ 2 : root\.iconTop \+ Tokens\.launcherIconSize \+ Tokens\.launcherLabelGap, root\.pixelRatio\)/.test(cell), "under the icon");
+        verify(/ElidedText \{\s*visible: !root\.list && !root\.removing/.test(cell), "in the place of the name");
+        // The right button opens the item's menu, in the mode or not (audit A13-08).
+        verify(/mouse\.button === Qt\.RightButton\)\s*root\.menuRequested\(mouse\.x, mouse\.y\);/.test(cell), "the right button is the menu");
         verify(/push: true[\s\S]{0,80}text: qsTr\("Remove"\)\s*Accessible\.name: qsTr\("Remove \u201c%1\u201d"\)\.arg\(root\.info\.name\)\s*onClicked: root\.deleteRequested\(\)/.test(cell), "the shared push button, named after the app");
-        verify(/onClicked: mouse => \{[\s\S]{0,200}else if \(!root\.editing\)\s*root\.activated\(\);/.test(cell), "a click launches nothing in the mode");
+        verify(/onClicked: mouse => \{[\s\S]{0,260}else if \(!root\.editing \|\| root\.folder\)\s*root\.activated\(\);/.test(cell), "a click launches nothing in the mode");
         verify(source("shell/apps/AppsGrid.qml").indexOf("position: index") < 0, "no phase to hand each icon");
         // The keys: Return on the selected removable app is its Remove button; Alt starts and ends the mode, Esc ends it.
         const controller = source("shell/apps/AppsController.qml");
-        verify(/if \(editing\)\s*requestDelete\(items\[at\]\);\s*else\s*activate\(items\[at\]\);/.test(controller), "Return in the mode");
+        verify(/if \(editing && !items\[at\]\.folder\)\s*requestDelete\(items\[at\]\);\s*else\s*activate\(items\[at\]\);/.test(controller), "Return in the mode");
         const win = source("shell/apps/AppsWindow.qml");
         verify(/case Qt\.Key_Alt:\s*if \(c\.editing\)\s*c\.stopEditing\(\);\s*else\s*c\.startEditing\(\);/.test(win));
         verify(/case Qt\.Key_Escape:\s*if \(c\.editing\) \{\s*c\.stopEditing\(\);/.test(win));

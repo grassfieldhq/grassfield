@@ -536,9 +536,10 @@ Scope {
         }
     }
 
-    // One process a query, ended with it: `timeout` passes its end on to plocate and localsearch, which it runs, and bounds them all.
+    // One process a query, ended with it: `timeout` passes its end on to plocate and localsearch, which it runs, and bounds them all
+    // on a computer too busy for the bounds of its own.
     function spawnSearch(seq: int, term: string): void {
-        const argv = ["timeout", "-k", "1", "2", "python3", "-I", Quickshell.shellPath("search/find-files.py")]
+        const argv = ["timeout", "-k", "1", "8", "python3", "-I", Quickshell.shellPath("search/find-files.py")]
             .concat(plocateDb !== "" ? ["--db", plocateDb] : [], ...xdgDirs.map(d => ["--dir", d]), [filesRoot, term]);
         const p = searchProc.createObject(root, {seq: seq, term: term, command: argv}) as Process;
         // Reassigned, not pushed: a mutated array does not notify, and filesPending must see the search start.

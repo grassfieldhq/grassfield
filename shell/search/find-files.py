@@ -25,6 +25,7 @@ from urllib.parse import unquote
 WALK_SECONDS = 0.25
 WALK_ENTRIES = 30000
 WALK_DEPTH = 7
+SOURCE_SECONDS = 1.5  # the most plocate and localsearch are waited for; what the others found is given all the same
 KEEP = 60  # results kept of each source; the ranking (Ranking.js) chooses among them
 INDEX_LINES = 20000
 # Folders a program fills by itself: walked by no one (the ranking puts them last when the index names them).
@@ -144,8 +145,15 @@ def started(argv):
         return None
 
 
-def answer(child):
-    return child.communicate()[0].decode("utf-8", "surrogateescape") if child else ""
+def answer(child, end):
+    if not child:
+        return ""
+    try:
+        out = child.communicate(timeout=max(0.05, end - time.monotonic()))[0]
+    except subprocess.TimeoutExpired:
+        child.kill()
+        return ""
+    return out.decode("utf-8", "surrogateescape")
 
 
 def main(argv):
@@ -162,11 +170,13 @@ def main(argv):
     words = words_of(query)
     if not words or not home.startswith("/"):
         return 2
+    end = time.monotonic() + SOURCE_SECONDS
     contents = started(["localsearch", "search", "-f", "-l", str(KEEP), "--", query.strip()])
     index = started(["plocate", "-i", "-b", "-l", str(INDEX_LINES)] + (["-d", db] if db else []) + ["--"] + [pattern(w) for w in words])
     fresh = [path for _, path in walk(home, [d for d in dirs if visible(d, home)], words)]
     seen = set()
-    for path in fresh + names_from_localsearch(answer(contents), home) + names_from_index(answer(index), words, home):
+    known = names_from_index(answer(index, end), words, home)
+    for path in fresh + names_from_localsearch(answer(contents, end), home) + known:
         if path in seen:
             continue
         seen.add(path)

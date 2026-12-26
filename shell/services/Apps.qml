@@ -669,6 +669,16 @@ Singleton {
             startDetached(["bash", Quickshell.shellPath("services/show-items.sh"), AppLaunch.fileUrl(path), folder]);
     }
 
+    // Whether an app is kept in the Dock, and keeping it there or not (the Dock's own list and rules, DockModel).
+    function inDock(id: string): bool {
+        return Settings.dockPinned.some(kept => DockModel.sameApp(kept, id, app => root.lookup(app)));
+    }
+
+    function keepInDock(id: string, keep: bool): void {
+        const find = app => root.lookup(app);
+        Settings.setDockPinned(keep ? DockModel.pin(Settings.dockPinned, id, find) : DockModel.unpinKey(Settings.dockPinned, id, find));
+    }
+
     // The Store (Apps' Remove, "Search the Store"): a dev session runs the tree's own build (apps/store/build-direct.sh), a real one the
     // installed program.
     readonly property string storeProgram: Mode.dev ? (Mode.devValue("STORE_CMD") || Quickshell.shellPath("../.dev/build/grassfield-store")) : "grassfield-store"

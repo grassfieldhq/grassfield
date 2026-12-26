@@ -2139,6 +2139,10 @@
 <context>
     <name>AppsCell</name>
     <message>
+        <source>%1, folder</source>
+        <translation>%1, dossier</translation>
+    </message>
+    <message>
         <source>Remove</source>
         <translation>Retirer</translation>
     </message>
@@ -2173,6 +2177,89 @@
         <source>Other</source>
         <translation>Autres</translation>
     </message>
+    <message numerus="yes">
+        <source>%n app(s)</source>
+        <translation>
+            <numerusform>%n app</numerusform>
+            <numerusform>%n apps</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>New Folder</source>
+        <translation>Nouveau dossier</translation>
+    </message>
+    <message>
+        <source>As Icons</source>
+        <translation>En icônes</translation>
+    </message>
+    <message>
+        <source>As a List</source>
+        <translation>En liste</translation>
+    </message>
+    <message>
+        <source>Arrange by Name</source>
+        <translation>Ranger par nom</translation>
+    </message>
+    <message>
+        <source>Move to the Top</source>
+        <translation>Mettre en premier</translation>
+    </message>
+    <message>
+        <source>Ctrl+Home</source>
+        <translation>Ctrl+Début</translation>
+    </message>
+    <message>
+        <source>Move Before</source>
+        <translation>Avancer d’une place</translation>
+    </message>
+    <message>
+        <source>Ctrl+Left</source>
+        <translation>Ctrl+Gauche</translation>
+    </message>
+    <message>
+        <source>Move After</source>
+        <translation>Reculer d’une place</translation>
+    </message>
+    <message>
+        <source>Ctrl+Right</source>
+        <translation>Ctrl+Droite</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Remove from Dock</source>
+        <translation>Retirer du Dock</translation>
+    </message>
+    <message>
+        <source>Keep in Dock</source>
+        <translation>Garder dans le Dock</translation>
+    </message>
+    <message>
+        <source>Move to Folder</source>
+        <translation>Mettre dans un dossier</translation>
+    </message>
+    <message>
+        <source>New Folder…</source>
+        <translation>Nouveau dossier…</translation>
+    </message>
+    <message>
+        <source>Take out of “%1”</source>
+        <translation>Sortir de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Uninstall…</source>
+        <translation>Désinstaller…</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>Renommer…</translation>
+    </message>
+    <message>
+        <source>Take All Apps Out</source>
+        <translation>Sortir toutes les apps</translation>
+    </message>
 </context>
 <context>
     <name>AppsGrid</name>
@@ -2200,8 +2287,28 @@
         <translation>Catégories</translation>
     </message>
     <message>
+        <source>All Apps</source>
+        <translation>Toutes les apps</translation>
+    </message>
+    <message>
+        <source>Folder name</source>
+        <translation>Nom du dossier</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>Présentation</translation>
+    </message>
+    <message>
         <source>No results</source>
         <translation>Aucun résultat</translation>
+    </message>
+    <message>
+        <source>Search the Store</source>
+        <translation>Rechercher dans le Store</translation>
+    </message>
+    <message>
+        <source>Search the Web</source>
+        <translation>Rechercher sur Internet</translation>
     </message>
 </context>
 <context>
