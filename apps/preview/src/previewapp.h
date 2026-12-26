@@ -15,12 +15,15 @@
 #include <QVariantMap>
 
 #include <atomic>
+#include <functional>
 #include <memory>
+#include <optional>
 
 class QProcess;
 class FolderStyleStore;
 
 #include "archivecontents.h"
+#include "glancewire.h"
 #include "officepreview.h"
 #include "previewlogic.h"
 #include "shortcutstyle.h"
@@ -72,7 +75,9 @@ class PreviewApp : public QObject
     Q_PROPERTY(int snippetRevision READ snippetRevision NOTIFY snippetsChanged)
 
 public:
-    PreviewApp(const QStringList &paths, const QStringList &errors, bool glance, int startIndex = 0, bool browsing = false, QObject *parent = nullptr);
+    // `away`: what is known of the paths that are the keys of items not on this computer (glancewire::Away).
+    PreviewApp(const QStringList &paths, const QStringList &errors, bool glance, int startIndex = 0, bool browsing = false, QObject *parent = nullptr,
+               const QList<grassfield::apps::glancewire::Away> &away = {});
     ~PreviewApp() override;
 
     bool listing() const { return m_listing; }
@@ -81,6 +86,10 @@ public:
     // What a Glance opened by Files goes through (ADR-0084), in place of the folder: `paths`, `wanted` shown ("": what is shown stays).
     // The files' kinds are read on a worker; an item of the list there is shows at once (asked()).
     void setItems(const QStringList &paths, const QString &wanted, bool browsing);
+    // What Files knows of items that are not on this computer. One that is there now takes the place its key had, and shows if the key did.
+    void setAway(const QList<grassfield::apps::glancewire::Away> &items);
+    // Asks Files for a copy of file `index`, an item of another place (`wanted` in what inspect says).
+    Q_INVOKABLE void fetch(int index);
     // Glance shows file `index` now: said to Files when its own arrows went there (looked()).
     Q_INVOKABLE void look(int index);
     // Stop a running listing (window closing).
@@ -118,6 +127,8 @@ public:
     QString pathForToken(int token) const;
 
     // {ok, error, kind, name, url, size(Text), width, height, frames, animated, text, chunks, type, modified, folder}
+    // An item that is not on this computer has its card, with `away`; `wanted`: its content could show, fetch() asks for it; `coming`: it is on
+    // its way, `progress` from 0 to 1, or below 0.
     // Without `ok`, what the item's card says (ItemCard.qml, ADR-0083): icon (image://typeicon), weight (its size as Files writes it),
     // changed (its date), action and mimeType (preview::Opener), and for a folder items and first ([{name, kind, token, icon}]).
     // `office`: a document whose pages requestPages() can make (its first `mostPages`); it has its card until they are there.
@@ -162,11 +173,11 @@ public:
     Q_INVOKABLE void cancelWeigh();
     // Hands item `index` to Files with preview::Opener's action, which decides by its own check (ADR-0083): Glance opens nothing itself.
     // Whether Files started.
-    Q_INVOKABLE bool openItem(int index, const QString &action) const;
+    Q_INVOKABLE bool openItem(int index, const QString &action);
     // Start the full viewer (Glance "Open with Preview"); detached. When the list is the folder of one file (browsing)
     // only file `current` is passed (the viewer browses its folder again); otherwise every file, the viewer starting at
     // `current`.
-    Q_INVOKABLE void openInPreview(int current = 0) const;
+    Q_INVOKABLE void openInPreview(int current = 0);
 
     // Select Text in Images (ADR-0045 OC-2, docs/specs/preview.md P13). Starts one recognition in the background
     // (preview::recognitionCommand: "languages", "text" with tesseract's -l value, or "qr") and returns its number; the
@@ -204,6 +215,12 @@ signals:
     // Files asks for file `index` of the list there is.
     void asked(int index);
     void looked(const QString &path);
+    // What Files is asked for an item that is not on this computer (glancewire::Report::ask).
+    void asks(const QString &path, const QString &what);
+    // More is known of file `index`, an item that is not on this computer: inspect says it at once.
+    void awayChanged(int index);
+    // The window was made for the card of an item that is not on this computer, and one that is shows now: inspectFirst says its size.
+    void firstArrived();
     void listingChanged();
     // The answer of recognition `request` of `tool`: the tool's exit code (-1 when it could not start, crashed, ran past
     // preview::kRecognitionTimeoutMs, wrote more than preview::kRecognitionOutputMax, or the image could not be decoded)
@@ -223,6 +240,14 @@ signals:
 
 private:
     QVariantMap inspectPath(const QString &path) const;
+    QVariantMap inspectContent(const QString &path, preview::Kind kind) const;
+    QVariantMap inspectAway(const grassfield::apps::glancewire::Away &item) const;
+    QVariantMap fileEntry(const QString &path) const;
+    QVariantList filesFor(const QStringList &paths, const QVariantList &known = {}, const std::function<bool()> &stale = {}) const;
+    // The item that is not on this computer whose key, or whose copy, is `path`.
+    std::optional<grassfield::apps::glancewire::Away> awayAt(const QString &path) const;
+    QStringList placed(const QStringList &paths) const;
+    void settleFirst();
     void describeItem(const QString &path, preview::Kind kind, QVariantMap &out) const;
     void readAppearance();
     void applyBrowse(const preview::Browse &browse, const QVariantList &files);
@@ -230,7 +255,8 @@ private:
     void decoded(const QString &path, const QByteArray &image);
     void readPower();
 
-    mutable QMutex m_lock; // guards m_paths (written on the GUI thread, read by the image provider) and the tokens
+    mutable QMutex m_lock; // guards m_paths (written on the GUI thread, read by the image provider), m_away and the tokens
+    QHash<QString, grassfield::apps::glancewire::Away> m_away; // by key
     QStringList m_paths;
     mutable QHash<QString, int> m_tokens;
     mutable QStringList m_tokenPaths;

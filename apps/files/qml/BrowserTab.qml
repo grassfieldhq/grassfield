@@ -1031,6 +1031,12 @@ FocusScope {
             else
                 model.selectUrls([url]);
         }
+
+        function onGlanceOpens(url: url): void {
+            const row = root.activeFolder ? root.activeFolder.rowForUrl(url) : -1;
+            if (row >= 0)
+                root.activate(row, root.activeFolder, Qt.NoModifier);
+        }
     }
 
     // File > Show Original (⌘R): the item a selected alias (a symbolic link) points to, selected in its folder.

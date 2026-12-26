@@ -162,7 +162,12 @@ Kind classify(const QString &path)
         return Kind::Folder;
     const QMimeDatabase db;
     const QMimeType mime = db.mimeTypeForFile(path, QMimeDatabase::MatchDefault);
-    const QString name = mime.name();
+    return isPlaylist(mime, path) ? Kind::Text : kindOfType(mime.name());
+}
+
+Kind kindOfType(const QString &name)
+{
+    const QMimeType mime = QMimeDatabase().mimeTypeForName(name);
     if (name == QLatin1String("application/pdf"))
         return Kind::Pdf;
     // Before the text: RTF and the flat OpenDocument types are text too, and nobody reads them as such.
@@ -170,8 +175,6 @@ Kind classify(const QString &path)
         return Kind::Office;
     if (isArchiveType(name))
         return Kind::Archive;
-    if (isPlaylist(mime, path))
-        return Kind::Text;
     if (name.startsWith(QLatin1String("image/")))
         return Kind::Image;
     if (name.startsWith(QLatin1String("video/")))

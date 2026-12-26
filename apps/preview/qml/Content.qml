@@ -43,6 +43,9 @@ Item {
     property int contentsRequest: 0
 
     onInfoChanged: {
+        // An item of another place whose content could show: Files gets it, and says how it goes (awayChanged).
+        if (root.info.wanted === true)
+            root.backend.fetch(root.fileIndex);
         if (root.info.ok === true || root.info.error)
             return;
         if (root.info.office === true && root.pagesRequest === 0)
@@ -79,6 +82,12 @@ Item {
         function onInspected(request: int, info: var): void {
             if (request !== 0 && request === root.inspectRequest)
                 root.info = info;
+        }
+
+        // The card there is says what is new: no other takes its place.
+        function onAwayChanged(index: int): void {
+            if (index === root.fileIndex && root.info.away === true)
+                root.info = root.backend.inspect(index);
         }
 
         function onPagesReady(request: int, pages: string, error: string): void {
@@ -235,7 +244,9 @@ Item {
             fileIndex: root.fileIndex
             info: root.info
             showButton: root.cardButton
-            preparing: root.pagesRequest !== 0 ? qsTr("Preparing the pages…") : root.contentsRequest !== 0 ? qsTr("Reading the archive…") : ""
+            preparing: root.pagesRequest !== 0 ? qsTr("Preparing the pages…") : root.contentsRequest !== 0 ? qsTr("Reading the archive…")
+                : root.info.coming !== true ? "" : root.info.kind === "folder" ? qsTr("Reading the folder…") : qsTr("Getting a copy to show…")
+            progress: root.info.progress ?? -1
         }
     }
 }

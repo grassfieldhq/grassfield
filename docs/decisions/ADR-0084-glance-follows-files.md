@@ -46,3 +46,27 @@ Space on another item opened a second Glance over the first.
 - `--follow` is not a public option (it is not in `--help`): only Files gives it.
 - A Glance that crashes is said in the window of Files; nothing said so before.
 - The office preview (E2.3 b) and the preview of remote items (E3.6) reach the same Glance by the same list.
+
+## Amendment, 26 December 2026: items that are not on this computer (E3.6)
+
+A server's items, a phone's and those inside an archive had a banner: "Glance can’t look at “X” where it is. Copy it to a folder on this
+computer first." R-6.13.5 asks that Glance answers for every item.
+
+1. **Files gets them, Glance shows them.** Glance keeps its rule: it opens only files of this computer, and never the network. Files, which is
+   connected already and has the person's leave, makes a copy (`LocalCopy`, ADR-0089: a folder of its own under `~/.cache/grassfield/files-copies`, for
+   the person alone, read-only, with the download mark of where it comes from) and says where it is.
+2. **Glance asks for what it can show.** Files does not know which kinds show; Glance does. It asks once an item is on screen, and only if its type
+   and its size are ones it reads. Going through a folder gets nothing but the items one stops on, one at a time, and leaving one stops it.
+3. **Bounded**: 64 MB for a copy, whatever the source says of its size (the copy is stopped past it); eight copies at a time, the oldest goes first; all of
+   them go with Glance. One that the Viewer opens stays, a day at most, like what Files opens out of an archive.
+4. **No address leaves Files.** An item goes by a key; its name, its type, its size and its date are what a card needs. An address may hold a name, a host,
+   or a password, and a command line can be read by any process of the session.
+5. **The button opens the item, not the copy**: Files does it as its own window does with Return, with its own check. The copy is read-only and goes away:
+   changes made to it would be lost.
+
+Set aside: Glance reading the addresses itself (a second program with the network, KIO and the passwords' questions, for content nobody vouched for);
+getting the neighbours ahead (a phone and a metered connection pay for items nobody looks at); the thumbnails of a server's items in Files, which is another
+matter: many items, not one.
+
+What comes this way is decoded as any file of the disk: pictures, PDFs and texts in Glance's own process, office documents and archives in the sandbox
+(ADR-0085, ADR-0089).

@@ -244,8 +244,82 @@ TEST_F(GlanceLinkTest, SaysThatItFailed)
     EXPECT_FALSE(link.open());
 }
 
-// An item of a server among several is left out; alone, there is nothing to show.
-TEST_F(GlanceLinkTest, OnlyWhatIsOnThisComputer)
+TEST(GlanceWire, WhatIsNotOnThisComputerIsReadBack)
+{
+    wire::Away item;
+    item.key = QStringLiteral("away:4");
+    item.name = QStringLiteral("a \"b\"\n");
+    item.mimeType = QStringLiteral("image/png");
+    item.changed = QStringLiteral("Yesterday");
+    item.size = 5'000'000'000;
+    item.coming = true;
+    item.progress = 0.25;
+    item.first = {{QStringLiteral("In"), {}, true}, {QStringLiteral("c.txt"), QStringLiteral("text/plain"), false}};
+    const QByteArray line = wire::awayLine({item});
+    EXPECT_EQ(line.count('\n'), 1);
+    const QList<wire::Away> back = wire::readAway(line);
+    ASSERT_EQ(back.size(), 1);
+    EXPECT_EQ(back[0].place(), QStringLiteral("away:4"));
+    EXPECT_EQ(back[0].name, item.name);
+    EXPECT_EQ(back[0].size, item.size);
+    EXPECT_TRUE(back[0].coming);
+    EXPECT_DOUBLE_EQ(back[0].progress, 0.25);
+    EXPECT_EQ(back[0].count, -1);
+    ASSERT_EQ(back[0].first.size(), 2);
+    EXPECT_TRUE(back[0].first[0].folder);
+    EXPECT_EQ(back[0].first[1].mimeType, QStringLiteral("text/plain"));
+    // It is no list of items, and a path is not a key.
+    wire::Items items;
+    EXPECT_FALSE(wire::readItems(line, &items));
+    item.key = QStringLiteral("/etc/passwd");
+    EXPECT_TRUE(wire::readAway(wire::awayLine({item})).isEmpty());
+    wire::Report report;
+    ASSERT_TRUE(wire::readReport(wire::reportLine({QStringLiteral("away:4"), 3, QStringLiteral("get")}), &report));
+    EXPECT_EQ(report.ask, QStringLiteral("get"));
+}
+
+// An item that is not on this computer goes by its key: what is known of it, on the command line when it is the first, never its address; then by
+// its copy, which takes the key's place.
+TEST_F(GlanceLinkTest, AnItemThatIsNotHereHasAKey)
+{
+    QVariantMap server = list(0, 3, 1);
+    const QUrl photo(QStringLiteral("sftp://person:word@host/photo.png"));
+    server[QStringLiteral("urls")] = QVariant::fromValue(QList<QUrl>{QUrl(QStringLiteral("sftp://host/a")), photo, QUrl(QStringLiteral("sftp://host/c"))});
+    server[QStringLiteral("places")] = QVariant::fromValue(QList<QUrl>{QUrl(QStringLiteral("away:1")), QUrl(QStringLiteral("away:2")), QUrl(QStringLiteral("away:3"))});
+    wire::Away item;
+    item.key = QStringLiteral("away:2");
+    item.name = QStringLiteral("photo.png");
+    server[QStringLiteral("away")] = QVariant::fromValue(QList<wire::Away>{item});
+    write(QStringLiteral("say"), "{\"path\":\"away:2\",\"serial\":0,\"ask\":\"get\"}\n{\"path\":\"away:3\",\"serial\":0,\"ask\":\"get\"}\n");
+    GlanceLink link;
+    QList<QPair<QUrl, QString>> asked;
+    QList<QUrl> moved;
+    QObject::connect(&link, &GlanceLink::asked, &link, [&](const QUrl &url, const QString &what) { asked.append({url, what}); });
+    QObject::connect(&link, &GlanceLink::moved, &link, [&](const QUrl &url) { moved.append(url); });
+    link.show(command(), server);
+    ASSERT_TRUE(waitFor([&] { return heard().size() == 1 && !asked.isEmpty(); }));
+    EXPECT_TRUE(read(QStringLiteral("args")).startsWith("--away\n{"));
+    EXPECT_TRUE(read(QStringLiteral("args")).contains("photo.png"));
+    EXPECT_FALSE((read(QStringLiteral("args")) + read(QStringLiteral("heard"))).contains("host"));
+    EXPECT_EQ(heard()[0].look, QStringLiteral("away:2"));
+    EXPECT_EQ(heard()[0].away.size(), 1);
+    waitFor([] { return false; }, 100);
+    ASSERT_EQ(asked.size(), 1) << "a copy is got for the item shown, no other";
+    EXPECT_EQ(asked[0].first, photo);
+
+    item.path = QStringLiteral("/copies/photo.png");
+    write(QStringLiteral("say"), "{\"path\":\"/copies/photo.png\",\"serial\":1,\"ask\":\"open\"}\n{\"path\":\"away:3\",\"serial\":1}\n");
+    link.tell(item, item.key);
+    ASSERT_TRUE(waitFor([&] { return asked.size() == 2 && moved.size() == 1; }));
+    EXPECT_EQ(asked[1].first, photo) << "the item itself, not its copy";
+    EXPECT_EQ(asked[1].second, QStringLiteral("open"));
+    EXPECT_EQ(moved[0], QUrl(QStringLiteral("sftp://host/c")));
+    ASSERT_TRUE(waitFor([&] { return read(QStringLiteral("heard")).count('\n') == 2; }));
+    EXPECT_EQ(wire::readAway(read(QStringLiteral("heard")).split('\n').at(1)).value(0).path, item.path);
+}
+
+// An address nobody gave a key or a copy never leaves.
+TEST_F(GlanceLinkTest, AnAddressIsNotSent)
 {
     QVariantMap mixed = list(0, 2, 0, true);
     mixed[QStringLiteral("places")] = QVariant::fromValue(QList<QUrl>{QUrl(QStringLiteral("sftp://host/a")), QUrl::fromLocalFile(QStringLiteral("/x/1"))});

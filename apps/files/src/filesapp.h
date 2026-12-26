@@ -28,6 +28,7 @@
 #include "useractions.h"
 #include "transferqueue.h"
 #include "windowsstore.h"
+#include "glancecopies.h"
 #include "glancelink.h"
 #include "savedsearches.h"
 #include "archivejob.h"
@@ -436,7 +437,7 @@ public:
     Q_INVOKABLE void uninstallApplication(const QString &id);
     QString removableText() const { return m_removableText; }
     // Glance at a selection (`list`: FolderModel::glanceList) for `owner`, a tab: starts `grassfield-preview --glance --follow`, or shows
-    // it in the Glance that is open, and says which items are not on this computer (R-6.13.3). One Glance for all of Files' windows;
+    // it in the Glance that is open; what is not on this computer is copied for it (GlanceCopies). One Glance for all of Files' windows;
     // it closes with its tab (ADR-0084).
     Q_INVOKABLE void glance(const QVariantMap &list, QObject *owner);
     // The selection of the owner's window moved.
@@ -713,6 +714,8 @@ signals:
     void glanceOwnerChanged();
     // The Glance went to `url`, an item of its owner's window; `several`: one of its selection, which stays.
     void glanceMoved(const QUrl &url, bool several);
+    // The Glance's button for `url`, an item of its owner's window that is not on this computer: it opens there as with Return.
+    void glanceOpens(const QUrl &url);
     // A drop at the edge of a sidebar place held no folder: the sidebar that sent `token` drops `urls` into `destination`.
     void sidebarDropFallback(const QString &token, const QList<QUrl> &urls, const QUrl &destination);
     // The cut items changed (listings fade them).
@@ -1019,6 +1022,7 @@ private:
     TrashAge m_trashAge;
     bool m_keepsTrashAge = false;
     GlanceLink m_glance;
+    GlanceCopies m_glanceCopies;
     QPointer<QObject> m_glanceOwner;
     void setGlanceOwner(QObject *owner);
     // The last drag move over each window (refreshDrag); dropped when the drag leaves or drops.

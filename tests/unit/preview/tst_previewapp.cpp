@@ -2,6 +2,7 @@
 // huge vector picture refused before it is parsed, a long text comes in pieces (P7), the sidebar's snippets are read on a
 // worker, and the two recognitions of an image share one decode and run at the lowest priority with one OpenMP thread (P5).
 #include "previewapp.h"
+#include "glancewire.h"
 #include "previewlogic.h"
 
 #include <QCoreApplication>
@@ -364,4 +365,102 @@ TEST(PreviewApp, GoesThroughTheItemsFilesGives)
     app.setItems({paths[3]}, QString(), true);
     waitFor([] { return false; }, 100);
     EXPECT_EQ(app.files().size(), 2);
+}
+
+// Items that are not on this computer (ADR-0084): each is known by its key and has its card; the one whose content could show is asked for, and
+// its copy takes its place.
+TEST(PreviewApp, AnItemOfAnotherPlaceComesWhenItIsAskedFor)
+{
+    namespace wire = grassfield::apps::glancewire;
+    ensureApp();
+    QTemporaryDir dir;
+    const QString here = dir.filePath(QStringLiteral("here.txt"));
+    const QString copy = dir.filePath(QStringLiteral("note.txt"));
+    write(here, "here");
+    write(copy, "from afar");
+    const auto item = [](int n, const QString &name, const QString &type, qint64 size) {
+        wire::Away away;
+        away.key = QStringLiteral("away:%1").arg(n);
+        away.name = name;
+        away.mimeType = type;
+        away.size = size;
+        away.folder = type.isEmpty();
+        away.changed = QStringLiteral("Yesterday");
+        return away;
+    };
+    wire::Away note = item(1, QStringLiteral("note.txt"), QStringLiteral("text/plain"), 9);
+    wire::Away trip = item(2, QStringLiteral("Trip"), {}, -1);
+    const wire::Away program = item(3, QStringLiteral("tool"), QStringLiteral("application/x-executable"), 10);
+    const wire::Away log = item(4, QStringLiteral("long.log"), QStringLiteral("text/x-log"), preview::kMaxTextBytes + 1);
+    PreviewApp app({note.key}, {}, true, 0, true, nullptr, {note});
+    QList<QPair<QString, QString>> asks;
+    QList<int> told;
+    int lists = 0;
+    int arrived = 0;
+    QObject::connect(&app, &PreviewApp::asks, &app, [&](const QString &path, const QString &what) { asks.append({path, what}); });
+    QObject::connect(&app, &PreviewApp::awayChanged, &app, [&](int index) { told << index; });
+    QObject::connect(&app, &PreviewApp::filesChanged, &app, [&] { ++lists; });
+    QObject::connect(&app, &PreviewApp::firstArrived, &app, [&] { ++arrived; });
+
+    QVariantMap first = app.inspectFirst();
+    EXPECT_EQ(first.value(QStringLiteral("kind")).toString(), QStringLiteral("text")) << "the window has the size of what will show";
+    EXPECT_TRUE(first.value(QStringLiteral("ok")).toBool());
+    app.setAway({note, trip, program, log});
+    app.setItems({here, note.key, trip.key, program.key, log.key}, note.key, true);
+    ASSERT_TRUE(waitFor([&] { return lists == 1; }));
+    EXPECT_EQ(app.startIndex(), 1);
+    EXPECT_EQ(arrived, 0);
+    EXPECT_EQ(app.files().at(2).toMap().value(QStringLiteral("kind")).toString(), QStringLiteral("folder"));
+    EXPECT_EQ(app.files().at(1).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("note.txt"));
+
+    QVariantMap card = app.inspect(1);
+    EXPECT_FALSE(card.value(QStringLiteral("ok")).toBool());
+    EXPECT_TRUE(card.value(QStringLiteral("wanted")).toBool());
+    EXPECT_EQ(card.value(QStringLiteral("changed")).toString(), QStringLiteral("Yesterday"));
+    EXPECT_FALSE(card.value(QStringLiteral("weight")).toString().isEmpty());
+    EXPECT_FALSE(card.contains(QStringLiteral("error")));
+    EXPECT_TRUE(app.inspect(2).value(QStringLiteral("wanted")).toBool());
+    for (const int no : {3, 4}) {
+        EXPECT_FALSE(app.inspect(no).value(QStringLiteral("wanted")).toBool()) << "nothing is got that would not show: " << no;
+        EXPECT_FALSE(app.inspect(no).value(QStringLiteral("error")).toString().isEmpty());
+    }
+    told.clear();
+    app.fetch(1);
+    app.fetch(0);
+    EXPECT_EQ(asks, (QList<QPair<QString, QString>>{{note.key, QStringLiteral("get")}})) << "a file of this computer is not asked for";
+
+    note.coming = true;
+    note.progress = 0.5;
+    trip.count = 12;
+    trip.first = {{QStringLiteral("a.png"), QStringLiteral("image/png"), false}};
+    app.setAway({note, trip});
+    EXPECT_EQ(told, (QList<int>{1, 2}));
+    card = app.inspect(1);
+    EXPECT_TRUE(card.value(QStringLiteral("coming")).toBool());
+    EXPECT_FALSE(card.value(QStringLiteral("wanted")).toBool());
+    EXPECT_DOUBLE_EQ(card.value(QStringLiteral("progress")).toDouble(), 0.5);
+    EXPECT_EQ(app.inspect(2).value(QStringLiteral("items")).toInt(), 12);
+    EXPECT_EQ(app.inspect(2).value(QStringLiteral("first")).toList().size(), 1);
+
+    // It is there: its copy shows in its place, and the list goes on. A list on its way with its key is one with its copy.
+    app.setItems({note.key, here}, QString(), true);
+    note.coming = false;
+    note.path = copy;
+    app.setAway({note});
+    EXPECT_EQ(arrived, 1);
+    EXPECT_EQ(app.pathAt(app.startIndex()), copy);
+    EXPECT_EQ(app.inspect(app.startIndex()).value(QStringLiteral("text")).toString(), QStringLiteral("from afar"));
+    EXPECT_EQ(app.inspectFirst().value(QStringLiteral("name")).toString(), QStringLiteral("note.txt"));
+    ASSERT_TRUE(waitFor([&] { return app.files().size() == 2; }));
+    EXPECT_EQ(app.pathAt(0), copy);
+
+    // Its button opens the item, not the copy.
+    asks.clear();
+    EXPECT_TRUE(app.openItem(0, QStringLiteral("open")));
+    EXPECT_EQ(asks, (QList<QPair<QString, QString>>{{copy, QStringLiteral("open")}}));
+    // The copy goes, for another: its card is back.
+    note.path.clear();
+    app.setAway({note});
+    EXPECT_EQ(app.pathAt(0), note.key);
+    EXPECT_TRUE(app.inspect(0).value(QStringLiteral("wanted")).toBool());
 }

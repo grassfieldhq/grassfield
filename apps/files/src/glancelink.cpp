@@ -1,6 +1,9 @@
 #include "glancelink.h"
 
+#include <QJsonDocument>
 #include <QProcess>
+
+#include <algorithm>
 
 using grassfield::apps::glancewire::Items;
 using grassfield::apps::glancewire::Report;
@@ -9,6 +12,13 @@ namespace wire = grassfield::apps::glancewire;
 namespace {
 // Items left on each side of the one shown before Files sends the next ones: the arrows never meet an end the window does not have.
 constexpr int kReach = 20;
+
+// A place of a list as it is sent: a path or a key; "" for an address nobody made one of these of.
+QString sentPlace(const QUrl &place)
+{
+    const QString key = place.toString();
+    return place.isLocalFile() ? place.toLocalFile() : wire::isKey(key) ? key : QString();
+}
 } // namespace
 
 GlanceLink::GlanceLink(QObject *parent)
@@ -29,9 +39,9 @@ Items GlanceLink::itemsOf(const QVariantMap &list)
     Items items;
     items.around = !list.value(QStringLiteral("several")).toBool();
     for (int i = 0; i < places.size(); ++i) {
-        if (!places.at(i).isLocalFile())
+        const QString path = sentPlace(places.at(i));
+        if (path.isEmpty())
             continue;
-        const QString path = places.at(i).toLocalFile();
         if (i == current)
             items.look = path;
         items.paths.append(path);
@@ -39,6 +49,7 @@ Items GlanceLink::itemsOf(const QVariantMap &list)
     // Several, and the one with the keyboard is elsewhere: the first of the others.
     if (items.look.isEmpty() && !items.around)
         items.look = items.paths.value(0);
+    items.away = list.value(QStringLiteral("away")).value<QList<wire::Away>>();
     return items;
 }
 
@@ -48,7 +59,7 @@ void GlanceLink::remember(const QVariantMap &list)
     const auto places = list.value(QStringLiteral("places")).value<QList<QUrl>>();
     m_urls.clear();
     for (int i = 0; i < qMin(urls.size(), places.size()); ++i)
-        m_urls.insert(places.at(i).toLocalFile(), urls.at(i));
+        m_urls.insert(sentPlace(places.at(i)), urls.at(i));
 }
 
 void GlanceLink::show(const QStringList &command, const QVariantMap &list)
@@ -63,10 +74,15 @@ void GlanceLink::show(const QStringList &command, const QVariantMap &list)
     }
     // The items are on the command line too: a Glance whose input does not reach it (a launcher that keeps its own) still shows them.
     QStringList args = command.mid(1);
-    if (items.around)
+    const auto away = std::find_if(items.away.cbegin(), items.away.cend(), [&items](const wire::Away &item) { return item.place() == items.look; });
+    QStringList here = items.paths;
+    here.removeIf(wire::isKey);
+    if (away != items.away.cend() && away->path.isEmpty())
+        args << QStringLiteral("--away") << QString::fromUtf8(QJsonDocument(wire::awayObject(*away)).toJson(QJsonDocument::Compact));
+    else if (items.around)
         args << QStringLiteral("--") << items.look;
     else
-        args << QStringLiteral("--start") << QString::number(items.paths.indexOf(items.look)) << QStringLiteral("--") << items.paths;
+        args << QStringLiteral("--start") << QString::number(here.indexOf(items.look)) << QStringLiteral("--") << here;
     auto *process = new QProcess(this);
     m_process = process;
     process->setProcessChannelMode(QProcess::ForwardedErrorChannel);
@@ -101,7 +117,7 @@ void GlanceLink::follow(const QVariantMap &list)
 {
     Items items = itemsOf(list);
     if (!m_process || items.look.isEmpty())
-        return; // nothing selected, or an item of a server: the Glance keeps what it shows
+        return; // nothing selected: the Glance keeps what it shows
     if (items.look == m_sent.look && items.around == m_sent.around) {
         if (items.paths == m_sent.paths)
             return;
@@ -138,7 +154,17 @@ void GlanceLink::read()
         const bool understood = wire::readReport(m_heard.left(end), &report);
         m_heard.remove(0, end + 1);
         // Files' own word is newer than a report sent before Glance read it. Only an item Files gave is taken.
-        if (!understood || report.serial < m_lookSerial || !m_urls.contains(report.path) || report.path == m_sent.look)
+        if (!understood || !m_urls.contains(report.path))
+            continue;
+        if (!report.ask.isEmpty()) {
+            // A copy is got for the item shown, no other.
+            if (report.ask != QLatin1String("get") || report.path == m_sent.look)
+                emit asked(m_urls.value(report.path), report.ask);
+            if (!m_process)
+                return;
+            continue;
+        }
+        if (report.serial < m_lookSerial || report.path == m_sent.look)
             continue;
         m_sent.look = report.path;
         emit moved(m_urls.value(report.path), !m_sent.around);
@@ -147,6 +173,21 @@ void GlanceLink::read()
     }
     if (m_heard.size() > wire::kMaxLine)
         m_heard.clear();
+}
+
+void GlanceLink::tell(const wire::Away &item, const QString &was)
+{
+    if (!m_process || !m_urls.contains(was))
+        return;
+    const QString now = item.place();
+    if (now != was) {
+        m_urls.insert(now, m_urls.value(was));
+        if (const qsizetype at = m_sent.paths.indexOf(was); at >= 0)
+            m_sent.paths.replace(at, now);
+        if (m_sent.look == was)
+            m_sent.look = now;
+    }
+    m_process->write(wire::awayLine({item}));
 }
 
 void GlanceLink::close()

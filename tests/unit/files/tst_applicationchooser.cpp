@@ -308,8 +308,8 @@ TEST(ApplicationChooser, OpenNeedsAWindowOnlyWhereSomethingIsAsked)
     EXPECT_EQ(shown[1].toMap().value(QStringLiteral("select")).value<QList<QUrl>>(), QList<QUrl>{archive});
 }
 
-// Glance is given what is on this computer; the rest is said, never skipped in silence (R-6.13.3).
-TEST(ApplicationChooser, GlanceSaysWhatItCannotReach)
+// Glance takes any item: one that is not on this computer is copied for it (R-6.13.5; tst_glancecopies.cpp), never refused nor skipped.
+TEST(ApplicationChooser, GlanceTakesItemsOfAnyPlace)
 {
     qputenv("GRASSFIELD_FILES_NO_LAUNCH", "1");
     FilesApp app(QList<QUrl>{});
@@ -321,10 +321,8 @@ TEST(ApplicationChooser, GlanceSaysWhatItCannotReach)
     glance({QUrl::fromLocalFile(QDir::tempPath())});
     EXPECT_TRUE(said.isEmpty());
     glance({QUrl(QStringLiteral("sftp://host/srv/report.pdf"))});
-    ASSERT_EQ(said.size(), 1);
-    EXPECT_TRUE(said[0].contains(QLatin1String("report.pdf"))) << said[0].toStdString();
     glance({QUrl::fromLocalFile(QDir::tempPath()), QUrl(QStringLiteral("sftp://host/a")), QUrl(QStringLiteral("sftp://host/b"))});
-    EXPECT_EQ(said.size(), 2);
+    EXPECT_TRUE(said.isEmpty()) << said.join(QLatin1Char('\n')).toStdString();
 }
 
 // Open With > Other… (FilesApp::chooseApplication): the panel for the selection; the application chosen opens it

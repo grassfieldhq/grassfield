@@ -328,7 +328,20 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
         emit factsRevisionChanged();
     });
     connect(&m_glance, &GlanceLink::openChanged, this, &FilesApp::glanceOwnerChanged);
+    connect(&m_glance, &GlanceLink::openChanged, this, [this] {
+        if (!m_glance.open())
+            m_glanceCopies.clear();
+    });
     connect(&m_glance, &GlanceLink::moved, this, &FilesApp::glanceMoved);
+    connect(&m_glance, &GlanceLink::asked, this, [this](const QUrl &url, const QString &what) {
+        if (what == QLatin1String("get"))
+            m_glanceCopies.get(url);
+        else if (what == QLatin1String("keep"))
+            m_glanceCopies.keep(url);
+        else
+            emit glanceOpens(url);
+    });
+    connect(&m_glanceCopies, &GlanceCopies::changed, &m_glance, &GlanceLink::tell);
     connect(&m_glance, &GlanceLink::failed, this, [this](bool started) {
         emit operationFailed(started ? tr("Glance stopped unexpectedly.") : tr("Glance could not be started."));
     });
@@ -2329,20 +2342,9 @@ void FilesApp::uninstallApplication(const QString &id)
         emit operationFailed(tr("The Store could not be started."));
 }
 
-void FilesApp::glance(const QVariantMap &list, QObject *owner)
+void FilesApp::glance(const QVariantMap &selection, QObject *owner)
 {
-    // Glance shows what is on this computer (it validates the paths again): an item of a server that was asked for is said, never
-    // skipped in silence.
-    const auto places = list.value(QStringLiteral("places")).value<QList<QUrl>>();
-    QList<QUrl> away;
-    if (list.value(QStringLiteral("several")).toBool())
-        std::copy_if(places.cbegin(), places.cend(), std::back_inserter(away), [](const QUrl &url) { return !url.isLocalFile(); });
-    else if (const QUrl url = places.value(list.value(QStringLiteral("current")).toInt()); !url.isEmpty() && !url.isLocalFile())
-        away << url;
-    if (away.size() == 1)
-        emit operationFailed(tr("Glance can’t look at “%1” where it is. Copy it to a folder on this computer first.").arg(FileLogic::displayName(away.constFirst().fileName())));
-    else if (!away.isEmpty())
-        emit operationFailed(tr("Glance can’t look at %n of these items where they are. Copy them to a folder on this computer first.", "", int(away.size())));
+    const QVariantMap list = m_glanceCopies.placed(selection);
     if (GlanceLink::itemsOf(list).look.isEmpty() || launchingBlocked())
         return;
     // GRASSFIELD_PREVIEW_CMD (dev plumbing: honoured only in a dev session, runmode.h) wins, then a grassfield-preview next
@@ -2363,7 +2365,8 @@ void FilesApp::glance(const QVariantMap &list, QObject *owner)
 
 void FilesApp::followGlance(const QVariantMap &list)
 {
-    m_glance.follow(list);
+    if (m_glance.open())
+        m_glance.follow(m_glanceCopies.placed(list));
 }
 
 void FilesApp::closeGlance()

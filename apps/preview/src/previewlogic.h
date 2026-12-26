@@ -31,6 +31,8 @@ QString localPathFromArgument(const QString &arg, const QString &cwd, QString *e
 
 // Routing by MIME type: images, PDF, text and code, audio, video, office documents (officesandbox.h), archives (archivecontents.h).
 Kind classify(const QString &path);
+// The same from a type alone: a file that is not on this computer.
+Kind kindOfType(const QString &mimeType);
 
 // Markdown (the owner's report on 1.0.0-rc9: a .md file showed its source): a file whose type is text/markdown (or a type
 // inheriting it) is shown rendered, up to kMaxMarkdownChars characters (a longer one shows its source in

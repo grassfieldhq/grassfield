@@ -81,6 +81,12 @@ TestCase {
         function cancelPages() {
             calls.push("no pages");
         }
+        // An item that is not on this computer: its copy is asked for, and what is new of it is said (ADR-0084).
+        signal awayChanged(int index)
+        signal firstArrived()
+        function fetch(i) {
+            calls.push("get " + i);
+        }
         // What an archive holds (ADR-0089).
         property int contentsAsked: 0
         signal contentsReady(int request, var contents, string error)
@@ -401,6 +407,79 @@ TestCase {
         backendItem.files = [{name: "a.png", url: "file:///x/a.png", kind: "image"}, {name: "b.png", url: "file:///x/b.png", kind: "image"}, {name: "c.png", url: "file:///x/c.png", kind: "image"}];
         tryCompare(glance, "title", "c.png");
         backendItem.startIndex = 0;
+    }
+
+    // ADR-0084: an item that is not on this computer has its card at once; its copy is asked for, and shows once it is there.
+    function test_anItemOfAnotherPlaceIsGot() {
+        const known = {kind: "", away: true, type: "PNG image", weight: "2 MB", changed: "Yesterday", action: "open", mimeType: "application/vnd.ms-excel"};
+        show("far.png", Object.assign({wanted: true, coming: false, progress: -1}, known));
+        const card = cardOf();
+        verify(card !== null);
+        compare(backendItem.calls, ["get 1"]);
+        compare(findChild(card, "cardKind").text, "PNG image · 2 MB");
+        verify(!findChild(card, "cardProgress").visible);
+
+        const say = more => {
+            backendItem.cards = {"far.png": Object.assign({wanted: false, progress: -1}, known, more)};
+            backendItem.awayChanged(1);
+        };
+        say({coming: true});
+        compare(cardOf(), card, "the same card says what is new");
+        compare(findChild(card, "cardNote").text, "Getting a copy to show…");
+        const line = findChild(card, "cardProgress");
+        verify(line.visible && line.indeterminate);
+        say({coming: true, progress: 0.4});
+        verify(!line.indeterminate);
+        compare(line.value, 0.4);
+        verify(card.Accessible.name.includes("Getting a copy to show…"));
+        backendItem.awayChanged(0);
+        compare(backendItem.calls, ["get 1"], "asked once");
+
+        // It can't be: the reason, no line, and the button still opens the item.
+        say({coming: false, error: "The server went away."});
+        compare(findChild(card, "cardNote").text, "The server went away.");
+        verify(!line.visible);
+        verify(card.open());
+        compare(backendItem.calls, ["get 1", "open 1"]);
+
+        // It is there: its place in the list has another address.
+        backendItem.cards = {};
+        backendItem.startIndex = 1;
+        backendItem.files = [backendItem.files[0], {name: "far.png", path: "/copies/far.png", url: "file:///copies/far.png", kind: "image"}];
+        tryVerify(() => findChild(glance.contentItem, "contentLoader").active && String(findChild(glance.contentItem, "contentLoader").source).endsWith("ImageView.qml"));
+        verify(cardOf() === null);
+        backendItem.startIndex = 0;
+    }
+
+    function test_aFolderOfAnotherPlaceSaysWhatItHolds() {
+        const known = {kind: "folder", away: true, type: "Folder", action: "folder", mimeType: ""};
+        show("Photos", Object.assign({wanted: true, coming: false}, known));
+        compare(backendItem.calls, ["get 1"]);
+        const card = cardOf();
+        backendItem.cards = {"Photos": Object.assign({wanted: false, coming: true, progress: -1}, known)};
+        backendItem.awayChanged(1);
+        compare(findChild(card, "cardNote").text, "Reading the folder…");
+        backendItem.cards = {"Photos": Object.assign({wanted: false, coming: false, items: 3, first: [{name: "a.png", kind: "", token: -1, icon: ""}]}, known)};
+        backendItem.awayChanged(1);
+        compare(findChild(card, "cardFolderSize").text, "3 items", "what it weighs is not summed up there");
+        compare(card.info.first.length, 1);
+        verify(!backendItem.calls.includes("weigh"));
+        compare(findChild(header(), "glanceOpenButton").text, "Open in Files");
+    }
+
+    // A window made for a card takes the size of what comes.
+    function test_theWindowFitsWhatComes() {
+        const before = Qt.size(glance.width, glance.height);
+        glance.fitted = {ok: false, kind: ""};
+        glance.request(Tokens.previewGlanceMinWidth, Tokens.previewGlanceMinHeight);
+        backendItem.cards = {};
+        backendItem.firstArrived();
+        compare(glance.fitted.width, 1200);
+        const fit = glance.sizeFor(glance.screen.width, glance.screen.height, glance.fitted);
+        verify(fit.width > Tokens.previewGlanceMinWidth);
+        tryCompare(glance, "width", fit.width);
+        tryCompare(glance, "height", fit.height);
+        glance.request(before.width, before.height);
     }
 
     // The contact sheet: every item, walked with the keys, one of them shown.

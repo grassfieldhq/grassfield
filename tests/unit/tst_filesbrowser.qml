@@ -95,7 +95,7 @@ TestCase {
                 return folder.isApplications ? "App " + row : "";
             }
             function urlAt(row: int): url {
-                return folder.isApplications ? "grassfield-app:/app" + row : folder.url;
+                return folder.isApplications ? "grassfield-app:/app" + row : folder.get(row)?.url ?? folder.url;
             }
             // The items asked to be selected once listed.
             property var expected: []
@@ -165,6 +165,7 @@ TestCase {
         property var glanceOwner: null
         property int followed: 0
         signal glanceMoved(url url, bool several)
+        signal glanceOpens(url url)
         function glance(list: var, owner: var): void {
             fakeApp.glanced = fakeApp.glanced.concat([list.urls.map(u => String(u))]);
         }
@@ -862,6 +863,11 @@ TestCase {
         fakeApp.glanceMoved("file:///sandbox/a.png", true);
         fakeApp.glanceMoved("file:///elsewhere/c.png", false);
         compare(folder.moves, ["select file:///sandbox/b.png", "look at file:///sandbox/a.png"], "an item of another folder leaves the selection alone");
+        // Its button, on an item that is not on this computer: opened as with Return.
+        fakeApp.opened = [];
+        fakeApp.glanceOpens("file:///sandbox/b.png");
+        fakeApp.glanceOpens("file:///elsewhere/c.png");
+        compare(fakeApp.opened, ["file:///sandbox/b.png"]);
         // Another tab's Glance is not this one's.
         fakeApp.glanceOwner = files;
         fakeApp.glanceMoved("file:///sandbox/a.png", false);

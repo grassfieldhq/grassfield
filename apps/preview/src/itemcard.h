@@ -27,6 +27,8 @@ bool inTrash(const QString &path);
 
 // The names an icon theme may have for an item, the best first: its type's, or the one of a folder with a role (Documents, Downloads…).
 QStringList iconNames(const QString &path);
+// The same from a type alone: a file that is not on this computer.
+QStringList iconNamesOfType(const QString &mimeType);
 
 // The thumbnail the session keeps of a file (the shared cache of freedesktop.org, which Files fills): the smallest of at least `side`
 // px, or the largest there is; null when there is none or it is of an older version of the file. Looked up, never made.

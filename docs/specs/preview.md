@@ -242,6 +242,11 @@ single instance.
     unfolded in place. Each path is checked as on the command line (P9) and read once shown; a line over 2 MiB or that is not the message
     is ignored. New items around the one shown change neither the picture nor its zoom. When Files goes (its tab closed, its end), Glance
     closes with it; if it never heard Files (a launcher that keeps a program's input), it lists the folder itself as before (P11, P12).
+    **An item that is not on this computer** (E3.6) is among them by a key, `away:<n>`, with its name, its type, its size and its date; its address is
+    never said. Its card shows at once. If its type is one Glance shows, and its size one it reads (P9, P18), Glance asks for it (`ask: "get"`); Files answers
+    how far it is, then where the copy is, which takes the key's place in the list and is checked as any path. The card says "Getting a copy to show…"
+    with the horizon line, or why it can't be had. A folder's card has the number of items and the first five, not their weight. The button asks Files to
+    open the item itself. A window made for a card takes the size of the first content that comes.
 17. P17 Full screen and the contact sheet, with or without Files. **Full screen**: F, F11 or the header's button. The header and the
     pointer leave after `preview.fullScreenIdleMs` without a move and come back at the first one, or with a key that shows something in
     the header; the header slides (Reduce Motion: a fade, `motion.reducedFade`) and stays while the sheet shows or a control in it has

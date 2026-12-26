@@ -54,7 +54,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/trashage.cpp ${GF_FILES_SRC}/trashage.h
     ${GF_FILES_SRC}/imagerotate.cpp ${GF_FILES_SRC}/imagerotate.h
     ${GF_FILES_SRC}/picturecopy.cpp ${GF_FILES_SRC}/picturecopy.h ${GF_FILES_SRC}/picturejob.cpp ${GF_FILES_SRC}/picturejob.h
-    ${GF_FILES_SRC}/glancelink.cpp ${GF_FILES_SRC}/glancelink.h
+    ${GF_FILES_SRC}/glancelink.cpp ${GF_FILES_SRC}/glancelink.h ${GF_FILES_SRC}/glancecopies.cpp ${GF_FILES_SRC}/glancecopies.h
     ${GF_FILES_SRC}/filesinstance.h
     ${GF_FILES_SRC}/imagesize.cpp ${GF_FILES_SRC}/foldercount.h ${GF_FILES_SRC}/foldercount.cpp ${GF_FILES_SRC}/listingmodel.h ${GF_FILES_SRC}/listingmodel.cpp ${GF_FILES_SRC}/imagesize.h
     ${GF_FILES_SRC}/filefacts.cpp ${GF_FILES_SRC}/filefacts.h ${GF_FILES_SRC}/factsreader.cpp ${GF_FILES_SRC}/factsreader.h

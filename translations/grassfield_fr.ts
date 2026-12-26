@@ -5222,6 +5222,14 @@
         <source>Reading the archive…</source>
         <translation>Lecture de l’archive…</translation>
     </message>
+    <message>
+        <source>Reading the folder…</source>
+        <translation>Lecture du dossier…</translation>
+    </message>
+    <message>
+        <source>Getting a copy to show…</source>
+        <translation>Récupération d’une copie à montrer…</translation>
+    </message>
 </context>
 <context>
     <name>CountBadge</name>
@@ -7617,17 +7625,6 @@
         <source>Opening “%1”…</source>
         <translation>Ouverture de «&#xa0;%1&#xa0;»…</translation>
     </message>
-    <message>
-        <source>Glance can’t look at “%1” where it is. Copy it to a folder on this computer first.</source>
-        <translation>Regard ne peut pas montrer «&#xa0;%1&#xa0;» là où il est. Copiez-le d’abord dans un dossier de cet ordinateur.</translation>
-    </message>
-    <message numerus="yes">
-        <source>Glance can’t look at %n of these items where they are. Copy them to a folder on this computer first.</source>
-        <translation>
-            <numerusform>Regard ne peut pas montrer %n de ces éléments là où il est. Copiez-le d’abord dans un dossier de cet ordinateur.</numerusform>
-            <numerusform>Regard ne peut pas montrer %n de ces éléments là où ils sont. Copiez-les d’abord dans un dossier de cet ordinateur.</numerusform>
-        </translation>
-    </message>
     <message numerus="yes">
         <source>Moving %n items…</source>
         <translation>
@@ -9026,6 +9023,13 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Open with Viewer</source>
         <translation>Ouvrir avec la Visionneuse</translation>
+    </message>
+</context>
+<context>
+    <name>GlanceCopies</name>
+    <message>
+        <source>Too large for Glance to get a copy of (%1 at most).</source>
+        <translation>Trop volumineux pour que Regard en récupère une copie (%1 au plus).</translation>
     </message>
 </context>
 <context>

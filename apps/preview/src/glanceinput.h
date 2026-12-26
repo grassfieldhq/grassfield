@@ -20,10 +20,13 @@ public:
     GlanceInput(int in, int out, QObject *parent = nullptr);
     ~GlanceInput() override;
     void start();
-    void report(const QString &path);
+    // `ask`: what is wanted for it, "" when Glance went to it (glancewire::Report).
+    void report(const QString &path, const QString &ask = QString());
 
 signals:
     void items(const grassfield::apps::glancewire::Items &items);
+    // What changed since for items that are not on this computer.
+    void away(const QList<grassfield::apps::glancewire::Away> &items);
     // The other end closed; `heard`: it had spoken. A Glance that never heard Files goes on by itself.
     void closed(bool heard);
 
