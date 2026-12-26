@@ -38,6 +38,8 @@ Format: one section per version, newest first.
 - New: Search works on the text you copied, with a model on your computer (Ollama): summarize, improve, translate or explain
   it. Type "summarize this" or "translate this to Spanish": the text is shown first, whole, and goes to the model only when you
   choose. A copied password is never read. A typed text works too: "translate to Spanish see you on Friday".
+  "Ask About Text on the Screen…" does it for what you see: draw an area, read its text beside the results, then ask your question. The
+  text is recognised on your computer.
 
 - New: ask Search "why is it slow?". It measures the computer for two seconds and says what slows it down, with each measure and
   its limit: the processor, the memory, the disk, the free space, heat, an app that does not respond, Low Power Mode, the

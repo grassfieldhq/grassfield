@@ -276,7 +276,8 @@ The one path by which a text typed in the shell reaches another program's model.
   between that reading and the connection is not seen (residual).
 - **What:** the model's name and the text on the row; for **Explain** (`docs/specs/diagnosis.md` section 2, slice 3.2), the findings that are on
   the screen, with the names of programs they hold, and what to do with them; for a **text command** (`docs/specs/text-commands.md`, slice 4.1), the copied text once it was shown whole, or the text
-  typed on the row, and what to do with it; for **Say** (`docs/specs/say.md`, slice 2.5), the sentence on the row and the closed list of actions, never what is
+  typed on the row, and what to do with it; for a **text on the screen** (section 5 there, slice 4.2), the text of the area the person drew, once it was
+  shown whole, and their question; for **Say** (`docs/specs/say.md`, slice 2.5), the sentence on the row and the closed list of actions, never what is
   on this computer. On the standard input of `curl`, never in an argument; never in the journal.
 - **No redirect is followed** (`--max-redirs 0`), so a listener that passed the check cannot pass the text on through the shell. What Ollama
   itself does with it is Ollama's; models it runs elsewhere are refused (spec command-palette, spike A1).
@@ -285,6 +286,9 @@ The one path by which a text typed in the shell reaches another program's model.
 - **The clipboard is read when a text command runs**, never before, and never while locked. A copy marked as a password is told from its
   list of types and its content is not asked for (`shell/search/copied-text.sh`). A program that copies a password without the mark is
   not told apart: the text is then on the screen before it goes anywhere (residual, as for the clipboard history).
+- **The screen is read when the person draws an area**, once for each, after they ran the command: never by itself, never while locked, and no IPC
+  function draws one. The picture stays in the capture helper, which hands its text to the shell on its standard output: no file, no copy, no
+  notice, no journal. What the person encloses is sent if they ask about it, a password shown in clear included; it is on the screen before (residual).
 - **What comes back** is plain text without control characters or bidirectional overrides, at most 64 KiB, never run, copied or pasted
   without a button. Paste goes through ADR-0034's checks (same window, still open, no other surface).
 - **A model never runs anything.** Say's answer is a list of names, checked against the closed list; one unknown name or value refuses all of it.
@@ -294,6 +298,7 @@ The one path by which a text typed in the shell reaches another program's model.
 - **The lock** ends the question, closes the view and forgets both.
 - **Tests:** `tests/unit/tst_searchlocalmodel.qml`, `tests/shell/search_ask.sh` (proxy, redirect, body, connection closed at each end),
   `tests/shell/search_explain.sh` and `tests/shell/search_text.sh` (the same for Explain and the text commands),
+  `tests/shell/search_screen.sh` (a text on the screen: when it is read, what was sent, what is forgotten),
   `tests/shell/search_say.sh` (what is refused, what was sent, what ran).
 
 ### Private sockets of the security modules (not Quickshell IPC)

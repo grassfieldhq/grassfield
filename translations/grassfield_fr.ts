@@ -2,6 +2,79 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="fr" sourcelanguage="en">
 <context>
+    <name>About</name>
+    <message>
+        <source>Ask About Text on the Screen…</source>
+        <translation>Demander à propos d’un texte à l’écran…</translation>
+    </message>
+    <message>
+        <source>Draw an area. %1</source>
+        <comment>%1: On this computer, with a model&apos;s name</comment>
+        <translation>Tracez une zone. %1</translation>
+    </message>
+    <message>
+        <source>Text on the Screen</source>
+        <translation>Texte à l’écran</translation>
+    </message>
+    <message>
+        <source>Nothing is sent before you ask.</source>
+        <translation>Rien n’est envoyé avant votre demande.</translation>
+    </message>
+    <message>
+        <source>Waiting for an answer…</source>
+        <translation>En attente d’une réponse…</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <comment>a button: puts the question typed in the field</comment>
+        <translation>Demander</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Choose Another Area</source>
+        <translation>Choisir une autre zone</translation>
+    </message>
+    <message>
+        <source>Type a question about this text</source>
+        <translation>Écrivez une question sur ce texte</translation>
+    </message>
+    <message>
+        <source>No text was found there.</source>
+        <translation>Aucun texte trouvé à cet endroit.</translation>
+    </message>
+    <message>
+        <source>There is too much text there: %1 characters, and a model gets %2 at most.</source>
+        <translation>Il y a trop de texte à cet endroit&#xa0;: %1 caractères, et un modèle en reçoit %2 au plus.</translation>
+    </message>
+    <message>
+        <source>Text recognition is not installed.</source>
+        <translation>La reconnaissance de texte n’est pas installée.</translation>
+    </message>
+    <message>
+        <source>The screen could not be read.</source>
+        <translation>L’écran n’a pas pu être lu.</translation>
+    </message>
+    <message>
+        <source>screen</source>
+        <translation>écran</translation>
+    </message>
+    <message>
+        <source>area</source>
+        <translation>zone</translation>
+    </message>
+    <message>
+        <source>read</source>
+        <translation>lire</translation>
+    </message>
+    <message>
+        <source>translation</source>
+        <translation>traduction</translation>
+    </message>
+</context>
+<context>
     <name>AboutFacts</name>
     <message>
         <source>%1 (1 thread)</source>
@@ -15367,6 +15440,11 @@
         <translation>Demander</translation>
     </message>
     <message>
+        <source>This Text</source>
+        <comment>the results&apos; group while the field asks about a text read on the screen</comment>
+        <translation>Ce texte</translation>
+    </message>
+    <message>
         <source>Say</source>
         <comment>the results&apos; group whose row turns a sentence into actions</comment>
         <translation>Dire</translation>
@@ -15806,6 +15884,10 @@
         <translation>Nom de la commande</translation>
     </message>
     <message>
+        <source>Ask About This Text</source>
+        <translation>Demander à propos de ce texte</translation>
+    </message>
+    <message>
         <source>Type to search applications, files, calculations and commands</source>
         <translation>Saisissez pour rechercher des applications, des fichiers, des calculs et des commandes</translation>
     </message>
@@ -15816,6 +15898,10 @@
     <message>
         <source>Return keeps the command under this name, Escape does not</source>
         <translation>Entrée garde la commande sous ce nom, Échap l’abandonne</translation>
+    </message>
+    <message>
+        <source>Return puts the question to the model with the text beside it</source>
+        <translation>Retour pose la question au modèle avec le texte affiché à côté</translation>
     </message>
     <message>
         <source>More</source>

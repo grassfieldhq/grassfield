@@ -1,0 +1,7 @@
+#!/bin/sh
+# A stand-in for grassfield-capture over the files of $GF_SCREEN (tests/shell/search_screen.sh): prints `text` and ends with `code`, after
+# `hold` is gone. What it is asked is kept in `asked`.
+echo "$*" >>"$GF_SCREEN/asked"
+while [ -e "$GF_SCREEN/hold" ]; do sleep 0.02; done
+cat "$GF_SCREEN/text"
+exit "$(cat "$GF_SCREEN/code")"

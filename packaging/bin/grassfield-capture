@@ -55,6 +55,10 @@
 # `wl-copy --sensitive` (never in clipboard history, ADR-0034 PV-1) and never written to the result file, else the text is
 # copied. A notice says it (no text gives one); kind "text" in the result file holds the first 512 characters of text (and "qr": true when it came from a QR code, never the data).
 # Refused under the lock.
+#   grassfield-capture text --print [--geometry "X,Y WxH"]
+# The same area read for the shell's Search (ADR-0094 D-12, docs/specs/text-commands.md): its text goes to the standard output and nowhere
+# else: no copy, no notice, no result file. QR codes are not read (one may hold a password). Exit 0 with the text, 3 when no area
+# was chosen, 4 when there is no text in it, 5 without tesseract or its languages, 1 when it is refused or fails.
 #   grassfield-capture selection --freeze [--save ...] [--pointer]   (ADR-0066 D-1, C4)
 #   grassfield-capture choose --token T (--geometry "X,Y WxH" | --cancel)
 # The frozen screen: after the shooting handshake every display is grabbed into $XDG_RUNTIME_DIR/grassfield/frozen/ (0700, files
@@ -155,6 +159,8 @@ OUTPUT_NAME = re.compile(r"[A-Za-z0-9._-]{1,64}")
 TOOL_SECONDS = 60
 TOOL_OUTPUT_MAX = 4 * 1024 * 1024
 TEXT_MAX = 1 << 20
+# How `text --print` ends without a text: no area chosen, none in it, nothing to read it with.
+NOT_CHOSEN, NO_TEXT, NO_TOOL = 3, 4, 5
 TESSERACT = ["--oem", "1", "--psm", "6", "--dpi", "300"]
 ZBAR = ["-q", "-Sdisable", "-Sqrcode.enable", "-"]
 LANGUAGE_NAME = re.compile(r"[A-Za-z0-9_]{1,32}")
@@ -1609,6 +1615,28 @@ def copy_text(text, sensitive=False):
         pass
 
 
+def recognised(image):
+    # The text of a picture (ADR-0066 D-7): None without tesseract or a language of its own, "" when there is none.
+    languages = session_languages() if shutil.which("tesseract") else ""
+    if not languages:
+        return None
+    r = tool(["tesseract", "stdin", "stdout"] + TESSERACT + ["-l", languages], image)
+    return r[1].decode("utf-8", "replace").replace("\f", "").strip() if r is not None and r[0] == 0 else ""
+
+
+def print_text(image):
+    # `text --print`: the text to the shell, that reads this process's standard output.
+    found = recognised(image)
+    if not found:
+        return NO_TOOL if found is None else NO_TEXT
+    try:
+        sys.stdout.buffer.write(found[:TEXT_MAX].encode("utf-8"))
+        sys.stdout.buffer.flush()
+    except OSError:
+        return 1
+    return 0
+
+
 def text(opts):
     # Capture Text (ADR-0066 D-7, slice C3): an area (--geometry, else the crosshair), grim, the QR codes in it copied as
     # sensitive when there are any, else its text copied; a notice says what happened. QR data is never written to the result
@@ -1624,11 +1652,11 @@ def text(opts):
         ready = close_previous()
     else:
         if selecting(crosshair(False)):
-            return 0
+            return NOT_CHOSEN if opts["print"] else 0
         ready = close_previous()
         sel = choose(monitors)
         if sel is None:
-            return 0
+            return NOT_CHOSEN if opts["print"] else 0
     time.sleep(max(0.0, ready - time.monotonic()))
     if lock_requested():
         return 1
@@ -1639,17 +1667,15 @@ def text(opts):
         if r is None or r.returncode != 0 or not r.stdout:
             return 1
         image = r.stdout
+    if opts["print"]:
+        return print_text(image)
     place, scale = place_of(sel, monitors, "")
     codes = read_codes(image)
     if codes:
         copy_text("\n".join(codes), sensitive=True)
         body, shown = QR_COPIED, ""
     else:
-        found = ""
-        if shutil.which("tesseract"):
-            languages = session_languages()
-            r = tool(["tesseract", "stdin", "stdout"] + TESSERACT + ["-l", languages], image) if languages else None
-            found = r[1].decode("utf-8", "replace").replace("\f", "").strip() if r is not None and r[0] == 0 else ""
+        found = recognised(image)
         if not found:
             notify([], TEXT_TITLE, TEXT_NONE if shutil.which("tesseract") else TEXT_MISSING, picture=False)
             return 0
@@ -1920,9 +1946,11 @@ def parse(args):
                     "geometry": {"x": int(m[1]), "y": int(m[2]), "w": int(m[3]), "h": int(m[4])}}
         return None
     if args[:1] == ["text"]:
-        m = GEOMETRY_ARG.fullmatch(args[2]) if len(args) == 3 and args[1] == "--geometry" else None
-        if args == ["text"] or (m and int(m[3]) > 0 and int(m[4]) > 0):
-            return {"action": "text", "geometry": {"x": int(m[1]), "y": int(m[2]), "w": int(m[3]), "h": int(m[4])} if m else None}
+        printed = args[1:2] == ["--print"]
+        rest = args[2:] if printed else args[1:]
+        m = GEOMETRY_ARG.fullmatch(rest[1]) if len(rest) == 2 and rest[0] == "--geometry" else None
+        if not rest or (m and int(m[3]) > 0 and int(m[4]) > 0):
+            return {"action": "text", "print": printed, "geometry": {"x": int(m[1]), "y": int(m[2]), "w": int(m[3]), "h": int(m[4])} if m else None}
         return None
     action = "shot"
     if args[:1] == ["record"]:
@@ -1981,7 +2009,7 @@ def main():
                          "       grassfield-capture selection --previous [--save ...] [--timer 0|3|5|10] [--pointer]\n"
                          "       grassfield-capture selection --freeze [--save ...] [--pointer]\n"
                          "       grassfield-capture choose --token T (--geometry 'X,Y WxH' | --cancel)\n"
-                         "       grassfield-capture text [--geometry 'X,Y WxH']\n"
+                         "       grassfield-capture text [--print] [--geometry 'X,Y WxH']\n"
                          "       grassfield-capture stop\n")
         return 2
     if opts["action"] == "stop":
@@ -1994,7 +2022,7 @@ def main():
         try:
             return text(opts)
         except Cancelled:
-            return 0
+            return NOT_CHOSEN if opts["print"] else 0
     if opts["save"] is None:
         opts["save"] = stored_location()  # the keys: the toolbar's Save to
     if opts["action"] == "record" and opts["save"] == "clipboard":

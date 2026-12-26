@@ -1,4 +1,5 @@
 module qs.search
+About 1.0 About.qml
 BuiltinCommands 1.0 BuiltinCommands.qml
 CommandStore 1.0 CommandStore.qml
 Kept 1.0 Kept.qml
