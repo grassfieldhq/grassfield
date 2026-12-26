@@ -71,6 +71,7 @@ namespace gf::prompter::nm {
         QString    ssid;     // flattened, not empty
         QString    identity; // Enterprise: the connection's username, flattened, shown read-only (never answered)
         QByteArray setting;  // the setting the reply fills: "802-11-wireless-security" or "802-1x"
+        bool       retry = false; // the secrets given before were refused (REQUEST_NEW): the sheet says so
         QByteArray key;      // "psk", "wep-key0".."wep-key3", or "password" for Enterprise
     };
 

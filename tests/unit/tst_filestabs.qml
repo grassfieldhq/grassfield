@@ -86,6 +86,7 @@ TestCase {
         property int windowHeight: 0
         property url newWindowUrl: "file:///sandbox"
         property var initialUrls: []
+        property var startWindows: []
         // FilesApp's: a drag from another application left a window (Main.qml outsideDrags).
         signal outsideDragEnded(var window, bool dropped)
     }

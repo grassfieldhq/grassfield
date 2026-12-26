@@ -5,7 +5,9 @@ import Grassfield.Ui
 // leading: a sentence at the start of the column). The sentence is written: the Backend's reason is a translated clause for the
 // kind of failure (UI audit 2026-12-09, section 10.6), never the tool's or the service's own words. Those are in the journal and
 // behind Show Details (SystemService.details). It says what failed (`what`), why, and what to do (`advice`): docs/design-system.md
-// section 13, "States and casing"; audit 2, A7-08 ("The action failed: timed out" named neither).
+// section 13, "States and casing"; audit 2, A7-08 ("The action failed: timed out" named neither). A note that
+// appears out of sight (a long list, a small window) brings itself into view (audit 2, A2a-08): the answer to a click is never below
+// the window's edge.
 StateMessage {
     id: root
 
@@ -18,9 +20,25 @@ StateMessage {
     property string advice: qsTr("Try again in a moment.")
     readonly property string reason: root.system ? (root.system.errors[root.tag] ?? "") : ""
 
+    // The page says this failure itself, beside what failed (Wi-Fi: under the network that was clicked).
+    property bool elsewhere: false
+
+    // The pane it stands in, scrolled so that the whole note shows (SettingsPage.reveal).
+    function showItself(): void {
+        let p = root.parent;
+        while (p && !(p instanceof SettingsPage))
+            p = p.parent;
+        if (p && root.visible)
+            (p as SettingsPage).reveal(root);
+    }
+
+    // Once the column has placed it.
+    onVisibleChanged: if (root.visible)
+        Qt.callLater(root.showItself)
+
     // A hidden note takes no room in the page's column (a height bound to the visibility loops through the wrapped text's
     // implicit height once the page is shown).
-    visible: root.reason !== ""
+    visible: root.reason !== "" && !root.elsewhere
     x: Tokens.spacingMd
     width: parent ? parent.width - 2 * Tokens.spacingMd : implicitWidth
     leading: true

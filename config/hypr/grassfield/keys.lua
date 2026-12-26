@@ -253,6 +253,14 @@ function M.letter_free(mods, letter)
   return true
 end
 
+-- Where a letter or a sign is on the first layout ("code:24"), nil when it is not on a key alone: two names of one key are then the same
+-- keys for the person's own shortcuts (shortcuts.lua, as OwnShortcuts.js with the same signs).
+function M.place(key)
+  local first, sign = M.layouts[1], sign_of(key)
+  local at = first and sign and first.at[sign]
+  return at and "code:" .. at or nil
+end
+
 -- What to send so that the application receives a letter, a sign or a digit: the key by its place on the first layout.
 -- Hyprland sends a forwarded key with the first layout in force, whatever layout is in use, but looks its name up on the one in
 -- use: by name, Super+A sent Ctrl+Q with a US keyboard in use after a French one, and nothing at all with a Cyrillic one.

@@ -47,6 +47,12 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-60 and
 14. **KS14 A slow start** loses no shortcut. Hyprland 0.57 stops a configuration that takes more than 1.5 s to read and goes on with what it read; the
     shortcuts come late in it. `config/hypr/grassfield/whole.lua`, loaded first, sees it once the reading has ended and has it read again
     (everything is in memory by then), twice at most per session.
+15. **KS15 The person's own shortcuts** (ADR-0083, `config/hypr/grassfield/shortcuts.lua`) are applied to the keys KS1 to KS7 chose for the keyboard in
+    use, not before: a change is known by the action and the key it has there (on a French keyboard Super+Shift+: for the list of shortcuts),
+    and `keys.lua` says which names are one key. The other keys of an action (a second layout's, Alt+F4, F1, the keypad's) go with the first
+    one. Changing a shortcut never moves another one: the keys are chosen as if nothing had changed, then a key given to an action is
+    its alone. What can change is the same list for both sheets: all but the held keys (Super+Tab…), the pointer, the runs of digits, the
+    screenshots and the commands of the application in front.
 
 ## Interfaces
 - `config/hypr/grassfield/keys.lua`: the choice (KS1 to KS7), used by `bindings.lua` and `forwarding.lua`. `keysigns.lua` is generated from
@@ -59,7 +65,8 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-60 and
 `tests/shell/key_layouts.py` presses the session's binds on every layout Settings offers, as Hyprland matches them: one action per press, every
 action reachable, the right digit or sign received, two layouts at once. It keeps `tests/unit/data/binds.json`, which the list's tests read
 (`tst_settingsstore.qml`, `tst_shortcutlist.qml`). Also `bindings_forward.sh`, `bindings_inprocess.sh`, `session_input.sh`, `tst_shortcuts.qml`,
-`tst_windowtiling.qml` (`desktopTarget`), `tst_settingskeyboard.qml`; `config_whole.sh` (KS14).
+`tst_windowtiling.qml` (`desktopTarget`), `tst_settingskeyboard.qml`; `config_whole.sh` (KS14);
+`own_shortcuts.sh` and `tst_ownshortcuts.qml` (KS15: on French, on two layouts, the two lists alike).
 
 ## Known limitations
 - Fifteen variants (phonetic alphabets without Q or W, layouts for programmers or for one hand) have no key left for one action; the test names them.

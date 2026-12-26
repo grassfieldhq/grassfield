@@ -12,7 +12,7 @@ TestCase {
     // As Hyprland 0.57.2 answers `hyprctl -j --batch "getoption …;getoption …"` (captured on the test machine).
     readonly property string answer: '{"option": "input:kb_layout", "str": "fr", "set": true }\n\n\n{"option": "input:kb_variant", "str": "", "set": true }\n\n\n'
         + '{"option": "input:repeat_rate", "int": 40, "set": true }\n\n\n{"option": "input:repeat_delay", "int": 500, "set": true }\n\n\n'
-        + '{"option": "input:sensitivity", "float": 0.330000, "set": true }\n\n\n{"option": "input:natural_scroll", "bool": false, "set": true }\n\n\n'
+        + '{"option": "input:sensitivity", "float": 0.330000, "set": true }\n\n\n{"option": "input:natural_scroll", "bool": false, "set": true }\n\n\n{"option": "input:left_handed", "bool": false, "set": true }\n\n\n'
         + '{"option": "input:touchpad:natural_scroll", "bool": true, "set": true }\n\n\n{"option": "input:touchpad:tap_to_click", "bool": true, "set": true }\n\n\n'
         + '{"option": "input:touchpad:clickfinger_behavior", "bool": true, "set": true }\n'
 

@@ -230,6 +230,35 @@ LUA
 
 out=$(env -i PATH="$PATH" lua "$tmp/run.lua" "$root")
 echo "$out" | sed 's/^/    /'
+# ADR-0083: an input method of fcitx5's profile counts as a source, and the shell steps through both.
+cat >"$tmp/methods.lua" <<'LUA'
+local repo = arg[1]
+local binds = {}
+local function proxy(path)
+  return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end,
+                            __call = function(_, ...) return { dsp = path, args = { ... } } end })
+end
+hl = setmetatable({
+  bind = function(keys, d, opts) binds[keys] = d; if type(d) == "table" then d.locked = opts and opts.locked end end,
+  get_layers = function() return {} end,
+  get_config = function(key) if key == "input.kb_layout" then return "fr" end end,
+}, { __index = function() return function() end end })
+hl.dsp = proxy("dsp")
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
+package.loaded["grassfield.input"] = dofile(repo .. "/config/hypr/grassfield/input.lua")
+dofile(repo .. "/config/hypr/grassfield/bindings.lua")
+local function of(k) return binds[k] and binds[k].args[1] .. " " .. tostring(binds[k].locked) or "unbound" end
+print(of("CTRL + SPACE") .. " | " .. of("CTRL + ALT + SPACE"))
+LUA
+mkdir -p "$tmp/none/fcitx5" "$tmp/one/fcitx5"
+printf '[Groups/0]\nName=Default\nDefault Layout=fr\nDefaultIM=mozc\n\n[Groups/0/Items/0]\nName=keyboard-fr\nLayout=\n' | tee "$tmp/none/fcitx5/profile" >"$tmp/one/fcitx5/profile"
+printf '\n[Groups/0/Items/1]\nName=mozc\nLayout=\n\n[GroupOrder]\n0=Default\n' >>"$tmp/one/fcitx5/profile"
+desc="A12-01: with an input method in use, Ctrl+Space goes to the shell even with one layout, on the lock screen too"
+check test "$(env -i PATH="$PATH" XDG_CONFIG_HOME="$tmp/one" lua "$tmp/methods.lua" "$root")" = "gfkey/1 input previous true | gfkey/1 input next true"
+desc="A12-01: one layout and no input method: Ctrl+Space stays the applications', in a dev session always"
+check test "$(env -i PATH="$PATH" XDG_CONFIG_HOME="$tmp/none" lua "$tmp/methods.lua" "$root")" = "unbound | unbound"
+check test "$(env -i PATH="$PATH" XDG_CONFIG_HOME="$tmp/one" GRASSFIELD_DEV=1 lua "$tmp/methods.lua" "$root")" = "unbound | unbound"
+
 desc="ADR-0078: Ctrl+arrows and Ctrl+1..9 are free for the applications, the Desktops are on Super+Alt+arrows and Super+Ctrl+1..9 (Shift: with the window), Ctrl+Up sends the Overview request in-process"
 check grep -qxF "desktops free free free free overview:toggle desktops:go:previous desktops:go:next desktops:send:next desktops:go:3 desktops:send:3" <<<"$out"
 desc="A3-24, A3-25: the shell finds the desktop by the number it shows; while it restarts Hyprland's own numbers do"
@@ -314,7 +343,7 @@ desc="Files and Preview menus show the chord the user presses (Super+1..4, Super
 check bash -c 'f="$1/apps/files/qml/GlobalMenu.qml"; p="$1/apps/preview/qml/GlobalMenu.qml"; for k in 1 2 3 4 Up; do grep -q "shortcut: \"Super+$k\"" "$f" || exit 1; done; grep -q "shortcut: \"Super+9\"" "$p" && grep -q "shortcut: \"Ctrl+O\"" "$f" && ! grep -q "shortcut: \"Ctrl+\(1\|2\|3\|4\|Up\|Down\|9\)\"" "$f" "$p"' _ "$root"
 
 desc="Settings > Keyboard, the shell's sheet and Help list what the compositor has (hyprctl binds -j), named by the keyboard in use"
-check bash -c 'grep -qF "[\"hyprctl\", \"binds\", \"-j\"]" "$1/apps/settings/qml/KeyboardPage.qml" && grep -q "Bindings.fromBinds" "$1/apps/settings/qml/KeyboardPage.qml" && grep -qF "line: \"j/binds\"" "$1/shell/platform/SessionKeys.qml" && grep -q "SessionKeys {" "$1/shell/overlay/ShortcutsPanel.qml" && grep -q "SessionKeys {" "$1/shell/overlay/HelpPanel.qml"' _ "$root"
+check bash -c 'grep -qF "[\"hyprctl\", \"binds\", \"-j\"]" "$1/apps/settings/qml/KeyboardPage.qml" && grep -q "OwnShortcuts.entries(binds" "$1/apps/settings/qml/KeyboardShortcutsSheet.qml" && grep -q "Bindings.signs(" "$1/apps/settings/qml/KeyboardPage.qml" && grep -qF "line: \"j/binds\"" "$1/shell/platform/SessionKeys.qml" && grep -q "SessionKeys {" "$1/shell/overlay/ShortcutsPanel.qml" && grep -q "SessionKeys {" "$1/shell/overlay/HelpPanel.qml"' _ "$root"
 
 f2=$(sed -n 's/^menubar-f2 //p' <<<"$out")
 f8=$(sed -n 's/^menubar-f8 //p' <<<"$out")

@@ -18,16 +18,6 @@
 
 namespace grassfield::i18n {
 
-// GRASSFIELD_LANG (dev override) wins; otherwise the system locale (LC_ALL/LC_MESSAGES/LANG).
-inline QString systemLanguage()
-{
-    const QString forced = qEnvironmentVariable("GRASSFIELD_LANG");
-    if (!forced.isEmpty())
-        return forced;
-    const QString name = QLocale::system().name(); // "fr_FR", or "C" when unset
-    return name == QLatin1String("C") ? QStringLiteral("en") : name;
-}
-
 // A dev session: GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1". The one run-mode predicate of ADR-0019,
 // written out here until the C++ header apps/runmode.h (refactor wave 2, slice M6) reaches main; shell/lib/RunMode.js
 // holds the same rule and tests/fixtures/run-mode-vectors.json the shared vectors.
@@ -43,6 +33,33 @@ inline QString translationsDir()
 {
     const QString dir = devSession() ? qEnvironmentVariable("GRASSFIELD_TRANSLATIONS_DIR") : QString();
     return dir.isEmpty() ? QStringLiteral("/usr/share/grassfield/translations") : dir;
+}
+
+// The language Grassfield speaks for a session in `name` ("es_MX"): that one when it is English or has a catalogue, else English
+// there ("en_MX"). Without a catalogue the words are English: the names of the days and months must be too, or the clock reads
+// "Thu" in one place and "jue" in another (audit 2, A7-09).
+inline QString spokenLanguage(const QString &name)
+{
+    const QString language = name.section(QLatin1Char('_'), 0, 0);
+    if (language == QLatin1String("en"))
+        return name;
+    const QDir dir(translationsDir());
+    for (const QString &candidate : {name, language}) {
+        if (dir.exists(QStringLiteral("grassfield_%1.qm").arg(candidate)))
+            return name;
+    }
+    const QString territory = name.contains(QLatin1Char('_')) ? name.section(QLatin1Char('_'), -1) : QString();
+    return territory.isEmpty() ? QStringLiteral("en") : QStringLiteral("en_") + territory;
+}
+
+// GRASSFIELD_LANG (dev override) wins; otherwise the system locale (LC_ALL/LC_MESSAGES/LANG), as Grassfield speaks it.
+inline QString systemLanguage()
+{
+    const QString forced = qEnvironmentVariable("GRASSFIELD_LANG");
+    if (!forced.isEmpty())
+        return forced;
+    const QString name = QLocale::system().name(); // "fr_FR", or "C" when unset
+    return name == QLatin1String("C") ? QStringLiteral("en") : spokenLanguage(name);
 }
 
 // The language of the words, as a locale: "fr_FR" for "fr". What names a language or picks a translated name (a desktop entry's

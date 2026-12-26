@@ -65,30 +65,52 @@ end
 local kb_layout, kb_variant = hl.get_config("input.kb_layout"), hl.get_config("input.kb_variant")
 local keys_of = require("grassfield.keys").setup(kb_layout, kb_variant)
 
+-- The person's own shortcuts (Settings > Keyboard, ADR-0083): shortcuts.lua beside keyboard.lua. Without the module every bind keeps its keys.
+local own_ok, own = pcall(require, "grassfield.shortcuts")
+if not own_ok then own = nil end
+if own then own.setup(keys_of.layouts[1] and keys_of.place or nil) end
+
 local function bind(keys, description, dispatcher, opts)
   opts = opts or {}
   opts.description = description
   keys = keys_of.chord(keys)
   keys_of.mark(keys)
-  hl.bind(keys, keys_of.first(keys, dispatcher), opts)
+  for _, now in ipairs(own and own.keys(keys, description) or { keys }) do hl.bind(now, keys_of.first(now, dispatcher), opts) end
 end
 -- The screenshot keys are bound by system.lua, after this file: nothing else takes their places.
 for _, code in ipairs({ 11, 12, 13 }) do keys_of.mark("SUPER + SHIFT + code:" .. code) end
 
--- The chords keys_of chose for one action: { { chord, dispatcher }... }.
-local function bind_chords(chords, description, opts)
-  for _, c in ipairs(chords) do
-    local own = {}
-    for k, v in pairs(opts or {}) do own[k] = v end
-    bind(c[1], description, c[2], own)
+-- Which of an action's first keys (`firsts`: one chord or a list) the person changed, nil when it has them all still.
+local function changed(firsts, description)
+  for _, keys in ipairs(type(firsts) == "table" and firsts or { firsts }) do
+    if own and not own.untouched(keys_of.chord(keys), description) then return keys end
   end
+  return nil
+end
+-- Second keys for an action: there while its first ones are.
+local function also(keys, firsts, description, dispatcher, opts)
+  if not changed(firsts, description) then bind(keys, description, dispatcher, opts) end
+end
+
+-- The chords keys_of chose for one action: { { chord, dispatcher }... }. One is the same shortcut on another layout: all of them go when
+-- the person changes it. Gives the chords, for also().
+local function bind_chords(chords, description, opts)
+  local firsts = {}
+  for i, c in ipairs(chords) do firsts[i] = c[1] end
+  local own_keys = changed(firsts, description)
+  for _, c in ipairs(chords) do
+    local options = {}
+    for k, v in pairs(opts or {}) do options[k] = v end
+    if own_keys == nil or own_keys == c[1] then bind(c[1], description, c[2], options) else keys_of.mark(keys_of.chord(c[1])) end
+  end
+  return firsts
 end
 
 -- An action on a sign, wherever the keyboard has it.
 local function bind_sign(mods, signs, description, dispatcher, opts)
   local chords = {}
   for _, c in ipairs(keys_of.sign(mods, signs)) do chords[#chords + 1] = { c.chord, dispatcher } end
-  bind_chords(chords, description, opts)
+  return bind_chords(chords, description, opts)
 end
 
 -- App switcher (Super+Tab, Super as ⌘; shell/switcher; docs/specs/switcher.md, Key handling). No key map (submap) is used: the
@@ -187,7 +209,7 @@ bind("SUPER + CTRL + G", "Toggle floating/tiling", hl.dsp.window.float({ action 
 bind("SUPER + M", "Minimize window", shell("windows", "minimize"))
 bind("SUPER + H", "Hide app", in_switcher_else("hide", shell("windows", "hide")))
 -- Alt+F4 closes the window too: the key learnt elsewhere, free here (F4 alone is Apps).
-bind("ALT + F4", "Close window", hl.dsp.window.close())
+also("ALT + F4", "SUPER + W", "Close window", hl.dsp.window.close())
 bind("SUPER + mouse:272", "Move window", hl.dsp.window.drag(), { mouse = true })
 bind("SUPER + mouse:273", "Resize window", hl.dsp.window.resize(), { mouse = true })
 
@@ -293,8 +315,8 @@ local function by_place()
   end
   bind_chords(keys_of.digit("SUPER + ALT", 8, shell("zoom", "toggle")), "Turn screen zoom on or off")
   if type(input) == "table" and input.control_changes_desktop and input.control_changes_desktop() then
-    bind("CTRL + LEFT", "Previous Space", desktop("previous"))
-    bind("CTRL + RIGHT", "Next Space", desktop("next"))
+    also("CTRL + LEFT", "SUPER + ALT + LEFT", "Previous Space", desktop("previous"))
+    also("CTRL + RIGHT", "SUPER + ALT + RIGHT", "Next Space", desktop("next"))
     for n = 1, 9 do bind_chords(keys_of.digit("CTRL", n, desktop(n)), "Go to Desktop 1 to 9") end
   end
 end
@@ -314,13 +336,18 @@ if type(kb_layout) == "string" and kb_layout ~= "" then
     all_latin = all_latin and not (type(input) == "table" and input.latin and not input.latin(layout))
   end
 end
-if layouts >= 2 then
+-- An input method (Japanese, Chinese, Korean: fcitx5's, ADR-0083) counts as a source: with one, the shell steps through the layouts and
+-- the methods (InputSource.stepSource), since Hyprland knows only the layouts. The shell has this file read again when the first one comes.
+local methods = (not dev_session and type(input) == "table" and input.input_methods) and input.input_methods() or 0
+if layouts + methods >= 2 then
   -- The shortcuts follow the layout in use (the one the menu bar names): with French then US, Super+A pressed on the US layout
   -- closed the application, that key being Q on the first one. Only while every layout types Latin letters: on a Cyrillic one no
   -- letter would be found, and the first layout (always a Latin one, input.lua) goes on deciding.
-  if all_latin then hl.config({ input = { resolve_binds_by_sym = true } }) end
-  bind("CTRL + SPACE", "Previous input source", hl.dsp.exec_cmd("hyprctl switchxkblayout all prev"), { locked = true })
-  bind("CTRL + ALT + SPACE", "Next input source", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"), { locked = true })
+  if layouts >= 2 and all_latin then hl.config({ input = { resolve_binds_by_sym = true } }) end
+  local previous, following = hl.dsp.exec_cmd("hyprctl switchxkblayout all prev"), hl.dsp.exec_cmd("hyprctl switchxkblayout all next")
+  if methods > 0 then previous, following = shell("input", "previous"), shell("input", "next") end
+  bind("CTRL + SPACE", "Previous input source", previous, { locked = true })
+  bind("CTRL + ALT + SPACE", "Next input source", following, { locked = true })
 end
 
 -- Dictation (ADR-0045 OC-5, Settings > Keyboard > Dictation): Ctrl-Super-X starts and stops Omarchy's voxtype. Omarchy 4.0.6's own
@@ -385,15 +412,15 @@ bind("SUPER + CTRL + H", "Notification Center", shell("notifications", "toggleCe
 bind("SUPER + SHIFT + code:14", "Screenshot and recording options", shell("capture", "toggle"))
 -- The numeric keypad's 5 does the same (<KP5>, keycode 84: KP_5 with NumLock on, KP_Begin without; a keycode is the same in
 -- both states). hl.bind, not bind(): Settings > Keyboard lists the literal bind() lines, and this is the same shortcut.
-hl.bind("SUPER + SHIFT + code:84", shell("capture", "toggle"), { description = "Screenshot and recording options" })
+also("SUPER + SHIFT + code:84", "SUPER + SHIFT + code:14", "Screenshot and recording options", shell("capture", "toggle"))
 bind("SUPER + ALT + ESCAPE", "Force Quit Applications", shell("menubar", "panel forcequit ''"))
 bind("CTRL + ALT + DELETE", "Force Quit Applications", shell("menubar", "panel forcequit ''"))
 -- The keyboard shortcuts sheet: Super+/ (with Shift where the keyboard wants it) and Super+F1, which is on every keyboard. F1 alone
 -- shows it too, on the desktop and in Grassfield's own windows, which have no other help; everywhere else F1 is the application's help
 -- (forwarding.lua).
 local shortcuts_sheet = shell("menubar", "panel shortcuts ''")
-bind_sign("SUPER", { "slash" }, "Keyboard shortcuts", shortcuts_sheet)
-bind("SUPER + F1", "Keyboard shortcuts", shortcuts_sheet)
+local sheet_keys = bind_sign("SUPER", { "slash" }, "Keyboard shortcuts", shortcuts_sheet)
+also("SUPER + F1", sheet_keys, "Keyboard shortcuts", shortcuts_sheet)
 
 -- Keyboard access to the menu bar, its status menus and the Dock (gate A1): Ctrl+F2, Ctrl+F8 and Ctrl+F3.
 bind("CTRL + F2", "Focus the menu bar", shell("menubar", "open system ''"))
@@ -406,10 +433,10 @@ bind("SUPER + F3", "Show Desktop", shell("windows", "showDesktop"))
 bind("SUPER + F5", "Turn the screen reader on or off", shell("screenreader", "toggle"))
 -- Screen zoom (Super+Alt+8, = or + and -; GF-064). By the signs, as they are printed: by place, "-" was the key ")" of a French
 -- keyboard, so a person could enlarge the screen and not reduce it. The keypad's + and - do the same.
-bind_sign("SUPER + ALT", { "plus", "equal" }, "Zoom in", shell("zoom", "zoomIn"), { repeating = true })
-bind_sign("SUPER + ALT", { "minus" }, "Zoom out", shell("zoom", "zoomOut"), { repeating = true })
-bind("SUPER + ALT + KP_Add", "Zoom in", shell("zoom", "zoomIn"), { repeating = true })
-bind("SUPER + ALT + KP_Subtract", "Zoom out", shell("zoom", "zoomOut"), { repeating = true })
+local zoom_in = bind_sign("SUPER + ALT", { "plus", "equal" }, "Zoom in", shell("zoom", "zoomIn"), { repeating = true })
+local zoom_out = bind_sign("SUPER + ALT", { "minus" }, "Zoom out", shell("zoom", "zoomOut"), { repeating = true })
+also("SUPER + ALT + KP_Add", zoom_in, "Zoom in", shell("zoom", "zoomIn"), { repeating = true })
+also("SUPER + ALT + KP_Subtract", zoom_out, "Zoom out", shell("zoom", "zoomOut"), { repeating = true })
 -- Turn Dock hiding on or off (Super+Alt+D).
 bind("SUPER + ALT + D", "Turn Dock hiding on or off", shell("dock", "toggleAutohide"))
 -- Plateaus (by_place above brings the n-th forward): make the focused window a group of its own, give the plateaus of the focused
@@ -622,5 +649,5 @@ end
 
 -- The module's value (require("grassfield.bindings")): what forwarding.lua leaves alone and shows, and what
 -- tests/shell/bindings_inprocess.sh checks.
-return { tracked = tracked, shell_event = shell_event, in_process = in_process, windows_keys = windows_keys, shortcuts_sheet = shortcuts_sheet,
+return { tracked = tracked, shell_event = shell_event, in_process = in_process, windows_keys = windows_keys, shortcuts_sheet = not changed(sheet_keys, "Keyboard shortcuts") and shortcuts_sheet or nil,
   next_window = shell("windows", "cycleApp") }

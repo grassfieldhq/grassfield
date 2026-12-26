@@ -233,6 +233,7 @@ TestCase {
             volume: ["osd/Osd.qml"],
             brightness: ["osd/Osd.qml"],
             keyboard: ["osd/Osd.qml"],
+            input: ["osd/Osd.qml"],
             screenreader: ["services/ScreenReader.qml"]
         };
         for (const target in Shortcuts.requests) {

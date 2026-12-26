@@ -1,0 +1,42 @@
+#!/bin/sh
+# The language a new account starts in (audit 2, A1-07): the one chosen in Settings > Users > Add Account…, which AccountsService keeps
+# for it. Run by the session's environment file (packaging/uwsm/env-grassfield) at a login; does something once per account.
+#
+#   grassfield-language-seed        prints the locale the session is to use ("fr_FR.UTF-8"), nothing when the account has a language
+#                                   of its own already, or AccountsService has none for it, or this computer does not have it
+#
+# An account's own language is Omarchy's: `omarchy-language` writes ~/.config/omarchy/language and the session's LANG
+# (~/.config/uwsm/env.d/50-omarchy-language). Once either is there this script changes nothing, ever. Otherwise the language kept for
+# the account is handed to Omarchy's own `omarchy-language seed <code>` (what its installer runs), so that Settings, Omarchy and the
+# next logins all know it; an Omarchy without that command gets this session's LANG only.
+#
+# Test hooks, only in a development process (ADR-0019): GRASSFIELD_LANGUAGE_BUSCTL, GRASSFIELD_LANGUAGE_LOCALES (locales.json).
+set -eu
+
+config=${XDG_CONFIG_HOME:-${HOME:?}/.config}
+[ ! -s "$config/omarchy/language" ] && [ ! -e "$config/uwsm/env.d/50-omarchy-language" ] || exit 0
+
+busctl=busctl
+locales=${OMARCHY_PATH:-/usr/share/omarchy}/default/i18n/locales.json
+if [ "${GRASSFIELD_DEV:-}" = 1 ] && [ "${GRASSFIELD_SESSION:-}" != 1 ]; then
+  busctl=${GRASSFIELD_LANGUAGE_BUSCTL:-$busctl}
+  locales=${GRASSFIELD_LANGUAGE_LOCALES:-$locales}
+fi
+
+# s "fr_FR.UTF-8"
+wanted=$("$busctl" --system --timeout=3 get-property org.freedesktop.Accounts "/org/freedesktop/Accounts/User$(id -u)" org.freedesktop.Accounts.User Language 2>/dev/null \
+  | sed -n 's/^s "\([a-z]\{2,3\}\(_[A-Z]\{2\}\)\{0,1\}\.UTF-8\(@[a-z]\{2,16\}\)\{0,1\}\)"$/\1/p') || wanted=
+[ -n "$wanted" ] || exit 0
+# The locale is made on this computer (`locale -a` writes fr_FR.utf8).
+listed=$(printf '%s\n' "$wanted" | sed 's/\.UTF-8/.utf8/')
+locale -a 2>/dev/null | grep -qxF "$listed" || exit 0
+
+# Omarchy's code for it, the entry with that very locale. Without one (fr_CA.UTF-8) nothing is written: each login asks again.
+if command -v omarchy-language >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 && [ -r "$locales" ]; then
+  code=$(jq -r --arg l "$wanted" '[to_entries[] | select(.value.locale == $l) | .key] | first // empty' "$locales" 2>/dev/null) || code=
+  case $code in
+    '' | *[!A-Za-z-]*) ;;
+    *) OMARCHY_PATH=${OMARCHY_PATH:-/usr/share/omarchy} omarchy-language seed "$code" >/dev/null 2>&1 || true ;;
+  esac
+fi
+printf '%s\n' "$wanted"

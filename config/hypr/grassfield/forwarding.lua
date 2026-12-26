@@ -1,12 +1,15 @@
 -- Keys forwarded to the focused window (Super as ⌘, GF-024): word navigation on Alt+arrows, Command+number and Command+Up
--- on Super. Kept out of bindings.lua on purpose: the Settings Keyboard page parses that file's literal `bind("KEYS", "Description"`
--- lines and every description there needs an entry in apps/settings/qml/Bindings.js and the fr catalog (the page reads this
--- file's literal bind() and word_key() lines too). Loaded by core.lua for the real and the nested session.
+-- on Super. A description needs an entry in ui/Grassfield/Ui/Bindings.js and the fr catalog: the lists of shortcuts show it.
+-- Loaded by core.lua for the real and the nested session.
 
 -- bindings.lua has run (core.lua): the keys of the keyboard are set up, and the letters and signs it bound are marked.
 local keys_of = require("grassfield.keys")
 local session = require("grassfield.bindings")
 session = type(session) == "table" and session or {}
+
+-- A key the person gave to an action of the session (Settings > Keyboard, ADR-0083) goes to it, not to the application.
+local own_ok, own = pcall(require, "grassfield.shortcuts")
+if not own_ok then own = nil end
 
 local function bind(keys, description, dispatcher, opts)
   -- The keys learnt on Windows take these chords (bindings.lua, windows_keys).
@@ -15,7 +18,16 @@ local function bind(keys, description, dispatcher, opts)
   opts.description = description
   keys = keys_of.chord(keys)
   keys_of.mark(keys)
+  if own and own.given[own.canonical(keys)] then return end
   hl.bind(keys, keys_of.first(keys, dispatcher), opts)
+end
+-- An action of the session that is bound here because its key depends on the ones above: the person can change it as those of bindings.lua.
+local function bind_action(keys, description, dispatcher)
+  keys = keys_of.chord(keys)
+  keys_of.mark(keys)
+  for _, now in ipairs(own and own.keys(keys, description) or { keys }) do
+    hl.bind(now, keys_of.first(now, dispatcher), { description = description })
+  end
 end
 
 local function bind_chords(chords, description, opts)
@@ -292,12 +304,13 @@ end)
 -- letter is on it, the key beside the left Shift, else the one beside Return.
 for _, code in ipairs({ 49, 94, 51 }) do
   if session.next_window and keys_of.free("SUPER + code:" .. code) then
-    bind("SUPER + code:" .. code, "Next window of the application", session.next_window)
+    bind_action("SUPER + code:" .. code, "Next window of the application", session.next_window)
     break
   end
 end
 
--- F1 is the application's help. On the desktop and in Grassfield's own windows, which have none, it shows the shortcuts (as Super+F1).
+-- F1 is the application's help. On the desktop and in Grassfield's own windows, which have none, it shows the shortcuts (as Super+F1),
+-- unless the person gave the list other keys (session.shortcuts_sheet is nil then).
 if session.shortcuts_sheet then
   local help = forward("", "F1")
   bind("F1", "Keyboard shortcuts", function()

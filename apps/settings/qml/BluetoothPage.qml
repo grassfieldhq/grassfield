@@ -5,7 +5,8 @@ import "System.js" as System
 
 // Bluetooth (docs/audits/settings-parity-2026-10-26.md § Bluetooth): a header group (the switch, then
 // the computer's Bluetooth name), My Devices (the paired devices: a click connects one, and opens the sheet of one that is
-// connected, where Disconnect is a button, U11; (i) opens it too, with Forget This Device…) and Nearby Devices (found while the pane is open: Connect pairs, trusts and connects; Settings
+// connected, where Disconnect is a button, U11; (i) opens it too, with Forget This Device…; while the pane is open the other devices
+// see this computer, and the line under the switch says so only while it is true) and Nearby Devices (found while the pane is open: Connect pairs, trusts and connects; Settings
 // registers no pairing agent, so a device that needs a PIN says so). BlueZ over D-Bus: one read-only state (`bt.state`), every
 // action through SystemService, so never in a dev session (and no discovery there).
 SettingsPage {
@@ -29,13 +30,16 @@ SettingsPage {
     // The system bus said something changed while a reading was on its way: read once more after it.
     property bool stale: false
     property int misses: 0
-    property var controller: ({present: false, powered: false, discovering: false, alias: ""})
+    property var controller: ({present: false, powered: false, discovering: false, discoverable: false, alias: ""})
     property var devices: []
     property var nearby: []
     // MAC address being connected, disconnected or paired, until the action ends.
     property string pending: ""
     // This pane started a discovery (it stops it when it closes).
     property bool searching: false
+    // This pane asked for the computer to be seen (it takes it back when it closes); BlueZ refused, so it is not asked again.
+    property bool shown: false
+    property bool showRefused: false
 
     readonly property bool on: root.controller.present && root.controller.powered
 
@@ -49,7 +53,19 @@ SettingsPage {
 
     onDevicesChanged: System.syncModel(deviceModel, root.devices, "mac")
     onNearbyChanged: System.syncModel(nearbyModel, root.nearby, "mac")
-    onOnChanged: root.discover(root.on)
+    onOnChanged: {
+        root.discover(root.on);
+        // The radio off: nobody sees it, and there is nothing to take back.
+        if (!root.on)
+            root.shown = false;
+    }
+
+    // Seen by the other devices, or no longer. BlueZ ends it by itself after a few minutes; an open pane asks again.
+    function show(on: bool): void {
+        if (!root.system || typeof root.system.act !== "function" || root.system.dev || (on && root.showRefused) || (!on && !root.shown))
+            return;
+        root.shown = root.system.act(on ? "bluetooth visible" : "bluetooth hidden", System.btVisible(on), "bt.visible") && on;
+    }
 
     function refresh(): void {
         root.asking = true;
@@ -125,15 +141,26 @@ SettingsPage {
                     }
                     root.misses = ok ? 0 : root.misses;
                     const state = ok ? System.parseBtState(output) : null;
-                    root.controller = state ? {present: state.present, powered: state.powered, discovering: state.discovering, alias: state.alias}
-                                            : {present: false, powered: false, discovering: false, alias: ""};
+                    root.controller = state ? {present: state.present, powered: state.powered, discovering: state.discovering, discoverable: state.discoverable,
+                                                alias: state.alias}
+                                            : {present: false, powered: false, discovering: false, discoverable: false, alias: ""};
                     root.devices = state ? state.devices : [];
                     root.nearby = state ? state.nearby : [];
                     root.answered = true;
                     // A search that did not start is asked for again, unless the adapter is searching already.
                     if (root.on && !root.searching && !root.controller.discovering)
                         root.discover(true);
+                    if (root.on && !root.controller.discoverable)
+                        root.show(true);
                 }
+                break;
+            case "bt.visible":
+                // BlueZ refused: said by the line under the switch (the name alone), and not asked again.
+                if (!ok) {
+                    root.shown = false;
+                    root.showRefused = true;
+                }
+                root.refresh();
                 break;
             case "bt.discover":
                 // The search did not start: the pane is not searching, and the next reading asks again.
@@ -165,12 +192,16 @@ SettingsPage {
             root.backend.followBus("bt");
         root.refresh();
     }
-    Component.onDestruction: root.discover(false)
+    Component.onDestruction: {
+        root.show(false);
+        root.discover(false);
+    }
 
     SettingsGroup {
         // Not there, or the computer's Bluetooth name ("discoverable as …").
         footnote: root.answered && !root.controller.present ? qsTr("Bluetooth is not available: no adapter was found or the Bluetooth service is not running.")
-            : root.on && root.controller.alias !== "" ? qsTr("Other devices see this computer as “%1”.").arg(root.controller.alias) : ""
+            : !root.on || root.controller.alias === "" ? "" : root.controller.discoverable ? qsTr("While this page is open, other devices see this computer as “%1”.").arg(root.controller.alias)
+            : qsTr("This computer’s Bluetooth name is “%1”.").arg(root.controller.alias)
 
         SettingsRow {
             title: qsTr("Bluetooth")

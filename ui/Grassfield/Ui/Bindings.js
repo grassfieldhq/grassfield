@@ -20,6 +20,9 @@ const NAMES = {
     "code:49": QT_TRANSLATE_NOOP("Bindings", "Key above Tab"),
     "plus": "+", "colon": ":", "period": ".", "semicolon": ";", "grave": "`", "apostrophe": "'",
     "PRINT": QT_TRANSLATE_NOOP("Bindings", "Print Screen"),
+    // The keys a person may give to an action (OwnShortcuts.js).
+    "HOME": QT_TRANSLATE_NOOP("Bindings", "Home"), "END": QT_TRANSLATE_NOOP("Bindings", "End"),
+    "PAGE_UP": QT_TRANSLATE_NOOP("Bindings", "Page Up"), "PAGE_DOWN": QT_TRANSLATE_NOOP("Bindings", "Page Down"),
     "mouse:272": QT_TRANSLATE_NOOP("Bindings", "Left Mouse Button"),
     "mouse:273": QT_TRANSLATE_NOOP("Bindings", "Right Mouse Button")
 };
@@ -321,8 +324,12 @@ function plain(text) {
 
 // The keys of one action of `list` (fromBinds()), as shown. The media keys are named by their caps: they are not shortcuts to learn.
 function keysOf(list, description, tr, label) {
-    return runs(list.filter(b => b.description === description && !/XF86/.test(b.keys)).map(b => b.keys))
-        .map(k => label(translateKeys(k.first, tr).split(" + ").join("+")) + (k.last !== "" ? "…" + k.last : ""));
+    return runs(list.filter(b => b.description === description && !/XF86/.test(b.keys)).map(b => b.keys)).map(k => shownKeys(k, tr, label));
+}
+
+// One of runs() as it is shown: "Super+1…9".
+function shownKeys(run, tr, label) {
+    return label(translateKeys(run.first, tr).split(" + ").join("+")) + (run.last !== "" ? "…" + run.last : "");
 }
 
 // Every action of `list` that has a key, by its description: {description: {title, keys: [text]}}, `tr` and `label` as rows() takes

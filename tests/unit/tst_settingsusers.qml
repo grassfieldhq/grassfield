@@ -96,7 +96,6 @@ TestCase {
         id: fakeBackend
         QtObject {
             property bool devSession: false
-            property var pendingActions: ({})
             property var busQueries: []
             property var busActions: []
             property var followed: []
@@ -114,6 +113,16 @@ TestCase {
             }
             function followBus(what: string): void {
                 followed.push(what);
+            }
+            // The system's rule for passwords, the locales of the computer, and the change under way (the real Backend's latch).
+            property string pwquality: ""
+            property var queries: []
+            property var pendingActions: ({})
+            function readText(path: string): var {
+                return {exists: pwquality !== "", ok: true, text: path === "/etc/security/pwquality.conf" ? pwquality : ""};
+            }
+            function query(argv: var, tag: string): void {
+                queries.push({argv: argv, tag: tag});
             }
         }
     }
@@ -306,17 +315,65 @@ TestCase {
         verify(!sheet.confirmEnabled, "upper case");
         form.loginField.text = "dana";
         form.adminChoice.checked = true;
+        // A1-07: the language, of those this computer has; the session's own first.
+        compare(t.backend.queries, [{argv: ["locale", "-a"], tag: "accounts.languages"}]);
+        const own = Qt.locale().name + ".UTF-8";
+        t.backend.finished("accounts.languages", true, "C\nC.utf8\nPOSIX\nfr_FR.utf8\n" + Qt.locale().name + ".utf8\n");
+        compare(sheet.language, own);
+        const languages = find(sheet, i => i.objectName === "accountLanguage");
+        verify(languages.visible);
+        verify(languages.model.some(m => m.id === "fr_FR.UTF-8" && m.text === "Français"));
+        languages.picked("fr_FR.UTF-8");
+        // A13-12: the rule is written, and a password that is too short is told here, with nothing lost.
+        verify(find(sheet, i => i.visible && String(i.text).indexOf("At least 8 characters") === 0) !== null);
+        form.passwordField.text = "short";
+        form.verifyField.text = "short";
+        sheet.confirm();
+        verify(sheet.errorText.indexOf("at least 8 characters") > 0, sheet.errorText);
+        compare(form.passwordField.text, "short");
+        compare(t.backend.busActions.length, 0);
+        form.passwordField.text = "correct horse";
+        compare(sheet.errorText, "");
+        form.verifyField.text = "correct horse";
         sheet.confirm();
         compare(t.backend.busActions.length, 1);
-        compare(t.backend.busActions[0].op, {op: "account.create", name: "dana", fullName: "Dana Glen", password: "correct horse", admin: true});
+        compare(t.backend.busActions[0].op, {op: "account.create", name: "dana", fullName: "Dana Glen", password: "correct horse", admin: true, language: "fr_FR.UTF-8"});
         compare(form.passwordField.text, "", "the passwords are emptied once the request went");
         compare(form.verifyField.text, "");
         verify(sheet.shown, "it waits for the answer");
         t.backend.failed("accounts.act", "not allowed: the system refused the request");
         compare(sheet.errorText, "The account was not created: not allowed: the system refused the request.");
         verify(sheet.shown);
+        t.backend.finished("accounts.act", false, "");
+        // A2a-28: the cursor is in the first field that was emptied; the page behind does not repeat the reason.
+        verify(form.passwordField.activeFocus);
+        compare(t.system.errors["accounts.act"], undefined);
+        // A2a-25: the second try takes the refusal of the first one away, and says that it works.
+        form.passwordField.text = "correct horse 2";
+        form.verifyField.text = "correct horse 2";
+        sheet.errorText = "The account was not created.";
+        const working = find(sheet, i => i.objectName === "accountWorking");
+        verify(!working.visible);
+        sheet.confirm();
+        t.backend.pendingActions = {"accounts.act": "add account"};
+        compare(sheet.errorText, "");
+        verify(working.visible);
+        // What is typed meanwhile (for the administrator's prompt, before it is there) lands in no field; refused, the first
+        // emptied field has the keyboard again.
+        wait(0);
+        keyClick(Qt.Key_M);
+        compare(form.verifyField.text + form.passwordField.text, "");
+        t.backend.pendingActions = {};
+        t.backend.finished("accounts.act", false, "");
+        wait(0);
+        verify(form.passwordField.activeFocus);
+        keyClick(Qt.Key_M);
+        compare(form.passwordField.text, "m");
+        const made = [];
+        sheet.created.connect(name => made.push(name));
         t.backend.finished("accounts.act", true, "");
         verify(!sheet.shown, "created: closed");
+        compare(made, ["Dana Glen"]);
         // A full name with a comma is refused before anything is sent.
         sheet.openSheet();
         compare(sheet.form.fullNameField.text, "", "a new sheet starts empty");
@@ -381,13 +438,51 @@ TestCase {
         verify(sheet.confirmEnabled);
         sheet.confirm();
         compare(t.backend.busActions[0].op, {op: "account.setOwnPassword", current: "old secret pass", password: "new secret pass"});
-        compare(sheet.form.currentField.text, "", "every password field emptied once the request went");
-        compare(sheet.form.passwordField.text, "");
-        t.backend.failed("accounts.act", "the current password is not correct");
-        compare(sheet.errorText, "The password was not changed: the current password is not correct.");
+        compare(sheet.form.passwordField.text, "", "the new password is emptied once the request went");
+        compare(sheet.form.verifyField.text, "");
+        // A13-12: a new password that is refused is typed again, not the current one.
+        t.backend.failed("accounts.act", "the password is too easy to guess");
+        t.backend.finished("accounts.act", false, "");
+        compare(sheet.form.currentField.text, "old secret pass");
+        verify(sheet.form.passwordField.activeFocus);
         verify(sheet.shown, "a refusal keeps the sheet, never a second try by itself");
         compare(t.backend.busActions.length, 1);
+        compare(t.system.errors["accounts.act"], undefined, "the page behind does not repeat it");
+        // A current password that is refused is emptied, and the cursor is there (A2a-28).
+        sheet.form.passwordField.text = "new secret pass";
+        sheet.form.verifyField.text = "new secret pass";
+        sheet.confirm();
+        t.backend.failed("accounts.act", "the current password is not correct");
+        t.backend.finished("accounts.act", false, "");
+        compare(sheet.errorText, "The password was not changed: the current password is not correct.");
+        compare(sheet.form.currentField.text, "");
+        verify(sheet.form.currentField.activeFocus);
+        // Too short: told before anything is sent, by the system's own rule.
         sheet.cancel();
+        compare(sheet.form.passwordField.text, "");
+        t.backend.pwquality = "# rules\nminlen = 12\n";
+        sheet.openFor(state.accounts[0]);
+        verify(find(sheet, i => i.visible && String(i.text).indexOf("At least 12 characters") === 0) !== null);
+        sheet.form.currentField.text = "old secret pass";
+        sheet.form.passwordField.text = "eleven char";
+        sheet.form.verifyField.text = "eleven char";
+        const sent = t.backend.busActions.length;
+        sheet.confirm();
+        verify(sheet.errorText.indexOf("at least 12 characters") > 0, sheet.errorText);
+        compare(t.backend.busActions.length, sent);
+        compare(sheet.form.passwordField.text, "eleven char");
+        // Changed: the sheet closes, empties everything and tells the page.
+        const done = [];
+        sheet.changed.connect(name => done.push(name));
+        sheet.form.passwordField.text = "new secret pass";
+        sheet.form.verifyField.text = "new secret pass";
+        sheet.confirm();
+        t.backend.finished("accounts.act", true, "updated");
+        verify(!sheet.shown);
+        compare(sheet.form.currentField.text, "");
+        compare(done, [""]);
+        t.backend.busActions = [{}];
+        t.backend.pwquality = "";
         // Another account: AccountsService, after an administrator's password; no current password.
         sheet.openFor(state.accounts[1]);
         verify(!sheet.own);
@@ -413,6 +508,23 @@ TestCase {
         compare(t.item.vaultNote, "");
         t.backend.finished("accounts.act", true, "none");
         compare(t.item.vaultNote, "", "no Vault: nothing to say");
+        // What was done is said once the sheet closed, until the next change; the Vault's note says it otherwise.
+        const note = find(t.item, i => i.objectName === "accountsDone");
+        t.item.done = "Your password was changed.";
+        verify(note.visible);
+        t.backend.finished("accounts.act", true, "own");
+        verify(!note.visible);
+        t.backend.finished("accounts.act", true, "none");
+        t.backend.pendingActions = {"accounts.act": "rename account"};
+        compare(t.item.done, "");
+    }
+
+    function test_passwordRuleAndLanguages() {
+        compare(Users.minPassword(""), 8);
+        compare(Users.minPassword("# minlen = 9\n  minlen=14 \n"), 14);
+        compare(Users.minPassword("minlen = 2\n"), 6, "libpwquality never takes fewer");
+        compare(Users.accountLanguages("C\nPOSIX\nen_US\nen_US.utf8\nfr_FR.UTF-8\nde_DE.utf8\nfr_FR@euro\n", "fr_FR"), ["fr_FR.UTF-8", "de_DE.UTF-8", "en_US.UTF-8"]);
+        compare(Users.accountLanguages("", "fr_FR"), []);
     }
 
     function test_unknownOutcome() {

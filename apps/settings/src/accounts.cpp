@@ -1,6 +1,7 @@
 #include "accounts.h"
 
 #include <QBuffer>
+#include <QDebug>
 #include <QCoreApplication>
 #include <QDBusArgument>
 #include <QDBusObjectPath>
@@ -532,6 +533,13 @@ QString preparePicture(const QString &source, const QString &dir, QString *copy)
     return QString();
 }
 
+// A locale as LANG names it ("fr_FR.UTF-8", "ca_ES.UTF-8@valencia"), or "" (the system's).
+static bool isSessionLanguage(const QVariant &v)
+{
+    static const QRegularExpression re(QRegularExpression::anchoredPattern(QStringLiteral("([a-z]{2,3}(_[A-Z]{2})?\\.UTF-8(@[a-z]{2,16})?)?")));
+    return isString(v) && re.match(v.toString()).hasMatch();
+}
+
 bool isAccountAction(const QVariantMap &op)
 {
     return op.value(QStringLiteral("op")).toString().startsWith(QLatin1String("account."));
@@ -542,7 +550,8 @@ bool validAccountAction(const QVariantMap &op)
     const QString name = op.value(QStringLiteral("op")).toString();
     const QVariant uid = op.value(QStringLiteral("uid"));
     if (name == QLatin1String("account.create"))
-        return op.size() == 5 && isString(op.value(QStringLiteral("name"))) && isLoginName(op.value(QStringLiteral("name")).toString())
+        return (op.size() == 5 || (op.size() == 6 && isSessionLanguage(op.value(QStringLiteral("language")))))
+            && isString(op.value(QStringLiteral("name"))) && isLoginName(op.value(QStringLiteral("name")).toString())
             && isFullName(op.value(QStringLiteral("fullName"))) && isAccountPassword(op.value(QStringLiteral("password")))
             && isBool(op.value(QStringLiteral("admin")));
     if (name == QLatin1String("account.delete"))
@@ -630,8 +639,16 @@ QString runAccountAction(BusCaller &bus, const QVariantMap &op, const AccountsHo
         const QString path = created.args.isEmpty() ? QString() : cast<QDBusObjectPath>(created.args.first()).path();
         const QString unset = path.isEmpty() ? QCoreApplication::translate("SystemBus", "empty reply")
                                              : privileged(bus, path, kAccountsUser, QStringLiteral("SetPassword"), {hash, QString()});
-        if (unset.isEmpty())
+        if (unset.isEmpty()) {
+            // The language the new account starts in (audit 2, A1-07): AccountsService keeps it, and the account's first Grassfield
+            // session takes it (packaging/bin/grassfield-language-seed). An account without it works, in the system's language: a
+            // refusal here is for the journal, never a reason to say that the account was not made.
+            const QString language = op.value(QStringLiteral("language")).toString();
+            const QString kept = language.isEmpty() ? QString() : privileged(bus, path, kAccountsUser, QStringLiteral("SetLanguage"), {language}); // i18n-ignore: a name, not a text
+            if (!kept.isEmpty())
+                qWarning().noquote() << "settings: the new account's language was not kept:" << kept;
             return QString();
+        }
         // No password: the new account goes again with its home folder, so nothing is left half made.
         const BusReply uidReply = path.isEmpty() ? BusReply{}
                                                  : bus.call(kAccounts, path, kProps, QStringLiteral("Get"), {kAccountsUser, QStringLiteral("Uid")}, kReadMs);

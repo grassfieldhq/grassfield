@@ -44,7 +44,8 @@ const requests = {
     media: {toggle: [], next: [], previous: []},
     power: {button: []},
     brightness: {up: [], down: []},
-    keyboard: {up: [], down: []}
+    keyboard: {up: [], down: []},
+    input: {previous: [], next: []}
 };
 
 const gestureKinds = ["overview-open", "overview-close", "apps-open", "apps-close"];

@@ -7,8 +7,8 @@ import qs.services
 import "../services/PopupKinds.js" as PopupKinds
 
 // Keyboard Shortcuts (Super+/, the Grassfield menu; docs/specs/shortcuts.md): every key of the session, by group, with a search
-// field. The compositor gives the keys it really has, named as they are printed on the keyboard in use, so the sheet cannot name a key
-// that does nothing or something else.
+// field. The compositor gives the keys it really has, named as they are printed on the keyboard in use, with the person's own changes
+// (Settings > Keyboard, ADR-0083), so the sheet cannot name a key that does nothing or something else.
 Dialog {
     id: root
 

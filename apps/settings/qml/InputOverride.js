@@ -6,7 +6,7 @@
 // Hyprland holds and says it; `wins` in Settings' file then puts them back on top. Pure functions, unit-tested
 // (tests/unit/tst_inputoverride.qml).
 
-const OPTIONS = ["input:kb_layout", "input:kb_variant", "input:repeat_rate", "input:repeat_delay", "input:sensitivity", "input:natural_scroll",
+const OPTIONS = ["input:kb_layout", "input:kb_variant", "input:repeat_rate", "input:repeat_delay", "input:sensitivity", "input:natural_scroll", "input:left_handed",
     "input:touchpad:natural_scroll", "input:touchpad:tap_to_click", "input:touchpad:clickfinger_behavior"];
 // The one question (src/systemguard.cpp allows these very words).
 const QUERY = ["hyprctl", "-j", "--batch", OPTIONS.map(o => "getoption " + o).join(";")];
@@ -45,7 +45,7 @@ function keyboard(rate, delay, sources) {
 }
 
 function mouse(settings) {
-    return {"input:sensitivity": settings.sensitivity, "input:natural_scroll": settings.mouse_natural_scroll};
+    return {"input:sensitivity": settings.sensitivity, "input:natural_scroll": settings.mouse_natural_scroll, "input:left_handed": settings.left_handed};
 }
 
 function trackpad(settings) {

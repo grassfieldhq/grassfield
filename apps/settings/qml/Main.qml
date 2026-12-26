@@ -142,6 +142,9 @@ Window {
         if (joinNetwork.shown)
             joinNetwork.sheet.cancel();
         joinNetwork.sheet?.clearSecrets();
+        if (vpnAccount.shown)
+            vpnAccount.sheet.cancel();
+        vpnAccount.sheet?.clearSecrets();
         // Users (ADR-0077): the new passwords typed in Add Account… or Change Password….
         if (addAccount.shown)
             addAccount.sheet.cancel();
@@ -219,6 +222,14 @@ Window {
             return {file: "WifiPage.qml", given: machine, on: {
                 passwordRequested: net => wifiPassword.made().openFor(net),
                 accountRequested: net => joinNetwork.made().openFor(net),
+                // The form asks again, filled in, with the reason in it: the page need not repeat it.
+                joinFailed: (net, reason) => {
+                    if (root.sheetShown())
+                        return;
+                    joinNetwork.made().reopen(net, reason);
+                    if (joinNetwork.shown)
+                        sys.clearError("wifi.act");
+                },
                 forgetRequested: net => forgetNetwork.made().openFor(net),
                 detailsRequested: (net, device) => networkDetails.made().openFor(net, device)
             }};
@@ -230,10 +241,17 @@ Window {
         case "network":
             return {file: "NetworkPage.qml", given: machine, on: {
                 openRequested: pane => root.select(pane),
-                detailsRequested: (name, device) => networkDetails.made().openForService(name, device)
+                detailsRequested: (name, device) => networkDetails.made().openForService(name, device),
+                proxyRequested: proxy => proxySheet.made().openFor(proxy),
+                setupRequested: setup => terminalSetup.made().openFor(setup)
             }};
         case "vpn":
-            return {file: "VpnPage.qml", given: machine};
+            return {file: "VpnPage.qml", given: machine, on: {
+                setupRequested: setup => terminalSetup.made().openFor(setup),
+                accountRequested: vpn => vpnAccount.made().openFor(vpn),
+                renameRequested: vpn => vpnRename.made().openFor(vpn),
+                removeRequested: vpn => vpnRemove.made().openFor(vpn)
+            }};
         case "battery":
             return {file: "BatteryPage.qml", given: machine, on: {
                 infoRequested: (topic, power) => batteryInfo.made().openFor(topic, power),
@@ -272,7 +290,7 @@ Window {
         case "accessibility-alerts":
             return {file: "AccessibilityAlertsPage.qml", given: {store: cfg}};
         case "accessibility-keyboard":
-            return {file: "AccessibilityKeyboardPage.qml", on: openPane};
+            return {file: "AccessibilityKeyboardPage.qml", given: {backend: root.backend}, on: openPane};
         case "desktop":
             return {file: "DesktopPage.qml", given: settings, on: {screenCornersRequested: () => screenCornersSheet.made().open()}};
         case "windows":
@@ -333,9 +351,9 @@ Window {
                 addRequested: () => addAccount.made().openSheet()
             }};
         case "mouse":
-            return {file: "MousePage.qml", given: {backend: root.backend}, on: {openRequested: pane => root.select(pane)}};
+            return {file: "MousePage.qml", given: settings, on: {openRequested: pane => root.select(pane)}};
         case "trackpad":
-            return {file: "TrackpadPage.qml", given: {backend: root.backend}, on: {openRequested: pane => root.select(pane)}};
+            return {file: "TrackpadPage.qml", given: settings, on: {openRequested: pane => root.select(pane)}};
         case "printers":
             return {file: "PrintersPage.qml", given: machine, on: {
                 detailsRequested: printer => printerSheet.made().openFor(printer),
@@ -346,14 +364,14 @@ Window {
             }};
         case "keyboard":
             return {file: "KeyboardPage.qml", given: settings, on: {
-                shortcutsRequested: list => keyboardShortcuts.made().openWith(list),
+                shortcutsRequested: (binds, signs) => keyboardShortcuts.made().openWith(binds, signs),
                 sourcesRequested: (sources, layouts) => inputSources.made().openWith(sources, layouts),
                 setupRequested: setup => terminalSetup.made().openFor(setup)
             }};
         case "general":
             return {file: "GeneralPage.qml", given: machine, follow: {updateCount: () => updateState.count}, on: openPane};
         case "about":
-            return {file: "AboutPage.qml", given: machine};
+            return {file: "AboutPage.qml", given: machine, on: {licencesRequested: () => licencesSheet.made().open()}};
         case "software-update":
             return {file: "SoftwareUpdatePage.qml", given: {updates: updateState, store: cfg, system: sys}, on: {
                 infoRequested: topic => updateSheet.made().openFor(topic),
@@ -361,7 +379,10 @@ Window {
                 endSessionRequested: action => (action === "restart" ? restartSheet : logOutSheet).made().open()
             }};
         case "storage":
-            return {file: "StoragePage.qml", given: {backend: root.backend}, on: {allVolumesRequested: () => volumesSheet.made().open()}};
+            return {file: "StoragePage.qml", given: machine, on: {
+                allVolumesRequested: () => volumesSheet.made().open(),
+                emptyTrashRequested: () => emptyTrash.made().open()
+            }};
         case "datetime":
             return {file: "DateTimePage.qml", given: all, on: {setRequested: wall => timeSheet.made().openAt(wall)}};
         case "language":
@@ -849,9 +870,19 @@ Window {
             }
 
             Component.onCompleted: Qt.callLater(list.placeOnce)
-            // The first height the list can use brings the selected row into view, once. After that, or as soon as the person
-            // scrolls, a later height (a window resize) moves nothing: a deferred call must never undo a scroll under way.
+            // The first heights the list gets, while the window is laid out, bring the selected row into view from the top: a height of
+            // a few rows only would leave the rows above it scrolled away once the list has its own (audit 2, A2a-24). From the first
+            // frame on, or as soon as the person scrolls, a later height (a window resize) moves nothing: a deferred call must never
+            // undo a scroll under way.
             property bool placed: false
+            Connections {
+                target: root
+                enabled: !list.placed
+                function onFrameSwapped(): void {
+                    list.placeOnce();
+                    list.placed = list.height >= Tokens.settingsSidebarItemHeight + 2 * list.ringRoom;
+                }
+            }
             onMovementStarted: list.placed = true
             onHeightChanged: {
                 if (!list.placed)
@@ -860,7 +891,7 @@ Window {
             function placeOnce(): void {
                 if (list.placed || list.height < Tokens.settingsSidebarItemHeight + 2 * list.ringRoom)
                     return;
-                list.placed = true;
+                list.contentY = list.originY - list.topMargin;
                 list.showSelected();
             }
 
@@ -1307,10 +1338,8 @@ Window {
     LazySheet {
         id: batteryInfo
         file: "BatteryInfoSheet.qml"
-        on: ({limitRequested: on => {
-                root.pageMade("BatteryPage.qml")?.setLimit(on);
-                batteryInfo.sheet.close();
-            }})
+        follow: ({live: () => root.pageMade("BatteryPage.qml")?.power ?? null})
+        on: ({limitRequested: on => root.pageMade("BatteryPage.qml")?.setLimit(on)})
     }
 
     // Wi-Fi: a secured network's password, Details…, Forget This Network…: sheets over the whole window; the page acts on the
@@ -1334,6 +1363,7 @@ Window {
                 disconnectRequested: () => root.pageMade("WifiPage.qml")?.disconnect(),
                 forgetRequested: net => forgetNetwork.made().openFor(net),
                 shareRequested: net => shareNetwork.made().openFor(net),
+                addressesRequested: (name, device) => networkAddress.made().openFor(name, device),
                 // Share Network… where Omarchy's omarchy-network-qr is installed, looked for when the sheet opens (ADR-0045 OC-10);
                 // never in a dev session, whose Wi-Fi pane shows the owner's real network (its code would draw the owner's password
                 // into the evidence screenshots; the Backend refuses the query there too: security review of ADR-0045, M-2).
@@ -1355,6 +1385,69 @@ Window {
         id: forgetNetwork
         file: "ForgetNetworkSheet.qml"
         on: ({forget: net => root.pageMade("WifiPage.qml")?.forget(net)})
+    }
+
+    // Network > a connection > Address and DNS…, and Network > Proxy.
+    LazySheet {
+        id: networkAddress
+        file: "NetworkAddressSheet.qml"
+        given: ({backend: root.backend, system: sys})
+    }
+
+    LazySheet {
+        id: proxySheet
+        file: "ProxySheet.qml"
+        given: ({backend: root.backend, system: sys})
+        on: ({applied: () => root.pageMade("NetworkPage.qml")?.readProxy()})
+    }
+
+    // VPN: the (…) menu of one: the name and password it signs in with, its name, and its removal, asked first.
+    LazySheet {
+        id: vpnAccount
+        file: "VpnAccountSheet.qml"
+        on: ({answered: (uuid, user, password) => root.pageMade("VpnPage.qml")?.signIn(uuid, user, password)})
+    }
+
+    LazySheet {
+        id: vpnRename
+        form: Component {
+            Sheet {
+                id: renameVpn
+                property var vpn: null
+                title: renameVpn.vpn ? qsTr("Rename “%1”").arg(renameVpn.vpn.name) : ""
+                withField: true
+                placeholder: qsTr("Name")
+                confirmText: qsTr("Rename")
+                confirmHandler: text => text.trim() === "" ? qsTr("Type a name.") : ""
+                onAccepted: root.pageMade("VpnPage.qml")?.rename(renameVpn.vpn.uuid, renameVpn.fieldText)
+
+                function openFor(vpn: var): void {
+                    renameVpn.vpn = vpn;
+                    renameVpn.setField(vpn.name);
+                    renameVpn.open();
+                }
+            }
+        }
+    }
+
+    LazySheet {
+        id: vpnRemove
+        form: Component {
+            Sheet {
+                id: removeVpn
+                property var vpn: null
+                title: removeVpn.vpn ? qsTr("Remove the VPN “%1”?").arg(removeVpn.vpn.name) : ""
+                message: qsTr("Its settings and passwords are removed from this computer. To use it again, add its file again.")
+                confirmText: qsTr("Remove")
+                destructive: true
+                onAccepted: root.pageMade("VpnPage.qml")?.remove(removeVpn.vpn.uuid)
+
+                function openFor(vpn: var): void {
+                    removeVpn.vpn = vpn;
+                    removeVpn.open();
+                }
+            }
+        }
     }
 
     // Bluetooth: a device's sheet and Forget This Device…; the page acts on the answers.
@@ -1387,6 +1480,7 @@ Window {
     LazySheet {
         id: displayArrange
         file: "ArrangeSheet.qml"
+        follow: ({live: () => root.pageMade("DisplaysPage.qml")?.monitors ?? []})
         on: ({
                 arranged: positions => root.pageMade("DisplaysPage.qml")?.arrange(positions),
                 // The menu bar dragged to another display (ADR-0044): that display becomes the main one, at once.
@@ -1454,14 +1548,24 @@ Window {
     LazySheet {
         id: addAccount
         file: "AddAccountSheet.qml"
-        given: ({system: sys})
+        given: ({system: sys, backend: root.backend})
         follow: ({accountsState: () => root.usersState})
+        on: ({created: name => {
+                const page = root.pageMade("UsersPage.qml");
+                if (page)
+                    page.done = qsTr("The account of %1 is ready.").arg(name);
+            }})
     }
 
     LazySheet {
         id: accountPassword
         file: "AccountPasswordSheet.qml"
         given: ({system: sys})
+        on: ({changed: name => {
+                const page = root.pageMade("UsersPage.qml");
+                if (page)
+                    page.done = name === "" ? qsTr("Your password was changed.") : qsTr("The password of %1 was changed.").arg(name);
+            }})
     }
 
     LazySheet {
@@ -1547,6 +1651,8 @@ Window {
     LazySheet {
         id: printerSheet
         file: "PrinterSheet.qml"
+        given: ({backend: root.backend, system: sys})
+        follow: ({live: () => root.pageMade("PrintersPage.qml")?.detailsOf(printerSheet.sheet?.printer?.name ?? "") ?? null})
         on: ({
                 removeRequested: printer => removePrinter.made().openFor(printer),
                 resumeRequested: name => root.pageMade("PrintersPage.qml")?.resume(name)
@@ -1579,6 +1685,18 @@ Window {
     LazySheet {
         id: keyboardShortcuts
         file: "KeyboardShortcutsSheet.qml"
+        given: ({backend: root.backend})
+        on: ({changeRequested: (shortcuts, changes, signs, entry, title) => shortcutChange.made().openFor(shortcuts, changes, signs, entry, title)})
+    }
+
+    LazySheet {
+        id: shortcutChange
+        file: "ShortcutChangeSheet.qml"
+        on: ({chosen: raw => {
+                const failure = keyboardShortcuts.sheet.change(shortcutChange.sheet.entry, raw);
+                if (failure !== "")
+                    shortcutChange.sheet.errorText = failure;
+            }})
     }
 
     LazySheet {
@@ -1587,7 +1705,8 @@ Window {
         given: ({system: sys, backend: root.backend})
         on: ({
                 changed: list => root.pageMade("KeyboardPage.qml")?.setSources(list),
-                addRequested: (layouts, used) => layoutPicker.made().openWith(layouts, used)
+                addRequested: (layouts, used, offered) => layoutPicker.made().openWith(layouts, used, offered),
+                methodRequested: id => terminalSetup.made().openFor(id)
             })
     }
 
@@ -1662,6 +1781,27 @@ Window {
     LazySheet {
         id: volumesSheet
         file: "VolumesSheet.qml"
+        given: ({backend: root.backend})
+    }
+
+    // Storage > Trash > Empty…: asked first, in Files' words: what is in it goes for good.
+    LazySheet {
+        id: emptyTrash
+        form: Component {
+            Sheet {
+                title: qsTr("Empty the Trash?")
+                message: qsTr("The items in the Trash are deleted for good. You cannot get them back.")
+                confirmText: qsTr("Empty the Trash")
+                destructive: true
+                onAccepted: root.pageMade("StoragePage.qml")?.emptyTrash()
+            }
+        }
+    }
+
+    // About > Licences….
+    LazySheet {
+        id: licencesSheet
+        file: "LicencesSheet.qml"
         given: ({backend: root.backend})
     }
 
@@ -1807,9 +1947,9 @@ Window {
     }
 
     // Every sheet of the window, made or not.
-    readonly property list<LazySheet> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice,
-        displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
-        volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
+    readonly property list<LazySheet> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, networkAddress, proxySheet, vpnAccount, vpnRename, vpnRemove, bluetoothDevice, forgetDevice,
+        displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, shortcutChange, inputSources, layoutPicker,
+        volumesSheet, emptyTrash, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
         removeAccount, renameAccount, revokeAdmin, restoreSheet, resetSheet]

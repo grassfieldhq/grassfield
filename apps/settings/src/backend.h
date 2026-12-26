@@ -61,6 +61,9 @@ class Backend : public QObject
     Q_PROPERTY(QStringList currentDesktops READ currentDesktops CONSTANT)
     // Storage: the folders whose size the pane shows lie in the home.
     Q_PROPERTY(QString homeDir READ homeDir CONSTANT)
+    // The account's own folders by what they are for ({documents, downloads, desktop, pictures, music, videos}), as its
+    // user-dirs.dirs names them ("Téléchargements" for an account made in French), and its Trash.
+    Q_PROPERTY(QVariantMap userFolders READ userFolders CONSTANT)
     // XDG_STATE_HOME (else ~/.local/state): Battery reads Omarchy's remembered power profiles there (read-only).
     Q_PROPERTY(QString stateDir READ stateDir CONSTANT)
     // The account's login name ($USER, else the home folder's name): Sharing > Remote Login's "ssh <user>@<host>" (ADR-0045).
@@ -114,6 +117,7 @@ public:
     QString xdgConfigDir() const;
     QString grassfieldStateDir() const;
     QStringList currentDesktops() const;
+    QVariantMap userFolders() const;
     QString homeDir() const { return QDir::cleanPath(QDir::homePath()); }
     QString stateDir() const
     {
@@ -232,6 +236,22 @@ public:
     // stopEnroll() ends it (the helper finishes the step it is in). fingerprintSetup: the helper and its action are installed.
     Q_INVOKABLE bool setUpFingerprint(const QString &finger, const QString &tag);
     bool fingerprintSetup() const;
+    // VPN > Add from File… (audit 2, A2a-09): `path`, a WireGuard or OpenVPN configuration file (systemguard.h vpnFileKind, at most
+    // 1 MiB), handed to NetworkManager's own import, `nmcli connection import type <kind> file <path>` (no password in the session);
+    // then finished(tag, ok, the new profile's uuid). A WireGuard file whose name cannot name a network interface is copied first
+    // to a private folder of $XDG_RUNTIME_DIR under a name that can, which goes with the import. Returns "" when it started, else
+    // the written reason. vpnFile: {kind, name} of a file without importing it ({} when it is neither). In a dev session nothing
+    // runs.
+    Q_INVOKABLE QString importVpn(const QString &path, const QString &tag);
+    // Network > Proxy (A2a-10), the session's, written where the apps look for it: GNOME's org.gnome.system.proxy settings (Firefox,
+    // the GTK apps, the desktop portal; at once) through `dconf load`, and, for the programs that read the environment (Chromium,
+    // curl, git), $XDG_CONFIG_HOME/uwsm/env.d/60-grassfield-proxy (from the next login; removed for "none"). `proxy`: {mode ("none",
+    // "auto", "manual"), host, port, script, exceptions}, each value held to systemguard.h's rules. Returns "" when it started, then
+    // finished(tag, ok), else the written reason. The page reads the settings with `gsettings list-recursively` (isReadOnlyQuery).
+    // In a dev session nothing is written.
+    Q_INVOKABLE QString setProxy(const QVariantMap &proxy, const QString &tag);
+    // What setProxy writes: dconf's text and the environment file's ("" for none), "" and "" for values it refuses.
+    static QPair<QString, QString> proxyTexts(const QVariantMap &proxy);
     // A program of that plain name is on PATH (QStandardPaths::findExecutable: nothing runs), asked when a pane needs it, so a
     // setup done meanwhile in Omarchy's terminal counts at once (ADR-0045 OC-0.3). false for anything but 1 to 64 of
     // [A-Za-z0-9._+-] starting with a letter or a digit.
@@ -247,8 +267,8 @@ public:
     // the start-up volume first. Read-only; never a network or FUSE mount, whose statfs could block this thread
     // (systemguard.h isLocalVolume).
     Q_INVOKABLE QVariantList volumes() const;
-    // Date & Time: a zone's names in the UI language {longName, shortName, offset, offsetSeconds, territory}; {} for a zone Qt
-    // does not know.
+    // Date & Time: a zone's names in the UI language {longName, shortName, offset, offsetSeconds, territory (the country's name by
+    // iso-codes, "Cameroun"; Qt's English one without it)}; {} for a zone Qt does not know.
     Q_INVOKABLE QVariantMap zoneInfo(const QString &zone) const;
     // The zone's offset east of UTC, in seconds, at an instant (milliseconds since the epoch): a date set by hand takes the
     // offset of that date. 0 for a zone Qt does not know.
@@ -259,6 +279,11 @@ public:
     // The dates and the numbers of Settings itself follow `region.formats` too, as every app's (translationloader.h applyRegion):
     // Main.qml calls it with the stored value, at the start and at every change.
     Q_INVOKABLE void applyRegion(const QString &formats) const;
+    // Language & Region: the languages Grassfield itself speaks, as catalogue names ("en", its source, and "fr" for
+    // grassfield_fr.qm); and the names of languages in the app's language, one for each of `english` ("German" -> "allemand"; "Chinese
+    // (Simplified)" -> its language alone; "" when iso-codes has none, and in English): iso-codes' own translations.
+    Q_INVOKABLE QStringList interfaceLanguages() const;
+    Q_INVOKABLE QStringList languageNames(const QStringList &english) const;
     // Keyboard > Input Sources: xkeyboard-config's own translations of the layouts' names into the app's language, {English: translated}
     // ({} in English, or without its catalogue for that language).
     Q_INVOKABLE QVariantMap layoutNames() const;
@@ -301,7 +326,8 @@ public:
     // (displaysStateFile) says it kept that trial: whatever page is shown then, also when the window closes meanwhile (~Backend
     // waits up to kKeepAtExitMs for the shell's answer). displayKeepSettled(id, state, error) follows once: "kept" (`error`: why
     // displays.conf could not be written, else ""), "reverted" (the shell took it back first: nothing is written) or "silent"
-    // (no answer within answerMs: nothing is written, and the shell's own countdown takes the trial back). Returns "" when Keep
+    // (no answer within answerMs: nothing is written yet). After "silent" a late answer is still taken and told the same way, once
+    // more: a trial the shell keeps in the end is written too (audit 2, A2a-16). Returns "" when Keep
     // was taken, else why not (another Keep waits, a malformed trial, the mark could not be written).
     Q_INVOKABLE QString keepDisplayTrial(const QString &id, const QStringList &lines, int answerMs);
 
@@ -379,6 +405,8 @@ private:
     std::shared_ptr<EntryReads> m_entryReads;
     QString m_keepId;
     QStringList m_keepLines;
+    // The page was told that the shell is silent; its answer is still taken, and another Keep takes the place of this one.
+    bool m_keepLate = false;
     QTimer *m_keepTimer = nullptr;
 
     QString m_configFile;

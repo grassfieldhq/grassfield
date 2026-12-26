@@ -1243,6 +1243,18 @@
           "x-grassfield": {
             "rule": "pointerColor"
           }
+        },
+        "doubleClickMs": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 1500,
+          "description": "The longest time between the two clicks of a double click, in milliseconds (Settings > Mouse and Trackpad > Double-click speed). Served to the apps by the Settings portal (org.gnome.desktop.peripherals.mouse double-click); the desktop's icons read it here.",
+          "default": 400
+        },
+        "openWithOneClick": {
+          "type": "boolean",
+          "description": "One click opens an item in Files and on the desktop (Settings > Mouse and Trackpad > Open with one click); a click with Shift or Control still selects. Default false: a double click opens.",
+          "default": false
         }
       }
     },
@@ -1839,6 +1851,24 @@
               },
               "shuffle": {
                 "type": "boolean"
+              },
+              "artwork": {
+                "type": "string",
+                "enum": [
+                  "grassfield",
+                  "meadow",
+                  "rows",
+                  "ridgeline"
+                ]
+              },
+              "artworkVariant": {
+                "type": "string",
+                "enum": [
+                  "timeOfDay",
+                  "automatic",
+                  "light",
+                  "dark"
+                ]
               }
             },
             "required": [

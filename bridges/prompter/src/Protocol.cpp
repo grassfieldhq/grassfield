@@ -605,12 +605,14 @@ namespace gf::prompter {
     }
 
     QByteArray nmPromptMessage(const NmPromptView& p) {
+        QJsonObject network{{QStringLiteral("ssid"), p.ssid}, {QStringLiteral("security"), p.security}, {QStringLiteral("identity"), p.identity}};
+        if (p.retry)
+            network.insert(QStringLiteral("retry"), true);
         return line({
             {QStringLiteral("type"), QStringLiteral("prompt")},
             {QStringLiteral("id"), p.id},
             {QStringLiteral("kind"), QStringLiteral("nm")},
-            {QStringLiteral("network"),
-             QJsonObject{{QStringLiteral("ssid"), p.ssid}, {QStringLiteral("security"), p.security}, {QStringLiteral("identity"), p.identity}}},
+            {QStringLiteral("network"), network},
         });
     }
 

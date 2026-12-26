@@ -2,8 +2,12 @@
 Type=Application
 Name=Capture
 Name[fr]=Capture
+GenericName=Screenshot
+GenericName[fr]=Capture d’écran
 Comment=Edit and annotate a screenshot
 Comment[fr]=Modifier et annoter une capture d’écran
+Keywords=screenshot;screen capture;print screen;snip;annotate;
+Keywords[fr]=capture d’écran;copie d’écran;impression d’écran;imprim écran;annoter;screenshot;print screen;
 Exec=grassfield-screenshot %f
 Icon=org.grassfield.Screenshot
 Terminal=false
