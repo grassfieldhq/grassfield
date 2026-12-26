@@ -184,6 +184,9 @@ public:
     // (no shell, U10): finished(tag, ok, its one JSON line); in a dev session GRASSFIELD_UPDATE_FIXTURE is the answer,
     // GRASSFIELD_UPDATE_CHECK_CMD the checker, and its cache lies under the dev state (ADR-0033 "Dev sessions").
     Q_INVOKABLE void askShellToCheck(const QString &tag);
+    // The models of this computer that Search can ask (docs/specs/command-palette.md section 3.8): `call search localModels`,
+    // the same way; finished(tag, true, its JSON).
+    Q_INVOKABLE void askShellForModels(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
     // /proc/locks, never by taking the lock (a test would make `omarchy update` say "already running"). The pane does not
@@ -330,6 +333,8 @@ private:
     void onPath(const QString &path);
     // What a process ends when it finishes: nothing, its query (m_queries) or its action (m_actions).
     enum class Track { None, Query, Action };
+    // Runs a `qs ipc` call built on runmode.h shellIpcArgs(), empty when there is no shell to ask.
+    void askShell(const QStringList &argv, const QString &tag);
     void start(const QStringList &argv, const QString &tag, int timeoutMs, Track track);
     // The same with its own environment (Software Update's check and the shell's IPC).
     // `reduce`: what finished carries instead of the whole output (installedSize).

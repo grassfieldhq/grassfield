@@ -1591,6 +1591,10 @@ QtObject {
     readonly property int settingsPointerRetryMs: 250
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): attempts for one pointer size before waiting for the next change or compositor event (shell) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerRetryMax: 5
+    // Settings > Search > Ask: the wait before the shell is asked again while it still looks for the models of this computer, ms; a look takes a few milliseconds when Ollama answers and at most 8 s (four requests of 2 s) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
+    readonly property int settingsModelRetryMs: 500
+    // Settings > Search > Ask: how many times the shell is asked for the models of this computer before the pane says nothing about them (10 s with settings.modelRetryMs) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
+    readonly property int settingsModelRetryMax: 20
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): the quiet time after the last pointer colour change before the cursor theme is regenerated, ms (shell): a colour well dragged for a second makes one build, for the colour it stops on [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerColorDebounceMs: 350
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): a cursor theme build that runs longer than this is killed, ms (shell; a normal one takes about 2 s) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
