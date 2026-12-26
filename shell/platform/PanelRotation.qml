@@ -41,7 +41,8 @@ Singleton {
     }
 
     function follow(): void {
-        if (!root.available || Settings.rotationLocked || root.orientation === "")
+        // Not under the lock: Hyprland gives a lock screen that is up no new size, and it would be drawn squeezed. It turns as it opens.
+        if (!root.available || Settings.rotationLocked || SessionState.locked || root.orientation === "")
             return;
         const turn = Logic.TURNS[root.orientation];
         const monitor = root.panel();
@@ -75,6 +76,14 @@ Singleton {
         target: Settings
 
         function onRotationLockedChanged(): void {
+            root.follow();
+        }
+    }
+
+    Connections {
+        target: SessionState
+
+        function onLockedChanged(): void {
             root.follow();
         }
     }

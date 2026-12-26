@@ -1010,6 +1010,9 @@ Scope {
             required property ShellScreen modelData
 
             // Gate P5: the first frame of this Dock counts toward "grassfield-shell: usable" (platform/Usable.qml).
+            // Drawn again once the display has turned or changed its size: the last picture stayed, squeezed into the new place.
+            RepaintOnResize {}
+
             UsableProbe {
                 kind: "dock"
                 screenName: win.modelData ? win.modelData.name : ""
