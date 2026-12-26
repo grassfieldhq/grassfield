@@ -471,6 +471,7 @@ TEST_F(AccessTest, AnAnswerAfterTheForwardIsIgnored)
 TEST_F(AccessTest, AnAlertWaitingItsTurnHasNoDeadline)
 {
     access->setUiLoader([] { return true; });
+    access->setDrawDeadlineMs(0);
     gtk.response = 0;
     auto first = call(QStringLiteral("/r/q1"), {});
     auto second = call(QStringLiteral("/r/q2"), {});

@@ -1,7 +1,8 @@
 // The request lifecycle every interface of grassfield-portal shares (ADR-0035 D-4, D-5): each call of the frontend gets a
 // delayed reply and a Request object at the frontend's handle (Close ends it); at most maxPending are open at once; the UI is
 // made at the first request; a window that has not drawn its first frame uiDeadlineMs after the call is dropped and the same
-// call goes to x-d-p-gtk's backend, whose answer is relayed (FC7: never block, never lose); a process without a usable UI
+// call goes to x-d-p-gtk's backend, whose answer is relayed (FC7: never block, never lose; a window that is made and only has to
+// draw has a longer time, setDrawDeadlineMs); a process without a usable UI
 // forwards every call at once; idle() follows idleQuitMs after the last request ended. FileChooser and Access build on it.
 #pragma once
 
@@ -49,6 +50,10 @@ public:
     void setUiLoader(std::function<bool()> loader) { m_uiLoader = std::move(loader); }
     bool uiReady() const { return m_uiReady; }
     int pending() const { return int(m_requests.size()); }
+
+    // How much longer than uiDeadlineMs a window that is already made and shown may take to draw its first frame (0: no longer). On a
+    // slow computer, just after the login, Grassfield's panel came after three seconds, and GTK's opened in its place.
+    void setDrawDeadlineMs(int ms) { m_drawDeadlineMs = ms; }
 
     // org.freedesktop.impl.portal.Request.Close at `handle`.
     void close(const QString &handle);
@@ -136,6 +141,7 @@ private:
     QElapsedTimer m_quiet;
     std::function<bool()> m_uiLoader;
     bool m_uiReady = false;
+    int m_drawDeadlineMs = 12000;
     int m_nextId = 1;
     QHash<int, std::shared_ptr<Request>> m_requests;
     QTimer m_idle;

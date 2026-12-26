@@ -316,12 +316,15 @@ TestCase {
         test.control(sheet, "Pages").picked("ranges");
         verify(field.visible && test.rowOf(field).visible, "their own row, under Pages");
         compare(test.rowOf(field).title, "Page numbers");
+        tryVerify(() => field.activeFocus, 1000, "its field takes the keyboard at once (A5-44)");
+        compare(test.rowOf(field).subtitle, "Type the pages to print, for example 1-3, 5.", "why Print waits");
         field.text = "3-1";
         field.textEdited();
         verify(!test.button(sheet, "Print").enabled, "pages that do not read");
         field.text = "5,1-3";
         field.textEdited();
         verify(test.button(sheet, "Print").enabled);
+        compare(test.rowOf(field).subtitle, "");
         sheet.requestActivate();
         tryVerify(() => sheet.active, 1000);
         keyClick(Qt.Key_Return);
@@ -453,6 +456,19 @@ TestCase {
     // The printer's own options: rows of the Paper group (paper source, paper type, quality) and of the Output group (output tray,
     // finishing), only the ones it reports, its values with their names (the standard qualities named here), the choice going with
     // the answer. No disclosure sections.
+    // The usual papers and trays in our own words, whatever CUPS says; a vendor's own as the printer names it (A5-44).
+    function test_papers_and_trays_have_our_words(): void {
+        const sheet = test.open({});
+        const label = (name, keyword) => sheet.valueLabel(name, keyword, "Vendor text", keyword);
+        compare(label("media-type", "stationery"), "Plain paper");
+        compare(label("media-type", "photographic-glossy"), "Glossy photo paper");
+        compare(label("media-type", "com.vendor-x"), "Vendor text");
+        compare(label("media-source", "main"), "Main tray");
+        compare(label("media-source", "tray-3"), "Tray 3");
+        compare(label("output-bin", "face-down"), "Printed side down");
+        compare(sheet.valueLabel("print-quality", "4", "x", ""), "Normal");
+    }
+
     function test_printer_options(): void {
         const sheet = test.open({});
         fakeHost.printersListed(7, test.printers, "Office", true);

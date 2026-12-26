@@ -65,7 +65,7 @@ measurements.
 - Folder mode: only folders can be chosen; the default button reads "Open" or the app's label ("Choose").
 - Multiple selection when the app allows it (Shift/Cmd click, Cmd-A).
 - Save panel: compact by default (its labels, Save As and Where, right-aligned in a column as wide as the widest of them and never past `files.panelLabelMaxWidth`, eliding past it: UI audit 2026-12-09 § 10.2; Save As field with the name selected without its extension, Tags, Where pop-up with recent
-  places) with a disclosure button that expands it to the full browser (remembered per app). New Folder in the expanded panel.
+  places) with a disclosure button that expands it to the full browser, at once at its whole size (`files.panelWidth` × `files.panelHeight`; remembered per app). New Folder in the expanded panel.
   A Format pop-up when the app offers formats; changing it changes the extension. "Hide extension". Saving over an existing
   file asks "“name” already exists. Do you want to replace it?" with "A file or folder with the same name already exists in
   the folder “X”. Replacing it will overwrite its current contents.": Cancel (default) / Replace.
@@ -91,7 +91,8 @@ LibreOffice (ADR-0035 D-8); remote (KIO network) results; Tags editing in the Sa
 - FC5 the browser is Files': sidebar, the four views, path pop-up, search in the folder, Quick Look on Space, Go to Folder,
   hidden files, per-app last folder and view (state file listed in ADR-0020).
 - FC6 Options area: each `choices` entry is a pop-up (with options) or a check box (without).
-- FC7 never blocks: the UI shows within 3 s or the running process forwards the request to x-d-p-gtk's backend and relays its
+- FC7 never blocks: the UI shows within 3 s (12 s more for a panel that is made and only has to draw its first frame: a slow
+  computer just after the login) or the running process forwards the request to x-d-p-gtk's backend and relays its
   answer (ADR-0035 D-4). A crash during a request ends that request with an error (response 2); the next request starts a
   fresh process through D-Bus activation.
 - FC9 Files' KIO dialogs are Grassfield's in the panel too (ADR-0035 D-12, section 9 below).
@@ -111,8 +112,8 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
   are dimmed and cannot be selected (4b-5); a panel changes no file but New Folder (Save, folder Open, SaveFiles; 4b-7).
 - FC6: one filter shows no pop-up; several show "Show:" (Open) or "Format:" (Save, where the extension follows); each choice is
   a pop-up or a check box.
-- FC7: the UI loads at the first request; no first frame in 3 s, a QML that does not load, or no display: the call goes to
-  x-d-p-gtk; the process quits 60 s after its last request (4b-11). The panels never read the disk on the GUI thread: a
+- FC7: the UI loads at the first request; no window in 3 s, a window made that has not drawn 12 s later (`setDrawDeadlineMs`), a QML
+  that does not load, or no display: the call goes to x-d-p-gtk; the process quits 60 s after its last request (4b-11). The panels never read the disk on the GUI thread: a
   folder that has not answered for 1 s (5 s at most for many names; a share gone, a sleeping disk) is passed over when a
   panel opens, never hiding the application's own folder, is dimmed in the sidebar until it answers, and Save, Go to Folder
   and SaveFiles say "“name” isn't responding." there; another application's panel is never held up (4b-18).
@@ -121,7 +122,7 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
 - FC9: Files' KIO sheets, in the panel the user last worked in.
 - Keys: Return (default button; Cancel in a replace alert), Esc and Cmd-. (Cancel), Cmd-Shift-G, Cmd-L, "/" and "~" (Go to
   Folder), Cmd-[ and Cmd-] (back, forward), Cmd-Up, Cmd-Down and Cmd-O, Cmd-Shift-H, Cmd-Shift-D, Cmd-Shift-O, Cmd-Option-L,
-  Cmd-1 to Cmd-4, Cmd-Shift-. and Cmd-H (hidden files), Cmd-F, Cmd-A (several items), Cmd-Shift-N, Cmd-Y and Space (Glance),
+  Cmd-1 to Cmd-4, Cmd-H and Cmd-Shift-. (hidden files), Cmd-F, Cmd-A (several items), Cmd-Shift-N, Cmd-Y and Space (Glance),
   Cmd-Shift-P (preview), typing to select (Ctrl stands for Cmd, as in Files).
 
 ### Acceptance criteria (L0 unit, L1 nested)
@@ -277,7 +278,7 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
   keys only after a click, as at a late first activation; that click, armed or not, only ends the hold, and the hint stands in
   the buttons' place meanwhile (5a-5).
 - AC3 as above; a request that ends without the user's answer ends with a D-Bus error, so the frontend keeps nothing (5a-3).
-  FC7's forward: an alert that has not drawn in 3 s, or a process without a display, goes to x-d-p-gtk's Access.
+  FC7's forward: an alert that has not drawn in 3 s (12 s more once its window is there), or a process without a display, goes to x-d-p-gtk's Access.
 - Evidence: `tests/unit/portal/tst_access.cpp`, `tests/unit/tst_accessalert.qml`, and `tests/integration/portal_filechooser.sh`
   scenario 7: the camera asked through the real frontend on a private bus, the alert's answer back to the application and
   kept by the frontend's permission store ("yes" or "no"); A-AC1 in a nested session and A-AC2 are the integrator's.
@@ -1367,7 +1368,10 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
   - **Layout**: Orientation (Portrait, Landscape) and Scale (not for a document sent first: it is laid out already), **Both
     sides** (Off, Flip on the long edge, Flip on the short edge) and **Colour** (Colour, Black and white) when the printer has
     them;
-  - **Paper**: Paper size, then the printer's own **Paper source**, **Paper type** and **Quality** when it reports them;
+  - **Paper**: Paper size, then the printer's own **Paper source**, **Paper type** and **Quality** when it reports them. The sizes, the
+    paper types, the trays and the output bins have our own words ("A4 (210 × 297 mm)", "Plain paper", "Main tray":
+    `print::mediaDisplayName`, `PrintSheet.valueLabel`), the usual sizes first (`print::mediaRank`); CUPS's text, in English, stays for
+    what only the printer names. **Some pages** gives its field the keyboard, and the row says what to type while Print waits;
   - **Output**: the printer's own **Output tray** and **Finishing**, when it reports them (the group is hidden otherwise).
   No disclosure sections: a printer's options are rows like the others.
 - **Footer** (a hairline over `panel.sheetFooterHeight`): **Open in Viewer** at the leading edge; **Save as PDF…**, Cancel and

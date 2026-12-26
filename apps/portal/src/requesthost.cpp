@@ -48,6 +48,8 @@ struct RequestHost::Request {
     QTimer deadline;
     QElapsedTimer since;
     QPointer<QWindow> window;
+    // Its window is there and has the longer time to draw (setDrawDeadlineMs).
+    bool drawing = false;
     std::unique_ptr<RequestObject> object;
 };
 
@@ -262,7 +264,13 @@ bool RequestHost::startUi(int id)
     r->deadline.setSingleShot(true);
     r->deadline.setInterval(m_limits.uiDeadlineMs);
     connect(&r->deadline, &QTimer::timeout, this, [this, id] {
-        qWarning("grassfield-portal: the panel did not show within %d ms; the request goes to x-d-p-gtk", m_limits.uiDeadlineMs);
+        const auto late = m_requests.value(id);
+        if (late && late->window && late->window->isVisible() && !late->drawing && m_drawDeadlineMs > 0) {
+            late->drawing = true;
+            late->deadline.start(m_drawDeadlineMs);
+            return;
+        }
+        qWarning("grassfield-portal: the panel did not show within %lld ms; the request goes to x-d-p-gtk", late ? static_cast<long long>(late->since.elapsed()) : 0LL);
         forward(id);
     });
     r->deadline.start();

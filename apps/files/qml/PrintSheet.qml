@@ -277,7 +277,35 @@ Window {
     // A value's name: the printer's (CUPS's), except the standard ones CUPS leaves as numbers (IPP's print-quality and
     // finishings enums), named here in the UI language by their keyword; another keyword keeps CUPS's name, or the keyword in
     // words (the security review of step 6b, NIT).
+    // Our own words for the usual papers, trays and bins (the keywords of PWG 5100.3, 5100.13 and RFC 8011); CUPS gives them in English,
+    // some as one word. Its text stays for what only the printer names.
+    readonly property var paperTypes: ({
+        "auto": qsTr("Automatic"), "stationery": qsTr("Plain paper"), "stationery-lightweight": qsTr("Thin paper"), "stationery-heavyweight": qsTr("Thick paper"),
+        "stationery-recycled": qsTr("Recycled paper"), "stationery-coated": qsTr("Coated paper"), "stationery-inkjet": qsTr("Inkjet paper"),
+        "stationery-letterhead": qsTr("Letterhead"), "stationery-preprinted": qsTr("Preprinted paper"), "stationery-prepunched": qsTr("Punched paper"),
+        "stationery-colored": qsTr("Coloured paper"), "stationery-bond": qsTr("Bond paper"), "bond": qsTr("Bond paper"), "cardstock": qsTr("Card"),
+        "photographic": qsTr("Photo paper"), "photographic-glossy": qsTr("Glossy photo paper"), "photographic-high-gloss": qsTr("High-gloss photo paper"),
+        "photographic-semi-gloss": qsTr("Semi-gloss photo paper"), "photographic-satin": qsTr("Satin photo paper"), "photographic-matte": qsTr("Matte photo paper"),
+        "envelope": qsTr("Envelope"), "labels": qsTr("Labels"), "transparency": qsTr("Transparency"), "disc": qsTr("CD or DVD"), "other": qsTr("Other")
+    })
+    readonly property var paperSources: ({
+        "auto": qsTr("Automatic"), "main": qsTr("Main tray"), "alternate": qsTr("Other tray"), "manual": qsTr("Manual feed"), "by-pass-tray": qsTr("Multipurpose tray"),
+        "top": qsTr("Top tray"), "middle": qsTr("Middle tray"), "bottom": qsTr("Bottom tray"), "left": qsTr("Left tray"), "right": qsTr("Right tray"),
+        "side": qsTr("Side tray"), "rear": qsTr("Rear tray"), "center": qsTr("Middle tray"), "envelope": qsTr("Envelope tray"), "photo": qsTr("Photo tray"),
+        "large-capacity": qsTr("Large tray"), "disc": qsTr("Disc tray"), "main-roll": qsTr("Main roll"), "alternate-roll": qsTr("Other roll")
+    })
+    readonly property var outputBins: ({
+        "auto": qsTr("Automatic"), "face-down": qsTr("Printed side down"), "face-up": qsTr("Printed side up"), "top": qsTr("Top"), "middle": qsTr("Middle"),
+        "center": qsTr("Middle"), "bottom": qsTr("Bottom"), "left": qsTr("Left"), "right": qsTr("Right"), "side": qsTr("Side"), "rear": qsTr("Rear"),
+        "large-capacity": qsTr("Large tray")
+    })
+
     function valueLabel(name: string, value: string, label: string, keyword: string): string {
+        const known = name === "media-type" ? sheetItem.paperTypes : name === "media-source" ? sheetItem.paperSources : name === "output-bin" ? sheetItem.outputBins : null;
+        if (known !== null) {
+            const numbered = /^(tray|roll)-([0-9]{1,2})$/.exec(keyword);
+            return numbered ? (numbered[1] === "tray" ? qsTr("Tray %1") : qsTr("Roll %1")).arg(numbered[2]) : known[keyword] ?? label;
+        }
         if (name === "print-quality") {
             if (value === "3")
                 return qsTr("Draft");
@@ -768,7 +796,12 @@ Window {
                                 items.push({id: "ranges", text: qsTr("Some pages")});
                                 return items;
                             }
-                            onPicked: id => sheetItem.setChoice("pages", id)
+                            onPicked: id => {
+                                sheetItem.setChoice("pages", id);
+                                // The field that has just come: the numbers are typed at once (the menu gives the keyboard back first).
+                                if (id === "ranges")
+                                    Qt.callLater(rangesField.forceActiveFocus);
+                            }
                         }
                     }
 
@@ -776,6 +809,7 @@ Window {
                     PrintRow {
                         visible: sheetItem.choices.pages === "ranges"
                         title: qsTr("Page numbers")
+                        subtitle: sheetItem.rangesValid ? "" : qsTr("Type the pages to print, for example 1-3, 5.")
 
                         TextField {
                             id: rangesField

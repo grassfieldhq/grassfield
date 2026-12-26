@@ -103,8 +103,22 @@ TEST(PrintLogic, PaperNamesAndSizes)
     EXPECT_NEAR(h, 279.4, 0.001);
     EXPECT_FALSE(pwgSize(QStringLiteral("iso_a4"), &w, &h));
     EXPECT_FALSE(pwgSize(QStringLiteral("x_0x10mm"), &w, &h));
-    EXPECT_EQ(mediaDisplayName(QStringLiteral("iso_a4_210x297mm")), QStringLiteral("A4"));
-    EXPECT_EQ(mediaDisplayName(QStringLiteral("na_letter_8.5x11in")), QStringLiteral("US Letter"));
+    EXPECT_EQ(mediaDisplayName(QStringLiteral("iso_a4_210x297mm")), QStringLiteral("A4 (210 × 297 mm)"));
+    EXPECT_EQ(mediaDisplayName(QStringLiteral("iso_a4")), QStringLiteral("A4")) << "no size told";
+    {
+        const QLocale before;
+        QLocale::setDefault(QLocale(QLocale::French, QLocale::France));
+        EXPECT_EQ(mediaDisplayName(QStringLiteral("na_letter_8.5x11in")), QStringLiteral("US Letter (215,9 × 279,4 mm)"));
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+        EXPECT_EQ(mediaDisplayName(QStringLiteral("na_letter_8.5x11in")), QStringLiteral("US Letter (8.5 × 11 in)"));
+        QLocale::setDefault(before);
+    }
+    // A printer's own text (CUPS): only for a paper no table knows, and never a mere size in English (A5-44).
+    EXPECT_EQ(mediaDisplayName(QStringLiteral("iso_a4_210x297mm"), QStringLiteral("210 x 297 mm")), QStringLiteral("A4 (210 × 297 mm)"));
+    EXPECT_EQ(mediaDisplayName(QStringLiteral("om_odd_120x150mm"), QStringLiteral("120 x 150 mm")), QStringLiteral("120 × 150 mm"));
+    EXPECT_EQ(mediaDisplayName(QStringLiteral("om_odd_120x150mm"), QStringLiteral("Passport cards")), QStringLiteral("Passport cards"));
+    EXPECT_LT(mediaRank(QStringLiteral("iso_a4_210x297mm")), mediaRank(QStringLiteral("iso_dl_110x220mm")));
+    EXPECT_LT(mediaRank(QStringLiteral("iso_dl_110x220mm")), mediaRank(QStringLiteral("om_odd_120x150mm"))) << "the unknown ones last";
     EXPECT_EQ(mediaDisplayName(QStringLiteral("om_photo_100x150mm")), QStringLiteral("100 × 150 mm"));
     EXPECT_EQ(mediaDisplayName(QStringLiteral("om_odd_100.25x150mm")), QStringLiteral("100.3 × 150 mm"));
     // Not "iso_a40": the name before the size must match whole.

@@ -179,8 +179,12 @@ QString shownRanges(const QList<PageRange> &ranges);
 Media findMedia(const QList<Media> &media, const QString &name, double widthMm = 0, double heightMm = 0);
 // A PWG 5101.1 name's size ("iso_a4_210x297mm", "na_letter_8.5x11in"), false when the name gives none.
 bool pwgSize(const QString &name, double *widthMm, double *heightMm);
-// The name shown for a PWG name when CUPS gives none: the common sizes by name (A4, US Letter, …), others "W × H mm".
+// The name shown for a PWG name: the common papers by name with their size ("A4 (210 × 297 mm)"), others "W × H mm".
 QString mediaDisplayName(const QString &name);
+// The same for a paper of a printer: `printers` is CUPS's own text, shown only for a paper that has a name no table knows.
+QString mediaDisplayName(const QString &name, const QString &printers);
+// Where the sheet lists a paper: the usual ones first, in the order people look for them, then the others as the printer lists them.
+int mediaRank(const QString &name);
 
 // The sheet's first state: the destination's defaults, then what the application asks (its settings and page setup, the
 // frontend's hints), where the destination takes it. `printer` is the destination chosen ("" when none).
