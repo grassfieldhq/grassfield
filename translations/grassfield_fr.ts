@@ -4247,6 +4247,26 @@
         <translation>masquer toutes les fenêtres</translation>
     </message>
     <message>
+        <source>Emoji &amp; Characters</source>
+        <translation>Émojis et caractères</translation>
+    </message>
+    <message>
+        <source>emoji</source>
+        <translation>émoji</translation>
+    </message>
+    <message>
+        <source>smiley</source>
+        <translation>smiley</translation>
+    </message>
+    <message>
+        <source>symbol</source>
+        <translation>symbole</translation>
+    </message>
+    <message>
+        <source>special characters</source>
+        <translation>caractères spéciaux</translation>
+    </message>
+    <message>
         <source>Volume Up</source>
         <translation>Augmenter le volume</translation>
     </message>
@@ -15632,6 +15652,27 @@
         <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session&#xa0;?</translation>
     </message>
     <message>
+        <source>Search the Store</source>
+        <translation>Rechercher dans le Store</translation>
+    </message>
+    <message>
+        <source>Apps to install</source>
+        <translation>Des apps à installer</translation>
+    </message>
+    <message>
+        <source>Search the Web</source>
+        <translation>Rechercher sur Internet</translation>
+    </message>
+    <message>
+        <source>In your browser</source>
+        <translation>Dans votre navigateur</translation>
+    </message>
+    <message>
+        <source>%1 copies the result</source>
+        <comment>a key: Return</comment>
+        <translation>%1 copie le résultat</translation>
+    </message>
+    <message>
         <source>Calculator</source>
         <translation>Calculatrice</translation>
     </message>
@@ -15676,17 +15717,16 @@
         <translation>Réglages › %1</translation>
     </message>
     <message>
-        <source>%1 (Return copies the result)</source>
-        <comment>the typed expression, then a hint</comment>
-        <translation>%1 (Retour copie le résultat)</translation>
-    </message>
-    <message>
         <source>Best Result</source>
         <translation>Meilleur résultat</translation>
     </message>
     <message>
         <source>Recents</source>
         <translation>Récents</translation>
+    </message>
+    <message>
+        <source>No Results for “%1”</source>
+        <translation>Aucun résultat pour «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>This script can&apos;t run: the script runner isn&apos;t connected</source>
@@ -15727,6 +15767,14 @@
     <message>
         <source>Ctrl+Return</source>
         <translation>Ctrl+Entrée</translation>
+    </message>
+    <message>
+        <source>Shift+Return</source>
+        <translation>Maj+Entrée</translation>
+    </message>
+    <message>
+        <source>Ctrl+Backspace</source>
+        <translation>Ctrl+Retour arrière</translation>
     </message>
     <message>
         <source>Clipboard</source>
@@ -16015,6 +16063,13 @@
     <message>
         <source>Clear History…</source>
         <translation>Effacer l’historique…</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n result(s)</source>
+        <translation>
+            <numerusform>%n résultat</numerusform>
+            <numerusform>%n résultats</numerusform>
+        </translation>
     </message>
     <message>
         <source>Clipboard history isn’t available in this session</source>

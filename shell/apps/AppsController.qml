@@ -272,9 +272,6 @@ Scope {
     property bool editing: false
     // {entry: {app, name, block}} from the Store's answer; {} until it came (no Remove button: fail closed).
     property var removableMap: ({})
-    // A dev session runs the tree's own build (apps/store/build-direct.sh), a real one the installed Store.
-    readonly property string storeProgram: Mode.dev ? (Mode.devValue("STORE_CMD") || Quickshell.shellPath("../.dev/build/grassfield-store")) : "grassfield-store"
-
     function removableItem(item: var): bool {
         return !!item && UninstallLogic.removable(removableMap, item.id);
     }
@@ -299,21 +296,14 @@ Scope {
             return false;
         stopEditing();
         hide();
-        // Through the launch path of every app (ADR-0011): its own scope in a real session (a restart of the shell never closes
-        // it, and it never shares the shell's CPU quota), the pointer size and colour theme the user chose, as Settings gets
-        // them (the stability audit of 2026-11-30, 1.4b).
-        const command = [storeProgram].concat(args);
-        Apps.whenScopeKnown(() => Quickshell.execDetached({
-                "command": Apps.scoped(command),
-                "environment": Apps.ownAppEnvironment()
-            }));
+        Apps.openStore(args);
         return true;
     }
 
     Process {
         id: scanRemovable
 
-        command: [root.storeProgram, "--removable"]
+        command: [Apps.storeProgram, "--removable"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (text.trim() !== "")

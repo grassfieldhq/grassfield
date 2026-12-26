@@ -92,6 +92,11 @@ function stripFieldCodes(command) {
     return out;
 }
 
+// The file: address of an absolute path, every part percent-encoded.
+function fileUrl(path) {
+    return "file://" + String(path).split("/").map(encodeURIComponent).join("/");
+}
+
 // What an "open this in an application" helper command asks for (dev open policy, ADR-0011).
 //   gio open T...   xdg-open T   gtk-launch APP [T...]  -> { targets: [T...] }
 //   gio launch ...  gtk-launch APP (no target)          -> { refuse: "application launch" }

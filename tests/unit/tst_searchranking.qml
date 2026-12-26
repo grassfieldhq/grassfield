@@ -292,9 +292,15 @@ TestCase {
         compare(r[0].app.id, "a");
     }
 
-    function test_plocateFoldsAccents() {
-        const out = Files.parsePlocate("/h/u/R\u00e9sum\u00e9.txt\n/h/u/other.txt\n", "resume", "/h/u", 5);
-        compare(out[0], "/h/u/R\u00e9sum\u00e9.txt");
+    // find-files.py's answer (its own reading of plocate and localsearch: tests/shell/find_files.sh), and the names of the recent
+    // documents: accents and the order of the words do not count (S1-09).
+    function test_foundFilesAndNames() {
+        const out = Files.parseFound("f\t1700000000\t/h/u/Résumé.txt\nd\t5\t/h/u/Dossier\nf\t5\t/etc/x\nf\t5\t/h/u/.cache/x\nnoise\n", "/h/u");
+        compare(out, [{path: "/h/u/Résumé.txt", dir: false, stamp: "1700000000"}, {path: "/h/u/Dossier", dir: true, stamp: "5"}]);
+        verify(Files.nameMatches("/h/u/Rapport annuel budget 2026.odt", "budget rapport"));
+        verify(Files.nameMatches("/h/u/Résumé école.pdf", "ecole resume"));
+        verify(!Files.nameMatches("/h/u/Rapport.odt", "budget rapport"));
+        compare(Ranking.rankFiles(["/h/u/autre.txt", "/h/u/cœur.txt"], "coeur", {home: "/h/u"}, 5)[0], "/h/u/cœur.txt");
     }
 
     function test_usageBoostNeverCreatesMatch() {
@@ -370,17 +376,12 @@ TestCase {
         compare(r[0].path, "/home/u/new&1.md");
         compare(r[1].path, "/home/u/My Doc.txt");
         compare(r[1].mime, "text/plain");
-        const p = Files.parsePlocate("/etc/x/report\n/home/u/.cache/report\n/home/u/a/old-report.txt\n/home/u/report.md", "report", "/home/u", 20);
-        compare(p.join(), "/home/u/report.md,/home/u/a/old-report.txt");
-        compare(Files.parseLocalsearch("file:///home/u/a%20b.txt\n  file:///home/u/.hidden/x\nnoise", "/home/u", 20).join(), "/home/u/a b.txt");
         compare(Files.tildePath("/home/u/a", "/home/u"), "~/a");
     }
 
     function test_filesRestrictedToHome() {
-        const ls = "file:///home/u/ok.txt\nfile:///etc/passwd\nfile:///home/u/../v/x\nfile:///home/u/a/../b.txt\n"
-            + "file:///home/uu/x\nfile:///home/u/.ssh/id\nfile://host/home/u/x\nfile:///home/u/%2e%2e/etc/y\nfile:///home/u";
-        compare(Files.parseLocalsearch(ls, "/home/u", 20).join(), "/home/u/ok.txt,/home/u/b.txt");
-        compare(Files.parsePlocate("/home/u/../etc/report\n/home/u/./report2", "report", "/home/u", 20).join(), "/home/u/report2");
+        const found = ["/home/u/ok.txt", "/etc/passwd", "/home/u/../v/x", "/home/u/a/../b.txt", "/home/uu/x", "/home/u/.ssh/id", "/home/u"];
+        compare(Files.parseFound(found.map(p => "f\t1\t" + p).join("\n"), "/home/u").map(f => f.path).join(), "/home/u/ok.txt,/home/u/b.txt");
         const xbel = "<xbel><bookmark href=\"file:///home/u/a.txt\" modified=\"2026-01-02T00:00:00Z\"></bookmark>"
             + "<bookmark href=\"file:///etc/shadow\" modified=\"2026-01-03T00:00:00Z\"></bookmark>"
             + "<bookmark href=\"file:///home/u/.config/x\" modified=\"2026-01-04T00:00:00Z\"></bookmark>"

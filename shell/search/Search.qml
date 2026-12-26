@@ -25,8 +25,8 @@ import "../apps/Model.js" as Model // layering-exception: GF-087
 // screen, shown on the focused screen only.
 //
 // Providers: apps (DesktopEntries + Ranking.js), calculator (Calc.js), conversion (Units.js),
-// commands (Power service), files (`localsearch search`, falling back to `plocate`, argv only,
-// asynchronous, stale queries ignored) and recent documents (recently-used.xbel, read only).
+// commands (Power service), files (find-files.py: the nightly index, localsearch and a short walk of the home folder, in a process of
+// its own that ends with the query; stale answers ignored) and recent documents (recently-used.xbel, read only).
 // The Clipboard view (ADR-0034, docs/specs/clipboard.md CB-5 to CB-12, CB-15) shows the clipboard history instead: the items
 // of the Clipboard service, filtered by the helper's search, pasted, copied, pinned, deleted or previewed (ClipboardView.js).
 // Untrusted strings (desktop entries, file names, copied text) are only ever rendered as plain text.
@@ -72,7 +72,9 @@ Scope {
         rows = rowList;
     }
     property int selected: -1
+    // The files of the query, best first: [{path, dir, stamp}]; `filesAnswered`: the query they answer.
     property var fileHits: []
+    property string filesAnswered: ""
     // Filter chips under the field: the chip ids the unfiltered results offer, and the selected one ("" = all).
     // File search still running or about to start: the "No Results" notice waits for it.
     readonly property bool filesPending: fileTimer.running || liveSearches.length > 0
@@ -260,10 +262,10 @@ Scope {
         closeActions();
         leaveChips();
         fileHits = [];
+        filesAnswered = "";
         cancelFiles();
         compute();
-        const q = text.trim();
-        if (showDocuments && q.length >= 2 && !q.startsWith("-"))
+        if (wantsFiles(text.trim()))
             fileTimer.restart();
         else
             fileTimer.stop();
@@ -342,7 +344,7 @@ Scope {
     }
 
     function mkCommand(c: var): var {
-        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, actions: c.actions, cuts: c.cuts === true};
+        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, actions: c.actions, ordered: Commands.ordered(c, query.trim(), SearchIndex.asksForAction(query.trim()))};
     }
 
     function mkSetting(h: var): var {
@@ -352,9 +354,25 @@ Scope {
             glyph: h.page.icon, page: h.page.id};
     }
 
-    function mkPath(kind: string, path: string): var {
+    // The icon the desktop and Files show for the same file (its type in the shared MIME database; audit A4-24), and a picture's own
+    // look over it (SearchPanel). `stamp`: the time of its last change.
+    function mkPath(kind: string, path: string, dir: bool, stamp: string): var {
+        const type = dir ? "folder" : Apps.typeIcon(path);
         return {kind: kind, key: kind + ":" + path, title: Files.baseName(path), subtitle: Files.tildePath(Files.dirName(path), filesRoot),
-            iconSource: Quickshell.iconPath("text-x-generic", true), path: path};
+            iconSource: ThemeIcons.appIcon(type !== "" ? type : "text-x-generic", "text-x-generic"), dir: dir,
+            picture: !dir && Files.isPicture(path) ? path : "", stamp: stamp, path: path};
+    }
+
+    // The ways on for words nothing answers: the Store (when it is installed), the web.
+    function elsewhere(words: string): var {
+        const store = {kind: "elsewhere", key: "elsewhere:store", title: qsTr("Search the Store"), subtitle: qsTr("Apps to install"), iconSource: "", appIcon: "org.grassfield.Store", place: "store", ordered: false};
+        const web = {kind: "elsewhere", key: "elsewhere:web", title: qsTr("Search the Web"), subtitle: qsTr("In your browser"), glyph: "globe", place: "web", ordered: false};
+        return Apps.hasStore() ? [store, web] : [web];
+    }
+
+    // Under an answer: the typed expression and what Return does with it.
+    function copyHint(expression: string): string {
+        return expression + " (" + qsTr("%1 copies the result", "a key: Return").arg(keyNames.enter) + ")";
     }
 
     function compute(): void {
@@ -387,8 +405,8 @@ Scope {
         const seen = {};
         let docs = [];
         for (const p of showDocuments ? fileHits : []) {
-            seen[p] = true;
-            docs.push(mkPath("file", p));
+            seen[p.path] = true;
+            docs.push(mkPath("file", p.path, p.dir, p.stamp));
         }
         // An empty field shows no results (docs/specs/search.md, Implementation notes); documents (recent included) appear from
         // the first keystroke.
@@ -398,23 +416,22 @@ Scope {
                 break;
             if (seen[r.path])
                 continue;
-            if (Ranking.norm(Files.baseName(r.path)).indexOf(lq) >= 0)
-                recents.push(mkPath("recent", r.path));
+            if (Files.nameMatches(r.path, lq))
+                recents.push(mkPath("recent", r.path, false, String(r.modified)));
         }
-        if (lq !== "")
-            recents = recents.filter(r => docs.every(d => d.path !== r.path));
 
         // "wifi" names a thing, "turn wifi off" asks for an action (SearchIndex.asksForAction). A command that cuts what is named
-        // (BuiltinCommands: `cuts`) is the best result only when it is asked for, and Return never runs it otherwise: the page
-        // of that thing comes first, the command stays in its group.
+        // (BuiltinCommands: `cuts`), or that the query names only by a word that is not its own ("heure", "ordinateur": `own`), is the
+        // best result only when it is asked for, and Return never runs it otherwise: the page of that thing comes first, the command
+        // stays in its group.
         const asked = SearchIndex.asksForAction(q);
-        if (!asked)
-            cmds = cmds.filter(c => !c.cmd.cuts).concat(cmds.filter(c => c.cmd.cuts));
+        const ordered = c => Commands.ordered(c.cmd, q, asked);
+        cmds = cmds.filter(c => ordered(c)).concat(cmds.filter(c => !ordered(c)));
         // Best Result: best app or command, else a document. Never when an inline answer exists.
         let top = null;
         if (q !== "" && !calc && !unit) {
             const appScore = apps.length > 0 ? apps[0].score : 0;
-            const cmdScore = cmds.length > 0 && (asked || !cmds[0].cmd.cuts) ? cmds[0].score : 0;
+            const cmdScore = cmds.length > 0 && ordered(cmds[0]) ? cmds[0].score : 0;
             const pageScore = pages.length > 0 ? pages[0].score : 0;
             if (appScore > 0 && appScore >= cmdScore && appScore >= pageScore) {
                 top = mkApp(apps[0]);
@@ -436,9 +453,9 @@ Scope {
 
         let g = [];
         if (calc)
-            g.push({id: "calc", title: qsTr("Calculator"), items: [{kind: "calc", key: "calc", title: calc.text, subtitle: qsTr("%1 (Return copies the result)", "the typed expression, then a hint").arg(q), badge: "=", text: calc.text}]});
+            g.push({id: "calc", title: qsTr("Calculator"), items: [{kind: "calc", key: "calc", title: calc.text, subtitle: copyHint(q), badge: "=", text: calc.text}]});
         if (unit)
-            g.push({id: "units", title: qsTr("Conversion"), items: [{kind: "calc", key: "unit", title: unit.text, subtitle: qsTr("%1 (Return copies the result)", "the typed expression, then a hint").arg(q), badge: "↔", text: unit.text}]});
+            g.push({id: "units", title: qsTr("Conversion"), items: [{kind: "calc", key: "unit", title: unit.text, subtitle: copyHint(q), badge: "↔", text: unit.text}]});
         if (top)
             // The best answer of every kind, first (its own word, not a borrowed one: cahier des charges section 6.6, R-4.8.5).
             g.push({id: "top", title: qsTr("Best Result"), items: [top]});
@@ -453,6 +470,11 @@ Scope {
         if (recents.length > 0)
             // The lexicon's word for recent items (R-4.8.5: Récents / Recents).
             g.push({id: "recent", title: qsTr("Recents"), items: recents});
+
+        // Nothing on this computer, once the files have answered too: the header says so and the two rows under it take the words
+        // elsewhere (audit A13-06). None is selected: Return after a slip of the finger opens nothing.
+        if (g.length === 0 && q !== "" && (!wantsFiles(q) || filesAnswered === q))
+            g.push({id: "elsewhere", title: qsTr("No Results for “%1”").arg(q), items: elsewhere(q)});
 
         // Chips come from the unfiltered results; a chip that no longer has results is dropped with its filter.
         chips = Filters.chipsOf(g);
@@ -476,8 +498,8 @@ Scope {
         }
         groups = g;
         setResults(flat, rowList);
-        // The first row Return may run: none when all that is left would cut something nobody asked to cut.
-        selected = sel >= 0 ? sel : flat.findIndex(it => asked || it.cuts !== true);
+        // The first row Return may run: none when all that is left is a command nobody asked for.
+        selected = sel >= 0 ? sel : flat.findIndex(it => it.ordered !== false);
         if (keyStartMs > 0)
             console.info("grassfield-shell: search keystroke->results", Date.now() - keyStartMs, "ms,", flat.length, "results");
     }
@@ -485,10 +507,15 @@ Scope {
     // True while only async file results changed: keep the user's selection.
     property bool fileHitsOnly: false
 
-    // ---- files (localsearch, plocate fallback) -------------------------------------------
+    // ---- files (find-files.py) -----------------------------------------------------------
 
     property int fileSeq: 0
     property var liveSearches: []
+
+    // Whether the file search answers this query (trimmed): two letters, and Settings > Search shows documents.
+    function wantsFiles(q: string): bool {
+        return showDocuments && q.length >= 2;
+    }
 
     Timer {
         id: fileTimer
@@ -501,21 +528,19 @@ Scope {
 
         Process {
             id: proc
-            // `localsearch` first, then `plocate` when it yields nothing or is unusable.
             property int seq: 0
             property string term: ""
-            property string stage: "localsearch"
             stdout: StdioCollector {
                 onStreamFinished: root.filesFinished(proc, text)
             }
         }
     }
 
-    function spawnSearch(seq: int, term: string, stage: string): void {
-        const argv = stage === "localsearch"
-            ? ["timeout", "2", "localsearch", "search", "-f", "-l", String(Ranking.FILE_CANDIDATES), "--", term]
-            : ["timeout", "2", "plocate", "-i", "-b", "-l", "1500"].concat(plocateDb !== "" ? ["-d", plocateDb] : [], ["--", term]);
-        const p = searchProc.createObject(root, {seq: seq, term: term, stage: stage, command: argv}) as Process;
+    // One process a query, ended with it: `timeout` passes its end on to plocate and localsearch, which it runs, and bounds them all.
+    function spawnSearch(seq: int, term: string): void {
+        const argv = ["timeout", "-k", "1", "2", "python3", "-I", Quickshell.shellPath("search/find-files.py")]
+            .concat(plocateDb !== "" ? ["--db", plocateDb] : [], ...xdgDirs.map(d => ["--dir", d]), [filesRoot, term]);
+        const p = searchProc.createObject(root, {seq: seq, term: term, command: argv}) as Process;
         // Reassigned, not pushed: a mutated array does not notify, and filesPending must see the search start.
         liveSearches = liveSearches.concat([p]);
         p.running = true;
@@ -523,10 +548,10 @@ Scope {
 
     function startFiles(): void {
         const term = query.trim();
-        if (!showDocuments || term.length < 2 || term.startsWith("-"))
+        if (!wantsFiles(term))
             return;
         fileSeq++;
-        spawnSearch(fileSeq, term, "localsearch");
+        spawnSearch(fileSeq, term);
     }
 
     function cancelFiles(): void {
@@ -543,19 +568,18 @@ Scope {
         proc.destroy(200);
         if (proc.seq !== fileSeq)
             return;
-        // More candidates than are shown: the ranking (junk names, generated folders, depth, XDG folders, usage) keeps the best.
-        const limit = Ranking.FILE_CANDIDATES;
-        const paths = proc.stage === "localsearch" ? Files.parseLocalsearch(text, filesRoot, limit) : Files.parsePlocate(text, proc.term, filesRoot, limit);
-        if (paths.length === 0 && proc.stage === "localsearch") {
-            spawnSearch(proc.seq, proc.term, "plocate");
-            return;
-        }
         const t0 = Date.now();
-        fileHits = Ranking.rankFiles(paths, proc.term, {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: t0}, Tokens.searchMaxFiles);
+        // More candidates than are shown: the ranking (junk names, generated folders, depth, XDG folders, usage) keeps the best.
+        const found = Files.parseFound(text, filesRoot);
+        const byPath = {};
+        for (const f of found)
+            byPath[f.path] = f;
+        fileHits = Ranking.rankFiles(found.map(f => f.path), proc.term, {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: t0}, Tokens.searchMaxFiles).map(p => byPath[p]);
+        filesAnswered = proc.term;
         fileHitsOnly = true;
         compute();
         fileHitsOnly = false;
-        console.info("grassfield-shell: search files via", proc.stage, paths.length, "results, merge", Date.now() - t0, "ms");
+        console.info("grassfield-shell: search files via index", found.length, "results, merge", Date.now() - t0, "ms");
     }
 
     // ---- activation ----------------------------------------------------------------------
@@ -603,9 +627,16 @@ Scope {
             bumpUsage("file:" + item.path);
             hide();
             if (reveal)
-                Apps.openDetached(["gio", "open", Files.dirName(item.path)]);
+                Apps.showInFiles(item.path);
             else
                 Apps.openDetached(["xdg-open", item.path]);
+            return;
+        case "elsewhere":
+            hide();
+            if (item.place === "store")
+                Apps.searchStore(query.trim());
+            else
+                Apps.searchWeb(query.trim());
             return;
         case "clip":
             clipPaste(item, false);
@@ -723,8 +754,11 @@ Scope {
 
     // The words the actions are named with (translated here so that lupdate finds them; Actions.js orders them).
     readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"),
-        // The shortcut texts, with their key names translated like every menu shortcut (MenuShortcut draws the symbols in the Mac style).
-        keyReturn: qsTr("Return"), keyCtrlReturn: qsTr("Ctrl+Return")})
+        keyReturn: keyNames.enter, keyCtrlReturn: keyNames.ctrlEnter})
+
+    // The one table of the key names Search shows (Actions, the Clipboard view's menu, the hint under an answer), translated like every
+    // menu shortcut (MenuShortcut draws the symbols in the Mac style): one key has one name everywhere.
+    readonly property var keyNames: ({enter: qsTr("Return"), ctrlEnter: qsTr("Ctrl+Return"), shiftEnter: qsTr("Shift+Return"), ctrlBackspace: qsTr("Ctrl+Backspace")})
 
     // Tab: the Actions of the selected row. Returns whether the row has any (the Clipboard view keeps its own menu).
     function openActions(): bool {

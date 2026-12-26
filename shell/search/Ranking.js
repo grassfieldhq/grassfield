@@ -37,14 +37,14 @@ const USAGE_BOOST_CAP = 20;
 const DAY_MS = 86400000;
 
 // Folded form used for every comparison (GF-104): NFD with the combining marks dropped, then
-// lower case, so "reglages" finds "Réglages" whether the stored name is NFC or NFD. Plain ASCII skips the work.
+// lower case, so "reglages" finds "Réglages" whether the stored name is NFC or NFD, and "coeur" finds "cœur". Plain ASCII skips the work.
 const COMBINING = /[\u0300-\u036f]/g;
 const NON_ASCII = /[^\u0000-\u007f]/;
 function norm(s) {
     if (typeof s !== "string")
         return "";
     const low = s.toLowerCase();
-    return NON_ASCII.test(low) ? low.normalize("NFD").replace(COMBINING, "").normalize("NFC") : low;
+    return NON_ASCII.test(low) ? low.normalize("NFD").replace(COMBINING, "").normalize("NFC").replace(/œ/g, "oe").replace(/æ/g, "ae") : low;
 }
 
 // Subsequence match: every query char appears in order. Returns 0 when not a subsequence,
