@@ -2,8 +2,12 @@
 Type=Application
 Name=Settings
 Name[fr]=Réglages
+GenericName=System Settings
+GenericName[fr]=Paramètres du système
 Comment=Configure the Grassfield desktop
 Comment[fr]=Configurer le bureau Grassfield
+Keywords=settings;preferences;options;configuration;setup;control panel;parameters;
+Keywords[fr]=réglages;paramètres;préférences;options;configuration;panneau de configuration;settings;preferences;control panel;
 Exec=grassfield-settings
 Icon=org.grassfield.Settings
 Terminal=false

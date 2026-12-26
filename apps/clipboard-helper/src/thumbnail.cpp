@@ -18,7 +18,7 @@ using namespace ClipLogic;
 
 namespace Thumbnail
 {
-QImage decode(const QByteArray &data, const QByteArray &format, int maxPx, QByteArray *error)
+QImage decode(const QByteArray &data, const QByteArray &format, int maxPx, QByteArray *error, QSize *original)
 {
     if (format != "png" && format != "jpeg" && format != "webp") {
         *error = "format not allowed";
@@ -46,6 +46,8 @@ QImage decode(const QByteArray &data, const QByteArray &format, int maxPx, QByte
         *error = "too large";
         return {};
     }
+    if (original)
+        *original = size;
     QSize target = size;
     if (size.width() > maxPx || size.height() > maxPx)
         target = size.scaled(maxPx, maxPx, Qt::KeepAspectRatio);
@@ -87,7 +89,8 @@ int runWorker(const QByteArray &format, int maxPx)
             return 3;
     }
     QByteArray error;
-    const QImage image = decode(data, format, qBound(16, maxPx, kPreviewPx), &error);
+    QSize original;
+    const QImage image = decode(data, format, qBound(16, maxPx, kPreviewPx), &error, &original);
     if (image.isNull()) {
         std::fprintf(stderr, "grassfield-clipboard-helper thumbnail: %s\n", error.constData());
         return 2;
@@ -95,9 +98,10 @@ int runWorker(const QByteArray &format, int maxPx)
     const QByteArray png = encodePng(image);
     if (png.isEmpty())
         return 4;
+    const QByteArray answer = QByteArray::number(original.width()) + ' ' + QByteArray::number(original.height()) + '\n' + png;
     qint64 written = 0;
-    while (written < png.size()) {
-        const ssize_t n = ::write(1, png.constData() + written, size_t(png.size() - written));
+    while (written < answer.size()) {
+        const ssize_t n = ::write(1, answer.constData() + written, size_t(answer.size() - written));
         if (n < 0 && errno == EINTR)
             continue;
         if (n <= 0)
@@ -105,6 +109,22 @@ int runWorker(const QByteArray &format, int maxPx)
         written += n;
     }
     return 0;
+}
+
+QByteArray pngOf(const QByteArray &answer, QSize *original)
+{
+    *original = QSize();
+    const qsizetype end = answer.left(16).indexOf('\n');
+    if (end < 0)
+        return {};
+    const QByteArrayList numbers = answer.left(end).split(' ');
+    bool wide = false;
+    bool high = false;
+    const QSize size(numbers.value(0).toInt(&wide), numbers.value(1).toInt(&high));
+    if (numbers.size() != 2 || !wide || !high || size.isEmpty() || size.width() > kMaxImageSide || size.height() > kMaxImageSide)
+        return {};
+    *original = size;
+    return answer.mid(end + 1);
 }
 } // namespace Thumbnail
 
@@ -180,12 +200,14 @@ void ThumbnailJob::start()
     m_process.closeWriteChannel();
 }
 
-void ThumbnailJob::finish(const QByteArray &png)
+void ThumbnailJob::finish(const QByteArray &answer)
 {
     if (m_finished)
         return;
     m_finished = true;
     m_deadline.stop();
+    QSize original;
+    const QByteArray png = Thumbnail::pngOf(answer, &original);
     if (m_done)
-        m_done(png);
+        m_done(png, original);
 }

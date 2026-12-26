@@ -6,7 +6,7 @@
 // coordinates, says when they are shown and what a click, a drop or a key asks of the compositor plugin. No QML types;
 // unit-tested in tests/unit/tst_plateaus.qml.
 // `t` below is the metrics object filled from Tokens: {tileWidth, tileHeight, tierScale, minTierScale, tierGap, treadDepth,
-// plateHeight, platePad, edgeMargin, maxTiers, revealZone, labelRoom}. A tier is a tile (the box where the plugin draws the
+// plateHeight, platePad, edgeMargin, maxTiers, revealZone, labelRoom, ringRoom (what a ring takes outside its tier)}. A tier is a tile (the box where the plugin draws the
 // group's live windows) standing on its plateau: the tread (the flat top, seen from the front as a trapezoid from the tile's
 // width to the plate's) and the plate under it (the Mist band, its front face, that carries the group's icon and name).
 
@@ -47,10 +47,24 @@ function capacity(availableHeight, t) {
     return n;
 }
 
+// Height of the line "and N more" above the last tier, with its gap (moreCount).
+function moreHeight(t) {
+    return t.plateHeight + t.tierGap;
+}
+
 // Number of tiles to ask for: one per group other than the current one, capped by what fits (at least 1: the plugin takes a
-// strip of 1..8 tiles; a tile with no group draws nothing).
+// strip of 1..8 tiles; a tile with no group draws nothing). When some do not fit, the line that says so has its place too.
 function tileCount(groupCount, availableHeight, t) {
-    return Math.max(1, Math.min(groupCount, capacity(availableHeight, t)));
+    const n = capacity(availableHeight, t);
+    if (groupCount <= n)
+        return Math.max(1, groupCount);
+    return Math.max(1, capacity(availableHeight - moreHeight(t), t));
+}
+
+// How many groups have no tier (0: every one has): the plugin keeps their windows off the display, and nothing else said that
+// they exist (audit of 2026-12-25, S1-28).
+function moreCount(groupCount, tiles) {
+    return Math.max(0, groupCount - tiles);
 }
 
 function bounds(rects) {
@@ -74,9 +88,9 @@ function relative(r, origin) {
 // the tiers narrow as they rise: plates staged in depth (docs/design-system.md 12.14), not a column of equal thumbnails.
 // Returns {surface: {x, y, w, h}, tiles: [{x, y, w, h}] (layout, slot 0 = the front tier first: what the plugin is asked
 // for), tiers: [{tile, tread, plate, outline}] (relative to the surface; the tread spans the plate's width at its foot and the
-// tile's at its top; outline = the whole tier), box (the input region while shown), edge (the reveal zone), hideShift (how far
+// tile's at its top; outline = the whole tier), more (the line "and N more" over the last tier, null when `more` is 0), box (the input region while shown), edge (the reveal zone), hideShift (how far
 // left the plates slide to leave the surface)}.
-function geometry(screen, insets, count, t) {
+function geometry(screen, insets, count, t, more) {
     const top = insets.top + t.edgeMargin;
     const bottomInset = Math.max(insets.bottom, t.edgeMargin);
     const availH = Math.max(0, screen.height - top - bottomInset);
@@ -84,7 +98,8 @@ function geometry(screen, insets, count, t) {
     const sx = screen.x + insets.left;
     const frontPlate = tileSize(0, t).w + 2 * t.platePad;
     const axis = sx + t.edgeMargin + frontPlate / 2;
-    const surface = {x: sx, y: screen.y + top, w: frontPlate + 2 * t.edgeMargin + t.labelRoom, h: availH};
+    // The front tier stands at the foot of the surface: the ring outside it needs its room under it (A3-09: its lower side was cut).
+    const surface = {x: sx, y: screen.y + top, w: frontPlate + 2 * t.edgeMargin + t.labelRoom, h: availH + Math.min(bottomInset, t.ringRoom || 0)};
     const tiles = [];
     const tiers = [];
     let bottom = screen.y + screen.height - bottomInset;
@@ -104,7 +119,9 @@ function geometry(screen, insets, count, t) {
         });
         bottom = tile.y - t.tierGap;
     }
-    const all = bounds(tiers.map(x => x.outline));
+    const last = tiers[tiers.length - 1].plate;
+    const line = more > 0 ? relative({x: surface.x + last.x, y: bottom - t.plateHeight, w: last.w, h: t.plateHeight}, surface) : null;
+    const all = bounds(tiers.map(x => x.outline).concat(line ? [line] : []));
     const half = t.edgeMargin / 2;
     const bx = Math.max(0, all.x - half);
     const by = Math.max(0, all.y - half);
@@ -113,6 +130,7 @@ function geometry(screen, insets, count, t) {
         surface: surface,
         tiles: tiles,
         tiers: tiers,
+        more: line,
         box: box,
         edge: {x: 0, y: 0, w: t.revealZone, h: surface.h},
         hideShift: -(box.x + box.w)

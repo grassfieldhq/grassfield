@@ -6,7 +6,8 @@ import qs.services
 // The Input menu (the input source's abbreviation in the menu bar, popup kind "input"): the input sources with a check on the
 // one in use, a separator, Emoji & Characters… (the character popover, as Control-Super-Space opens it; owner decision Q-25,
 // ADR-0045 OC-3) and Open Keyboard Settings… (Settings > Keyboard, where Input Sources is edited).
-// Choosing a source switches every keyboard (InputSource.select); Control-Space and Control-Option-Space do the same from the
+// The input methods in use (Japanese, Chinese, Korean: fcitx5's) follow the layouts.
+// Choosing a source switches every keyboard (InputSource.selectEntry); Control-Space and Control-Option-Space do the same from the
 // keyboard (config/hypr/grassfield/bindings.lua).
 PopupMenu {
     id: root
@@ -14,10 +15,10 @@ PopupMenu {
     accessibleName: qsTr("Input menu")
     currentIndex: -1
 
-    model: InputSource.sources.map((source, i) => ({
+    model: InputSource.entries.map((entry, i) => ({
                 id: "source-" + i,
-                text: InputSource.nameOf(source),
-                checked: i === InputSource.activeIndex
+                text: InputSource.entryName(entry),
+                checked: i === InputSource.activeEntry
             })).concat([
         {
             id: "separator",
@@ -38,6 +39,7 @@ PopupMenu {
     onMenuStepRequested: direction => Popups.stepMenu(direction)
 
     onActivated: item => {
+        let chosen = -1;
         if (item.id === "settings")
             SettingsApp.openSection("keyboard");
         else if (item.id === "emoji")
@@ -45,7 +47,10 @@ PopupMenu {
             // the window it opened over, which receives the choice (Emoji.currentTarget).
             Emoji.toggle();
         else if (item.id.indexOf("source-") === 0)
-            InputSource.select(Number(item.id.slice(7)));
+            chosen = Number(item.id.slice(7));
         Popups.close();
+        // Once the window under the menu has the keyboard back: fcitx5 turns a method on for the window that has it.
+        if (chosen >= 0)
+            InputSource.selectEntryLater(chosen);
     }
 }

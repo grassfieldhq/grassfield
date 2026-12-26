@@ -27,6 +27,8 @@ reason for any value.
   line's colour where it holds 3.5:1 (`control.focusRingMinContrast`) on the Mist tint, else the text colour
   (`DesktopRow.ringColor`); the drag ghost keeps the accent. No ring on the current desktop unless the keyboard is there.
   A name too long for its place elides, the full name in a `Tooltip` under it (R-8.5).
+- **A window's layouts** (audit of 2026-12-25, A11-17): the other button on a window, or the Menu key on the selected one, closes the Overview on
+  that window and opens the layouts popover over it (docs/specs/tiling.md TL24, TL26), for every window, also one that draws its own bar.
 - **Rename in place**: a double click on a name, or Return on the name stop (keyboard below), opens a field over the name
   (`fieldFill` at `desktopIcon.renameFillOpacity`, `fieldText`, `radius.control`, the ring colour as border, at most
   `overview.desktopNameMax` characters) holding the current name, selected. Return, Tab or leaving the field (a click
@@ -295,9 +297,13 @@ Defects found and fixed during the spike (nested only, before any further run):
 Answers:
 - **(a) Windows.** The shell lists them; the plugin transforms a window only if it is mapped, not hidden, not pinned,
   on the active, non-special workspace of its monitor (minimized windows on `special:minimized` are excluded) and not
-  full screen (`FSMODE_FULLSCREEN`; maximized windows are transformed), and if its rect lies inside that monitor. A
-  window that closes, moves to another workspace, becomes full screen or pinned while the overview is shown goes back
-  to normal rendering at once. Popups are not transformed (Hyprland: "transformers for now only affect the main pass").
+  full screen, on a workspace that presents no window maximized or full screen (`FSMODE_MAXIMIZED` or `FSMODE_FULLSCREEN`:
+  Hyprland then draws only that window there, its floating windows skipped, so the others would be transformed into empty
+  places; the whole request ends with reason `fullscreen` (core `refusal`), also when another display's windows could be transformed, and the
+  shell shows every desktop with thumbnails (audit of 2026-12-25, A3-27);
+  `ov::transformsWorkspace`, `compositor/tests/OverviewTest.cpp`), and if its rect lies inside that monitor. A window that
+  closes, moves to another workspace, becomes maximized, full screen or pinned while the overview is shown goes back to
+  normal rendering at once. Popups are not transformed (Hyprland: "transformers for now only affect the main pass").
 - **(b) Layering.** The windows stay in Hyprland's normal window pass, between the Bottom and the Top layers. Chosen:
   the shell splits its overview in two surfaces: the backdrop (dim, and blur through `BackgroundEffect` if wanted) on
   the **Bottom** layer, above the wallpaper and the desktop icons (Background) and below the windows, and the chrome
@@ -654,7 +660,9 @@ layout coordinates; `tests/unit/tst_overviewv2.qml`), `Minimized.overviewCall` (
 - Desktops bar: full-width Material band from the menu bar to 164 pt, thumbnails 138 x 90 centred with the Desktop name under
   each (13 pt), round 32 add button 18 pt from the right edge (tokens `overview.barHeight`, `tileLabelGap`, `addEdgeInset`).
 - Defect #10: the window that was active at open carries the selection ring and its name label at once (`OverviewWindow.marked`:
-  hover or keys' selection, else the remembered window); Return with nothing chosen activates it.
+  hover or keys' selection, else the remembered window); Return with nothing chosen activates it. The pointer chooses when it moves
+  (`shell/lib/PointerGate.js`), never a window that comes under it at rest: opened with the keyboard, the Overview is on the window in use,
+  wherever the pointer lies (audit of 2026-12-25, A3-35).
 - Side-by-side sheets against gs-066-145 (local only): geometry of band, thumbnails, names and add button matches within 2 pt.
   Desktop thumbnails still show the app icon, not a capture of the Desktop (needs plugin support, not done).
 

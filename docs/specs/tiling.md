@@ -154,7 +154,9 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   `unfitZones`, a Layouts zone by itself (TileGlyph `disabledZones`: fainter, no pointer, no press, no number key), a layout
   none of whose zones fits greyed whole; the Window menu reads the reply's per-window lists when it opens (TilingLink
   `unfitZones`, Compositor.fitOf) and greys those Halves, Quarters and Arrange items, their key texts kept; the keys
-  themselves reach the plugin, which refuses them.
+  themselves reach the plugin, which refuses them. A key or a drag released over a place that is refused says so: the
+  plugin's `tiling` notice carries the reason `unfit` and the OSD shows "GIMP is too large for that place"
+  (docs/specs/osd.md O12; audit of 2026-12-25, A3-37).
 - **TL9** Not tileable (the menu items and popover glyphs greyed, no drag preview, never a suggestion): windows with a
   parent (dialogs), fixed-size windows (minimum equals maximum on an axis), X11 windows that Hyprland floats by type
   (dialog, splash, toolbar, utility, tooltip, menus, dock, KDE override) or as modal, transient, task dialog or pop-up
@@ -168,8 +170,9 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
 - **TL10** Tile record: per window, `{zone or place, box, before, group, output}`, where `box` is the frame the plugin
   last gave or saw it take through a user resize and `before` the floating box before its first tiling. It follows the
   state machine below (it replaces FR49's rule "a window moved or resized since its tiling is no longer tiled": a user's
-  resize keeps the record, so groups and TL7 keep working). Return to Previous Size puts `before` back (centred on the
-  window's output when it lies off every output) and makes the window Free.
+  resize keeps the record, so groups and TL7 keep working). Return to Previous Size puts `before` back, brought inside the work area
+  of the window's output (core `broughtInside`: its size kept when it fits, its title bar under the menu bar) and makes the window Free. For a drag, `before` is the box where
+  the drag began, not where the pointer let go: the window came back half off the screen (audit of 2026-12-25, A3-13).
 
 | From | Event | To | Record |
 |---|---|---|---|
@@ -202,7 +205,10 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   when that zone is not free the window is Free at `before`, centred on that output when `before` lies off every output
   (as Return to Previous Size).
 - **TL11** Output removed: Hyprland moves the windows to another output (it translates them, H22); the plugin then places
-  each tiled window into the same zone of the output it landed on and keeps its group. Output added: nothing moves.
+  each tiled window into the same zone of the output it landed on and keeps its group. A floating window is brought inside the output it landed on
+  (`broughtInside`; Hyprland's translation left it under the menu bar or past an edge when that output is smaller), and goes back to
+  where it was when its output is connected again, unless the person moved it meanwhile (audit of 2026-12-25, A3-17). The active window stays
+  in sight: the Desktop it is on is shown (config/hypr/grassfield/stacking.lua, A3-16). Output added: nothing else moves.
 - **TL12** Full screen and zoom: Suspended in TL10; on leaving, Hyprland restores the floating box and the plugin
   re-applies `box` if it differs.
 - **TL13** Stages (ADR-0013): tiled windows are floating and belong to stages; a stage swap changes no geometry; a drop
@@ -790,21 +796,23 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
 - T1b layout bar at the top of the screen: refused by the owner (the menu bar keeps its macOS role).
 
 ## Known limitations (honest, user-visible gaps vs macOS)
-- Third-party apps that draw their own title bar (Chromium, GTK header bars, Electron) get no popover on their green
-  button; the Window menu, the keys and the drags work for them. Super+Ctrl+L opens their popover at the top-left corner
-  of the window's frame.
+- Third-party apps that draw their own title bar (Chromium, GTK header bars, Electron) get no popover on their own zoom
+  button, which only the app sees. The same popover opens for them, at the top-left corner of the window's frame, from
+  three other places (audit of 2026-12-25, A11-17): "Window Layout…" in the Dock's menu of the app (its front window),
+  the other button or the Menu key on a window in the Overview (it closes on that window), and Super+Ctrl+L. The Window
+  menu, the keys and the drags work for them too.
 - While the popover is open the overlay holds the pointer: the window under it gets no hover or click until it closes (as
   under any menu); a click on the zoom light itself then closes the popover instead of zooming.
 - Hyprland tells every xdg window it is tiled and maximized (TILED_* and MAXIMIZED states, H21), floating or not; no
   per-window change.
 - X11 windows: their minimum comes from size hints and Hyprland's commit clamp does not apply to them.
 - No per-move animation curve: every tile move uses the `windowsMove` animation.
-- Windows do not return to an output when it is connected again (macOS 27 does).
 - At output scales whose 1/120 step has no common grid of at most 4 logical pixels (1.2, 1.6, 1.8, 1.125…), two
   neighbouring tiles may show a one-device-pixel seam or overlap (TL3).
 - Tiles do not follow a later change of the work area (the Dock resized, moved or auto-hidden, the menu bar hidden, the
   Stages strip): they keep the box they were given until the next tiling (TL1).
-- Windows tiled the Hyprland way (SUPER+T) are outside Grassfield's tiles, groups and popover.
+- Windows arranged by Hyprland's own layout (Super+Ctrl+G) are outside Grassfield's groups. They keep their title bar; a drag of it, a
+  place chosen from the popover, the Window menu or a key takes the window out of that layout first (audit of 2026-12-25, A3-10).
 - The Split View (step 6a) has no separator double-click reset, no swap by titlebar drag and no revealed titles yet
   (step 6b); Left and Right of Screen are refused while Stages shows its strip (ADR-0036 D47).
 - A Split View Desktop is listed after the Desktop it came from, but Hyprland's next and previous Desktop keys, Ctrl+number
@@ -813,11 +821,5 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   without margins (TL35, C2).
 - Without `window-tiling` a client-chrome app's own zoom control is Hyprland's maximized mode, glued to the work area's
   edges, as every Zoom then (ADR-0015 Q4; TL35).
-- The suggestions mark the keyboard-current or hovered window with the neutral selection of an item on glass (the hover ink
-  at `material.selectionOpacity` 0.25, one role since ADR-0039 step 12): 1.72:1 at worst against the material
-  (`tests/visual/test_contrast_tokens.py`; 1.23:1 before), under the 3:1 a state indicator should reach, as macOS 27 draws it
-  (its App Switcher: 1.8:1). Listed, not asserted, in `tests/visual/contrast-roles.json`. The popover's glyphs and rows take
-  the menus' selection, white on it, and its section titles the menus' header (`MenuHeader`), as this spec asks (ADR-0039
-  step 8).
 - Timings not published by Apple or Microsoft (hover delay, preview delay, animation curve) are estimates until measured
   in nested against the owner's material.

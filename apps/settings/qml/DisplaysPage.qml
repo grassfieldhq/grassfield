@@ -41,6 +41,8 @@ SettingsPage {
     // (Backend.keepDisplayTrial): displays.conf is written once the shell says it kept it, never before (a Keep that comes too late,
     // after the shell's deadline, writes nothing), and also when this page is gone by then (another pane, the window closed).
     property bool keeping: false
+    // A Keep the shell had not answered in time: its answer may still come (Backend.displayKeepSettled), and is said then.
+    property string lateKeep: ""
     // The shell has applied the trial being shown: Keep can be taken (DisplayKeepSheet.canKeep).
     readonly property bool trialApplied: root.trialId !== "" && root.displayState !== null && root.displayState.trial !== null
         && root.displayState.trial.id === root.trialId && root.displayState.trial.state === "applied"
@@ -114,7 +116,7 @@ SettingsPage {
                 return;
             const source = role === "off" ? null : root.monitors.find(m => m.name === role.slice(7)) ?? null;
             if (role === "off" || source !== null)
-                root.tryLines([Displays.useLine(root.monitor, source, root.monitors)], {use: role});
+                root.tryLines(root.linesFor([]).concat([Displays.useLine(root.monitor, source, root.monitors)]), {use: role});
             return;
         }
         if (role === "main") {
@@ -130,7 +132,7 @@ SettingsPage {
     property var unused: []
 
     function nameOf(m: var): string {
-        return Displays.isBuiltIn(m) ? qsTr("Built-in Display") : String(m.model).trim() !== "" ? String(m.model).trim() : m.name;
+        return Displays.nameFor(m, root.monitors, qsTr("Built-in Display"), qsTr("%1 (%2)", "a display's model (its connector)"));
     }
 
     // The name of a display a line gives: as the header has it while the display is lit, else what its key says.
@@ -180,6 +182,7 @@ SettingsPage {
     // Try `lines` as the whole of the kept choices.
     function tryAll(lines: var, change: var): void {
         root.notice = "";
+        root.lateKeep = "";
         const id = Displays.trialId(Math.random);
         const until = Math.floor(Date.now() / 1000) + Tokens.settingsDisplayTrialSeconds;
         const error = root.backend.writeDisplayTrial(id, until, lines);
@@ -195,13 +198,15 @@ SettingsPage {
         root.refresh();
     }
 
-    // The lines of `changes` ([{monitor, change}]), then those of the displays that share a description with one of them (two
-    // identical displays without a serial number are named by connector, and each keeps its own values: Displays.keyOf,
-    // twinsOf).
+    // The lines of `changes` ([{monitor, change}]), then those of every other connected display, as it is now: only what was asked
+    // changes. A display without a line of its own is placed by Hyprland, to the right of those that have one: changing one display's
+    // resolution sent the other to its other side (audit 2, A2a-15). A display that cannot be named has no line.
     function linesFor(changes: var): var {
         const out = changes.map(c => Displays.lineFor(c.monitor, c.change, root.monitors));
-        for (const t of Displays.twinsOf(changes.map(c => c.monitor.name), root.monitors))
-            out.push(Displays.lineFor(t, {}, root.monitors));
+        for (const m of root.monitors) {
+            if (!changes.some(c => c.monitor.name === m.name) && Displays.keyOf(m, root.monitors) !== "")
+                out.push(Displays.lineFor(m, {}, root.monitors));
+        }
         return out;
     }
 
@@ -210,7 +215,7 @@ SettingsPage {
             return;
         const changes = [{monitor: root.monitor, change: change}];
         // A new scale or rotation changes the display's size: the displays beside it move with its edge in the same trial, or
-        // one with a kept position would end up under it or apart from it (Displays.resized).
+        // one would end up under it or apart from it (Displays.resized).
         if (change.scale !== undefined || change.transform !== undefined) {
             const at = Displays.resized(root.monitors, root.monitor.name, change);
             for (const m of root.monitors) {
@@ -241,6 +246,14 @@ SettingsPage {
     // The Backend's answer to Keep: the shell kept the trial (displays.conf written, or why not), took it back first (its
     // deadline: nothing written), or did not answer (nothing written).
     function settleKeep(id: string, state: string, error: string): void {
+        // The late answer (audit 2, A2a-16): the page then says what the screen shows.
+        if (id === root.lateKeep && id !== "") {
+            root.lateKeep = "";
+            root.notice = state === "kept" ? (error !== "" ? qsTr("The display settings could not be saved for the next login: %1").arg(error) : "")
+                : qsTr("The display settings were taken back before they were kept.");
+            root.refresh();
+            return;
+        }
         if (!root.keeping || id !== root.trialId)
             return;
         if (state === "kept") {
@@ -249,7 +262,8 @@ SettingsPage {
         } else if (state === "reverted") {
             root.notice = qsTr("The display settings were taken back before they were kept.");
         } else {
-            root.notice = qsTr("The display settings were not kept: the Grassfield shell did not answer.");
+            root.lateKeep = id;
+            root.notice = qsTr("The Grassfield shell has not answered yet: the display settings are kept as soon as it does.");
         }
         root.endTrial();
         root.refresh();

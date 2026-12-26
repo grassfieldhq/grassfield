@@ -11,7 +11,7 @@
   alone carries it (R-8.4).
 
 ## Purpose and non-goals
-Feedback for output volume/mute and display brightness changes, whoever causes them. Non-goals: microphone, input-source popup,
+Feedback for output volume/mute and display brightness changes, whoever causes them, and for the microphone's key. Non-goals: the microphone's level, input-source popup,
 media-key bindings (the session config binds keys to the IPC targets below), slider interaction (the card never takes input).
 
 ## Functional requirements
@@ -59,7 +59,7 @@ media-key bindings (the session config binds keys to the IPC targets below), sli
 
 9. O9 Input source OSD (the layout's name appears when the keyboard layout changes; owner decision 2026-10-23): the same card, `kind` `inputsource`, the `keyboard` glyph and the layout name (elided, `Osd.label`) in the row's middle, with no line and no number, shown for `osd.hideDelay` when the compositor reports a layout change. `platform/InputSource.qml` listens to Hyprland's `activelayout>>keyboard,layout` event (event-driven; the only code that talks to the compositor) and `InputSource.js` decides (`tests/unit/tst_inputsource.qml`): the first layout seen on a keyboard is remembered without a HUD, so a session with one configured layout never shows anything (nothing says how many layouts exist, a change is the signal); a different layout on the same keyboard shows it; keyboards are independent; malformed events and names over 128 characters are ignored; an event whose layout has no readable name (Hyprland reports `error` for a virtual keyboard that brings its own keymap, such as wtype) is ignored too, the input source being the system's and not a virtual keyboard's. The name is shown in the shell's language: Hyprland sends the English xkb description ("English (US)"), `platform/layout-names.py LANGUAGE NAME...` reads xkeyboard-config's own gettext catalog (`xkeyboard-config-2`, then `xkeyboard-config`) with Python's gettext module (no generated locale needed) and prints the translated name, the English one when there is none; `InputSource.qml` runs it once per name and language (English: no helper), and Settings reads the same catalogs the same way. Tests: `tests/shell/input_source_names.sh`. O4 applies (nothing in the first 1.5 s). Accessible name "Input source <name>" (fr « Source de saisie : <name> »). Hooks (dev session only): `osd layout "<keyboard>,<name>"` feeds an event, `osd state` prints `shown|kind|label`. Tests: `tests/shell/osd_keyboard.sh` (logic, offscreen) and nested `tests/visual/osd-inputsource.sh` (HUD and its absence, capture).
    The kind `notice` is the same card with a few words on why a key did nothing (glyph `desktop`, no line, no number): Show Desktop
-   with Plateaus on says "Not available with Plateaus" (`Compositor.showDesktopRefused`, desktop.md). It stays twice `osd.hideDelay`; its accessible name is its words.
+   with Plateaus on says "Not available with Plateaus" (`Compositor.showDesktopRefused`, desktop.md). It stays `osd.sentenceDelay`, as O12's; its accessible name is its words.
 
 10. O10 Per-display brightness (ADR-0045 OC-4). The brightness keys act on the active display (`Compositor.activeScreenName`: Hyprland's
    focused monitor, which follows the keyboard focus and the pointer, the display the OSD already showed on; Q-22: the display of
@@ -113,6 +113,15 @@ the setting is on. Tests: `tests/unit/tst_visualalert.qml` (default off, the rat
 the setting says). Not verified: the flash on a compositor (its blur, its frames, `just shot`), and how it reads at 1366 × 768 and
 on a 4K display at scale 2.
 
+11. O11 The microphone's key (XF86AudioMicMute, `volume microphone`): `wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle`, then the same card, `kind`
+   `microphone`: the `microphone` glyph, crossed (`microphone-off`) when it is off, the name "Microphone" and the word On or Off, no line and no number.
+   The key's own light follows through Omarchy's `omarchy-brightness-keyboard-mute` where it is installed. Without a microphone the key does
+   nothing (logged). It works under the lock, as the volume keys do.
+
+12. O12 A place on the screen that a window cannot take, since it cannot be made that small (docs/specs/tiling.md TL8: the plugin's `tiling` notice
+   with the reason `unfit`, after a key or a drag): the same card, `kind` `unfit`, the window glyph and "GIMP is too large for that place", no line
+   and no number, for `osd.sentenceDelay` (3.2 s: a sentence is read). Without a word the key seemed dead (audit of 2026-12-25, A3-37).
+
 ## Acceptance criteria
 | ID | Test | Level |
 |---|---|---|
@@ -127,7 +136,7 @@ on a 4K display at scale 2.
 ## Interfaces / contracts
 IPC targets (Quickshell IPC, `qs -p <shell> ipc call ...`): `osd display <volume|brightness|keyboard> <0..1> <muted>` and `osd hide` (tests; the
 function is not called `show` because `qs ipc` reserves that word), `volume up|down|mute`, `brightness up|down`, `keyboard up|down` (backlight; bind the keyboard-backlight keys of the session config to it).
-Tokens: `osd.*` (width, height, rowHeight, iconSize, lineThickness, levelThickness, radius, topInset, gap, hideDelay; the visual alert's alertEdge, alertLine, alertMinIntervalMs). Services: `qs.services.Brightness` (device, level, available;
+Tokens: `osd.*` (width, height, rowHeight, iconSize, lineThickness, levelThickness, radius, topInset, gap, hideDelay, sentenceDelay; the visual alert's alertEdge, alertLine, alertMinIntervalMs). Services: `qs.services.Brightness` (device, level, available;
 external displays: `ddc`, `outputAnswers(name)`, `outputLevel(name)`, `stepOutput(name, direction)`, `setOutputLevel(name, level)`,
 signal `outputLevelChanged(name)`).
 Window: layer-shell Overlay, namespace `grassfield-osd`, one display only: `Osd.screenName`, the display whose brightness changed while

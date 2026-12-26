@@ -31,10 +31,16 @@ TestCase {
         const bare = /in_switcher_else\("(\w+)"/g;
         while ((m = bare.exec(text)) !== null)
             out.push("switcher " + m[1]);
-        // The Stages loop: `shell("stages", "activate " .. tostring(n))`, n = 1..4.
-        if (/shell\("stages",\s*"activate " \.\. tostring\(n\)\)/.test(text)) {
+        // The Stages loop: `shell("stages", "activate " .. n)`, n = 1..4.
+        if (/shell\("stages",\s*"activate " \.\. n\)/.test(text)) {
             for (let n = 1; n <= 4; n++)
                 out.push("stages activate " + n);
+        }
+        // The keys of the Desktops: desktop("previous"), desktop("next", true), desktop(n, true) with n = 1..9.
+        const desktop = /desktop\((?:"(previous|next)"|n)(, true)?\)/g;
+        while ((m = desktop.exec(text)) !== null) {
+            for (const where of m[1] ? [m[1]] : ["1", "9"])
+                out.push("desktops " + (m[2] ? "send " : "go ") + where);
         }
         return out;
     }
@@ -81,6 +87,10 @@ TestCase {
         compare(Shortcuts.parseKey("gfkey/1 switcher next abc"), null);
         compare(Shortcuts.parseKey("gfkey/1 windows tile $(rm)"), null);
         compare(Shortcuts.parseKey("gfkey/1 menubar open system a/b"), null);
+        compare(Shortcuts.parseKey("gfkey/1 desktops go 3").args[0], "3");
+        compare(Shortcuts.parseKey("gfkey/1 desktops send next").args[0], "next");
+        for (const bad of ["0", "10", "last", ""])
+            compare(Shortcuts.parseKey("gfkey/1 desktops go " + bad), null, "desktops go " + bad);
     }
 
     function test_onlyKeyRequestsReachHandlers() {
@@ -207,6 +217,9 @@ TestCase {
         const hosts = {
             switcher: ["switcher/Switcher.qml"],
             windows: ["platform/Compositor.qml"],
+            desktops: ["platform/Compositor.qml"],
+            media: ["shell.qml"],
+            power: ["shell.qml"],
             search: ["shell.qml", "search/Search.qml"],
             emoji: ["services/Emoji.qml"],
             apps: ["shell.qml", "apps/AppsController.qml"],
@@ -219,7 +232,9 @@ TestCase {
             stages: ["platform/StagesLink.qml"],
             volume: ["osd/Osd.qml"],
             brightness: ["osd/Osd.qml"],
-            keyboard: ["osd/Osd.qml"]
+            keyboard: ["osd/Osd.qml"],
+            input: ["osd/Osd.qml"],
+            screenreader: ["services/ScreenReader.qml"]
         };
         for (const target in Shortcuts.requests) {
             verify(hosts[target] !== undefined, target + ": its host file is listed");

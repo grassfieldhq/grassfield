@@ -148,6 +148,8 @@ SettingsPage {
         // Reduce Transparency: no blur, no grain), Mist (the default) or Light Mist; every Mist surface of the shell follows it.
         SettingsRow {
             title: qsTr("Material")
+            // The shell chose Opaque and reduced motion once, at the first login without a graphics card (material.lowered).
+            subtitle: root.store.value("material.lowered") ? qsTr("This computer draws without a graphics card. Opaque and reduced motion keep it smooth.") : ""
 
             SegmentedControl {
                 accessibleName: qsTr("Material")

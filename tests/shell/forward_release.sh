@@ -41,7 +41,8 @@ hl = setmetatable({
   get_layers = function() return {} end,
 }, { __index = function() return function() end end })
 hl.dsp = proxy("dsp")
-dofile(repo .. "/config/hypr/grassfield/forwarding.lua")
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
+require("grassfield.forwarding")
 local run_timers = 0
 for i = 1, #arg do
   if arg[i] == "--" then run_timers = tonumber(arg[i + 1]); break end

@@ -42,6 +42,11 @@ local M = { rules = {}, failed = {} }
 
 -- Each entry: the Omarchy file (default/hypr/apps/<source>) and the rule as hl.window_rule takes it; `omarchy_match` and
 -- `narrowed` (not passed to Hyprland) record a match narrowed from Omarchy's and why.
+-- Firefox names its Picture-in-Picture window in the person's language: the titles of its own translations
+-- (mozilla-l10n/firefox-l10n, toolkit/pictureinpicture/pictureinpicture.ftl, pictureinpicture-player-title, read on 2026-12-25). With the
+-- English title alone, a French one ("Incrustation vidéo") went behind at the first click elsewhere (A3-32).
+local FIREFOX_PIP = "Aslaɣ n uvidyu|Attēls-attēlā|Beeld-in-Beeld|Bideoa beste leiho batean|Bild-i-bild|Bild-im-Bild|Bilde-i-bilde|Billede-i-billede|Dealbh am broinn deilbh|Gambar-dalam-Gambar|Görüntü içinde görüntü|Hình trong hình|Imachen sobre imachen|Imagine în imagine|Imagine-in-imagine|Imatge sobre imatge|Imaxe en imaxe|Imaxe sobre imaxe|Immàgine-subra-immàgine|Incrustation vidéo|Inkrustita video|Kuva kuvassa|Kép a képben|Llun-mewn-Llun|Maletg-en-maletg|Mmàggini-nnâ-Mmàggini|Mynd-í-mynd|Obraz v obraze|Obraz w obrazie|Pictiúr i bPictiúr|Pictur-in-Pictur|Pilt-pildis|Sa ni'io' Riña sa ni'io'|Skeudenn-ouzh-skeudenn|Slika v sliki|Slika-u-slici|Vaizdas-vaizde|Vidèo incrustada|Vídeo em janela flutuante|Wobraz-we-wobrazu|Ôbroz w ôbrazie|Şəkildə-Şəkil|Εικόνα εντός εικόνας|Выява ў выяве|Зображення в зображенні|Картина в картината|Картинка в картинке|Расм-дар-расм|Слика во слика|Слика у слици|Суреттегі сурет|Նկարը նկարում|תמונה בתוך תמונה|تصویر در تصویر|تصویر میں تصویر|تصویر وِچ تصویر|فديو معترِض|पिक्चर-इन-पिक्चर|ছবির মধ্যে ছবি|ਤਸਵੀਰ-ਚ-ਤਸਵੀਰ|රූපයෙන් රූපයට|ภาพซ้อนภาพ|ရုပ်ပုံ -ထဲမှ- ရုပ်ပုံ|ეკრანი-ეკრანში|ピクチャーインピクチャー|子母畫面|画中画|화면 속 화면"
+
 local RULES = {
   -- battlenet.lua: the installer draws Blizzard's own frame; the window manager adds none (no title bar, border, blur or
   -- shadow). The launcher keeps its own size.
@@ -82,14 +87,14 @@ local RULES = {
   -- Its size is its own (above). Narrowed (security review, LOW 1): Omarchy's title regex is not anchored, so a
   -- window whose title only mentions the phrase (Preview showing "Picture-in-Picture.png", a Files folder of that name) could
   -- be pinned over every desktop. Here the title is a browser's own PiP window title exactly (Firefox "Picture-in-Picture",
-  -- Chromium "Picture in picture") and the class one of the browsers Omarchy's browser.lua names (its chromium- and
+  -- Chromium "Picture in picture", or Firefox's translations of it) and the class one of the browsers Omarchy's browser.lua names (its chromium- and
   -- firefox-based patterns), with the Ubuntu Snap and Flatpak Firefox (windows.lua lists them).
   { source = "pip.lua", name = "gf-app-pip",
     omarchy_match = { title = "(Picture.?in.?[Pp]icture)" },
     narrowed = "title anchored to a browser's PiP window title; class one of browser.lua's browsers",
     match = {
       class = "^((google-)?[cC]hrom(e|ium)|[bB]rave-browser|[mM]icrosoft-edge|Vivaldi-stable|helium|[fF]irefox|firefox_firefox|zen|librewolf|org\\.mozilla\\.firefox)$",
-      title = "^Picture[- ]in[- ][Pp]icture$",
+      title = "^(Picture[- ]in[- ][Pp]icture|" .. FIREFOX_PIP .. ")$",
     },
     pin = true, keep_aspect_ratio = true },
   -- webcam-overlay.lua: Omarchy's camera overlay of a screen recording (`omarchy-capture-screenrecording`, mpv with a

@@ -21,13 +21,18 @@
 #include "Titlebar.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
+
+#include <unistd.h>
 
 // P9: Hyprland 0.56.2 keeps both decoration protocols' objects in private containers (CXDGDecorationProtocol::m_decorations,
 // keyed by the xdg_toplevel resource; CServerDecorationKDEProtocol::m_decos) and offers no per-window decoration signal; what
@@ -71,7 +76,14 @@ namespace gf::chrome {
             CHyprSignalListener      stateChanged;
             CHyprSignalListener      requestMove;
             CHyprSignalListener      commit; // P9: the xdg surface's commits (one of a new size or window geometry reads the decoration again)
+            CHyprSignalListener      ack;    // the configures it acknowledged (tellNormal waits for one)
             CapabilityTell           caps;
+            bool                     asksFrame     = false;    // to be told so once it acknowledged that it is maximized (core asksForFrame)
+            bool                     toldNormal    = false;    // told that it is at its own size (tellNormal); Hyprland's word is "maximized"
+            uint32_t                 normalSerial  = 0;        // the configure that said it
+            bool                     normalHeard   = false;    // it acknowledged it
+            std::optional<CBox>      beforeNormal;             // its box then, put back once its frame is gone again (core grewForFrame)
+            uint8_t                  normalCommits = 0;        // its commits since it acknowledged that one (core kNormalCommitsMax)
             bool                     suppressAdded    = false; // D78: the plugin set SUPPRESS_MAXIMIZE on it (only that is cleared)
             bool                     wasFullscreen    = false; // in Hyprland's full screen at the last window.fullscreen
             uint64_t                 leftFullscreenMs = 0;     // when it last left full screen (core maximizeEcho), 0: never
@@ -80,6 +92,7 @@ namespace gf::chrome {
             wl_resource*             toplevelResource = nullptr;
             bool                     managerBound     = false; // at its map, its client bound a decoration manager (core DecorationRequest)
             bool                     clientHasObject  = false; // and held a decoration object of either protocol
+            bool                     chromium         = false; // its program is of Chromium's engine (chromiumEngine), at its map
             std::optional<bool>      drawsOwn;
             bool                     tagAdded = false;
             // P9 (R7-REQ-01): whether the window draws its own frame, from its commits' frame reads (core CFrameEvidence: the
@@ -93,6 +106,7 @@ namespace gf::chrome {
         struct SState {
             std::vector<CHyprSignalListener> listeners; // window open / close
             std::vector<SWatch>              watches;
+            std::set<std::string>            framedApps; // app ids of windows seen with a frame of their own in this session (kFramedAppsMax at most)
             std::optional<ZoomedPress>       press; // P4: the last press on a zoomed client-chrome window
             bool                             ready = false;
         };
@@ -166,6 +180,10 @@ namespace gf::chrome {
             return ownsMaximize(st().ready, ipc::tilingAvailable(), isClientChrome(w));
         }
 
+        void tellNormal(SWatch& e); // below, with the frames it asks for
+        void tellMaximizedAgain(SWatch& e);
+        bool chromiumFrame(const SWatch& e, const PHLWINDOW& w);
+
         // D78: the app's own maximize request (its green light, its toolbar double-click; Qt sends unset_maximized, which Hyprland
         // toggles whatever its value) is Grassfield's Zoom, as the plugin's own light: Fill and back (gf::tiler::zoom). Only
         // while the plugin suppressed it for Hyprland; in full screen nothing (its lights are away; Hyprland's would have left
@@ -188,6 +206,15 @@ namespace gf::chrome {
                 return;
             }
             logRequest(Log::DEBUG, "client chrome: {:x} asks to zoom: {}", addressOf(w), tiling::nameOf(gf::tiler::zoom(w, true)));
+            // Chromium sent unset_maximized (it was told it is maximized) and sends nothing more before it sees the answer: its button
+            // worked once (audit of 2026-12-25, A3-36). Pressed again before it was told the other word, it sends set_maximized: the
+            // answer is Hyprland's word, which it has to hear all the same.
+            if (const auto top = e->toplevel.lock(); top && chromiumFrame(*e, w)) {
+                if (top->m_state.requestsMaximize.value_or(true))
+                    tellMaximizedAgain(*e);
+                else
+                    tellNormal(*e);
+            }
         }
 
         // The full-screen state of a watched window, for the echo above.
@@ -251,6 +278,16 @@ namespace gf::chrome {
             logRequest(Log::DEBUG, "client chrome: {:x} dragged out of its zoom: {:.0f}x{:.0f} at {:.0f},{:.0f}", addressOf(w), box.w, box.h, box.x, box.y);
         }
 
+        // Whether the client's program is Chromium or built on it: the engine's resource file lies beside it (core enginePakPath). Two
+        // looks at the file system, once per window at its map.
+        bool chromiumEngine(pid_t pid) {
+            std::array<char, 4096> exe{};
+            const auto             link = "/proc/" + std::to_string(pid) + "/exe";
+            const ssize_t          n    = pid > 0 ? readlink(link.c_str(), exe.data(), exe.size() - 1) : -1;
+            const auto             pak  = n > 0 ? enginePakPath(std::string_view{exe.data(), static_cast<size_t>(n)}, pid) : std::string{};
+            return !pak.empty() && access(pak.c_str(), F_OK) == 0;
+        }
+
         // P8: the xdg_toplevel wl_resource of `top`: Hyprland keeps it private, so it is found among its client's resources
         // (libwayland's own list) by its interface and CXDGToplevelResource::fromResource. Only a capabilityCandidate is
         // handed to fromResource (v5 or later, user data still set): nullptr for a toplevel older than v5 or being destroyed.
@@ -289,8 +326,9 @@ namespace gf::chrome {
         // interface name only (nothing is dereferenced), once per window at its map: xdg-decoration objects must exist before
         // the toplevel's first buffer. Public API, so it holds whatever Hyprland keeps in its private containers.
         struct SDecorationGlobals {
-            bool manager = false;
-            bool object  = false;
+            bool kdeManager = false;
+            bool xdgManager = false;
+            bool object     = false;
         };
         SDecorationGlobals decorationGlobalsOf(const PHLWINDOW& w) {
             SDecorationGlobals found;
@@ -306,11 +344,12 @@ namespace gf::chrome {
                         return WL_ITERATOR_CONTINUE;
                     auto* globals = static_cast<SDecorationGlobals*>(data);
                     switch (decorationInterface(cls)) {
-                        case DecorationInterface::Manager: globals->manager = true; break;
+                        case DecorationInterface::KdeManager: globals->kdeManager = true; break;
+                        case DecorationInterface::XdgManager: globals->xdgManager = true; break;
                         case DecorationInterface::Object: globals->object = true; break;
                         case DecorationInterface::Other: break;
                     }
-                    return globals->manager && globals->object ? WL_ITERATOR_STOP : WL_ITERATOR_CONTINUE;
+                    return globals->kdeManager && globals->xdgManager && globals->object ? WL_ITERATOR_STOP : WL_ITERATOR_CONTINUE;
                 },
                 &found);
             return found;
@@ -406,6 +445,8 @@ namespace gf::chrome {
                 }
             }
             r.csdChrome = csdChrome(marked, noAppId, sibling);
+            r.chromium  = e.chromium && !isWebApp(gf::compat::appClass(w));
+            r.fixedSize = gf::tiler::fixedSize(w);
             if (PROTO::xdgDecoration && e.toplevelResource) {
                 const auto& all = (*PROTO::xdgDecoration).*memberOf(SXdgDecorations{});
                 if (const auto it = all.find(e.toplevelResource); it != all.end() && it->second) {
@@ -468,6 +509,87 @@ namespace gf::chrome {
             syncMaximize(e, ownsMaximizeOf(w));
         }
 
+        // An application whose window was seen with a frame of its own: its next window may open without it (core CFrameEvidence::atMap).
+        void rememberFramed(const PHLWINDOW& w) {
+            constexpr size_t kFramedAppsMax = 64;
+            auto&            apps           = st().framedApps;
+            const auto&      app            = gf::compat::appClass(w);
+            if (!app.empty() && apps.size() < kFramedAppsMax)
+                apps.insert(app);
+        }
+
+        // Hyprland tells every window that it is maximized, floating or not (H21), which makes a client drop the shadow round its own
+        // frame; Hyprland draws a surface whole, so a window told the truth showed that margin inside its box and lost as much on its right.
+        // Two clients need the other word for a moment (core kNormalCommitsMax): Chromium, to its unset_maximized, and a GTK 4
+        // window that may draw its own bar (core asksForFrame), whose shadow is the proof. The window is told again that it is maximized at
+        // the first commit that shows its answer (onNormalCommit). CXDGToplevelResource::setMaximized is the call Hyprland itself makes at
+        // the map; it schedules one configure with the size the window has.
+        void tellNormal(SWatch& e) {
+            const auto w   = e.window.lock();
+            const auto top = e.toplevel.lock();
+            if (!w || !top || !top->m_owner.lock() || !gf::compat::mapped(w) || gf::compat::isX11(w) || modeOf(w) != Fullscreen::FSMODE_NONE)
+                return;
+            e.toldNormal    = true;
+            e.normalHeard   = false;
+            e.normalCommits = 0;
+            e.beforeNormal  = w->getWindowMainSurfaceBox();
+            e.normalSerial  = top->setMaximized(false);
+            logRequest(Log::DEBUG, "client chrome: {:x} told it is at its own size", addressOf(w));
+        }
+
+        void tellMaximizedAgain(SWatch& e) {
+            e.toldNormal = false;
+            if (const auto top = e.toplevel.lock(); top && top->m_owner.lock())
+                top->setMaximized(true);
+            logRequest(Log::DEBUG, "client chrome: {:x} told it is maximized again, frame {}", e.key, e.frame.framed() ? "seen" : "none");
+        }
+
+        // A commit of a window told that it is at its own size; counted once it acknowledged the configure that says it (an application that
+        // fades in commits many times before it reads it). Returns whether it proved a frame of its own.
+        bool onNormalCommit(SWatch& e, const PHLWINDOW& w, FrameRead read) {
+            const bool framed = read == FrameRead::Inside;
+            if (!framed && (!e.normalHeard || ++e.normalCommits < kNormalCommitsMax))
+                return false;
+            if (framed) {
+                e.frame.prove();
+                rememberFramed(w);
+            }
+            tellMaximizedAgain(e);
+            return framed;
+        }
+
+        // Told again that it is maximized, the window has dropped its frame: Hyprland had counted the frame's margin in the window's least size
+        // and made a small window larger by it.
+        void dropGrowth(SWatch& e, const PHLWINDOW& w, FrameRead read) {
+            if (e.toldNormal || !e.beforeNormal || read != FrameRead::Whole)
+                return;
+            const CBox before = *std::exchange(e.beforeNormal, std::nullopt);
+            const CBox now    = w->getWindowMainSurfaceBox();
+            const auto target = w->layoutTarget();
+            if (target && g_layoutManager && w->isFloating() && modeOf(w) == Fullscreen::FSMODE_NONE &&
+                grewForFrame(titlebar::Rect{before.x, before.y, before.w, before.h}, titlebar::Rect{now.x, now.y, now.w, now.h}))
+                g_layoutManager->setTargetGeom(CBox{now.x + ((now.w - before.w) / 2.0), now.y + ((now.h - before.h) / 2.0), before.w, before.h}, target);
+        }
+
+        // The window acknowledged a configure. The first one after its map says that it is maximized: only then is a GTK 4 window told the
+        // contrary, since it computes its shadow again when that state changes, not when it is told twice the same (the two were one
+        // configure, sent at the map, and it never drew its shadow).
+        void onAck(uint64_t key, uint32_t serial) {
+            SWatch* e = watchOfKey(key);
+            if (!e)
+                return;
+            if (e->toldNormal && static_cast<int32_t>(serial - e->normalSerial) >= 0)
+                e->normalHeard = true;
+            if (std::exchange(e->asksFrame, false))
+                tellNormal(*e);
+        }
+
+        // The window's frame is Chromium's own (P9c, or its engine): its xdg request alone tells which one it draws.
+        bool chromiumFrame(const SWatch& e, const PHLWINDOW& w) {
+            const auto request = requestOf(e, w);
+            return (request.csdChrome || request.chromium) && request.xdgObject;
+        }
+
         // P9: a commit of the window's xdg surface. Every commit costs the entry's lookup (a scan of the watched windows), the
         // window's and its surfaces' weak-pointer locks, the frame read (a few comparisons) and the size and geometry
         // comparisons; the decoration is read again only when the frame answer changed (core CFrameEvidence) or the surface's
@@ -485,7 +607,11 @@ namespace gf::chrome {
             const auto  read     = frameRead(titlebar::Rect{geometry.x, geometry.y, geometry.w, geometry.h}, surface->m_current.size.x, surface->m_current.size.y);
             // Zoomed or in full screen: a Whole read is a dropped shadow, not evidence against a frame (only asked when it matters).
             const bool sized   = read == FrameRead::Whole && e->frame.framed() && modeOf(w) != Fullscreen::FSMODE_NONE;
-            const bool flipped = e->frame.onCommit(read, sized);
+            const bool proved  = e->toldNormal && onNormalCommit(*e, w, read);
+            const bool flipped = e->frame.onCommit(read, sized) || proved;
+            dropGrowth(*e, w, read);
+            if (flipped && e->frame.framed())
+                rememberFramed(w);
             if (!flipped && surface->m_current.size == e->lastCommitSize && geometry == e->lastGeometry)
                 return;
             e->lastCommitSize = surface->m_current.size;
@@ -516,18 +642,26 @@ namespace gf::chrome {
             // there at map (decorations.sh D7).
             e.toplevelResource = toplevelResource(top, true);
             const auto globals = decorationGlobalsOf(w);
-            e.managerBound     = globals.manager;
+            e.managerBound     = globals.kdeManager || globals.xdgManager;
             e.clientHasObject  = globals.object;
+            e.chromium         = globals.xdgManager && chromiumEngine(gf::compat::pidOf(w));
             // P9 (R7-REQ-01): the frame read at the map decides at once, and a frame of the first buffer (window.open, not the
             // plugin's start over windows already mapped) is kept for the window's life (core CFrameEvidence).
-            e.frame.atMap(frameReadOf(w), firstBuffer);
+            const auto mapped = frameReadOf(w);
+            e.frame.atMap(mapped, firstBuffer, st().framedApps.contains(gf::compat::appClass(w)));
+            if (mapped == FrameRead::Inside)
+                rememberFramed(w);
             // P9: the decoration is read again when the window's frame answer changes or its surface commits a new size or window
             // geometry, not at every commit (review of 3ca47a4b: the request was read at every commit of every window; onCommit
             // says what an unchanged commit still costs); a client that switches later is read at that commit, or at
             // window.updateRules. The xdg surface's own commit event: it comes once the xdg surface took the commit's state (its
             // window geometry), which the surface's event may precede.
-            if (const auto xdg = gf::compat::xdgSurface(w))
+            if (const auto xdg = gf::compat::xdgSurface(w)) {
                 e.commit = xdg->m_events.commit.listen([key] { guarded("client chrome commit", [key] { onCommit(key); }); });
+                e.ack    = xdg->m_events.ack.listen([key](uint32_t serial) {
+                    guarded("client chrome ack", [key, serial] { onAck(key, serial); });
+                });
+            }
             e.stateChanged = top->m_events.stateChanged.listen([key] {
                 guarded("client chrome stateChanged", [key] {
                     if (const SWatch* mine = watchOfKey(key)) {
@@ -551,6 +685,7 @@ namespace gf::chrome {
             if (SWatch* mine = watchOfKey(key)) {
                 tellCapabilities(*mine, isClientChrome(w), true);
                 syncMaximize(*mine, ownsMaximizeOf(w));
+                mine->asksFrame = firstBuffer && asksForFrame(globals.kdeManager, globals.xdgManager, globals.object, mine->frame.framed(), mapped);
             }
         }
 
@@ -644,9 +779,14 @@ namespace gf::chrome {
             if (e.caps.minimizeTold)
                 guarded("client chrome capabilities on stop", [&] { tellCapabilities(e, false, false); });
             guarded("client chrome maximize on stop", [&] { syncMaximize(e, false); }); // D78: Hyprland's own maximize again (C2)
+            guarded("client chrome state on stop", [&] {
+                if (const auto top = e.toplevel.lock(); top && top->m_owner.lock() && e.toldNormal)
+                    top->setMaximized(true); // and its own word (C2)
+            });
             guarded("client chrome tag on stop", [&] { dropTag(e); });                 // P9: only a session rule's tag stays (C2)
         }
         s.watches.clear();
+        s.framedApps.clear();
         s.listeners.clear();
         s.press.reset();
         s.ready = false;

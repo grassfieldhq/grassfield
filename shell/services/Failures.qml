@@ -14,7 +14,7 @@ Singleton {
     // `repair`: what a click runs instead ("lock"), "" for nothing; such a notice is urgent (it shows during Calm).
     signal reported(string title, string body, string section, string repair)
 
-    // `kind`: "trash", "nightLight", "bluetoothConnect", "bluetoothDisconnect", "lock" (FailureNotice.notice). `subject`: the device's
+    // `kind`: "trash", "nightLight", "bluetoothConnect", "bluetoothDisconnect", "emoji", "lock" (FailureNotice.notice). `subject`: the device's
     // name, or "". `detail`: what the journal gets (English, a developer's words), never shown.
     function report(kind: string, subject: string, detail: string): void {
         console.warn("grassfield-shell: " + kind + " failed" + (subject !== "" ? " (" + subject + ")" : "") + (detail !== "" ? ": " + detail : ""));

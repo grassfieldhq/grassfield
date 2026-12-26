@@ -9,7 +9,7 @@ import qs.platform
 // ADR-0041 step 2c (incident I-1 as a regression): the real SessionConfig's request socket on its error paths, against the
 // fake Hyprland of tests/shell/hypr_socket_errors.sh. Four reloads, each with a 1 s answer bound: with no request socket at
 // all (a connect error), against a peer that hangs up without an answer, against one that answers "ok", against one that stays
-// silent past the bound and hangs up late. Every one is judged exactly once through answered(ticket, ok), none twice, and
+// silent past the bound and hangs up late; then a choice about the input, which is asked once more when no answer comes. Every one is judged exactly once through answered(ticket, ok), none twice, and
 // Quickshell is still up at the end. Prints "hypr-socket-errors: PASS" or the failing step.
 ShellRoot {
     id: root
@@ -83,6 +83,11 @@ ShellRoot {
             case 18:
                 // 4.5 s after the request: the fake hung up at 2.5 s on a socket judged already.
                 root.check("the late hang-up judges nothing twice", root.answers.length === 4 && SessionConfig.reloads === 4);
+                SessionConfig.reloadInput("input settings");
+                break;
+            case 22:
+                root.check("a choice about the input without an answer is asked once more, and once only", SessionConfig.reloads === 6
+                    && JSON.stringify(root.answers.slice(4)) === '["5 false","6 false"]');
                 console.log(root.failures.length === 0 ? "hypr-socket-errors: PASS (" + SessionConfig.reloads + " reloads, " + root.answers.length + " answers)" : "hypr-socket-errors: FAIL " + root.failures.join("; "));
                 Qt.quit();
                 break;

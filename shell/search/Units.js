@@ -33,7 +33,7 @@ const TABLE = [
         ["KB", 1000, ["kilobyte", "kilobytes", "ko", "kilooctet", "kilooctets"]],
         ["MB", 1e6, ["megabyte", "megabytes", "mo", "megaoctet", "megaoctets", "mégaoctet", "mégaoctets"]],
         ["GB", 1e9, ["gigabyte", "gigabytes", "go", "gigaoctet", "gigaoctets"]],
-        ["TB", 1e12, ["terabyte", "terabytes", "teraoctet", "teraoctets", "téraoctet", "téraoctets"]],
+        ["TB", 1e12, ["terabyte", "terabytes", "to", "teraoctet", "teraoctets", "téraoctet", "téraoctets"]],
         ["KiB", 1024, ["kibibyte", "kibibytes", "kio"]],
         ["MiB", 1048576, ["mebibyte", "mebibytes", "mio"]],
         ["GiB", 1073741824, ["gibibyte", "gibibytes", "gio"]],
@@ -134,6 +134,32 @@ const ALIASES = (function () {
     }
     return map;
 })();
+
+// How a unit is written after the answer: its symbol, with its degree sign for a temperature, and in French the abbreviation or
+// the everyday word of the language ("5 000 Mo", "21 jours", "32,8084 pieds"). Two forms: one, several (French counts as several
+// from 2 up). A unit absent here keeps its international symbol (km, kg, m²).
+const DEGREES = {"C": "°C", "F": "°F"};
+const FRENCH = {
+    "in": ["pouce", "pouces"], "ft": ["pied", "pieds"], "yd": ["yard", "yards"],
+    "oz": ["once", "onces"], "lb": ["livre", "livres"],
+    "B": ["octet", "octets"], "KB": ["Ko"], "MB": ["Mo"], "GB": ["Go"], "TB": ["To"],
+    "KiB": ["Kio"], "MiB": ["Mio"], "GiB": ["Gio"], "TiB": ["Tio"],
+    "mph": ["mi/h"], "ft/s": ["pied/s", "pieds/s"], "kn": ["nœud", "nœuds"],
+    "acre": ["acre", "acres"],
+    "tsp": ["cuillère à café", "cuillères à café"], "tbsp": ["cuillère à soupe", "cuillères à soupe"],
+    "fl oz": ["once liquide", "onces liquides"], "cup": ["tasse", "tasses"], "pt": ["pinte", "pintes"],
+    "qt": ["quart", "quarts"], "gal": ["gallon", "gallons"],
+    "d": ["jour", "jours"], "wk": ["semaine", "semaines"], "turn": ["tour", "tours"]
+};
+
+function label(unit, value, locale) {
+    if (unit in DEGREES)
+        return DEGREES[unit];
+    if (Numbers.languageOf(locale) !== "fr" || !(unit in FRENCH))
+        return unit;
+    const forms = FRENCH[unit];
+    return Math.abs(value) >= 2 && forms.length > 1 ? forms[1] : forms[0];
+}
 
 function lookup(name) {
     const k = key(name);
@@ -256,5 +282,5 @@ function answer(input, locale) {
     const result = convert(n, from, to);
     if (!isFinite(result))
         return null;
-    return {value: result, from: from.unit, to: to.unit, text: formatNumber(result, locale) + " " + to.unit};
+    return {value: result, from: from.unit, to: to.unit, text: formatNumber(result, locale) + " " + label(to.unit, result, locale)};
 }

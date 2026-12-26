@@ -163,7 +163,8 @@ TestCase {
 
     function test_everySectionHasAGlyph() {
         for (const id of Logic.ORDER)
-            verify(typeof Logic.ICONS[id] === "string" && Logic.ICONS[id] !== "", id);
+            verify(Logic.isCharacters(id) || typeof Logic.ICONS[id] === "string" && Logic.ICONS[id] !== "", id);
+        verify(Logic.isGlyph(Logic.CHARACTERS_GLYPH), "one letter stands for the characters");
         compare(Logic.ICONS.recents, "clock");
     }
 
@@ -389,6 +390,10 @@ TestCase {
         compare(Logic.insertStep(insertState({activeAddress: ""})), "wait", "the overlay still has the keyboard");
         compare(Logic.insertStep(insertState({activeAddress: "77bb20"})), "wait");
         compare(Logic.insertStep(insertState({activeAddress: "", expired: true})), "the window did not come back");
+        // The clipboard must hold the glyph before the keys are sent (A4-41).
+        compare(Logic.insertStep(insertState({ready: false})), "wait");
+        compare(Logic.insertStep(insertState({ready: false, expired: true})), Logic.LATE);
+        compare(Logic.insertStep(insertState({ready: true})), "send");
     }
 
     function test_insertIsDroppedWhenItCannotGoThere() {
@@ -417,6 +422,87 @@ TestCase {
         compare(Logic.omarchyPath("relative/omarchy"), "/usr/share/omarchy", "a relative path is not trusted");
         compare(Logic.omarchyPath("/opt/omarchy/"), "/opt/omarchy");
         compare(Logic.omarchyPath("/opt/x\ny"), "/usr/share/omarchy");
+    }
+
+    // ---- The words of the session's language, the characters, the skin tones (audit A7-28, A11-47) ----
+
+    readonly property var frenchData: read("shell/services/emoji-words-fr.json")
+    readonly property var tonesData: read("shell/services/emoji-tones.json")
+
+    // A list of glyphs with a few English words, as Omarchy's, then the French ones and the characters.
+    function frenchList(entries) {
+        const list = Logic.withWords(Logic.parse(JSON.stringify(entries)), Logic.parseWords(frenchData));
+        return Logic.withCharacters(list, [{id: "all", start: 0, end: list.length}], "fr");
+    }
+
+    readonly property var everyday: [{e: "😀", k: "grinning face"}, {e: "🥰", k: "smiling face with hearts"}, {e: "😂", k: "joy tears"}, {e: "😢", k: "crying"}, {e: "👍", k: "thumbs up"}, {e: "🙏", k: "pray"},
+        {e: "😘", k: "kiss"}, {e: "❤️", k: "red heart"}, {e: "🔥", k: "fire"}, {e: "☀️", k: "sun"}, {e: "🌞", k: "sun face"}, {e: "🎂", k: "birthday cake"}, {e: "🎁", k: "gift"}, {e: "🎉", k: "party"},
+        {e: "🐈", k: "cat"}, {e: "🐕", k: "dog"}, {e: "🎵", k: "music"}, {e: "⭐", k: "star"}, {e: "🎄", k: "christmas tree"}, {e: "💰", k: "money bag"}, {e: "🍷", k: "wine"}, {e: "🌸", k: "cherry blossom"}, {e: "🌹", k: "rose"},
+        {e: "🇦🇷", k: "flag: argentina"}, {e: "🇻🇨", k: "flag: st. vincent"}, {e: "🍻", k: "clinking beer mugs"}, {e: "⚜️", k: "fleur-de-lis"}, {e: "😉", k: "wink"}]
+
+    function test_everydayFrenchWordsFindTheirEmoji() {
+        const all = frenchList(everyday);
+        const said = {"cœur": "❤️", "coeur": "❤️", "rire": "😀|😂", "pleurer": "😂|😢", "pouce": "👍", "feu": "🔥", "soleil": "☀️", "merci": "🙏", "bisou": "😘", "fête": "🎉|🎂|🎁", "gâteau": "🎂", "chat": "🐈",
+            "chien": "🐕", "triste": "😢", "musique": "🎵", "étoile": "⭐", "cadeau": "🎁", "noël": "🎄|🎁", "argent": "💰", "vin": "🍷", "fleur": "🌸|🌹", "clin d'œil": "😉", "heart": "❤️|🥰", "fire": "🔥"};
+        for (const q in said) {
+            const found = Logic.search(all.list, all.cats, q, titlesFr);
+            verify(found.length > 0 && said[q].split("|").indexOf(found[0]) >= 0, q + " gives " + found.slice(0, 3).join(" "));
+        }
+    }
+
+    function test_frenchNamesNameTheCells() {
+        const all = frenchList(everyday);
+        const names = Logic.keywordMap(all.list);
+        compare(names["🔥"], "feu");
+        compare(names["❤️"], "cœur");
+        compare(names["É"].indexOf("e accent aigu"), 0);
+        // Without words for the language, Omarchy's own.
+        compare(Logic.keywordMap(Logic.withWords(Logic.parse(JSON.stringify(everyday)), Logic.parseWords("")))["🔥"], "fire");
+    }
+
+    function test_charactersAreFound() {
+        const all = frenchList(everyday);
+        const first = q => Logic.search(all.list, all.cats, q, titlesFr)[0];
+        const said = {"É": "É", "é": "É", "œ": "Œ", "Ç": "Ç", "€": "€", "euro": "€", "guillemet": "«", "e accent aigu": "é", "e accent aigu majuscule": "É", "tiret": "–", "→": "→", "…": "…", "racine": "√", "degré": "°"};
+        for (const q in said)
+            compare(first(q), said[q], q);
+        verify(Logic.search(all.list, all.cats, "œ", titlesFr).slice(0, 2).indexOf("œ") > 0, "the small one right after");
+        // Every character is one a person may insert, once, with words in both languages.
+        const seen = new Set();
+        for (const item of all.list.slice(everyday.length)) {
+            verify(Logic.isGlyph(item.e) && item.k !== "" && item.n !== "", item.e);
+            verify(!seen.has(item.e), item.e);
+            seen.add(item.e);
+        }
+        for (const wanted of "ÀÇÉÈÊŒÆ«»“”’–—…€£→≠×÷½")
+            verify(seen.has(wanted), wanted);
+        // The sections stand after the emoji, in order, under one button of the bar.
+        const ids = Logic.sections(all.list, all.cats, [], {}).map(s => s.id);
+        compare(ids, ["all", "letters", "punctuation", "currencies", "math"]);
+        verify(Logic.isCharacters("math") && !Logic.isCharacters("flags"));
+    }
+
+    function test_skinTones() {
+        const tones = Logic.parseTones(tonesData);
+        compare(Logic.toned("👋", 0, tones), "👋");
+        compare(Logic.toned("👋", 1, tones), "👋🏻");
+        compare(Logic.toned("👋", 5, tones), "👋🏿");
+        compare(Logic.toned("✌️", 3, tones), "✌🏽", "the tone takes the place of the presentation selector");
+        compare(Logic.toned("🕵️‍♂️", 2, tones), "🕵🏼‍♂️");
+        compare(Logic.toned("🔥", 3, tones), "🔥");
+        compare(Logic.toned("👨‍👩‍👧", 3, tones), "👨‍👩‍👧", "a family has no single tone");
+        compare(Logic.toned("👋", 9, tones), "👋");
+        compare(Logic.toned("👋", 3, Logic.parseTones("nothing")), "👋");
+        compare(Logic.parseTone(Logic.serializeRecents(["👋"], 4)), 4);
+        compare(Logic.parseTone("{\"v\": 1, \"recents\": []}"), 0, "a file from before");
+        compare(Logic.parseTone("no"), 0);
+        compare(Logic.parseRecents(Logic.serializeRecents(["👋"], 4)), ["👋"]);
+    }
+
+    function test_badWordsGiveNothing() {
+        compare(Object.keys(Logic.parseWords("no")).length, 0);
+        compare(Object.keys(Logic.parseWords("{\"words\": [1]}")).length, 0);
+        compare(Object.keys(Logic.parseWords("{\"words\": {\"a\\nb\": \"x\", \"🔥\": 3, \"👋\": \"main|\"}}")), ["👋"]);
     }
 
     // ---- Wiring ----

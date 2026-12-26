@@ -290,19 +290,131 @@ function parseNetState(text) {
             connection: str(d.connection), uuid: validUuid(d.uuid) ? d.uuid : "", ip4: strs(d.ip4), router: str(d.router), dns: strs(d.dns),
             ip6: strs(d.ip6), router6: str(d.router6), bitrate: Number(d.bitrate) > 0 ? Number(d.bitrate) : 0,
             frequency: Number(d.frequency) > 0 ? Number(d.frequency) : 0, ssid: typeof d.ssid === "string" ? hexToText(d.ssid).text : "",
-            speed: Number(d.speed) > 0 ? Number(d.speed) : 0
+            speed: Number(d.speed) > 0 ? Number(d.speed) : 0, own: ownAddresses(d.own)
         });
     }
     const vpns = [];
     for (const v of j.vpns) {
         if (v !== null && typeof v === "object" && validUuid(v.uuid) && typeof v.name === "string")
             vpns.push({uuid: v.uuid, name: printable(v.name !== "" ? v.name : v.uuid), kind: v.kind === "wireguard" ? "wireguard" : "vpn",
+                       account: v.account === true, user: str(v.user),
                        state: states.indexOf(v.state) >= 0 ? v.state : "disconnected"});
     }
     vpns.sort((a, b) => byName(a.name, b.name));
     const fw = j.firewall !== null && typeof j.firewall === "object" ? j.firewall : {};
     const firewall = fw.name === "ufw" || fw.name === "firewalld" ? fw.name : "";
     return {devices: devices, vpns: vpns, firewall: {name: firewall, active: firewall !== "" && fw.active === true}};
+}
+
+// What the person chose for a connection (`net.state` "own"): {manual, address, prefix, router, dns}, as the network gives them when
+// it says nothing.
+function ownAddresses(own) {
+    const o = own !== null && typeof own === "object" ? own : {};
+    const manual = o.manual === true && validIp4(o.address) && Number.isInteger(o.prefix) && o.prefix > 0 && o.prefix <= 32;
+    return {manual: manual, address: manual ? o.address : "", prefix: manual ? o.prefix : 0, router: manual && validIp4(o.router) ? o.router : "",
+        dns: Array.isArray(o.dns) ? o.dns.filter(d => validIp4(d) || validIp6(d)) : []};
+}
+
+function validIp4(s) {
+    return typeof s === "string" && /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(s);
+}
+
+// An IPv6 address without a zone; the Backend asks the system once more (inet_pton).
+function validIp6(s) {
+    if (typeof s !== "string" || !/^[0-9A-Fa-f:]{2,39}$/.test(s) || /:::/.test(s) || /^:[^:]/.test(s) || /[^:]:$/.test(s))
+        return false;
+    const halves = s.split("::");
+    const words = s.split(":").filter(w => w !== "");
+    return halves.length <= 2 && words.every(w => w.length <= 4) && (halves.length === 2 ? words.length <= 7 : words.length === 8);
+}
+
+// A subnet mask as it is written, "255.255.255.0", "24" or "/24": its prefix length, 0 for anything else.
+function maskPrefix(text) {
+    const t = String(text).trim().replace(/^\//, "");
+    if (/^\d{1,2}$/.test(t))
+        return Number(t) >= 1 && Number(t) <= 32 ? Number(t) : 0;
+    for (let n = 1; n <= 32; n++) {
+        if (subnetMask(n) === t)
+            return n;
+    }
+    return 0;
+}
+
+// Network > a connection > Change…: the form as the connection has it. What the network gave fills the fields, so "Fixed" starts from an
+// address that works.
+function networkForm(device) {
+    const own = device.own;
+    const now = device.ip4.length > 0 ? device.ip4[0].split("/") : ["", ""];
+    return {manual: own.manual, address: own.manual ? own.address : now[0], mask: subnetMask(own.manual ? own.prefix : now[1]),
+        router: own.manual ? own.router : device.router, ownDns: own.dns.length > 0, dns: (own.dns.length > 0 ? own.dns : device.dns).join(", ")};
+}
+
+// The form's request: {op, problem}. `problem` names the first field to correct ("address", "mask", "router", "dns", "noDns": a fixed
+// address gets no DNS server from the network), "" when op is ready.
+function networkConfigure(uuid, form) {
+    const no = problem => ({op: null, problem: problem});
+    const address = form.address.trim(), router = form.router.trim();
+    const prefix = maskPrefix(form.mask);
+    const dns = form.manual || form.ownDns ? form.dns.split(/[\s,;]+/).filter(d => d !== "") : [];
+    if (form.manual && !validIp4(address))
+        return no("address");
+    if (form.manual && prefix === 0)
+        return no("mask");
+    if (form.manual && router !== "" && !validIp4(router))
+        return no("router");
+    if ((form.manual || form.ownDns) && dns.length === 0)
+        return no("noDns");
+    if (dns.length > 4 || !dns.every(d => validIp4(d) || validIp6(d)))
+        return no("dns");
+    if (!validUuid(uuid))
+        return no("connection");
+    return {op: {op: "net.configure", uuid: uuid, manual: form.manual, address: form.manual ? address : "", prefix: form.manual ? prefix : 0,
+        router: form.manual ? router : "", dns: dns}, problem: ""};
+}
+
+// The request that puts back what the connection had.
+function networkRestore(device) {
+    const o = device.own;
+    return validUuid(device.uuid) ? {op: "net.configure", uuid: device.uuid, manual: o.manual, address: o.address, prefix: o.prefix, router: o.router, dns: o.dns} : null;
+}
+
+// Network > Proxy: `gsettings list-recursively org.gnome.system.proxy`, one "schema key value" per line: {mode ("none" | "auto" |
+// "manual"), host, port, script, exceptions}; null when the text has no mode.
+function parseProxy(text) {
+    const values = {};
+    for (const line of String(text).split("\n")) {
+        const m = /^org\.gnome\.system\.proxy(\.[a-z]+)? ([a-z-]+) (.*)$/.exec(line);
+        if (m)
+            values[(m[1] || "") + "/" + m[2]] = m[3].trim();
+    }
+    const str = v => (/^'[^']*'$/.test(v || "") ? v.slice(1, -1) : "");
+    const mode = str(values["/mode"]);
+    if (["none", "auto", "manual"].indexOf(mode) < 0)
+        return null;
+    const list = [];
+    for (const m of (values["/ignore-hosts"] || "").match(/'[^']*'/g) || [])
+        list.push(m.slice(1, -1));
+    const port = Number(values[".http/port"]);
+    return {mode: mode, host: str(values[".http/host"]), port: port >= 1 && port <= 65535 ? port : 0, script: str(values["/autoconfig-url"]), exceptions: list};
+}
+
+// The proxy form's request: {proxy, problem} ("host", "port", "script", "exceptions" or "").
+function proxyRequest(form) {
+    const host = form.host.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+    const exceptions = form.exceptions.split(/[\s,;]+/).filter(e => e !== "");
+    const port = /^\d{1,5}$/.test(form.port.trim()) ? Number(form.port.trim()) : 0;
+    const script = form.script.trim();
+    const no = problem => ({proxy: null, problem: problem});
+    if (form.mode === "manual" && !/^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*$/.test(host))
+        return no("host");
+    if (form.mode === "manual" && (port < 1 || port > 65535))
+        return no("port");
+    if (form.mode === "auto" && !/^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[^\s'"\\$`]*)?$/.test(script))
+        return no("script");
+    if (form.mode === "manual" && !exceptions.every(e => /^(\*?\.)?[A-Za-z0-9][A-Za-z0-9.-]*(\/\d{1,2})?$|^[0-9A-Fa-f:]{2,39}(\/\d{1,3})?$/.test(e)))
+        return no("exceptions");
+    return {proxy: {mode: form.mode, host: form.mode === "manual" ? host : "", port: form.mode === "manual" ? port : 0, script: form.mode === "auto" ? script : "",
+        exceptions: form.mode === "manual" ? exceptions : []}, problem: ""};
 }
 
 // ufw's own switch: ENABLED= of /etc/ufw/ufw.conf (yes or no; ufw.service is active either way). null when the file says neither.
@@ -365,7 +477,7 @@ function parseBtState(text) {
             nearby.push({mac: d.mac.toUpperCase(), name: nameOf(d), icon: icon(d), rssi: Number.isInteger(d.rssi) ? d.rssi : -127});
     }
     nearby.sort((a, b) => b.rssi - a.rssi || byName(a.name, b.name));
-    return {present: j.present, powered: j.present && j.powered, discovering: j.discovering === true, alias: typeof j.alias === "string" ? printable(j.alias) : "",
+    return {present: j.present, powered: j.present && j.powered, discovering: j.discovering === true, discoverable: j.discoverable === true, alias: typeof j.alias === "string" ? printable(j.alias) : "",
             devices: list, nearby: nearby};
 }
 
@@ -565,6 +677,19 @@ function vpnConnect(uuid, on) {
     return validUuid(uuid) ? {op: "vpn.connect", uuid: uuid, on: on === true} : null;
 }
 
+function vpnRename(uuid, name, imported) {
+    const n = printable(String(name)).trim().slice(0, 64);
+    return validUuid(uuid) && n !== "" ? {op: "vpn.rename", uuid: uuid, name: n, imported: imported === true} : null;
+}
+
+function vpnRemove(uuid) {
+    return validUuid(uuid) ? {op: "vpn.remove", uuid: uuid} : null;
+}
+
+function vpnAccount(uuid, user, password) {
+    return validUuid(uuid) && user !== "" && password !== "" ? {op: "vpn.account", uuid: uuid, user: user, password: password} : null;
+}
+
 // Disconnect the Wi-Fi device (the Backend takes the first Wi-Fi device; `device` is the one the page knows, a valid name).
 function wifiDisconnect(device) {
     return typeof device === "string" && /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}$/.test(device) ? {op: "wifi.disconnect"} : null;
@@ -580,6 +705,10 @@ function btPower(on) {
 
 function btDiscover(on) {
     return {op: "bt.discover", on: on === true};
+}
+
+function btVisible(on) {
+    return {op: "bt.visible", on: on === true};
 }
 
 function btPair(mac) {

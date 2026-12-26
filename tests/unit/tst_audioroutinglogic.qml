@@ -499,6 +499,7 @@ TestCase {
         compare(Logic.keyCommands("up", "57", Logic.LOUDER_MAX, false), [["set-volume", "-l", "1.5", "57", "5%+"]]);
         compare(Logic.keyCommands("down", at, 1, true), [["set-volume", at, "5%-"]]);
         compare(Logic.keyCommands("mute", "57", 1, true), [["set-mute", "57", "toggle"]]);
+        compare(Logic.keyCommands("microphone", "57", 1, true), [["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]]);
         compare(Logic.keyCommands("louder", at, 1, false), []);
     }
 

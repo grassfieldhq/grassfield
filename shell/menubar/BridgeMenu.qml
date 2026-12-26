@@ -27,7 +27,23 @@ PopupMenu {
 
     accessibleName: root.overflow ? qsTr("More menus") : qsTr("%1 menu").arg(root.title)
     currentIndex: -1
-    model: MenuBridge.window !== root.window ? [] : root.overflow ? root.withOwn(MenuBridge.overflowModel(root.overflowMenus, MenuBridge.revision)) : root.dbusId === root.windowMenuId ? root.joined(MenuBridge.popupModel(root.dbusId, MenuBridge.revision)) : MenuBridge.popupModel(root.dbusId, MenuBridge.revision)
+    model: MenuBridge.window !== root.window ? [] : root.overflow ? root.withOwn(MenuBridge.overflowModel(root.overflowMenus, MenuBridge.revision, root.keys)) : root.dbusId === root.windowMenuId ? root.joined(MenuBridge.popupModel(root.dbusId, MenuBridge.revision, root.keys)) : MenuBridge.popupModel(root.dbusId, MenuBridge.revision, root.keys)
+
+    // Back and Forward by the keys the session has for them on this keyboard, asked when a menu holds one of them: the application's own,
+    // Ctrl+[ or Alt+Left, do nothing on many keyboards or mean another thing here (docs/specs/shortcuts.md KS12).
+    readonly property SessionKeys session: asked.item as SessionKeys
+    readonly property var keys: {
+        if (!root.session || (root.session.answered && root.session.list.length === 0))
+            return null;
+        const key = action => Bindings.keysOf(root.session.list, action, t => t, k => k)[0] ?? "";
+        return {Back: key("Back"), Forward: key("Forward")};
+    }
+
+    Loader {
+        id: asked
+        active: MenuBridge.needsSessionKeys(MenuBridge.revision)
+        sourceComponent: SessionKeys {}
+    }
 
     // The application's own Window menu (its title's id, -1 for none): Grassfield's window commands stand at its end, after a line (the
     // bar had two menus of one name, L-12). They run as from Grassfield's own Window menu (AppMenus).

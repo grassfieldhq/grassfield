@@ -25,6 +25,8 @@
 #   missing    no Omarchy commands: nothing runs, exit 0; no stand-ins: nothing runs, exit 1
 #   guard      a dev session without the stand-in variable, and a real session (GRASSFIELD_SESSION=1) that sets it, run nothing
 #   lock       a run waits for the lock another run holds
+#   account    an account Omarchy never opened (A1-08): the theme a new account starts on, without a session to tell, then
+#              Omarchy's own set-up, in the same environment; nothing on a later login; a theme already there stays
 #   usage      no mode, or another word: exit 2
 # Run as root (a container), the helper itself refuses (checked), and the other cases run as nobody (setpriv drops the
 # privileges; SKIP without setpriv). Prints "ok"/"FAIL" lines; exits 1 on any failure.
@@ -74,6 +76,7 @@ cat >"$tmp/omarchy/bin/omarchy-theme-set" <<'SH'
   echo "askpass=${SUDO_ASKPASS-unset}"
   echo "wait=${OMARCHY_THEME_WAIT-unset}"
   echo "syncfrom=${OMARCHY_THEME_SYNC_FROM-unset}"
+  echo "headless=${OMARCHY_THEME_HEADLESS-unset}"
   echo "shell=$(command -v omarchy-shell)"
   echo "pkexec=$(command -v pkexec)"
   echo "hyprctl=$(command -v hyprctl)"
@@ -113,6 +116,17 @@ SH
 cat >"$tmp/omarchy/bin/omarchy-theme-current" <<'SH'
 #!/bin/sh
 cat "$STATE" 2>/dev/null || echo Unknown
+SH
+printf '#!/bin/sh\necho "tokyo-night"\n' >"$tmp/omarchy/bin/omarchy-theme-default"
+cat >"$tmp/omarchy/bin/omarchy-done" <<'SH'
+#!/bin/sh
+[ "$1 $2" = "check finalize-user" ] && [ -e "$HOME/done" ]
+SH
+cat >"$tmp/omarchy/bin/omarchy-provision-user" <<'SH'
+#!/bin/sh
+echo "provision context=${OMARCHY_SETUP_CONTEXT-unset} his=${HYPRLAND_INSTANCE_SIGNATURE-unset} theme=$(cat "$STATE" 2>/dev/null)" >>"$LOG"
+[ -z "${PROVISION_FAILS:-}" ] || { echo "no network"; exit 4; }
+echo x >"$HOME/done"
 SH
 for name in splash icons; do
   printf '#!/bin/sh\necho "Omarchy theme-set-%s" >>"$LOG"\n' "$name" >"$tmp/omarchy/bin/omarchy-theme-set-$name"
@@ -397,6 +411,33 @@ rc=$?
 wait "$holder"
 expect "a run waits for the lock: exit 0" "$rc" 0
 expect "  and starts after the other run released it" "$(grep -E '^(released|args=)' "$tmp/log" | tr '\n' '|')" "released|args=Tokyo Night|"
+
+echo "== account"
+rm -f "$tmp/state" "$tmp/home/done"
+settings '{"version": 1}'
+run account
+expect "an account Omarchy never opened: exit 0" "$rc" 0
+expect "  says so" "$out" "this account is set up"
+expect "  the theme a new account starts on" "$(field args)" "tokyo-night"
+expect "  without a session to tell" "$(field headless)" "1"
+expect "  its icons and splash steps stay ours" "$(field splash)" "$stubs/omarchy-theme-set-splash icons=$stubs/omarchy-theme-set-icons"
+expect "  then Omarchy's set-up, the theme there, no session reachable" "$(grep '^provision' "$tmp/log")" "provision context=provision-owner his=unset theme=tokyo-night"
+run account
+expect "the next login: nothing" "$rc $out $(called) $(grep -c '^provision' "$tmp/log")" "0 skipped: this account is set up 0 0"
+rm -f "$tmp/home/done"
+mkdir -p "$tmp/home/.local/state/omarchy/current"
+put "$tmp/home/.local/state/omarchy/current/theme.name" "nord"
+run account
+expect "a theme already chosen stays" "$(called) $(grep -c '^provision' "$tmp/log")" "0 1"
+rm -rf "$tmp/home/done" "$tmp/home/.local"
+run account PROVISION_FAILS=1
+expect "a set-up that fails is told, and tried again at the next login: exit 1" "$rc $out" "1 failed: no network (omarchy-provision-user exit 4)"
+mv "$tmp/omarchy/bin/omarchy-provision-user" "$tmp/omarchy/off"
+run account
+expect "an Omarchy without the command: nothing, exit 0" "$rc $(called)" "0 0"
+mv "$tmp/omarchy/off" "$tmp/omarchy/bin/omarchy-provision-user"
+grep -q "done/finalize-user.*grassfield-terminal-theme account; .*omarchy-provision-next-boot" "$root/config/hypr/grassfield/autostart.lua" &&
+  pass "the session's start runs it, then what an update left for the next login (A11-37)" || fail "autostart.lua does not run them"
 
 echo "== the person's own theme (A2b-25)"
 # As the shell and Settings run it, with the test's own state directory; each theme with its colours.

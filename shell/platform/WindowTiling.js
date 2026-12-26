@@ -385,9 +385,15 @@ function gridStep(index, count, columns, key) {
 }
 
 // After a pick of the suggestions (TL28) the panel takes no second pick until the plugin's next suggestion; the `tiling`
-// notice of a refusal (reason "invalid": the zone was taken meanwhile; "locked") changed nothing: it takes a pick again.
+// notice of a refusal (refused) changed nothing: it takes a pick again.
 function pickPending(pending, reason) {
-    return pending === true && reason !== "invalid" && reason !== "locked";
+    return pending === true && !refused(reason);
+}
+
+// The reasons of a `tiling` notice that changed nothing: "invalid" (the zone was taken meanwhile), "locked", and "unfit" (the window is
+// larger than the place, D69; the OSD says so).
+function refused(reason) {
+    return reason === "invalid" || reason === "locked" || reason === "unfit";
 }
 
 // ---- tile groups (TL29; step 4b) ----
@@ -646,6 +652,32 @@ function numberDesktops(spaces, splits) {
         const split = splitOfWorkspace(splits, s.id) !== null;
         return Object.assign({}, s, {split: split, number: split ? 0 : ++n});
     });
+}
+
+// Where a key of the Desktops goes (Super+Ctrl+1..9, Super+Alt+Left/Right; bindings.lua): `where` is "previous", "next" or a number,
+// `desktops` the display's row (Compositor.desktopsOn: {id, active, number, windows (how many)}), `withWindow` when the window in
+// front goes along. The number is the one the row shows (a Split View Desktop has none), never Hyprland's own, which skips when a Desktop goes
+// (ADR-0070). Past the last Desktop: the last one when it is empty, else a new one, so empty Desktops never follow one another
+// (the three-finger swipe stops there too). {id} for a Desktop of the row, {id: 0} for a new one, null for nothing to do.
+function desktopTarget(desktops, where, withWindow) {
+    const row = Array.isArray(desktops) ? desktops : [];
+    const at = row.findIndex(d => d.active);
+    const number = typeof where === "string" && /^[1-9]$/.test(where) ? parseInt(where, 10) : 0;
+    let found = null;
+    if (number > 0)
+        found = row.find(d => d.number === number) ?? null;
+    else if (where === "previous" || where === "next")
+        found = at < 0 ? null : row[at + (where === "next" ? 1 : -1)] ?? null;
+    if (found)
+        return found.active ? null : {id: found.id};
+    if (where === "previous" || number === 0 && where !== "next")
+        return null;
+    const last = row[row.length - 1];
+    // What the last Desktop holds once the window in front has left it.
+    const left = last ? last.windows - (withWindow && last.active ? 1 : 0) : 1;
+    if (left > 0)
+        return {id: 0};
+    return last.active ? null : {id: last.id};
 }
 
 // The members of the tile group of the window `address` (any address form) in `groups` (parseGroups), itself included, in

@@ -18,6 +18,8 @@
 //                        once its stamps (the theme's and its still twin's) name the stored colours, each with -still under
 //                        Reduce Motion (UI audit 2026-12-10, sections 10.3 and 10.5; ADR-0014 amendment 2026-12-10)
 //   cursor-size       i  pointer.size, read as the shell reads it (PointerSize.fromStored: rounded, 24 to 96, else 24)
+// org.gnome.desktop.peripherals.mouse (GTK 3 and 4, and Qt through its GTK theme):
+//   double-click      i  pointer.doubleClickMs, 200 to 1500 (Settings > Mouse > Double-click speed)
 // org.gnome.desktop.wm.preferences (GTK 3, GTK 4, libadwaita, Chromium and Firefox through GTK):
 //   button-layout     s  windows.controlsSide: "close,minimize,maximize:" on the left (the default), ":close,minimize,maximize"
 //                        on the right, the capsule's own order on either side (cahier des charges R-4.1.5, R-4.1.6)
@@ -43,6 +45,11 @@ namespace grassfield::portal {
 // accessibility.textSize's range in config/schema/grassfield.schema.json (Text Size, 1 to 1.3).
 inline constexpr double kTextSizeMin = 1.0;
 inline constexpr double kTextSizeMax = 1.3;
+
+// pointer.doubleClickMs' range and default in the schema.
+inline constexpr int kDoubleClickMin = 200;
+inline constexpr int kDoubleClickMax = 1500;
+inline constexpr int kDoubleClickDefault = 400;
 
 // The pointer's rules, shared with the shell (ui/Grassfield/Ui/PointerSize.js and PointerColors.js; tst_portalvalues holds them
 // to the same cases).
@@ -93,6 +100,7 @@ struct Input {
     int pointerSize = pointer::kDefaultSize;       // pointer.size
     QString pointerOutline = pointer::kDefaultOutline; // pointer.outlineColor
     QString pointerFill = pointer::kDefaultFill;       // pointer.fillColor
+    int doubleClickMs = kDoubleClickDefault;           // pointer.doubleClickMs
 };
 
 struct Values {
@@ -105,6 +113,7 @@ struct Values {
     bool reduceMotion = false;
     QString cursorTheme = pointer::kBaseTheme;
     int cursorSize = pointer::kDefaultSize;
+    int doubleClickMs = kDoubleClickDefault;
 
     uint colorScheme() const { return dark ? 1u : 2u; }
     double red() const { return ((accentRgb >> 16u) & 0xFFu) / 255.0; }
@@ -126,7 +135,7 @@ struct Values {
         return dark == other.dark && accentRgb == other.accentRgb && accentName == other.accentName
             && controlsRight == other.controlsRight && textScale == other.textScale
             && increaseContrast == other.increaseContrast && reduceMotion == other.reduceMotion && cursorTheme == other.cursorTheme
-            && cursorSize == other.cursorSize;
+            && cursorSize == other.cursorSize && doubleClickMs == other.doubleClickMs;
     }
 };
 
@@ -155,6 +164,8 @@ inline Input readInput(const QJsonObject &root)
         in.pointerSize = int(std::clamp(std::round(size.toDouble()), double(pointer::kMinSize), double(pointer::kMaxSize)));
     in.pointerOutline = pointer::colour(pointerObject.value(QStringLiteral("outlineColor")), pointer::kDefaultOutline);
     in.pointerFill = pointer::colour(pointerObject.value(QStringLiteral("fillColor")), pointer::kDefaultFill);
+    if (const QJsonValue ms = pointerObject.value(QStringLiteral("doubleClickMs")); ms.isDouble() && std::isfinite(ms.toDouble()))
+        in.doubleClickMs = int(std::clamp(std::round(ms.toDouble()), double(kDoubleClickMin), double(kDoubleClickMax)));
     return in;
 }
 
@@ -185,6 +196,7 @@ inline Values values(const Input &in, const QTime &now, const QString &cursorSta
     v.reduceMotion = in.reduceMotion;
     v.cursorTheme = cursorTheme(in, cursorStamp);
     v.cursorSize = in.pointerSize;
+    v.doubleClickMs = in.doubleClickMs;
     return v;
 }
 

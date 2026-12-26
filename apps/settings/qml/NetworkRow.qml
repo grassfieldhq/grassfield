@@ -12,6 +12,8 @@ SettingsRow {
     property bool secured: false
     // Joining it: a spinner in the check column.
     property bool busy: false
+    // Why the last try to join it failed, "" for none: the row's status line.
+    property string failure: ""
     // The (…) menu: [{id, text, destructive?, enabled?, separator?}]; chosen ids come back as menuChosen(id).
     property var menuItems: []
 
@@ -19,6 +21,8 @@ SettingsRow {
     signal menuChosen(string id)
 
     activatable: true
+    subtitle: root.failure
+    dotColor: root.failure !== "" ? Appearance.colors.statusOff : "transparent"
     leadingWidth: Tokens.settingsRowSymbolSize
     Accessible.checkable: true
     Accessible.checked: root.checked

@@ -1,0 +1,1 @@
+../../../../shell/apps/AppsChip.qml

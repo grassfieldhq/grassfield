@@ -19,8 +19,10 @@ function ringColor(line, tint, text, min) {
 
 // The ring of a window lies on the dimmed wallpaper, not on the Mist (audit of 2026-12-24: on the night hills the ring of a light
 // appearance was dark on dark). `span` is the wallpaper's luminance range there ({lumMin, lumMax}, null when unknown: any), `dim` the
-// opacity of the black over it. The horizon line's colour (`line`) where it holds `min` against both ends, else the better of the two
-// grounds the Dock's line takes (`light`, `deep`).
+// opacity of the black over it. {ring, edge}: the horizon line's colour (`line`) where it holds `min` against both ends, else the better of
+// the two grounds the Dock's line takes (`light`, `deep`); where neither holds (a picture that goes from the sun to the night: every light
+// appearance's), the two together, the light line and the deep one round it (`edge`, null otherwise): one of them shows on anything
+// (audit of 2026-12-25, A3-34: nearly white on a pale sky, 1.6:1).
 function windowRing(line, span, dim, light, deep, min) {
     const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     const kept = Math.pow(1 - dim, 2.2);
@@ -30,8 +32,10 @@ function windowRing(line, span, dim, light, deep, min) {
         return l > hi ? (l + 0.05) / (hi + 0.05) : l < lo ? (lo + 0.05) / (l + 0.05) : 1;
     };
     if (worst(line) >= min)
-        return line;
-    return worst(light) >= worst(deep) ? light : deep;
+        return {ring: line, edge: null};
+    if (worst(light) >= min || worst(deep) >= min)
+        return {ring: worst(light) >= worst(deep) ? light : deep, edge: null};
+    return {ring: light, edge: deep};
 }
 
 // One arrow key in the row (R-8.3). The keyboard is on a desktop's miniature (`row` "thumb": Return goes to that desktop) or on its

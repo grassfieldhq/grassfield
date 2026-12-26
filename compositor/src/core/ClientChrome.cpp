@@ -1,6 +1,8 @@
 #include "ClientChrome.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 
 namespace gf::chrome {
 
@@ -34,6 +36,8 @@ namespace gf::chrome {
             return true; // a GTK header bar
         if (request.csdChrome && request.xdgObject)
             return request.xdgRequested == kXdgModeClientSide; // P9c: Chromium's own frame, or its system title bar
+        if (request.chromium && request.xdgObject)
+            return request.xdgRequested == kXdgModeClientSide && !request.fixedSize;
         if (request.xdgObject || request.kdeObject)
             return false; // a request that proves no bar (xdg client_side included) or a server-side one
         // A manager bound and no decoration object at all in the client: Qt's frameless window. It draws its own title bar only
@@ -41,6 +45,32 @@ namespace gf::chrome {
         // the client holds that was not found for this toplevel (another of its windows, or a Hyprland whose private map
         // changed) proves nothing.
         return request.managerBound && !request.clientHasObject && request.framed;
+    }
+
+    std::string enginePakPath(std::string_view exe, int pid) {
+        constexpr std::string_view kDeleted = " (deleted)";
+        if (exe.ends_with(kDeleted))
+            exe.remove_suffix(kDeleted.size());
+        const auto slash = exe.rfind('/');
+        if (pid <= 0 || !exe.starts_with('/') || slash == std::string_view::npos)
+            return "";
+        return "/proc/" + std::to_string(pid) + "/root" + std::string{exe.substr(0, slash)} + "/chrome_100_percent.pak";
+    }
+
+    bool isWebApp(std::string_view appId) {
+        // "chrome-example.com__-Default", "msedge-<site>__-Profile_1", "crx_<id>".
+        const bool browser = std::ranges::any_of(std::array<std::string_view, 4>{"chrome-", "msedge-", "brave-", "vivaldi-"}, [appId](std::string_view p) { return appId.starts_with(p); });
+        return appId.starts_with("crx_") || (browser && (appId.contains("-Default") || appId.contains("-Profile")));
+    }
+
+    bool asksForFrame(bool kdeManager, bool xdgManager, bool clientHasObject, bool framed, FrameRead atMap) {
+        return kdeManager && !xdgManager && !clientHasObject && !framed && atMap != FrameRead::Inside;
+    }
+
+    bool grewForFrame(const titlebar::Rect& before, const titlebar::Rect& now) {
+        const double dw = now.w - before.w, dh = now.h - before.h;
+        const double dx = (now.x + (now.w / 2.0)) - (before.x + (before.w / 2.0)), dy = (now.y + (now.h / 2.0)) - (before.y + (before.h / 2.0));
+        return dw >= 0.0 && dh >= 0.0 && std::max(dw, dh) > 0.0 && std::max(dw, dh) <= kFrameGrowthMax && std::abs(dx) <= kFrameGrowthMax && std::abs(dy) <= kFrameGrowthMax;
     }
 
     FrameRead frameRead(const titlebar::Rect& geometry, double surfaceW, double surfaceH) {
@@ -55,8 +85,8 @@ namespace gf::chrome {
         return std::max({left, top, right, bottom}) >= kFrameInsetMin ? FrameRead::Inside : FrameRead::Whole;
     }
 
-    void CFrameEvidence::atMap(FrameRead read, bool firstBuffer) {
-        m_framed = read == FrameRead::Inside;
+    void CFrameEvidence::atMap(FrameRead read, bool firstBuffer, bool known) {
+        m_framed = read == FrameRead::Inside || known;
         m_kept   = m_framed && firstBuffer;
         m_inside = 0;
         m_whole  = 0;
@@ -91,6 +121,10 @@ namespace gf::chrome {
         return false;
     }
 
+    void CFrameEvidence::prove() {
+        m_framed = m_kept = true;
+    }
+
     bool CFrameEvidence::framed() const {
         return m_framed;
     }
@@ -100,8 +134,10 @@ namespace gf::chrome {
     }
 
     DecorationInterface decorationInterface(std::string_view interfaceName) {
-        if (interfaceName == "zxdg_decoration_manager_v1" || interfaceName == "org_kde_kwin_server_decoration_manager")
-            return DecorationInterface::Manager;
+        if (interfaceName == "zxdg_decoration_manager_v1")
+            return DecorationInterface::XdgManager;
+        if (interfaceName == "org_kde_kwin_server_decoration_manager")
+            return DecorationInterface::KdeManager;
         if (interfaceName == "zxdg_toplevel_decoration_v1" || interfaceName == "org_kde_kwin_server_decoration")
             return DecorationInterface::Object;
         return DecorationInterface::Other;

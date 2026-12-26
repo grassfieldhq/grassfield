@@ -39,7 +39,11 @@
    {"file": "shell/capture/CaptureThumbnailCard.qml", "class": "secondary", "count": 1},
    {"file": "shell/notifications/Feed.qml", "class": "secondary", "count": 1},
    {"file": "shell/notifications/NotificationContent.qml", "class": "secondary", "count": 2},
-   {"file": "shell/overlay/ForceQuitPanel.qml", "class": "secondary", "count": 1},
+   {"file": "shell/overlay/ForceQuitPanel.qml", "class": "secondary", "count": 2},
+   {"file": "shell/apps/AppsCell.qml", "class": "secondary", "count": 1},
+   {"file": "shell/overlay/HelpPanel.qml", "class": "secondary", "count": 2},
+   {"file": "shell/overlay/StackPopup.qml", "class": "secondary", "count": 1},
+   {"file": "shell/overlay/controlcenter/NowPlaying.qml", "class": "secondary", "count": 1},
    {"file": "ui/Grassfield/Ui/PopupMenu.qml", "class": "secondary", "count": 1},
    {"file": "shell/notifications/NotificationList.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/QuickSettings.qml", "class": "secondary", "count": 2},
@@ -65,7 +69,7 @@
    {"file": "shell/widgets/builtin/battery/Battery.qml", "class": "secondary", "count": 3},
    {"file": "shell/widgets/builtin/clock/Clock.qml", "class": "secondary", "count": 2},
    {"file": "shell/widgets/builtin/calendar/Calendar.qml", "class": "secondary", "count": 3},
-   {"file": "shell/widgets/builtin/weather/Weather.qml", "class": "secondary", "count": 8},
+   {"file": "shell/widgets/builtin/weather/Weather.qml", "class": "secondary", "count": 10},
    {"file": "shell/widgets/builtin/system/System.qml", "class": "secondary", "count": 2},
    {"file": "shell/widgets/builtin/nowplaying/NowPlaying.qml", "class": "secondary", "count": 3},
    {"file": "ui/Grassfield/Ui/Appearance.qml", "class": "secondary", "count": 1},
@@ -84,6 +88,7 @@
    {"file": "ui/Grassfield/Ui/Button.qml", "class": "danger", "count": 1},
    {"file": "ui/Grassfield/Ui/MenuItem.qml", "class": "danger", "count": 1},
    {"file": "shell/overlay/ForceQuitPanel.qml", "class": "danger", "count": 1},
+   {"file": "shell/widgets/LocationEditor.qml", "class": "danger", "count": 1},
     {"file": "ui/Grassfield/Ui/Sheet.qml", "class": "danger", "count": 1}
   ]},
   {"id": "danger graphic on material", "fg": "colors.danger", "backdrop": "material", "kind": "icon", "sites": [
@@ -106,14 +111,15 @@
   {"id": "text during a fade, crossfade or swipe (steady state opacity 1)", "fg": "colors.text", "backdrop": "material", "kind": "text",
    "exempt": "opacity only animates the show/hide, page crossfade, hover reveal or swipe of the surface and is 1 once it is shown; the rendered steady state is measured by contrast.sh",
    "sites": [
-    {"file": "shell/apps/AppsWindow.qml", "class": "opacity-dynamic", "count": 4},
-    {"file": "shell/desktop/IconsView.qml", "class": "opacity-dynamic", "count": 2},
+    {"file": "shell/apps/AppsWindow.qml", "class": "opacity-dynamic", "count": 9},
+    {"file": "shell/apps/AppsCell.qml", "class": "opacity-dynamic", "count": 4},
+    {"file": "shell/desktop/IconsView.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/security/lock/LockView.qml", "class": "opacity-dynamic", "count": 9},
     {"file": "shell/notifications/Banner.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/capture/CaptureThumbnailCard.qml", "class": "opacity-dynamic", "count": 7},
     {"file": "shell/notifications/NotificationList.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/osd/OsdWindow.qml", "class": "opacity-dynamic", "count": 2},
-    {"file": "shell/overlay/StackPopup.qml", "class": "opacity-dynamic", "count": 4},
+    {"file": "shell/overlay/StackPopup.qml", "class": "opacity-dynamic", "count": 5},
     {"file": "shell/overview/OverviewWindow.qml", "class": "opacity-dynamic", "count": 6},
     {"file": "shell/saver/Saver.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/search/SearchPanel.qml", "class": "opacity-dynamic", "count": 16},
@@ -122,12 +128,12 @@
     {"file": "ui/Grassfield/Ui/Tooltip.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/notifications/Feed.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/overlay/QuickSettings.qml", "class": "opacity-dynamic", "count": 7},
-    {"file": "shell/overlay/EmojiPanel.qml", "class": "opacity-dynamic", "count": 5},
+    {"file": "shell/overlay/EmojiPanel.qml", "class": "opacity-dynamic", "count": 8},
     {"file": "shell/overlay/NowPlayingPopover.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/overlay/OngoingPopover.qml", "class": "opacity-dynamic", "count": 6},
     {"file": "shell/menubar/OngoingCapsule.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/whatsnew/WhatsNewPanel.qml", "class": "opacity-dynamic", "count": 5},
-    {"file": "shell/plateaus/Plateaus.qml", "class": "opacity-dynamic", "count": 1},
+    {"file": "shell/plateaus/Plateaus.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/plateaus/Tier.qml", "class": "opacity-dynamic", "count": 2}
   ]},
   {"id": "lock text on the Mist (date, clock, the user's message, name, error and notice lines; the near plane of the lock's Mist under its two text bands at lock.mistBandAlpha, the far plane between them holds no text, ADR-0068 lot 6 over ADR-0040 step 4a's bands; the idle dim carried under them while they fade in, ADR-0040 step 5)", "fg": "darkColors.text", "backdrop": "lock", "kind": "text", "sites": [
@@ -177,7 +183,7 @@
    "exempt": "the idle dim fades the session to the shadow colour for the last seconds before the lock and draws no text of its own",
    "sites": [{"file": "shell/security/idle/IdleDim.qml", "class": "backdrop", "count": 1}]},
   {"id": "menu bar of an output that is not the active one, light foreground (dimmed)", "fg": "darkColors.barText", "opacity": ["menubar.inactiveOpacity"], "backdrop": "bar-light-tone", "kind": "icon", "sites": [
-   {"file": "shell/menubar/MenuBar.qml", "class": "opacity-dynamic", "count": 11}
+   {"file": "shell/menubar/MenuBar.qml", "class": "opacity-dynamic", "count": 12}
   ]},
   {"id": "menu bar of an output that is not the active one, dark foreground (dimmed)", "fg": "lightColors.barText", "opacity": ["menubar.inactiveOpacity"], "backdrop": "bar-dark-tone", "kind": "icon", "sites": []},
   {"id": "disabled text", "fg": "colors.textSecondary", "opacity": ["material.disabledOpacity"], "backdrop": "material", "kind": "text",
@@ -212,7 +218,7 @@
     {"file": "ui/Grassfield/Ui/CapsuleButton.qml", "class": "alpha", "count": 1}
   ]},
   {"id": "a toolbar glyph on an app window (text colour at control.toolGlyphOpacity)", "fg": "colors.text", "opacity": ["control.toolGlyphOpacity"], "backdrop": "window", "kind": "icon", "sites": [], "_sites_note": "ui/Grassfield/Ui/ToolButton.qml (glyphColor): its tint is a property, not a text-token read, so the structural scan counts no site there"},
-  {"id": "neutral selection of an item on glass (the hover ink at the selection opacity)", "fg": "colors.hover", "opacity": ["material.selectionOpacity"], "backdrop": "material", "kind": "icon", "exempt": "the current cell of a stack's grid, an Overview minimized window under the pointer or the keys, the tiling suggestions' window: one role since ADR-0039 step 12 (G6), black at 0.25 (1.8:1 on the Mist), under the 3:1 a state indicator should reach; the keys' current item also carries the focus ring (step 7); the text on it is covered by 'text on material', whose backdrop holds the stronger fill overlay; listed, not asserted, and tracked in docs/specs/tiling.md Known limitations. The Switcher marks its selection with the horizon ring instead (UI audit of 2026-12-09, 5.8)", "sites": []},
+  {"id": "neutral selection of an item on glass (the hover ink at the selection opacity)", "fg": "colors.hover", "opacity": ["material.selectionOpacity"], "backdrop": "material", "kind": "icon", "exempt": "the current cell of a stack's grid, an Overview minimized window under the pointer: one role since ADR-0039 step 12 (G6), black at 0.25 (1.8:1 on the Mist), under the 3:1 a state indicator should reach; the keys' current item also carries the focus ring (step 7); the text on it is covered by 'text on material', whose backdrop holds the stronger fill overlay; listed, not asserted. The Switcher (UI audit of 2026-12-09, 5.8) and the tiling suggestions (audit of 2026-12-25, A11-52) mark their selection with the selection ring instead", "sites": []},
   {"id": "clipboard page border in Search (text colour at the fill opacity)", "fg": "colors.text", "opacity": ["material.fillOpacity"], "backdrop": "material", "kind": "icon", "exempt": "decoration: the hairline round the clipboard preview's page in Search; the page's own text carries the content and has its role; its contrast is listed, not asserted", "sites": [
     {"file": "shell/search/SearchPanel.qml", "class": "alpha", "count": 1}
   ]},
@@ -222,13 +228,13 @@
   ]},
   {"id": "text and glyphs in the accent colour on an app window", "fg": "colors.accentInk", "backdrop": "window-pane", "kind": "text", "sites": [],
    "readers": [{"file": "apps/files/qml/IconView.qml", "count": 1}, {"file": "apps/files/qml/PreviewPane.qml", "count": 1},
-               {"file": "apps/settings/qml/FingerprintEnrollSheet.qml", "count": 1},
+               {"file": "apps/settings/qml/ClickGroup.qml", "count": 1}, {"file": "apps/settings/qml/FingerprintEnrollSheet.qml", "count": 1},
                {"file": "apps/store/qml/CategoriesPage.qml", "count": 1}, {"file": "apps/store/qml/PermissionCards.qml", "count": 1},
                {"file": "apps/store/qml/StoreButton.qml", "count": 1}]},
   {"id": "text and glyphs in the accent colour on material", "fg": "colors.accentGlass", "backdrop": "mist", "kind": "text", "sites": [],
    "readers": [{"file": "shell/overlay/Dialog.qml", "count": 1}, {"file": "shell/overlay/controlcenter/ListRow.qml", "count": 1},
                {"file": "shell/whatsnew/WhatsNewPanel.qml", "count": 1},
                {"file": "shell/widgets/builtin/calendar/Calendar.qml", "count": 1}, {"file": "shell/widgets/builtin/clock/Clock.qml", "count": 1},
-               {"file": "shell/widgets/builtin/weather/Weather.qml", "count": 1}]}
+               {"file": "shell/widgets/builtin/weather/Weather.qml", "count": 2}]}
  ]
 }

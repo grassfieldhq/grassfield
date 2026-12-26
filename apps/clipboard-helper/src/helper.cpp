@@ -157,7 +157,7 @@ void Helper::emitItem(const QByteArray &id)
         mimes << p.mime;
     emitLine({"I", it->id, kindName(it->kind), mimes.join(','), number(it->size()), number(it->copiedAtMs), number(it->pinnedAtMs),
               it->formatted() ? "1" : "0", number(it->files.size()), it->title.toUtf8(), it->excerpt.toUtf8(),
-              QFile::encodeName(m_thumbs.value(id)), it->app.toUtf8()});
+              QFile::encodeName(m_thumbs.value(id)), it->app.toUtf8(), m_sizes.value(id)});
 }
 
 void Helper::emitRemoved(const QList<QByteArray> &ids)
@@ -342,6 +342,7 @@ void Helper::cleanup()
     }
     ::rmdir(runtime.constData());
     m_thumbs.clear();
+    m_sizes.clear();
 }
 
 // --- Capture ----------------------------------------------------------------------------------------------------------------
@@ -372,6 +373,12 @@ void Helper::selection(WaylandClipboard::Offer *offer, bool first)
     if (first) {
         // It may have been copied during a lock, or before the history was on: never recorded.
         m_wl->release(offer);
+        return;
+    }
+    if (offer->types.contains(QByteArray(kPassingType))) {
+        // An emoji on its way to a window, or the copy it replaced, given back: decided when it was made.
+        m_wl->release(offer);
+        m_recentId.clear();
         return;
     }
     const Plan p = plan(offer->types, offer->tooMany);
@@ -606,13 +613,13 @@ void Helper::nextThumbnail()
         const quint64 generation = m_imageGeneration;
         auto holder = std::make_shared<ThumbnailJob *>(nullptr);
         m_thumbJob = new ThumbnailJob(m_options.program, image.imageFormat, kThumbnailPx, image.parts.first().data,
-                                      [this, job, generation, holder](const QByteArray &png) {
+                                      [this, job, generation, holder](const QByteArray &png, const QSize &original) {
                                           (*holder)->deleteLater();
                                           if (m_thumbJob == *holder)
                                               m_thumbJob = nullptr;
                                           // A new copy's image that a clear cancelled while the worker ran is never added.
                                           if (!job.fresh || generation == m_imageGeneration)
-                                              imageDone(job, png);
+                                              imageDone(job, png, original);
                                           nextThumbnail();
                                       },
                                       this);
@@ -622,13 +629,17 @@ void Helper::nextThumbnail()
     }
 }
 
-void Helper::imageDone(const ImageJob &job, const QByteArray &png)
+void Helper::imageDone(const ImageJob &job, const QByteArray &png, const QSize &original)
 {
+    if (original.isValid())
+        m_sizes.insert(job.id, QByteArray::number(original.width()) + 'x' + QByteArray::number(original.height()));
     if (job.fresh) {
         if (png.isEmpty())
             log("not recorded: the image worker failed");
         else
             addItem(job.item, png);
+        if (!m_store.find(job.id))
+            m_sizes.remove(job.id); // not recorded, or an item the history already had
         return;
     }
     if (!m_store.find(job.id))
@@ -1058,7 +1069,7 @@ void Helper::preview(const QByteArray &id)
     }
     auto holder = std::make_shared<ThumbnailJob *>(nullptr);
     m_previewJob = new ThumbnailJob(m_options.program, it->imageFormat, kPreviewPx, it->parts.first().data,
-                                    [this, id, holder](const QByteArray &png) {
+                                    [this, id, holder](const QByteArray &png, const QSize &) {
                                         (*holder)->deleteLater();
                                         if (m_previewJob != *holder)
                                             return;
@@ -1108,5 +1119,6 @@ void Helper::forgetFiles(const QByteArray &id)
     ::unlink(QFile::encodeName(thumbPath(id)).constData());
     ::unlink(QFile::encodeName(previewPath(id)).constData());
     m_thumbs.remove(id);
+    m_sizes.remove(id);
     m_thumbAttempts.remove(id);
 }

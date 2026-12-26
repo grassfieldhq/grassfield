@@ -7,7 +7,8 @@ import "General.js" as General
 // & Region). The language is Omarchy's (owner decision 2026-10-26): `omarchy-language list` and `omarchy-language` read it,
 // `omarchy-language <code>` changes it for the next login (it generates the locale through Omarchy's own grant or pkexec).
 // Only in a real session and only when it is installed (Omarchy 4.0.4 has none): otherwise the row shows the session's
-// language, and the group says that changing it needs a newer Omarchy (General.languageNote).
+// language, and the group says that changing it needs a newer Omarchy (General.languageNote). Omarchy's languages are fifty, Grassfield's
+// own those of its catalogues (Backend.interfaceLanguages): they come first in the list, and the group says what happens with another.
 // The formats are Grassfield's keys (region.formats, region.firstDayOfWeek): the shell formats its dates, times and numbers
 // with them at once (Translator.formats). Not built (docs/specs/settings.md): more than one preferred language, calendars
 // other than the Gregorian one, temperature and measurement units (the Weather widget, ADR-0045 OC-14, takes °F or °C from
@@ -47,6 +48,19 @@ SettingsPage {
     readonly property var formatsLocale: General.formatsLocale(root.uiLanguage, root.formats)
     // A fixed sample, so the formats compare: 19 August of this year, 1 234 567.89.
     readonly property date sample: new Date(new Date(root.now).getFullYear(), 7, 19)
+
+    // The languages Grassfield itself speaks ("en", "fr"), and the names of the list's languages in the interface's language: Omarchy's
+    // English ones in English.
+    readonly property var spoken: typeof root.backend.interfaceLanguages === "function" ? root.backend.interfaceLanguages() : ["en"]
+    readonly property var localNames: {
+        const english = root.languages.map(l => l.english);
+        return root.uiLanguage.indexOf("en") === 0 || typeof root.backend.languageNames !== "function" ? english
+            : General.writingNamed(root.backend.languageNames(english), root.languages, qsTr("simplified %1", "Chinese, by its writing"), qsTr("traditional %1", "Chinese, by its writing"));
+    }
+    // "English and French".
+    readonly property string spokenText: Qt.locale(root.uiLanguage).createSeparatedList(root.languages.map((l, i) => ({l: l, name: root.localNames[i] || l.name}))
+        .filter(x => root.spoken.indexOf(x.l.code) >= 0).map(x => x.name))
+    readonly property bool changedIsSpoken: General.languageSpoken(root.changed, root.spoken)
 
     function nameOf(code: string): string {
         for (const l of root.languages) {
@@ -107,7 +121,9 @@ SettingsPage {
         footnote: root.note === "tool" ? qsTr("Changing the language needs a newer version of Omarchy.")
             : root.note === "list" ? qsTr("Omarchy did not give its list of languages.")
             : root.system.errors["language.act"] !== undefined ? qsTr("The language could not be changed: %1.").arg(root.system.errors["language.act"])
-            : root.changed !== "" ? qsTr("Log out and back in to use %1 everywhere.").arg(root.nameOf(root.changed)) : ""
+            : root.changed !== "" && !root.changedIsSpoken ? qsTr("Log out and back in: your other apps will be in %1. Grassfield is not translated into it yet and will be in English.").arg(root.nameOf(root.changed))
+            : root.changed !== "" ? qsTr("Log out and back in to use %1 everywhere.").arg(root.nameOf(root.changed))
+            : root.spokenText !== "" ? qsTr("Grassfield speaks %1. With another language, your other apps follow it and Grassfield is in English.").arg(root.spokenText) : ""
 
         SettingsRow {
             title: qsTr("Primary language")
@@ -119,8 +135,8 @@ SettingsPage {
                 inline: true
                 enabled: !root.waiting
                 accessibleName: qsTr("Primary language")
-                // The native name, and the English one beside it (findable whatever the current language).
-                model: root.languages.map(l => ({id: l.code, text: l.name === l.english ? l.name : qsTr("%1 — %2").arg(l.name).arg(l.english)}))
+                // The native name, and the interface's own name for it beside it; Grassfield's languages first.
+                model: General.languageChoices(root.languages, root.spoken, root.localNames, qsTr("%1 — %2"))
                 value: root.waiting && root.pending !== "" ? root.pending : root.language
                 onPicked: id => root.setLanguage(id)
             }

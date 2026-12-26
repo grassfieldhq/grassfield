@@ -283,7 +283,7 @@ Asked with AskUserQuestion after step 0 was written; the answers verbatim where 
 | Q5 native text | (a) the apps' static text | step 19: native rendering in Settings and Preview first, then Files, the Store and Activity Monitor after their merges; distance fields where text is scaled or animated; the owner's side-by-side on the reference screen before it is kept (decision of 2026-10-26) |
 | Q6 motion | (a) Apple's default spring as a 650-ms stand-in | step 20: a panel-and-sheet curve token (650 ms, cubic-bezier 0.24, 0.24, 0.15, 1.04); menus stay instant; P3 measured |
 | Q7 Text size | (a) every Grassfield app | step 18: Files and Preview follow Text size; menus keep their size |
-| Q8 third-party title bars | (a) the window tokens | step 21: `titlebar.backgroundLight` #FFFFFF, `backgroundDark` #292929, a hairline under the bar |
+| Q8 third-party title bars | (a) the window tokens | step 21: `titlebar.backgroundLight` #FFFFFF, `backgroundDark` #292929, a hairline under the bar. The hairline is no longer drawn (docs/specs/compositor.md FR3; docs/design-system.md section 12.1: "no line"); the bar keeps the window tokens |
 
 - **D-Q1 (the owner's answer, read by the integrator).** Sheets take the push buttons macOS 27 draws in its sheets: shape,
   height, width rule and placement. The reference library holds no macOS 27 sheet (C-2), so step 10's buttons start by

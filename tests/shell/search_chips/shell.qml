@@ -6,7 +6,7 @@ import qs.search
 // F2c fix pass on the REAL Search controller (scripts/dev/test.sh: `qs -p tests/shell/search_chips`, offscreen; prints
 // "search-chips: PASS" or the failures). search, services and platform are symlinks to shell/.
 // - filesPending is true while a live file search runs (the array is reassigned, a push never notified): the
-//   "No Results" notice must not show while the plocate fallback is still running;
+//   "No Results" notice must not show while the file search is still running;
 // - the filter chips are reachable by keyboard: Shift+Tab moves the ring to the last chip (reverse order),
 //   Left/Right move, Space toggles, Esc and Tab past the end leave, typing leaves and is handed back to the field;
 // - the keys of the results view (palette P3c): Page Down/Up move between the groups and wrap, Shift+Tab enters the last chip,
@@ -28,7 +28,7 @@ ShellRoot {
     function run(): void {
         // filesPending follows the live searches.
         check("pending starts false", search.filesPending === false);
-        search.spawnSearch(1, "zz-no-such-file", "plocate");
+        search.spawnSearch(1, "zz-no-such-file");
         check("pending true while a search runs", search.filesPending === true);
         search.cancelFiles();
         check("pending false once cancelled", search.filesPending === false);

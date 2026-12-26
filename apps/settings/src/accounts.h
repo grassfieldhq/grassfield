@@ -113,8 +113,9 @@ QImage accountPicture(const QString &path, const QSize &size, QByteArray *decode
 bool isAccountsReadCall(const QString &service, const QString &iface, const QString &member);
 
 // Whether an op is one of these (account.*), and whether it is well formed (validAction's part for them):
-//   account.create {name, fullName, password, admin}   CreateUser(name, fullName, admin ? 1 : 0), then SetPassword(hash, "")
-//                                                      on the new account; when SetPassword fails the new account is
+//   account.create {name, fullName, password, admin, language}   CreateUser(name, fullName, admin ? 1 : 0), then SetPassword(hash,
+//                                                      "") on the new account, then SetLanguage(language) ("fr_FR.UTF-8"; left out or
+//                                                      "" for the system's); when SetPassword fails the new account is
 //                                                      removed again with its home folder (DeleteUser(uid, true)): nothing is
 //                                                      left half made
 //   account.delete {uid, keepHome}                     DeleteUser(uid, !keepHome), after removalProblem

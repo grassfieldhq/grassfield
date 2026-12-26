@@ -24,6 +24,7 @@ Singleton {
     readonly property real transparency: store.transparency
     readonly property string materialProfile: store.materialProfile
     readonly property string mistLevel: store.mistLevel
+    readonly property bool materialLowered: store.materialLowered
     readonly property bool reduceTransparency: store.reduceTransparency
     readonly property bool reduceMotion: store.reduceMotion
     readonly property bool increaseContrast: store.increaseContrast
@@ -139,6 +140,8 @@ Singleton {
     readonly property int pointerSize: store.pointerSize
     readonly property string pointerOutlineColor: store.pointerOutlineColor
     readonly property string pointerFillColor: store.pointerFillColor
+    readonly property int doubleClickMs: store.doubleClickMs
+    readonly property bool openWithOneClick: store.openWithOneClick
 
     // Wallpaper settings (ADR-0016), complete and valid; see ui/Grassfield/Ui/WallpaperConfig.js.
     readonly property var wallpaper: store.wallpaper
@@ -207,6 +210,7 @@ Singleton {
     readonly property string desktopIconSize: store.desktopIconSize
     readonly property string desktopSortBy: store.desktopSortBy
     readonly property bool desktopShowVolumes: store.desktopShowVolumes
+    readonly property bool desktopGroupKinds: store.desktopGroupKinds
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}. Read and written through the Desktops service.
     readonly property var desktopNames: store.desktopNames
     // The remembered choices of the main display (ui/Grassfield/Ui/DisplayRole.js); services/MainDisplay.qml resolves them.
@@ -259,6 +263,10 @@ Singleton {
         store.setDesktopSortBy(value);
     }
 
+    function setDesktopGroupKinds(value: bool): void {
+        store.setDesktopGroupKinds(value);
+    }
+
     function setMenubarShowBackground(value: bool): void {
         store.setMenubarShowBackground(value);
     }
@@ -281,6 +289,10 @@ Singleton {
 
     function setReduceMotion(value: bool): void {
         store.setReduceMotion(value);
+    }
+
+    function applyDrawing(changes: var): void {
+        store.applyDrawing(changes);
     }
 
     function setWallpaperPicture(path: string, screen: var): void {

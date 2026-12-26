@@ -1,5 +1,6 @@
 .pragma library
 .import "../platform/Minimized.js" as Minimized
+.import "Characters.js" as Characters
 
 // Emoji & Characters (owner decision Q-25; ADR-0045 OC-3, docs/specs/clipboard.md "Emoji & Characters"): the panel's decisions.
 // Pure functions, unit-tested
@@ -8,7 +9,9 @@
 // The data is Omarchy's own list, $OMARCHY_PATH/shell/plugins/emojis/emojis.json (MIT; read at run time, never copied): an
 // array of {e: the emoji, k: its English keywords} in Unicode's order. It names no groups, so the categories come from the
 // first emoji of each CLDR group (GROUPS); a file whose first emoji are not where they belong gets one "All" group, nothing
-// guessed.
+// guessed. Its words are English: emoji-words-<language>.json adds the names and the words of the session's language (Unicode's CLDR
+// annotations, scripts/dev/gen-emoji-words.py), and emoji-tones.json says which glyphs exist in skin tones. Characters.js holds the
+// characters that are no emoji: letters a keyboard hides, quotation marks and dashes, currencies, arrows and signs.
 
 // The first emoji of each CLDR group in Unicode's order, and the panel category it belongs to (Smileys & Emotion and People &
 // Body are one Smileys & People here: faces and people are looked for together). Checked on Omarchy v4.0.6's file: indices 0,
@@ -28,7 +31,14 @@ const GROUPS = [
 // The sections in the panel's order (its category bar, the tabs of ADR-0045 OC-3): Recently Used first, then the categories,
 // Activity before Travel & Places (Unicode has those two the other way round); "all" stands for the whole list when the
 // groups are unknown.
-const ORDER = ["recents", "smileys", "animals", "food", "activity", "travel", "objects", "symbols", "flags", "all"];
+const ORDER = ["recents", "smileys", "animals", "food", "activity", "travel", "objects", "symbols", "flags", "all", "letters", "punctuation", "currencies", "math"];
+// The sections of Characters.js stand under one button of the category bar, which shows a letter (CHARACTERS_GLYPH).
+const CHARACTERS = Characters.SECTIONS.map(section => section.id);
+const CHARACTERS_GLYPH = "É";
+
+function isCharacters(id) {
+    return CHARACTERS.indexOf(id) >= 0;
+}
 
 // The glyph of each section in the category bar (branding/icons/symbolic).
 const ICONS = {
@@ -53,8 +63,14 @@ const GLYPH_MAX = 48;
 const KEYWORDS_MAX = 512;
 const ENTRIES_MAX = 8000;
 // The insertion waits for the window that was active when the panel opened to be active again (FocusReturn gives it the
-// keyboard back), checking every INSERT_POLL_MS, for at most INSERT_WAIT_MS (as a clipboard paste does, ADR-0034 §4).
-const INSERT_WAIT_MS = 1000;
+// keyboard back), checking every INSERT_POLL_MS, for at most INSERT_WAIT_MS
+// (longer than a clipboard paste's second, ADR-0034 §4: only that window can get the keys, and a busy computer needs it).
+const INSERT_WAIT_MS = 2000;
+// The time the clipboard helper has to put the former copy aside and take the clipboard (insertion.h: 1.5 s for the copy, and four
+// exchanges with a compositor that may be busy), at most.
+const LEND_WAIT_MS = 8000;
+// Why an insertion is dropped when its time is over: the one the person is told (the others are their own doing).
+const LATE = "the window did not come back";
 const INSERT_POLL_MS = 50;
 
 // A glyph the panel may show and insert: a non-empty string of at most GLYPH_MAX UTF-16 units, without a control, a line or
@@ -97,6 +113,87 @@ function parse(text) {
         out.push({e: item.e, k: k, f: f, w: words(f)});
     }
     return out;
+}
+
+// The words of the session's language, {glyph without U+FE0F: "name|its words folded|other words folded"}, from
+// emoji-words-<language>.json's text; {} (no prototype) for anything else.
+function parseWords(text) {
+    const out = Object.create(null);
+    let data;
+    try {
+        data = JSON.parse(String(text));
+    } catch (e) {
+        return out;
+    }
+    const given = data && typeof data === "object" ? data.words : null;
+    if (!given || typeof given !== "object" || Array.isArray(given))
+        return out;
+    for (const glyph of Object.keys(given).slice(0, ENTRIES_MAX)) {
+        if (isGlyph(glyph) && typeof given[glyph] === "string")
+            out[glyph] = given[glyph].slice(0, KEYWORDS_MAX);
+    }
+    return out;
+}
+
+// The entries with the words of parseWords() added to the English ones: `n` is the glyph's name in that language ("cœur rouge"), `m` its
+// folded words. An entry without any stays as it is.
+function withWords(list, wordsOf) {
+    return (list || []).map(item => {
+        const said = wordsOf ? wordsOf[bare(item.e)] : undefined;
+        if (said === undefined)
+            return item;
+        const [name, own, more] = said.split("|");
+        const m = own ? own.split(" ") : [];
+        return {e: item.e, k: item.k, f: item.f + " " + (own || "") + " " + (more || ""), w: item.w.concat(m, more ? more.split(" ") : []), n: name, m: m};
+    });
+}
+
+// The list and its categories with the sections of Characters.js after them: {list, cats}. `language`: "fr" names the characters in
+// French, anything else in English; both languages' words are searched.
+function withCharacters(list, cats, language) {
+    const all = (list || []).slice();
+    const groups = (cats || []).slice();
+    const known = new Set(all.map(item => item.e));
+    for (const section of Characters.SECTIONS) {
+        const start = all.length;
+        for (const [e, en, fr] of section.items) {
+            if (known.has(e))
+                continue;
+            const folded = fold(en + " " + fr);
+            const name = language === "fr" ? fr : en;
+            all.push({e: e, k: en, f: folded, w: words(folded), n: name, m: words(fold(name))});
+        }
+        groups.push({id: section.id, start: start, end: all.length});
+    }
+    return {list: all, cats: groups};
+}
+
+// ---- Skin tones: 0 none (the yellow of every glyph), 1 to 5 from the lightest ----
+
+const TONES = 5;
+
+function cleanTone(tone) {
+    return Number.isInteger(tone) && tone >= 1 && tone <= TONES ? tone : 0;
+}
+
+// The glyphs of emoji-tones.json's text, as a Set.
+function parseTones(text) {
+    try {
+        const data = JSON.parse(String(text));
+        return new Set(data && typeof data.glyphs === "string" ? data.glyphs.split(" ").filter(isGlyph) : []);
+    } catch (e) {
+        return new Set();
+    }
+}
+
+// `glyph` in the tone: the modifier follows the first character and takes the place of its presentation selector.
+function toned(glyph, tone, withTones) {
+    const n = cleanTone(tone);
+    if (n === 0 || !withTones || !withTones.has(bare(glyph)))
+        return glyph;
+    const first = String.fromCodePoint(glyph.codePointAt(0));
+    const rest = glyph.slice(first.length).replace(/^\uFE0F/, "");
+    return first + String.fromCodePoint(0x1F3FA + n) + rest;
 }
 
 // The glyph without its emoji presentation selector (U+FE0F): a file that writes it or not still finds its group's first emoji.
@@ -156,13 +253,13 @@ function firstKeyword(k) {
     return first.replace(/_+/g, " ").trim();
 }
 
-// Each glyph's first keyword, {glyph: keyword} (no prototype: a glyph is never a property name of Object), for the cells'
+// Each glyph's name in the session's language, else its first English keyword, {glyph: name} (no prototype: a glyph is never a property name of Object), for the cells'
 // accessible names. `list` is parse()'s entries.
 function keywordMap(list) {
     const out = Object.create(null);
     for (const item of list || []) {
         if (item && typeof item.e === "string" && out[item.e] === undefined)
-            out[item.e] = firstKeyword(item.k);
+            out[item.e] = item.n !== undefined && item.n !== "" ? item.n : firstKeyword(item.k);
     }
     return out;
 }
@@ -175,11 +272,11 @@ function cellName(glyph, keyword) {
     return k === "" ? g : g + " " + k;
 }
 
-// The folded form every comparison uses (as Search's Ranking.norm, GF-104): lower case, the accents dropped, so "activites"
-// finds "Activités".
+// The folded form every comparison uses (as Search's Ranking.norm, GF-104): lower case, the accents dropped, a ligature as its two
+// letters, one apostrophe, so "activites" finds "Activités" and "coeur" finds "cœur".
 function fold(s) {
     const low = String(s === undefined || s === null ? "" : s).toLowerCase();
-    return /[^\u0000-\u007f]/.test(low) ? low.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC") : low;
+    return /[^\u0000-\u007f]/.test(low) ? low.normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/’/g, "'") : low;
 }
 
 // The words of a folded text: Omarchy's keywords join words with spaces, underscores, hyphens and colons ("sweat_smile",
@@ -198,15 +295,18 @@ function level(q, folded, list) {
     return folded.indexOf(q) >= 0 ? 1 : 0;
 }
 
-// The glyphs that match `query`, best first (ties keep the list's order): every word of the query must match the entry's English
-// keywords or the (translated) title of its category, as a whole word, the beginning of a word or anywhere inside. A keyword
-// match counts more than a category match: in French "animaux" finds Animals & Nature, "chat" only what Omarchy's English
-// keywords hold. `cats` are categories()'s, in the list's order. [] for an empty query.
+// The glyphs that match `query`, best first (ties keep the list's order): every word of the query must match the entry's words (Omarchy's
+// English ones and the session's language's, withWords) or the (translated) title of its category, as a whole word, the beginning
+// of a word or anywhere inside. A word counts more than a category; the glyph that bears the query as its name ("feu", "soleil") comes
+// before those that only have it among their words, and the character typed itself ("é": É, é) before all. `cats` are categories()'s,
+// in the list's order. [] for an empty query.
 function search(list, cats, query, titles) {
+    // A sign alone ("€", "→", "…") has no words: only itself answers.
     const terms = words(fold(query));
     if (terms.length === 0)
-        return [];
+        return (list || []).filter(item => item.e === String(query).trim()).map(item => item.e);
     const names = titles || {};
+    const typed = String(query).trim().toLowerCase();
     // How each query word matches each category's title, once per search, not once per entry.
     const catLevels = (cats || []).map(c => {
         const folded = fold(names[c.id] || "");
@@ -233,14 +333,18 @@ function search(list, cats, query, titles) {
             }
             score += s;
         }
+        if (score > 0 && item.m !== undefined && terms.every((q, t) => item.m[t] === q))
+            score += item.m.length === terms.length ? 2 : 1;
+        if (item.e.toLowerCase() === typed)
+            score = Infinity;
         if (score > 0)
             hits.push({e: item.e, score: score, index: i});
     }
-    hits.sort((a, b) => b.score - a.score || a.index - b.index);
+    hits.sort((a, b) => a.score === b.score ? a.index - b.index : b.score - a.score);
     return hits.map(h => h.e);
 }
 
-// ---- Recently Used: ~/.local/state/grassfield/emoji-recents.json, {"v": 1, "recents": [glyph, ...]} -----------------------
+// ---- Recently Used: ~/.local/state/grassfield/emoji-recents.json, {"v": 1, "recents": [glyph, ...], "tone": 0 to 5} -----------------------
 
 function parseRecents(text) {
     let data;
@@ -261,8 +365,18 @@ function parseRecents(text) {
     return out;
 }
 
-function serializeRecents(recents) {
-    return JSON.stringify({v: 1, recents: (recents || []).slice(0, RECENTS_MAX)});
+// The skin tone kept with them, 0 without one.
+function parseTone(text) {
+    try {
+        const data = JSON.parse(String(text));
+        return cleanTone(data ? data.tone : 0);
+    } catch (e) {
+        return 0;
+    }
+}
+
+function serializeRecents(recents, tone) {
+    return JSON.stringify({v: 1, recents: (recents || []).slice(0, RECENTS_MAX), tone: cleanTone(tone)});
 }
 
 // `emoji` chosen: it goes first, once, and the list keeps RECENTS_MAX at most. A glyph refused by isGlyph changes nothing.
@@ -483,7 +597,8 @@ function addressHex(address) {
 }
 
 // One check of an insertion waiting for its window (every INSERT_POLL_MS once the panel closed, and at the deadline): "send",
-// "wait", or why it is dropped. s: {locked, rememberedAddress, activeAddress, closedSinceOpen, otherSurfaceOpen, expired}.
+// "wait", or why it is dropped. s: {locked, rememberedAddress, activeAddress, closedSinceOpen, otherSurfaceOpen, ready (the clipboard
+// holds the glyph; absent: nothing to wait for), expired}.
 // The panel has closed and released the keyboard, so a full-attention surface open at a check opened after the choice.
 function insertStep(s) {
     if (!s || s.locked !== false)
@@ -495,9 +610,9 @@ function insertStep(s) {
         return "the window closed";
     if (s.otherSurfaceOpen !== false)
         return "another surface opened";
-    if (addressHex(s.activeAddress) === want)
+    if (addressHex(s.activeAddress) === want && s.ready !== false)
         return "send";
-    return s.expired !== false ? "the window did not come back" : "wait";
+    return s.expired !== false ? LATE : "wait";
 }
 
 // The insertion as an argument vector: `script` (shell/services/emoji-insert.sh) runs Omarchy's omarchy-menu-emoji-insert (found

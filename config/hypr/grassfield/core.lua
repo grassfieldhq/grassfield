@@ -25,6 +25,11 @@ if not apps_ok then
 end
 require("grassfield.placement")
 require("grassfield.stacking")
+-- Optional: a failure is logged and costs only that a request for the front is never held back.
+local attention_ok, attention_err = pcall(require, "grassfield.attention")
+if not attention_ok then
+  print("grassfield: attention: " .. tostring(attention_err))
+end
 require("grassfield.bindings")
 require("grassfield.forwarding")
 

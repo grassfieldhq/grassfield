@@ -1173,6 +1173,8 @@ QtObject {
     readonly property int osdGap: notificationBannerGap
     // estimate: the card stays this long after the last change, long enough to read the level once the key is let go, short enough to be gone before the next glance (docs/specs/osd.md O3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
     readonly property int osdHideDelay: 1600
+    // twice osd.hideDelay: a card that says a sentence (a place too small for a window, docs/specs/osd.md O12) stays the time to read it, not only to see a level [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/osd.md]
+    readonly property int osdSentenceDelay: 3200
     // Q-27, cahier des charges section 11: the visual alert's band of Highland Mist along each edge of the active display, one step of the spacing scale, wide enough to be seen at the edge of vision [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/osd.md]
     readonly property int osdAlertEdge: spacingLg
     // Q-27, R-4.1.8: the horizon line drawn along the inner side of the visual alert's band, as thick as the active window's [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/osd.md]
@@ -1599,6 +1601,10 @@ QtObject {
     readonly property int settingsPickerWidth: 150
     // the system panes (Wi-Fi, Network, VPN, Bluetooth, Battery) poll every this many ms only when the service's change signals cannot be followed (no system bus, a test's backend), ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Functional requirements]
     readonly property int settingsSystemRefreshMs: 4000
+    // About pane: how long the line under Copy says that the facts were copied, ms, then says again what Copy does (audit 2, A2a-36) [ref: docs/cahier-des-charges.md; docs/specs/settings.md § Functional requirements]
+    readonly property int settingsCopiedNoteMs: 4000
+    // Sharing pane: after Remote Login is switched on, the service's state is read again this often, ms, until systemd no longer says that it is starting (audit 2, A2a-26) [ref: docs/cahier-des-charges.md; docs/specs/settings.md § Functional requirements]
+    readonly property int settingsSharingRereadMs: 1000
     // Displays pane: the height of the arrangement preview, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsDisplayPreviewHeight: 150
     // Displays pane: the smallest edge of a display's rectangle in the arrangement preview, px, so a small display can still be grabbed (density.minHit) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 2: Hardware]
@@ -2045,8 +2051,6 @@ QtObject {
     readonly property int settingsInputReloadMs: 500
     // Mouse and Trackpad: the two cards at the pane's top, 142 tall (window 52-194) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureCardHeight: 142
-    // the cards 4 in from the groups' edges (256 and 716 in the window, the groups 252-720) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property int settingsGestureCardInset: spacingXs
     // the device card and the gesture's picture 10 apart [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureCardGap: 10
     // the picture role (docs/design-system.md section 6.1): a gesture's small picture [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -2222,6 +2226,8 @@ QtObject {
     readonly property int desktopIconLabelShadowOffsetY: 0
     // the backing of the inline rename field (color.*.fieldFill at this opacity), so a name being edited reads over any wallpaper (was materialBodyOpacity) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconRenameFillOpacity: opacityO85
+    // the plate behind an open group of the desktop, its tile and its files: a quiet neutral fill over the wallpaper that says which files are of the group, under the selection's plate (0.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
+    readonly property real desktopIconGroupPlateOpacity: opacityO10
     // the ground of the tile that says how many items a full desktop does not show (color.*.fieldFill at this opacity): its symbol reads over any wallpaper, as the rename field does [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconMoreFillOpacity: opacityO85
     // the rubber band's fill: the accent at this opacity, the icons under it still visible (docs/design-system.md section 12.18: selection in accent) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
@@ -2880,6 +2886,14 @@ QtObject {
     readonly property real launcherEmptyOffsetFraction: 0.33
     // cahier des charges section 6.9: the search field inside the Apps panel, at the end of the heading's row (docs/design-system.md sections 12.8 and 12.15): room for a long French query (+30 %, R-8.5) at the body size; narrower only when the row is [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int launcherFieldWidth: 280
+    // an app inside a folder's tile, px: two by two in the tile of an app (launcher.iconSize) with launcher.folderGap around and between them, 2 x 22 + 3 x 6 = 62 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherFolderIconSize: 22
+    // around and between the four apps of a folder's tile, px, the rest of the tile once they have launcher.folderIconSize [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherFolderGap: 6
+    // a row of the Apps panel shown as a list: a result row's height, the name over its line [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherListRowHeight: searchRowHeight
+    // an app's icon in the Apps panel shown as a list: a result row's icon [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherListIconSize: searchRowIconSize
     // R-7.1, R-7.3, R-7.7: the Apps panel rises this far into place as it clears, over motion.normal on the enter curve (docs/design-system.md section 8); Reduce Motion: a fade in place of at most motion.reducedMax, no rise [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int launcherOpenRise: 16
 
@@ -3498,16 +3512,6 @@ QtObject {
     readonly property real titlebarPreviewRimOpacity: 0.22
     // the tiling preview's edge, logical px (grassfield-compositor kTilePreviewRim before D-8): the selection ring's family, a 2 px line [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/tiling.md § Appearance]
     readonly property int titlebarPreviewRimWidth: 2
-    // the hairline under the bar, light appearance: the apps' toolbar rule (color.light.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property string titlebarRuleLight: "#000000"
-    // its opacity: the apps' separator opacity in the light appearance (material.separatorOpacityLight) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property real titlebarRuleOpacityLight: 0.08
-    // the hairline under the bar, dark appearance (color.dark.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property string titlebarRuleDark: "#FFFFFF"
-    // its opacity: the apps' separator opacity in the dark appearance (material.separatorOpacity) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property real titlebarRuleOpacityDark: 0.16
-    // its width, one point, as every separator (ADR-0039 D5) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property int titlebarRuleWidth: 1
 
     // the Store: the default window width, px: the sidebar and two cards per row (store.contentReferenceWidth) at 1440 x 900; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/store.md § Functional requirements]
     readonly property int storeWindowWidth: 1180

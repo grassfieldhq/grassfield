@@ -109,12 +109,24 @@ TestCase {
     // A window's ring lies on the dimmed wallpaper (audit of 2026-12-24: dark on dark over the night hills).
     function test_windowRing() {
         const light = Tokens.colorBrand.surface, deep = Tokens.colorBrand.forest, min = Tokens.controlFocusRingMinContrast;
-        const ring = (line, span) => String(DesktopRow.windowRing(Qt.color(line), span, Tokens.overviewBackdropOpacity, Qt.color(light), Qt.color(deep), min));
+        const rings = (line, span) => DesktopRow.windowRing(Qt.color(line), span, Tokens.overviewBackdropOpacity, Qt.color(light), Qt.color(deep), min);
+        const ring = (line, span) => String(rings(line, span).ring);
         const night = {lumMin: 0.002, lumMax: 0.03}, day = {lumMin: 0.1, lumMax: 0.75};
         compare(ring(Tokens.colorLight.accentLine, night), String(Qt.color(light)), "the light appearance's line does not show on a night picture");
         compare(ring(Tokens.colorDark.accentLine, night), String(Qt.color(Tokens.colorDark.accentLine)), "the dark appearance's does");
         verify([String(Qt.color(light)), String(Qt.color(deep)), String(Qt.color(Tokens.colorLight.accentLine))].indexOf(ring(Tokens.colorLight.accentLine, day)) >= 0);
         verify(ring(Tokens.colorLight.accentLine, null) !== "", "an unknown wallpaper still has a ring");
+        // A3-34: on the light appearance's artwork, from the sun to the hills, no single colour shows everywhere: two lines.
+        const both = rings(Tokens.colorLight.accentLine, day);
+        compare([String(both.ring), String(both.edge)], [String(Qt.color(light)), String(Qt.color(deep))]);
+        compare(rings(Tokens.colorDark.accentLine, night).edge, null, "one line where one shows");
+        // Whatever lies under the ring, one of the two lines holds 3:1 against it.
+        const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        const lum = c => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+        for (let l = 0; l <= 1; l += 0.01) {
+            const ratio = c => (Math.max(lum(c), l) + 0.05) / (Math.min(lum(c), l) + 0.05);
+            verify(Math.max(ratio(Qt.color(light)), ratio(Qt.color(deep))) >= 3, "luminance " + l);
+        }
     }
 
     // R-8.3: the arrows in the row: Down from a miniature to its name, then out; Up back; Left and Right keep the row.

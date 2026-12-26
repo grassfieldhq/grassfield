@@ -10,7 +10,7 @@ import qs.platform.shortcuts
 import qs.services
 import "../services/BrightnessLogic.js" as BrightnessLogic
 
-// On-screen display state (volume, brightness, keyboard backlight and input source). Spec: docs/specs/osd.md.
+// On-screen display state (volume, microphone, brightness, keyboard backlight and input source). Spec: docs/specs/osd.md.
 //
 // Shown when the default sink volume/mute or the backlight change (by any program), and by the
 // IPC targets osd (tests), volume and brightness (real changes).
@@ -23,8 +23,9 @@ Singleton {
     readonly property real full: root.kind === "volume" ? Math.max(1, Audio.maxVolume) : 1
     property bool muted: false
     property bool shown: false
-    // kind "inputsource": the name of the keyboard layout now active (O9): the card shows it instead of a level. Kind "notice": a few
-    // words on why a key did nothing, with the symbol of what it is about.
+    // kind "inputsource": the name of the keyboard layout now active (O9); kind "unfit": the app whose window is larger than the
+    // place asked for it (O12); kind "notice": a few words on why a key did nothing, with the symbol of what it is about. The card
+    // shows it instead of a level.
     property string label: ""
     // The output whose brightness the card shows ("" for the active display): a brightness change shows on the display that
     // changed (ADR-0045 OC-4), everything else on the active display.
@@ -32,7 +33,7 @@ Singleton {
     // Where the card shows: `output` while it is connected, else the active display (Compositor.activeScreenName).
     readonly property string screenName: root.output !== "" && Screens.list.some(s => s.name === root.output) ? root.output : Compositor.activeScreenName
 
-    readonly property string iconName: kind === "notice" ? "desktop" : kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
+    readonly property string iconName: kind === "microphone" ? (muted ? "microphone-off" : "microphone") : kind === "unfit" ? "capture-window" : kind === "notice" ? "desktop" : kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
 
     // Changes before this are start-up noise (initial volume read), not user actions.
     property bool armed: false
@@ -80,6 +81,21 @@ Singleton {
         showOn(name, "brightness", osdLevel, false);
     }
 
+    // A place on the screen refused to the active window, which cannot be made that small (O12; docs/specs/tiling.md TL8): without a word
+    // the key seemed dead (audit of 2026-12-25, A3-37).
+    function showUnfit(app: string): void {
+        if (app === "")
+            return;
+        kind = "unfit";
+        label = app;
+        level = 0;
+        muted = false;
+        output = "";
+        shown = true;
+        lastEventMs = clock.elapsedMs();
+        hideTimer.restart();
+    }
+
     // The layout changed (InputSource: only a real change of a keyboard that had another layout, so nothing with a single layout).
     function showInputSource(name: string): void {
         if (name === "")
@@ -93,6 +109,30 @@ Singleton {
         lastEventMs = clock.elapsedMs();
         hideTimer.restart();
     }
+
+    // The microphone's key (O11): on or off, in words; the light of the key, where the computer has one, follows (Omarchy's command).
+    function showMicrophone(): void {
+        if (!Audio.sourceReady)
+            return;
+        kind = "microphone";
+        level = 0;
+        muted = Audio.sourceMuted;
+        output = "";
+        shown = true;
+        lastEventMs = clock.elapsedMs();
+        hideTimer.restart();
+    }
+
+    function microphoneKey(): void {
+        if (!Audio.sourceReady) {
+            console.info("osd: no microphone; its key does nothing");
+            return;
+        }
+        root.microphoneAsked = Audio.keyStep("microphone");
+        if (!root.microphoneAsked)
+            showMicrophone();
+    }
+    property bool microphoneAsked: false
 
     // Show Desktop with Plateaus on: said, never a silent key (S1-15).
     Connections {
@@ -181,7 +221,7 @@ Singleton {
     Timer {
         id: hideTimer
         // Words nobody waited for take longer to read than a level.
-        interval: root.kind === "notice" ? 2 * Tokens.osdHideDelay : Tokens.osdHideDelay
+        interval: root.kind === "unfit" || root.kind === "notice" ? Tokens.osdSentenceDelay : Tokens.osdHideDelay
         onTriggered: root.shown = false
     }
 
@@ -195,7 +235,15 @@ Singleton {
     Timer {
         id: settle
         interval: 120
-        onTriggered: root.showVolume()
+        onTriggered: {
+            if (!root.microphoneAsked) {
+                root.showVolume();
+                return;
+            }
+            root.microphoneAsked = false;
+            root.showMicrophone();
+            Quickshell.execDetached(["sh", "-c", "command -v omarchy-brightness-keyboard-mute >/dev/null && exec omarchy-brightness-keyboard-mute \"$1\"", "sh", Audio.sourceMuted ? "on" : "off"]);
+        }
     }
 
     Connections {
@@ -259,6 +307,16 @@ Singleton {
         }
     }
 
+    Connections {
+        target: Compositor
+
+        function onTilingNotice(notice: var): void {
+            const window = Compositor.frontToplevel;
+            if (notice.reason === "unfit" && window)
+                root.showUnfit(Apps.nameFor(window.appId));
+        }
+    }
+
     Component.onCompleted: arm.start()
 
     IpcHandler {
@@ -305,6 +363,11 @@ Singleton {
         function mute(): void {
             root.volumeStep("mute");
         }
+
+        // The microphone's key: off or on.
+        function microphone(): void {
+            root.microphoneKey();
+        }
     }
 
     IpcHandler {
@@ -332,6 +395,20 @@ Singleton {
 
         function down(): void {
             root.keyboardStep("down");
+        }
+    }
+
+    // Ctrl+Space and Ctrl+Alt+Space while an input method (Japanese, Chinese, Korean) is in use: the layouts, then the methods.
+    IpcHandler {
+        target: "input"
+        Component.onCompleted: Shortcuts.attach(this)
+
+        function previous(): void {
+            InputSource.stepSource(-1);
+        }
+
+        function next(): void {
+            InputSource.stepSource(1);
         }
     }
 }

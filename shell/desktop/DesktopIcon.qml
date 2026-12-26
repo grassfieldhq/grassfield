@@ -22,7 +22,13 @@ Item {
     property string volumeLabel: ""
     // A symbol on a plate in the place of an icon (the "N more" tile), "" for none.
     property string symbol: ""
-    // False: the item stays in its slot (the "N more" tile).
+    // A group of files of one kind (Group by Kind): the theme's icon of the kind on the same plate, how many files it holds, that in
+    // words for the line under its name, and whether it is open. "" for anything else.
+    property string kindIcon: ""
+    property int count: 0
+    property string note: ""
+    property bool open: false
+    // False: the item stays in its slot (the "N more" tile, a group).
     property bool movable: true
     // The icon's edge (Icon Size ▸).
     property int iconSize: Tokens.desktopIconSize
@@ -111,8 +117,11 @@ Item {
     width: Tokens.desktopIconCellWidth
     height: Tokens.desktopIconCellHeight
     Accessible.role: Accessible.ListItem
-    Accessible.name: DisplayName.text(root.label)
+    Accessible.name: root.note === "" ? DisplayName.text(root.label) : qsTr("%1, %2").arg(root.label).arg(root.note)
     Accessible.selected: root.selected
+    Accessible.expandable: root.kindIcon !== ""
+    Accessible.expanded: root.open
+    Accessible.onPressAction: root.activated()
 
     // Name and Icon of a launcher file, shown as text only: nothing is executed.
     QtObject {
@@ -219,7 +228,7 @@ Item {
             id: iconLoader
             anchors.fill: parent
             visible: !(root.thumbnail && thumb.status === Image.Ready)
-            sourceComponent: root.symbol !== "" ? symbolIcon : root.isDir && !root.volume ? folderIcon : plainIcon
+            sourceComponent: root.kindIcon !== "" ? groupIcon : root.symbol !== "" ? symbolIcon : root.isDir && !root.volume ? folderIcon : plainIcon
         }
 
         // A symbol on a plate of the neutral fill, over any wallpaper: no file, a way to the others.
@@ -235,6 +244,37 @@ Item {
                     anchors.centerIn: parent
                     size: Math.round(parent.width / 2)
                     name: root.symbol
+                    followsText: false
+                    color: root.groundColors.fieldText
+                }
+            }
+        }
+
+        // A group: the kind's own icon on that plate, and an arrow that says whether its files are shown.
+        Component {
+            id: groupIcon
+
+            Rectangle {
+                readonly property int status: kind.status
+                radius: Tokens.radiusControl
+                color: Appearance.withAlpha(root.groundColors.fieldFill, Tokens.desktopIconMoreFillOpacity)
+
+                TintedIcon {
+                    id: kind
+                    anchors.centerIn: parent
+                    size: Math.round(parent.width * 5 / 8)
+                    source: ThemeIcons.appIcon(root.kindIcon, "text-x-generic")
+                    asynchronous: true
+                    overWallpaper: true
+                }
+
+                Icon {
+                    objectName: "groupArrow"
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: Tokens.spacingXs / 2
+                    size: Tokens.menuIconSize
+                    name: root.open ? "chevron-down" : "chevron-right"
                     followsText: false
                     color: root.groundColors.fieldText
                 }
@@ -334,7 +374,9 @@ Item {
                 // (IconsLogic.labelLines). Qt's own elide cuts wrapped text only at its end.
                 wrapMode: Text.NoWrap
                 maximumLineCount: Tokens.desktopIconLabelMaxLines
-                text: Logic.labelLines(DisplayName.text(root.label), t => labelMetrics.advanceWidth(t) <= labelText.width, t => labelMetrics.elidedText(t, Qt.ElideMiddle, labelText.width))
+                // A group: its name over how many files it holds; a name of two lines (small icons) has the number after it.
+                text: root.note !== "" ? Logic.groupLabel(root.label, root.note, root.count, t => labelMetrics.advanceWidth(t) <= labelText.width, t => labelMetrics.elidedText(t, Qt.ElideMiddle, labelText.width))
+                    : Logic.labelLines(DisplayName.text(root.label), t => labelMetrics.advanceWidth(t) <= labelText.width, t => labelMetrics.elidedText(t, Qt.ElideMiddle, labelText.width))
                 textFormat: Text.PlainText
                 // White text with a soft dark drop shadow whatever the appearance (a desktop label sits on the wallpaper, not
                 // on material); a selected label keeps that ink over the selection plate's tint (gate A2: the halo carries it).
@@ -456,9 +498,18 @@ Item {
         enabled: !root.renaming
         onPressedChanged: if (pressed)
             root.pressedIcon(point.modifiers, false)
+        // The person's own time between two clicks (Settings > Mouse; the shell does not ask the portal for it), or one click only.
+        property real lastTap: 0
         // Release without drag: narrows a multi-selection to this icon.
-        onTapped: root.tappedIcon(point.modifiers)
-        onDoubleTapped: root.activated()
+        onTapped: {
+            root.tappedIcon(point.modifiers);
+            const plain = (point.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)) === 0;
+            const now = Date.now();
+            const second = plain && lastTap > 0 && now - lastTap <= Settings.doubleClickMs;
+            lastTap = second || !plain ? 0 : now;
+            if (Settings.openWithOneClick ? plain && !second : second)
+                root.activated();
+        }
     }
 
     TapHandler {

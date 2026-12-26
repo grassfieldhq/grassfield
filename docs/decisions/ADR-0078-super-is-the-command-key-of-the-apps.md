@@ -35,6 +35,12 @@ were forwarded to the application as Ctrl chords. Every other letter reached the
 6. **Super+/ shows the shortcuts**, also in the Grassfield menu: one searchable list by group, read from the bindings files themselves
    (`Grassfield.Ui/ShortcutList`, shared with Settings › Keyboard), so it cannot name a key that does something else.
 
+**Amendment (2026-12-25, audit A3-03 to A3-08, A3-18, A3-21, A7-17, A13-03).** "By keycode, so they work on every layout" and "by their symbol,
+so they are the same on every layout" were each true and together false: on a French keyboard the sixth digit key is "-", and both ran. A sign now wins
+over a place, a sign that needs Shift is bound with it, and the application receives the digit as the keyboard types it (`docs/specs/shortcuts.md`,
+KS1 to KS7; `keys.lua`, `keysigns.lua`). The list of shortcuts reads the compositor (`hyprctl binds -j`), not the files (it could not see the binds
+made by a loop, and showed some that were not there). Super alone opens Apps, and one switch gives the keys learnt on Windows (KS8, KS9).
+
 ## Consequences
 
 - Browsers get their tab keys (Ctrl+1 to 9) and every editor its word keys. A person who changes Desktop with Ctrl+arrows turns the

@@ -738,7 +738,7 @@ Scope {
                     list.push({key: "screenshare", width: statusIconWidth, optional: false});
                 if (showInputUse)
                     list.push({key: "inputuse", width: inputUseButton.implicitWidth, optional: false});
-                list.push({key: "system", width: (showCalm ? calmButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
+                list.push({key: "system", width: (showCalm ? calmButton.implicitWidth : 0) + (StickyKeys.holding ? heldKeysButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
                 if (Settings.menubarShowSearch)
                     list.push({key: "search", width: statusIconWidth, optional: true});
                 list.push({key: "core", width: ccButton.implicitWidth + clockPadding + missedWidth + clockWidth, optional: false});
@@ -2076,6 +2076,52 @@ Scope {
                                 heavy: true
                                 color: win.barText
                                 name: "moon"
+                            }
+                        }
+
+                        // Sticky Keys (ADR-0083): the modifier keys that hold for the next key, with a lock on those that hold until they
+                        // are pressed again; a click opens the setting.
+                        BarButton {
+                            id: heldKeysButton
+                            objectName: "menubar-held-keys"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: StickyKeys.holding
+                            accessibleName: StickyKeys.spoken
+                            onActivated: SettingsApp.openSection("accessibility-keyboard")
+
+                            Repeater {
+                                model: StickyKeys.items
+
+                                Row {
+                                    id: heldKey
+
+                                    required property var modelData
+                                    required property int index
+
+                                    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                                    leftPadding: heldKey.index > 0 ? Tokens.menubarStatusItemPadding : 0
+                                    spacing: Tokens.spacingXs
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        textFormat: Text.PlainText
+                                        text: heldKey.modelData.text
+                                        color: win.barText
+                                        font.family: Appearance.fontFamily
+                                        font.pixelSize: Tokens.typographyMenuSize
+                                        font.weight: Tokens.typographyMenuWeight
+                                    }
+                                    Icon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: heldKey.modelData.locked
+                                        size: Tokens.typographyMenuSize
+                                        color: win.barText
+                                        name: "lock-fill"
+                                    }
+                                }
                             }
                         }
 

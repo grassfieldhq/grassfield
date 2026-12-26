@@ -548,6 +548,22 @@ TestCase {
         compare(picker(twins.page).model.map(m => m.text), ["All Displays", "DELL U2720Q (DP-1)", "DELL U2720Q (DP-2)"]);
     }
 
+    // A2b-19: an artwork chosen for one display is that display's, and so is its variant; All Displays keeps its own.
+    function test_artworkOfOneDisplay() {
+        const t = make({"wallpaper.source": "builtin", "wallpaper.artwork": "grassfield"}, {}, {screenList: testCase.twoScreens});
+        picker(t.page).picked(t.page.displays[1].key);
+        t.page.useArtwork("meadow");
+        compare(last(t.store), {"wallpaper.outputs": [{display: {name: "DP-1", model: "DELL U2720Q", serial: ""}, source: "builtin", artwork: "meadow"}]});
+        compare(t.page.artwork, "meadow");
+        compare(t.store.value("wallpaper.artwork"), "grassfield");
+        t.page.writeFields({"wallpaper.artworkVariant": "dark"});
+        compare(t.page.artworkVariant, "dark");
+        compare(t.store.value("wallpaper.artworkVariant"), "timeOfDay");
+        picker(t.page).picked("all");
+        compare(t.page.artwork, "grassfield");
+        compare(t.page.artworkVariant, "timeOfDay");
+    }
+
     // The line under the picker names the displays a choice changes: under All Displays, every display but those with a wallpaper
     // of their own (which a choice there does not change); on one display, that display.
     function test_targetIsNamed() {

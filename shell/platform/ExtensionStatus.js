@@ -55,6 +55,22 @@ function degradedNotice(status, settingOn, tried) {
     return kind + (rebuilds(status, settingOn, tried) ? "-rebuilding" : "-manual");
 }
 
+// Hyprland changed on disk while this session goes on, its extension loaded (a system update, in Updates or in a terminal: `asked` is the
+// version whose notice was shown already): the windows keep their title bars until the next login, which loads nothing for the new
+// Hyprland. "rebuild" (the setting builds it now), "ask" (a notice whose click builds it) or "" (a build is there, or it was said).
+// The build then waits for the next login, so nobody meets a session without title bars after an ordinary update (A3-33).
+function early(status, settingOn, asked) {
+    if (notice(status) === "absent" || version(status) === asked)
+        return "";
+    return settingOn === true ? "rebuild" : "ask";
+}
+
+// Whether an answer replaces the notice shown: the tool took longer than the shell waits (a login under load), the plain notice was
+// shown meanwhile (`provisional`), and the answer says more.
+function replaces(provisional, status) {
+    return provisional === true && notice(status) !== "absent";
+}
+
 // Which notice reports the outcome of `--session` (`stale`: the rebuild finishes an update): "updated-loaded" |
 // "updated-built" (an update finished: no Hyprland version), "rebuilt-loaded" | "rebuilt-built" (named), "cannot-build",
 // "failed".

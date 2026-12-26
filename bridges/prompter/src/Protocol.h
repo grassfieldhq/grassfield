@@ -172,6 +172,7 @@ namespace gf::prompter {
         QString ssid;
         QString security;
         QString identity;
+        bool    retry = false; // the password given before was refused (NetworkManager's REQUEST_NEW)
     };
 
     // A KIO request (kind "kio", step 9e): who asks (resolved from the caller's credentials, as for gcr: a KIO worker is the

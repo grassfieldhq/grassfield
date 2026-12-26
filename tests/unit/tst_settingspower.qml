@@ -233,6 +233,26 @@ TestCase {
         compare(t.backend.busQueries.length, before + 1, "UPower read again");
     }
 
+    // A2a-20: nothing is said to be missing before the answer; A2a-22: the list keeps the keyboard while a mode is being set.
+    function test_profilesAreNotMissingBeforeTheyAreRead() {
+        const t = makePage(false);
+        t.backend.finished("power.state", true, testCase.onBattery);
+        const missing = () => find(t.page, i => typeof i.footnote === "string" && i.footnote.indexOf("Power profiles are not available") === 0) !== null;
+        verify(!missing());
+        t.backend.finished("power.profiles", true, "performance\nbalanced\npower-saver\n");
+        verify(!missing());
+        const pop = find(t.page, i => i.accessibleName === "Low Power Mode" && i.picked !== undefined);
+        pop.picked("always");
+        verify(t.page.pendingMode !== "" && pop.enabled);
+        const sent = t.backend.actions.length;
+        pop.picked("never");
+        compare(t.backend.actions.length, sent);
+        const u = makePage(false);
+        u.backend.finished("power.state", true, testCase.onBattery);
+        u.backend.finished("power.profiles", false, "");
+        verify(find(u.page, i => typeof i.footnote === "string" && i.footnote.indexOf("Power profiles are not available") === 0) !== null);
+    }
+
     // A dev session reads but changes nothing: no command, no limit, and the mode does not move.
     function test_devSessionChangesNothing() {
         const t = makePage(true);
@@ -335,7 +355,10 @@ TestCase {
         pop.picked("high");
         compare(t.backend.actions, [{argv: ["omarchy-powerprofiles-set", "ac", "performance"], tag: "energy.act"}]);
         compare(pop.value, "high", "shown at once");
-        verify(!pop.enabled, "one change at a time");
+        // One change at a time, and the list keeps the keyboard: a disabled control gives its focus away (A2a-22).
+        verify(pop.enabled);
+        pop.picked("low");
+        compare(t.backend.actions.length, 1, "one change at a time");
         const after = {};
         after[testCase.acFile] = "performance\n";
         t.backend.files = after;

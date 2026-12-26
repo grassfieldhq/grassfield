@@ -201,6 +201,8 @@ public:
     // A category's apps, by name; kind "" for all, else only that source.
     Q_INVOKABLE QVariantList categoryApps(const QString &id, const QString &kind = QString()) const;
     Q_INVOKABLE QVariantList search(const QString &query) const;
+    // The Edit menu's Emoji & Characters… (apps/shellcall.h).
+    Q_INVOKABLE void openEmojiPanel();
     // The search off the GUI thread (SR6, SU-06 note): the snapshot's model searched on a worker, answered by searchResults
     // with the same query; an answer to a query asked before the latest one is dropped (never shown over a newer one).
     Q_INVOKABLE void searchAsync(const QString &query);

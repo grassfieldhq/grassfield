@@ -28,6 +28,7 @@ Design system shared by the shell and (later) native apps: tokens, the Highland 
 | `terminal.theme` | string, an Omarchy theme name or empty | `""` | the theme chosen while `terminal.matchAppearance` is off (`grassfield-terminal-theme own`, run when it changes, never at login) |
 | `material.transparency` | number 0–1 | 0.25 | Appearance.transparency |
 | `material.level` | `"opaque"` \| `"mist"` \| `"light"` (anything else reads as `"mist"`) | `"mist"` | Appearance.mistLevel, in the shell and Settings (Settings > Appearance > Material: Opaque, Mist, Light Mist; cahier des charges Q-8, docs/design-system.md section 4.2): Opaque makes `effectiveTransparency` 0, as Reduce Transparency (no blur, no grain); Light Mist scales every class's tint by `mist.levelLightScale`. The security process keeps Mist: `shell/security/host/SecurityHost.qml` is pinned by its hash (R12), as for `density` below |
+| `material.lowered` | bool, written by the shell only | false | services/Drawing.qml: this computer draws without a graphics card (`omarchy-hw-software-rendering`, asked once per login), so the shell set `material.level` to `"opaque"` and `accessibility.reduceMotion` to true once, in place of the defaults only; Settings > Appearance > Material says so. While it is true and the level Opaque, the compositor's blur is off (`decoration:blur:enabled`). What the person sets back stays; when a graphics card draws again the two defaults come back (cahier des charges 5.2) |
 | `density` | `"comfort"` \| `"compact"` \| `"dense"` (anything else reads as `"comfort"`) | `"comfort"` | Appearance.density, in every process that draws Grassfield.Ui (Density, below; cahier des charges R-5.4), except the security process: `shell/security/host/SecurityHost.qml` is pinned by its hash (R12), so the lock and the prompts keep `"comfort"` (and the default transparency) until a host change passes the security review (lot 6 left the host unchanged) |
 | `accessibility.reduceTransparency` | bool | false | Appearance |
 | `accessibility.reduceMotion` | bool | false | Appearance |
@@ -369,9 +370,8 @@ wallpaper's crossfade (no nested session; `qs ipc call wallpaper phase <dawn|day
 - **Text** is not snapped by Grassfield: Qt's scene graph puts glyph rows on device rows itself (measured 2026-12-12, native and
   Qt rendering, at 1 and 1.25). A text must not be drawn into a layer that resamples it off the grid (the menu bar's shadowed
   labels sit in a box of whole device pixels on the grid).
-- **The plugin** rounds in device pixels as Hyprland does: its capsule edge is `max(1, round(scale))` (the apps' `stroke`), its
-  symbols are drawn at their whole device width (`glyphMask`), and the hairline under its titlebar is `gf::rim::bottomLine`: one
-  thickness on the bar's snapped bottom edge wherever the window is.
+- **The plugin** rounds in device pixels as Hyprland does: its capsule edge is `max(1, round(scale))` (the apps' `stroke`), and its
+  symbols are drawn at their whole device width (`glyphMask`). Its titlebar carries no line at its foot.
 - **Checks**: `tests/ci/pixel_grid.py` (in `just check-literals`) fails on a screen's ratio read outside `PixelGrid.ratio` and on
   a local hairline, stroke or snap formula (`// pixel-ok: <reason>` for a picture decoded for a whole output);
   `tests/unit/tst_pixelgrid.qml` runs at 1, 1.25 and 2 (`scripts/dev/test.sh`) and walks Rectangle, Image, MultiEffect,

@@ -42,7 +42,8 @@ elseif plugin == "failing" then
 elseif plugin == "nothing" then
   plugins.grassfield = { window_size = function() return nil end }
 end
-dofile(repo .. "/config/hypr/grassfield/bindings.lua")
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
+require("grassfield.bindings")
 
 local function press(keys)
   dispatched, asked = {}, {}

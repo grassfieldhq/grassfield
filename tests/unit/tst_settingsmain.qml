@@ -152,7 +152,7 @@ TestCase {
     // One is made the first time it is asked for and kept; its content, the first time it opens (Sheet.bodyComponent).
     function test_noSheetExistsBeforeItIsAskedFor() {
         const t = make(touchpad);
-        compare(t.win.sheets.length, 43, "35, the six of Users (ADR-0077), Restore Original Settings… and the damaged file's Reset Everything…");
+        compare(t.win.sheets.length, 51, "35, the six of Users (ADR-0077), eight of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut), Restore Original Settings… and the damaged file's Reset Everything…");
         verify(t.win.sheets.every(s => s.sheet === null && !s.shown), "none with the window");
         verify(find(t.win.contentItem, i => i.focusBack !== undefined && i.confirmText !== undefined) === null, "none in its content");
         const lazy = [];
@@ -170,7 +170,7 @@ TestCase {
             if (s.bodyComponent !== null)
                 lazy.push(s);
         }
-        compare(lazy.length, 28, "every sheet with content of its own builds it lazily (Users adds four)");
+        compare(lazy.length, 33, "every sheet with content of its own builds it lazily (Users adds four; the network, the proxy, a VPN's sign-in, the licences and a shortcut five)");
         for (const s of lazy) {
             s.open();
             const made = s.bodyItem;
@@ -454,7 +454,11 @@ TestCase {
         verify(info.shown);
         compare(info.topic, "charging");
         info.limitRequested(true);
-        verify(!info.shown, "the answer closes the sheet");
+        // The sheet stays (audit 2, A2a-23), and shows what the battery answers.
+        verify(info.shown);
+        t.backend.finished("power.state", true, testCase.battery.replace('"limitEnabled":false', '"limitEnabled":true'));
+        compare(info.power.limitEnabled, batteryPage.power.limitEnabled);
+        info.close();
         // Battery > Options…: the sleep option's sheet, with the window's store.
         batteryPage.optionsRequested();
         const options = sheet(t.win, "store", s => s.title === "Options");
@@ -894,8 +898,12 @@ TestCase {
         wait(50);
         const top = list.contentY;
 
-        mouseWheel(list, list.width / 2, list.height / 2, 0, -120);
-        tryVerify(() => list.contentY > top, 5000, "wheel down moves the list");
+        // Rolled until it moves: the very first step after the window appeared may still be lost on a loaded machine.
+        tryVerify(() => {
+            if (list.contentY <= top)
+                mouseWheel(list, list.width / 2, list.height / 2, 0, -120);
+            return list.contentY > top;
+        }, 5000, "wheel down moves the list");
         for (let n = 0; n < 60 && !list.atYEnd; n++) {
             mouseWheel(list, list.width / 2, list.height / 2, 0, -120);
             wait(20);

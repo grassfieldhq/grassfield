@@ -1,0 +1,4 @@
+// libxkbcommon (1.13 and later) reads this after the rules it found, whichever they are (the system's, or Omarchy's in /etc/xkb): the
+// folder is one of its extensions, /usr/share/xkeyboard-config.d/grassfield.
+! option = compat
+  grassfield:sticky_keys = +grassfield(sticky_keys)

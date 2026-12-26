@@ -4,6 +4,8 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Grassfield.I18n
+import Grassfield.Ui
+import qs.lib
 import "../lib/InputSource.js" as Logic
 
 // Keyboard layout (input source) changes from the compositor, for the input source HUD of shell/osd (it shows the
@@ -112,8 +114,125 @@ QtObject {
     property var sources: []
     property var names: ({})
     property int activeIndex: -1
-    readonly property bool available: Logic.menuShown(sources.length, true)
-    readonly property string shortLabel: activeIndex >= 0 && activeIndex < sources.length ? Logic.label(sources[activeIndex], sources) : ""
+    readonly property bool available: Logic.menuShown(entries.length, true)
+    readonly property string shortLabel: engine !== "" ? InputMethods.label(engine, engineLabel)
+        : activeIndex >= 0 && activeIndex < sources.length ? Logic.label(sources[activeIndex], sources) : ""
+
+    // ---- Input methods (ADR-0083) --------------------------------------------------------------------------------------------
+    // Japanese, Chinese or Korean: fcitx5's own list (its profile, watched), which Omarchy installs and runs. They follow the layouts in
+    // the menu and under the same keys. Which one is on: Omarchy's reader of fcitx5, a process started only while the profile has a
+    // method (fcitx5 sends no signal for it, so the reader asks twice a second). Never in a dev session: fcitx5 is the owner's.
+    readonly property string profilePath: Mode.dev ? "" : (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/fcitx5/profile"
+    readonly property string readerPath: (Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy") + "/default/input-methods/indicator.py"
+    property var profile: null
+    property bool profileRead: false
+    readonly property var engines: InputMethods.engines(profile)
+    // The method that is on, "" while the keyboard types as its layout does; and fcitx5's label for it ("あ").
+    property string engine: ""
+    property string engineLabel: ""
+    // The rows of the Input menu (Logic.entries) and the one in use.
+    readonly property var entries: Logic.entries(sources, engines)
+    readonly property int activeEntry: Logic.activeEntry(sources, engines, activeIndex, engine)
+
+    function entryName(entry: var): string {
+        return entry.kind === "method" ? qsTranslate("InputMethods", InputMethods.name(entry.id)) : nameOf(sources[entry.at]);
+    }
+
+    function readProfile(next: var): void {
+        const had = engines.length > 0;
+        profile = next;
+        if (engine !== "" && engines.indexOf(engine) < 0)
+            engine = "";
+        // The keys are bound for a method when the configuration is read (bindings.lua): read again when the first one comes or the last goes.
+        if (profileRead && had !== (engines.length > 0))
+            SessionConfig.reloadInput("input methods");
+        profileRead = true;
+    }
+
+    // Test hook too: a line of the reader.
+    function readMethod(line: string): void {
+        const state = Logic.parseMethodState(line);
+        // Before any window has the focus fcitx5 names none: what was chosen stays.
+        if (state === null || state.current === "")
+            return;
+        const next = engines.indexOf(state.current) >= 0 ? state.current : "";
+        engineLabel = next !== "" ? state.label : "";
+        // Each window has its own (fcitx5's rule): the bar follows, and nothing is announced for a window that comes to the front.
+        engine = next;
+    }
+
+    // Turns a method on, or the plain keyboard back ("").
+    function setEngine(id: string): void {
+        const target = id !== "" ? id : InputMethods.direct(profile);
+        if (target === "" || (id === "" && engines.length === 0))
+            return;
+        engineLabel = "";
+        engine = id;
+        Quickshell.execDetached(["fcitx5-remote", "-s", target]);
+    }
+
+    // The row at `index` of the menu.
+    function selectEntry(index: int): void {
+        const entry = entries[index];
+        if (!entry)
+            return;
+        if (entry.kind === "method") {
+            setEngine(entry.id);
+            layoutChanged(entryName(entry));
+            return;
+        }
+        const wasEngine = engine !== "";
+        setEngine("");
+        // Hyprland announces a layout that changes; coming back to the one that was there, it says nothing.
+        if (wasEngine && entry.at === activeIndex)
+            layoutChanged(entryName(entry));
+        select(entry.at);
+    }
+
+    // From a menu that is closing.
+    property int waitingEntry: -1
+
+    function selectEntryLater(index: int): void {
+        waitingEntry = index;
+        entrySettle.restart();
+    }
+
+    property Timer entrySettle: Timer {
+        interval: Tokens.focusReturnMenuActionSettleMs
+        onTriggered: root.selectEntry(root.waitingEntry)
+    }
+
+    property FileView profileFile: FileView {
+        path: root.profilePath
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root.readProfile(InputMethods.parseProfile(text()))
+        onLoadFailed: root.readProfile(null)
+    }
+
+    property Process reader: Process {
+        command: ["/usr/bin/python3", "-I", root.readerPath]
+        running: root.engines.length > 0
+        // It ends when its input closes.
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: line => root.readMethod(line)
+        }
+        // Quickshell's qmltypes name QProcess::ExitStatus without exporting it (metadata quirk).
+        // qmllint disable signal-handler-parameters
+        onExited: exitCode => {
+            // qmllint enable signal-handler-parameters
+            if (root.engines.length > 0)
+                root.readerAgain.restart();
+        }
+    }
+
+    property Timer readerAgain: Timer {
+        interval: 5000
+        onTriggered: if (root.engines.length > 0)
+            root.reader.running = true
+    }
 
     // xkb's description of each source in the shell's language, {"fr": "Français", "us": "Anglais (États-Unis)"}; empty for English
     // and until layout-names.py has answered. DISPLAY ONLY: activeIndex matches Hyprland's English names (`names`).
@@ -182,9 +301,10 @@ QtObject {
         send(request, null);
     }
 
-    // The previous or next source (Ctrl+Space and Ctrl+Alt+Space, config/hypr/grassfield/bindings.lua), around the list.
+    // The previous or next source, around the layouts and the input methods (Ctrl+Space and Ctrl+Alt+Space with a method in use:
+    // bindings.lua, shell/osd's "input" target; with layouts alone the keys ask Hyprland themselves).
     function stepSource(by: int): void {
-        select(Logic.stepIndex(activeIndex < 0 ? 0 : activeIndex, sources.length, by));
+        selectEntry(Logic.stepIndex(activeEntry < 0 ? 0 : activeEntry, entries.length, by));
     }
 
     function refresh(): void {
