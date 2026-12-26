@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../apps/settings/qml" as SettingsQml
+import "../../apps/settings/qml/Setups.js" as Setups
 import "../../apps/settings/qml/System.js" as System
 
 // Settings > Sharing > Share the Connection (audit 2, A11-41): what the switch does the first time and after, what the row says for each
@@ -21,6 +22,7 @@ TestCase {
             property var queries: []
             property var acts: []
             property string ufw: "ENABLED=yes\n"
+            property string rules: ""
             property var pendingActions: ({})
             readonly property bool devSession: false
             signal finished(string tag, bool ok, string output)
@@ -30,7 +32,7 @@ TestCase {
                 return commands.indexOf(name) >= 0;
             }
             function readText(path: string): var {
-                return {exists: true, ok: true, text: path === "/etc/ufw/ufw.conf" ? ufw : ""};
+                return {exists: true, ok: true, text: path === "/etc/ufw/ufw.conf" ? ufw : path === "/etc/ufw/user.rules" ? rules : ""};
             }
             function busQuery(what: string, tag: string): void {
                 asked.push(what);
@@ -63,7 +65,7 @@ TestCase {
     }
 
     function stateWith(changes) {
-        return JSON.stringify(Object.assign({available: true, interface: "wlan0", uuid: "", ssid: "", state: "disconnected", source: {name: "Filaire", type: "802-3-ethernet"}, sameCard: false,
+        return JSON.stringify(Object.assign({available: true, interface: "wlan0", uuid: "", ssid: "", state: "disconnected", source: {name: "Filaire", type: "802-3-ethernet", interface: "enp3s0"}, sameCard: false,
             firewall: {name: "ufw", active: true}}, changes));
     }
 
@@ -134,6 +136,72 @@ TestCase {
         compare(t.backend.acts.pop(), {op: "hotspot.on", on: false});
         t.backend.finished("hotspot.state", false, "");
         compare(t.row.subtitle, "The network service does not answer.");
+    }
+
+    // What ufw 0.36.2 writes for the three rules (read in a machine).
+    readonly property string mark: " comment=" + "grassfield-shared-connection".split("").map(c => c.charCodeAt(0).toString(16)).join("")
+    function rulesFor(card, out) {
+        return "### tuple ### allow udp 67 0.0.0.0/0 any 0.0.0.0/0 in_" + card + mark + "\n-A ufw-user-input -i " + card + " -p udp --dport 67 -j ACCEPT\n\n### tuple ### allow any 53 0.0.0.0/0 any 10.42.0.0/16 in_" + card + mark
+            + "\n\n### tuple ### route:allow any any 0.0.0.0/0 any 10.42.0.0/16 in_" + card + "!out_" + out + mark + "\n";
+    }
+
+    // The way through ufw names the card that shares and the interface that has the internet, is offered while it is needed, and is said, and
+    // taken away, as long as it is there: sharing on or off.
+    function test_firewall() {
+        const t = make(), asked = [], L = "omarchy-launch-floating-terminal-with-presentation";
+        t.group.firewallRequested.connect((id, shared) => asked.push([id, shared]));
+        const row = title => find(t.group, i => i.title === title);
+        const open = row("The devices join but have no internet?"), close = row("The firewall lets the shared connection through");
+        const press = r => find(r, i => i.push === true).clicked();
+        const on = {uuid: "u", ssid: "Awa", state: "connected"};
+        t.backend.finished("hotspot.state", true, stateWith(on));
+        verify(open.visible && !close.visible);
+        press(open);
+        compare(asked[0][0], "hotspot-firewall");
+        compare(Setups.sharedArgv(asked[0][1].away, asked[0][1].way), [L, "sudo ufw allow in on wlan0 proto udp to any port 67 comment grassfield-shared-connection"
+            + " && sudo ufw allow in on wlan0 from 10.42.0.0/16 to any port 53 comment grassfield-shared-connection"
+            + " && sudo ufw route allow in on wlan0 out on enp3s0 from 10.42.0.0/16 comment grassfield-shared-connection"]);
+        // Done: the page reads ufw's file. A rule of the person's own is not ours.
+        t.backend.rules = "### tuple ### allow tcp 22 0.0.0.0/0 any 0.0.0.0/0 in\n### tuple ### route:allow any any 0.0.0.0/0 any 10.0.0.0/8 in_wlan0!out_tun0 comment=6d696e65\n" + rulesFor("wlan0", "enp3s0");
+        t.backend.finished("hotspot.state", true, stateWith(on));
+        verify(!open.visible && close.visible);
+        verify(close.subtitle.indexOf("wlan0 to enp3s0") > 0 && close.subtitle.indexOf("tun0") < 0, close.subtitle);
+        // The internet comes by another way now: that one is closed as the new one opens.
+        t.backend.finished("hotspot.state", true, stateWith(Object.assign({source: {name: "Téléphone", type: "802-3-ethernet", interface: "usb0"}}, on)));
+        verify(open.visible && close.visible);
+        press(open);
+        const both = Setups.sharedArgv(asked[1][1].away, asked[1][1].way)[1].split(" && ");
+        compare(both.length, 6);
+        compare(both[2], "sudo ufw route delete allow in on wlan0 out on enp3s0 from 10.42.0.0/16");
+        compare(both[5], "sudo ufw route allow in on wlan0 out on usb0 from 10.42.0.0/16 comment grassfield-shared-connection");
+        // Sharing off, the firewall off, no internet: the rules are still there, and so is the way to take them away.
+        t.backend.ufw = "ENABLED=no\n";
+        t.backend.finished("hotspot.state", true, stateWith({uuid: "u", ssid: "Awa", source: {name: "", type: "", interface: ""}}));
+        verify(!open.visible && close.visible);
+        verify(close.subtitle.indexOf("though sharing is off") > 0);
+        press(close);
+        compare(asked[2][0], "hotspot-firewall-off");
+        compare(Setups.sharedArgv(asked[2][1].away, asked[2][1].way), [L, "sudo ufw delete allow in on wlan0 proto udp to any port 67 && sudo ufw delete allow in on wlan0 from 10.42.0.0/16 to any port 53"
+            + " && sudo ufw route delete allow in on wlan0 out on enp3s0 from 10.42.0.0/16"]);
+        t.backend.rules = "";
+        t.backend.finished("hotspot.state", true, stateWith({}));
+        verify(!close.visible);
+    }
+
+    function test_firewallWords() {
+        const way = (card, out) => ({card: card, out: out});
+        for (const bad of ["", "eth0;reboot", "eth 0", "-f", "a".repeat(16), "$(x)", "eth0\nx"]) {
+            compare(Setups.sharedArgv([], way("wlan0", bad)), null, bad);
+            compare(Setups.sharedArgv([], way(bad, "eth0")), null, bad);
+            if (bad !== "")
+                compare(Setups.sharedArgv([way("wlan0", bad)], null), null, bad);
+        }
+        compare(Setups.sharedArgv([], way("wlan0", "wlan0")), null);
+        compare(Setups.sharedArgv([], null), null);
+        // Half a way: what is there is taken away, and the way is not said to be open.
+        compare(Setups.sharedWays(rulesFor("wlan0", "eth0").split("\n\n")[1]), [{card: "wlan0", out: "", whole: false}]);
+        compare(Setups.sharedWays(rulesFor("wlan0", "eth0").split("\n\n")[2])[0].whole, false);
+        compare(Setups.sharedWays("not ufw's"), []);
     }
 
     function test_sheet() {

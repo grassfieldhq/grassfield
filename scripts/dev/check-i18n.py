@@ -655,8 +655,13 @@ FR_SPACE_AFTER = re.compile(r"(?<=\u00ab) ")
 TS_TRANSLATION = re.compile(r"(<translation(?: [^>]*)?>|<numerusform>)(.*?)(</translation>|</numerusform>)", re.S)
 
 
+# A no-break space written out as its code, whole or cut (« la garde00A0: », « %100A0 »): a person would read it.
+FR_SPACE_CODE = re.compile(r"(?:\\u|U\+)?00[aA]0")
+
+
 def french_corrected(text):
     """`text` with the no-break spaces French typography asks for."""
+    text = FR_SPACE_CODE.sub("\u00a0", text)
     return FR_SPACE_AFTER.sub("\u00a0", FR_SPACE_BEFORE.sub("\u00a0", text))
 
 
@@ -691,10 +696,10 @@ def typography_selftest():
         body = "".join(f"<message><source>{source}</source><translation>{t}</translation></message>" for t in translations)
         return f'<TS version="2.1" language="fr"><context><name>X</name>{body}</context></TS>'
     found = french_typography(ET.fromstring(ts("Nom : %1", "Nom&#xa0;: %1", "Nom\u202f: %1", "Vraiment ?", "« %1 »",
-                                               "«&#xa0;%1&#xa0;»", "Aller ; venir !", "12:30", "http://x", "a:b")))
+                                               "«&#xa0;%1&#xa0;»", "Aller ; venir !", "12:30", "http://x", "a:b", "Nom\\u00A0: %1", "«00A0%100A0»")))
     texts = [f[2] for f in found]
-    assert texts == ["Nom : %1", "Vraiment ?", "« %1 »", "Aller ; venir !"], texts
-    assert found[0][3] == "Nom\u00a0: %1" and found[2][3] == "«\u00a0%1\u00a0»", found
+    assert texts == ["Nom : %1", "Vraiment ?", "« %1 »", "Aller ; venir !", "Nom\\u00A0: %1", "«00A0%100A0»"], texts
+    assert found[0][3] == "Nom\u00a0: %1" and found[2][3] == found[5][3] == "«\u00a0%1\u00a0»" and found[4][3] == found[0][3], found
     plural = '<TS><context><name>X</name><message numerus="yes"><source>%n items</source><translation>' \
              '<numerusform>%n élément ?</numerusform><numerusform>%n éléments&#xa0;?</numerusform></translation></message></context></TS>'
     assert [f[2] for f in french_typography(ET.fromstring(plural))] == ["%n élément ?"], "a plural form is read"

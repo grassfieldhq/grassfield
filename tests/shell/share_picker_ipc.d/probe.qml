@@ -34,11 +34,14 @@ ShellRoot {
             return null;
         const box = probe.find(p, "sharepicker-remember") as CheckBox;
         const share = probe.find(p, "sharepicker-share") as Button;
+        const kept = probe.find(p, "sharepicker-until-quit");
         return {
             remember: p.remember,
             armed: p.armed,
             box: box !== null ? box.checked : null,
-            share: share !== null ? share.enabled : null
+            share: share !== null ? share.enabled : null,
+            kept: kept !== null && kept.visible,
+            said: share !== null ? share.Accessible.description : null
         };
     }
 
@@ -66,6 +69,18 @@ ShellRoot {
         function popup(kind: string): string {
             Popups.openCentered(kind, {}, "");
             return Popups.kind;
+        }
+
+        // What the app that asks may keep of its choice, as SharePicker reads it from the session bus (SharePicker.js portalAsks).
+        function keeps(persist: int): string {
+            SharePicker.asks = [
+                {
+                    cookie: 1,
+                    from: ":1.24",
+                    persist: persist
+                }
+            ];
+            return "ok";
         }
 
         // {atOpen, now}: the panel's Remember this choice (its property and its box), its arming and its Share button, as the

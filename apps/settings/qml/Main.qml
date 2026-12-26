@@ -406,6 +406,7 @@ Window {
         case "sharing":
             return {file: "SharingPage.qml", given: machine, on: {
                 setupRequested: setup => terminalSetup.made().openFor(setup),
+                firewallRequested: (setup, shared) => terminalSetup.made().openForShared(setup, shared),
                 hotspotRequested: (spot, start, offer) => hotspotSheet.made().openFor(spot, start, offer)
             }};
         case "default-apps":

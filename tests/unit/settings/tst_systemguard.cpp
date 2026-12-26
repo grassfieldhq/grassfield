@@ -247,6 +247,32 @@ TEST(SystemGuard, MonospaceFont)
 
 // Updates > Firmware (audit 2, A11-41): what fwupd knows is a question, bringing its list up to date an action, and nothing else of it
 // passes; installing is Omarchy's command in its terminal.
+TEST(SystemGuard, SharedConnectionRules)
+{
+    const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation"), mark = QStringLiteral(" comment grassfield-shared-connection");
+    const QString dhcp = QStringLiteral("sudo ufw allow in on wlan0 proto udp to any port 67"), names = QStringLiteral("sudo ufw allow in on wlan0 from 10.42.0.0/16 to any port 53"),
+                  through = QStringLiteral("sudo ufw route allow in on wlan0 out on enp3s0 from 10.42.0.0/16");
+    const auto away = [](QString rule) { return rule.replace(QStringLiteral("allow"), QStringLiteral("delete allow")); };
+    const auto launch = [&](const QStringList &rules) { return isLaunch({terminal, rules.join(QStringLiteral(" && "))}); };
+    EXPECT_TRUE(launch({dhcp + mark, names + mark, through + mark}));
+    EXPECT_TRUE(launch({away(dhcp), away(names), away(through)}));
+    EXPECT_TRUE(launch({away(through), dhcp + mark, names + mark, through + mark}));
+    // Every rule names its ways and carries the mark by which it is found again.
+    EXPECT_FALSE(launch({dhcp}));
+    EXPECT_FALSE(launch({through}));
+    EXPECT_FALSE(launch({QStringLiteral("sudo ufw route allow from 10.42.0.0/16") + mark}));
+    EXPECT_FALSE(launch({QStringLiteral("sudo ufw route allow in on wlan0 from 10.42.0.0/16") + mark}));
+    EXPECT_FALSE(launch({QStringLiteral("sudo ufw route allow in on wlan0 out on enp3s0 from 0.0.0.0/0") + mark}));
+    EXPECT_FALSE(launch({QStringLiteral("sudo ufw route allow in on wlan0 out on enp3s0 from 10x42.0.0/16") + mark}));
+    EXPECT_FALSE(launch({QStringLiteral("sudo ufw allow in on wlan0 proto udp to any port 22") + mark}));
+    for (const char *name : {"eth0;reboot", "$(reboot)", "`reboot`", "-f", "eth 0", "eth0\nreboot", "aaaaaaaaaaaaaaaa", "", "../x"})
+        EXPECT_FALSE(launch({QStringLiteral("sudo ufw route allow in on wlan0 out on ") + QString::fromUtf8(name) + QStringLiteral(" from 10.42.0.0/16") + mark})) << name;
+    EXPECT_FALSE(launch({dhcp + mark, QStringLiteral("reboot")}));
+    EXPECT_FALSE(launch({dhcp + mark + QStringLiteral("\n")}));
+    EXPECT_FALSE(launch({}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("sudo ufw disable")}));
+}
+
 TEST(SystemGuard, FirmwareAndSnapshots)
 {
     const QStringList read{QStringLiteral("fwupdmgr"), QStringLiteral("get-updates"), QStringLiteral("--json"), QStringLiteral("--no-metadata-check"), QStringLiteral("--no-unreported-check")};

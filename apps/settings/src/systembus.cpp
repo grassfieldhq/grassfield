@@ -1019,16 +1019,22 @@ StateResult hotspotState(BusCaller &bus)
     const Hotspot spot = hotspotProfile(bus);
     const QMap<QString, QPair<QString, uint>> active = activeConnections(bus);
     const auto a = spot.uuid.isEmpty() ? active.cend() : active.constFind(spot.uuid.toLower());
-    QJsonObject source{{QStringLiteral("name"), QString()}, {QStringLiteral("type"), QString()}};
+    QJsonObject source{{QStringLiteral("name"), QString()}, {QStringLiteral("type"), QString()}, {QStringLiteral("interface"), QString()}};
     bool sameCard = false;
     const Result primary = property(bus, kNmService, kNmPath, kNmIface, QStringLiteral("PrimaryConnection"));
     const QString path = primary.ok ? cast<QDBusObjectPath>(primary.value).path() : QString();
     if (!path.isEmpty() && path != QLatin1String("/")) {
         const Props p = allProperties(bus, kNmService, path, kNmActive);
         if (p.ok) {
-            source = {{QStringLiteral("name"), clean(p.map.value(QStringLiteral("Id")))}, {QStringLiteral("type"), p.map.value(QStringLiteral("Type")).toString()}};
-            for (const QDBusObjectPath &d : cast<QList<QDBusObjectPath>>(p.map.value(QStringLiteral("Devices"))))
+            // The interface the packets go out by (a modem's is not its device's name): what a firewall's rule names.
+            QString out;
+            for (const QDBusObjectPath &d : cast<QList<QDBusObjectPath>>(p.map.value(QStringLiteral("Devices")))) {
                 sameCard = sameCard || (dev.found && d.path() == dev.path);
+                if (out.isEmpty())
+                    out = clean(allProperties(bus, kNmService, d.path(), kNmDevice).map.value(QStringLiteral("IpInterface")));
+            }
+            source = {{QStringLiteral("name"), clean(p.map.value(QStringLiteral("Id")))}, {QStringLiteral("type"), p.map.value(QStringLiteral("Type")).toString()},
+                      {QStringLiteral("interface"), out}};
         }
     }
     r.json = QJsonObject{{QStringLiteral("available"), dev.found}, {QStringLiteral("interface"), dev.found ? clean(dev.props.value(QStringLiteral("Interface"))) : QString()},

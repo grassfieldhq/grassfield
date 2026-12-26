@@ -6687,7 +6687,7 @@
     </message>
     <message>
         <source>“%1” was not used: %2.</source>
-        <translation>«00A0%100A0» n’a pas été utilisé00A0:&#xa0;%2.</translation>
+        <translation>«&#xa0;%1&#xa0;» n’a pas été utilisé&#xa0;:&#xa0;%2.</translation>
     </message>
     <message>
         <source>The change was not applied: the Grassfield shell did not answer.</source>
@@ -6739,7 +6739,7 @@
     </message>
     <message>
         <source>None: the display’s own colours</source>
-        <translation>Aucun00A0: les couleurs propres à l’écran</translation>
+        <translation>Aucun&#xa0;: les couleurs propres à l’écran</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -11270,6 +11270,10 @@
         <translation>D’autres appareils utilisent la connexion Internet de cet ordinateur, par le Wi-Fi.</translation>
     </message>
     <message>
+        <source>%1 to %2</source>
+        <translation>%1 vers %2</translation>
+    </message>
+    <message>
         <source>Share the Connection</source>
         <translation>Partage de connexion</translation>
     </message>
@@ -11298,8 +11302,28 @@
         <translation>Les appareils se connectent mais n’ont pas Internet&#xa0;?</translation>
     </message>
     <message>
-        <source>The firewall stops them. Let them through once, and it stays so.</source>
-        <translation>Le pare-feu les arrête. Laissez-les passer une fois&#xa0;: c’est gardé.</translation>
+        <source>The firewall stops them. You can let them through to “%1”.</source>
+        <translation>Le pare-feu les arrête. Vous pouvez les laisser passer vers «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>The firewall lets the shared connection through</source>
+        <translation>Le pare-feu laisse passer la connexion partagée</translation>
+    </message>
+    <message>
+        <source>From %1. It stays so until you take it away.</source>
+        <translation>De %1. Cela reste ainsi jusqu’à ce que vous le retiriez.</translation>
+    </message>
+    <message>
+        <source>From %1, though sharing is off. Take it away if you no longer share.</source>
+        <translation>De %1, alors que le partage est coupé. Retirez-le si vous ne partagez plus.</translation>
+    </message>
+    <message>
+        <source>Take Away…</source>
+        <translation>Retirer…</translation>
+    </message>
+    <message>
+        <source>Take away the way through the firewall</source>
+        <translation>Retirer le passage dans le pare-feu</translation>
     </message>
     <message>
         <source>Let Them Through…</source>
@@ -19769,6 +19793,10 @@
 <context>
     <name>SharePickerPanel</name>
     <message>
+        <source>This app can share your choice again without asking until you quit it.</source>
+        <translation>Cette app peut partager de nouveau votre choix sans demander, jusqu’à ce que vous la quittiez.</translation>
+    </message>
+    <message>
         <source>Share Your Screen</source>
         <translation>Partager votre écran</translation>
     </message>
@@ -20103,8 +20131,8 @@
         <translation>Instantanés du système</translation>
     </message>
     <message>
-        <source>Snapshots of the system</source>
-        <translation>Instantanés du système</translation>
+        <source>Saved snapshots</source>
+        <translation>Instantanés enregistrés</translation>
     </message>
     <message>
         <source>A picture of the system and its apps, saved before each update; the last five are kept. Your documents are not in it.</source>
@@ -21361,11 +21389,11 @@
     </message>
     <message>
         <source>Déjà Dup keeps it: open it to see when the last copy was made, or to get a file back.</source>
-        <translation>Déjà Dup la garde00A0: ouvrez-la pour voir la date de la dernière copie, ou pour retrouver un fichier.</translation>
+        <translation>Déjà Dup la garde&#xa0;: ouvrez-la pour voir la date de la dernière copie, ou pour retrouver un fichier.</translation>
     </message>
     <message>
         <source>Nothing copies your documents elsewhere by itself: system snapshots keep the system only. Déjà Dup, a free app, can do it each day or each week, onto a disk you plug in or another computer.</source>
-        <translation>Rien ne copie vos documents ailleurs tout seul00A0: les instantanés ne gardent que le système. Déjà Dup, une app gratuite, peut le faire chaque jour ou chaque semaine, sur un disque que vous branchez ou un autre ordinateur.</translation>
+        <translation>Rien ne copie vos documents ailleurs tout seul&#xa0;: les instantanés ne gardent que le système. Déjà Dup, une app gratuite, peut le faire chaque jour ou chaque semaine, sur un disque que vous branchez ou un autre ordinateur.</translation>
     </message>
 </context>
 <context>
@@ -23256,8 +23284,16 @@
         <translation>Laisser passer les appareils à travers le pare-feu</translation>
     </message>
     <message>
-        <source>The firewall then lets the devices that join your shared connection reach the internet through this computer. It still refuses the other networks. Only an administrator can change it, so a Terminal window opens and asks for your password.</source>
-        <translation>Le pare-feu laisse alors les appareils qui rejoignent votre partage de connexion aller sur Internet par cet ordinateur. Il refuse toujours les autres réseaux. Seul un administrateur peut le changer&#xa0;: une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
+        <source>The firewall then lets through what comes in by the Wi-Fi card that shares (%1) and goes out by “%2” (%3): to the internet, and to the devices of that network. It also lets them ask this computer for an address and for names. Every other way stays refused. It stays so after you stop sharing, until you take it away here. A Terminal window opens and asks for your password.</source>
+        <translation>Le pare-feu laisse alors passer ce qui entre par la carte Wi-Fi qui partage (%1) et sort par «&#xa0;%2&#xa0;» (%3)&#xa0;: vers internet, et vers les appareils de ce réseau. Il laisse aussi demander à cet ordinateur une adresse et des noms. Tout autre passage reste refusé. Cela reste ainsi après la fin du partage, jusqu’à ce que vous le retiriez ici. Une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
+    </message>
+    <message>
+        <source>Close the Way Through the Firewall</source>
+        <translation>Refermer le passage dans le pare-feu</translation>
+    </message>
+    <message>
+        <source>The firewall then refuses again what the shared connection was let through. Sharing still works, but the devices that join have no internet while the firewall is on. A Terminal window opens and asks for your password.</source>
+        <translation>Le pare-feu refuse alors de nouveau ce qui passait pour la connexion partagée. Le partage marche encore, mais les appareils qui le rejoignent n’ont pas internet tant que le pare-feu est activé. Une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
     </message>
     <message>
         <source>Turn the Picture with the Computer</source>

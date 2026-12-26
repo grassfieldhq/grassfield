@@ -41,6 +41,8 @@ Singleton {
     // Read from the session bus by `busctl monitor`, narrowed to that call and xdph's own answers; none while it does not run, and
     // then only the box gives a token.
     property var asks: []
+    // The app that asks keeps the choice until it quits, whatever the box says: the panel tells it (SP10c).
+    readonly property bool keptUntilQuit: Logic.untilItQuits(root.asks)
     // The panel was shown for the current request.
     property bool shown: false
     // The handles of the listed windows that hide themselves from capture (no_screen_share; step 7b): greyed, never chosen.
@@ -90,7 +92,7 @@ Singleton {
     // The user's choice: a display's name, a window's handle or an area (`<display>@x,y,w,h`); `remember` for Remember this
     // choice.
     function share(kind: string, value: string, remember: bool): void {
-        const line = Logic.selection(kind, value, remember || Logic.untilItQuits(root.asks), root.outputs(), root.windows, root.sizes(), root.blockedKnown ? root.blocked : null);
+        const line = Logic.selection(kind, value, remember || root.keptUntilQuit, root.outputs(), root.windows, root.sizes(), root.blockedKnown ? root.blocked : null);
         if (line === "" || root.current === null)
             return;
         const w = kind === "window" ? root.windows.find(x => x.handle === value) : null;

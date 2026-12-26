@@ -766,7 +766,7 @@ function parseHotspot(text) {
     if (j === null || typeof j !== "object" || typeof j.available !== "boolean" || typeof j.state !== "string")
         return null;
     const s = v => typeof v === "string" ? v : "";
-    return {available: j.available, iface: s(j.interface), made: s(j.uuid) !== "", name: s(j.ssid), state: j.state, source: s(j.source?.name), sourceType: s(j.source?.type),
+    return {available: j.available, iface: s(j.interface), made: s(j.uuid) !== "", name: s(j.ssid), state: j.state, source: s(j.source?.name), sourceType: s(j.source?.type), out: s(j.source?.interface),
         sameCard: j.sameCard === true, ufw: j.firewall?.name === "ufw" && j.firewall?.active === true};
 }
 
