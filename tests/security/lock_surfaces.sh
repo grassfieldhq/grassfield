@@ -863,7 +863,7 @@ mut=$tmp/mutant
 for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.qml shell/search/Search.qml shell/apps/AppsController.qml \
   shell/overview/Overview.qml shell/notifications/Notifications.qml shell/dock/Dock.qml shell/platform/Compositor.qml shell/switcher/Switcher.qml \
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
-  shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/services/TilingHover.qml \
+  shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/platform/PanelRotation.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
   shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
   shell/services/LockClient.qml; do
@@ -1121,6 +1121,7 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/lock/Lock.qml#        fingerprintFastEnd.stop();\n        fingerprintReach.stop();\n        root.fingerprintOpen = false;\n        root.fingerprintMisses = 0;#        fingerprintFastEnd.stop();\n        root.fingerprintOpen = false;\n        root.fingerprintMisses = 0;' \
   'shell/platform/Displays.qml#    Component.onCompleted: {\n        publishDebounce.restart();#    Component.onCompleted: {\n        Hyprland.refreshMonitors();\n        publishDebounce.restart();' \
   'shell/platform/Displays.qml#            if (Hyprland.monitors.values.length > 0)\n                Hyprland.refreshMonitors();#            Hyprland.refreshMonitors();' \
+  'shell/platform/PanelRotation.qml#            if (Hyprland.monitors.values.length > 0)\n#' \
   'shell/platform/Displays.qml#            if (Hyprland.monitors.values.length > 0)#            if (Hyprland.monitors.values.length >= 0)' \
   'shell/security/idle/DisplayCheck.qml#        if (Hyprland.monitors.values.length === 0) {#        if (false) {' \
   'shell/security/idle/DisplayCheck.qml#        root.askedAt = root.answers;\n        Hyprland.refreshMonitors();#        root.askedAt = root.answers;\n        Hyprland.refreshMonitors();\n        Hyprland.refreshMonitors();' \
