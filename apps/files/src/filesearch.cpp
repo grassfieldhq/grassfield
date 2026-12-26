@@ -155,6 +155,9 @@ bool FileSearch::facts(const QByteArray &path, SearchLogic::Facts *out) const
 
 void FileSearch::keep(const QString &path)
 {
+    if (m_kept.contains(path))
+        return;
+    m_kept.insert(path);
     m_batch.append(path);
     if (++m_matches >= kMaxResults)
         m_limited = true;
@@ -272,7 +275,8 @@ void FileSearch::run()
                 QStringList args{QStringLiteral("-i"), QStringLiteral("-b"), QStringLiteral("-l"), QString::number(kMaxResults)};
                 if (!m_settings.plocateDb.isEmpty())
                     args << QStringLiteral("-d") << m_settings.plocateDb;
-                args << QStringLiteral("--") << term;
+                // One pattern a word: all of them, in any order.
+                args << QStringLiteral("--") << term.split(QLatin1Char(' '), Qt::SkipEmptyParts);
                 candidates = runProgram(m_settings.plocate, args, false);
                 if (candidates)
                     backend = Names;
@@ -297,6 +301,11 @@ void FileSearch::run()
                     continue;
                 if (SearchLogic::matchesCriteria(query, f, now))
                     keep(path);
+            }
+            // The disk completes the names: plocate's list is a day old and compares accents, localsearch skips folders.
+            if (!contents) {
+                flush(true);
+                walk(base, nullptr);
             }
         } else {
             backend = contents ? Index : Walk;
