@@ -7,7 +7,8 @@ import qs.lib
 import "TerminalThemeLogic.js" as Logic
 
 // Terminal and developer apps follow the appearance (ADR-0045 OC-11; Settings > Appearance > Terminal and Developer Apps).
-// With terminal.matchAppearance on, each change of the effective appearance (Settings.dark: Light, Dark, Auto at its hours),
+// With terminal.matchAppearance off, `grassfield-terminal-theme own` puts back the theme that was there before, or the one chosen in
+// Settings (terminal.theme). With it on, each change of the effective appearance (Settings.dark: Light, Dark, Auto at its hours),
 // of the theme chosen for it, and the first reading of grassfield.json at login run
 // `grassfield-terminal-theme light|dark` (packaging/bin), which applies the chosen Omarchy theme with omarchy-theme-set in an
 // environment kept out of this session (failing hyprctl and pkexec stand-ins and the omarchy-shims first in PATH, no
@@ -34,7 +35,8 @@ Singleton {
             loaded: Settings.loaded,
             dark: Settings.dark,
             lightTheme: Settings.terminalLightTheme,
-            darkTheme: Settings.terminalDarkTheme
+            darkTheme: Settings.terminalDarkTheme,
+            theme: Settings.terminalTheme
         })
     // What a run would be for now; any change waits for the inputs to settle.
     readonly property string wanted: Logic.key(root.inputs)

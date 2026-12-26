@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+pragma Translator: "AuthDialog" // docs/specs/i18n.md
 import QtQuick
 import Grassfield.Ui
 import qs.security
@@ -10,8 +11,8 @@ import qs.security
 // action's own icon at the row's end, when polkit names one), the title, the request in plain words, the sentence that says what
 // to do, the identity, the password field, the feedback line, Details (the action ID and the program polkit will run), Cancel
 // and Allow (the default). Every string that comes from the requester or polkit is rendered as plain text (no rich text, no
-// remote images), flattened to one line by the model and capped in rendered lines here (Grassfield Store's request scrolls past
-// its cap instead), so the sheet has a bounded height and its buttons always stay visible. Esc cancels.
+// remote images), flattened to one line by the model and capped in rendered lines here (past the cap the request scrolls: none of it is
+// cut), so the sheet has a bounded height and its buttons always stay visible. Esc cancels.
 FocusScope {
     id: root
 
@@ -30,7 +31,7 @@ FocusScope {
     // its scale and comes from half its fade (owner decision Q-47; UI audit of 2026-12-12, C3 and O6).
     readonly property real frameScale: frame.scale
     readonly property real frameOpacity: frame.opacity
-    // Rendered line caps of untrusted text (elided past them; the Store's request scrolls past storeLines) and visible
+    // Rendered line caps of untrusted text (elided past them; the request scrolls past messageLines or storeLines) and visible
     // identity rows.
     readonly property int messageLines: 4
     readonly property int storeLines: 8
@@ -134,10 +135,9 @@ FocusScope {
             Accessible.name: text
         }
 
-        // The request. Any message is capped at messageLines and elided, except Grassfield Store's, which names every
-        // package it will install or remove (SD2; the helper takes up to 64 names): past storeLines it scrolls, by the wheel,
-        // a drag, its scroll bar, and the arrow keys, Page Up/Down, Home and End once Tab reaches it. Assistive technologies
-        // read it whole.
+        // The request, never cut: past messageLines (storeLines for Grassfield Store's, which names every package it will install or
+        // remove: SD2; the helper takes up to 64 names) it scrolls, by the wheel, a drag, its scroll bar, and the arrow keys,
+        // Page Up/Down, Home and End once Tab reaches it. Assistive technologies read it whole. The model caps its characters.
         Item {
             width: parent.width
             height: messageView.height
@@ -147,6 +147,7 @@ FocusScope {
                 objectName: "polkitMessageView"
 
                 readonly property real lineStep: message.lineCount > 0 ? message.implicitHeight / message.lineCount : 0
+                readonly property int shownLines: root.model.storeRequest ? root.storeLines : root.messageLines
                 readonly property bool scrolls: contentHeight > height
 
                 function scrollTo(y: real): void {
@@ -154,7 +155,7 @@ FocusScope {
                 }
 
                 width: parent.width
-                height: root.model.storeRequest && message.lineCount > root.storeLines ? root.storeLines * lineStep : message.implicitHeight
+                height: message.lineCount > shownLines ? shownLines * lineStep : message.implicitHeight
                 contentWidth: width
                 contentHeight: message.implicitHeight
                 clip: true
@@ -197,8 +198,8 @@ FocusScope {
                     wrapMode: Text.Wrap
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Tokens.typographyBodyLineHeight
-                    // Every line of the Store's request (at most 64 names of 128 characters: fewer lines than characters).
-                    maximumLineCount: root.model.storeRequest ? text.length : root.messageLines
+                    // Every line (fewer lines than characters).
+                    maximumLineCount: Math.max(1, text.length)
                     elide: Text.ElideRight
                     Accessible.role: Accessible.StaticText
                     Accessible.name: text
@@ -260,7 +261,7 @@ FocusScope {
             textFormat: Text.PlainText
             // While PAM awaits a device, its own instruction is the feedback line under the field (never replaced here, so
             // pam_faillock's notice stays readable too).
-            text: root.model.awaitingDevice ? qsTr("Follow the instruction below, or wait for the password field.") : qsTr("Enter your password to allow this.")
+            text: root.model.awaitingDevice ? qsTr("Follow the instruction below, or wait for the password field.") : root.model.passwordSentence
             color: Appearance.colors.textSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
@@ -274,7 +275,7 @@ FocusScope {
             width: parent.width
             textFormat: Text.PlainText
             text: qsTr("User: %1").arg(root.model.identityName)
-            visible: root.model.identities.length <= 1 && root.model.identityName !== ""
+            visible: root.model.identities.length <= 1 && root.model.identityName !== "" && !root.model.asksOther
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
@@ -393,7 +394,7 @@ FocusScope {
                 x: 0
                 width: parent.width
                 height: parent.height
-                placeholder: root.model.prompt !== "" ? root.model.prompt : qsTr("Password")
+                placeholder: root.model.fieldName
                 accessibleName: placeholder
                 reveal: root.model.responseVisible
                 busy: root.model.submitted

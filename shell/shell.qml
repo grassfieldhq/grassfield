@@ -104,6 +104,12 @@ ShellRoot {
         property: "busInhibited"
         value: MenuBridge.screenSaverInhibited
     }
+    // A player that plays keeps the computer from going to sleep by itself (`idle playing`), nothing else.
+    Binding {
+        target: LockClient
+        property: "mediaPlaying"
+        value: Media.playing
+    }
     // Where the lock's clouds came to rest (published with the lock state): the desktop draws them there (ADR-0040 step 9).
     Connections {
         target: LockClient
@@ -207,6 +213,19 @@ ShellRoot {
         value: Settings.textSize
     }
 
+    // Every time of day, in the hours the menu bar's clock uses (menubar.clockHours).
+    Binding {
+        target: Appearance
+        property: "clockHours"
+        value: Settings.menubarClockHours
+    }
+
+    Binding {
+        target: Appearance
+        property: "effects"
+        value: Settings.materialProfile
+    }
+
     Binding {
         target: Appearance
         property: "density"
@@ -284,6 +303,19 @@ ShellRoot {
         target: Zoom
         property: "ready"
         value: Settings.validRead
+    }
+
+    // The screen reader (Settings > Accessibility > Screen Reader): its service follows the setting once the settings are read.
+    Binding {
+        target: ScreenReader
+        property: "ready"
+        value: Settings.validRead
+    }
+    Connections {
+        target: ScreenReader
+        function onMissing(): void {
+            SettingsApp.openSection("accessibility-screen-reader");
+        }
     }
 
     // Settings > Displays (ADR-0031): the backlight goes into the displays state the Settings app reads.
@@ -561,6 +593,8 @@ ShellRoot {
                 Notifications.postInternalAction(qsTr("Important security update"), qsTr("Grassfield %1 includes important security fixes. Install it in Updates.").arg(name), open);
             else if (kind === "omarchy")
                 Notifications.postInternalAction(qsTr("Omarchy %1 is available").arg(name), qsTr("Update Now in Updates installs it."), open);
+            else if (kind === "clock")   // the date is before this version of Grassfield was made (A12-07)
+                Notifications.postInternalAction(qsTr("The date of this computer is wrong"), qsTr("It is set to %1. Websites and updates do not work without the right date. Open Date & Time to set it.").arg(Appearance.dateTimeText(new Date())), () => SettingsApp.openSection("datetime"));
             else if (kind === "toolkit")   // ADR-0041 step 2b (U31): no package name in the sentence (the service logs them)
                 Notifications.postInternalAction(qsTr("Log out to finish updating"), qsTr("Some updates finish when you log out. Log out and back in to use them."), open);
         }
@@ -737,11 +771,19 @@ ShellRoot {
         EdgeFlashWindow {}
     }
     // Log Out, Restart and Shut Down end under one fade to the ground (ADR-0040 ID-10; grassfield-session-end asks for it).
-    // Built right after "started", not before (ADR-0056, R1): nothing asks for it at login, and its IPC target "session" is there
-    // within a tick of the first frame, long before a person can end the session.
+    // Built once the desktop is there (root.desktopShown), not before (ADR-0056, R1; A11-04): nothing asks for it at login, and its
+    // IPC target "session" is there within a tick of the first frame, long before a person can end the session.
     LazyLoader {
-        activeAsync: true
+        activeAsync: root.desktopShown
         ExitCover {}
+    }
+    // The menu bar and the Dock are on the screen (Usable, gate P5): what nobody asks for at login is built from then on, so that it
+    // takes no time from them. A session that never says so (no Dock, no output yet) builds it all the same after a while.
+    property bool desktopShown: Usable.announced
+    Timer {
+        interval: 10000 // logic, not a design value: far past a slow login
+        running: !root.desktopShown
+        onTriggered: root.desktopShown = true
     }
     SurfaceDemand {
         id: searchDemand
@@ -832,11 +874,11 @@ ShellRoot {
         }
     }
     // The capture toolbar (Shift-Super-5, ADR-0045 OC-1) and the countdown of its timer.
-    // Built right after "started", not before (ADR-0056, R1): the toolbar is opened by a key press, never at login. A press in
-    // the first tick (the loader's item is null) does nothing, as a press before the shell has started does.
+    // Built once the desktop is there (root.desktopShown), not before (ADR-0056, R1; A11-04): the toolbar is opened by a key press,
+    // never at login. A press before that (the loader's item is null) does nothing, as a press before the shell has started does.
     LazyLoader {
         id: captureLoader
-        activeAsync: true
+        activeAsync: root.desktopShown
         Capture {
             id: captureSurface
             // The session lock owns the screen and the keyboard: the toolbar closes and does not open.
@@ -1026,6 +1068,19 @@ ShellRoot {
                 early.opened();
         }
     }
+    // A keyboard launch key (packaging/bin/grassfield-launch-key): an app that is open comes forward, any other is started, as from
+    // Apps, Search and the Dock (Apps.open, audit of 2026-12-24, T7). `id`: an installed desktop entry's; "unknown" for anything else, and the
+    // key's own program then starts it.
+    IpcHandler {
+        target: "launcher"
+
+        function open(id: string): string {
+            const name = id.replace(/\.desktop$/, "");
+            const entry = Apps.lookup(name);
+            return entry && entry.id === name ? Apps.open(entry, "") : "unknown";
+        }
+    }
+
     // The IPC targets of the three surfaces answer from the start: until a surface is built, these take its place (same names and
     // gates as the surface's own handler, which takes over the moment its item exists).
     IpcHandler {

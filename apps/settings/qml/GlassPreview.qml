@@ -4,10 +4,11 @@ import QtQuick.Effects
 import Grassfield.Ui
 
 // The material row's picture of Settings > Appearance: the Grassfield artwork with three Mist controls along its top (a two-button
-// pill, a round button, a search capsule) and a caption band along its bottom, then a slider between a clear and a tinted
+// pill, a round button, a search capsule) and a caption band along its bottom, then a slider between a tinted and a clear
 // symbol. The controls show the Mist the shell's panels get at `transparency` (material.transparency): the artwork under them
 // really blurred, their tint, grain, dew rim and matt edge those of a Material of the panel class (cahier des charges § 5.2;
-// docs/design-system.md section 4). The slider runs from clear (left, the most transparent) to tinted (right).
+// docs/design-system.md section 4). The slider runs from tinted (left, opaque) to clear (right, the most transparent), as Quick Settings' does:
+// one setting, one direction, and more transparency is more to the right.
 Item {
     id: root
 
@@ -42,6 +43,9 @@ Item {
         layer.enabled: true
         layer.effect: MultiEffect {
             maskEnabled: true
+            // The mask's edge is smoothed, not cut at a threshold (audit 2, A2b-16: steps in the corners at 1.5).
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
             maskSource: previewMask
         }
 
@@ -54,10 +58,13 @@ Item {
         MultiEffect {
             anchors.fill: parent
             source: artwork
-            blurEnabled: !root.opaque
+            blurEnabled: !root.opaque && Appearance.effects !== "reduced"
             blur: 1
             blurMax: Tokens.settingsGlassControlHeight
             maskEnabled: true
+            // The mask's edge is smoothed, not cut at a threshold (audit 2, A2b-16: steps in the corners at 1.5).
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
             maskSource: controlsMask
         }
 
@@ -192,7 +199,7 @@ Item {
         radius: Tokens.settingsGlassPreviewRadius
     }
 
-    // Clear, the slider, tinted (the slider's value is 1 - transparency), centred under the picture.
+    // Tinted, the slider, clear, centred under the picture.
     Item {
         x: Math.round((preview.width - width) / 2 * 2) / 2
         y: Tokens.settingsGlassSliderCenter - Tokens.settingsGlassPreviewTop - height / 2
@@ -201,15 +208,15 @@ Item {
 
         Icon {
             followsText: false
-            id: clearSymbol
+            id: tintedSymbol
             anchors.verticalCenter: parent.verticalCenter
-            name: "glass-clear"
+            name: "glass-tinted"
             size: Tokens.settingsGlassSymbolWidth
             color: Appearance.windowSecondary
         }
 
         Slider {
-            x: clearSymbol.width + Tokens.settingsGlassSymbolGap
+            x: tintedSymbol.width + Tokens.settingsGlassSymbolGap
             anchors.verticalCenter: parent.verticalCenter
             width: Tokens.settingsGlassSliderWidth
             accessibleName: qsTr("Transparency")
@@ -217,8 +224,8 @@ Item {
             to: 1
             stepSize: 0.05
             ticks: 2
-            value: 1 - root.transparency
-            onMoved: v => root.moved(Math.round((1 - v) * 100) / 100)
+            value: root.transparency
+            onMoved: v => root.moved(Math.round(v * 100) / 100)
             onReleased: root.released()
         }
 
@@ -226,7 +233,7 @@ Item {
             followsText: false
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            name: "glass-tinted"
+            name: "glass-clear"
             size: Tokens.settingsGlassSymbolWidth
             color: Appearance.windowSecondary
         }

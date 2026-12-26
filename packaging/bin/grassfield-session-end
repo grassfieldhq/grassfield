@@ -5,8 +5,9 @@
 
 Every open window is asked to close (xdg_toplevel.close, never a kill), so an application with unsaved work can show its
 own "Save?" sheet and keep the window open. Only when every window has gone is the session ended. If windows are still
-open after the timeout nothing is ended: a notice lists the applications and offers "<Action> Anyway" ("Shut Down
-Anyway"). Unsaved work is never lost silently. Omarchy's equivalent (omarchy-system-logout) closes the windows, waits one
+open after the timeout nothing is ended: a notice names the applications, as the Dock does, and offers "<Action> Anyway"
+("Shut Down Anyway"); while it is up, closing the last window goes on by itself, and dismissing it stops here. Unsaved work
+is never lost silently. Omarchy's equivalent (omarchy-system-logout) closes the windows, waits one
 second and ends the session regardless; this one waits for the applications and lets them veto.
 
 Once the windows have gone (or the user chose "Anyway"), the shell's exit cover fades the whole screen to the ground and the
@@ -34,25 +35,26 @@ import sys
 import time
 
 ACTIONS = {  # (button of the "Anyway" notice, title of that notice), both through tr()
-    "logout": ("Log Out Anyway", "Can't log out now"),
-    "restart": ("Restart Anyway", "Can't restart now"),
-    "shutdown": ("Shut Down Anyway", "Can't shut down now"),
+    "logout": ("Log Out Anyway", "Not logged out yet"),
+    "restart": ("Restart Anyway", "Not restarted yet"),
+    "shutdown": ("Shut Down Anyway", "Not shut down yet"),
 }
 # Strings: English is the source, CATALOG the French translation (gate I1: scripts/dev/check-i18n.py). The helpers cannot load
 # Qt's .qm catalogs (standard library only). Language: GRASSFIELD_LANG, else LC_ALL, LC_MESSAGES, LANG as the shell does.
 UNKNOWN_BODY = "The list of open windows could not be read, so the session was not ended. Your work may still be open."
-OPEN_BODY = "These applications are still open and may be waiting for you to save your work: %s."
+OPEN_BODY = "Still open: %s. Save your work and close what is left: this then goes on by itself."
 CATALOG = {
     "fr": {
         "Log Out Anyway": "Fermer la session malgré tout",
         "Restart Anyway": "Redémarrer malgré tout",
         "Shut Down Anyway": "Éteindre malgré tout",
-        "Can't log out now": "Impossible de fermer la session maintenant",
-        "Can't restart now": "Impossible de redémarrer maintenant",
-        "Can't shut down now": "Impossible d’éteindre maintenant",
+        "An app": "Une app",
+        "Not logged out yet": "Session encore ouverte",
+        "Not restarted yet": "Redémarrage en attente",
+        "Not shut down yet": "Extinction en attente",
         UNKNOWN_BODY: "La liste des fenêtres ouvertes n’a pas pu être lue, la session n’a donc pas été fermée. "
                       "Votre travail est peut-être encore ouvert.",
-        OPEN_BODY: "Ces apps sont encore ouvertes et attendent peut-être que vous enregistriez votre travail : %s.",
+        OPEN_BODY: "Encore ouvert : %s. Enregistrez votre travail et fermez ce qui reste : la suite se fera toute seule.",
     },
 }
 
@@ -121,13 +123,68 @@ def close_windows(open_windows):
             run(["hyprctl", "dispatch", 'hl.dsp.window.close({ window = "address:%s" })' % address])
 
 
-def app_names(open_windows):
-    names = []
+def language():
+    """The names a desktop entry's Name[...] may carry for the session's language, the most specific first ([] for English)."""
+    raw = next((os.environ[v] for v in ("GRASSFIELD_LANG", "LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(v)), "")
+    base = raw.partition(":")[0].partition("@")[0].partition(".")[0]
+    if not base or base in ("C", "POSIX"):
+        return []
+    return [base, base.partition("_")[0]] if "_" in base else [base]
+
+
+def read_entry(path):
+    """The keys of a desktop entry's own group, {} when it cannot be read."""
+    keys, inside = {}, False
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f.read(1 << 20).splitlines():
+                line = line.strip()
+                if line.startswith("["):
+                    inside = line == "[Desktop Entry]"
+                elif inside and "=" in line and not line.startswith("#"):
+                    key, _, value = line.partition("=")
+                    keys.setdefault(key.strip(), value.strip())
+    except OSError:
+        return {}
+    return keys
+
+
+ENTRIES = None
+
+
+def installed_entries():
+    """{id: keys} of the installed desktop entries, read once; the first of an id wins (XDG order)."""
+    global ENTRIES
+    if ENTRIES is None:
+        home = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
+        ENTRIES = {}
+        for d in [home] + (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":"):
+            for path in sorted(glob.glob(os.path.join(glob.escape(d), "applications", "*.desktop"))) if d.startswith("/") else ():
+                ENTRIES.setdefault(os.path.basename(path)[:-len(".desktop")], read_entry(path))
+    return ENTRIES
+
+
+def app_of(cls):
+    """(name, icon) of the application a window's class belongs to, as the Dock shows it: its desktop entry, by its id, else by the
+    class its windows announce (StartupWMClass), in the session's language. Without one: the last part of an id like
+    org.kde.kate, else the class itself."""
+    fallback = cls.rsplit(".", 1)[1].capitalize() if re.fullmatch(r"[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}", cls) else cls
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._+-]{0,127}", cls) or ".." in cls:
+        return fallback[:80], ""
+    entries = installed_entries()
+    found = entries.get(cls) or entries.get(cls.lower()) or next((e for e in entries.values() if e.get("StartupWMClass", "").lower() == cls.lower()), {})
+    name = next((found[k] for k in ["Name[%s]" % n for n in language()] + ["Name"] if found.get(k)), "")
+    return (name or fallback)[:80], found.get("Icon", "")
+
+
+def apps(open_windows):
+    """[(name, icon)] of the windows' applications, each once; a window with no class goes by its title."""
+    out = []
     for _address, cls, title in open_windows:
-        name = cls or title or "an application"
-        if name not in names:
-            names.append(name)
-    return names
+        app = app_of(cls) if cls else (title[:80] or tr("An app"), "")
+        if app[0] not in [name for name, _icon in out]:
+            out.append(app)
+    return out
 
 
 def shell_call(command, timeout):
@@ -212,12 +269,15 @@ def close_notice(notice_id):
              "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.CloseNotification", str(notice_id)])
 
 
-def ask(title, body, anyway, timeout):
+def ask(title, body, anyway, timeout, icon=""):
     """Show a critical notice with one "<Action> Anyway" button and wait up to `timeout` seconds. Returns "force" when the user
-    pressed it, "" for dismissed or timed out, None when notify-send is unusable. The notice is closed by id on every way out."""
+    pressed it, "gone" when the last window closed meanwhile (empty lists in a row, as in settle), "" for dismissed or timed
+    out, None when notify-send is unusable. The notice is closed by id on every way out."""
+    empty = 0
+    gone = False
     try:
-        proc = subprocess.Popen(["notify-send", "-a", "Grassfield", "-u", "critical", "-t", "0", "-p", "-w", "-A", "force=" + anyway,
-                                 title, body], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        proc = subprocess.Popen(["notify-send", "-a", "Grassfield", "-u", "critical", "-t", "0", "-p", "-w", "-A", "force=" + anyway]
+                                + (["-i", icon] if icon else []) + [title, body], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     except OSError:
         return None
     notice_id = None
@@ -238,6 +298,11 @@ def ask(title, body, anyway, timeout):
                     notice_id = int(lines[0])
             elif proc.poll() is not None:
                 break
+            else:
+                empty = empty + 1 if windows() == [] else 0
+                if empty >= SETTLE_EMPTY:
+                    gone = True
+                    break
     finally:
         if proc.poll() is None:
             proc.kill()
@@ -246,18 +311,22 @@ def ask(title, body, anyway, timeout):
         except subprocess.SubprocessError:
             pass
         close_notice(notice_id)
+    if gone:
+        return "gone"
     if proc.returncode not in (0, None, -9) and not lines:
         return None
     answer = [l for l in lines if l and not l.isdigit()]
     return "force" if "force" in answer else ""
 
 
-def notify_blocked(action, names, unknown=False):
-    """Show the notice and wait for "<Action> Anyway". Returns True when the user chose it. Without notify-send the notice
-    is still shown (through notify_plain, without the button): nothing is ended then. Without a notification server (safe mode)
+def notify_blocked(action, open_apps, unknown=False):
+    """Show the notice and wait for "<Action> Anyway". Returns "force" when the user chose it, "gone" when every window closed
+    meanwhile, "" otherwise. Without notify-send the notice is still shown (through notify_plain, without the button): nothing
+    is ended then. Without a notification server (safe mode)
     the question is still asked: D-Bus activation may start a daemon, which lives only until the session ends."""
     anyway, title = ACTIONS[action]
     anyway, title = tr(anyway), tr(title)
+    names = [name for name, _icon in open_apps]
     if unknown:
         body = tr(UNKNOWN_BODY)
     else:
@@ -267,11 +336,12 @@ def notify_blocked(action, names, unknown=False):
         # for this one question holds the name only until the session ends: asking is better than leaving the user unable to
         # log out while an application is open (review of the SS-05 change). battery-watch and crash-watch keep refusing.
         print("grassfield-session-end: no notification server: the question starts one by D-Bus activation (%s)" % ", ".join(names[:5] or ["unknown"]), file=sys.stderr)
-    answer = ask(title, body, anyway, bounded_seconds(os.environ.get("GRASSFIELD_SESSION_END_ASK_TIMEOUT"), float(ASK_TIMEOUT), 1.0, 3600.0))
+    answer = ask(title, body, anyway, bounded_seconds(os.environ.get("GRASSFIELD_SESSION_END_ASK_TIMEOUT"), float(ASK_TIMEOUT), 1.0, 3600.0),
+                 open_apps[0][1] if len(open_apps) == 1 else "")
     if answer is None:
         notify_plain(title, body)
-        return False
-    return answer == "force"
+        return ""
+    return answer
 
 
 def single_instance():
@@ -339,9 +409,10 @@ def main(argv):
         first = first_list(time.monotonic() + timeout)
         if first is None:
             print("grassfield-session-end: cannot list windows, nothing is ended", file=sys.stderr)
-            if not notify_blocked(action, [], unknown=True):
+            answer = notify_blocked(action, [], unknown=True)
+            if not answer:
                 return 3
-            forced = True
+            forced = answer == "force"
         else:
             # Ask the windows that exist now, once. A window that appears later is the application's own "Save changes?"
             # sheet: closing it would answer Cancel for the user, so it is left alone and counted as "still open".
@@ -349,13 +420,15 @@ def main(argv):
             known, current = settle(time.monotonic() + timeout)
             if not known:
                 print("grassfield-session-end: the window list stayed unknown, nothing is ended", file=sys.stderr)
-                if not notify_blocked(action, app_names(current), unknown=True):
+                answer = notify_blocked(action, apps(current), unknown=True)
+                if not answer:
                     return 3
-                forced = True
+                forced = answer == "force"
             elif current:
-                if not notify_blocked(action, app_names(current)):
+                answer = notify_blocked(action, apps(current))
+                if not answer:
                     return 3
-                forced = True
+                forced = answer == "force"
         # Chromium and friends finish writing; then one more look: a window that appeared during the grace (a late Save
         # sheet) or an answer that cannot be read stops the logout. The session ends only when every app has really quit.
         time.sleep(bounded_seconds(os.environ.get("GRASSFIELD_SESSION_END_GRACE"), 1.0, 0.0, 30.0))
@@ -363,7 +436,7 @@ def main(argv):
             last = windows()
             if last is None or last:
                 print("grassfield-session-end: windows are open after the grace, nothing is ended", file=sys.stderr)
-                if not notify_blocked(action, app_names(last or []), unknown=last is None):
+                if not notify_blocked(action, apps(last or []), unknown=last is None):
                     return 3
     else:
         time.sleep(bounded_seconds(os.environ.get("GRASSFIELD_SESSION_END_GRACE"), 1.0, 0.0, 30.0))

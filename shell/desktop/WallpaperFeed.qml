@@ -103,12 +103,22 @@ Scope {
         onTriggered: root.apply()
     }
 
-    // The carousel clock: only a folder with a timed interval.
+    // The carousel clock: only a folder with a timed interval, however many pictures it had at the last look: each turn lists it again
+    // (audit of 2026-12-25: a folder with one picture, or none yet, was never read again).
     Timer {
         interval: Math.max(1000, WallpaperConfig.intervalMs(root.cfg.interval))
         repeat: true
-        running: root.ready && root.cfg.source === "folder" && WallpaperConfig.intervalMs(root.cfg.interval) > 0 && root.files.length > 1
+        running: root.ready && root.cfg.source === "folder" && WallpaperConfig.intervalMs(root.cfg.interval) > 0
         onTriggered: root.requestAdvance()
+    }
+
+    // A folder that is not there (its disk is not plugged in yet) is looked for again each minute, whatever the interval, until it is back.
+    readonly property int folderRetryMs: 60000
+    Timer {
+        interval: root.folderRetryMs
+        repeat: true
+        running: root.ready && root.cfg.source === "folder" && root.reason === "folder-unavailable"
+        onTriggered: root.apply()
     }
 
     // ---- jobs: one WallpaperJob (one Process) per request ----
@@ -179,7 +189,7 @@ Scope {
             name: label,
             files: files.length,
             // The picture on screen: for a video wallpaper its poster frame (the lock screen's still).
-            file: status === "ready" || (status === "error" && currentFile !== "") ? currentFile : "",
+            file: ["ready", "error", "preparing"].indexOf(status) >= 0 ? currentFile : "",
             video: videoFile,
             // 0..1 while a video is being transcoded, -1 otherwise.
             progress: progress,
@@ -214,13 +224,19 @@ Scope {
 
     function fail(why: string): void {
         // The journal keeps every failure (the owner reads it in a live session), the Settings pane shows the reason.
-        console.warn("wallpaper: " + outputName + ": " + why + (currentSrc !== "" ? " (" + currentSrc + ")" : ""));
+        // (Once while it lasts: a folder that is away is looked for each minute.)
+        if (said !== why)
+            console.warn("wallpaper: " + outputName + ": " + why + (currentSrc !== "" ? " (" + currentSrc + ")" : ""));
+        said = why;
         // The reason first: whoever reacts to the status reads it (the desktop's "the source failed (…)" line).
         reason = why;
         status = "error";
         progress = -1;
         publish();
     }
+
+    property string said: ""
+    onDisplayChanged: said = ""
 
     // ---- the request ----
     function apply(): void {
@@ -304,6 +320,12 @@ Scope {
         startPrepare(e.file, f.fit, f.color);
     }
 
+    // The state while a new choice is made ready: the picture on screen keeps its own ("ready"), but a failure is the former choice's,
+    // over with it (A2b-17: a video being prepared stood under "The wallpaper can't be shown").
+    function startingStatus(): string {
+        return imageUrl === "" || status === "error" ? "preparing" : status;
+    }
+
     // The video wallpaper: probe (is it a video, how long, which codec), then transcode with progress.
     function applyVideo(): void {
         const c = cfg;
@@ -319,7 +341,7 @@ Scope {
         files = [];
         label = fileName(c.path);
         currentSrc = c.path;
-        status = imageUrl === "" ? "preparing" : status;
+        status = root.startingStatus();
         reason = "";
         progress = -1;
         publish();
@@ -394,7 +416,7 @@ Scope {
     // 6.12), which no fit accepts, so every file wallpaper failed with invalid-path ("This path can't be used", rc1-18).
     function startPrepare(path: string, fit: var, color: var): void {
         currentSrc = path;
-        status = imageUrl === "" ? "preparing" : status;
+        status = root.startingStatus();
         reason = "";
         publish();
         startJob("prepare", WallpaperConfig.prepareArgs(WallpaperState.tool, path, pixelWidth, pixelHeight, typeof fit === "string" && fit !== "" ? fit : cfg.fit, typeof color === "string" && color !== "" ? color : cfg.color, WallpaperState.preparedDir, Tokens.menubarHeight * scale, Tokens.wallpaperCacheMaxBytes, WallpaperState.currentFiles()), Tokens.wallpaperToolTimeoutMs, false);
@@ -515,8 +537,9 @@ Scope {
                 imageUrl = "file://" + o.file;
                 // `image`: the whole picture's luminance {mean, p5, p95} (the helper's sidecar; absent from older caches): the
                 // backdrop of the adaptive glass on a bare desktop (Backdrop.qml).
+                // `grid`: the same by cells (16 x 10), what lies under one label or one surface (Wallpaper.measureGrid).
                 // `mean`: the picture's mean colour, its ground (ADR-0040 ID-2).
-                display = {kind: "picture", color: "", url: imageUrl, strip: strip, image: o.image || null, mean: typeof o.mean === "string" ? o.mean : "", video: ""};
+                display = {kind: "picture", color: "", url: imageUrl, strip: strip, image: o.image || null, grid: WallpaperConfig.gridStats(o.grid), mean: typeof o.mean === "string" ? o.mean : "", video: ""};
                 videoFile = "";
                 progress = -1;
                 status = "ready";

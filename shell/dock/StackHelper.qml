@@ -28,6 +28,8 @@ QtObject {
     property bool watching: false
     // True once a window has arrived for this folder.
     property bool loaded: false
+    // The helper says the folder is not there (a stick taken out, a folder renamed or deleted); a window ends it.
+    property bool gone: false
 
     // A window arrived (also an unchanged one after a restart): the owner may look at `entries`.
     signal arrived
@@ -65,6 +67,7 @@ QtObject {
         root.total = parser.result.total;
         root.entries = parser.result.entries;
         root.loaded = true;
+        root.gone = false;
         root.retryMs = 5000;
         root.warned = false;
         root.arrived();
@@ -83,6 +86,7 @@ QtObject {
         root.total = 0;
         root.watching = false;
         root.loaded = false;
+        root.gone = false;
     }
 
     // The helper ends when this shell is not its parent any more (apps/stack-helper/src/main.cpp). A `var` property: an object
@@ -103,6 +107,7 @@ QtObject {
                     root.watching = false;
                     root.entries = [];
                     root.total = 0;
+                    root.gone = true;
                     root.arrived();
                 } else if (line.charAt(0) === "W") {
                     // read in slices of a few milliseconds; a newer window replaces one that is still being read

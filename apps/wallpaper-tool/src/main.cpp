@@ -184,6 +184,12 @@ int cmdPrepare(const QStringList &args)
                 touch.close();
             }
             QJsonObject r = o;
+            // A picture prepared before the grid was measured: measured now, once.
+            if (!r.contains(QStringLiteral("grid"))) {
+                r.insert(QStringLiteral("grid"), gridStats(QImage(image)));
+                if (writeAtomic(sidecar, QJsonDocument(r).toJson(QJsonDocument::Compact)))
+                    QFile::setPermissions(sidecar, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+            }
             r.insert(QStringLiteral("cached"), true);
             return finish(r, Ok);
         }
@@ -207,7 +213,9 @@ int cmdPrepare(const QStringList &args)
                      {QStringLiteral("strip"), stripStats(composed, rows)},
                      // The whole picture's luminance ({mean, p5, p95}): the backdrop range of the shell's adaptive glass
                      // (ADR-0024 section 2, G-3) on a bare desktop.
-                     {QStringLiteral("image"), stripStats(composed, composed.height()).value(QStringLiteral("all"))}};
+                     {QStringLiteral("image"), stripStats(composed, composed.height()).value(QStringLiteral("all"))},
+                     // The same by cells: what lies under one label, one line, one surface.
+                     {QStringLiteral("grid"), gridStats(composed)}};
     if (!writeAtomic(sidecar, QJsonDocument(meta).toJson(QJsonDocument::Compact)))
         return fail(WriteFailed, QStringLiteral("cannot write the sidecar"));
     QFile::setPermissions(sidecar, QFileDevice::ReadOwner | QFileDevice::WriteOwner);

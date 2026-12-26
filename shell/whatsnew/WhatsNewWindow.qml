@@ -105,6 +105,8 @@ PanelWindow {
         // The last view shown: Continue drops the notes at once, and the panel keeps its words while it fades out.
         version: win.lastView ? win.lastView.version : ""
         items: win.lastView ? win.lastView.items : []
+        all: win.lastView ? win.lastView.all : []
+        maxListHeight: win.height / 2
         onContinued: win.controller.continued()
         // The area under the panel (the legibility floor, Material.measureRect) is measured again once the entrance has settled.
         onSettledChanged: {

@@ -221,6 +221,16 @@ TestCase {
         compare(only.action, "forward");
     }
 
+    // A2b-14: a file panel, or the window that waits for one, is never put away by a click: the app comes forward instead.
+    function test_aPanelIsNeverMinimized() {
+        const panel = Object.assign(cw("p", false, true, true, 9), {panel: true});
+        const waits = Object.assign(cw("w", false, true, false, 5), {panel: true});
+        const plan = Launch.clickPlan([waits, panel], true);
+        compare(plan.action, "forward");
+        compare(plan.refs, ["w", "p"], "the panel last, in front");
+        compare(Launch.clickPlan([waits, panel, cw("o", false, true, false, 3)], true), {action: "minimize", refs: ["o"]}, "another window of the app still goes");
+    }
+
     function test_clickAllMinimizedRestoresAll() {
         const plan = Launch.clickPlan([cw("a", true, true, false, 5), cw("b", true, true, false, 9), cw("c", true, true, false, 2)], true);
         compare(plan.action, "restore");

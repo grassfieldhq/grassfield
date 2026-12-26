@@ -36,6 +36,13 @@ Singleton {
     // those Halves, Quarters and Arrange items), keyed by address; {} without one, a malformed reply or window-tiling. Read
     // again when the Window menu opens.
     property var unfitZones: ({})
+    // The windows another window opened (WindowTiling.parseParents: Compositor.openerOf, ownerOf); {} without one, or from an older
+    // plugin. Read again whenever a window opens.
+    property var parents: ({})
+    // Windows that opened since the last reply asked for: whose they are is not known yet (address -> true). A panel would
+    // otherwise show as an app of its own for a moment; never held longer than openerWaitMs.
+    property var arriving: ({})
+    readonly property int openerWaitMs: 400
     // The generation whose suggestion the fetch waits for (-1: none).
     property real wantedGen: -1
     // A suggestion asked for is on its way (from the notice of its arrangement until its reply is read or the deadline passes):
@@ -160,6 +167,8 @@ Singleton {
                 root.fixed = [];
                 root.filled = [];
                 root.unfitZones = {};
+                root.parents = {};
+                root.arriving = {};
             }
         }
     }
@@ -167,6 +176,37 @@ Singleton {
     Component.onCompleted: {
         if (Compositor.canGroups || Compositor.canSplit || Compositor.canTile)
             root.fetch();
+    }
+
+    // A window opened: who opened it is asked in the same event loop pass as the other windows that come with it, and once more
+    // shortly after (an application may name the opener of a window it already shows).
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event: HyprlandEvent): void {
+            if (event.name !== "openwindow" || !Compositor.canTile)
+                return;
+            const address = Compositor.normalAddress(event.data.split(",")[0]);
+            if (address !== "")
+                root.arriving = Object.assign({}, root.arriving, {[address]: true});
+            openerAsk.restart();
+            openerWait.restart();
+        }
+    }
+
+    Timer {
+        id: openerAsk
+        interval: 0
+        onTriggered: root.fetch()
+    }
+
+    Timer {
+        id: openerWait
+        interval: root.openerWaitMs
+        onTriggered: {
+            root.arriving = ({});
+            root.fetch();
+        }
     }
 
     // A reply read (or one that does not read: an empty or malformed text).
@@ -202,6 +242,13 @@ Singleton {
         const unfitZones = Compositor.canTile ? WindowTiling.parseUnfitZones(text) : null;
         if (unfitZones !== null)
             root.unfitZones = unfitZones;
+        const parents = Compositor.canTile ? WindowTiling.parseParents(text) : null;
+        if (parents !== null) {
+            if (JSON.stringify(parents) !== JSON.stringify(root.parents))
+                root.parents = parents;
+            if (Object.keys(root.arriving).length > 0)
+                root.arriving = ({});
+        }
         if (splits !== null)
             root.retried = false;
         if (adopted !== null) {

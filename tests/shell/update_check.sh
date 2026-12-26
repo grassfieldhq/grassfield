@@ -25,15 +25,18 @@ PATH=/usr/bin:/bin
 case "$*" in
   --repo-list) cat "$FAKE/repo-list" ;;
   GPGDir) echo /nonexistent/gnupg/ ;;
+  DBPath) echo /nonexistent/pacman/ ;;
   "--repo grassfield Server") cat "$FAKE/servers-expanded" ;;
   *) exit 1 ;;
 esac
 SH
-# fakeroot -- pacman -Sy …: the [grassfield]-only sync; its arguments are logged; fails when state/health-fail exists.
+# fakeroot -- pacman -Sy …: the [grassfield]-only sync; its arguments are logged; fails when state/health-fail exists. The sync
+# without [grassfield] (system.conf, while blocking) is another one: it fails when state/system-fail exists.
 cat >"$tmp/bin/fakeroot" <<'SH'
 #!/bin/sh
 PATH=/usr/bin:/bin
 echo "$*" >>"$FAKE/fakeroot.log"
+case "$*" in *system.conf*) [ -e "$FAKE/system-fail" ] && exit 1; exit 0 ;; esac
 [ -e "$FAKE/health-fail" ] && { echo "error: failed to synchronize all databases (unexpected error)" >&2; exit 1; }
 exit 0
 SH
@@ -58,6 +61,8 @@ case "$*" in
   "-Q "*) line=$(grep "^$2 " "$FAKE/installed") || exit 1; echo "$line" ;;
   *"-Sql grassfield") cat "$FAKE/grassfield-names" ;;
   "-Sup --noconfirm --print-format %n %s --dbpath "*" --logfile /dev/null") echo "$6" >"$FAKE/sizes.db"; [ -e "$FAKE/sizes" ] || exit 1; cat "$FAKE/sizes" ;;
+  "-Qu --config "*"/system.conf --dbpath "*) cp "$3" "$FAKE/system.conf"; [ -s "$FAKE/updates" ] || exit 1; cat "$FAKE/updates" ;;
+  "-Sup --config "*"/system.conf --noconfirm --print-format %n %s --dbpath "*" --logfile /dev/null") [ -e "$FAKE/sizes" ] || exit 1; cat "$FAKE/sizes" ;;
   *) exit 1 ;;
 esac
 SH
@@ -81,7 +86,7 @@ SH
 chmod +x "$tmp/bin"/*
 
 cat >"$tmp/test.py" <<'PY'
-import fcntl, importlib.machinery, importlib.util, json, os, shutil, signal, subprocess, sys, time
+import calendar, fcntl, importlib.machinery, importlib.util, json, os, shutil, signal, subprocess, sys, time
 sys.dont_write_bytecode = True  # no __pycache__ in packaging/bin (it would be packaged)
 root, tmp = sys.argv[1:3]
 helper = root + "/packaging/bin/grassfield-update-check"
@@ -143,6 +148,7 @@ def notes(releases, channel="stable", raw=None):
     with open(d + "/grassfield-notes.json", "wb") as f: f.write(data)
     with open(d + "/grassfield-notes.json.sig", "wb") as f: f.write(b"sig")
 
+m.built_at = lambda: 0  # the fake clock's days are before this checkout's file; the cases of the clock set their own
 def run(now=1793000000, offline=False, seconds=None):
     c = m.Checker(tmp + "/cache/grassfield", offline, now=now, children=m.Children(seconds) if seconds else None)
     return c.run()
@@ -312,6 +318,37 @@ check("the Server changed: its own grassfield.{db,files}{,.sig} dropped, extra.d
       not any(os.path.exists(c + "/" + db + "/sync/grassfield.db" + s) for db in ("checkup-db", "health-db") for s in ("", ".sig"))
       and os.path.exists(c + "/checkup-db/sync/extra.db"), os.listdir(c + "/checkup-db/sync"))
 
+# -- A12-07: a clock that is behind is named, never the servers, and starts no `blocking` episode
+setup(); put("health-fail", ""); m.built_at = lambda: 1793000000
+r = run(now=90000); r2 = run(now=90000 + 7200)
+check("a clock before this program was built: failed/clock, asked again 15 minutes later, never blocking", r["state"] == "failed" and r["error"] == "clock"
+      and r["retryAt"] == m.iso(90900) and r2["error"] == "clock" and not os.path.exists(c + "/health-db/failures"), (r, r2))
+check("without a network it is the network that is named", run(now=90000, offline=True)["error"] == "offline")
+check("a day behind is no wrong clock (a build dated in another time zone)", run(now=1793000000 - 80000)["error"] == "unavailable")
+rm("health-fail"); put("checkupdates-fail", ""); r = run(now=90000); rm("checkupdates-fail")
+check("the other servers refused for the clock: the same", r["error"] == "clock", r)
+check("a clock that is right, or servers that answer all the same: nothing about it", run(now=90000)["state"] == "up-to-date")
+m.built_at = lambda: 0
+
+# -- A12-07: the session's start on the clock as it is now, whatever the clock said at the login
+sig = "abc123_4242_77"; rt = tmp + "/runtime"; os.makedirs(rt + "/hypr/" + sig)
+p = subprocess.Popen(["sleep", "60"]); began = time.time()
+with open(rt + "/hypr/" + sig + "/hyprland.lock", "w") as f: f.write("%d\nwayland-1\n" % p.pid)
+old = {k: os.environ.get(k) for k in ("HYPRLAND_INSTANCE_SIGNATURE", "XDG_RUNTIME_DIR")}
+os.environ.update(HYPRLAND_INSTANCE_SIGNATURE=sig, XDG_RUNTIME_DIR=rt)
+time.sleep(1)
+s = m.session_start(time.time())
+check("the session started when its compositor did, not in 1970 as its signature says", s["id"] == sig
+      and abs(calendar.timegm(time.strptime(s["startedAt"], "%Y-%m-%dT%H:%M:%SZ")) - began) <= 2, (s, began))
+s = m.session_start(1893456000)
+check("the clock moved years ahead: still a second or two ago on it", abs(calendar.timegm(time.strptime(s["startedAt"], "%Y-%m-%dT%H:%M:%SZ")) - 1893456000) <= 4, s)
+p.kill(); p.wait()
+check("the compositor is gone: no time", m.session_start(time.time()) is None)
+os.environ["HYPRLAND_INSTANCE_SIGNATURE"] = "../../etc_1_1"
+check("a signature of another shape: no time, no path", m.session_start(time.time()) is None)
+for k, v in old.items():
+    os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
 # -- A7h: blocking only after two failures in a row, 15 minutes apart (fake clock)
 setup(); put("health-fail", ""); t0 = 1793000000
 r = run(now=t0)
@@ -323,6 +360,23 @@ r = run(now=t0 + 900)
 check("a failure 15 minutes after the first -> blocking, episode = the first failure", r["state"] == "blocking" and r["episode"] == t0, r)
 r = run(now=t0 + 4000)
 check("still failing later -> the same episode", r["state"] == "blocking" and r["episode"] == t0, r)
+check("blocking with no other update: the system was read without [grassfield], nothing to list",
+      r["systemListed"] is True and r["others"] == 0 and r["omarchy"]["available"] is None, r)
+# U47: Grassfield's server down holds back neither Omarchy's release nor the system's fixes: the answer lists them.
+put("updates", "omarchy 4.0.4-1 -> 4.0.6-1\nopenssl 4.1.0-1 -> 4.1.1-1\nqt6-base 6.11-1 -> 6.12-1 [ignored]\n"); put("sizes", "omarchy 1000\nopenssl 24\n")
+r = run(now=t0 + 4500)
+check("blocking lists the system's updates, sizes included; no Grassfield release", r["state"] == "blocking" and r["systemListed"] is True
+      and r["omarchy"]["available"] == "4.0.6-1" and [p["name"] for p in r["otherPackages"]] == ["openssl"] and r["others"] == 1
+      and r["downloadSize"] == 1024 and r["grassfield"]["available"] is None and r["grassfield"]["installed"] == "1.0.0-1", r)
+with open(S + "/system.conf") as f: text = f.read()
+check("read with pacman's own configuration less its [grassfield] section", text == "[options]\n[core]\nInclude = /etc/pacman.d/mirrorlist\n\n", text)
+check("in checkupdates' own database folder, never the system's", "--dbpath " + c + "/checkup-db" in open(S + "/fakeroot.log").read().splitlines()[-1])
+put("system-fail", ""); r = run(now=t0 + 4600); rm("system-fail")
+check("the other servers failing too: blocking, nothing listed", r["state"] == "blocking" and "systemListed" not in r and r["others"] == 0, r)
+check("without_section keeps every other section, a commented header and the text after it",
+      m.without_section("[options]\nA = 1\n#[grassfield]\n [grassfield] # x\nInclude = y\n[extra]\nB\n[grassfield]\nC\n", "grassfield")
+      == "[options]\nA = 1\n#[grassfield]\n[extra]\nB\n")
+put("updates", "")
 rm("health-fail"); r = run(now=t0 + 5000)
 check("a success ends the episode", r["state"] == "up-to-date" and not os.path.exists(c + "/health-db/failures"), r)
 put("health-fail", ""); r = run(now=t0 + 6000)

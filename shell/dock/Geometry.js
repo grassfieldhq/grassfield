@@ -32,6 +32,11 @@ function metrics(size, base) {
     };
 }
 
+// Whether a tile of `size` px is too small for a counter of `badge` px with its number: under half as large again.
+function badgeCompact(size, badge) {
+    return size < 1.5 * badge;
+}
+
 // Shrink to fit (requirement 26): when the icons no longer fit along the screen, the whole Dock gets smaller so the shelf
 // stays on screen. The tile size to use for `requested` px tiles: the requested size while the shelf fits in `available` px
 // along the Dock, else the largest whole size that does, never below `floor`. `tiles` icon tiles, `separators` separators of
@@ -43,6 +48,55 @@ function fitSize(requested, tiles, separators, separatorWidth, spacing, padding,
     const fixed = 2 * padding + separators * separatorWidth + Math.max(0, tiles + separators - 1) * spacing;
     const fit = Math.floor((available - fixed) / tiles);
     return Math.max(Math.min(requested, floor), Math.min(requested, fit));
+}
+
+// The tiles left out of a Dock that cannot shrink any further (requirement 26, A4-34): at `size` px (the floor) the row of `items` is
+// longer than `room`, so tiles go until it fits, each kind from its last one: the recent apps and their divider, the apps kept in the Dock
+// that do not run, the minimized windows, the running apps. Files, Apps, the folders, the separator and the Trash stay. An array beside
+// `items`, true for a tile that is left out, or [] when every tile fits.
+function leftOut(items, room, size, separatorWidth, spacing, padding) {
+    const list = Array.from(items || []);
+    const width = it => (it.kind === "separator" ? separatorWidth : size) + spacing;
+    let used = 2 * padding - spacing;
+    list.forEach(it => {
+        used += width(it);
+    });
+    if (!(room > 0) || !(size > 0) || used <= room)
+        return [];
+    const out = list.map(() => false);
+    const idle = it => it.kind === "app" && !(it.windows && it.windows.length > 0) && it.fixed !== true;
+    const recent = it => idle(it) && it.recent === true;
+    const kinds = [recent, idle, it => it.kind === "minimized", it => it.kind === "app" && it.fixed !== true];
+    for (const goes of kinds) {
+        for (let i = list.length - 1; i >= 0 && used > room; i--) {
+            if (out[i] || !goes(list[i]))
+                continue;
+            out[i] = true;
+            used -= width(list[i]);
+            const divider = list.findIndex(it => it.kind === "separator" && it.divider);
+            if (divider >= 0 && !out[divider] && !list.some((it, k) => recent(it) && !out[k])) {
+                out[divider] = true;
+                used -= width(list[divider]);
+            }
+        }
+    }
+    return out;
+}
+
+// centersFor over the tiles that are shown: a tile that is left out has no centre (NaN) and takes no room.
+function centersShown(widths, out, spacing, left) {
+    const shown = widths.filter((w, i) => out[i] !== true);
+    const at = centersFor(shown, spacing, left);
+    let k = 0;
+    return widths.map((w, i) => out[i] === true ? NaN : at[k++]);
+}
+
+// Where tile `index` is along the Dock, or for one that is left out the last tile shown (the Trash).
+function centreOf(centers, index) {
+    if (isFinite(centers[index]))
+        return centers[index];
+    const shown = centers.filter(c => isFinite(c));
+    return shown.length > 0 ? shown[shown.length - 1] : NaN;
 }
 
 // Centres of tiles with the given widths, laid out from `left` with `spacing` between them (the layout along the Dock).
@@ -305,6 +359,15 @@ function startScreen(names, focused, preferred) {
     if (preferred && names.indexOf(preferred) >= 0)
         return preferred;
     return names.indexOf(focused) >= 0 ? focused : "";
+}
+
+// The output the one Dock moves to when the active display changed to `active` (R-4.2.7, Q-21, Q-22), "" for none: not with a Dock on
+// every display, not before it is settled, and not while the Dock is in use (the pointer on it, a drag, its menu, the keyboard): it
+// then waits for the end of it.
+function followScreen(allDisplays, settled, inUse, active, current, names) {
+    if (allDisplays === true || settled !== true || inUse === true || !active || active === current || names.indexOf(active) < 0)
+        return "";
+    return active;
 }
 
 // The output that has the Dock: the chosen one while it still exists, else the start output, else the first.

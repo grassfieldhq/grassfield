@@ -39,7 +39,7 @@ SettingsPage {
 
     // A time of the schedule in the region's short form ("10:00 PM", « 22:00 »).
     function timeText(minute: int): string {
-        return new Date(2000, 0, 1, Math.floor(minute / 60), minute % 60).toLocaleTimeString(Qt.locale(), Locale.ShortFormat);
+        return Appearance.timeText(new Date(2000, 0, 1, Math.floor(minute / 60), minute % 60));
     }
 
     Component.onCompleted: {
@@ -147,21 +147,22 @@ SettingsPage {
         footnote: root.apps.length === 0 ? qsTr("Apps appear here after they send a notification.") : qsTr("The apps turned on here still show their banners and play the notification sound while Calm is on.")
 
         Repeater {
-            model: root.apps
+            model: Senders.rows(root.apps)
 
             delegate: SettingsRow {
                 id: appRow
 
-                required property string modelData
+                // {title, names}: the senders the row stands for (Senders.rows).
+                required property var modelData
 
-                title: appRow.modelData
+                title: appRow.modelData.title
                 useAppIcon: true
-                appIcon: root.iconFor(appRow.modelData)
+                appIcon: root.iconFor(appRow.modelData.names[0])
 
                 Toggle {
-                    accessibleName: qsTr("Allow %1 during Calm").arg(appRow.modelData)
-                    checked: NotificationPrefs.allowedIn(root.allowed, appRow.modelData)
-                    onToggled: c => root.store.set("calm.allowedApps", NotificationPrefs.withAllowed(root.allowed, appRow.modelData, c))
+                    accessibleName: qsTr("Allow %1 during Calm").arg(appRow.modelData.title)
+                    checked: appRow.modelData.names.every(n => NotificationPrefs.allowedIn(root.allowed, n))
+                    onToggled: c => root.store.set("calm.allowedApps", appRow.modelData.names.reduce((list, n) => NotificationPrefs.withAllowed(list, n, c), root.allowed))
                 }
             }
         }

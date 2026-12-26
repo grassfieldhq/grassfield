@@ -491,6 +491,30 @@ TestCase {
         compare(Object.keys(Logic.parseMemory(text).devices).length, Logic.MEMORY_LIMIT);
     }
 
+    // S1-21, A11-56: the volume keys; up gives a muted output its sound back, down and a sound that is on change the level alone.
+    function test_keyCommands() {
+        const at = "@DEFAULT_AUDIO_SINK@";
+        compare(Logic.keyCommands("up", at, 1, false), [["set-volume", "-l", "1", at, "5%+"]]);
+        compare(Logic.keyCommands("up", at, 1, true), [["set-volume", "-l", "1", at, "5%+"], ["set-mute", at, "0"]]);
+        compare(Logic.keyCommands("up", "57", Logic.LOUDER_MAX, false), [["set-volume", "-l", "1.5", "57", "5%+"]]);
+        compare(Logic.keyCommands("down", at, 1, true), [["set-volume", at, "5%-"]]);
+        compare(Logic.keyCommands("mute", "57", 1, true), [["set-mute", "57", "toggle"]]);
+        compare(Logic.keyCommands("microphone", "57", 1, true), [["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]]);
+        compare(Logic.keyCommands("louder", at, 1, false), []);
+    }
+
+    // S1-22: a processing output (Omarchy's speaker tuning, EasyEffects) is not where the loudness is; a device is.
+    function test_processing() {
+        for (const n of ["omarchy_speaker_tuning", "effect_input.speakers", "easyeffects_sink"])
+            verify(Logic.processing(n), n);
+        for (const n of ["alsa_output.pci-0000_00_1f.3.analog-stereo", "bluez_output.AA_BB.1", "", undefined])
+            verify(!Logic.processing(n), String(n));
+        verify(Logic.nodeName("alsa_output.pci-0000_00_1f.3.analog-stereo"));
+        verify(!Logic.nodeName("-x"));
+        verify(!Logic.nodeName("a b"));
+        verify(!Logic.nodeName(""));
+    }
+
     function test_noteLine() {
         compare(Logic.describeNote({event: "switched", name: "Buds", key: "bluez:A0:B1:C2:D3:E4:F5", reason: "r"}),
                 "audio routing: switched Buds (bluez:XX:XX:XX:XX:XX:XX): r");

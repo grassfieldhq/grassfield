@@ -29,8 +29,10 @@ SettingsPage {
     property string language: ""
     readonly property bool installed: root.backend.omarchyLanguage === true
     readonly property string note: General.languageNote(root.installed, root.system.dev, root.listAnswered, root.languages.length)
-    // The session's language (its LANG: the locale Settings itself runs in).
-    readonly property string sessionLanguage: General.languageName(Qt.locale().nativeLanguageName, Qt.locale().name)
+    // The language of Settings' words ("fr_FR": main.cpp). The default locale may be another region's (region.formats).
+    readonly property string uiLanguage: Qt.uiLanguage !== "" ? Qt.uiLanguage : Qt.locale().name
+    // The session's language (its LANG).
+    readonly property string sessionLanguage: General.languageName(Qt.locale(root.uiLanguage).nativeLanguageName, root.uiLanguage)
     // The language sent to omarchy-language until it answered, then the one to log in again for. Whether it still runs is the
     // Backend's (a visit while it runs shows it and cannot start a second one).
     property string pending: ""
@@ -41,8 +43,8 @@ SettingsPage {
     readonly property var regions: root.backend ? root.backend.regionLocales() : []
     readonly property string formats: root.store.value("region.formats")
     // The formats the shell uses (General.formatsLocale, the Translator's rule): the language in the chosen region, else the
-    // language's own (Settings itself runs in the language's).
-    readonly property var formatsLocale: General.formatsLocale(Qt.locale().name, root.formats)
+    // language's own.
+    readonly property var formatsLocale: General.formatsLocale(root.uiLanguage, root.formats)
     // A fixed sample, so the formats compare: 19 August of this year, 1 234 567.89.
     readonly property date sample: new Date(new Date(root.now).getFullYear(), 7, 19)
 
@@ -64,7 +66,7 @@ SettingsPage {
 
     // Choosing the language's own region stores "auto" (the formats then follow a later language change).
     function setRegion(name: string): void {
-        root.store.set("region.formats", name === Qt.locale().name ? "auto" : name);
+        root.store.set("region.formats", name === root.uiLanguage ? "auto" : name);
     }
 
     Component.onCompleted: {
@@ -140,36 +142,44 @@ SettingsPage {
 
     SettingsGroup {
         // The formats as they read now (the long date and time, then the short one, an amount and a number).
+        // A long date wraps inside the row's insets, whole, and the row grows by its lines (audit 2, A8-09: it touched both edges and was cut).
         Item {
+            id: formats
             width: parent.width
-            height: Tokens.settingsPreviewRowHeight
+            readonly property real lineGap: Math.max(Tokens.settingsPreviewLineGap, Tokens.typographyBodyLineHeight)
+            readonly property real secondBaseline: Tokens.settingsPreviewFirstBaseline + (first.lineCount - 1) * Tokens.typographyBodyLineHeight + formats.lineGap
+            height: Tokens.settingsPreviewRowHeight + formats.secondBaseline - Tokens.settingsPreviewFirstBaseline - Tokens.settingsPreviewLineGap
             Accessible.role: Accessible.StaticText
             Accessible.name: first.text + ". " + second.text
 
-            ElidedText {
+            Text {
                 id: first
                 textFormat: Text.PlainText
+                x: Tokens.settingsRowInset
                 y: Tokens.settingsPreviewFirstBaseline - baselineOffset
-                width: parent.width
+                width: parent.width - 2 * Tokens.settingsRowInset
                 horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 text: qsTr("%1 at %2").arg(root.formatsLocale.toString(new Date(root.now), root.formatsLocale.dateFormat(Locale.LongFormat)))
-                    .arg(root.formatsLocale.toString(new Date(root.now), root.formatsLocale.timeFormat(Locale.LongFormat)))
+                    .arg(root.formatsLocale.toString(new Date(root.now), ClockHours.pattern(root.formatsLocale.timeFormat(Locale.LongFormat), Appearance.clockHours)))
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
             }
             Row {
                 id: second
-                readonly property string text: [root.formatsLocale.toString(new Date(root.now), root.formatsLocale.dateTimeFormat(Locale.ShortFormat)),
+                readonly property string text: [Appearance.dateTimeText(new Date(root.now), root.formatsLocale),
                     Number(12345.67).toLocaleCurrencyString(root.formatsLocale), root.formatsLocale.toString(4567.89, "f", 2)].join(", ")
                 x: Math.round((parent.width - width) / 2)
-                y: Tokens.settingsPreviewFirstBaseline + Tokens.settingsPreviewLineGap - shortDate.baselineOffset
+                y: formats.secondBaseline - shortDate.baselineOffset
                 spacing: Tokens.settingsPreviewItemGap
 
                 Text {
                     id: shortDate
                     textFormat: Text.PlainText
-                    text: root.formatsLocale.toString(new Date(root.now), root.formatsLocale.dateTimeFormat(Locale.ShortFormat))
+                    text: Appearance.dateTimeText(new Date(root.now), root.formatsLocale)
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
@@ -197,7 +207,7 @@ SettingsPage {
                 inline: true
                 accessibleName: qsTr("Region")
                 model: root.regions.map(r => ({id: r.name, text: r.territory}))
-                value: root.formats !== "auto" ? root.formats : Qt.locale().name
+                value: root.formats !== "auto" ? root.formats : root.uiLanguage
                 onPicked: id => root.setRegion(id)
             }
         }

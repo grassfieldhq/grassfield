@@ -862,13 +862,21 @@ namespace gf::tiling {
         int                            grid        = 1;
         std::vector<const TileRecord*> windows;
     };
+    // A window opened by another one (xdg_toplevel.set_parent, X11's transient-for): a panel or a dialog. `modal`: its parent takes
+    // no input meanwhile.
+    struct WindowParent {
+        uint64_t address = 0;
+        uint64_t parent  = 0;
+        bool     modal   = false;
+    };
     // The reply of `hyprctl grassfield-tiling`: "splits" the Split View Desktops with their members and whether one waits for
     // its second window (TL33), "unfit" the windows that do not fit half of their output (the Window menu greys their Full
     // Screen Tile, D57), "fixed" the windows of fixed size (fixedSize: the Window menu greys their Zoom and tiling items),
     // "unfitZones" the windows that do not fit some offered zone with those zones (always present; the Window menu greys those
-    // Halves, Quarters and Arrange items, D69), "suggestion" null without one.
+    // Halves, Quarters and Arrange items, D69), "parents" the windows another window opened, with it (the shell counts a panel or
+    // a dialog as its opener's application), "suggestion" null without one.
     std::string stateJson(uint64_t generation, std::span<const StateOutput> outputs, const Suggestion* suggestion = nullptr,
                           std::span<const SplitDesk> splits = {}, std::span<const uint64_t> unfit = {}, std::span<const uint64_t> fixed = {},
-                          std::span<const WindowFit> unfitZones = {});
+                          std::span<const WindowFit> unfitZones = {}, std::span<const WindowParent> parents = {});
 
 } // namespace gf::tiling

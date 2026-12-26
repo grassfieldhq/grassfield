@@ -439,6 +439,44 @@ mv "$tmp/omarchy/off" "$tmp/omarchy/bin/omarchy-provision-user"
 grep -q "done/finalize-user.*grassfield-terminal-theme account; .*omarchy-provision-next-boot" "$root/config/hypr/grassfield/autostart.lua" &&
   pass "the session's start runs it, then what an update left for the next login (A11-37)" || fail "autostart.lua does not run them"
 
+echo "== the person's own theme (A2b-25)"
+# As the shell and Settings run it, with the test's own state directory; each theme with its colours.
+own() {
+  env -i PATH="$test_path" HOME="$tmp/home" TMPDIR="$tmp/t" XDG_RUNTIME_DIR="$tmp/run" GRASSFIELD_CONFIG_HOME="$tmp/cfg" \
+    GRASSFIELD_STATE_HOME="$tmp/statehome" OMARCHY_PATH="$tmp/omarchy" GRASSFIELD_DEV=1 GRASSFIELD_TERMINAL_THEME_SHIMS="$tmp/shims" \
+    LOG="$tmp/log" STATE="$tmp/state" "${as_user[@]}" "$helper" "$1" 2>&1 </dev/null
+}
+cfg() { put "$tmp/cfg/grassfield.json" "$1"; }
+mkdir -p "$tmp/statehome"
+((EUID == 0)) && chown 65534:65534 "$tmp/statehome"
+put "$tmp/state" "Nord"
+cfg '{"version":1,"terminal":{"matchAppearance":true,"darkTheme":"Tokyo Night"}}'
+expect "the appearance takes over" "$(own dark)" "applied Tokyo Night (dark)"
+expect "  the theme from before is kept by name" "$(cat "$tmp/statehome/terminal-theme-before")" "Nord"
+cfg '{"version":1,"terminal":{"matchAppearance":true,"darkTheme":"Gruvbox"}}'
+own dark >/dev/null
+expect "  once: a later change does not replace it" "$(cat "$tmp/statehome/terminal-theme-before")" "Nord"
+expect "own does nothing while the switch is on" "$(own own)" "skipped: Match Appearance is on"
+cfg '{"version":1,"terminal":{"matchAppearance":false}}'
+expect "the switch off gives it back" "$(own own)" "applied Nord (own)"
+expect "  and forgets it" "$([[ -e $tmp/statehome/terminal-theme-before ]] && echo kept || echo gone)" gone
+expect "  nothing more to go back to" "$(own own)" "skipped: no theme of your own to go back to"
+cfg '{"version":1,"terminal":{"matchAppearance":false,"theme":"White"}}'
+expect "a theme chosen while it is off is applied" "$(own own)" "applied White (own)"
+cat >"$tmp/omarchy/bin/omarchy-theme-list" <<'SH'
+#!/bin/sh
+printf '%s\n' "Gruvbox" "Lupine" "Mine" "Nord" "White"
+SH
+chmod 755 "$tmp/omarchy/bin/omarchy-theme-list"
+theme() { mkdir -p "$tmp/omarchy/themes/$1" && put "$tmp/omarchy/themes/$1/colors.toml" "$2"; }
+theme gruvbox 'background = "#282828"'
+theme white 'background = "#ffffff"'
+theme nord 'background = "#2e3440"'
+theme lupine 'mode = "light"'
+put "$tmp/log" ""
+expect "the list tells light from dark, and the current one" "$(own list | tr '\t\n' ':|')" "dark:Gruvbox|light:Lupine|dark:Mine|dark:Nord|light:White|current:White|"
+expect "  and changes nothing" "$(called)" 0
+
 echo "== usage"
 for args in "" "auto" "dark extra"; do
   # shellcheck disable=SC2086

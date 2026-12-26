@@ -645,7 +645,9 @@ namespace gf::ipc {
                 };
                 const auto owner = surfaces::ownerOf(surfaces::keyboardFocus());
                 if (owner.layer) {
-                    put("layer");
+                    // With the layer's namespace: the desktop and Search want another meaning of one chord (Super+Backspace).
+                    put("layer:");
+                    put(std::string_view{owner.layer->m_namespace}.substr(0, gfc::kMaxHolderClass));
                 } else if (owner.window) {
                     put("window:");
                     put(std::string_view{gf::compat::appClass(owner.window)}.substr(0, gfc::kMaxHolderClass));

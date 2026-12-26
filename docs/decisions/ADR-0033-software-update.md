@@ -376,8 +376,8 @@ other option was Omarchy's model, sudo in its floating terminal (A). The pieces:
      `org.grassfield.packages.hold`: program `/usr/lib/grassfield/grassfield-hold-helper` (verbs `hold` and `unhold` only;
      pkexec maps a program path to one action, so the helper runs under that action and no other), `allow_any` and
      `allow_inactive` `no`, `allow_active` `auth_admin` (a password every time, as for Update Now, SU-M1). Its message says what
-     it does: "Authentication is required to let system updates install versions Grassfield has not tested, or to hold them
-     back again". The channel helper has no hold verb.
+     it does: "Allow system updates that Grassfield has not tested, or hold them back again" (the sentence says the act alone since
+     2026-12-25: the sheet itself asks for the password, and the longer one was cut). The channel helper has no hold verb.
    The dialog is Grassfield's polkit sheet in a Grassfield session (SEC6), Omarchy's agent in an Omarchy session, and pkexec
    itself on a text console.
 3. **`grassfield-channel-set [stable|beta|off|repair]`**, in `/usr/bin`, is the user's command; it refuses to run as root.

@@ -296,13 +296,16 @@ function motionCall(reduced) {
 // push, and exactly one "configreloaded" for a config reload (the push that follows it emits none). blurAnswer() reads that
 // answer. "" for anything but integers in range (callers must not dispatch it). `off`: no blur at all (a computer without a graphics
 // card at the Opaque level, services/Drawing.qml: nothing would show through, and the processor draws it at each frame).
-var blurLimits = {sizeMin: 1, sizeMax: 64, passesMin: 1, passesMax: 6};
+// 0 passes (the Reduced effects): no blur, one switch for every surface; any other count turns it on again.
+var blurLimits = {sizeMin: 1, sizeMax: 64, passesMin: 0, passesMax: 6};
 
 function blurCall(size, passes, off) {
     const ok = (v, lo, hi) => typeof v === "number" && isFinite(v) && Math.floor(v) === v && v >= lo && v <= hi;
     if (!ok(size, blurLimits.sizeMin, blurLimits.sizeMax) || !ok(passes, blurLimits.passesMin, blurLimits.passesMax))
         return "";
-    return "function() hl.config({ decoration = { blur = { enabled = " + (off === true ? "false" : "true") + ", size = " + size + ", passes = " + passes + " } } }) end";
+    if (passes === 0 || off === true)
+        return "function() hl.config({ decoration = { blur = { enabled = false } } }) end";
+    return "function() hl.config({ decoration = { blur = { enabled = true, size = " + size + ", passes = " + passes + " } } }) end";
 }
 
 // The session's ground (ADR-0040 ID-2): the compositor's background colour, sent as one Lua call like the blur. "" for anything
@@ -445,6 +448,13 @@ function configCall(key, value) {
     if (typeof value !== "string" || (Array.isArray(rule) ? rule.indexOf(value) < 0 : !rule.test(value)))
         return "";
     return guardedPluginCall("config", ["\"" + key + "\"", "\"" + value + "\""]);
+}
+
+// A list of Hyprland's window data (`tags`, `at`, `size` of a Quickshell lastIpcObject) as a JavaScript array, `fallback` when there is
+// none. Quickshell gives a QVariantList, for which Array.isArray() is false: the test by Array.isArray lost every window's tags, place
+// and size (audit of 2026-12-25; the Overview then left an empty band over the windows that draw their own bar).
+function listOf(value, fallback) {
+    return value !== null && value !== undefined && typeof value === "object" && value.length > 0 ? Array.from(value) : fallback;
 }
 
 // Validated lowercase hex of a Hyprland window address ("0x" prefix optional), "" if invalid.
@@ -604,7 +614,7 @@ function minimizeRequestAddress(data) {
 }
 
 // The answer of the request socket to the blur push: "ok", "rejected" (an error answer: the shell stops pushing, the config's
-// own 18 / 3 stays) or "unknown" (nothing readable).
+// own 18 / 2 stays) or "unknown" (nothing readable).
 function blurAnswer(reply) {
     if (typeof reply !== "string")
         return "unknown";

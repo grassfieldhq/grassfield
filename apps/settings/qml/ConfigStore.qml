@@ -10,7 +10,8 @@ Item {
 
     required property var backend
 
-    // Parsed file contents ({} when missing). Read through value() so that bindings update.
+    // Parsed file contents ({} when missing); while the file cannot be used, the last ones that could be, so that what a dimmed page
+    // shows is what the session still does. Read through value() so that bindings update.
     property var config: ({})
     property int revision: 0
     // Non-empty while the file exists but cannot be used (malformed, unreadable, unsupported version).
@@ -18,6 +19,8 @@ Item {
     property string writeError: ""
     readonly property bool blocked: error !== ""
     readonly property string path: backend.configFile
+    // The last file the shell could read, kept by it (shell/store/SettingsStore.qml keepDir): what a damaged one goes back to.
+    readonly property string lastPath: String(backend?.grassfieldStateDir ?? "") + "/settings-last.json"
 
     visible: false
 
@@ -31,14 +34,47 @@ Item {
         const file = root.backend.readText(root.path);
         if (file.exists && !file.ok) {
             root.error = qsTr("the file cannot be read");
-            root.config = {};
+            root.config = root.last()?.data ?? {};
         } else {
             const parsed = Store.parse(file.text);
             const unsupported = parsed.ok && !parsed.fresh && parsed.data.version !== 1;
             root.error = parsed.ok ? (unsupported ? qsTr("unsupported contract version") : "") : parsed.error;
-            root.config = parsed.ok ? parsed.data : {};
+            root.config = root.error === "" ? parsed.data : (root.last()?.data ?? {});
         }
         root.revision++;
+    }
+
+    // The last settings that could be read, {text, data}, or null without any.
+    function last(): var {
+        const file = root.backend.readText(root.lastPath);
+        if (!file.exists || !file.ok)
+            return null;
+        const parsed = Store.parse(file.text);
+        return parsed.ok && !parsed.fresh && parsed.data.version === 1 ? {text: file.text, data: parsed.data} : null;
+    }
+
+    // A damaged file is replaced (audit 2, A1-19: a person who does not write JSON could never change a setting again), by the last good
+    // settings or, `all`, by an empty file, whose every setting is the original one. The damaged file is kept beside it, under a name with
+    // the date; when it cannot be, nothing is replaced. True when it was done.
+    function repair(all: bool): bool {
+        if (!root.blocked)
+            return true;
+        const good = all ? null : root.last();
+        if (!all && good === null)
+            return false;
+        const damaged = root.backend.readText(root.path);
+        if (damaged.exists && damaged.ok) {
+            const aside = root.path.replace(/(\.json)?$/, "-damaged-" + new Date().toISOString().replace(/[-:T]/g, "").substring(0, 14) + ".json");
+            const kept = root.backend.writeText(aside, damaged.text);
+            if (kept !== "") {
+                root.writeError = kept;
+                return false;
+            }
+        }
+        const failure = root.backend.writeText(root.path, all ? JSON.stringify({version: 1}, null, 2) + "\n" : good.text);
+        root.writeError = failure;
+        root.reload();
+        return failure === "";
     }
 
     // The file already says what a change would write: nothing is written then. A slider reports every pointer position, and

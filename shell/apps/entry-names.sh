@@ -9,7 +9,8 @@
 # is hidden-entries.sh's: ids in the form of Quickshell's DesktopEntry.id ("-" for subfolders, no ".desktop"), only the
 # highest-priority file per id (XDG_DATA_HOME shadows XDG_DATA_DIRS), CRLF files, "Key = value" spacing, symlinked folders;
 # file names containing a newline are skipped. The escapes \s \n \t \r \\ are decoded, and a tab or a line break in a value
-# becomes a space. A language that is not of the form lang[_COUNTRY][.ENCODING][@MODIFIER] counts as none: every value is
+# becomes a space. An entry whose Name has no translation but is its GenericName, word for word ("Calculator", Omacalc), takes the
+# translated GenericName as its name. A language that is not of the form lang[_COUNTRY][.ENCODING][@MODIFIER] counts as none: every value is
 # the unlocalized one. Read only.
 NL='
 '
@@ -59,8 +60,8 @@ IFS=:
     }
     return out
   }
-  function scan(path,    line, grp, k, loc, s, eq, i, v, best, val, localized) {
-    split("", best); split("", val)
+  function scan(path,    line, grp, k, loc, s, eq, i, v, best, val, raw, localized) {
+    split("", best); split("", val); split("", raw)
     localized = 0
     while ((getline line < path) > 0) {
       sub(/[ \t\r]+$/, "", line)
@@ -79,17 +80,21 @@ IFS=:
         k = substr(k, 1, i - 1)
         localized = 1
       }
+      v = substr(line, eq + 1)
+      sub(/^[ \t]+/, "", v)
+      if (loc == "" && !(k in raw))
+        raw[k] = v
       s = loc == "" ? 0 : (loc in score ? score[loc] : -1)
       if (s < 0 || (k in best && best[k] >= s))
         continue
       best[k] = s
-      v = substr(line, eq + 1)
-      sub(/^[ \t]+/, "", v)
       val[k] = decode(v)
     }
     close(path)
     if (!localized)
       return ""
+    if (best["Name"] == 0 && raw["Name"] == raw["GenericName"])
+      val["Name"] = val["GenericName"]
     return val["Name"] "\t" val["GenericName"] "\t" val["Comment"] "\t" val["Keywords"]
   }
   /^\// { base = $0; next }

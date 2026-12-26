@@ -2,48 +2,34 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Software Update's sheets (docs/specs/updates.md U6, U12, U13, U21): Automatic Updates (the one switch Grassfield honours:
-// checking; downloading and installing stay the user's), Beta Updates (Off or Grassfield Beta, a sentence on leaving the
-// beta, Turn Off Grassfield Updates…), Grassfield's release notes (More Info…) and the other updates. The changes go through
-// SoftwareUpdateState (the channel: grassfield-channel-set and its polkit dialog) and the settings store.
+// Updates' two sheets (docs/specs/updates.md U6, U21): Grassfield's release notes (Release Notes…) and the other updates (Show
+// All…). Both only show; the options and the channel are rows of the page.
 Sheet {
     id: root
 
-    // "automatic", "beta", "notes" or "others".
-    property string topic: "automatic"
+    // "notes" or "others".
+    property string topic: "notes"
     required property var updates
-    required property var store
 
     readonly property var view: root.updates.view
-    // A beta version is installed (or the version cannot be read): "Off" would follow the empty stable channel, so it is unavailable.
-    readonly property bool betaLocked: root.setUp && root.updates.channel === "beta" && !root.updates.stableAllowed
-    readonly property bool setUp: root.updates.channel === "stable" || root.updates.channel === "beta"
     readonly property var notes: SoftwareUpdateLogic.notesFor(root.view.grassfield, Qt.uiLanguage !== "" ? Qt.uiLanguage : Qt.locale().name)
 
-    title: {
-        switch (root.topic) {
-        case "beta":
-            return qsTr("Beta Updates");
-        case "notes":
-            return root.view.grassfield ? qsTr("Grassfield %1").arg(SoftwareUpdateLogic.releaseName(root.view.grassfield.available, root.view.grassfield.installed)) : qsTr("Release Notes");
-        case "others":
-            return qsTr("Other Updates");
-        }
-        return qsTr("Automatic Updates");
-    }
-    message: {
-        switch (root.topic) {
-        case "beta":
-            return qsTr("Grassfield Beta gets the next version of Grassfield before its release. You can turn beta updates off once the release is installed; the version you have is kept until a newer stable version comes out, and an older version is never installed.");
-        case "notes":
-            return root.notes.length === 0 ? qsTr("Release notes are not available.") : "";
-        case "others":
-            return qsTr("Omarchy’s update installs these packages too.");
-        }
-        return qsTr("Grassfield checks for updates in the background and tells you when one is found. It never downloads or installs anything by itself: Update Now runs Omarchy’s update, which asks before it starts.");
-    }
+    title: root.topic === "others" ? qsTr("Other Updates")
+        : root.view.grassfield ? qsTr("Grassfield %1").arg(SoftwareUpdateLogic.releaseName(root.view.grassfield.available, root.view.grassfield.installed)) : qsTr("Release Notes")
+    message: root.topic === "others" ? qsTr("Update Now installs these packages too.")
+        : root.notes.length === 0 ? qsTr("Release notes are not available.") : ""
     confirmText: qsTr("Done")
     showCancel: false
+
+    // A release's day as the session's language writes it ("8 janvier 2027"), from the notes' YYYY-MM-DD; the text itself when it
+    // is no date.
+    function dayText(date: string): string {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+        if (m === null)
+            return date;
+        const l = Qt.locale();
+        return l.toString(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])), l.dateFormat(Locale.LongFormat).replace(/dddd?,?\s*/, ""));
+    }
 
     function openFor(topic: string): void {
         root.topic = topic;
@@ -54,56 +40,6 @@ Sheet {
     bodyComponent: Component {
         Column {
             spacing: Tokens.spacingMd
-
-            SettingsGroup {
-                visible: root.topic === "automatic"
-
-                SettingsRow {
-                    title: qsTr("Check for updates")
-
-                    Toggle {
-                        accessibleName: qsTr("Check for updates")
-                        checked: root.store.value("updates.automaticCheck") === true
-                        onToggled: c => root.store.set("updates.automaticCheck", c)
-                    }
-                }
-            }
-
-            SettingsGroup {
-                visible: root.topic === "beta"
-                footnote: root.betaLocked ? qsTr("Beta updates stay on while a beta version of Grassfield is installed. You can turn them off once the release is installed.")
-                    : root.updates.channel !== "off" && root.updates.channel !== "" ? qsTr("Turning them off removes Grassfield’s package repository from the system; nothing installed is removed.") : ""
-
-                SettingsRow {
-                    title: qsTr("Beta updates")
-                    subtitle: root.updates.waitingForPermission ? qsTr("Waiting for permission…") : root.setUp ? "" : qsTr("Set up Grassfield updates first.")
-
-                    ComboBox {
-                        inline: true
-                        accessibleName: qsTr("Beta updates")
-                        enabled: root.setUp && !root.updates.waitingForPermission && !root.betaLocked
-                        model: [{id: "stable", text: qsTr("Off")}, {id: "beta", text: qsTr("Grassfield Beta")}]
-                        // The value follows /etc/pacman.d/grassfield.conf (watched): it changes when the change is made (U12).
-                        value: root.updates.channel === "beta" ? "beta" : "stable"
-                        onPicked: id => {
-                            if (id !== value)
-                                root.updates.setChannel(id, "beta");
-                        }
-                    }
-                }
-                SettingsRow {
-                    visible: root.updates.channel !== "off" && root.updates.channel !== ""
-                    title: qsTr("Grassfield updates")
-
-                    Button {
-                        push: true
-                        destructive: true
-                        enabled: !root.updates.waitingForPermission
-                        text: qsTr("Turn Off Grassfield Updates…")
-                        onClicked: root.updates.setChannel("off", "off")
-                    }
-                }
-            }
 
             // The notes of every release newer than the installed one, newest first (U6): plain text.
             Rectangle {
@@ -142,7 +78,9 @@ Sheet {
                                 Text {
                                     textFormat: Text.PlainText
                                     width: parent.width
-                                    text: qsTr("Grassfield %1 (%2)").arg(SoftwareUpdateLogic.displayVersion(release.modelData.version)).arg(release.modelData.date)
+                                    text: qsTr("Grassfield %1 (%2)").arg(SoftwareUpdateLogic.displayVersion(release.modelData.version)).arg(root.dayText(release.modelData.date))
+                                    Accessible.role: Accessible.Heading
+                                    Accessible.name: text
                                     color: Appearance.colors.text
                                     font.family: Appearance.fontFamily
                                     font.pixelSize: Tokens.typographyBodySize
@@ -151,16 +89,23 @@ Sheet {
                                     lineHeightMode: Text.FixedHeight
                                     lineHeight: Tokens.typographyBodyLineHeight
                                 }
-                                Text {
-                                    textFormat: Text.PlainText
+                                // Selectable, as the details of a failure are, and read whole by a screen reader.
+                                TextEdit {
+                                    objectName: "releaseText"
+                                    textFormat: TextEdit.PlainText
                                     width: parent.width
                                     text: release.modelData.text
+                                    readOnly: true
+                                    selectByMouse: true
+                                    activeFocusOnTab: true
                                     color: Appearance.colors.text
+                                    selectionColor: Appearance.highlight
+                                    selectedTextColor: Appearance.highlightText
                                     font.family: Appearance.fontFamily
                                     font.pixelSize: Tokens.typographyBodySize
-                                    wrapMode: Text.Wrap
-                                    lineHeightMode: Text.FixedHeight
-                                    lineHeight: Tokens.typographyBodyLineHeight
+                                    wrapMode: TextEdit.Wrap
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: text
                                 }
                             }
                         }

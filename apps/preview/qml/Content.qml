@@ -41,6 +41,8 @@ Item {
                 root.info = info;
         }
     }
+    // Whether a picture's menu offers it as the wallpaper (the Viewer's window; not a Glance).
+    property bool takesWallpaper: false
     // The loaded viewer (common interface: canZoom, zoomLabel, pageCount, currentPage, zoomIn() ...).
     readonly property var view: loader.item
 
@@ -117,6 +119,13 @@ Item {
         property: "backend"
         value: root.backend
         when: loader.item !== null && (root.info.kind === "image" || root.info.kind === "text")
+    }
+
+    Binding {
+        target: loader.item
+        property: "takesWallpaper"
+        value: root.takesWallpaper
+        when: loader.item !== null && root.info.kind === "image"
     }
 
     Binding {

@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+# The way back from Omarchy (docs/install.md): Settings > General says the same the other way in Grassfield, where this entry is not
+# shown. It only writes this person's choice, and says so in a notice.
+Name=Grassfield at the Next Login
+Name[fr]=Grassfield à la prochaine connexion
+Comment=Open Grassfield instead of Omarchy the next time you log in
+Comment[fr]=Ouvrir Grassfield au lieu d’Omarchy à votre prochaine connexion
+Keywords=session;desktop;switch;login;Grassfield;
+Keywords[fr]=session;bureau;changer;connexion;revenir;Grassfield;
+Exec=/usr/lib/grassfield/grassfield-login set grassfield --notify
+TryExec=/usr/lib/grassfield/grassfield-login
+Icon=org.grassfield.Apps
+Terminal=false
+Categories=System;
+NotShowIn=Grassfield;

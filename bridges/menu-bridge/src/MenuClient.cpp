@@ -17,15 +17,25 @@ namespace gf::menubridge {
         constexpr int kCallTimeoutMs = 3000;
         // Bursts of LayoutUpdated / ItemsPropertiesUpdated collapse into one GetLayout.
         constexpr int kRefetchDelayMs = 40;
-        // A first read that fails is tried again after kRetryDelayMs, doubled each time (0.5, 1, 2 s): an application busy
-        // for longer than a call's timeout (Files drawing the Applications location on a loaded machine: GetLayout NoReply)
-        // or whose menu object is not exported yet gets its menu once it answers; the fourth failed first read is given up.
-        constexpr int kFirstReadTries = 4;
-        constexpr int kRetryDelayMs   = 500;
+        // A first read that an error answers is tried again after kRetryDelayMs, doubled each time (0.5, 1, 2, 4 s), then at
+        // the slowest every kBusyRetryMs while the application does not answer at all (busy: a document of 400 pages opening on
+        // a loaded machine takes longer than any number of tries) and every kRetryMaxMs after any other error (its menu object
+        // is not exported yet). It lasts as long as the window is shown: the shell closes it when another one is, and the menu
+        // comes as soon as the application answers (it was given up after four tries, about 12 s, and never came).
+        constexpr int kRetryDelayMs = 500;
+        constexpr int kBusyRetryMs  = 5000;
+        constexpr int kRetryMaxMs   = 30 * 1000;
         // A menu shown before keeps its last layout when a re-read fails (a busy application keeps its menus usable, docs/specs/menu-bridge.md): the bridge
         // does not read it again by itself, the application's next signal does (or one that arrived during the failed read,
-        // after kRetryDelayMs), and it is given up only after this many failed re-reads in a row.
+        // after kRetryDelayMs), and it is given up only after this many re-reads in a row answered by an error: no answer
+        // at all is a busy application, whatever their number.
         constexpr int kMaxRereadFailures = 3;
+
+        // The call timed out, on this side or in the bus: the application did not answer yet.
+        bool noAnswer(const QString& error) {
+            return error == QLatin1String("org.freedesktop.DBus.Error.NoReply") || error == QLatin1String("org.freedesktop.DBus.Error.Timeout")
+                || error == QLatin1String("org.freedesktop.DBus.Error.TimedOut");
+        }
     } // namespace
 
     MenuClient::MenuClient(const QDBusConnection& bus, QString window, QString service, QString path, QObject* parent) :
@@ -110,7 +120,8 @@ namespace gf::menubridge {
         if (reply.type() != QDBusMessage::ReplyMessage || reply.signature() != QLatin1String("u(ia{sv}av)") || reply.arguments().size() != 2) {
             const bool error = reply.type() == QDBusMessage::ErrorMessage;
             const QString why = error ? reply.errorName() : QStringLiteral("unexpected reply signature %1").arg(reply.signature());
-            log(QStringLiteral("window %1: GetLayout on %2 %3 failed: %4").arg(m_window, m_service, m_path, why));
+            if (m_ready || m_failures < 4)
+                log(QStringLiteral("window %1: GetLayout on %2 %3 failed: %4").arg(m_window, m_service, m_path, why));
             // No answer (NoReply, or no menu object yet: an error) may come later; a reply of the wrong shape will not.
             fail(QStringLiteral("layout-failed"), why, error);
             return;
@@ -148,7 +159,9 @@ namespace gf::menubridge {
     }
 
     void MenuClient::fail(const QString& code, const QString& why, bool retry) {
-        ++m_failures;
+        const bool busy = noAnswer(why);
+        if (!m_ready || !busy)
+            ++m_failures;
         if (m_ready) {
             // A re-read: the last good layout stays shown; the application's next signal reads it again.
             if (m_failures >= kMaxRereadFailures) {
@@ -163,12 +176,14 @@ namespace gf::menubridge {
         }
         // The first read: tried again later when the application did not answer (it used to fail at once, and a window whose
         // application was busy past the timeout showed the T0 menus until its next focus); never for a malformed answer.
-        if (!retry || m_failures >= kFirstReadTries) {
+        if (!retry) {
             giveUp(code, why);
             return;
         }
-        const int delay = kRetryDelayMs << (m_failures - 1);
-        log(QStringLiteral("window %1: reading its menu again in %2 ms (%3 of %4)").arg(m_window).arg(delay).arg(m_failures).arg(kFirstReadTries));
+        const int delay = std::min(kRetryDelayMs << std::min(m_failures - 1, 6), busy ? kBusyRetryMs : kRetryMaxMs);
+        // One line per longer wait, not one per try for as long as the application stays silent.
+        if (delay != std::exchange(m_retryDelay, delay))
+            log(QStringLiteral("window %1: reading its menu again in %2 ms").arg(m_window).arg(delay));
         m_retry.start(delay);
     }
 

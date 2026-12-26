@@ -126,6 +126,11 @@ Variants {
             id: passThrough
         }
 
+        // The screen zoom follows the keyboard here.
+        ZoomFollow {
+            screen: win.modelData
+        }
+
         KeyboardRelease {
             id: release
             shown: win.shown
@@ -463,10 +468,9 @@ Variants {
                 return qsTr("Copied");
             const at = new Date(ms);
             const now = new Date();
-            const loc = Qt.locale();
             if (at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate())
-                return qsTr("Copied %1").arg(at.toLocaleTimeString(loc, Locale.ShortFormat));
-            return qsTr("Copied on %1").arg(at.toLocaleString(loc, Locale.ShortFormat));
+                return qsTr("Copied %1").arg(Appearance.timeText(at));
+            return qsTr("Copied on %1").arg(Appearance.dateTimeText(at));
         }
 
         // The badge of the app that was frontmost at the copy: its window class, looked up as the Dock does.

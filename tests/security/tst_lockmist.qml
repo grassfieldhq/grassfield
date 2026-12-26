@@ -11,9 +11,9 @@ import Grassfield.Ui
 //     text raised to lock.mistBandAlpha, both Opaque under Reduce Transparency and raised by Increase Contrast; its grain fixed
 //     to the screen, gone at Opaque and with Increase Contrast; no blur (IQ-W4 A's sharp backdrop, no effect on it);
 //   - the Mist is decoration: it reaches neither the field nor its input, the field and the error and notice lines keep no
-//     layer or effect, and the content's fade is unchanged (three items fade: the Mist, the date and clock, the account column);
+//     layer or effect, and the content's fade is one (the Mist, the date and clock, the account column, Change User);
 //   - the clock is the heading face's clock role (ClockText), the date and the name stay Inter;
-//   - "Change user" is shown only with several accounts: the lock offers no account switch at all (docs/specs/security.md);
+//   - "Change User" is shown only with several accounts, and reaches one fixed command, never the lock's own state (ADR-0082);
 //   - the security process's other surfaces (the sheets, their notices, the safe mode alert) are Mist of the panel class with
 //     an alert's elevation, and no glass is left in shell/security.
 TestCase {
@@ -145,8 +145,8 @@ TestCase {
         // Nothing of the field, its focus or its input in the Mist, and no handler there.
         verify(!/field|focus|submitted|edited|on[A-Z]\w*\s*:/.test(mist), mist);
         verify(!/field|focus|submitted|edited|on[A-Z]\w*\s*:/.test(block(v, "LockMist {")));
-        // The fade is unchanged: the Mist, the date and clock, the account column.
-        compare((v.match(/opacity: root\.contentOpacity/g) || []).length, 3);
+        // The fade is one: the Mist, the date and clock, the account column, Change User.
+        compare((v.match(/opacity: root\.contentOpacity/g) || []).length, 4);
         // The field and the two alert lines keep no layer or effect.
         const field = block(v, "PasswordField {");
         verify(!/layer\.|MultiEffect/.test(field));
@@ -186,7 +186,7 @@ TestCase {
         // The date stays Inter (fontFamilyFor), the clock the heading face; the date in the region's order.
         const date = block(top, "Text {");
         verify(/font\.family: Appearance\.fontFamilyFor\(Tokens\.lockDateSize\)/.test(date));
-        verify(/text: Qt\.locale\(\)\.toString\(root\.date, Face\.datePattern\(qsTr\("dddd d MMMM"\), Qt\.locale\(\)\.dateFormat\(Locale\.ShortFormat\)\)\)\n/.test(date));
+        verify(/text: Qt\.locale\(\)\.toString\(root\.date, Face\.datePattern\(qsTr\("dddd d MMMM"\), Qt\.locale\(\)\.dateFormat\(Locale\.LongFormat\)\)\)\n/.test(date));
         const ct = source("ui/Grassfield/Ui/ClockText.qml");
         // The clock role's size by default (the Feed's widget asks a smaller one and a width to fit; the lock sets neither).
         verify(/property int pixelSize: Tokens\.typographyClockSize\n/.test(ct));
@@ -238,14 +238,23 @@ TestCase {
         verify(Tokens.lockTopMargin + face.height <= 768 / 2, "date and clock end at " + (Tokens.lockTopMargin + face.height));
     }
 
-    // Cahier des charges § 6.8: "Change user" appears only with several accounts (docs/specs/security.md). The lock offers no
-    // account switch at all today: none appears on a machine with one account, and one for several accounts needs its own
-    // change (a way to reach the greeter, its strings, the security review), which this test makes visible.
-    function test_noAccountSwitchOnTheLock() {
-        for (const f of ["Lock.qml", "LockView.qml", "LockAvatar.qml", "LockStills.qml", "LockStill.qml", "LockWallpaper.qml", "LockViewLoader.qml", "LockPublisher.qml"]) {
-            const s = source("shell/security/lock/" + f);
-            verify(!/switch.?user|change.?user|other.?user|SwitchToGreeter|switch-to-greeter|dm-tool|userModel|loginctl/i.test(s), f);
-        }
+    // Cahier des charges § 6.8, ADR-0082: "Change User" appears only with several accounts, and all it can do is ask for a login screen on
+    // another console, by one fixed command without a word of who asks. The session stays locked: nothing of it reaches the controller,
+    // the session lock or PAM.
+    function test_changeUserOnlyAsksForALoginScreen() {
+        const one = source("shell/security/lock/LockSwitchUser.qml");
+        verify(/readonly property bool offered: unit\.found && Machine\.personCount\(root\.accounts\) > 1\n/.test(one), "several accounts, and Grassfield's login screen");
+        compare((one.match(/command: /g) || []).length, 1);
+        verify(/command: \["timeout", "-k", "2", "40", "systemctl", "--no-ask-password", "start", "grassfield-switch-user\.service"\]\n/.test(one), "one fixed command");
+        verify(!/Lock\.|controller|sessionLock|PamContext|WlSessionLock|unlock|loginctl/.test(one), "it knows nothing of the lock");
+        const lock = source("shell/security/lock/Lock.qml");
+        compare((lock.match(/switchUser\.\w+/g) || []).sort(), ["switchUser.accounts", "switchUser.ask", "switchUser.failed", "switchUser.offered", "switchUser.running"]);
+        verify(/canChangeUser: switchUser\.offered && !root\.sleepPending\n/.test(lock));
+        const view = source("shell/security/lock/LockView.qml");
+        verify(/visible: root\.canChangeUser && !root\.releasing\n/.test(view), "never while the session opens");
+        // Nowhere else in the lock, and never by another way.
+        for (const f of ["LockAvatar.qml", "LockStills.qml", "LockStill.qml", "LockWallpaper.qml", "LockViewLoader.qml", "LockPublisher.qml", "LockLayout.qml"])
+            verify(!/switch.?user|change.?user|other.?user|loginctl/i.test(source("shell/security/lock/" + f)), f);
         for (const f of ["PasswordField.qml", "LockMist.qml", "LockClock.qml", "AccountPicture.qml", "LockMessage.qml", "ShakeCue.qml", "LockFace.js"])
             verify(!/switch.?user|change.?user/i.test(source("ui/Grassfield/Ui/" + f)), f);
     }

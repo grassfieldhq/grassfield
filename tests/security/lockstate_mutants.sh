@@ -87,7 +87,7 @@ parse-loose-seq|shell/lib/LockState.js|    if (!isCount(o.seq) || !isCount(o.wri
 heartbeat-too-slow|shell/lib/LockState.js|var HEARTBEAT_MS = 2000;|var HEARTBEAT_MS = 3000;
 no-runtime-dir-path|shell/lib/LockState.js|    if (dir === "" || dir.charAt(0) !== "/")|    if (dir.charAt(0) !== "/" && dir !== "")
 lease-unbounded|shell/security/idle/IdleModel.js|    return Math.min(seconds, INHIBIT_MAX_SECONDS) * 1000;|    return seconds * 1000;
-client-extra-call|shell/services/LockClient.js|    inhibit: ["idle", "inhibit"]|    inhibit: ["idle", "inhibit"],\n    unlock: ["lock", "unlock"]
+client-extra-call|shell/services/LockClient.js|    playing: ["idle", "playing"]|    playing: ["idle", "playing"],\n    unlock: ["lock", "unlock"]
 sheet-stale-reads-closed|shell/lib/LockState.js|var fresh = known === true && stale === false && read|var fresh = known === true && read
 sheet-unknown-reads-closed|shell/lib/LockState.js|    if (!fresh)\n        return true;|    if (!fresh)\n        return false;
 sheet-unknown-field-reads-closed|shell/lib/LockState.js|    return read[field] !== false;|    return read[field] === true;

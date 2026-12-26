@@ -1,15 +1,19 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Window
 import Grassfield.Ui
 
-// "Edit Widgets" gallery: every available widget with a live preview, a size picker and
-// Add (Notification Center) / Add to Desktop. Esc or Done closes it. Keyboard: Tab walks the
-// size segments and buttons, Space or Return activates.
+// "Edit Widgets" gallery: every available widget, two to a row, with a live preview, a size picker and Add to Desktop / Add to
+// Feed, the place the gallery was opened from first and as the main button. Esc or Done closes it. Keyboard: Tab walks the
+// size segments and buttons and brings them into view, Space or Return activates. The Weather widget asks for its place once, when it is
+// added with none saved: the one found from the IP address is a guess (a VPN moves it).
 FocusScope {
     id: root
 
     // Output the "Add to Desktop" button places the widget on.
     property string screenName: ""
+    // Opened from the desktop's own menu, not from the Feed.
+    property bool fromDesktop: false
 
     signal closed
 
@@ -33,6 +37,25 @@ FocusScope {
     Component.onCompleted: {
         if (root.surfaceHost)
             root.surfaceHost.addSurface(glass, false, Tokens.radiusPanel, null);
+        WeatherSampler.prepare();
+    }
+
+    function addToDesktop(id: string, size: string): void {
+        const ok = Widgets.addDesktop(id, size, root.screenName);
+        root.note = ok ? qsTr("Added to the desktop: %1").arg(Registry.title(id)) : qsTr("There is no room left on the desktop.");
+        if (ok)
+            root.askPlace(id);
+    }
+
+    function addToFeed(id: string, size: string): void {
+        Widgets.addCenter(id, size);
+        root.note = qsTr("Added to the Feed: %1").arg(Registry.title(id));
+        root.askPlace(id);
+    }
+
+    function askPlace(id: string): void {
+        if (id === "weather" && WeatherSampler.byIp && WeatherSampler.canEditLocation)
+            placeLoader.active = true;
     }
 
     // Swallows clicks on the gallery.
@@ -78,97 +101,129 @@ FocusScope {
         Accessible.name: root.note
     }
 
-    ListView {
+    Flickable {
         id: list
+        objectName: "galleryList"
         x: Tokens.spacingLg
         y: galleryHeader.y + galleryHeader.height + Tokens.spacingMd
         width: parent.width - 2 * Tokens.spacingLg
         height: Math.max(0, noteLabel.y - y - Tokens.spacingSm)
+        contentWidth: width
+        contentHeight: grid.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        spacing: Tokens.spacingLg
-        cacheBuffer: Math.max(0, height)
-        model: Registry.manifests.filter(m => Widgets.available(m.id))
 
-        delegate: Column {
-            id: row
+        // The control the keyboard reached, whole in view with its row.
+        readonly property Item focused: root.Window.window ? root.Window.window.activeFocusItem : null
+        onFocusedChanged: {
+            let row = focused;
+            while (row && row.parent !== grid)
+                row = row.parent;
+            if (row)
+                contentY = Math.max(0, Math.min(contentHeight - height, Math.max(row.y + row.height - height, Math.min(contentY, row.y))));
+        }
 
-            required property var modelData
-            property string pickedSize: modelData.sizes[0]
-            readonly property real previewScale: Math.min(1, Tokens.widgetGalleryRowHeight / preview.height, list.width / preview.width)
+        Grid {
+            id: grid
+            columns: 2
+            columnSpacing: Tokens.spacingXl
+            rowSpacing: Tokens.spacingXl
 
-            width: list.width
-            spacing: Tokens.spacingSm
+            Repeater {
+                model: Registry.manifests.filter(m => Widgets.available(m.id))
 
-            Item {
-                width: parent.width
-                height: Math.min(Tokens.widgetGalleryRowHeight, preview.height * row.previewScale)
+                delegate: Column {
+                    id: row
 
-                WidgetHost {
-                    id: preview
-                    entry: ({
-                            uid: "preview",
-                            id: row.modelData.id,
-                            size: row.pickedSize
-                        })
-                    cell: Tokens.widgetCell
-                    flat: true
-                    interactive: false
-                    scale: row.previewScale
-                    transformOrigin: Item.Top
-                    x: (parent.width - width) / 2
-                }
-            }
+                    required property var modelData
+                    property string pickedSize: modelData.sizes[0]
+                    readonly property real previewScale: Math.min(1, Tokens.widgetGalleryRowHeight / preview.height, row.width / preview.width)
 
-            WidgetLabel {
-                width: parent.width
-                text: Registry.title(row.modelData.id)
-                font.weight: Tokens.typographyTitleWeight
-            }
+                    width: Math.floor((list.width - grid.columnSpacing) / 2)
+                    spacing: Tokens.spacingSm
 
-            // Where a widget's data comes from when it is not this computer (Weather: wttr.in).
-            WidgetLabel {
-                width: parent.width
-                visible: text !== ""
-                text: Registry.description(row.modelData.id)
-                color: Appearance.colors.textSecondary
-                size: Tokens.typographyCaptionSize
-                wrapMode: Text.WordWrap
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Tokens.typographyCaptionLineHeight
-                elide: Text.ElideNone
-            }
+                    Item {
+                        width: parent.width
+                        height: Tokens.widgetGalleryRowHeight
 
-            // The size: Grassfield.Ui's segmented control, the one form of a choice of two to four (UI audit 2026-12-09, 5.3).
-            SegmentedControl {
-                objectName: "sizePicker"
-                model: row.modelData.sizes.map(s => ({id: s, text: Registry.sizeLabel(s)}))
-                value: row.pickedSize
-                accessibleName: qsTr("Widget size")
-                onPicked: id => row.pickedSize = id
-            }
+                        WidgetHost {
+                            id: preview
+                            entry: ({
+                                    uid: "preview",
+                                    id: row.modelData.id,
+                                    size: row.pickedSize
+                                })
+                            cell: Tokens.widgetCell
+                            flat: true
+                            interactive: false
+                            scale: row.previewScale
+                            transformOrigin: Item.Top
+                            x: (parent.width - width) / 2
+                        }
+                    }
 
-            Row {
-                spacing: Tokens.spacingSm
+                    WidgetLabel {
+                        width: parent.width
+                        text: Registry.title(row.modelData.id)
+                        font.weight: Tokens.typographyTitleWeight
+                    }
 
-                Button {
-                    text: qsTr("Add")
-                    Accessible.name: qsTr("Add %1 to the Feed").arg(Registry.title(row.modelData.id))
-                    onClicked: {
-                        Widgets.addCenter(row.modelData.id, row.pickedSize);
-                        root.note = qsTr("%1 added to the Feed.").arg(Registry.title(row.modelData.id));
+                    // Where a widget's data comes from when it is not this computer (Weather: wttr.in).
+                    WidgetLabel {
+                        width: parent.width
+                        visible: text !== ""
+                        text: Registry.description(row.modelData.id)
+                        color: Appearance.colors.textSecondary
+                        size: Tokens.typographyCaptionSize
+                        wrapMode: Text.WordWrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCaptionLineHeight
+                        elide: Text.ElideNone
+                    }
+
+                    // The size: Grassfield.Ui's segmented control, the one form of a choice of two to four (UI audit 2026-12-09, 5.3).
+                    SegmentedControl {
+                        objectName: "sizePicker"
+                        model: row.modelData.sizes.map(s => ({id: s, text: Registry.sizeLabel(s)}))
+                        value: row.pickedSize
+                        accessibleName: qsTr("Widget size")
+                        onPicked: id => row.pickedSize = id
+                    }
+
+                    // Each button says where the widget goes; the place the gallery was opened from comes first.
+                    Row {
+                        spacing: Tokens.spacingSm
+
+                        Button {
+                            objectName: "galleryAddHere"
+                            text: root.fromDesktop ? qsTr("Add to Desktop") : qsTr("Add to Feed")
+                            Accessible.name: (root.fromDesktop ? qsTr("Add %1 to the desktop") : qsTr("Add %1 to the Feed")).arg(Registry.title(row.modelData.id))
+                            onClicked: root.fromDesktop ? root.addToDesktop(row.modelData.id, row.pickedSize) : root.addToFeed(row.modelData.id, row.pickedSize)
+                        }
+
+                        Button {
+                            objectName: "galleryAddThere"
+                            text: root.fromDesktop ? qsTr("Add to Feed") : qsTr("Add to Desktop")
+                            Accessible.name: (root.fromDesktop ? qsTr("Add %1 to the Feed") : qsTr("Add %1 to the desktop")).arg(Registry.title(row.modelData.id))
+                            onClicked: root.fromDesktop ? root.addToFeed(row.modelData.id, row.pickedSize) : root.addToDesktop(row.modelData.id, row.pickedSize)
+                        }
                     }
                 }
-
-                Button {
-                    text: qsTr("Add to Desktop")
-                    Accessible.name: qsTr("Add %1 to the desktop").arg(Registry.title(row.modelData.id))
-                    onClicked: {
-                        const ok = Widgets.addDesktop(row.modelData.id, row.pickedSize, root.screenName);
-                        root.note = ok ? qsTr("%1 added to the desktop.").arg(Registry.title(row.modelData.id)) : qsTr("There is no room left on the desktop.");
-                    }
-                }
             }
+        }
+    }
+
+    // The place of the Weather widget that was just added: the popover of its own Edit Location…, over the gallery.
+    Loader {
+        id: placeLoader
+        active: false
+        anchors.centerIn: parent
+        sourceComponent: LocationEditor {
+            onClosed: {
+                placeLoader.active = false;
+                done.forceActiveFocus();
+            }
+            Component.onCompleted: forceActiveFocus()
         }
     }
 }

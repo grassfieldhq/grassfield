@@ -27,9 +27,11 @@ function folderOf(setting, picturesRoot) {
     return typeof setting === "string" && setting !== "" ? setting : picturesRoot;
 }
 
-// The clock's format from the locale's short time format: 12-hour where the locale writes AM/PM, else 24-hour (the lock
-// screen's rule, LockMachine.clockFormat).
-function clockFormat(localeTimeFormat) {
+// The clock's format from the locale's short time format: 12-hour where the locale writes AM/PM, else 24-hour, and what Settings
+// says over both (`hours`: "24", "12", else "auto"): the lock screen's rule, LockFace.clockFormat.
+function clockFormat(localeTimeFormat, hours) {
+    if (hours === "24" || hours === "12")
+        return hours === "24" ? "H:mm" : "h:mm";
     return /a/i.test(String(localeTimeFormat || "")) ? "h:mm" : "H:mm";
 }
 

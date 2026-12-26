@@ -61,6 +61,17 @@ QtObject {
             property: "textScale"
             value: root.config.value("accessibility.textSize")
         },
+        // Every time of day in the clock's hours (Date & Time > 24-hour time).
+        Binding {
+            target: Appearance
+            property: "clockHours"
+            value: root.config.value("menubar.clockHours")
+        },
+        Binding {
+            target: Appearance
+            property: "effects"
+            value: root.config.value("material.profile")
+        },
         Binding {
             target: Appearance
             property: "density"

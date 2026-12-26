@@ -572,6 +572,28 @@ TestCase {
     }
 
     // gfc1-reply: the reply's unfitZones, per window, for the Window menu.
+    // A5-43, A6-18, A2b-14: the windows another window opened, and whose they are.
+    function test_parents() {
+        const reply = '{"v":"gfc/1","type":"tiling","gen":1,"outputs":[],"parents":[{"address":"0xA1","parent":"b2","modal":true},{"address":"c3","parent":"a1","modal":true},{"address":"d4","parent":"b2","modal":false},{"address":"no","parent":"b2"},{"address":"e5","parent":"e5"},7]}';
+        const p = WindowTiling.parseParents(reply);
+        compare(p, {a1: {parent: "b2", modal: true}, c3: {parent: "a1", modal: true}, d4: {parent: "b2", modal: false}});
+        compare(WindowTiling.ownerAddress(p, "c3"), "b2", "a question of a panel belongs to the window that asked first");
+        compare(WindowTiling.ownerAddress(p, "0xD4"), "b2");
+        compare(WindowTiling.ownerAddress(p, "b2"), "b2");
+        compare(WindowTiling.ownerAddress(p, "f6"), "f6");
+        compare(WindowTiling.ownerAddress(p, ""), "");
+        compare(WindowTiling.panelAddress(p, "b2"), "c3", "the last panel down the chain");
+        compare(WindowTiling.panelAddress(p, "a1"), "c3");
+        compare(WindowTiling.panelAddress(p, "d4"), "");
+        compare(WindowTiling.panelAddress(p, ""), "");
+        const circle = {a1: {parent: "b2", modal: true}, b2: {parent: "a1", modal: true}};
+        verify(WindowTiling.ownerAddress(circle, "a1") !== "", "a circle ends");
+        verify(WindowTiling.panelAddress(circle, "a1") !== "");
+        compare(WindowTiling.parseParents('{"v":"gfc/1","type":"tiling","gen":1,"outputs":[]}'), {}, "an older plugin");
+        for (const bad of ["", "{", '{"v":"gfc/2","type":"tiling"}'])
+            compare(WindowTiling.parseParents(bad), null, bad);
+    }
+
     function test_parseUnfitZonesReadsEachWindow() {
         const reply = '{"v":"gfc/1","type":"tiling","gen":1,"outputs":[],"splits":[],"unfit":[],"fixed":[],'
             + '"unfitZones":[{"address":"A1","zones":["0,0,6,6"],"places":["top-left"]},{"address":"xyz","zones":["0,0,6,6"]},7,{"address":"0xbeef","zones":"no"}],"suggestion":null}';

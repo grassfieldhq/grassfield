@@ -21,6 +21,17 @@ TestCase {
     }
 
     // ADR-0036 D66: in full screen the Dock hides and comes back at its edge, over the window.
+    // A6-18: a dialog's class seen for a moment (LibreOffice's question, before its opener is known) is not an app that quit.
+    function test_goneKeys() {
+        const before = [{key: "writer", windows: ["a"]}, {key: "startcenter", windows: ["b"]}, {key: "foot", windows: ["c", "d"]}];
+        compare(DockModel.goneKeys(before, ["a", "b", "d"]), []);
+        compare(DockModel.goneKeys(before, ["a", "d"]), ["startcenter"], "its window is gone");
+        compare(DockModel.goneKeys(before, []), ["writer", "startcenter", "foot"]);
+        compare(DockModel.goneKeys(null, ["a"]), null, "nothing recorded yet");
+        // Through a rebuild: the dialog is the opener's now, nothing becomes recent.
+        compare(DockModel.recentsStep(true, [], DockModel.goneKeys(before, ["a", "b", "d"]), ["writer", "foot"], [], 3).recent, []);
+    }
+
     function test_hidesInFullScreen() {
         verify(!DockModel.hides(false, true, false, false), "setting off, the Dock's output, settled, no full screen");
         verify(DockModel.hides(true, true, false, false), "the setting");

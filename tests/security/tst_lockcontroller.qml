@@ -178,6 +178,43 @@ TestCase {
         verify(clearSpy.count > clears);
     }
 
+    // The account is locked out by pam_faillock (Lock.qml reads its count after a refusal): the message says for how long, never
+    // that the right password is wrong; nothing else changes (the audit of 2026-12-24, A1-03).
+    function test_lockedOutSaysSo() {
+        let wait = 0;
+        ctl.lockoutSeconds = () => wait;
+        ctl.submit("wrong");
+        prompt();
+        ctl.pamCompleted("failed");
+        compare(ctl.message, "Incorrect password. Try again.");
+        wait = 120;
+        ctl.submit("right");
+        prompt();
+        ctl.pamCompleted("failed");
+        compare(ctl.lockState, "locked");
+        compare(unlockSpy.count, 0);
+        compare(ctl.message, "Too many wrong passwords. Try again in 2 minutes.");
+        // It counts down on the screen and goes with the wait, without unlocking anything.
+        ctl.waitTimer.interval = 40;
+        tryCompare(ctl, "message", "Too many wrong passwords. Try again in 1 minute.", 1000);
+        tryCompare(ctl, "message", "", 1000);
+        compare(ctl.lockState, "locked");
+        compare(unlockSpy.count, 0);
+        // Nothing is asked before a password is checked, nor for an attempt that ended another way.
+        let asked = 0;
+        ctl.lockoutSeconds = () => {
+            asked++;
+            return 120;
+        };
+        ctl.submit("x");
+        compare(asked, 0);
+        prompt();
+        ctl.pamCompleted("success");
+        tryCompare(unlockSpy, "count", 1);
+        compare(asked, 0);
+        compare(ctl.message, "");
+    }
+
     // Defence in depth (R12 review #3 MAJOR): in a dev/test session without the opt-in, a submit never reaches PAM,
     // the field is cleared and the session stays LOCKED. This is what stops a stray nested key from counting a
     // faillock failure against the real account.

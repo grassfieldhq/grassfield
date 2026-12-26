@@ -91,6 +91,9 @@ Singleton {
     function displayName(entry: var): string {
         if (!entry)
             return "";
+        const given = Model.sessionName(entry.id, entry.name);
+        if (given !== "")
+            return given;
         const v = root.localized[entry.id];
         return v ? v.name : String(entry.name);
     }
@@ -319,7 +322,7 @@ Singleton {
     function windowsOf(entry: var): var {
         const all = entry && Compositor.toplevels ? Compositor.toplevels.values : [];
         return all.filter(t => {
-            const e = root.lookup(t.appId);
+            const e = root.lookup(Compositor.appIdOf(t));
             return !!e && e.id === entry.id;
         });
     }
@@ -376,6 +379,17 @@ Singleton {
         if (target.workingDirectory)
             context.workingDirectory = target.workingDirectory;
         Quickshell.execDetached(context);
+    }
+
+    // The theme's icon for the type a file's name says: its own ("text-csv"), else that of its family in the shared database ("application/
+    // epub+zip": x-office-document), "" when the theme has neither or the database is not read yet. The rule of Files (QMimeType).
+    function typeIcon(path: string): string {
+        if (!mimeData || !mimeData.ready)
+            return "";
+        const types = DockModel.mimeTypesOf(path, mimeData);
+        if (types.length === 0)
+            return "";
+        return [types[0].replace("/", "-"), mimeData.icons[types[0]] ?? ""].find(name => name !== "" && Quickshell.hasThemeIcon(name)) ?? "";
     }
 
     // MimeType keys of the desktop entries and the shared MIME database (dock/mime-data.sh), rebuilt with the entry list.

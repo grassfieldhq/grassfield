@@ -185,6 +185,10 @@ TEST(WallpaperGuard, NamesTheHelperByItsFileName)
 // Default Apps > Terminal asks xdg-terminal-exec which terminal it would open (it starts nothing); no other form of it is a query.
 TEST(QueryGuard, OnlyXdgTerminalExecPrintIdIsAQuery)
 {
+    // Updates asks how many of Omarchy's migrations are left; the same program with no argument shows the notice of the login.
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("/usr/lib/grassfield/grassfield-migrate-notify"), QStringLiteral("--pending")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("/usr/lib/grassfield/grassfield-migrate-notify")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("grassfield-migrate-notify"), QStringLiteral("--pending")}));
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("--print-id")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("--print-id"), QStringLiteral("rm")}));
@@ -215,6 +219,8 @@ TEST(QueryGuard, NoNetworkOrBluetoothCommandIsAQuery)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("status"), QStringLiteral("-n"), QStringLiteral("-n")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("-n"), QStringLiteral("status")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("inspect"), QStringLiteral("52")}));
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("omarchy-audio-output-sink")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-audio-output-sink"), QStringLiteral("x")}));
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("lspci")}));
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("pacman"), QStringLiteral("-Q"), QStringLiteral("hyprland")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("set-volume"), QStringLiteral("52"), QStringLiteral("0.5")}));
@@ -450,10 +456,11 @@ TEST(ActionGuard, WpctlTakesThePagesThreeFormsOnly)
         return out;
     };
     for (const QStringList &ok : {w({"set-default", "52"}), w({"set-volume", "52", "0.00"}), w({"set-volume", "52", "0.75"}), w({"set-volume", "52", "1.00"}),
+                                  w({"set-volume", "52", "1.05"}), w({"set-volume", "52", "1.50"}),
                                   w({"set-mute", "52", "0"}), w({"set-mute", "52", "1"})})
         EXPECT_TRUE(isAllowedAction(ok)) << ok.join(QLatin1Char(' ')).toStdString();
     for (const QStringList &no : {w({}), w({"set-default"}), w({"set-default", "@DEFAULT_AUDIO_SINK@"}), w({"set-default", "-1"}), w({"set-default", "52", "x"}),
-                                  w({"set-volume", "52", "1.5"}), w({"set-volume", "52", "5%+"}), w({"set-volume", "52", ".5"}), w({"set-volume", "52", "0.5"}),
+                                  w({"set-volume", "52", "1.5"}), w({"set-volume", "52", "1.51"}), w({"set-volume", "52", "2.00"}), w({"set-volume", "52", "5%+"}), w({"set-volume", "52", ".5"}), w({"set-volume", "52", "0.5"}),
                                   w({"set-volume", "1234567890", "0.50"}), w({"set-mute", "52", "toggle"}), w({"set-mute", "52", "FAILCASE"}),
                                   w({"set-profile", "52", "1"}), w({"clear-default"}), w({"settings", "--delete"}), w({"status"})})
         EXPECT_FALSE(isAllowedAction(no)) << no.join(QLatin1Char(' ')).toStdString();
@@ -535,6 +542,13 @@ TEST(QueryGuard, OmarchyThemeListOnly)
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("omarchy-theme-list")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-theme-list"), QStringLiteral("--all")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("/usr/bin/omarchy-theme-list")}));
+    // Grassfield's helper only lists for Settings: what changes the theme is the shell's to run.
+    const QString helper = QStringLiteral("/usr/lib/grassfield/grassfield-terminal-theme");
+    EXPECT_TRUE(isReadOnlyQuery({helper, QStringLiteral("list")}));
+    for (const char *change : {"light", "dark", "own"})
+        EXPECT_FALSE(isReadOnlyQuery({helper, QString::fromLatin1(change)})) << change;
+    EXPECT_FALSE(isReadOnlyQuery({helper}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("grassfield-terminal-theme"), QStringLiteral("list")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-theme-current")}));
     EXPECT_FALSE(isAllowedAction({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));
@@ -613,7 +627,11 @@ TEST(LaunchGuard, OnlyUpdateNowAndTheSessionEnd)
     EXPECT_TRUE(isLaunch({launcher, QStringLiteral("omarchy-migrate")}));
     EXPECT_TRUE(isLaunch({end, QStringLiteral("logout")}));
     EXPECT_TRUE(isLaunch({end, QStringLiteral("restart")}));
-    // The runner takes no argument and is never found on PATH; its root helper is never Settings' to start.
+    // Its two other forms (docs/specs/updates.md U47, U48), each alone.
+    EXPECT_TRUE(isLaunch({runner, QStringLiteral("--without-grassfield")}));
+    EXPECT_TRUE(isLaunch({runner, QStringLiteral("--startup-files")}));
+    EXPECT_FALSE(isLaunch({runner, QStringLiteral("--startup-files"), QStringLiteral("--without-grassfield")}));
+    // The runner takes nothing else and is never found on PATH; its root helper is never Settings' to start.
     EXPECT_FALSE(isLaunch({runner, QStringLiteral("0123456789abcdef0123456789abcdef")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-update-run")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("/usr/lib/grassfield/grassfield-update-helper"), QStringLiteral("run"),
@@ -720,6 +738,15 @@ TEST(ActionGuard, DiagnosticReportExactly)
     EXPECT_FALSE(isReadOnlyQuery({report}));
     EXPECT_FALSE(isLaunch({report}));
     EXPECT_EQ(actionTimeoutMs({report}, 15000), 90000);
+    // General > At the Next Login: this person's own choice, one of the two sessions, and its one question; never `start`.
+    const QString login = QStringLiteral("/usr/lib/grassfield/grassfield-login");
+    EXPECT_TRUE(isReadOnlyQuery({login, QStringLiteral("get")}));
+    EXPECT_TRUE(isAllowedAction({login, QStringLiteral("set"), QStringLiteral("grassfield")}));
+    EXPECT_TRUE(isAllowedAction({login, QStringLiteral("set"), QStringLiteral("omarchy")}));
+    for (const QStringList &no : {QStringList{login}, QStringList{login, QStringLiteral("start")}, QStringList{login, QStringLiteral("set")},
+                                  QStringList{login, QStringLiteral("set"), QStringLiteral("other")}, QStringList{login, QStringLiteral("set"), QStringLiteral("omarchy"), QStringLiteral("x")},
+                                  QStringList{QStringLiteral("grassfield-login"), QStringLiteral("set"), QStringLiteral("omarchy")}})
+        EXPECT_FALSE(isAllowedAction(no) || isReadOnlyQuery(no));
     // Displays > Night Light: the shell's own helper, on or off, and its one question.
     const QString night = QStringLiteral("grassfield-nightshift");
     EXPECT_TRUE(isReadOnlyQuery({night, QStringLiteral("status")}));

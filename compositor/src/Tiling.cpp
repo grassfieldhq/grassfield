@@ -3103,6 +3103,7 @@ namespace gf::tiler {
         std::vector<uint64_t>          unfit;
         std::vector<uint64_t>          fixed;
         std::vector<tiling::WindowFit> fits;
+        std::vector<tiling::WindowParent> parents;
         // WM-14: per window its limits once (not five times), its output once, the work area once per output and Desktop,
         // its neighbours into one buffer (Stages' strip by address, no walk over the window list per record): the reply no
         // longer grows with windows squared on the compositor thread. Same answers as placeable, splittable, fixedSize,
@@ -3128,6 +3129,8 @@ namespace gf::tiler {
                 const auto limits = constraintsOf(w);
                 if (tiling::fixedSize(limits))
                     fixed.push_back(idOf(w));
+                if (const auto opener = gf::compat::parentOf(w); opener && opener != w)
+                    parents.push_back(tiling::WindowParent{.address = idOf(w), .parent = idOf(opener), .modal = gf::compat::modalDialog(w)});
                 if (!placeable(w, &limits))
                     continue;
                 const auto m = monitorOf(w);
@@ -3144,7 +3147,7 @@ namespace gf::tiler {
                     fits.push_back(tiling::WindowFit{.address = idOf(w), .zones = std::move(zones), .places = std::move(places)});
             }
         }
-        return tiling::stateJson(s.book.generation(), outputs, suggestion ? &*suggestion : nullptr, splits, unfit, fixed, fits);
+        return tiling::stateJson(s.book.generation(), outputs, suggestion ? &*suggestion : nullptr, splits, unfit, fixed, fits, parents);
     }
 
     void beforePointerMotion() {

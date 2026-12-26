@@ -366,6 +366,13 @@ function recentsAfter(recent, previous, now, pinned, max) {
     return list;
 }
 
+// The keys of the apps of `previous` ([{key, windows: [addresses]}], null: unknown yet) that may have quit: none of their windows is
+// open (`live`, addresses). A window that turned out to be another app's (a dialog whose opener was learnt late) left its key without
+// anything having quit (A6-18).
+function goneKeys(previous, live) {
+    return previous ? previous.filter(a => !a.windows.some(w => live.indexOf(w) >= 0)).map(a => a.key) : null;
+}
+
 // One rebuild step of the recent list: until the desktop entries and the hidden-entry list (OnlyShowIn / NotShowIn) are
 // loaded (`ready` false) nothing is evaluated, because an app that looks listed now may turn out hidden (or unresolved) a
 // moment later and would then count as "quit". Returns {recent, previous}: the list to keep and the running set to
@@ -535,7 +542,7 @@ function draggedOut(y, threshold) {
 function parseMimeData(text) {
     // Maps without a prototype: an entry id or a file name such as "constructor" is a key like any other.
     const out = {entries: Object.create(null), suffix: Object.create(null), names: Object.create(null), parents: Object.create(null),
-        aliases: Object.create(null), ready: false};
+        aliases: Object.create(null), icons: Object.create(null), ready: false};
     for (const raw of String(text || "").split("\n")) {
         const f = raw.replace(/\r$/, "").split("\t");
         if (f[0] === "E" && f.length >= 3) {
@@ -552,6 +559,10 @@ function parseMimeData(text) {
                 const k = glob.toLowerCase();
                 (out.names[k] = out.names[k] || []).push(g[1]);
             }
+        } else if (f[0] === "I" && f.length >= 2) {
+            const p = f[1].split(":");
+            if (p.length === 2 && out.icons[p[0]] === undefined)
+                out.icons[p[0]] = p[1];
         } else if (f[0] === "S" && f.length >= 2) {
             const p = f[1].split(/\s+/);
             if (p.length === 2)

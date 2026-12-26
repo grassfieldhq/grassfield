@@ -529,6 +529,16 @@ Window {
         // The sheet is a dialog named by its title (docs/specs/system-dialogs.md, common rule 4).
         Accessible.role: Accessible.Dialog
         Accessible.name: sheetItem.title
+
+        // Return on a switch or a box of the sheet is Print's too (ActivationKeys.handReturn).
+        function handleKey(key: int, autoRepeat: bool): bool {
+            if (key !== Qt.Key_Return && key !== Qt.Key_Enter)
+                return false;
+            if (!sheetItem.keysHeld && !autoRepeat)
+                sheetItem.pressPrint();
+            return true;
+        }
+
         Keys.onPressed: event => {
             if (sheetItem.keysHeld) {
                 event.accepted = true;

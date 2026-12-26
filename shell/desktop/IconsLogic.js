@@ -1,7 +1,8 @@
 .pragma library
 
 // The desktop's own changes that Undo takes back, the last one last: `change` added to `stack`, at most `max` of them. A new list.
-// {kind: "rename", from, to} | {kind: "trash", paths} | {kind: "made", what: "folder" | "copy" | "link" | "archive" | "paste", names}.
+// {kind: "rename", from, to} | {kind: "trash", paths} | {kind: "made", what: "folder" | "copy" | "link" | "archive" | "paste", names}
+// | {kind: "move", items: [{from, to}]} (absolute paths).
 function recorded(stack, change, max) {
     return stack.concat([change]).slice(-max);
 }
@@ -27,6 +28,7 @@ function darkLabelOver(range, lightBelow) {
 // the middle). A first word wider than the label breaks anywhere, as Text.WrapAtWordBoundaryOrAnywhere did. `fits(text)`: the
 // text is no wider than the label; `elide(text)`: the text cut in the middle to that width (FontMetrics.elidedText). The same
 // rule as the Dock's stack labels (shell/dock/Stacks.js labelLines), for anywhere-breaks. Returns the lines joined by "\n".
+const LABEL_EXTENSION = 6;
 function labelLines(name, fits, elide) {
     const text = String(name === undefined || name === null ? "" : name).replace(/\s+/g, " ").trim();
     if (text === "" || fits(text))
@@ -38,6 +40,10 @@ function labelLines(name, fits, elide) {
         let n = 1;
         while (n < text.length && fits(text.slice(0, n + 1)))
             n++;
+        // Never inside the extension ("Économies.cs" over "v"): before its dot.
+        const dot = text.lastIndexOf(".");
+        if (dot > 0 && dot < n && text.length - dot <= LABEL_EXTENSION && text.indexOf(" ", dot) < 0)
+            n = dot;
         first = text.slice(0, n);
         rest = text.slice(n).trim();
     } else {
@@ -105,13 +111,26 @@ function validSlot(p, cols, rows) {
         && p.col >= 0 && p.row >= 0 && p.col < cols && p.row < rows;
 }
 
-// Names sorted case-insensitively (stable, locale independent).
+// The order of two names, as Files sorts them: by the language's own order (accents and case beside their letter), and a number in
+// a name by its value ("Facture 2" before "Facture 10").
+function compareNames(a, b) {
+    const runs = s => String(s).match(/\d+|\D+/g) || [];
+    const x = runs(a);
+    const y = runs(b);
+    for (let i = 0; i < Math.min(x.length, y.length); i++) {
+        const both = /^\d/.test(x[i]) && /^\d/.test(y[i]);
+        const m = both ? x[i].replace(/^0+(?=\d)/, "") : x[i];
+        const n = both ? y[i].replace(/^0+(?=\d)/, "") : y[i];
+        const d = both ? (m.length - n.length || (m < n ? -1 : m > n ? 1 : 0)) : m.toLowerCase().localeCompare(n.toLowerCase());
+        if (d !== 0)
+            return d;
+    }
+    return x.length - y.length || (a < b ? -1 : a > b ? 1 : 0);
+}
+
+// Names in that order (stable: two names that sort alike keep a fixed order).
 function sortNames(names) {
-    return names.slice().sort((a, b) => {
-        const x = a.toLowerCase();
-        const y = b.toLowerCase();
-        return x < y ? -1 : (x > y ? 1 : (a < b ? -1 : (a > b ? 1 : 0)));
-    });
+    return names.slice().sort(compareNames);
 }
 
 // First free slot in column-first order from the top-right corner, or null when the grid is full.
@@ -161,6 +180,35 @@ function blockedSlots(widgetRects, margin, topInset, areaW, cellW, cellH, cols, 
         }
     }
     return out;
+}
+
+// The slot of the "N more" tile: with more items than slots, the last slot in column-first order leads to the ones that have none
+// (audit of 2026-12-25: they were nowhere, without a word). `names` as layout() takes them, already sorted or not. Returns
+// {lay, more: {col, row, count} | null}: `lay` is layout()'s without the item that held that slot. `kept`: the names come in an order
+// that is kept by itself (Align By › Keep This Order), packed from the first slot; the saved slots are then not read, and come back
+// when the person ends that order.
+function layoutAll(names, saved, cols, rows, blocked, kept) {
+    const lay = kept ? arrange(names, cols, rows, blocked) : layout(names, saved, cols, rows, blocked);
+    const hidden = names.length - Object.keys(lay).length;
+    if (hidden <= 0)
+        return {lay: lay, more: null};
+    let last = null;
+    for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+            if (!(blocked || {})[key(c, r)])
+                last = {col: c, row: r};
+        }
+    }
+    if (last === null)
+        return {lay: lay, more: null};
+    let out = hidden;
+    for (const n of Object.keys(lay)) {
+        if (lay[n].col === last.col && lay[n].row === last.row) {
+            delete lay[n];
+            out++;
+        }
+    }
+    return {lay: lay, more: {col: last.col, row: last.row, count: out}};
 }
 
 // Layout for `names`: saved slots are kept when valid and not taken (first name in sort order wins),
@@ -358,27 +406,29 @@ function uniqueName(name, existing) {
     return name;
 }
 
-// Name of a duplicate ("Report copy.pdf", then "Report copy 2.pdf"; a folder "Projects copy").
-function copyName(name, existing, isDir) {
+// Name of a duplicate ("Report copy.pdf", then "Report copy 2.pdf"; a folder "Projects copy"). `word`: "copy" in the person's
+// language, as Files names one: the name stays on the disk.
+function copyName(name, existing, isDir, word) {
     const p = isDir ? {base: name, ext: ""} : splitExt(name);
-    let candidate = p.base + " copy" + p.ext;
+    let candidate = p.base + " " + word + p.ext;
     for (let i = 2; taken(existing, candidate) && i < 10000; i++)
-        candidate = p.base + " copy " + i + p.ext;
+        candidate = p.base + " " + word + " " + i + p.ext;
     return candidate;
 }
 
 // Name of a link Make Link makes (the lexicon's Lien / Link, cahier R-4.8.5): "Report.pdf link", then "Report.pdf link 2".
-// The function keeps its name (R-4.8.3).
-function aliasName(name, existing) {
-    let candidate = name + " link";
-    for (let i = 2; existing.indexOf(candidate) >= 0 && i < 10000; i++)
-        candidate = name + " link " + i;
+// `pattern`: "%1 link" in the person's language, as Files names one. The function keeps its name (R-4.8.3).
+function aliasName(name, existing, pattern) {
+    const first = pattern.split("%1").join(name);
+    let candidate = first;
+    for (let i = 2; taken(existing, candidate) && i < 10000; i++)
+        candidate = first + " " + i;
     return candidate;
 }
 
-// Name of the archive Compress makes ("Report.pdf.zip" for one item, "Archive.zip" for several, numbered when taken).
-function archiveName(names, existing) {
-    return uniqueName(names.length === 1 ? names[0] + ".zip" : "Archive.zip", existing);
+// Name of the archive Compress makes ("Report.pdf.zip" for one item, `several`, "Archive.zip", for more, numbered when taken).
+function archiveName(names, existing, several) {
+    return uniqueName(names.length === 1 ? names[0] + ".zip" : several, existing);
 }
 
 // Clean Up By order: `meta` maps a name to {isDir, size, modified, created} (seconds). Kind: folders first, then by
@@ -475,9 +525,13 @@ function parse(text) {
     return {ok: true, positions: positions};
 }
 
-// Positions for files that still exist.
+// Positions for files that still exist. The slots of the drives (keys that start with "/": volumeKey) stay, so that a stick comes
+// back to its place; the last MAX_VOLUME_SLOTS of them.
+const MAX_VOLUME_SLOTS = 32;
 function prune(positions, names) {
     const out = {};
+    for (const n of Object.keys(positions).filter(k => isVolume(k)).slice(-MAX_VOLUME_SLOTS))
+        put(out, n, positions[n]);
     for (const n of names) {
         if (Object.prototype.hasOwnProperty.call(positions, n))
             put(out, n, positions[n]);
@@ -547,16 +601,59 @@ function parseUriList(text) {
 }
 
 // The desktop's clipboard probe (DesktopFiles.qml) prints "cut=1" or "cut=0" on its first line, then the text/uri-list
-// body; an output without that line (no uri list on the clipboard) holds no files. `uriText` is the list exactly as
+// body; "image" or "text" alone for a clipboard that holds a picture or a text and no files (`content`: what Paste makes a file
+// of); an output without such a line holds nothing to paste. `uriText` is the list exactly as
 // the clipboard held it, what a later check compares before emptying the clipboard.
 function parseClipboardProbe(text) {
     const s = String(text);
     const nl = s.indexOf("\n");
     const head = (nl < 0 ? s : s.substring(0, nl)).trim();
     if (head !== "cut=1" && head !== "cut=0")
-        return {cut: false, paths: [], uriText: ""};
+        return {cut: false, paths: [], uriText: "", content: head === "image" || head === "text" ? head : ""};
     const body = nl < 0 ? "" : s.substring(nl + 1);
-    return {cut: head === "cut=1", paths: parseUriList(body), uriText: body};
+    return {cut: head === "cut=1", paths: parseUriList(body), uriText: body, content: ""};
+}
+
+// ---- drives ---------------------------------------------------------------------------------------
+
+// A drive on the desktop is named in the layout, the selection and the positions by its mount point: a file's name never has a "/".
+function isVolume(name) {
+    return typeof name === "string" && name.startsWith("/");
+}
+
+// The removable drives in use, from `findmnt --poll -P -o ACTION,TARGET,SOURCE,LABEL` lines or a first `findmnt -P -o
+// TARGET,SOURCE,LABEL` list: the mounts right under /run/media/<user>/ (udisks' own folder), [{key, path, label, device}] in the order
+// they came. `line` applied to `list`; a new list, or the same one when the line changes nothing.
+function withMount(list, line, user) {
+    const field = k => {
+        const m = new RegExp("(?:^|\\s)" + k + '="((?:[^"\\\\]|\\\\.)*)"').exec(line);
+        return m ? unescapeMount(m[1]) : "";
+    };
+    const path = field("TARGET");
+    const base = "/run/media/" + user + "/";
+    if (user === "" || !path.startsWith(base) || path.length === base.length || path.slice(base.length).indexOf("/") >= 0)
+        return list;
+    const gone = field("ACTION") === "umount";
+    const rest = list.filter(v => v.key !== path);
+    if (gone)
+        return rest.length === list.length ? list : rest;
+    const label = field("LABEL") || baseName(path);
+    const made = {key: path, path: path, label: label, device: field("SOURCE")};
+    const old = list.find(v => v.key === path);
+    if (old)
+        return old.label === made.label && old.device === made.device ? list : list.map(v => v.key === path ? made : v);
+    return list.concat([made]);
+}
+
+// findmnt -P writes a byte it does not print as \xNN.
+function unescapeMount(text) {
+    let out = "";
+    try {
+        out = decodeURIComponent(text.replace(/%/g, "%25").replace(/\\x([0-9a-fA-F]{2})/g, "%$1"));
+    } catch (e) {
+        out = text;
+    }
+    return out;
 }
 
 function baseName(path) {
@@ -638,11 +735,21 @@ function iconName(name, isDir) {
     return Object.prototype.hasOwnProperty.call(ICON_BY_EXT, ext) ? ICON_BY_EXT[ext] : "text-x-generic";
 }
 
-// Name and Icon of a .desktop file ([Desktop Entry] group, unlocalized keys only). Never executes
-// or expands anything: both values are plain text for display.
-function parseLauncher(text) {
+// The names a localized key of a .desktop file is looked up by, the best first, for the locale `name` ("fr_CA"): "fr_CA", "fr".
+function localeKeys(name) {
+    const full = String(name || "").replace(/[.@].*$/, "");
+    const lang = full.split("_")[0];
+    return full === "" || lang === "C" ? [] : full === lang ? [lang] : [full, lang];
+}
+
+// Name, Icon and Exec of a .desktop file ([Desktop Entry] group), the Name in the language of `locale` when the file has one.
+// Never executes or expands anything: all are plain text, Exec only to compare and to show.
+function parseLauncher(text, locale) {
     let inEntry = false;
-    const out = {name: "", icon: ""};
+    const out = {name: "", icon: "", exec: ""};
+    const keys = localeKeys(locale);
+    let best = keys.length;
+    let localized = "";
     for (const line of String(text).split(/\r?\n/)) {
         const l = line.trim();
         if (l.startsWith("[")) {
@@ -655,8 +762,32 @@ function parseLauncher(text) {
             out.name = l.substring(5).trim();
         else if (l.startsWith("Icon=") && out.icon === "")
             out.icon = l.substring(5).trim();
+        else if (l.startsWith("Exec=") && out.exec === "")
+            out.exec = l.substring(5).trim();
+        else if (l.startsWith("Name[")) {
+            const m = /^Name\[([^\]]+)\]\s*=\s*(.*)$/.exec(l);
+            const at = m ? keys.indexOf(m[1]) : -1;
+            if (at >= 0 && at < best && m[2] !== "") {
+                best = at;
+                localized = m[2];
+            }
+        }
     }
+    if (localized !== "")
+        out.name = localized;
     return out;
+}
+
+// What opening a launcher of the desktop does: "app" when it runs what an installed app runs (`installed`: that app's own Exec, found by
+// the launcher's file name; "" for none), "start" when the person allowed this very text before (`allowed`: its fingerprint is known),
+// "ask" for any other that names a program, "text" for one that names none.
+function launcherVerdict(launcher, installed, allowed) {
+    const plain = s => String(s || "").replace(/\s+/g, " ").trim();
+    if (plain(launcher.exec) === "")
+        return "text";
+    if (plain(installed) !== "" && plain(installed) === plain(launcher.exec))
+        return "app";
+    return allowed === true ? "start" : "ask";
 }
 
 // Whether the desktop may show its icons: the surface is sized, the settings file was read (the Dock edge and size move the

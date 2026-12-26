@@ -69,7 +69,16 @@ SettingsPage {
 
     readonly property var output: System.defaultOf(root.audio.sinks)
     readonly property var input: System.defaultOf(root.audio.sources)
-    readonly property var current: root.side === "output" ? root.output : root.input
+    // The device whose volume and mute the page sets: behind an output that only processes the sound, the one it feeds, as the
+    // volume keys do (System.levelOutput, S1-22; shell/services/Audio.qml levelSink). Asked again when the output changes.
+    property string fed: ""
+    readonly property string processing: root.output && root.kinds[root.output.id] === "virtual" ? root.nodeNames[root.output.id] ?? "" : ""
+    onProcessingChanged: {
+        root.fed = "";
+        if (root.processing !== "")
+            root.system.query(System.QUERY.audioFed, "audio.fed");
+    }
+    readonly property var current: root.side === "output" ? System.levelOutput(root.output, root.audio.sinks, root.nodeNames, root.fed) : root.input
     readonly property bool available: root.audio.sinks.length > 0 || root.audio.sources.length > 0
 
     // The device rows, keyed by node id: a refresh updates, inserts and removes rows in place.
@@ -158,6 +167,9 @@ SettingsPage {
                     root.kinds = Object.assign({}, root.kinds, System.audioKinds(output));
                     root.nodeNames = Object.assign({}, root.nodeNames, System.audioNodeNames(output));
                 }
+                break;
+            case "audio.fed":
+                root.fed = ok ? output : "";
                 break;
             case "audio.act":
                 root.pending = -1;
@@ -322,10 +334,11 @@ SettingsPage {
             highGlyph: root.side === "output" ? "volume-3" : "microphone"
             lowGlyphSize: root.side === "output" ? Tokens.settingsSliderRowGlyphSize : Tokens.settingsSliderRowSmallGlyphSize
             settable: root.current !== null
+            maximum: root.side === "output" && root.store.value("sound.above100") === true ? System.VOLUME_ABOVE_100 : 1
             value: root.current ? root.current.volume : 0
             what: "volume"
             tag: "audio.act"
-            command: v => System.setVolume(root.current ? root.current.id : -1, v)
+            command: v => System.setVolume(root.current ? root.current.id : -1, v, volume.maximum)
         }
 
         SettingsRow {
@@ -338,11 +351,25 @@ SettingsPage {
                 onToggled: c => root.system.act("mute", System.setMute(root.current ? root.current.id : -1, c), "audio.act")
             }
         }
+
+        // The keys, the bar's sound menu and Quick Settings follow it (shell/services/Audio.qml, maxVolume).
+        SettingsRow {
+            visible: root.side === "output"
+            title: qsTr("Allow more than 100%")
+            subtitle: qsTr("For a sound that is too quiet: up to 150%. Loud sounds may be distorted.")
+
+            Toggle {
+                accessibleName: qsTr("Allow more than 100%")
+                checked: root.store.value("sound.above100") === true
+                onToggled: c => root.store.set("sound.above100", c)
+            }
+        }
     }
 
     ErrorNote {
         system: root.system
         tag: "audio.act"
+        what: qsTr("The sound setting could not be changed")
     }
 
     DevNote {

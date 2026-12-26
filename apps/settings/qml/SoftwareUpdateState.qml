@@ -27,12 +27,18 @@ QtObject {
     required property var backend
     required property var system
 
+    // A hold-state that gave no answer was asked again already (holdAgain): not a third time by itself.
+    property bool holdAsked: false
+
     // Read-only paths, a test seam (tests/unit/tst_settingssoftwareupdate.qml points them at its fixtures).
     property string includeFile: "/etc/pacman.d/grassfield.conf"
     property string repositoryFile: "/usr/share/grassfield/pacman/repository.conf"
     // The build's version (a prerelease sets up on beta, SoftwareUpdateLogic.defaultChannel).
     property string versionFile: "/usr/share/grassfield/VERSION"
     property string rebootMarker: root.backend.homeDir + "/.local/state/omarchy/reboot-required"
+    // The snapshots an update saves first: the helper takes one per configuration listed here, none without one.
+    property string snapperFile: "/etc/conf.d/snapper"
+    readonly property bool snapshots: /^\s*SNAPPER_CONFIGS=["']?\s*[A-Za-z0-9_-]/m.test(root.backend.readText(root.snapperFile).text)
     property string kernelReleaseFile: "/proc/sys/kernel/osrelease"
     property string modulesDir: "/usr/lib/modules"
     property string runFile: root.backend.softwareUpdateRunFile
@@ -126,8 +132,20 @@ QtObject {
         if (root.askedFile !== null && SoftwareUpdateLogic.answered(root.askedFile, root.file))
             root.settle();
         if (root.launched && SoftwareUpdateLogic.answered(before, root.file) && root.file.state !== "update-running")
-            root.launched = false;
+            root.terminalEnded();
+        // A new answer can settle the last run's end (runDealtWith).
+        if (!root.running && root.run.state !== "none")
+            root.readRun();
         root.verifyLock();
+    }
+
+    // The update in Omarchy's terminal ended and a check answered since: the apps from the AUR it updates are no longer waiting
+    // for it, nor is what the run had left to it, unless the check still lists updates (then it was cancelled there).
+    function terminalEnded(): void {
+        root.launched = false;
+        const v = SoftwareUpdateLogic.view(root.file, false);
+        if (v.kind !== "failed" && v.grassfield === null && v.omarchy === null && v.others === 0)
+            root.settleRun();
     }
 
     // U41: an `update-running` answer is only as good as the lock behind it. Omarchy's lock is a flock, so a holder that
@@ -150,6 +168,7 @@ QtObject {
         root.askedFile = null;
         root.checking = false;
         root.deadline.stop();
+        root.readPending();
     }
 
     function readChannel(): void {
@@ -178,11 +197,19 @@ QtObject {
     function readRun(): void {
         const r = root.runFile !== "" ? root.backend.readText(root.runFile) : { ok: false, text: "" };
         let state = SoftwareUpdateLogic.parseRun(r.ok ? r.text : "");
-        // No runner's state (a log out ended the runner and its folder): the helper the last run started, while it runs.
+        // No runner's state (a log out ended the runner and its folder): the helper the last run started, while it runs, or
+        // the startup files it could not prepare (U48).
         if (state === null && root.runLaunchedAt === 0) {
             const last = root.backend.readText(root.helperDir + "/last");
-            state = SoftwareUpdateLogic.helperRun(last.ok ? last.text : "");
+            const op = last.ok ? last.text.trim() : "";
+            const exit = /^[0-9a-f]{32}$/.test(op) ? root.backend.readText(root.helperDir + "/" + op + ".exit") : { ok: false, text: "" };
+            state = SoftwareUpdateLogic.helperRun(op, exit.ok ? exit.text : "");
         }
+        // An end that was dealt with since (A1-18): nothing is left to say about it.
+        if (state !== null && state.phase === "done" && root.runDealtWith(state))
+            state = null;
+        else if (state !== null && state.op !== "" && state.op === root.migratedOp)
+            state.deferred = state.deferred.filter(d => d !== "migrations");
         // Until the runner writes a run started since Update Now, the last one is not this one. A runner that wrote nothing in
         // time never started (U41: "nostart", said until a run started since that click appears).
         if (root.runLaunchedAt > 0) {
@@ -240,12 +267,44 @@ QtObject {
         root.poll.running = root.running || root.run.state === "stalled";
     }
 
+    // The end of this run no longer holds: a later check found nothing left (SoftwareUpdateLogic.runSettled); the lock an
+    // earlier pacman had left is gone (`stalelock`: Omarchy's terminal finished that update); or what only the terminal could
+    // do was done there (settledOp, kept beside the run's state so that a window opened again knows it too).
+    function runDealtWith(run: var): bool {
+        if (SoftwareUpdateLogic.runSettled(run, root.file))
+            return true;
+        if (run.result === "stalelock" && !root.backend.readText(root.pacmanLock).exists)
+            return true;
+        return run.op !== "" && run.op === root.settledOp;
+    }
+    readonly property string pacmanLock: "/var/lib/pacman/db.lck"
+    readonly property string settledFile: root.runDir !== "" ? root.runDir + "/software-update-settled" : ""
+    property string settledOp: ""
+    // The run whose left-over migrations Omarchy says are all done since (readPending).
+    property string migratedOp: ""
+    // The run's last word was about Omarchy's terminal, and the terminal did it.
+    function settleRun(): void {
+        if (root.run.state !== "done" || root.run.op === "" || root.settledOp === root.run.op)
+            return;
+        root.settledOp = root.run.op;
+        if (root.settledFile !== "" && !root.system.dev)
+            root.backend.writeText(root.settledFile, root.run.op);
+        root.readRun();
+    }
+    // "Some of Omarchy's last steps need its terminal": whether any is still pending, as Omarchy says (a number), asked when a
+    // check ends and when the window comes back to the front.
+    function readPending(): void {
+        if (root.run.state === "done" && root.run.deferred.indexOf("migrations") >= 0)
+            root.system.query(["/usr/lib/grassfield/grassfield-migrate-notify", "--pending"], "update.pending");
+    }
+
     // U8: the pane opening checks unless a check finished less than paneFreshMs ago or one runs.
     // A stored `update-running` does not hold it back: its waiter may have ended with the session (a reboot or a log out
     // during the update), and a check while Omarchy's lock is still held only joins the waiter (integrator review of a9a5974).
     function checkIfStale(now: double): void {
         const last = Math.max(SoftwareUpdateLogic.timeOf(root.file.checkedAt), root.askedAt);
-        if (!root.checking && now - last >= Tokens.softwareUpdatePaneFreshMs)
+        // A last check dated later than now was dated by a clock that was wrong (A12-07): it is not fresh.
+        if (!root.checking && (now < last || now - last >= Tokens.softwareUpdatePaneFreshMs))
             root.check();
     }
 
@@ -274,11 +333,13 @@ QtObject {
     }
 
     // Update Now (U24): the runner, which asks for the password and owns the run. Never a terminal (Q-40, U44): without the
-    // runner it does nothing, and the pane offers Update in Terminal… instead.
-    function updateNow(): bool {
-        if (!root.canUpdate || root.updateRunning || root.file.state === "blocking")
+    // runner it does nothing, and the pane offers Update in Terminal… instead. `form`: "" for Update Now, "without" for Update
+    // Without Grassfield (U47: its repository left out of this run), "startup" for the startup files alone (U48).
+    function updateNow(form: string): bool {
+        const options = {"without": ["--without-grassfield"], "startup": ["--startup-files"]};
+        if (!root.canUpdate || root.updateRunning || (root.file.state === "blocking" && form !== "without" && form !== "startup"))
             return false;
-        if (!root.system.launch("update now", ["/usr/lib/grassfield/grassfield-update-run"]))
+        if (!root.system.launch("update now", ["/usr/lib/grassfield/grassfield-update-run"].concat(options[form] ?? [])))
             return false;
         root.runLaunchedAt = Date.now();
         root.cancelState = "";
@@ -352,7 +413,27 @@ QtObject {
         root.readChannel();
         root.readHold();
         root.readRestart();
+        const settled = root.settledFile !== "" ? root.backend.readText(root.settledFile) : { ok: false, text: "" };
+        root.settledOp = settled.ok ? settled.text.trim() : "";
         root.readRun();
+        root.readPending();
+    }
+
+    // Omarchy's terminal closed and the person came back to this window: what it was opened for may be done.
+    readonly property Connections front: Connections {
+        target: Application
+
+        function onActiveChanged(): void {
+            if (Application.active)
+                root.readPending();
+        }
+    }
+
+    // The hold is asked again after an answer that did not come in time (A2a-50): grassfield-channel-set can be slow on a busy
+    // computer, and the row must not go for it.
+    readonly property Timer holdAgain: Timer {
+        interval: Tokens.softwareUpdateHoldRetryMs
+        onTriggered: root.readHold()
     }
 
     // While a run goes on: its files are replaced by rename, so they are read again rather than watched.
@@ -401,7 +482,17 @@ QtObject {
             if (tag === "update.channel") {
                 root.channel = ok ? SoftwareUpdateLogic.channelOf(output) : "";
             } else if (tag === "update.hold") {
-                root.hold = ok ? SoftwareUpdateLogic.holdOf(output) : "";
+                // No answer is no news: the last one stays, and it is asked once more.
+                if (ok)
+                    root.hold = SoftwareUpdateLogic.holdOf(output);
+                else if (!root.holdAsked)
+                    root.holdAgain.restart();
+                root.holdAsked = !ok && !root.holdAsked;
+            } else if (tag === "update.pending") {
+                if (ok && output.trim() === "0") {
+                    root.migratedOp = root.run.op;
+                    root.readRun();
+                }
             } else if (tag === root.holdTag) {
                 // The swap ended: the state is read again, and the pane checks (what Update Now refused may go through now).
                 root.readHold();
@@ -421,7 +512,9 @@ QtObject {
                 if (next !== null)
                     root.file = next;
                 if (root.launched && root.file.state !== "update-running")
-                    root.launched = false;
+                    root.terminalEnded();
+                if (!root.running && root.run.state !== "none")
+                    root.readRun();
                 root.checking = false;
                 root.deadline.stop();
                 root.verifyLock();

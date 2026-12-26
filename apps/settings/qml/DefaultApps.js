@@ -74,9 +74,22 @@ function applications(entries, lang, exists) {
     return out;
 }
 
-// The applications that list one of `types` (the capable ones, "Recommended Applications").
+// The applications a row's popup offers: those that list the first of `types`, the one the row shows the application of. One that lists
+// another of them only (Firefox for JSON, in "Text and code") would be chosen without the row changing (audit 2, A2b-07): Other… has it.
 function capable(apps, types) {
-    return apps.filter(a => a.mimeTypes.some(t => types.indexOf(t) >= 0));
+    return apps.filter(a => a.mimeTypes.indexOf(types[0]) >= 0);
+}
+
+// The name of every entry of [{file, text}] that has one, hidden ones too, {file: name} (the first file of a name wins): an application
+// that is not in the menus can still be the one that opens a type, and the row says its name, never its file's.
+function entryNames(entries, lang) {
+    const out = {};
+    for (const a of entries) {
+        if (!a || out[a.file] !== undefined)
+            continue;
+        out[a.file] = DefaultBrowser.parseEntry(a.text, lang).name;
+    }
+    return out;
 }
 
 // A terminal emulator's launcher of a terminal emulator; not its server or client launcher (the Apps grid's rule,
@@ -144,13 +157,13 @@ function shown(texts, caches, types, apps) {
     return named !== "" ? named : opener(caches, types, apps);
 }
 
-// A row's popup: the capable applications, the current one when it is not among them (an application chosen with Other…; its
-// name from `apps`, else its id), "None" when nothing is set (shown, never written), then Other…. [{id, text}].
-function choices(capableApps, apps, currentId, noneText, otherText) {
+// A row's popup: the capable applications, the current one when it is not among them (an application chosen with Other…, or one that
+// is not in the menus; its name from `names`, entryNames, else its id), "None" when nothing is set (shown, never written), then
+// Other…. [{id, text}].
+function choices(capableApps, names, currentId, noneText, otherText) {
     const out = capableApps.map(a => ({id: a.id, text: a.name}));
     if (currentId !== "" && !out.some(c => c.id === currentId)) {
-        const known = apps.find(a => a.id === currentId);
-        out.push({id: currentId, text: known ? known.name : currentId.replace(/\.desktop$/, "")});
+        out.push({id: currentId, text: names[currentId] || currentId.replace(/\.desktop$/, "")});
     }
     if (currentId === "")
         out.unshift({id: "", text: noneText});
@@ -179,12 +192,14 @@ function listedTerminal(text) {
     return "";
 }
 
-// The user's lists after the session's own one, in lookup order (the configuration folder's, then each applications folder's),
-// for the rows' current application: <desktop>-mimeapps.list for each item of XDG_CURRENT_DESKTOP, then mimeapps.list.
-function lookupPaths(configDir, applicationDirs, desktops) {
+// The lists after the session's own one, in the lookup order of the MIME applications specification (the configuration folder's, the
+// system's configuration folders' (XDG_CONFIG_DIRS: Grassfield's own list is there), then each applications folder's), for the rows'
+// current application: <desktop>-mimeapps.list for each item of XDG_CURRENT_DESKTOP, then mimeapps.list. `autostartDirs`: the
+// Backend's systemAutostartDirs, the same folders with autostart/ after them.
+function lookupPaths(configDir, autostartDirs, applicationDirs, desktops) {
     const names = DefaultBrowser.ownListNames(desktops);
     const out = names.map(n => configDir + "/" + n);
-    for (const dir of applicationDirs) {
+    for (const dir of Array.from(autostartDirs).map(d => d.replace(/\/autostart$/, "")).concat(Array.from(applicationDirs))) {
         for (const n of names)
             out.push(dir + "/" + n);
     }

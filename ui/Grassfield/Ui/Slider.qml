@@ -7,7 +7,8 @@ import QtQuick.Templates as T
 // user change. Its track is the horizon line (owner decision Q-53; docs/design-system.md sections 12.7 and 12.22): a line
 // horizon.thickness thick in whole device pixels, filled in the horizon line's colour up to the knob over its track at
 // horizon.trackOpacity; the pill knob and its target are unchanged, and the knob's place says the value with the line (Q-53: never
-// the line alone). The knobless form (Quick Settings' levels) keeps its wide track: there the fill is the control.
+// the line alone). The knobless form (Quick Settings' levels) is the OSD's level: the whole range is the thin line, the level the line
+// thickened to `trackHeight`, so the thickness tells the level with the colour (R-8.4).
 T.Control {
     id: root
 
@@ -27,12 +28,15 @@ T.Control {
     // Up/Down change the value too. Quick Settings turns this off: there the vertical arrows move focus between
     // modules, and a focused slider changes with Left/Right, Home/End only.
     property bool verticalKeys: true
-    // The knobless track's thickness (Quick Settings passes controlSliderTrackCompact); a slider with a knob draws the horizon
+    // The knobless level's thickness (Quick Settings passes controlSliderTrackCompact); a slider with a knob draws the horizon
     // line, horizon.thickness.
     property real trackHeight: Tokens.controlSliderTrack
-    // Quick Settings module slider: no knob, a white fill with a round cap on a darker translucent track (the fill
-    // keeps a minimum of one cap so the slider never vanishes); the keyboard ring goes round the track.
+    // Quick Settings module slider: no knob; the level is the horizon line thickened to trackHeight over the thin line of the whole
+    // range (the level keeps a minimum of one cap so the slider never vanishes); the keyboard ring goes round the track.
     property bool knobless: false
+    // The knobless level's colour: the horizon line's where it holds 3.5:1 on the Mist it lies on, else the text colour (the OSD's
+    // rule: Accent.focusRing).
+    readonly property color levelColor: Accent.focusRing(root.fillColor, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
     // A stepped slider (Keyboard's key repeat): this many stops, drawn as dots under the track; a change snaps to the
     // nearest and the keys move from one to the next. 0: continuous.
     property int stops: 0
@@ -149,8 +153,20 @@ T.Control {
         width: parent.width
         height: track.thickness
         radius: height / 2
-        // The line's track: its colour at horizon.trackOpacity (raised under Increase Contrast, which outlines no 2 px line).
-        color: root.knobless ? (Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Tokens.quicksettingsSliderTrackOpacityDark) : Appearance.withAlpha(Appearance.colors.shadow, Tokens.quicksettingsSliderTrackOpacity)) : Appearance.withAlpha(root.fillColor, Tokens.horizonTrackOpacity)
+        // The line's track: its colour at horizon.trackOpacity (raised under Increase Contrast, which outlines no 2 px line). The
+        // knobless range is the same thin line, along the middle of the level's box.
+        color: root.knobless ? "transparent" : Appearance.withAlpha(root.fillColor, Tokens.horizonTrackOpacity)
+
+        Rectangle {
+            objectName: "sliderRange"
+            readonly property real thickness: PixelGrid.stroke(Tokens.horizonThickness, root.pixelRatio)
+            visible: root.knobless
+            y: PixelGrid.snap((track.height - height) / 2, root.pixelRatio)
+            width: parent.width
+            height: Math.min(track.height, thickness)
+            radius: height / 2
+            color: Appearance.withAlpha(root.levelColor, Tokens.horizonTrackOpacity)
+        }
 
         Rectangle {
             objectName: root.knobless ? "sliderFill" : "horizonFill"
@@ -159,8 +175,16 @@ T.Control {
             width: root.knobless ? Math.max(parent.height, root.position * root.travel) : PixelGrid.snap(root.knobWidth / 2 + root.position * root.travel, root.pixelRatio)
             height: parent.height
             radius: height / 2
-            color: root.knobless ? Appearance.colors.knob : root.fillColor
+            color: root.knobless ? root.levelColor : root.fillColor
             opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
+        }
+
+        // The pointer over a knobless level: the hover ink over the track, as every control's (docs/design-system.md section 8).
+        HoverInk {
+            visible: root.knobless && opacity > 0
+            radius: parent.radius
+            hovered: root.hovered && root.enabled
+            pressed: dragArea.pressed && root.enabled
         }
 
         // Increase Contrast outlines the knobless track, as the other controls: drawn after the fill, which would cover an outline
@@ -222,6 +246,12 @@ T.Control {
             color: Appearance.withAlpha(Appearance.colors.shadow, Tokens.controlKnobShadowOpacity)
         }
 
+        // The pointer over the slider: the knob takes the hover ink; held, it has its own pressed colour (above).
+        HoverInk {
+            radius: parent.radius
+            hovered: root.hovered && root.enabled && !dragArea.pressed
+        }
+
         FocusRing {
             shapeRadius: parent.radius
             visible: root.visualFocus
@@ -231,6 +261,9 @@ T.Control {
     MouseArea {
         id: dragArea
         anchors.fill: parent
+        // At least density.minHit (24) tall, centred on the slider (R-5.4.3).
+        anchors.topMargin: -Math.max(0, (Tokens.densityMinHit - root.height) / 2)
+        anchors.bottomMargin: anchors.topMargin
         cursorShape: Qt.ArrowCursor
         function at(mouseX: real): void {
             root.forceActiveFocus();

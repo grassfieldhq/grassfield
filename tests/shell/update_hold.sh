@@ -140,6 +140,7 @@ spec=${last#grassfield/}
 name=${spec%%=*}
 case $1 in
   -Q)
+    [[ $# == 1 ]] && { for f in "$ST/inst"/*; do echo "${f##*/} $(<"$f")"; done; exit 0; }
     # As pacman 7.1 does: a package that PROVIDES the name answers too (the twin provides grassfield-hold).
     if [[ $2 == -- ]]; then
       [[ -f $ST/inst/$3 ]] && { echo "$3 $(<"$ST/inst/$3")"; exit 0; }
@@ -347,7 +348,7 @@ expect "no error" "$(names "")" no
 # The block itself, run with stand-ins: exit 6 only when pacman FAILED and named the hold (a warning on a plan that worked is not a refusal).
 # The block ends where the plan's refusal is decided (Q-40: `if ((plan_rc != 0)); then ... finish 8 ...; fi`), before the plan
 # is read; the end is checked below, so a moved line fails here instead of running the rest of the helper.
-awk '/^plan=\$\(pacman -Su/ { on = 1 } on && /^declare -A after=/ { exit } on { print }' "$helper_src" >"$tmp/planblock.sh"
+awk '/^plan=\$\(pacman .*-Su --print/ { on = 1 } on && /^declare -A after=/ { exit } on { print }' "$helper_src" >"$tmp/planblock.sh"
 [[ $(wc -l <"$tmp/planblock.sh") -gt 5 && $(tail -n 2 "$tmp/planblock.sh" | head -n 1) == '  finish 8 "pacman cannot plan this update"' && $(tail -n 1 "$tmp/planblock.sh") == fi ]] && pass "the plan block was found in the helper, ending at the refusal" || fail "the plan block was not found (or does not end at the refusal)"
 planrun() { # exit-code text [stdout|stderr]: the helper's plan block with a pacman that fails (or not) and says that, where
   mkdir -p "$tmp/tmpdb"

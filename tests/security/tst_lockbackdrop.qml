@@ -149,7 +149,7 @@ TestCase {
         compare((lock.match(/root\.release\(\)/g) || []).length, 1);
         verify(/onUnlockRequested: root\.release\(\)/.test(lock));
         const v = source("shell/security/lock/LockView.qml");
-        compare((v.match(/opacity: root\.contentOpacity/g) || []).length, 3, "the scrim, the date and clock, the account column");
+        compare((v.match(/opacity: root\.contentOpacity/g) || []).length, 4, "the scrim, the date and clock, the account column, Change User");
         const at = v.indexOf("visible: root.backdrop !== null\n");
         verify(at > 0);
         const backdrop = block(v.substring(v.lastIndexOf("Item {", at)), "Item {");
@@ -188,8 +188,7 @@ TestCase {
         // The saver stays until the lock holds, bounded.
         // ADR-0041 S2: from the state the security process publishes ("locking" = locked, not held yet).
         const saver = source("shell/saver/Saver.qml");
-        verify(/readonly property bool lockStarting: SessionState\.lockStarting/.test(saver));
-        verify(/readonly property bool shown: \(root\.lockStarting && root\.wasShown\) \|\| \(!SessionState\.locked && /.test(saver));
+        verify(/readonly property bool shown: \(LockState\.uiLockStarting\(LockClient\.known, LockClient\.stale, LockClient\.state\) && root\.wasShown\) \|\| \(!SessionState\.locked && /.test(saver));
         verify(/interval: SaverModel\.UNTIL_LOCK_MAX_MS\s*onTriggered: root\.wasShown = false/.test(saver));
         // The lock's content starts at the dim's level.
         const lock = source("shell/security/lock/Lock.qml");
@@ -224,16 +223,18 @@ TestCase {
         compare((v.match(/root\.motionRest = /g) || []).length, 1, "written only when the fade starts");
         const anim = block(v, "NumberAnimation {\n        id: motionStop");
         verify(/target: lockArt/.test(anim) && /property: "motionMs"/.test(anim) && /easing\.type: Easing\.OutQuad/.test(anim), anim);
-        // The view still only offers data: no signal but the two it had, each emitted from one place.
-        compare((v.match(/^\s*signal\s/gm) || []).length, 2);
-        verify(/signal submitted\(string password\)/.test(v) && /signal edited/.test(v));
+        // The view still only offers data: no signal but these four, the password's two each emitted from one place. The layout and
+        // Change User (ADR-0082) reach LockLayout and LockSwitchUser, never the controller.
+        compare((v.match(/^\s*signal\s/gm) || []).length, 4);
+        verify(/signal submitted\(string password\)/.test(v) && /signal edited/.test(v) && /signal nextLayout\n/.test(v) && /signal changeUser\n/.test(v));
         compare((v.match(/root\.submitted\(/g) || []).length, 1);
         compare((v.match(/root\.edited\(/g) || []).length, 1);
         // Counter-review of 7db57a7d (MINOR): no handler can be added unnoticed, in the view or on its instance in Lock.qml
         // (a handler there could submit a password, end the release or unlock).
         const handlers = text => (text.match(/^\s*((?:\w+\.)?on[A-Z]\w*)\s*:/gm) || []).map(h => h.trim().replace(/\s*:$/, "")).sort();
-        compare(handlers(v), ["Component.onCompleted", "onEdited", "onMotionPlaysChanged", "onMotionStartChanged", "onOfferedBackdropChanged", "onPressed",
-            "onReleasingChanged", "onResumesChanged", "onSubmitted", "onTriggered"]);
+        compare(handlers(v), ["Accessible.onPressAction", "Accessible.onPressAction", "Component.onCompleted", "Keys.onPressed", "onClicked", "onClicked", "onDisplaysOffChanged", "onEdited", "onEnabledChanged",
+            "onMotionPlaysChanged", "onMotionStartChanged", "onOfferedBackdropChanged", "onPressed", "onReleasingChanged", "onResumesChanged", "onSubmitted",
+            "onTriggered", "onTriggered"]);
         // Lock.qml: the setting through the stills, frozen by the view; where they rest is the lock's own map (ADR-0041 S2),
         // published with the lock state (LockPublisher) for the desktop, set in a try.
         const lock = source("shell/security/lock/Lock.qml");
@@ -245,8 +246,9 @@ TestCase {
         verify(/^\s*moving: root\.moving\n\s*motionHeld: root\.displaysOff \|\| !controller\.locked\n\s*motionStart: root\.motionOf\(surface\.screen \? surface\.screen\.name : ""\)\n\s*onMotionRestChanged: root\.restMotion\(surface\.screen \? surface\.screen\.name : "", view\.motionRest\)\n/m.test(lock), "each line to its end");
         compare((lock.match(/onMotionRestChanged/g) || []).length, 1);
         const instance = block(lock, "sourceComponent: LockView {");
-        compare(handlers(instance), ["Component.onDestruction", "onEdited", "onFieldEmptyChanged", "onMotionRestChanged", "onSubmitted"]);
+        compare(handlers(instance), ["Component.onDestruction", "onChangeUser", "onEdited", "onFieldEmptyChanged", "onMotionRestChanged", "onNextLayout", "onSubmitted"]);
         compare(instance.match(/controller\.\w+\(/g), ["controller.submit(", "controller.clearMessage("], "the instance calls the controller twice: a password, a cleared message");
+        verify(/onNextLayout: layout\.next\(\)\n/.test(instance) && /onChangeUser: switchUser\.ask\(\)\n/.test(instance));
         verify(!/WallpaperState/.test(lock), "Lock.qml itself reads no wallpaper state");
         verify(/property bool displaysOff: false/.test(lock));
         // Idle tells it the displays are off, outside its own display logic (setDisplays unchanged).

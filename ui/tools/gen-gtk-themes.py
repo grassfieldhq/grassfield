@@ -51,9 +51,10 @@ control.pressedOpacity over the appearance's materialBorder and hover colours), 
 version. The selected tab's indicator keeps GTK's own width (gtk.tabIndicatorWidth); visited links stay blue.
 
 The capsule's symbols are drawn from the shared symbol geometry (window.capsuleGlyph*, the same drawing as the apps' WindowGlyph
-and the plugin's glyphMask), as SVG images in the colour of each state: files under gtk-3.0/assets (GTK 3 reads no data: URL),
-data: URLs in GTK 4 and in the libadwaita sheet; a 1x and a 2x drawing (-gtk-scaled), each on its own device grid. GTK's own
-symbolic icons in the buttons are hidden.
+and the plugin's glyphMask), in the colour of each state: SVG files under gtk-3.0/assets (GTK 3 reads no data: URL), PNG data:
+URLs in GTK 4 and in the libadwaita sheet (data_url: an SVG there delays every GTK 4 application); a 1x and a 2x drawing
+(-gtk-scaled), each on its own device grid. GTK takes the 2x one at every scale over 1. Its own symbolic icons in the buttons are
+hidden.
 
 The window symbols of the icon theme (UI audit of 2026-12-09, section 9, lot G): window-close-symbolic,
 window-minimize-symbolic, window-maximize-symbolic and window-restore-symbolic, the same three drawings as filled outlines
@@ -67,11 +68,14 @@ Usage: gen-gtk-themes.py OUTDIR         write OUTDIR/Grassfield-*/{index.theme,g
        gen-gtk-themes.py --icons DIR    write the window symbols DIR/window-*-symbolic.svg
        gen-gtk-themes.py --source-styles DIR  write the GtkSourceView 5 styles DIR/grassfield[-dark].xml
 """
+import base64
+import functools
 import json
 import math
 import pathlib
+import struct
 import sys
-import urllib.parse
+import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TOKENS = ROOT / "ui" / "tokens" / "tokens.json"
@@ -250,12 +254,13 @@ def header(name, dark, hc, gtk):
 
 # --- the capsule's symbols ------------------------------------------------------------------------------------------------------
 
-def symbol_svg(tokens, kind, colour, alpha=1.0, scale=1):
-    """One capsule symbol (cahier des charges R-4.1.3, R-4.1.7; docs/design-system.md section 12.3) as SVG, the drawing of
+def symbol_shape(tokens, kind, scale=1):
+    """The geometry of one capsule symbol (cahier des charges R-4.1.3, R-4.1.7; docs/design-system.md section 12.3), the drawing of
     WindowGlyph.qml: in a window.capsuleGlyphSize box the cross spans window.capsuleCloseSpan, the bar window.capsuleMinimizeSpan,
     the square's centre line window.capsuleZoomSpan with a window.capsuleZoomRadius corner, all centred, one
     window.capsuleGlyphStroke with round caps. A stroke along a row or a column of pixels (the bar, the square's sides) sits on
-    the device grid of `scale`: a pixel's centre for an odd width in device pixels, a pixel edge for an even one."""
+    the device grid of `scale`: a pixel's centre for an odd width in device pixels, a pixel edge for an even one.
+    (box, stroke, lines [(x1, y1, x2, y2)], square (low, side, radius) or None)."""
     w = tokens["window"]
     box, stroke = value(w["capsuleGlyphSize"]), value(w["capsuleGlyphStroke"])
     mid = box / 2
@@ -267,20 +272,71 @@ def symbol_svg(tokens, kind, colour, alpha=1.0, scale=1):
 
     if kind == "close":
         h = value(w["capsuleCloseSpan"]) / 2
-        a, b = num(mid - h), num(mid + h)
-        shape = f"<path d='M{a} {a}L{b} {b}M{a} {b}L{b} {a}' stroke-linecap='round'/>"
-    elif kind == "minimize":
+        return box, stroke, [(mid - h, mid - h, mid + h, mid + h), (mid - h, mid + h, mid + h, mid - h)], None
+    if kind == "minimize":
         h = value(w["capsuleMinimizeSpan"]) / 2
-        shape = f"<path d='M{num(mid - h)} {num(on_grid(mid))}H{num(mid + h)}' stroke-linecap='round'/>"
-    else:
-        low = on_grid(mid - value(w["capsuleZoomSpan"]) / 2)
-        side = box - 2 * low
+        return box, stroke, [(mid - h, on_grid(mid), mid + h, on_grid(mid))], None
+    low = on_grid(mid - value(w["capsuleZoomSpan"]) / 2)
+    return box, stroke, [], (low, box - 2 * low, value(w["capsuleZoomRadius"]))
+
+
+def symbol_svg(tokens, kind, colour, alpha=1.0, scale=1):
+    """One capsule symbol (symbol_shape) as SVG: GTK 3's files."""
+    box, stroke, lines, square = symbol_shape(tokens, kind, scale)
+    if square:
+        low, side, radius = square
         shape = (f"<rect x='{num(low)}' y='{num(low)}' width='{num(side)}' height='{num(side)}' "
-                 f"rx='{num(value(w['capsuleZoomRadius']))}' stroke-linejoin='round'/>")
+                 f"rx='{num(radius)}' stroke-linejoin='round'/>")
+    else:
+        d = "".join(f"M{num(x1)} {num(y1)}" + (f"H{num(x2)}" if y1 == y2 else f"L{num(x2)} {num(y2)}") for x1, y1, x2, y2 in lines)
+        shape = f"<path d='{d}' stroke-linecap='round'/>"
     opacity = f" stroke-opacity='{num(alpha)}'" if alpha < 1 else ""
     return (f"<svg xmlns='http://www.w3.org/2000/svg' width='{num(box * scale)}' height='{num(box * scale)}' "
             f"viewBox='0 0 {num(box)} {num(box)}'><g fill='none' stroke='{colour}' stroke-width='{num(stroke)}'{opacity}>"
             f"{shape}</g></svg>")
+
+
+# Samples along each side of a device pixel: 256 levels of coverage, what a PNG's alpha holds.
+PNG_SAMPLES = 16
+
+
+@functools.cache
+def coverage(box, stroke, lines, square, scale):
+    """How much of each device pixel a symbol covers, 0 to 1, row by row: the distance to its centre line, half a stroke wide."""
+    side, half = round(box * scale), stroke / 2
+
+    def inside(x, y):
+        for x1, y1, x2, y2 in lines:
+            dx, dy = x2 - x1, y2 - y1
+            t = max(0.0, min(1.0, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)))
+            if math.hypot(x - x1 - t * dx, y - y1 - t * dy) <= half:
+                return True
+        if square:
+            low, length, radius = square
+            qx, qy = (abs(v - low - length / 2) - length / 2 + radius for v in (x, y))
+            return abs(math.hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0) - radius) <= half
+        return False
+
+    steps = [(i + 0.5) / PNG_SAMPLES for i in range(PNG_SAMPLES)]
+    return [[sum(inside((col + u) / scale, (row + v) / scale) for v in steps for u in steps) / PNG_SAMPLES ** 2
+             for col in range(side)] for row in range(side)]
+
+
+def symbol_png(tokens, kind, colour, alpha=1.0, scale=1):
+    """One capsule symbol (symbol_shape) as a PNG of `scale` device pixels per pixel, its colour in every pixel and its shape in the
+    alpha: GTK 4's images."""
+    box, stroke, lines, square = symbol_shape(tokens, kind, scale)
+    rows = coverage(box, stroke, tuple(lines), square, scale)
+    ink = bytes.fromhex(colour.lstrip("#")[:6])
+    # Eight bits of red, green, blue and alpha, no filter; nothing under an empty pixel.
+    raw = b"".join(b"\0" + b"".join(ink + bytes([level]) if level else b"\0\0\0\0" for level in (round(255 * c * alpha) for c in row)) for row in rows)
+
+    def chunk(name, data):
+        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+
+    size = len(rows)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
 # A symbolic icon's nominal size, and the size GTK asks of a title button's icon (GTK_ICON_SIZE_MENU, 16 px); the capsule's
@@ -366,8 +422,10 @@ def gtk3_assets(tokens, p):
     return out
 
 
-def data_url(svg):
-    return "data:image/svg+xml," + urllib.parse.quote(svg, safe="/:=;,.-_ '")
+def data_url(png):
+    """PNG, which GTK 4 decodes itself: it hands an SVG to a sandboxed process of its own, one after the other, for each image of a
+    sheet and before the application's first window (72 of them: 13 s on a slow computer; the audit of 2026-12-24, A2a-12)."""
+    return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
 
 
 def symbol_image(version, tokens, p, kind, state):
@@ -375,7 +433,7 @@ def symbol_image(version, tokens, p, kind, state):
     if version == 3:
         return f'-gtk-scaled(url("{asset_name(kind, state, 1)}"), url("{asset_name(kind, state, 2)}"))'
     colour, alpha = symbol_colour(p, kind, state)
-    one, two = (data_url(symbol_svg(tokens, kind, colour, alpha, s)) for s in (1, 2))
+    one, two = (data_url(symbol_png(tokens, kind, colour, alpha, s)) for s in (1, 2))
     return f'-gtk-scaled(url("{one}"), url("{two}"))'
 
 
@@ -389,6 +447,11 @@ GTK_BAR_PADDING = 6
 GTK_DECORATION_PADDING = 4
 GTK_BAR_HEIGHT = 46
 GTK3_BUTTON_SPACING = 6
+# What wears the keyboard's focus ring in GTK 4 (R-8.3): the focused widget itself. `:focus-visible` alone also matches every widget
+# around it (a ring round a whole question, a line across a window). The text of a field is a node inside it, so the field wears the
+# ring; a text one writes in (a text view) has none, its caret is the cue and a ring round a whole page would cross the window.
+FOCUSED = ("*:focus:focus-visible:not(text):not(textview), entry:focus-within, spinbutton:not(.vertical):focus-within, "
+           "spinbutton.vertical > text:focus-within")
 
 
 def capsule_css(version, hc, p, tokens):
@@ -417,10 +480,14 @@ def capsule_css(version, hc, p, tokens):
         box_bd = ", ".join(f"{x} box.{side}:backdrop" for x in pre for side in ("left", "right"))
         sel = lambda k, state="": ", ".join(f"{x} button.titlebutton.{k}{state}" for x in pre)  # noqa: E731
         img = lambda k, state="": ", ".join(f"{x} button.titlebutton.{k}{state} image" for x in pre)  # noqa: E731
+        # The bar puts GTK3_BUTTON_SPACING between two buttons; each gives up its half, and the box takes back what the first and the
+        # last gave. On every button and not between two, because Chrome reads one button's margins alone (audit of 2026-12-24, A3-38).
+        pull_left = (GTK3_BUTTON_SPACING - gap + 1) // 2
+        pull_right = GTK3_BUTTON_SPACING - gap - pull_left
         every = ", ".join(sel(k) for k in BUTTONS)
         every_img = ", ".join(img(k) for k in BUTTONS)
         out += f"""{box} {{
-  min-height: {h - 2 * pad}px; padding: {pad}px; border-radius: {radius}px;
+  min-height: {h - 2 * pad}px; padding: {pad}px {pad + pull_right}px {pad}px {pad + pull_left}px; border-radius: {radius}px;
   background-color: {p['capsuleFill']}; box-shadow: {edge};
 }}
 {box_bd} {{ background-color: transparent; }}
@@ -430,11 +497,10 @@ headerbar box.right {{ margin-right: {inset - GTK_BAR_PADDING}px; }}
 .default-decoration.titlebar box.left {{ margin-left: {inset - GTK_DECORATION_PADDING}px; }}
 .default-decoration.titlebar box.right {{ margin-right: {inset - GTK_DECORATION_PADDING}px; }}
 {every} {{
-  min-width: {b}px; min-height: {b}px; padding: 0; margin: 0; border: none; border-radius: 50%; background-color: transparent;
+  min-width: {b}px; min-height: {b}px; padding: 0; margin: 0 -{pull_right}px 0 -{pull_left}px; border: none; border-radius: 50%; background-color: transparent;
   background-repeat: no-repeat; background-position: center; background-size: {glyph}px {glyph}px;
   box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; color: {p['capsuleInk']};
 }}
-{", ".join(f"{x} button.titlebutton + button.titlebutton" for x in pre)} {{ margin-left: {gap - GTK3_BUTTON_SPACING}px; }}
 {every_img} {{ opacity: 0; margin: 0; padding: 0; }}
 """
         for k in BUTTONS:
@@ -499,7 +565,7 @@ entry:focus, spinbutton:not(.vertical):focus, spinbutton.vertical entry:focus, c
     return f"""
 /* Focus ring (R-8.3): {wide} px outside, {gap} px off the shape; one rule for every focus outline (specific enough to come
    after GTK's per-widget rules) */
-*:focus:focus-visible:not(:backdrop):not(:disabled) {{
+*:focus:focus-visible:not(text):not(textview):not(:backdrop):not(:disabled) {{
   outline-style: solid; outline-width: {wide}px; outline-offset: {gap}px; outline-color: {ring};
 }}
 *:focus-within:not(:backdrop):not(:disabled):not(window) {{ outline-color: {ring}; }}
@@ -858,7 +924,7 @@ def libadwaita_css(tokens, name):
                   f"windowcontrols:hover {{ background-color: {p['capsuleHoverFill']}; "
                   f"box-shadow: inset 0 0 0 1px {p['capsuleHoverEdge']}; }}",
                   f"windowcontrols:hover:active {{ background-color: {p['capsulePressedFill']}; }}",
-                  f"*:focus-visible {{ outline-color: {p['focusRing']}; }}",
+                  f"{FOCUSED} {{ outline-color: {p['focusRing']}; }}",
                   f"link, button.link, link:visited, button.link:visited {{ color: {p['link']}; }}"]
         return "".join(indent + line + "\n" for line in lines)
 
@@ -872,6 +938,8 @@ def libadwaita_css(tokens, name):
             f"{colours(light, '')}"
             f"@media (prefers-color-scheme: dark) {{\n{colours(dark, '  ')}}}\n"
             f":root {{ --window-radius: {p['radiusWindow']}px; }}\n"
+            f"/* A window that fills the display has square corners (libadwaita's own rule, which the line above would outweigh) */\n"
+            f"window.maximized, window.fullscreen {{ --window-radius: 0px; }}\n"
             f"/* libadwaita's header bar takes GTK's metrics (its content {GTK_BAR_HEIGHT} px high, no padding above and below), so\n"
             f"   that the capsule keeps its height in libadwaita and in plain GTK 4 apps alike */\n"
             f"headerbar:not(.default-decoration) {{ min-height: {GTK_BAR_HEIGHT}px; }}\n"
@@ -889,7 +957,8 @@ def libadwaita_css(tokens, name):
             f"popover.menu modelbutton {{ border-radius: {p['radiusHighlight']}px; min-height: {p['menuRow']}px; }}\n"
             f"popover.menu modelbutton:hover, popover.menu modelbutton:selected {{ color: @accent_fg_color; background-color: @accent_bg_color; }}\n"
             f"dialog.alert sheet, dialog.alert > sheet, window.dialog.message {{ border-radius: {p['radiusAlert']}px; }}\n"
-            f"*:focus-visible {{ outline-style: solid; outline-width: {p['focusWidth']}px; outline-offset: {p['focusGap']}px; }}\n"
+            f"/* Focus ring (R-8.3): on the widget that has the keyboard, it alone */\n"
+            f"{FOCUSED} {{ outline-style: solid; outline-width: {p['focusWidth']}px; outline-offset: {p['focusGap']}px; }}\n"
             f"/* Capsule (window.* tokens; cahier des charges R-4.1) */\n"
             f"windowcontrols {{ min-height: {h - 2 * pad}px; padding: {pad}px; border-spacing: {gap}px; border-radius: {radius}px; "
             f"margin-top: {margin}px; margin-bottom: {margin}px; }}\n"

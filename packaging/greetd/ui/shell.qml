@@ -16,6 +16,9 @@ import "Login.js" as Logic
 //   GRASSFIELD_GREETER_NAME        the name drawn for it (GECOS), the login name when empty;
 //   GRASSFIELD_GREETER_ACCOUNTS    the person accounts, "login:Full Name" lines (Logic.accounts validates them): two or more and
 //                                  the screen starts with the account picker (owner decision Q-31, ADR-0071 A-14);
+//   GRASSFIELD_GREETER_LANGUAGES   the language each account chose, "login:fr_FR" lines (Logic.languages): the screen changes to it
+//                                  with the account; without one it speaks LANG;
+//   GRASSFIELD_GREETER_XKBNAMES    the layouts' names in those languages (Logic.layoutTitles);
 //   GRASSFIELD_GREETER_XKBLAYOUT   the keyboard layouts, a comma list in the order of Hyprland's kb_layout; the VARIANT list likewise;
 //   GRASSFIELD_GREETER_OUTPUT      a test hook, read only in a dev run (GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1, ADR-0019;
 //                                  the greeter user has neither): the output name that carries the field (default: the first output).
@@ -33,6 +36,10 @@ ShellRoot {
     readonly property string displayName: (Quickshell.env("GRASSFIELD_GREETER_NAME") ?? "") !== "" ? Quickshell.env("GRASSFIELD_GREETER_NAME") : root.user
     // The picker's accounts, validated; with fewer than two there is no picker and the launcher's account is the one, as before.
     readonly property var accountList: Logic.accounts(Quickshell.env("GRASSFIELD_GREETER_ACCOUNTS") ?? "")
+    // The language of each account, and the one the screen started in: the account's once it is chosen, back to it at the picker.
+    readonly property var languages: Logic.languages(Quickshell.env("GRASSFIELD_GREETER_LANGUAGES") ?? "")
+    property string firstLanguage: ""
+    readonly property var layoutTitles: Logic.layoutTitles(Quickshell.env("GRASSFIELD_GREETER_XKBNAMES") ?? "", root.language)
     readonly property var layoutEntries: Logic.layouts(Quickshell.env("GRASSFIELD_GREETER_XKBLAYOUT") ?? "", Quickshell.env("GRASSFIELD_GREETER_XKBVARIANT") ?? "")
     // The output that carries the account and the field: the first one the compositor lists, or, in a dev run only, the one named
     // here (the nested session has two outputs and the capture reads one; production never reads it).
@@ -46,6 +53,7 @@ ShellRoot {
     // The greeter has no settings file and no appearance: the dark palette and the Reduce Motion form, always (a greeter that
     // shook the field or slid a panel would do it for every person at every boot, with no way to say no).
     Component.onCompleted: {
+        root.firstLanguage = Translator.language;
         Appearance.dark = true;
         Appearance.reduceMotion = true;
     }
@@ -89,6 +97,10 @@ ShellRoot {
         // Several accounts: none until the picker's choice (Login.choose); one: the launcher's.
         user: root.accountList.length > 1 ? "" : root.user
         shownName: root.accountList.length > 1 ? "" : root.displayName
+        onUserChanged: {
+            if (root.firstLanguage !== "")
+                Translator.language = root.languages[conversation.user] ?? root.firstLanguage;
+        }
     }
 
     Variants {
@@ -104,6 +116,7 @@ ShellRoot {
             layoutEntries: root.layoutEntries
             layoutIndex: root.layoutIndex
             layoutNames: root.layoutNames
+            layoutTitles: root.layoutTitles
             onCycleLayout: root.cycleLayout()
             onRestart: reboot.running = true
             onShutDown: powerOff.running = true

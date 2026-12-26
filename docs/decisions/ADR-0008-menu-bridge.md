@@ -251,3 +251,24 @@ Risks and consequences:
 - Tests: unit tests of the registration book (caps, replacement, unregister, sender gone, latest per pid), the registrar
   replies, the `open-registered` validation and the namespace check; the shell's line and event parsing; a nested case
   with Obsidian (`tests/integration/electron_menus.sh`). Spec: `docs/specs/menu-bridge.md` MB2, MB5, MB17.
+
+## Amendment 2026-12-25: the pixels applications send, and the list of their status items
+
+**Problem.** The rule of docs/specs/security-images.md, "the shell only ever decodes images it produced itself", had one exception: the raw
+pixels an application sends with a notification (`image-data`) and as a status item's icon (`IconPixmap`), which reach Qt through
+Quickshell as they came. They are an application's data like any other and have to be checked before they are shown (A10-10).
+Quickshell's StatusNotifierWatcher also drops items from its list without announcing each of them (A4-40). Quickshell comes from
+Omarchy's repositories and is not patched here.
+
+**Options.** (1) Load the pixels and stop loading them when something goes wrong: too late. (2) Never show
+them: no contact pictures, no icon for the many status items that send pixels only. (3) The bridge, which is on the session bus
+already, checks them and gives the shell a small PNG.
+
+**Decision.** (3). The shell never loads `image://qsimage/` or `image://qspixmap/`: the rule
+now has no exception. The bridge owns `org.kde.StatusNotifierWatcher` when it is free, and
+reads the notifications' pictures as a monitor of the session bus, since only the notification server receives them. The monitor sees
+the `Notify` calls whole; the bridge reads the picture and skips the texts, writes nothing of them, and runs as the person like every
+process of the session, which can all do the same.
+
+**Cost.** sd-bus (libsystemd, always there) for the monitor: QtDBus answers what it receives, which a monitor may not. One more copy
+of each `Notify` call. Behaviour: docs/specs/menu-bridge.md MB19 and MB20.

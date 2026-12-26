@@ -1,4 +1,5 @@
 #include "desktopapps.h"
+#include "translationloader.h"
 
 #include <QDir>
 #include <QFile>
@@ -111,7 +112,7 @@ DesktopApps DesktopApps::fromEnvironment()
     const QString system = qEnvironmentVariable("XDG_DATA_DIRS");
     dirs << (system.isEmpty() ? QStringList{QStringLiteral("/usr/local/share"), QStringLiteral("/usr/share")}
                               : system.split(QLatin1Char(':'), Qt::SkipEmptyParts));
-    return DesktopApps(dirs, QLocale().name());
+    return DesktopApps(dirs, grassfield::i18n::uiLocale().name());
 }
 
 const DesktopApp &DesktopApps::app(const QString &desktopId)

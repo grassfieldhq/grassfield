@@ -85,7 +85,9 @@ function textScore(list, q, tight, typos) {
     if (list.length === 0 || q.length === 0)
         return 0;
     const whole = list.join("");
-    if (whole === tight || list.length === q.length && q.every(w => list.indexOf(w) >= 0))
+    // The query has lost its small words: the text is compared without its own ("mot de passe" is "mot passe").
+    const bare = list.filter(w => !STOP_WORDS.has(w));
+    if (whole === tight || bare.length === q.length && q.every(w => bare.indexOf(w) >= 0))
         return EXACT;
     if (whole.startsWith(tight))
         return PREFIX;
@@ -155,8 +157,9 @@ function asksForAction(query) {
 // ---- The pages of Grassfield Settings -------------------------------------------------------------------------------------------
 
 // Every page, once: `group` (the sidebar's groups) or `parent` (the hub that opens a sub-pane), its name, its symbol, its translated
-// keywords and `also`, the everyday words of both languages (someone who works in French types "wifi password" too). One symbol, one
-// meaning (UI audit of 2026-12-09, 5.10). A function: a language change reads the names again.
+// keywords and `also`, the everyday words of both languages (someone who works in French types "wifi password" too), and `asks`, the
+// phrases this page before any other is the answer to (typed whole they count more than a word found among another page's). One symbol,
+// one meaning (UI audit of 2026-12-09, 5.10): only two panes about the same thing, of one name, share theirs (the two Keyboards). A function: a language change reads the names again.
 function pages() {
     return [
         {id: "wifi", group: 1, title: qsTranslate("Main", "Wi-Fi"), icon: "wifi-3", keywords: qsTranslate("Main", "wireless network internet networkmanager"), also: "wifi wlan connexion sans fil réseau hidden network réseau masqué hotspot mot de passe wifi password"},
@@ -166,8 +169,8 @@ function pages() {
         {id: "battery", group: 1, title: qsTranslate("Main", "Battery"), icon: "battery", keywords: qsTranslate("Main", "battery power low power mode energy health charging charge limit hibernation hibernate swap"), also: "autonomie veille sleep économie d’énergie secteur power saving"},
         // Desktops: the power mode of Battery, without a battery (Battery and Energy are never both offered).
         {id: "energy", group: 1, title: qsTranslate("Main", "Energy"), icon: "bolt", keywords: qsTranslate("Main", "energy power mode low power high power performance sleep prevent automatic sleeping display off hibernation hibernate swap"), also: "économie d’énergie power saving veille consommation"},
-        {id: "general", group: 2, title: qsTranslate("Main", "General"), icon: "gear", keywords: qsTranslate("Main", "about updates software update storage date time language region login items startup"), also: ""},
-        {id: "accessibility", group: 2, title: qsTranslate("Main", "Accessibility"), icon: "person", keywords: qsTranslate("Main", "vision hearing physical motor zoom display motion alert flash keyboard"), also: "a11y handicap lisibilité"},
+        {id: "general", group: 2, title: qsTranslate("Main", "General"), icon: "gear", keywords: qsTranslate("Main", "about updates software update storage date time language region login items startup"), also: "omarchy session next login prochaine connexion revenir à omarchy"},
+        {id: "accessibility", group: 2, title: qsTranslate("Main", "Accessibility"), icon: "person", keywords: qsTranslate("Main", "vision hearing physical motor zoom display motion alert flash keyboard"), also: "a11y handicap lisibilité malvoyant mal voir malentendant mal entendre tremblement trembler clavier à l’écran clavier virtuel on-screen keyboard sous-titres captions subtitles daltonien daltonisme color blind colour blind aide", asks: ["malvoyant", "daltonien", "clavier à l’écran", "on-screen keyboard"]},
         {id: "appearance", group: 2, title: qsTranslate("Main", "Appearance"), icon: "appearance", keywords: qsTranslate("Main", "dark light theme transparency material motion icons tint terminal"), also: "dark mode mode sombre light mode mode clair night mode mode nuit thème couleur d’accent accent color apparence look style"},
         {id: "desktop", group: 2, title: qsTranslate("Main", "Desktop & Dock"), icon: "desktop", keywords: qsTranslate("Main", "dock form horizon line mist shelf size position autohide hide indicators recent apps end task folders stacks desktop icons items screen corners"), also: "taskbar barre des tâches launcher lanceur bureaux workspaces"},
         // Split from Desktop & Dock (UI audit of 2026-12-09, 5.10): window behaviour, tiling and Plateaus have their own pane.
@@ -180,15 +183,15 @@ function pages() {
         {id: "sound", group: 3, title: qsTranslate("Main", "Sound"), icon: "volume-3", keywords: qsTranslate("Main", "volume output input speakers microphone mute audio alert sound effects beep feedback"), also: "haut-parleur micro casque headphones headset"},
         // One pane for the one mode (owner decision Q-42; docs/design-system.md section 13, « Calme »).
         {id: "calm", group: 3, title: qsTranslate("Main", "Calm"), icon: "moon", keywords: qsTranslate("Main", "calm quiet focus do not disturb silence banners schedule allowed apps"), also: "dnd silencieux silent"},
-        {id: "lock", group: 4, title: qsTranslate("Main", "Lock Screen"), icon: "lock", keywords: qsTranslate("Main", "idle inactivity password"), also: "verrouillage lock screen saver économiseur d’écran veille screensaver"},
+        {id: "lock", group: 4, title: qsTranslate("Main", "Lock Screen"), icon: "lock", keywords: qsTranslate("Main", "idle inactivity password"), also: "verrouillage lock"},
         {id: "privacy", group: 4, title: qsTranslate("Main", "Privacy & Security"), icon: "hand", keywords: qsTranslate("Main", "privacy permissions location camera background screen sharing remote desktop apps flatpak portal security encryption disk password disk encryption luks"), also: "vie privée"},
         // ADR-0045 OC-6, OC-7: finger or security key for sudo and administrator prompts, finger for the lock screen.
         {id: "fingerprint", group: 4, title: qsTranslate("Main", "Fingerprint & Key"), icon: "fingerprint", keywords: qsTranslate("Main", "fingerprint reader enrol finger security key fido2 sudo administrator unlock password"), also: "yubikey biométrie biometrics"},
         // Q-59, ADR-0077: the accounts of the computer.
         {id: "users", group: 4, title: qsTranslate("Main", "Users"), icon: "people", keywords: qsTranslate("Main", "users accounts people person add new remove delete administrator admin standard password picture photo full name login"), also: "compte account famille family avatar"},
         {id: "keyboard", group: 5, title: qsTranslate("Main", "Keyboard"), icon: "keyboard", keywords: qsTranslate("Main", "shortcuts keys bindings dictation voice typing speech model voxtype"), also: "layout disposition azerty qwerty bépo input source langue du clavier key repeat répétition"},
-        {id: "mouse", group: 5, title: qsTranslate("Main", "Mouse"), icon: "mouse", keywords: qsTranslate("Main", "pointer tracking speed scrolling natural wheel bluetooth"), also: "souris cursor curseur"},
-        {id: "trackpad", group: 5, title: qsTranslate("Main", "Trackpad"), icon: "trackpad", keywords: qsTranslate("Main", "touchpad pointer tracking speed scrolling natural tap click secondary right click gestures swipe pinch"), also: "pavé tactile"},
+        {id: "mouse", group: 5, title: qsTranslate("Main", "Mouse"), icon: "mouse", keywords: qsTranslate("Main", "pointer tracking speed scrolling natural wheel bluetooth"), also: "souris cursor curseur gaucher gauchère left-handed main gauche double-clic double click clic boutons buttons", asks: ["gaucher", "gauchère", "left-handed", "double-clic", "double click"]},
+        {id: "trackpad", group: 5, title: qsTranslate("Main", "Trackpad"), icon: "trackpad", keywords: qsTranslate("Main", "touchpad pointer tracking speed scrolling natural tap click secondary right click gestures swipe pinch"), also: "pavé tactile gaucher left-handed", asks: ["gaucher", "gauchère", "left-handed"]},
         {id: "printers", group: 5, title: qsTranslate("Main", "Printers"), icon: "printer", keywords: qsTranslate("Main", "printer printing print queue cups paper size default printer add remove airprint ipp everywhere"), also: "imprimante scanner"},
         {id: "about", parent: "general", title: qsTranslate("Main", "About"), icon: "info", keywords: qsTranslate("Main", "version system hardware processor memory computer name graphics serial"), also: "à propos informations infos ram cpu gpu nom de l’ordinateur hostname"},
         {id: "software-update", parent: "general", title: qsTranslate("Main", "Updates"), icon: "arrow-down-circle", keywords: qsTranslate("Main", "software update upgrade new version release notes beta omarchy packages automatic"), also: "maj mise à jour"},
@@ -199,21 +202,43 @@ function pages() {
         {id: "default-apps", parent: "general", title: qsTranslate("Main", "Default Apps"), icon: "apps", keywords: qsTranslate("Main", "default apps web browser email mail reader terminal open documents with spreadsheets presentations pdf pictures music videos archives text code"), also: "ouvrir avec open with navigateur par défaut éditeur editor"},
         {id: "sharing", parent: "general", title: qsTranslate("Main", "Sharing"), icon: "transfer", keywords: qsTranslate("Main", "sharing remote login ssh server"), also: "partage"},
         {id: "accessibility-zoom", parent: "accessibility", title: qsTranslate("Main", "Zoom"), icon: "zoom-in", keywords: qsTranslate("Main", "accessibility magnify magnifier zoom level larger screen"), also: "loupe"},
-        {id: "accessibility-display", parent: "accessibility", title: qsTranslate("Main", "Display"), icon: "eye", keywords: qsTranslate("Main", "accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill"), also: "taille du texte police font big text gros texte"},
+        {id: "accessibility-display", parent: "accessibility", title: qsTranslate("Main", "Display"), icon: "eye", keywords: qsTranslate("Main", "accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill"), also: "taille du texte police font big text gros texte gros caractères caractères plus gros taille des caractères lire plus gros écrire plus gros agrandir le texte grandes lettres large print bigger text mal voir curseur contraste"},
         {id: "accessibility-motion", parent: "accessibility", title: qsTranslate("Main", "Motion"), icon: "motion", keywords: qsTranslate("Main", "accessibility reduce motion animations"), also: "reduced motion animation"},
         {id: "accessibility-alerts", parent: "accessibility", title: qsTranslate("Main", "Alerts"), icon: "flag", keywords: qsTranslate("Main", "accessibility hearing deaf alert sound flash screen edge visual alert"), also: ""},
-        {id: "accessibility-keyboard", parent: "accessibility", title: qsTranslate("Main", "Keyboard"), icon: "key", keywords: qsTranslate("Main", "accessibility sticky keys slow keys"), also: "key repeat répétition des touches"},
+        {id: "accessibility-keyboard", parent: "accessibility", title: qsTranslate("Main", "Keyboard"), icon: "keyboard", keywords: qsTranslate("Main", "accessibility sticky keys slow keys"), also: "key repeat répétition des touches"},
+        {id: "accessibility-screen-reader", parent: "accessibility", title: qsTranslate("Main", "Screen Reader"), icon: "speaker", keywords: qsTranslate("Main", "accessibility screen reader speech voice read aloud blind orca"), also: "lecteur d’écran aveugle non-voyant malvoyant cécité voix synthèse vocale lire l’écran lire à voix haute text to speech tts narrator talkback voiceover braille", asks: ["lecteur d’écran", "screen reader", "aveugle", "blind"]},
         {id: "privacy-location", parent: "privacy", title: qsTranslate("Main", "Location Services"), icon: "location", keywords: qsTranslate("Main", "privacy location where apps allow"), also: "gps position géolocalisation"},
         {id: "privacy-background", parent: "privacy", title: qsTranslate("Main", "Background Apps"), icon: "background", keywords: qsTranslate("Main", "privacy background apps running allow"), also: ""},
         {id: "privacy-camera", parent: "privacy", title: qsTranslate("Main", "Camera"), icon: "camera", keywords: qsTranslate("Main", "privacy camera webcam video apps allow"), also: ""},
+        {id: "privacy-screenshots", parent: "privacy", title: qsTranslate("Main", "Screenshots"), icon: "capture-screen", keywords: qsTranslate("Main", "privacy screenshots capture screen at any time apps allow"), also: "capture d’écran screen capture"},
+        {id: "privacy-wallpaper", parent: "privacy", title: qsTranslate("Main", "Wallpaper Changes"), icon: "paintbrush", keywords: qsTranslate("Main", "privacy change wallpaper apps allow"), also: ""},
         {id: "privacy-remote-desktop", parent: "privacy", title: qsTranslate("Main", "Remote Desktop"), icon: "remote-desktop", keywords: qsTranslate("Main", "privacy remote desktop control saved choices"), also: ""},
         {id: "privacy-screen-sharing", parent: "privacy", title: qsTranslate("Main", "Screen Sharing"), icon: "screen-share", keywords: qsTranslate("Main", "privacy screen sharing recording window saved choices"), also: ""}
     ];
 }
 
+// The settings people ask for by their own name, not by their page's (audit 2, A2b-20, A2b-26, A13-13, A13-14): each has its own line in
+// the results, before the pages that only mention it. `parent` is its page; the id is "<page>#<place>": Settings opens the page, then goes
+// to that row and marks it, or opens that sheet (apps/settings Main.qml, openPlace). Never in the sidebar without a search.
+function places() {
+    return [
+        {id: "network#airplane", parent: "network", title: qsTranslate("Main", "Airplane Mode"), icon: "airplane", keywords: qsTranslate("Main", "airplane flight mode turn radios off"), also: "mode avion vol couper le wifi couper les ondes"},
+        {id: "wallpaper#screen-saver", parent: "wallpaper", title: qsTranslate("Main", "Screen Saver"), icon: "sparkle", keywords: qsTranslate("Main", "screen saver pictures clouds clock when inactive"), also: "screensaver économiseur d’écran"},
+        {id: "search#clipboard", parent: "search", title: qsTranslate("Main", "Clipboard History"), icon: "clipboard", keywords: qsTranslate("Main", "clipboard history copied items copy paste"), also: "presse-papiers historique copier coller clipboard manager"},
+        {id: "users#password", parent: "users", title: qsTranslate("Main", "Change My Password"), icon: "lock-fill", keywords: qsTranslate("Main", "change my password login new password"), also: "mot de passe changer modifier mot de passe oublié password", asks: ["mot de passe", "password", "mon mot de passe", "my password"]},
+        {id: "users#add", parent: "users", title: qsTranslate("Main", "Add an Account"), icon: "people", keywords: qsTranslate("Main", "add account new user person"), also: "ajouter un compte nouveau compte créer un compte utilisateur new user"},
+        {id: "accessibility-display#text-size", parent: "accessibility-display", title: qsTranslate("Main", "Text Size"), icon: "eye", keywords: qsTranslate("Main", "text size larger bigger letters"), also: "taille du texte taille des caractères gros caractères lire plus gros large print", asks: ["gros caractères", "taille des caractères", "large print", "bigger text"]}
+    ];
+}
+
+// The places of the pages in `list`.
+function placesOf(list) {
+    return places().filter(p => list.some(q => q.id === p.parent));
+}
+
 // The pages in the form the matcher reads, kept while the list is the same.
 function entriesOf(list) {
-    return list.map(p => ({page: p, title: p.title, keywords: [p.keywords, p.also]}));
+    return list.map(p => ({page: p, title: p.title, keywords: [p.keywords, p.also].concat(p.asks || [])}));
 }
 
 // The pages of `list` (pages(), or what a machine has of them) that answer the query, best first: [{page, score, typo}].
@@ -227,7 +252,7 @@ function available(list, has) {
         && (p.id !== "trackpad" || has.trackpad));
 }
 
-// Whether `id` names a page (a stale or foreign id is never opened).
+// Whether `id` names a page or a place (a stale or foreign id is never opened).
 function known(id) {
-    return typeof id === "string" && pages().some(p => p.id === id);
+    return typeof id === "string" && (pages().some(p => p.id === id) || places().some(p => p.id === id));
 }

@@ -97,6 +97,8 @@ Sheet {
                         Accessible.role: Accessible.ListItem
                         Accessible.name: entry.modelData.name
                         Accessible.selected: entry.selected
+                        // The keyboard stays in the search field: a screen reader says the row the arrows reach from this (R-8.2).
+                        Accessible.focused: entry.selected
 
                         // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the
                         // accent while the window is key, the inactive selection while it is not.

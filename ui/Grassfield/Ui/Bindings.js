@@ -152,6 +152,7 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Focus the status menus"),
         QT_TRANSLATE_NOOP("Bindings", "Focus the Dock"),
         QT_TRANSLATE_NOOP("Bindings", "Turn Dock hiding on or off"),
+        QT_TRANSLATE_NOOP("Bindings", "Turn the screen reader on or off"),
         QT_TRANSLATE_NOOP("Bindings", "Turn screen zoom on or off"),
         QT_TRANSLATE_NOOP("Bindings", "Zoom in"),
         QT_TRANSLATE_NOOP("Bindings", "Zoom out"),
@@ -318,6 +319,24 @@ function plain(text) {
     return String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+// The keys of one action of `list` (fromBinds()), as shown. The media keys are named by their caps: they are not shortcuts to learn.
+function keysOf(list, description, tr, label) {
+    return runs(list.filter(b => b.description === description && !/XF86/.test(b.keys)).map(b => b.keys))
+        .map(k => label(translateKeys(k.first, tr).split(" + ").join("+")) + (k.last !== "" ? "…" + k.last : ""));
+}
+
+// Every action of `list` that has a key, by its description: {description: {title, keys: [text]}}, `tr` and `label` as rows() takes
+// them. The Help sheet names the actions of its pages with it (shell/overlay/HelpPanel.qml).
+function actions(list, tr, label) {
+    const out = {};
+    for (const b of list) {
+        const keys = out[b.description] ? [] : keysOf(list, b.description, tr, label);
+        if (keys.length > 0)
+            out[b.description] = {title: tr(uiName(b.description)), keys: keys};
+    }
+    return out;
+}
+
 // The rows of the shortcut sheet: the shortcuts of `list` (fromBinds()) by group, in the order of GROUPS, several keys of one action in
 // one row, only the rows holding every word of `query` (in the action, its keys or its group, as shown). `tr` translates a
 // text of the "Bindings" context, `label` writes a shortcut ("Super+Shift+N") in the device's style. [{group, title, keys: [text]}].
@@ -328,9 +347,7 @@ function rows(list, query, tr, label) {
     for (const g of groups) {
         const names = g.items !== null ? g.items : list.map(b => b.description).filter((d, i, all) => DESCRIPTIONS.indexOf(d) < 0 && all.indexOf(d) === i);
         for (const description of names) {
-            // The media keys are named by their caps: they are not shortcuts to learn.
-            const keys = runs(list.filter(b => b.description === description && !/XF86/.test(b.keys)).map(b => b.keys))
-                .map(k => label(translateKeys(k.first, tr).split(" + ").join("+")) + (k.last !== "" ? "…" + k.last : ""));
+            const keys = keysOf(list, description, tr, label);
             if (keys.length === 0)
                 continue;
             const row = {group: tr(g.title), title: tr(uiName(description)), keys: keys};

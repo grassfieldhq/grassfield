@@ -1,0 +1,64 @@
+import QtQuick
+import QtTest
+import Grassfield.Ui
+import "../../shell/overlay"
+
+// The Help sheet's pages (A11-32; docs/specs/menubar.md, Help): each names only keys the session has, and has what a page needs.
+TestCase {
+    id: testCase
+    name: "Help"
+
+    HelpPages {
+        id: guide
+    }
+
+    function source(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        verify(xhr.responseText.length > 0, path);
+        return xhr.responseText;
+    }
+
+    function test_everyPageIsWhole() {
+        const ids = guide.pages.map(p => p.id);
+        compare(ids.length, 12);
+        compare(new Set(ids).size, ids.length);
+        for (const page of guide.pages) {
+            verify(page.title.length > 0, page.id);
+            verify(page.text.length >= 2 && page.text.length <= 3, page.id + ": two or three sentences groups, no wall of text");
+            verify(page.words.length > 0, page.id + ": words to find it by");
+            for (const t of page.text)
+                verify(t.length < 260, page.id + ": " + t);
+        }
+        for (const id of ["start", "windows", "overview", "capture", "problem", "omarchy"])
+            verify(ids.indexOf(id) >= 0, id);
+    }
+
+    // A page names an action by its description in the session's binds (tests/shell/key_layouts.py keeps the file): one that is renamed
+    // or removed there, or has no key on a French keyboard, fails here.
+    function test_theKeysAreTheSessions_data() {
+        return [{tag: "us"}, {tag: "fr"}];
+    }
+
+    function test_theKeysAreTheSessions(row) {
+        const binds = JSON.parse(source("tests/unit/data/binds.json"))[row.tag];
+        const signs = Bindings.signs(source("config/hypr/grassfield/keysigns.lua"), [row.tag])[row.tag];
+        const actions = Bindings.actions(Bindings.fromBinds(JSON.stringify(binds), signs), t => t, k => k);
+        for (const page of guide.pages) {
+            for (const key of page.keys) {
+                verify(actions[key] !== undefined, page.id + ": " + key);
+                verify(actions[key].keys.length > 0 && actions[key].title !== "", key);
+            }
+        }
+        compare(actions["Search"].keys.join(), "Super+Space");
+        verify(actions["Volume up"] === undefined, "a key named by its cap is not a shortcut to learn");
+    }
+
+    function test_theMenuOpensIt() {
+        const menu = source("shell/overlay/SystemMenu.qml");
+        verify(/\{id: "help", text: qsTr\("Help"\)\}/.test(menu));
+        verify(/Popups\.openCentered\("help", \{\}\)/.test(menu));
+        verify(/case "help":\s*return helpPanel;/.test(source("shell/overlay/Overlay.qml")));
+    }
+}

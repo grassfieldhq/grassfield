@@ -19,10 +19,13 @@ Singleton {
 
     property string kind: "volume"
     property real level: 0
+    // The level the whole line stands for: 1, or the volume's own maximum (Audio.maxVolume).
+    readonly property real full: root.kind === "volume" ? Math.max(1, Audio.maxVolume) : 1
     property bool muted: false
     property bool shown: false
     // kind "inputsource": the name of the keyboard layout now active (O9); kind "unfit": the app whose window is larger than the
-    // place asked for it (O12). The card shows it instead of a level.
+    // place asked for it (O12); kind "notice": a few words on why a key did nothing, with the symbol of what it is about. The card
+    // shows it instead of a level.
     property string label: ""
     // The output whose brightness the card shows ("" for the active display): a brightness change shows on the display that
     // changed (ADR-0045 OC-4), everything else on the active display.
@@ -30,7 +33,7 @@ Singleton {
     // Where the card shows: `output` while it is connected, else the active display (Compositor.activeScreenName).
     readonly property string screenName: root.output !== "" && Screens.list.some(s => s.name === root.output) ? root.output : Compositor.activeScreenName
 
-    readonly property string iconName: kind === "microphone" ? (muted ? "microphone-off" : "microphone") : kind === "unfit" ? "capture-window" : kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
+    readonly property string iconName: kind === "microphone" ? (muted ? "microphone-off" : "microphone") : kind === "unfit" ? "capture-window" : kind === "notice" ? "desktop" : kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
 
     // Changes before this are start-up noise (initial volume read), not user actions.
     property bool armed: false
@@ -66,7 +69,7 @@ Singleton {
             return;
         output = name;
         kind = osdKind === "brightness" || osdKind === "keyboard" ? osdKind : "volume";
-        level = Math.max(0, Math.min(1, osdLevel));
+        level = Math.max(0, Math.min(root.full, osdLevel));
         muted = osdMuted;
         shown = true;
         lastEventMs = clock.elapsedMs();
@@ -130,6 +133,20 @@ Singleton {
             showMicrophone();
     }
     property bool microphoneAsked: false
+
+    // Show Desktop with Plateaus on: said, never a silent key (S1-15).
+    Connections {
+        target: Compositor
+
+        function onShowDesktopRefused(): void {
+            root.showNotice(qsTr("Not available with Plateaus"));
+        }
+    }
+
+    function showNotice(text: string): void {
+        root.showInputSource(text);
+        root.kind = "notice";
+    }
 
     function showVolume(): void {
         if (Audio.ready)
@@ -203,7 +220,8 @@ Singleton {
 
     Timer {
         id: hideTimer
-        interval: root.kind === "unfit" ? Tokens.osdSentenceDelay : Tokens.osdHideDelay
+        // Words nobody waited for take longer to read than a level.
+        interval: root.kind === "unfit" || root.kind === "notice" ? Tokens.osdSentenceDelay : Tokens.osdHideDelay
         onTriggered: root.shown = false
     }
 
@@ -246,7 +264,7 @@ Singleton {
         }
 
         // A new default output starts with its own volume: not a user change.
-        function onSinkChanged(): void {
+        function onLevelSinkChanged(): void {
             root.armed = false;
             arm.restart();
         }

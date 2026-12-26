@@ -113,6 +113,13 @@ ShellRoot {
             check("mute written", fakeSink.audio.muted === true);
             check("backend written", Audio.backendWrites >= 9);
             check("not signalled", suppressed === 0);
+            // S1-21: a level chosen above 0 and a step up give a muted output its sound back; a step down leaves it silent.
+            check("a step down leaves it muted", Audio.adjust(-0.05) && fakeSink.audio.muted === true);
+            check("a step up gives the sound back", Audio.adjust(0.05) && fakeSink.audio.muted === false);
+            fakeSink.audio.muted = true;
+            check("the slider at 0 leaves it muted", Audio.setVolume(0) && fakeSink.audio.muted === true);
+            check("the slider gives the sound back", Audio.setVolume(0.3) && fakeSink.audio.muted === false);
+            check("never above 100 % by default", Audio.setVolume(1.4) && fakeSink.audio.volume === 1);
         }
         settle.start();
     }

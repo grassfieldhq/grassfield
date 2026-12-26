@@ -8,13 +8,20 @@
 //   in step with apps/settings/src/systemguard.cpp: tests/shell/settings_system_guard.sh runs every QUERY entry through the real
 //   guard and fails if one is refused. wpctl runs in the C locale (Backend forces LC_ALL=C): the parser reads the English output.
 
+// Two names as a person looks for them: the language's own order, accents and case beside their letter ("Écouteurs" under E).
+function byName(a, b) {
+    return a.toLowerCase().localeCompare(b.toLowerCase());
+}
+
 // ---- Read-only queries ---------------------------------------------------------------------------------------------
 
 // The command-line queries of the system sections (the Sound page: the devices, then their PipeWire node names for the Type
 // column); Wi-Fi and Bluetooth are read over D-Bus (SystemService.queryBus).
 var QUERY = {
     audio: ["wpctl", "status"],
-    audioNames: ["wpctl", "status", "-n"]
+    audioNames: ["wpctl", "status", "-n"],
+    // The output a processing one (a speaker tuning, EasyEffects) feeds: where the loudness is (Omarchy's own tool; S1-22).
+    audioFed: ["omarchy-audio-output-sink"]
 };
 
 function validUuid(s) {
@@ -292,7 +299,7 @@ function parseNetState(text) {
             vpns.push({uuid: v.uuid, name: printable(v.name !== "" ? v.name : v.uuid), kind: v.kind === "wireguard" ? "wireguard" : "vpn",
                        state: states.indexOf(v.state) >= 0 ? v.state : "disconnected"});
     }
-    vpns.sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0));
+    vpns.sort((a, b) => byName(a.name, b.name));
     const fw = j.firewall !== null && typeof j.firewall === "object" ? j.firewall : {};
     const firewall = fw.name === "ufw" || fw.name === "firewalld" ? fw.name : "";
     return {devices: devices, vpns: vpns, firewall: {name: firewall, active: firewall !== "" && fw.active === true}};
@@ -351,13 +358,13 @@ function parseBtState(text) {
             list.push({mac: d.mac.toUpperCase(), name: nameOf(d), connected: d.connected === true, icon: icon(d),
                        battery: Number.isInteger(d.battery) && d.battery >= 0 && d.battery <= 100 ? d.battery : -1});
     }
-    list.sort((a, b) => (a.connected === b.connected ? (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1) : a.connected ? -1 : 1));
+    list.sort((a, b) => (a.connected === b.connected ? byName(a.name, b.name) : a.connected ? -1 : 1));
     const nearby = [];
     for (const d of Array.isArray(j.nearby) ? j.nearby : []) {
         if (mac(d) && typeof d.name === "string" && d.name.trim() !== "")
             nearby.push({mac: d.mac.toUpperCase(), name: nameOf(d), icon: icon(d), rssi: Number.isInteger(d.rssi) ? d.rssi : -127});
     }
-    nearby.sort((a, b) => b.rssi - a.rssi || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
+    nearby.sort((a, b) => b.rssi - a.rssi || byName(a.name, b.name));
     return {present: j.present, powered: j.present && j.powered, discovering: j.discovering === true, alias: typeof j.alias === "string" ? printable(j.alias) : "",
             devices: list, nearby: nearby};
 }
@@ -441,6 +448,15 @@ function audioNodeNames(text) {
     for (const d of parseAudio(text).sinks)
         names[d.id] = d.name;
     return names;
+}
+
+// The output whose volume is what one hears while `output` is the selected one: itself, or for a processing output the device
+// `fed` (audioFed's answer, a node name; `names`: node id -> node name) names, when it is in the list.
+function levelOutput(output, sinks, names, fed) {
+    if (!output || audioKind(names[output.id] ?? "alsa_output.") !== "virtual")
+        return output;
+    const node = String(fed).trim();
+    return sinks.find(d => names[d.id] !== undefined && names[d.id] === node) ?? output;
 }
 
 function defaultOf(list) {
@@ -586,21 +602,24 @@ function setDefaultDevice(id) {
     return validId(id) ? ["wpctl", "set-default", String(id)] : null;
 }
 
-function setVolume(id, volume) {
+// `max`: 1, or VOLUME_ABOVE_100 for an output while "Allow more than 100%" is on.
+const VOLUME_ABOVE_100 = 1.5;
+function setVolume(id, volume, max) {
     if (!validId(id) || typeof volume !== "number" || isNaN(volume))
         return null;
-    return ["wpctl", "set-volume", String(id), (Math.max(0, Math.min(1, volume))).toFixed(2)];
+    return ["wpctl", "set-volume", String(id), Math.max(0, Math.min(max === VOLUME_ABOVE_100 ? max : 1, volume)).toFixed(2)];
 }
 
 function setMute(id, muted) {
     return validId(id) ? ["wpctl", "set-mute", String(id), muted ? "1" : "0"] : null;
 }
 
-// Displays > Brightness: the shell's own command (Brightness.qml), one backlight and a whole percentage.
+// Displays > Brightness: the shell's own command (Brightness.qml), one backlight and a whole percentage, never below 1 %: at 0 some
+// panels go black (docs/specs/osd.md O6).
 function setBrightness(device, level) {
     if (typeof device !== "string" || !/^[A-Za-z0-9_.:][A-Za-z0-9_.:-]{0,63}$/.test(device) || typeof level !== "number" || isNaN(level))
         return null;
-    return ["brightnessctl", "-q", "-d", device, "set", Math.round(Math.max(0, Math.min(1, level)) * 100) + "%"];
+    return ["brightnessctl", "-q", "-d", device, "set", Math.max(1, Math.round(Math.min(1, level) * 100)) + "%"];
 }
 
 // Displays > Brightness of an external display (ADR-0045 OC-4): Omarchy's DDC/CI command, as the shell runs it

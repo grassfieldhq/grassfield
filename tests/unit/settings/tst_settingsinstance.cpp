@@ -184,6 +184,11 @@ TEST(SettingsInstance, WhatALaunchHandsOverIsCleaned)
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("wallpaper@DP-2")), QStringLiteral("wallpaper@DP-2"));
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("wallpaper@HDMI-A-1")), QStringLiteral("wallpaper@HDMI-A-1"));
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("wallpaper@")), QString());
+    // A place inside a pane, as the Search asks for it (audit 2, A13-13); one or the other, never both.
+    EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("users#password")), QStringLiteral("users#password"));
+    EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("users#")), QString());
+    EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("users#a b")), QString());
+    EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("wallpaper@DP-2#screen-saver")), QString());
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("wallpaper@a b")), QString());
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("wallpaper@../x")), QString());
     EXPECT_EQ(SettingsInstance::cleanSection(QStringLiteral("wallpaper@") + QString(65, QLatin1Char('a'))), QString());

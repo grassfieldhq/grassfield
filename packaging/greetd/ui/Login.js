@@ -121,6 +121,39 @@ function layoutLabel(entry, names) {
     return chars.length > LABEL_MAX ? chars.slice(0, LABEL_MAX - 1).join("") + "…" : label;
 }
 
+// The language each account chose, from the launcher's "login:fr_FR" lines -> {login: "fr_FR"}: names and languages in the
+// launcher's own forms only.
+var LANGUAGE = /^[a-z]{2,3}(_[A-Z]{2})?$/;
+
+function languages(text) {
+    var out = {};
+    var lines = String(text === undefined || text === null ? "" : text).split("\n");
+    for (var i = 0; i < lines.length && i < ACCOUNTS_MAX + 1; i++) {
+        var colon = lines[i].indexOf(":");
+        var user = lines[i].substring(0, colon);
+        var language = lines[i].substring(colon + 1);
+        if (colon > 0 && LOGIN_NAME.test(user) && LANGUAGE.test(language))
+            out[user] = language;
+    }
+    return out;
+}
+
+// The layouts' names in a language, from the launcher's "fr_FR<TAB>Français<TAB>Anglais (US)" lines, index for index with the
+// layouts: ["Français", "Anglais (US)"], cut to LABEL_MAX characters; [] without that language (layoutLabel() is drawn then).
+function layoutTitles(text, language) {
+    var lines = String(text === undefined || text === null ? "" : text).split("\n");
+    for (var i = 0; i < lines.length && i < 32; i++) {
+        var parts = lines[i].split("\t");
+        if (parts.length > 1 && parts[0] !== "" && parts[0] === language) {
+            return parts.slice(1, 17).map(function (name) {
+                var chars = Array.from(clean(name));
+                return chars.length > LABEL_MAX ? chars.slice(0, LABEL_MAX - 1).join("") + "…" : chars.join("");
+            });
+        }
+    }
+    return [];
+}
+
 function nextIndex(index, count) {
     return count > 0 ? (index + 1) % count : 0;
 }

@@ -8,8 +8,10 @@ import Quickshell
 // GUI thread busy 200 ms every third frame: a 2 s Timer fired every 8.9 s (tests/security/lock_beat_realtime.sh). On the owner's
 // machine (2026-11-21) the idle lock announced "lock in 10 s" came after 17 s, and the security process's 2 s beat missed the
 // UI's 5 s bound while that process drew the idle dim.
-// This one counts monotonic time (Quickshell's ElapsedTimer: QElapsedTimer) and is only woken by a short Timer (WAKE_MS): a
-// late wake-up delays a deadline by about one stretched wake-up, never by the whole interval's stretch. Quickshell's
+// This one counts monotonic time (Quickshell's ElapsedTimer: QElapsedTimer) and is only woken by a short Timer (wakeMs): a
+// late wake-up delays a deadline by about one stretched wake-up, never by the whole interval's stretch. While its wake-ups
+// come on time (the process draws nothing, or draws in time: every idle or locked computer) it sleeps longWakeMs at a time, so
+// that a computer at rest is not woken four times a second for nothing; the first late one brings the short ones back. Quickshell's
 // SystemClock would wake it on the event loop's own QTimer, but it schedules from local time and spins during the repeated hour
 // of a daylight saving fall-back (tests/shell/wall_clock_only.sh), so it is not used here. It fires only while the event loop
 // of its process runs (a hung process fires nothing, which is what the fail-closed readers rely on).
@@ -41,6 +43,7 @@ Scope {
         since.restart();
         root.lastElapsed = 0;
         root.running = true;
+        root.arm();
     }
 
     // A start through the property (running: true, a binding) counts from then.
@@ -48,7 +51,14 @@ Scope {
         if (root.running) {
             since.restart();
             root.lastElapsed = 0;
+            root.arm();
+        } else {
+            wake.stop();
         }
+    }
+    onIntervalChanged: {
+        if (root.running)
+            root.arm();
     }
 
     function tick(): void {
@@ -56,12 +66,15 @@ Scope {
             return;
         const elapsed = since.elapsedMs();
         root.lastElapsed = elapsed;
-        // Half a wake-up of tolerance: this fires within ±WAKE_MS/2 of the interval while frames come on time.
-        if (elapsed + root.wakeMs / 2 < Math.max(root.wakeMs, root.interval))
+        // Half a wake-up of tolerance: this fires within ±wakeMs/2 of the interval while frames come on time.
+        if (elapsed + root.wakeMs / 2 < Math.max(root.wakeMs, root.interval)) {
+            root.arm();
             return;
+        }
         if (root.repeat) {
             since.restart();
             root.lastElapsed = 0;
+            root.arm();
         } else {
             root.running = false;
         }
@@ -75,11 +88,31 @@ Scope {
     // Wake-up period. Short, so that the Timer's stretch under late frames (the reason for this type) costs at most about one
     // stretched period on a deadline.
     readonly property int wakeMs: 250
+    // While the wake-ups come on time, the longest sleep.
+    readonly property int longWakeMs: 1000
+    // Its wake-ups (tests).
+    property int wakes: 0
+    // The last wake-up came late: this process draws late frames now.
+    property bool late: false
+
+    // The next wake-up: at the deadline, or a step towards it.
+    function arm(): void {
+        const left = Math.max(root.wakeMs, root.interval) - since.elapsedMs();
+        wake.interval = Math.max(1, Math.min(left, root.late ? root.wakeMs : root.longWakeMs));
+        slept.restart();
+        wake.restart();
+    }
+
+    ElapsedTimer {
+        id: slept
+    }
 
     Timer {
-        interval: root.wakeMs
-        repeat: true
-        running: root.running
-        onTriggered: root.tick()
+        id: wake
+        onTriggered: {
+            root.wakes++;
+            root.late = slept.elapsedMs() > wake.interval + root.wakeMs / 2;
+            root.tick();
+        }
     }
 }

@@ -7,3 +7,11 @@
 ^(1[pP]assword|com\.onepassword\.OnePassword)$
 ^([bB]itwarden)$
 .*nngceckbapebfimnlniiiahkandclblb.*
+# The other password managers a person can install here (the Store, the AUR, Flathub): KeePassXC and KeePass, GNOME Secrets, Proton
+# Pass, Enpass, and the two that show what the system's keyrings hold, Passwords and Keys and KWallet Manager.
+^(org\.keepassxc\.KeePassXC|[kK]ee[pP]ass(XC|xc|X|2)?)$
+^org\.gnome\.World\.Secrets(\.Devel)?$
+^(me\.proton\.Pass|[pP]roton[ -]?[pP]ass)$
+^[eE]npass$
+^org\.gnome\.seahorse\.Application$
+^(org\.kde\.)?kwalletmanager[56]?$

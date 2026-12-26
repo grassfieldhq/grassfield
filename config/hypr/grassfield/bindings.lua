@@ -402,6 +402,8 @@ bind("CTRL + F8", "Focus the status menus", shell("menubar", "open status ''"))
 bind("CTRL + F3", "Focus the Dock", shell("dock", "keyboard"))
 -- Show Desktop (Super+F3, Super as ⌘): hides the windows of the Desktop and gives the desktop icons the keyboard; again, they return.
 bind("SUPER + F3", "Show Desktop", shell("windows", "showDesktop"))
+-- The screen reader (Super+F5, Super as ⌘; cahier des charges R-8.2): Orca reads the screen aloud, or stops.
+bind("SUPER + F5", "Turn the screen reader on or off", shell("screenreader", "toggle"))
 -- Screen zoom (Super+Alt+8, = or + and -; GF-064). By the signs, as they are printed: by place, "-" was the key ")" of a French
 -- keyboard, so a person could enlarge the screen and not reduce it. The keypad's + and - do the same.
 bind_sign("SUPER + ALT", { "plus", "equal" }, "Zoom in", shell("zoom", "zoomIn"), { repeating = true })

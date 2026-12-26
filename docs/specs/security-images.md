@@ -12,8 +12,9 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
   Root-owned is not enough (review of dce68c2, minor 2): QtSvg follows a theme SVG's hrefs, and flatpak and snap
   system exports (`/var/lib/flatpak/exports/share/icons`, `/var/lib/snapd/desktop/icons`) are root-owned but written by
   app installs. Those, `/usr/local/share` and the user's folders go through the helper.
-  Raw pixels an application sent are shown as Quickshell holds them: notification `image-data` (`image://qsimage/`)
-  and tray `IconPixmap` (`image://qspixmap/`). That is not a file format.
+- **Raw pixels an application sent** (notification `image-data`, tray `IconPixmap`) are never handed to an `Image` as Quickshell holds
+  them (`image://qsimage/`, `image://qspixmap/`; A10-10). `grassfield-menu-bridge` checks the same pixels (size, format, length) and writes a
+  small PNG (docs/specs/menu-bridge.md MB19), which is what shows; without it, the app's icon.
 - **Everything else becomes a PNG the shell made.** This covers:
   - a name found only outside the packaged directories: the user's icon folders, flatpak exports (user or system), snap
     exports, `/usr/local/share`;
@@ -33,7 +34,7 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
   regular file of at most 1 MiB that is a PNG or a JPEG by its first bytes, and decodes it with that one decoder (format set,
   autodetection off); anything else shows the initials.
 - **Never.** No http, `data:` or other media art URL. No tray `IconName` holding `/` or `..`. No URL built from an
-  application's string, except the two pixel providers above.
+  application's string.
 
 ## The helper
 1. **Open.** The real path (`realpath`: flatpak exports are symlinks) must lie under an allowed root:
@@ -53,6 +54,11 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
    turn external loading off, so the bytes always go on stdin.
    - **PNG, JPEG, GIF and WebP**, recognised by their magic bytes, must declare a size of at most 16384 px per side and
      50 Mpx. They are wrapped as a `data:` URI in an SVG the helper writes itself (`--unlimited` only for that one).
+     - A JPEG's EXIF orientation is read from its first directory (at most 512 entries, bounds checked, nothing else of the
+       EXIF is used) so that the wrapping SVG has the sides of the picture as librsvg turns it: a photograph taken with a phone
+       held upright is upright here.
+     - A result without a single pixel in it is refused: a file still being written decodes to nothing without an error. It is
+       asked again when the file changes.
    - **Anything else** is given to rsvg-convert as SVG, with `-w 256 -h 256 -a`: plain, gzip or any XML encoding.
      Whatever it cannot parse is refused.
    - **Limits.** The rsvg-convert child runs with `RLIMIT_AS` 1 GiB and `RLIMIT_CPU` 8 s, under an 8 s timeout. Its
@@ -65,7 +71,8 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
 3. **Store** the result in a 0700 directory emptied at start, created with `O_CREAT|O_EXCL|O_NOFOLLOW`:
    - ThemeIcons: `$XDG_RUNTIME_DIR/grassfield-icons-<display>/<n>.png`. At most 128 MiB in all; the least recently
      used copies are deleted to make room. Past 4096 keys, the least recently used quarter is forgotten and its files
-     deleted.
+     deleted. A file whose content changes under its name (a picture on the desktop or in a Dock stack) is asked for with its
+     time and size (`ThemeIcons.pictureSource`): another stamp makes a new copy, and the old one shows until it is there.
    - Notifications: `…/grassfield-notification-images-<display>/<n>.<sender>.png`, with its window, budget and
      per-sender share (notifications.md).
    - The capture thumbnail (docs/specs/capture-suite.md § 3.2, ADR-0066): `$XDG_RUNTIME_DIR/grassfield/capture-thumbs/<pid>-<n>.png`,

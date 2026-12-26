@@ -16,7 +16,7 @@ Item {
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string choice: "artwork"
 
-    readonly property string time: Qt.formatTime(new Date(), /a/i.test(Qt.locale().timeFormat(Locale.ShortFormat)) ? "h:mm" : "H:mm")
+    readonly property string time: Qt.formatTime(new Date(), LockFace.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat), Appearance.clockHours))
 
     // The time as the saver draws it: the heading face's clock role (ClockText, R-5.3.2), at the thumbnail's scale.
     component Time: ClockText {
@@ -31,6 +31,9 @@ Item {
         layer.enabled: true
         layer.effect: MultiEffect {
             maskEnabled: true
+            // The mask's edge is smoothed, not cut at a threshold (audit 2, A2b-16: steps in the corners at 1.5).
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
             maskSource: mask
         }
 

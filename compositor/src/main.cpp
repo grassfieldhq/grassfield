@@ -8,6 +8,7 @@
 #include "CapturePrivacy.hpp"
 #include "ClientChrome.hpp"
 #include "CursorRefresh.hpp"
+#include "DragIcon.hpp"
 #include "DesktopFocus.hpp"
 #include "FrameProbe.hpp"
 #include "Ipc.hpp"
@@ -313,6 +314,7 @@ namespace {
         step("toplevel drag", [] { gf::toplevelDrag::stop(); });   // before tiling: its preview goes; logger, listeners and global removed
         step("tiling", [] { gf::tiler::stop(); });                 // records forgotten, its callback removed, "unavailable" posted
         step("cursor refresh", [] { gf::cursorRefresh::stop(); }); // trailing-refresh timer removed (its callback is in this library)
+        step("drag picture", [] { gf::dragIcon::stop(); });         // surface listeners removed (their callbacks are in this library)
         step("layer pointer", [] { gf::layerPointer::stop(); });   // layer listener and event-loop callback removed
         step("monitors reapply", [] { gf::monitorReapply::stop(); }); // a reapply still scheduled dropped (its callback is in this library)
         step("monitor presented", [] { gf::monitorPresented::stop(); }); // per-monitor present, DPMS and mode listeners removed
@@ -467,6 +469,11 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             gf::guarded("cursor refresh rollback", [] { gf::cursorRefresh::stop(); });
             gf::log(Log::WARN, "no renderer for the cursor refresh; cursor-refresh not advertised");
         }
+        // Without it the picture of a drag is drawn beside the pointer, as Hyprland does. Not a capability: nothing to advertise.
+        bool dragIconOk = false;
+        gf::guarded("drag picture start", [&] { dragIconOk = gf::dragIcon::start(); });
+        if (!dragIconOk)
+            gf::log(Log::WARN, "drag picture listener failed to register; drag pictures are drawn as Hyprland does");
         // Optional feature: without it a click without motion after a shell layer mapped may miss it (Hyprland 0.56.2, FR51).
         bool layerPointerOk = false;
         gf::guarded("layer pointer start", [&] { layerPointerOk = gf::layerPointer::start(); });

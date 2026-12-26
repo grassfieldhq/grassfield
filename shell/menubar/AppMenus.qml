@@ -64,6 +64,12 @@ Singleton {
         }
     }
 
+    // The display a window is on: its desktops are the ones it can go to, wherever the pointer is.
+    function screenOf(toplevel: var): string {
+        const name = toplevel ? Compositor.windowScreenName(Compositor.hyprlandToplevel(toplevel)) : "";
+        return name !== "" ? name : Compositor.activeScreenName;
+    }
+
     // Context for AppMenuModel; re-evaluates with the topology and desktop entries.
     function context(appId: string): var {
         void Apps.revision;
@@ -95,7 +101,7 @@ Singleton {
             othersCount: hasApp ? Compositor.othersCount(appId, rev) : 0,
             hiddenCount: Compositor.hiddenWindows(rev).length,
             // Move to Desktop lists the desktops by name (cahier des charges § 6.4), not the Split View desktops (they hold a pair).
-            spaces: Compositor.desktopsOn(Compositor.focusedScreenName, rev).filter(s => !s.split).map(s => ({id: s.id, label: Desktops.labelOf(s)})),
+            spaces: Compositor.desktopsOn(root.screenOf(focusedHere), rev).filter(s => !s.split).map(s => ({id: s.id, label: Desktops.labelOf(s)})),
             newSpaceId: Compositor.nextSpaceId(),
             canTile: Compositor.canTile,
             canArrange: Compositor.canArrange,
@@ -121,11 +127,11 @@ Singleton {
             return;
         case "desktopWallpaper":
             Popups.close();
-            SettingsApp.openSection("wallpaper", Compositor.focusedScreenName);
+            SettingsApp.openSection("wallpaper", Compositor.activeScreenName);
             return;
         case "desktopWidgets":
             Popups.close();
-            Notifications.openWidgetGallery(Compositor.focusedScreenName);
+            Notifications.openWidgetGallery(Compositor.activeScreenName);
             return;
         case "hide":
             Compositor.hideApp(appId);
@@ -187,12 +193,16 @@ Singleton {
             break;
         case "bringAll":
             FocusReturn.skip();
-            Compositor.bringAllToFront(appId);
-            break;
+            Popups.close();
+            Compositor.bringAllAfterLayer(appId, "grassfield-overlay");
+            return;
         case "window":
+            // Once the menu's layer is gone, as the Dock's menu: while it holds the keyboard Hyprland raises the window and refuses it
+            // the focus, and what one types went to the window from before (S1-06).
             FocusReturn.skip();
-            Compositor.activateWithGroup(item.ref);
-            break;
+            Popups.close();
+            Compositor.activateAfterLayer(item.ref, "grassfield-overlay");
+            return;
         }
         Popups.close();
     }

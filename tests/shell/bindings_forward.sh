@@ -313,8 +313,8 @@ check bash -c 'grep -q "Ctrl+1" "$1/apps/files/qml/BrowserWindow.qml" && grep -q
 desc="Files and Preview menus show the chord the user presses (Super+1..4, Super+Up, Super+9; Open is Cmd+O, decision F-4), not the Ctrl one they accept"
 check bash -c 'f="$1/apps/files/qml/GlobalMenu.qml"; p="$1/apps/preview/qml/GlobalMenu.qml"; for k in 1 2 3 4 Up; do grep -q "shortcut: \"Super+$k\"" "$f" || exit 1; done; grep -q "shortcut: \"Super+9\"" "$p" && grep -q "shortcut: \"Ctrl+O\"" "$f" && ! grep -q "shortcut: \"Ctrl+\(1\|2\|3\|4\|Up\|Down\|9\)\"" "$f" "$p"' _ "$root"
 
-desc="Settings > Keyboard and the shell's sheet list what the compositor has (hyprctl binds -j), named by the keyboard in use"
-check bash -c 'grep -qF "[\"hyprctl\", \"binds\", \"-j\"]" "$1/apps/settings/qml/KeyboardPage.qml" && grep -q "Bindings.fromBinds" "$1/apps/settings/qml/KeyboardPage.qml" && grep -qF "line: \"j/binds\"" "$1/shell/overlay/ShortcutsPanel.qml"' _ "$root"
+desc="Settings > Keyboard, the shell's sheet and Help list what the compositor has (hyprctl binds -j), named by the keyboard in use"
+check bash -c 'grep -qF "[\"hyprctl\", \"binds\", \"-j\"]" "$1/apps/settings/qml/KeyboardPage.qml" && grep -q "Bindings.fromBinds" "$1/apps/settings/qml/KeyboardPage.qml" && grep -qF "line: \"j/binds\"" "$1/shell/platform/SessionKeys.qml" && grep -q "SessionKeys {" "$1/shell/overlay/ShortcutsPanel.qml" && grep -q "SessionKeys {" "$1/shell/overlay/HelpPanel.qml"' _ "$root"
 
 f2=$(sed -n 's/^menubar-f2 //p' <<<"$out")
 f8=$(sed -n 's/^menubar-f8 //p' <<<"$out")
@@ -361,17 +361,22 @@ hl.dsp = proxy("dsp")
 package.path = repo .. "/config/hypr/?.lua;" .. package.path
 require("grassfield.forwarding")
 local function first(keys) dispatched = {}; binds[keys](); local a = dispatched[1].args[1]; return a.mods .. "," .. a.key end
-print(holder .. " " .. tostring(layer_exclusive) .. " alt-left=" .. first("ALT + LEFT") .. " super-up=" .. first("SUPER + UP"))
+print(holder .. " " .. tostring(layer_exclusive) .. " alt-left=" .. first("ALT + LEFT") .. " super-up=" .. first("SUPER + UP") .. " super-backspace=" .. first("SUPER + BACKSPACE"))
 LUA
-h1=$(lua "$tmp/holder.lua" "$root" layer 0)
-h2=$(lua "$tmp/holder.lua" "$root" window:foot 0)
-h3=$(lua "$tmp/holder.lua" "$root" window:org.grassfield.Files 0)
-h4=$(lua "$tmp/holder.lua" "$root" none-plugin 1)
-h5=$(lua "$tmp/holder.lua" "$root" none-plugin 0)
+held() { lua "$tmp/holder.lua" "$root" "$1" "$2" | sed 's/ super-backspace=.*//'; }
+h1=$(held layer:grassfield-search 0)
+h2=$(held window:foot 0)
+h3=$(held window:org.grassfield.Files 0)
+h4=$(held none-plugin 1)
+h5=$(held none-plugin 0)
 printf '    %s\n' "$h1" "$h2" "$h3" "$h4" "$h5"
 desc="CIO-08: with a terminal active and Search holding the keys, Alt+Left reaches Search as Ctrl+Left and Super+Up as Home (plugin's holder, or an exclusive layer without the plugin); the terminal itself keeps Alt+Left; Files gets Ctrl+Up"
-check bash -c '[[ $1 == "layer false alt-left=CTRL,Left super-up=CTRL,Home" && $2 == "window:foot false alt-left=ALT,Left super-up=CTRL,Home" &&
+check bash -c '[[ $1 == "layer:grassfield-search false alt-left=CTRL,Left super-up=CTRL,Home" && $2 == "window:foot false alt-left=ALT,Left super-up=CTRL,Home" &&
   $3 == "window:org.grassfield.Files false alt-left=CTRL,Left super-up=CTRL,Up" && $4 == "none-plugin true alt-left=CTRL,Left super-up=CTRL,Home" &&
   $5 == "none-plugin false alt-left=ALT,Left super-up=CTRL,Home" ]]' _ "$h1" "$h2" "$h3" "$h4" "$h5"
+# A4-10: on the desktop Super+Backspace moves the selected files to the Trash, as in Files; any other panel deletes to the line's start.
+back() { lua "$tmp/holder.lua" "$root" "$1" 0 | sed 's/.* super-backspace=//'; }
+desc="A4-10: Super+Backspace is Ctrl+Backspace for the desktop's icons and for Files, Shift+Home first anywhere else"
+check test "$(back layer:grassfield-desktop-icons) $(back window:org.grassfield.Files) $(back layer:grassfield-search) $(back layer) $(back window:kate)" = "CTRL,BackSpace CTRL,BackSpace SHIFT,Home SHIFT,Home SHIFT,Home"
 
 exit $fail

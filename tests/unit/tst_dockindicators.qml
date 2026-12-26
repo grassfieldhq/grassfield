@@ -18,6 +18,15 @@ TestCase {
         return xhr.responseText;
     }
 
+    // A13-17: an app that is not open says what it is for, unless its name does.
+    function test_trade() {
+        compare(Indicators.trade("Sanaga", "Web Browser"), "Web Browser");
+        compare(Indicators.trade("Calculator", "Calculator"), "");
+        compare(Indicators.trade("GNOME Text Editor", "text editor"), "");
+        compare(Indicators.trade("Foot", ""), "");
+        compare(Indicators.trade("Foot", undefined), "");
+    }
+
     function test_theTokens() {
         compare(Tokens.dockForm, "horizon");
         compare(Tokens.dockLineThickness, 2);

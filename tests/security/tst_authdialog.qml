@@ -580,8 +580,8 @@ TestCase {
             verify(insideDialog(action), "action line visible");
             verify(insideDialog(allow), "Allow visible");
 
-            // The sheet's tab chain is the list, Details, Cancel and Allow (the field has the keys when it opens): Tab from
-            // Allow and Shift+Tab from Details reach the list.
+            // The sheet's tab chain is the list, the field, Details, Cancel and Allow, in the reading order: Tab from Allow and
+            // Shift+Tab from the field reach the list.
             allow.forceActiveFocus();
             keyClick(Qt.Key_Tab);
             verify(view.activeFocus, "Tab from Allow reaches the list");
@@ -589,7 +589,12 @@ TestCase {
             keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
             verify(toggle.activeFocus, "Shift+Tab from Cancel reaches Details");
             keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
-            verify(view.activeFocus, "Shift+Tab from Details reaches the list");
+            verify(!toggle.activeFocus && !view.activeFocus, "Shift+Tab from Details reaches the field");
+            keyClick("x");
+            verify(!findField(dialog).empty, "which takes what is typed");
+            keyClick(Qt.Key_Escape);
+            keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
+            verify(view.activeFocus, "Shift+Tab from the field reaches the list");
             keyClick(Qt.Key_End);
             compare(view.contentY, view.contentHeight - view.height);
             keyClick(Qt.Key_Home);
@@ -706,8 +711,12 @@ TestCase {
         compare(title.textFormat, Text.PlainText);
         verify(!/[\n\r\t\u001b\u202e\u202c]/.test(title.text), "control/bidi characters removed");
         verify(title.text.length <= dialogModel.maxMessageLength);
-        verify(title.lineCount <= dialog.messageLines, "lines: " + title.lineCount);
-        verify(title.truncated);
+        // Past messageLines the request scrolls: none of what the model kept is cut, and the sheet stays bounded.
+        verify(!title.truncated);
+        const view = findNamed(dialog, "polkitMessageView");
+        verify(title.lineCount > dialog.messageLines, "lines: " + title.lineCount);
+        verify(view.scrolls);
+        verify(Math.abs(view.height - dialog.messageLines * view.lineStep) < 1, "shown: " + view.height);
 
         // Bounded sheet; the real action line (under Details, opened) and both buttons are inside it.
         const details = findNamed(dialog, "polkitDetails");
@@ -722,7 +731,7 @@ TestCase {
         verify(insideDialog(allow), "Allow visible");
         verify(insideDialog(cancel), "Cancel visible");
         // The message is above the action line, which is above the buttons.
-        verify(title.mapToItem(dialog, 0, 0).y + title.height <= action.mapToItem(dialog, 0, 0).y);
+        verify(view.mapToItem(dialog, 0, 0).y + view.height <= action.mapToItem(dialog, 0, 0).y);
         verify(action.mapToItem(dialog, 0, 0).y < allow.mapToItem(dialog, 0, 0).y);
         details.expanded = false;
     }

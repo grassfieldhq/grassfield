@@ -8,6 +8,7 @@ import qs.lib
 import qs.platform
 import qs.services
 import "../services/SharePicker.js" as Logic
+import "DisplayLabel.js" as DisplayLabel
 
 // The screen-sharing picker (ADR-0035 D-6, steps 7a and 7b; spec system-dialogs.md SP6, SP7): an app asked to share the
 // screen through the portal and the stand-in of xdph's picker asked the shell (SharePicker). Entire Screen shows each display,
@@ -37,6 +38,10 @@ Dialog {
     // and share nothing. Esc and Cancel always cancel.
     property bool armed: false
     readonly property var screens: Screens.list
+    // A display's name for a person, never its connector alone (DisplayLabel).
+    function displayName(connector: string): string {
+        return DisplayLabel.of(connector, root.screens, qsTranslate("AppMenuModel", "Built-in Display"));
+    }
     readonly property var windows: Logic.ordered(SharePicker.windows, appId => Apps.nameFor(appId))
     readonly property var tiles: root.tab === "window" ? root.windows : root.screens
     readonly property int current: Logic.indexOfKey(root.tab, root.tiles, root.chosen)
@@ -99,6 +104,15 @@ Dialog {
         else
             return;
         event.accepted = true;
+    }
+
+    // Return on the box is Share's too (ActivationKeys.handReturn), under the same arming.
+    function handleKey(key: int, autoRepeat: bool): bool {
+        if (key !== Qt.Key_Return && key !== Qt.Key_Enter)
+            return false;
+        if (!root.unarmed() && !autoRepeat)
+            root.shareCurrent();
+        return true;
     }
 
     title: qsTr("Share Your Screen")
@@ -195,7 +209,7 @@ Dialog {
                     readonly property bool blocked: !tile.isScreen && SharePicker.blocked.indexOf(tile.modelData.handle) >= 0
                     readonly property var entry: tile.isScreen ? null : Apps.lookup(tile.modelData.appId)
                     readonly property var source: tile.isScreen ? tile.modelData : (tile.modelData.address !== "" ? Compositor.toplevelByAddress(tile.modelData.address) : null)
-                    readonly property string label: tile.isScreen ? tile.modelData.name : (tile.modelData.title !== "" ? tile.modelData.title : Apps.nameFor(tile.modelData.appId))
+                    readonly property string label: tile.isScreen ? root.displayName(tile.modelData.name) : (tile.modelData.title !== "" ? tile.modelData.title : Apps.nameFor(tile.modelData.appId))
 
                     width: grid.cellWidth
                     height: grid.cellHeight
@@ -343,7 +357,7 @@ Dialog {
                     accessibleName: qsTr("Display")
                     model: root.screens.map(s => ({
                                 id: s.name,
-                                text: s.name
+                                text: root.displayName(s.name)
                             }))
                     value: regionView.screen ? regionView.screen.name : ""
                     onPicked: id => {

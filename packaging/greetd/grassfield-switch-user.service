@@ -1,0 +1,10 @@
+# "Change User" on Grassfield's lock screen (ADR-0082): shows a login screen on another console, the session that asked staying locked.
+# Started by the lock (shell/security/lock/LockSwitchUser.qml) through 49-grassfield-switch-user.rules. R12: security review for any change.
+[Unit]
+Description=Show a login screen for another person
+After=greetd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/grassfield/greetd/grassfield-switch-user
+TimeoutStartSec=40s

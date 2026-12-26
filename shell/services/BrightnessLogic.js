@@ -1,6 +1,6 @@
 .pragma library
 
-// Pure logic of per-output brightness (ADR-0045 OC-4): which output a brightness key or Quick Settings' Display slider acts
+// Pure logic of per-output brightness (ADR-0045 OC-4): which output a brightness key or each of Quick Settings' Display sliders acts
 // on, and the one-command-at-a-time queue of an external display driven over DDC/CI by Omarchy's
 // `omarchy-brightness-display-ddc <monitor> [N%|+N%|N%-]` (Brightness.qml runs it; tests/unit/tst_brightnesslogic.qml).
 //
@@ -105,6 +105,32 @@ function stepPercent(level, direction) {
     if (direction === "down")
         return clampSet(base - STEP);
     return base;
+}
+
+// ---- The built-in panel's backlight, in the device's own units (Brightness.qml sets them with brightnessctl) ----
+// At 0 some panels turn their backlight off and the person sees nothing any more: neither a key nor a slider goes below 1 %, as
+// the external displays' command does.
+function backlightFloor(max) {
+    return Math.max(1, Math.round(max * MIN_SET / 100));
+}
+
+// A slider's place 0..1 as a level of the device.
+function backlightRaw(fraction, max) {
+    const f = typeof fraction === "number" && isFinite(fraction) ? Math.max(0, Math.min(1, fraction)) : 0;
+    return Math.max(backlightFloor(max), Math.min(max, Math.round(f * max)));
+}
+
+// The level after one key press from `raw`: 5 points, or 1 point below 5 % (down from 5 % too), where 5 would be most of what is
+// left. A device with few levels moves by one of them at least. An unknown direction leaves it.
+function backlightStep(raw, max, direction) {
+    if (direction !== "up" && direction !== "down")
+        return raw;
+    const up = direction === "up";
+    const percent = Math.round(raw / max * 100);
+    const step = (up ? percent < STEP : percent <= STEP) ? 1 : STEP;
+    const next = Math.round((percent + (up ? step : -step)) / 100 * max);
+    const moved = up ? Math.max(raw + 1, next) : Math.min(raw - 1, next);
+    return Math.max(backlightFloor(max), Math.min(max, moved));
 }
 
 // What the shell knows of one external display, as a plain object the queue functions copy:
@@ -255,16 +281,14 @@ function keyTarget(active, names, backlight, ddc) {
     return {kind: "none", output: a};
 }
 
-// The output Quick Settings' Display slider drives. It is the built-in display's, and on a
-// computer without one the main display's: the backlight when there is one, else the main display (ADR-0044) when it answers
-// DDC/CI, else none (the module hides). `main`: MainDisplay.screenName ("" unknown).
-function sliderTarget(names, backlight, ddc, main) {
-    if (backlight === true)
-        return {kind: "backlight", output: builtIn(names)};
-    const m = typeof main === "string" ? main : "";
-    if (m !== "" && !isBuiltIn(m) && answers(ddc, m))
-        return {kind: "ddc", output: m};
-    return {kind: "none", output: ""};
+// What Quick Settings' Display sliders drive, one a display whose brightness can be set (A11-45): [{kind, output}], the built-in
+// display's backlight first, then the external displays that answer DDC/CI, the main one (ADR-0044; `main`: MainDisplay.screenName, ""
+// unknown) before the others in their own order. [] when none can (the rows hide).
+function sliderTargets(names, backlight, ddc, main) {
+    const out = backlight === true ? [{kind: "backlight", output: builtIn(names)}] : [];
+    const external = (Array.isArray(names) ? names : []).filter(n => !isBuiltIn(n) && answers(ddc, n));
+    const first = external.filter(n => n === main);
+    return out.concat(first.concat(external.filter(n => n !== main)).map(n => ({kind: "ddc", output: n})));
 }
 
 // The entries of the outputs still connected: one that went away is forgotten at once, before anything else is looked up, so a

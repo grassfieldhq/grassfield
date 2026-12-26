@@ -1,12 +1,17 @@
 import QtQuick
+import Quickshell.Io
 import Grassfield.Ui
+import qs.platform
 import qs.services
 import "../services/PopupKinds.js" as PopupKinds
+import "TerminalJobs.js" as TerminalJobs
 
 // Confirmation for destructive session actions. Payload (Popups.data): title, message,
 // confirmLabel, action, args, destructive. Destructive actions focus Cancel first.
 // Log Out, Restart and Shut Down count down instead of showing a message (ADR-0040 ID-21): left alone, the dialog
-// confirms itself after session.exitCountdownSeconds. Closing it stops the count: Cancel, Esc, another popup in its place, and
+// confirms itself after session.exitCountdownSeconds. Their action is the default button: Return does now what waiting does (audit
+// of 2026-12-25: Return cancelled what doing nothing would have done). Nothing is lost by it: every app is asked to close and may
+// refuse (grassfield-session-end); only a command in a terminal cannot, so the dialog names those that run (TerminalJobs). Closing it stops the count: Cancel, Esc, another popup in its place, and
 // the lock (Lock.qml closes every popup as it locks, so a countdown never ends the session from behind the lock screen).
 Dialog {
     id: root
@@ -21,7 +26,8 @@ Dialog {
     title: info.title ? info.title : ""
     message: countsDown ? PopupKinds.countdownMessage(info.action, secondsLeft) : (info.message ? info.message : "")
 
-    readonly property bool countsDown: PopupKinds.countsDown(info.action)
+    // Never while there is a reason not to (Popups.confirm's `warned`): the dialog waits for an answer then.
+    readonly property bool countsDown: PopupKinds.countsDown(info.action) && info.warned !== true
     property int secondsLeft: Tokens.sessionExitCountdownSeconds
 
     // Each confirmation starts its own count (Restart, then Shut Down from Search, reuses this dialog).
@@ -39,6 +45,38 @@ Dialog {
         }
     }
 
+    // Cancel is the default of an action that loses something and never happens by itself.
+    readonly property bool cancelFirst: info.destructive === true && !countsDown
+
+    // The commands that run in the open terminals, by name; read once, when the dialog opens.
+    property var jobs: []
+
+    Process {
+        running: root.countsDown
+        command: ["ps", "-eo", "pid=,ppid=,pgid=,tpgid=,sid=,args="]
+        stdout: StdioCollector {
+            onStreamFinished: root.jobs = TerminalJobs.running(text, (Compositor.toplevels ? Compositor.toplevels.values : []).map(t => Compositor.pidOf(t)))
+        }
+    }
+
+    content: [
+        Text {
+            objectName: "confirmJobs"
+            width: parent ? parent.width : 0
+            visible: root.countsDown && root.jobs.length > 0
+            text: root.jobs.length === 1 ? qsTr("A command is still running in a terminal: %1. It will be stopped.").arg(root.jobs[0])
+                : qsTr("Commands are still running in terminals: %1. They will be stopped.").arg(TerminalJobs.sentence(root.jobs))
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            color: Appearance.colors.text
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyBodySize
+            font.weight: Tokens.typographyMenuWeight
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyBodyLineHeight
+        }
+    ]
+
     function confirm(): void {
         const action = info.action;
         const args = info.args;
@@ -52,16 +90,16 @@ Dialog {
         Button {
             id: cancel
             text: qsTr("Cancel")
-            focus: root.info.destructive === true
+            focus: root.cancelFirst
             // A destructive action is never the default (docs/specs/system-dialogs.md section 3): Cancel is, drawn as such.
-            primary: root.info.destructive === true
+            primary: root.cancelFirst
             onClicked: Popups.close()
         },
         Button {
             text: root.info.confirmLabel ? root.info.confirmLabel : qsTr("OK")
-            primary: root.info.destructive !== true
-            destructive: root.info.destructive === true
-            focus: root.info.destructive !== true
+            primary: !root.cancelFirst
+            destructive: root.cancelFirst
+            focus: !root.cancelFirst
             onClicked: root.confirm()
         }
     ]

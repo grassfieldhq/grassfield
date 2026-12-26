@@ -748,6 +748,18 @@
 "locked": false,
 "mouse": false,
 "release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 64,
+"submap": "",
+"key": "F5",
+"keycode": 0,
+"description": "Turn the screen reader on or off"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
 "repeat": true,
 "has_description": true,
 "modmask": 72,
@@ -3445,6 +3457,18 @@
 "key": "F3",
 "keycode": 0,
 "description": "Show Desktop"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 64,
+"submap": "",
+"key": "F5",
+"keycode": 0,
+"description": "Turn the screen reader on or off"
 },
 {
 "locked": false,

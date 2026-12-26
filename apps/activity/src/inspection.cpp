@@ -1,5 +1,6 @@
 #include "inspection.h"
 
+#include "clockhours.h"
 #include "format.h"
 #include "shownwatch.h"
 
@@ -295,7 +296,7 @@ void Inspection::refreshTexts()
     const auto count = [&](uint64_t n, bool has) { return has ? formatCount(static_cast<double>(n), l) : none; };
     QString started = none;
     if (stats && d.started >= 0)
-        started = l.toString(QDateTime::fromSecsSinceEpoch(static_cast<qint64>(d.started)), QLocale::ShortFormat);
+        started = grassfield::apps::shortDateTime(QDateTime::fromSecsSinceEpoch(static_cast<qint64>(d.started)), l);
     m_statistics.setRows({
         row(tr("Threads:"), stats ? formatCount(d.threads, l) : none),
         row(tr("User CPU Time:"), stats ? formatCpuTime(d.userSeconds, l) : none),

@@ -46,7 +46,7 @@
 #       re-encodes at most NAME_ATTEMPTS readable candidates.
 #   image-copy.py file <source> <cap> <destination>
 #       Notifications: one file, written to <destination> (created, 0600); exit status 0 when written.
-import base64, ctypes, ipaddress, os, re, resource, signal, socket, stat, subprocess, sys, threading, time
+import base64, ctypes, ipaddress, os, re, resource, signal, socket, stat, subprocess, sys, threading, time, zlib
 
 BOX = 256
 MAX_SIDE = 16384
@@ -170,8 +170,29 @@ def le16(b, i):
     return int.from_bytes(b[i:i + 2], "little")
 
 
+def exif_orientation(segment):
+    """The EXIF orientation (1 to 8) in a JPEG's APP1 segment (after its length), or 1. Only the first directory is read."""
+    if segment[:6] != b"Exif\0\0":
+        return 1
+    tiff = segment[6:]
+    order = {b"II*\0": "little", b"MM\0*": "big"}.get(tiff[:4])
+    if order is None:
+        return 1
+    at = int.from_bytes(tiff[4:8], order)
+    count = int.from_bytes(tiff[at:at + 2], order)
+    for i in range(min(count, 512)):
+        entry = tiff[at + 2 + 12 * i:at + 14 + 12 * i]
+        if len(entry) < 12:
+            break
+        if int.from_bytes(entry[:2], order) == 0x0112:
+            value = int.from_bytes(entry[8:10], order)
+            return value if 1 <= value <= 8 else 1
+    return 1
+
+
 def raster(data):
-    """(mime type, width, height) of a PNG, JPEG, GIF or WebP image, else None."""
+    """(mime type, width, height) of a PNG, JPEG, GIF or WebP image, else None. The size is that of the picture as it is seen: a
+    JPEG that says it is to be turned by a quarter (EXIF, a phone held upright) has its sides exchanged, as librsvg turns it."""
     if data.startswith(b"\x89PNG\r\n\x1a\n") and data[12:16] == b"IHDR" and len(data) >= 24:
         return "image/png", int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
     if data[:6] in (b"GIF87a", b"GIF89a") and len(data) >= 10:
@@ -188,6 +209,7 @@ def raster(data):
         return None
     if data[:3] == b"\xff\xd8\xff":
         i = 2
+        turned = False
         while i + 9 < len(data):
             if data[i] != 0xFF:
                 return None
@@ -199,7 +221,10 @@ def raster(data):
                 i += 2
                 continue
             if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
-                return "image/jpeg", be16(data, i + 7), be16(data, i + 5)
+                w, h = be16(data, i + 7), be16(data, i + 5)
+                return ("image/jpeg", h, w) if turned else ("image/jpeg", w, h)
+            if marker == 0xE1 and exif_orientation(data[i + 4:i + 2 + be16(data, i + 2)]) >= 5:
+                turned = True
             i += 2 + be16(data, i + 2)
         return None
     return None
@@ -405,8 +430,29 @@ def fetch(url):
     return None
 
 
+def blank(png):
+    """Whether a PNG made here (8-bit RGBA, not interlaced) has nothing in it: every byte of every row is 0. A picture that is
+    still being written decodes to nothing, and librsvg then draws nothing without an error."""
+    if png[:8] != b"\x89PNG\r\n\x1a\n" or png[24:26] != b"\x08\x06" or png[28:29] != b"\0":
+        return False
+    row = 1 + 4 * int.from_bytes(png[16:20], "big")
+    packed = b""
+    i = 8
+    while i + 8 <= len(png):
+        size = int.from_bytes(png[i:i + 4], "big")
+        if png[i + 4:i + 8] == b"IDAT":
+            packed += png[i + 8:i + 8 + size]
+        i += 12 + size
+    try:
+        rows = zlib.decompress(packed)
+    except zlib.error:
+        return False
+    return not any(any(rows[r + 1:r + row]) for r in range(0, len(rows), row))
+
+
 def normalize(data):
-    """`data` re-encoded as a PNG of at most BOX x BOX pixels (aspect kept), or None."""
+    """`data` re-encoded as a PNG of at most BOX x BOX pixels (aspect kept), or None. A picture that gives an empty image is
+    refused: it is not whole yet, and is asked again when its file changes."""
     kind = raster(data)
     if kind is not None:
         mime, w, h = kind
@@ -418,7 +464,8 @@ def normalize(data):
                '<image width="%d" height="%d" preserveAspectRatio="none" xlink:href="data:%s;base64,' % (ow, oh, ow, oh, mime)
                ).encode() + base64.b64encode(data) + b'"/></svg>'
         # --unlimited: the document is ours (no entity, one element); a big photo's data URI exceeds libxml2's default.
-        return rsvg(doc, ["--unlimited"])
+        made = rsvg(doc, ["--unlimited"])
+        return None if made is None or blank(made) else made
     return rsvg(data, ["-w", str(BOX), "-h", str(BOX), "-a"])
 
 

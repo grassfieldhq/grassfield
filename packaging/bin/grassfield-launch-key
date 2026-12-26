@@ -1,7 +1,7 @@
 #!/bin/sh
 # Launches the app behind a keyboard launch key (XF86Calculator, XF86Mail, ...): config/hypr/grassfield/bindings.lua binds
 # the keys to this script. The target is resolved when the key is pressed, from the desktop entries and the user's default
-# applications (xdg-mime), never from a package name. A key with no target here does nothing.
+# applications (xdg-mime), never from a package name. A key with no target here does nothing. An app that is open comes forward.
 #
 #   grassfield-launch-key calculator|mail|web|files|settings|displays|music|activity
 #
@@ -130,6 +130,11 @@ if [ -n "$section" ]; then
   if command -v uwsm >/dev/null 2>&1; then exec uwsm app -- grassfield-settings "--section=$section"; fi
   exec grassfield-settings "--section=$section"
 fi
+# The shell first: an app that is open comes forward instead of opening a second time, as from the Dock, Apps and Search
+# (audit of 2026-12-24, T7). No shell, no answer in time, or an entry it does not know: started here.
+case $(env -u QS_CONFIG_PATH -u QS_CONFIG_NAME -u QS_MANIFEST timeout -k 1 3 qs ipc -p /usr/share/grassfield/shell call launcher open "$id" 2>/dev/null) in
+  activated | launched) exit 0 ;;
+esac
 if command -v uwsm >/dev/null 2>&1; then
   exec uwsm app -- "$id"
 elif command -v gtk-launch >/dev/null 2>&1; then

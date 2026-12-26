@@ -14,10 +14,11 @@ function normalize(address) {
     return m ? m[1].toLowerCase() : "";
 }
 
-// A window asked for attention. A window that already has the focus never does (nothing to ask for).
+// A window asked for attention. A window that already has the focus never does (nothing to ask for), nor the one whose panel or dialog
+// has it (`focusedAddress`: the focused window, or a list with the window that opened it too).
 function request(state, address, focusedAddress) {
     const a = normalize(address);
-    if (a === "" || a === normalize(focusedAddress))
+    if (a === "" || [].concat(focusedAddress).some(f => a === normalize(f)))
         return state;
     const next = Object.assign({}, state);
     next[a] = true;

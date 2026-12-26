@@ -21,16 +21,28 @@ function accepts(text, chord, buffering) {
     return text >= " " && text !== "\u007f";
 }
 
-function normalize(s) {
-    return String(s).trim().toLocaleLowerCase();
+// Without case and without accents, as every search of the session (SearchIndex.fold, ADR-0080): "eg" finds "Égypte", "oe" finds
+// "Œuvres".
+function fold(s) {
+    return String(s).toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").replace(/œ/g, "oe").replace(/æ/g, "ae");
 }
 
-// The prefix to look for: a run of one letter ("aaa") looks for that letter alone, so repeating it steps through its rows.
+function normalize(s) {
+    return fold(s).trim();
+}
+
+// The prefix to look for: a run of one letter ("aaa") looks for that letter alone, so repeating it steps through its rows. A space
+// typed after a word stays ("new " does not find "Newton").
 function needle(buffer) {
-    const b = normalize(buffer);
+    const b = fold(buffer).replace(/^\s+/, "");
     if (b.length > 1 && b.split("").every(c => c === b[0]))
         return b[0];
     return b;
+}
+
+// Whether the letters typed look for one letter alone: the search then starts after the current row.
+function stepping(buffer) {
+    return needle(buffer).length === 1;
 }
 
 // Index of the row to select for `buffer`, or -1. `labels`: the rows' texts (null or undefined for a row that cannot be selected:
@@ -42,8 +54,7 @@ function find(labels, buffer, current) {
     const want = needle(buffer);
     if (n === 0 || want === "")
         return -1;
-    const stepping = want.length === 1;
-    const start = current < 0 ? 0 : (stepping ? current + 1 : current);
+    const start = current < 0 ? 0 : (stepping(buffer) ? current + 1 : current);
     for (let k = 0; k < n; k++) {
         const i = (start + k) % n;
         const label = labels[i];

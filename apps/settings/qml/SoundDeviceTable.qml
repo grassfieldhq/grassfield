@@ -161,6 +161,8 @@ Item {
                 Accessible.name: row.kind !== "" ? row.name + ", " + root.kindLabel(row.kind) : row.name
                 Accessible.selectable: true
                 Accessible.selected: row.selected
+                // The keyboard stays on the table: a screen reader says the row the arrows reach from this (R-8.2).
+                Accessible.focused: row.selected && root.activeFocus
                 Accessible.onPressAction: root.chooseAt(row.index)
 
                 Rectangle {

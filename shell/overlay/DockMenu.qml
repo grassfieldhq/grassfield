@@ -405,7 +405,7 @@ PopupMenu {
             break;
         case "showall":
             if (appId !== "")
-                Compositor.bringAllToFront(appId);
+                Compositor.bringAllAfterLayer(appId, "grassfield-overlay");
             break;
         case "hide":
             if (appId !== "")

@@ -18,11 +18,24 @@ SettingsRow {
     Accessible.selected: root.selected
 
     Toggle {
+        id: itemSwitch
         visible: root.showToggle
         anchors.verticalCenter: parent.verticalCenter
         enabled: root.toggleEnabled
         accessibleName: root.title
         checked: root.checked
         onToggled: c => root.switched(c)
+
+        // On the selected row the switch lies on its own colour: an edge in the row's text colour gives it its shape back (A2, 3:1).
+        Rectangle {
+            objectName: "selectedSwitchEdge"
+            visible: root.selected
+            anchors.fill: parent
+            anchors.margins: -border.width
+            radius: height / 2
+            color: "transparent"
+            border.width: PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio)
+            border.color: Appearance.colors.selectionText
+        }
     }
 }

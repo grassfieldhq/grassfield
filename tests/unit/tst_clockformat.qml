@@ -44,11 +44,22 @@ TestCase {
     }
 
     function test_dateWhenSpaceAllows() {
-        compare(Clock.dateFits("always", {a: true}, 900, 100), true);
-        compare(Clock.dateFits("never", {}, 1, 100), false);
-        compare(Clock.dateFits("auto", {}, 90, 100), true);
-        compare(Clock.dateFits("auto", {tray0: true}, 90, 100), false);
-        compare(Clock.dateFits("auto", {}, 120, 100), false);
+        compare(Clock.dateFits("always", "both", {a: true}, 900, 100), true);
+        compare(Clock.dateFits("never", "none", {}, 1, 100), false);
+        compare(Clock.dateFits("auto", "both", {}, 90, 100), true);
+        compare(Clock.dateFits("auto", "both", {tray0: true}, 90, 100), false, "the day of the week gives way before an icon");
+        compare(Clock.dateFits("auto", "date", {tray0: true}, 90, 100), true, "an icon gives way before the date (A4-04)");
+        compare(Clock.dateFits("auto", "date", {tray0: true}, 101, 100), false, "no room left");
+        compare(Clock.dateFits("auto", "both", {}, 120, 100), false);
+    }
+
+    // A4-04: with less and less room the day of the week goes first, then the date; the settings' own choices have one form.
+    function test_forms() {
+        compare(Clock.forms("auto", true), ["both", "date", "none"]);
+        compare(Clock.forms("auto", false), ["date", "none"]);
+        compare(Clock.forms("always", true), ["both"]);
+        compare(Clock.forms("never", true), ["day"]);
+        compare(Clock.forms("never", false), ["none"]);
     }
 
     function test_dateKinds() {
@@ -59,9 +70,13 @@ TestCase {
     }
 
     function test_dateOrderFollowsTheRegion() {
-        verify(Clock.monthFirst("M/d/yy"), "US");
-        verify(!Clock.monthFirst("dd/MM/yyyy"), "UK, France");
-        verify(Clock.monthFirst("yyyy-MM-dd"), "ISO");
+        verify(Clock.monthFirst("dddd, MMMM d, yyyy"), "US");
+        verify(!Clock.monthFirst("dddd d MMMM yyyy"), "UK, France");
+        // The regions as Qt knows them (A12-10): Canada in French and Sweden write the year first in short, the day first in words.
+        for (const day of ["fr_CA", "fr_FR", "en_GB", "sv_SE", "de_DE", "es_ES"])
+            verify(!Clock.monthFirst(Qt.locale(day).dateFormat(Locale.LongFormat)), day);
+        for (const month of ["en_US", "hu_HU", "ja_JP"])
+            verify(Clock.monthFirst(Qt.locale(month).dateFormat(Locale.LongFormat)), month);
         verify(!Clock.monthFirst("d 'de' MMMM"), "quoted text is not the month");
         verify(!Clock.monthFirst(""), "unknown");
         compare(Clock.orderDate("ddd d MMM", true), "ddd MMM d");

@@ -5,7 +5,8 @@ PartOf=graphical-session.target
 After=graphical-session.target
 Requisite=graphical-session.target
 ConditionEnvironment=GRASSFIELD_SESSION=1
-ConditionPathExistsGlob=/sys/class/power_supply/BAT*
+# Whatever the kernel names the battery: the program finds it by its type, and ends when there is none.
+ConditionDirectoryNotEmpty=/sys/class/power_supply
 # A unit that keeps failing stops after 5 starts in 2 minutes (the default of 5 in 10 s is never reached with this RestartSec).
 StartLimitIntervalSec=120
 StartLimitBurst=5
@@ -17,7 +18,7 @@ ExecStart=/usr/lib/grassfield/grassfield-battery-watch
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=5
-# Hardening: it reads sysfs and talks to the session bus, nothing else.
+# Hardening: it reads sysfs, listens to UPower on the system bus and talks to the session bus, nothing else.
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=read-only
@@ -33,7 +34,8 @@ SystemCallFilter=@system-service
 SystemCallErrorNumber=EPERM
 CapabilityBoundingSet=
 MemoryMax=64M
-TasksMax=8
+# Itself, gdbus monitor (up to 4 threads) and a notify-send or gdbus call for a moment.
+TasksMax=16
 
 [Install]
 WantedBy=graphical-session.target

@@ -33,6 +33,7 @@
 #include <QPointer>
 #include <QScopedValueRollback>
 #include <QStandardPaths>
+#include <algorithm>
 #include <memory>
 #include <utility>
 #include <QThread>
@@ -1533,9 +1534,17 @@ int FolderModel::findPrefix(const QString &prefix, int from) const
     if (prefix.isEmpty() || n == 0)
         return -1;
     from = qBound(0, from, n - 1);
+    // Without case and without accents ("eco" finds "Économies.ods"), as every other search of the session; a plain name against a
+    // plain prefix needs no folding.
+    const auto plain = [](const QString &text) {
+        return std::all_of(text.cbegin(), text.cend(), [](QChar c) { return c.unicode() < 0x80; });
+    };
+    const QString wanted = FileLogic::foldForMatch(prefix);
+    const bool plainPrefix = plain(prefix);
     for (int i = 0; i < n; ++i) {
         const int r = (from + i) % n;
-        if (nameAt(r).startsWith(prefix, Qt::CaseInsensitive))
+        const QString name = nameAt(r);
+        if (plainPrefix && plain(name) ? name.startsWith(prefix, Qt::CaseInsensitive) : FileLogic::foldForMatch(name).startsWith(wanted))
             return r;
     }
     return -1;

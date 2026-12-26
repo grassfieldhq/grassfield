@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Io
+import QtQuick.Window
 import Grassfield.Ui
-import qs.lib
 import qs.platform
 import qs.services
+import "../services/PopupKinds.js" as PopupKinds
 
 // Keyboard Shortcuts (Super+/, the Grassfield menu; docs/specs/shortcuts.md): every key of the session, by group, with a search
 // field. The compositor gives the keys it really has, named as they are printed on the keyboard in use, so the sheet cannot name a key
@@ -18,44 +18,23 @@ Dialog {
     panelWidth: Tokens.panelShortcutsWidth
     onRejected: Popups.close()
 
-    // What the compositor answered (`hyprctl binds -j`), "" until then.
-    property string binds: ""
-    property bool answered: false
-    // The input source in use, else the first one.
-    readonly property string layout: Bindings.layoutName(InputSource.sources[Math.max(0, InputSource.activeIndex)])
-
-    // The installed session keeps hypr/ beside shell/ (/usr/share/grassfield), the repository under config/.
-    FileView {
-        id: signsFile
-        path: Mode.shellDir + (Mode.dev ? "/../config/hypr/grassfield/" : "/../hypr/grassfield/") + "keysigns.lua"
-        blockLoading: true
-        printErrors: false
+    SessionKeys {
+        id: session
     }
 
-    Component {
-        id: hyprQuery
-        HyprQuery {}
-    }
-
-    Component.onCompleted: {
-        const path = Compositor.requestPath;
-        if (path === "") {
-            root.answered = true;
-            return;
-        }
-        const query = hyprQuery.createObject(root, {path: path, line: "j/binds"}) as HyprQuery;
-        query.answered.connect(reply => {
-            root.binds = reply;
-            root.answered = true;
-        });
-    }
+    // What the sheet is tall without its list (constant once laid out): the list gives way on a small screen, the sheet stays
+    // between the menu bar and the bottom edge.
+    property real chrome: 0
+    onHeightChanged: root.chrome = root.height - list.listHeight
 
     content: [
         ShortcutList {
+            id: list
+            listHeight: PopupKinds.listRoom({wanted: Tokens.panelShortcutsListHeight, least: Tokens.menuItemHeight * 4, output: root.Window.height > 0 ? root.Window.height : Infinity, bar: Tokens.menubarHeight, margin: Tokens.panelPopupMargin, chrome: root.chrome})
             width: parent.width
             focus: true
-            waiting: !root.answered
-            shortcuts: Bindings.fromBinds(root.binds, Bindings.signs(signsFile.text(), [root.layout])[root.layout] ?? null)
+            waiting: !session.answered
+            shortcuts: session.list
         }
     ]
 

@@ -183,6 +183,8 @@ namespace gf::theme::tokens {
     inline constexpr double kTilingGlyphOtherOpacity = 0.35;
     // the Center glyph's window, in twelfths of the miniature screen, one zone [x, y, w, h] (a window smaller than the screen, in its middle) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingGlyphCenter[][4] = {{3, 3, 6, 6}};
+    // the Floating row's window, in twelfths of the miniature screen, one zone [x, y, w, h]: a window off every edge and off the middle, told apart from the Center glyph (audit of 2026-12-25, A3-15: a symbol says its action, docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/tiling.md § Popover and Window menu]
+    inline constexpr int kTilingGlyphFloating[][4] = {{2, 4, 7, 6}};
     // estimate until measured: a row of glyphs in the popover (pt; 251 pt in all for two headed rows, Full Screen and the separators, parity row M19) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingGlyphRowHeight = 44;
     // estimate until measured in nested: a layout of the popover's Layouts section, the miniature screen's width (pt; larger than the 26-pt glyphs so that each zone is a target, a four-column layout keeping zones about 9 pt wide; Windows also draws its snap layouts larger than icons, parity row W02; the height follows glyphHeight / glyphWidth) [ref: docs/specs/tiling.md § Functional requirements; docs/audits/tiling-2026-10-27/parity-matrix.md]

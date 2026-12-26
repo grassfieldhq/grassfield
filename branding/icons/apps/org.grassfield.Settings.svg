@@ -1,19 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="4.571 4.571 118.857 118.857">
-  <!-- Grassfield Settings: an original tile with three slider rails in the Grassfield green. CC-BY-SA-4.0, see branding/LICENSES.md. -->
+  <!-- Grassfield Settings: three rails with their knobs, on slate.
+       The app tile of cahier des charges R-4.9.1: one 104 px rounded square of radius 23.4 on the 128 grid, a ground of the brand
+       palette, one light from the top, two planes of Mist (the nearer over the farther), a white glyph that holds 3:1 over all of it
+       (R-4.9.3; tests/ci/app_tiles.py). CC-BY-SA-4.0, see branding/LICENSES.md. -->
   <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4A4F59"/>
-      <stop offset="1" stop-color="#2B2E35"/>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E5A73"/>
+      <stop offset="1" stop-color="#2F5878"/>
     </linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".12"/>
+      <stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="12" y="12" width="104" height="104" rx="23.4"/></clipPath>
   </defs>
-  <rect x="12" y="12" width="104" height="104" rx="26" fill="url(#tile)"/>
-  <g stroke-linecap="round" stroke-width="7">
-    <path d="M34 44h60M34 64h60M34 84h60" stroke="#FFFFFF" stroke-opacity=".28" fill="none"/>
-    <path d="M34 44h28M34 64h46M34 84h20" stroke="#4FB36B" fill="none"/>
+  <rect x="12" y="12" width="104" height="104" rx="23.4" fill="url(#ground)"/>
+  <rect x="12" y="12" width="104" height="104" rx="23.4" fill="url(#light)"/>
+  <g clip-path="url(#tile)" fill="#FFFFFF" fill-opacity=".1">
+    <path d="M12 84C30 68 48 70 66 78C84 86 100 78 116 66V116H12Z"/>
+    <path d="M12 102C32 90 52 94 72 98C90 101 104 96 116 90V116H12Z"/>
   </g>
-  <g fill="#FFFFFF">
-    <circle cx="66" cy="44" r="9"/>
-    <circle cx="84" cy="64" r="9"/>
-    <circle cx="58" cy="84" r="9"/>
+  <rect x="12.5" y="12.5" width="103" height="103" rx="22.9" fill="none" stroke="#FFFFFF" stroke-opacity=".35"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round">
+    <path d="M36 45H50M72 45H92"/>
+    <path d="M36 64H63M85 64H92"/>
+    <path d="M36 83H45M67 83H92"/>
+    <circle cx="61" cy="45" r="8"/>
+    <circle cx="74" cy="64" r="8"/>
+    <circle cx="56" cy="83" r="8"/>
   </g>
 </svg>

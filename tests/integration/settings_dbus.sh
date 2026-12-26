@@ -392,6 +392,7 @@ check "units: the user's own services only (not the one a package ships)" py "$(
 out=$(probe act '{"op":"user.enable","unit":"backup.service","on":true}')
 check "switch the user's backup service on: ok" test "$out" = ok
 check "... EnableUnitFiles(['backup.service'], runtime false, force false), then Reload" bash -c 'grep EnableUnitFiles "$1" | grep -q "\[.backup.service.\], false, false" && grep -q "\"member\": \"Reload\"" "$1"' _ "$work/general.log"
+check "... and it is started at once: StartUnit('backup.service', 'replace')" bash -c 'grep StartUnit "$1" | grep -q "backup.service.*replace"' _ "$work/general.log"
 check "... and it reads enabled" py "$(probe units-state)" '[u["state"] for u in j["units"] if u["unit"] == "backup.service"] == ["enabled"]'
 out=$(probe act '{"op":"user.enable","unit":"shipped.service","on":false}')
 check "a service a package ships is refused ($out)" test "$out" = "failed: that item is not one of your own"
@@ -410,7 +411,7 @@ for op in '{"op":"host.setName","name":"Dev"}' '{"op":"time.ntp","on":false}' '{
 done
 check "in a dev session every General change is refused by the guard" test "$fine" -eq 1
 check "... a dev session still reads hostname1 and timedate1" py "$(probe --dev time-state)" 'j["zone"] == "Europe/Paris"'
-check "... and no Set*, Enable or Disable call reached the services" bash -c '! grep -qE "\"member\": \"(Set[A-Za-z]*|EnableUnitFiles|DisableUnitFiles|Reload)\"" "$1"' _ "$work/general.log"
+check "... and no Set*, Enable or Disable call reached the services" bash -c '! grep -qE "\"member\": \"(Set[A-Za-z]*|EnableUnitFiles|DisableUnitFiles|StartUnit|StopUnit|Reload)\"" "$1"' _ "$work/general.log"
 stop_service general
 
 say ""

@@ -69,7 +69,28 @@ TestCase {
         verify(ringOf(nav).x < 0 && ringOf(nav).width > nav.width, "ring " + ringOf(nav).x + ", " + ringOf(nav).width);
     }
 
-    function test_knoblessSliderIsAWhiteFillOnADarkerTrack() {
+    // The level is the strong part in both appearances (A2; a person read the dark rest of the range for the value in light): the
+    // horizon line's colour, thicker than the thin faint line of the whole range.
+    function test_theKnoblessLevelIsTheStrongPart_data() {
+        return [{tag: "light", dark: false}, {tag: "dark", dark: true}];
+    }
+
+    function test_theKnoblessLevelIsTheStrongPart(data) {
+        const was = Appearance.dark;
+        Appearance.dark = data.dark;
+        const s = createTemporaryObject(sliderComponent, testCase);
+        const level = findChild(s, "sliderFill");
+        const range = findChild(s, "sliderRange");
+        verify(level !== null && range !== null && range.visible);
+        verify(Qt.colorEqual(level.color, s.levelColor));
+        const tint = Appearance.colors.materialTint;
+        verify(Accent.contrast(String(level.color), String(tint)) >= 3, "the level on the Mist: " + Accent.contrast(String(level.color), String(tint)).toFixed(2));
+        verify(level.height > range.height, "thicker");
+        verify(range.color.a < 0.5, "and stronger than the rest of the range");
+        Appearance.dark = was;
+    }
+
+    function test_knoblessSliderMapsItsWholeWidth() {
         const s = createTemporaryObject(sliderComponent, testCase);
         compare(s.knobless, true);
         compare(s.travel, s.width);
@@ -78,6 +99,5 @@ TestCase {
         fuzzyCompare(s.shown, 0.5, 0.01);
         mouseClick(s, 150, 11);
         fuzzyCompare(s.shown, 0.75, 0.01);
-        verify(Tokens.quicksettingsSliderTrackOpacity > Tokens.materialFillOpacity);
     }
 }

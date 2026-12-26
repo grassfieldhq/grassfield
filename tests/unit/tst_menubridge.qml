@@ -13,6 +13,40 @@ TestCase {
     }
 
     // The plugin's keyboard-focus event (feature keyboard-focus): a chosen item's action waits for its window (MB12).
+    // A10-10: the pictures the bridge made of the pixels applications send.
+    function test_pictures() {
+        const line = o => Bridge.parseBridgeLine(JSON.stringify(o));
+        const dir = "/run/user/1000/grassfield/menu-bridge.sock.tray/";
+        compare(line({type: "picture", notification: 12, file: dir + "3.png"}), {type: "picture", notification: 12, file: dir + "3.png"});
+        compare(line({type: "picture", notification: 12, file: ""}).file, "", "refused");
+        for (const file of ["3.png", "/3.jpg", dir + "../3.png", "/a/x.png", "/a%2f/3.png", "/a#/3.png", "/a?/3.png", "http://a/3.png", "/a\n/3.png", null, 5])
+            compare(line({type: "picture", notification: 12, file: file}), null, String(file));
+        for (const id of [0, -1, 1.5, "1", 4294967296])
+            compare(line({type: "picture", notification: id, file: ""}), null, String(id));
+        let pictures = {};
+        for (let id = 1; id <= 300; id++)
+            pictures = Bridge.withPicture(pictures, id, "/a/" + id + ".png");
+        compare(Object.keys(pictures).length, 256, "bounded");
+        compare(pictures[300], "/a/300.png");
+        verify(!(1 in pictures), "the oldest go");
+
+        const entry = (id, picture) => ({id: id, picture: picture, name: "", path: ""});
+        const tray = line({type: "tray", items: [entry("chrome", dir + "1.png"), entry("vlc", dir + "2.png"), entry("chrome", "")]}).items;
+        compare(tray.length, 3);
+        compare(line({type: "tray", items: [entry("a", "/etc/passwd")]}), null);
+        compare(line({type: "tray", items: [null]}), null);
+        // Two apps with one Id: told apart by the order they came in, whatever the shell's own order is.
+        const first = {id: "chrome", icon: "image://qspixmap/9/4"}, second = {id: "chrome", icon: "image://qspixmap/10/1"};
+        const named = {id: "chrome", icon: "image://icon/chrome"}, vlc = {id: "vlc", icon: "image://qspixmap/2/0"};
+        const all = [second, vlc, named, first];
+        compare(Bridge.trayEntry(tray, all, first).picture, dir + "1.png");
+        compare(Bridge.trayEntry(tray, all, second).picture, "", "the malformed one of the two shows nothing");
+        compare(Bridge.trayEntry(tray, all, vlc).picture, dir + "2.png");
+        compare(Bridge.trayEntry(tray, all, named), null, "an icon by its name");
+        compare(Bridge.trayEntry([], all, vlc), null, "no bridge yet");
+        compare(Bridge.trayEntry(tray, all, null), null);
+    }
+
     function test_keyboardFocusEvents() {
         const focus = fields => JSON.stringify(Object.assign({v: "gfc/1", type: "keyboard-focus"}, fields));
         compare(Bridge.parseKeyboardFocusEvent(focus({address: "55D3C2A0B1F0"})), "55d3c2a0b1f0");
@@ -29,11 +63,11 @@ TestCase {
 
     function test_appmenuEvents() {
         compare(Bridge.parseAppmenuEvent(event({address: "55D3C2A0B1F0", service: ":1.42", path: "/MenuBar/1", pid: 4242})),
-                {address: "55d3c2a0b1f0", service: ":1.42", path: "/MenuBar/1", pid: 4242});
+                {address: "55d3c2a0b1f0", service: ":1.42", path: "/MenuBar/1", pid: 4242, x11: 0});
         // A clear: no menu for the window.
-        compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: 0})), {address: "1a", service: "", path: "", pid: 0});
+        compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: 0})), {address: "1a", service: "", path: "", pid: 0, x11: 0});
         // A Wayland window without a set_address menu: its client's pid (ADR-0008 amendment 2026-10-25, Electron).
-        compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: 4242})), {address: "1a", service: "", path: "", pid: 4242});
+        compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: 4242})), {address: "1a", service: "", path: "", pid: 4242, x11: 0});
         compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: -1})).pid, 0);
         compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: "4242"})).pid, 0);
         // A plugin without the pid field: accepted, pid 0 (the bridge is then never asked to open it).
@@ -64,6 +98,14 @@ TestCase {
         compare(Bridge.openLine("no", {service: ":1.42", path: "/MenuBar/1", pid: 7}), "");
         compare(Bridge.openRegisteredLine("0x1A", 4242), JSON.stringify({type: "open-registered", window: "1a", pid: 4242}) + "\n");
         compare(Bridge.openRegisteredLine("1a", 0), "");
+        // An X11 window's id goes with it (A11-15: a Qt app through X11 registers its menu for that id).
+        compare(Bridge.openRegisteredLine("1a", 7, 35651591), JSON.stringify({type: "open-registered", window: "1a", pid: 7, x11: 35651591}) + "\n");
+        for (const none of [0, -1, 1.5, "7", 4294967296, undefined])
+            compare(Bridge.openRegisteredLine("1a", 7, none), JSON.stringify({type: "open-registered", window: "1a", pid: 7}) + "\n");
+        const x11 = Bridge.parseAppmenuEvent('{"v":"gfc/1","type":"appmenu","address":"1a","service":"","path":"","pid":7,"x11":35651591}');
+        compare(x11.pid, 7);
+        compare(x11.x11, 35651591);
+        compare(Bridge.parseAppmenuEvent('{"v":"gfc/1","type":"appmenu","address":"1a","service":"","path":"","pid":7,"x11":"x"}').x11, 0);
         compare(Bridge.openRegisteredLine("1a", 1.5), "");
         compare(Bridge.openRegisteredLine("no", 7), "");
         verify(Bridge.menuLost("foreign-namespace"));
@@ -271,6 +313,20 @@ TestCase {
         compare(model[4].submenu[0].checked, false);
         compare(model[5].enabled, false);
         compare(model[5].submenu, undefined);
+    }
+
+    // Back and Forward are named by the session's keys for them (KS12): the application's own need AltGr or mean another thing here.
+    function test_theSessionsKeysForBackAndForward() {
+        const it = (id, label, shortcut) => ({id: id, label: label, visible: true, enabled: true, type: "standard", toggleType: "", toggleState: -1, shortcut: shortcut, submenu: false, children: []});
+        const menu = [it(1, "Back", [["Control", "bracketleft"]]), it(2, "Forward", [["Alt", "Right"]]), it(3, "Find", [["Control", "f"]])];
+        verify(Bridge.needsSessionKeys(menu));
+        verify(Bridge.needsSessionKeys([Object.assign(it(4, "Go", []), {submenu: true, children: menu})]), "in a submenu");
+        verify(!Bridge.needsSessionKeys([menu[2]]));
+        compare(Bridge.popupModel(menu, {Back: "Super+^", Forward: "Super+$"}).map(r => r.shortcut), ["Super+^", "Super+$", "Ctrl+F"]);
+        compare(Bridge.popupModel(menu, {}).map(r => r.shortcut), ["", "", "Ctrl+F"], "asked, not answered yet");
+        compare(Bridge.popupModel(menu, null).map(r => r.shortcut), ["Ctrl+bracketleft", "Alt+Right", "Ctrl+F"], "no compositor");
+        compare(Bridge.sessionAction([["Control", "["]]), "Back", "Qt names the sign");
+        compare(Bridge.sessionAction([["Control", "Shift", "["]]), "", "another command");
     }
 
     function test_shortcutText() {

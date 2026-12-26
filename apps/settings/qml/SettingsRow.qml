@@ -14,12 +14,14 @@ import Grassfield.Ui
 //   - slider row: `wide` (the control takes the trailing half of the row, so the sliders of a group line up);
 //   - info and more buttons: InfoButton, MoreButton declared inside, as any control;
 //   - check row: `check` (a check box before the title: `checkedState` in, checkToggled(bool) out);
+//   - the row of one switch, or of one check box: a click anywhere on it is a click on that control (R-5.4.3: a switch is 16 px
+//     tall in a row of 38). A row with several controls keeps each to itself;
 //   - a monochrome `symbol` in the secondary ink (never a coloured tile), an app's picture (`appIcon`) or a picture of the
 //     page's own (`leading`) before the title.
 // Heights come from one scale (settings.rowHeight, settings.rowHeightTall; both follow density, R-5.4.2) and grow with the
 // text (Text Size). The layout is fluid (R-8.5): when the title cannot keep the label column (settings.groupLabelWidth, or its
-// own width when shorter) beside the controls, the controls go under it; the title wraps to two lines, then ends in an ellipsis
-// with the whole title in a tooltip.
+// own width when shorter) beside the controls, or would need more than its three lines there, the controls go under it; past three
+// lines it ends in an ellipsis with the whole title in a tooltip.
 T.AbstractButton {
     id: root
 
@@ -28,6 +30,10 @@ T.AbstractButton {
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string title: ""
     property string subtitle: ""
+    // The row's name for the searches that lead straight to it (SearchIndex.places, "<page>#<place>"), "" for none; and the moment it
+    // is marked once it was found (SettingsPage.showPlace).
+    property string place: ""
+    property bool marked: false
     // Read-only value shown before the controls (About, Keyboard), or before the chevron of a navigation row.
     property string valueText: ""
     // A monochrome symbol of the shared set before the title, in `symbolColor` (the window's secondary ink; About's and
@@ -77,6 +83,8 @@ T.AbstractButton {
     }
 
     readonly property bool interactive: root.navigation || root.activatable
+    // The one control of the row, a switch (null: none, another kind, or several).
+    readonly property Toggle soleSwitch: slot.visibleChildren.length === 1 ? slot.visibleChildren[0] as Toggle : null
     // The separator above every row but the first takes its pixel.
     readonly property real separator: root.Positioner.index > 0 ? PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio) : 0
     readonly property bool hasSymbol: root.symbol !== ""
@@ -90,6 +98,7 @@ T.AbstractButton {
     readonly property real trailEnd: root.width - (root.navigation ? Tokens.settingsNavChevronInset + Appearance.symbolSize(Tokens.settingsNavChevronSize) + Tokens.settingsNavValueGap : Tokens.settingsRowInset)
     readonly property real badgeWidth: countBadge.visible ? countBadge.width + Tokens.settingsNavValueGap : 0
     readonly property bool hasControls: slot.visibleChildren.length > 0
+    readonly property bool popupAlone: slot.visibleChildren.length === 1 && (slot.visibleChildren[0] as ComboBox)?.inline === true
     readonly property real valueNatural: root.valueText !== "" ? Math.ceil(valueMetrics.advanceWidth) : 0
     // Beside the controls, the labels get what the controls leave; a wide control takes the trailing half.
     readonly property real sideControlWidth: !root.hasControls ? 0 : root.wide ? Math.round((root.trailEnd - root.labelX - Tokens.spacingLg) / 2) : slot.implicitWidth
@@ -101,7 +110,11 @@ T.AbstractButton {
     readonly property real titleNatural: Math.ceil(titleMetrics.advanceWidth)
     // Stacked: the controls go under the labels when the title cannot keep its column beside them (R-8.5).
     readonly property bool stacked: root.hasControls && (root.wide ? root.sideControlWidth < Tokens.settingsRowWideControlMinWidth
-        : root.sideLabelWidth < Math.min(root.titleNatural, Tokens.settingsGroupLabelWidth))
+        : root.sideLabelWidth < Math.min(root.titleNatural, Tokens.settingsGroupLabelWidth) || root.titleNatural * root.wrapSlack > root.titleLines * root.sideLabelWidth)
+    // The title takes three lines at most (R-8.5: at the largest Text Size two cut the longer French ones), and a wrapped line leaves up
+    // to a fifth of its width empty at its end.
+    readonly property int titleLines: 3
+    readonly property real wrapSlack: 1.2
     readonly property real labelWidth: Math.max(0, root.stacked ? root.trailEnd - root.badgeWidth - root.labelX
         - (root.valueNatural > 0 ? Math.min(root.valueNatural, root.maxValueWidth) + Tokens.spacingSm : 0) : root.sideLabelWidth)
     readonly property real minHeight: root.subtitle !== "" || root.hasPicture ? Tokens.settingsRowHeightTall : Tokens.settingsRowHeight
@@ -138,6 +151,18 @@ T.AbstractButton {
     // A click on the row takes the ring away even while it keeps the focus (the ring is the keyboard's alone).
     property bool pointerFocused: false
     onPressed: root.pointerFocused = true
+    // Not an action of its own: the click is the switch's, or the check box's. A row that is one says so with onClicked.
+    onClicked: {
+        if (root.interactive)
+            return;
+        if (root.check) {
+            if (root.checkEnabled)
+                root.checkToggled(!root.checkedState);
+        } else if (root.soleSwitch && root.soleSwitch.enabled) {
+            root.soleSwitch.forceActiveFocus();
+            root.soleSwitch.toggled(!root.soleSwitch.checked);
+        }
+    }
     onActiveFocusChanged: if (!root.activeFocus)
         root.pointerFocused = false
     Keys.onPressed: event => {
@@ -168,6 +193,30 @@ T.AbstractButton {
             radius: Tokens.settingsRowPlateRadius
             visible: root.selected || (root.interactive && root.down)
             color: root.selected ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
+        }
+
+        // Found by a search: the hover ink behind the row, there at once and gone a moment later in a fade (motion.normal; Reduce Motion:
+        // at most 100 ms). The title above it says what was found; nothing is told by the colour alone.
+        Rectangle {
+            objectName: "rowMark"
+            anchors.fill: parent
+            anchors.topMargin: root.separator + Tokens.settingsRowPlateInset
+            anchors.leftMargin: Tokens.settingsRowPlateInset
+            anchors.rightMargin: Tokens.settingsRowPlateInset
+            anchors.bottomMargin: Tokens.settingsRowPlateInset
+            radius: Tokens.settingsRowPlateRadius
+            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
+            opacity: root.marked ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                enabled: !root.marked
+                NumberAnimation {
+                    duration: Appearance.duration(Tokens.motionNormal)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
+                }
+            }
         }
 
         // Keyboard focus only (never after a click): the ring inside the group's edge.
@@ -223,6 +272,7 @@ T.AbstractButton {
             width: Tokens.settingsRowPictureSize
             height: width
             icon: root.appIcon
+            symbolColor: root.selected ? Appearance.colors.selectionText : Appearance.windowSecondary
         }
 
         Item {
@@ -242,7 +292,7 @@ T.AbstractButton {
             spacing: 0
             opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
 
-            // Two lines, then an ellipsis with the whole title in the shared tooltip over the row (or while the row holds the
+            // Three lines, then an ellipsis with the whole title in the shared tooltip over the row (or while the row holds the
             // keyboard's focus): the one text that may be cut (ElidedText, R-8.5).
             ElidedText {
                 id: titleText
@@ -253,7 +303,7 @@ T.AbstractButton {
                 wrapMode: Text.Wrap
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyBodyLineHeight
-                maximumLineCount: 2
+                maximumLineCount: root.titleLines
                 color: root.selected ? Appearance.colors.selectionText : Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
@@ -316,8 +366,9 @@ T.AbstractButton {
         Row {
             id: slot
             objectName: "rowControls"
-            // Side by side: before the value's column end, centred on the row; stacked: under the labels, at the title's edge.
-            x: root.stacked ? root.labelX : root.trailEnd - root.badgeWidth - width
+            // Side by side: before the value's column end, centred on the row; stacked: under the labels, at the title's edge, but a pop-up
+            // (its value is written at its end) stays with the other rows' controls (audit 2, A2b-15: it floated in the middle).
+            x: root.stacked && !root.popupAlone ? root.labelX : root.trailEnd - root.badgeWidth - width
             y: root.stacked ? Math.round(root.separator + Tokens.spacingSm + root.labelsHeight + Tokens.spacingSm) : Math.round(root.middle - height / 2)
             width: root.wide ? (root.stacked ? root.trailEnd - root.badgeWidth - root.labelX : root.sideControlWidth) : implicitWidth
             spacing: Tokens.spacingSm

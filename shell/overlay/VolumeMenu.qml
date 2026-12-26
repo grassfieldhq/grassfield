@@ -119,6 +119,7 @@ FocusScope {
                 width: parent.width - muteButton.width - parent.spacing
                 anchors.verticalCenter: parent.verticalCenter
                 accessibleName: qsTr("Output volume")
+                to: Audio.maxVolume
                 value: Audio.volume
                 onMoved: v => Audio.setVolume(v)
             }

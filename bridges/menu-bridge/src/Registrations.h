@@ -7,8 +7,8 @@
 // never with org_kde_kwin_appmenu.set_address. On Wayland windowId is Electron's per-process window counter (1, 2, ...),
 // which nothing outside the process can map to a window. So a registration is kept for its SENDER (a unique bus name);
 // the bridge serves it to the Wayland windows of the sender's process (the plugin reports each window's client pid), the
-// latest registration of that process winning. X11 clients may register too: they are kept like any sender and never
-// served (the plugin reports no pid for X11/XWayland windows).
+// latest registration of that process winning. An X11 client (Qt or Electron through XWayland) registers its window's own X11
+// id, which the plugin reports with the window: it gets exactly the registration made for that id by that process.
 //
 // Electron registers a window before its DBusMenu object answers (measured in the nested session: Obsidian's second
 // window, GetLayout right after RegisterWindow -> org.freedesktop.DBus.Error.UnknownMethod, which counts as a layout
@@ -26,6 +26,7 @@
 #include <QString>
 #include <QVariantList>
 
+#include <functional>
 #include <optional>
 
 namespace gf::menubridge::registrar {
@@ -67,8 +68,10 @@ namespace gf::menubridge::registrar {
         }
         qint64                      pidOf(const QString& sender) const; // 0 when not known
         bool                        holds(const QString& sender) const;
-        // The newest settled registration of a sender whose process is `pid` (> 0), if any.
-        std::optional<Registration> latestFor(qint64 pid) const;
+        // The newest settled registration of a sender whose process `serves` accepts (its pid, > 0), if any; with `x11` (the
+        // window's X11 id) only one made for that id.
+        std::optional<Registration> latestFor(const std::function<bool(qint64)>& serves, quint32 x11 = 0) const;
+        std::optional<Registration> latestFor(qint64 pid, quint32 x11 = 0) const;
         int                         count() const {
             return static_cast<int>(m_entries.size());
         }
