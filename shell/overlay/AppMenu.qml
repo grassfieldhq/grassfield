@@ -10,7 +10,9 @@ PopupMenu {
 
     // Captured when the menu opens: layer-shell focus may clear the active toplevel.
     readonly property string appId: Popups.data.appId ? Popups.data.appId : ""
-    readonly property var ctx: AppMenus.context(appId)
+    // The window whose titlebar opened it ("" from the menu bar).
+    readonly property string address: Popups.data.address ? Popups.data.address : ""
+    readonly property var ctx: AppMenus.context(appId, address)
 
     // The kind it was opened as, kept while it fades out after it closed (Popups.shownKind).
     accessibleName: Popups.shownKind === "appfile" ? qsTr("File menu") : (Popups.shownKind === "appwindow" ? qsTr("Window menu") : qsTr("Application menu"))

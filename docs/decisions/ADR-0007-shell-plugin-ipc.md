@@ -294,6 +294,7 @@ event stages: gen on reason
 event tiling: gen reason
 event tile-hover: address state x y w h tileable splittable unfitZones unfitPlaces
 event titlebar-reveal: output revealed
+event titlebar-menu: address x y
 event monitor-reapplied: monitor dpms
 event keys-held: latched locked
 event frames: clock marks monitors name presented refreshHz renders t total unit what loop beats stalls work
@@ -411,3 +412,8 @@ docs/specs/compositor.md FR4 to FR4c.
   kept nor told. Nothing in the feature list: without it the configuration holds nothing back.
 - The `tiling` notice has the reason `unfit`: a key, a request or a drag asked for a place the window is larger than, and nothing changed. `gen`
   does not grow. The shell's OSD says it (docs/specs/osd.md O12); an older shell reads a reason it does not know, as a change without one.
+
+## Amendment 2026-12-26: the menu of a titlebar (additive)
+Event `{"type":"titlebar-menu","address":"<hex>","x":N,"y":N}`: the other button was pressed on the titlebar of that window, at that place of
+the compositor's layout (whole pixels); the shell opens the window's Window menu there (docs/specs/compositor.md FR4d). Coalesced: one
+menu at a time, the latest press wins. No feature: an older plugin never sends it and the press does nothing, an older shell ignores it.
