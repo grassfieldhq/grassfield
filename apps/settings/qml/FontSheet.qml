@@ -74,7 +74,7 @@ Sheet {
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("The quick brown fox jumps over the lazy dog.") + "\n0123456789 " // i18n-ignore: the figures
                 font: face.status === FontLoader.Ready ? Qt.font({family: face.font.family, weight: face.font.weight, italic: face.font.italic, pixelSize: Tokens.typographyTitleSize})
-                    : Qt.font({family: Appearance.fontFamily, pixelSize: Tokens.typographyTitleSize})
+                    : Qt.font({family: Appearance.fontFamilyFor(Tokens.typographyTitleSize), pixelSize: Tokens.typographyTitleSize})
                 color: Appearance.colors.text
                 Accessible.name: qsTr("A sentence written with this font")
             }
