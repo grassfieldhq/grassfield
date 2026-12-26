@@ -14,17 +14,14 @@ Singleton {
 
     property int users: 0
     readonly property bool active: root.users > 0
-    onActiveChanged: root.held = []
+    onActiveChanged: root.shown.names = []
 
     readonly property var streams: !root.active || !Pipewire.nodes ? [] : Pipewire.nodes.values.filter(n => n.type === PwNodeType.AudioOutStream && n.audio)
-    readonly property var rows: Logic.rows(root.streams.filter(n => Logic.shown(n.properties)).map(n => ({id: n.id, program: InputUse.programOf(n), volume: n.audio.volume, muted: n.audio.muted})), root.held)
-    // The rows in the order they are on screen: a new app comes last, never between two under the pointer.
-    property var held: []
-    onRowsChanged: {
-        const names = root.rows.map(r => r.program);
-        if (JSON.stringify(names) !== JSON.stringify(root.held))
-            root.held = names;
-    }
+    readonly property var rows: Logic.rows(root.streams.filter(n => Logic.shown(n.properties)).map(n => ({id: n.id, program: InputUse.programOf(n), volume: n.audio.volume, muted: n.audio.muted})), root.shown.names)
+    // The order the rows are on screen in: a new app comes last, never between two under the pointer. A plain object: the rows read it and
+    // it follows them, so its change tells nothing.
+    readonly property var shown: ({names: []})
+    onRowsChanged: root.shown.names = root.rows.map(r => r.program)
 
     function write(ids: var, what: string, change: var): bool {
         return Audio.backendWrite("app " + what, () => {

@@ -1,8 +1,8 @@
 import QtQuick
 
 // One app's volume (docs/design-system.md section 12.4b; the bar's Sound menu, Quick Settings' Sound, Settings > Sound): its glyph, which
-// mutes it, its name, and its level. `inset`: the room the glyph's column leaves on the left. The slider is the compact one, without a
-// knob, as the levels above it. Up and Down belong to the list it is in.
+// mutes it, its name, and its level: the name before the level where there is room (Settings), over it in a menu, where half a row held
+// eight letters. The slider is the compact one, without a knob, as the levels above it. Up and Down belong to the list it is in.
 Item {
     id: root
 
@@ -15,7 +15,10 @@ Item {
     signal moved(real value)
     signal muteToggled
 
-    implicitHeight: Math.max(Tokens.menuItemHeight, label.implicitHeight)
+    // The name stands over its level.
+    readonly property bool stacked: root.width < Tokens.controlAppVolumeStackWidth
+
+    implicitHeight: root.stacked ? label.implicitHeight + level.implicitHeight + Tokens.spacingXs : Math.max(Tokens.menuItemHeight, label.implicitHeight)
     Accessible.role: Accessible.Grouping
     Accessible.name: root.name
 
@@ -31,10 +34,9 @@ Item {
 
     ElidedText {
         id: label
-        anchors.left: glyph.right
-        anchors.leftMargin: Tokens.spacingXs
-        anchors.verticalCenter: parent.verticalCenter
-        width: (parent.width - glyph.width) * Tokens.controlAppVolumeNameShare - Tokens.spacingSm
+        x: glyph.width + Tokens.spacingXs
+        y: root.stacked ? Tokens.spacingXs / 2 : (root.height - height) / 2
+        width: (root.width - x) * (root.stacked ? 1 : Tokens.controlAppVolumeNameShare)
         textFormat: Text.PlainText
         text: root.name
         color: Appearance.colors.text
@@ -46,10 +48,9 @@ Item {
 
     Slider {
         id: level
-        anchors.left: label.right
-        anchors.leftMargin: Tokens.spacingSm
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
+        x: root.stacked ? label.x : label.x + label.width + Tokens.spacingSm
+        y: root.stacked ? label.y + label.height : (root.height - height) / 2
+        width: root.width - x
         knobless: true
         verticalKeys: false
         trackHeight: Tokens.controlSliderTrackCompact

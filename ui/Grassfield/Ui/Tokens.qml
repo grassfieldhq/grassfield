@@ -782,6 +782,8 @@ QtObject {
     readonly property int controlSliderKnobWidth: 20
     // the part of an app's volume row its name takes, the level the rest: a long name ends in an ellipsis and the levels of all the apps start on one line (docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; ADR-0068]
     readonly property real controlAppVolumeNameShare: 0.42
+    // under this width, px, an app's name stands over its level instead of before it: half a menu's row (panel.statusPopupWidth) held eight letters, and French names are longer (R-8.5; docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; ADR-0068]
+    readonly property int controlAppVolumeStackWidth: 400
     // a compact slider's track (Quick Settings' levels), px: thinner than the windows' slider (control.sliderTrack) inside a card (docs/design-system.md section 12.12); on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlSliderTrackCompact: 4
     // a stepped slider's stops: dots 2 wide under the track (Settings' resolution and key repeat sliders), small enough not to read as a second control [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
