@@ -87,6 +87,15 @@ TEST(ConnectToServer, AddressesAndRefusals)
     const QUrl withPassword = serverUrl(QStringLiteral("smb://me:secret@nas/share"));
     EXPECT_TRUE(withPassword.password().isEmpty()) << "a password is never kept";
     EXPECT_FALSE(withPassword.toString().contains(QStringLiteral("secret")));
+    // As offices, Windows and NAS manuals write them.
+    EXPECT_EQ(serverUrl(QStringLiteral("\\\\nas\\photos")).toString(), QStringLiteral("smb://nas/photos"));
+    EXPECT_EQ(serverUrl(QStringLiteral("\\\\nas\\photos\\été 2026")).path(), QStringLiteral("/photos/été 2026"));
+    EXPECT_EQ(serverUrl(QStringLiteral("//nas/photos")).toString(), QStringLiteral("smb://nas/photos"));
+    EXPECT_EQ(serverUrl(QStringLiteral("cifs://nas/photos")).toString(), QStringLiteral("smb://nas/photos"));
+    EXPECT_EQ(serverUrl(QStringLiteral("davs://cloud.example.org/remote.php")).scheme(), QStringLiteral("webdavs"));
+    EXPECT_EQ(serverUrl(QStringLiteral("dav://cloud.example.org")).scheme(), QStringLiteral("webdav"));
+    EXPECT_EQ(serverUrl(QStringLiteral("ssh://me@nas")).scheme(), QStringLiteral("sftp"));
+    EXPECT_FALSE(serverUrl(QStringLiteral("afp://nas/photos")).isValid()) << "nothing here reads it";
     EXPECT_FALSE(serverUrl(QStringLiteral("file:///etc")).isValid());
     EXPECT_FALSE(serverUrl(QStringLiteral("trash:/")).isValid());
     EXPECT_FALSE(serverUrl(QStringLiteral("file:/etc")).isValid());
@@ -94,6 +103,14 @@ TEST(ConnectToServer, AddressesAndRefusals)
     EXPECT_FALSE(serverUrl(QStringLiteral("smb://")).isValid()) << "no host";
     EXPECT_FALSE(serverUrl(QStringLiteral("")).isValid());
     EXPECT_FALSE(serverUrl(QStringLiteral("my nas")).isValid()) << "a space in the host";
+}
+
+TEST(Volumes, TheMountPointOfAStick)
+{
+    EXPECT_EQ(removableRoot(QStringLiteral("/run/media/awa/CLE AWA")), QStringLiteral("/run/media/awa/CLE AWA"));
+    EXPECT_EQ(removableRoot(QStringLiteral("/run/media/awa/CLE AWA/photos/ete/")), QStringLiteral("/run/media/awa/CLE AWA"));
+    EXPECT_EQ(removableRoot(QStringLiteral("/run/media/awa")), QString());
+    EXPECT_EQ(removableRoot(QStringLiteral("/home/awa/run/media/x/y")), QString());
 }
 
 TEST(GoMenu, RecentListsAndShortcuts)

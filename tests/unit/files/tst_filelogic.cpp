@@ -359,7 +359,11 @@ TEST(FileNames, Validity)
 TEST(FileNames, BaseNameLength)
 {
     EXPECT_EQ(baseNameLength("report.txt", false), 6);
-    EXPECT_EQ(baseNameLength("archive.tar.gz", false), 11);
+    // The extensions of two parts Expand reads stay whole: a duplicate stays an archive.
+    EXPECT_EQ(baseNameLength("archive.tar.gz", false), 7);
+    EXPECT_EQ(baseNameLength("Photos.TAR.ZST", false), 6);
+    EXPECT_EQ(baseNameLength(".tar.gz", false), 4);
+    EXPECT_EQ(baseNameLength("notes.gz", false), 5);
     EXPECT_EQ(baseNameLength("README", false), 6);
     EXPECT_EQ(baseNameLength(".bashrc", false), 7);
     EXPECT_EQ(baseNameLength(".config.old", false), 7);
@@ -599,6 +603,13 @@ TEST(FileLogicCopyWindow, ANameThatLooksLikeMarkupOrReversesTextIsWrittenOut)
 
 TEST(FileLogicCopyWindow, TheTimeLeftIsRoundedLikeTheFinder)
 {
+    // Hours beyond an hour and a half; and no time at all that would mean nothing: "About 7144 minutes" for 3 MB.
+    EXPECT_EQ(remainingText(3 * 3600).toStdString(), "About 3 hours");
+    EXPECT_EQ(averageSpeed(40, 3'000'000, 900), 0u) << "the first seconds";
+    EXPECT_EQ(averageSpeed(40'000, 3'000'000, 5000), 0u) << "under 2 %";
+    EXPECT_EQ(averageSpeed(1'000'000, 3'000'000, 5000), 200'000u) << "from the start, not of this instant";
+    EXPECT_EQ(averageSpeed(20'000'000, 1'000'000'000, 10'000'000), 0u) << "more than a day";
+    EXPECT_EQ(averageSpeed(5, 0, 5000), 0u);
     EXPECT_EQ(remainingText(0).toStdString(), "About 1 second");
     EXPECT_EQ(remainingText(1).toStdString(), "About 1 second");
     EXPECT_EQ(remainingText(2).toStdString(), "About 2 seconds");

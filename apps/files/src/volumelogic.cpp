@@ -2,6 +2,7 @@
 
 #include <QCollator>
 #include <QCoreApplication>
+#include <QLocale>
 #include <QDBusArgument>
 #include <QSet>
 #include <QVariant>
@@ -59,18 +60,17 @@ QString sizeText(quint64 bytes)
 {
     struct Unit {
         double base;
-        const char *name;
+        const char *text;
     };
-    static const Unit units[] = {{1e12, "TB"}, {1e9, "GB"}, {1e6, "MB"}, {1e3, "KB"}};
+    // The units of every other size in Files (FileLogic::formatSize), in its translations: "16 Go" in French, not "16 GB".
+    static const Unit units[] = {{1e12, "%1 TB"}, {1e9, "%1 GB"}, {1e6, "%1 MB"}, {1e3, "%1 KB"}};
     for (const Unit &u : units) {
         if (double(bytes) < u.base && u.base != 1e3)
             continue;
         const double v = double(bytes) / u.base;
         // 500 GB, 1.5 TB: a decimal only below 10, and never a trailing zero.
-        QString n = v >= 10 ? QString::number(qRound64(v)) : QString::number(v, 'f', 1);
-        if (n.endsWith(QLatin1String(".0")))
-            n.chop(2);
-        return n + QLatin1Char(' ') + QLatin1String(u.name);
+        const double shown = v >= 10 ? std::round(v) : std::round(v * 10) / 10;
+        return QCoreApplication::translate("FileLogic", u.text).arg(QLocale().toString(shown, 'f', shown == std::floor(shown) ? 0 : 1));
     }
     return QString();
 }

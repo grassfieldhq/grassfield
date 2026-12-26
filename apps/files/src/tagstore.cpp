@@ -1,5 +1,7 @@
 #include "tagstore.h"
 
+#include "filelogic.h"
+
 #include "taglogic.h"
 
 #include <QByteArray>
@@ -134,7 +136,7 @@ bool readRawChecked(const QString &path, QByteArray *value, QString *error)
     const QByteArray p = QFile::encodeName(path);
     auto fail = [&](int e) {
         if (error)
-            *error = QString::fromLocal8Bit(std::strerror(e));
+            *error = FileLogic::reasonOf(e);
         return false;
     };
     if (p.isEmpty())
@@ -182,7 +184,7 @@ bool writeRaw(const QString &path, const QByteArray &value, QString *error)
         rc = ::lsetxattr(p.constData(), TagLogic::attributeName(), value.constData(), size_t(value.size()), 0);
     }
     if (rc != 0 && error)
-        *error = QString::fromLocal8Bit(std::strerror(errno));
+        *error = FileLogic::reasonOf(errno);
     return rc == 0;
 }
 
@@ -197,7 +199,7 @@ ReadResult readAttr(const QString &path, const char *attr, QByteArray *value, QS
     const QByteArray p = QFile::encodeName(path);
     auto fail = [&](int e) {
         if (error)
-            *error = QString::fromLocal8Bit(std::strerror(e));
+            *error = FileLogic::reasonOf(e);
         return unsupported(e) ? ReadResult::Unsupported : ReadResult::Failed;
     };
     if (p.isEmpty())
@@ -257,7 +259,7 @@ bool writeAttr(const QString &path, const char *attr, const QByteArray &value, Q
     }
     if (rc != 0) {
         if (error)
-            *error = QString::fromLocal8Bit(std::strerror(errno));
+            *error = FileLogic::reasonOf(errno);
         if (errnoOut)
             *errnoOut = errno;
     }

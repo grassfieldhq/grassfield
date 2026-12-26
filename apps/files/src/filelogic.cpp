@@ -4,11 +4,13 @@
 
 #include "clockhours.h"
 
+#include <QRegularExpression>
 #include <QCollator>
 #include <QCoreApplication>
 
 #include <algorithm>
 #include <climits>
+#include <cerrno>
 #include <cmath>
 
 namespace FileLogic
@@ -355,7 +357,18 @@ QString remainingText(qulonglong seconds)
     return seconds < 2     ? tr("About 1 second")
            : seconds < 60  ? tr("About %n seconds", "", int(seconds))
            : seconds < 120 ? tr("About 1 minute")
-                           : tr("About %n minutes", "", static_cast<int>(std::min<qulonglong>(seconds / 60 + 1, INT_MAX)));
+           : seconds < 5400 ? tr("About %n minutes", "", int(seconds / 60 + 1))
+                            : tr("About %n hours", "", static_cast<int>(std::min<qulonglong>((seconds + 1800) / 3600, INT_MAX)));
+}
+
+qulonglong averageSpeed(qulonglong processed, qulonglong total, qint64 elapsedMs)
+{
+    // The first seconds tell nothing: small files, a stick that wakes up, a cache that takes all.
+    if (elapsedMs < 3000 || total == 0 || processed * 50 < total)
+        return 0;
+    const qulonglong speed = processed * 1000 / qulonglong(elapsedMs);
+    // More than a day is no estimate.
+    return speed == 0 || (total - std::min(processed, total)) / speed > 24 * 3600 ? 0 : speed;
 }
 
 QString copyDetail(qulonglong processed, qulonglong total, qulonglong bytesPerSecond, int percent)
@@ -538,6 +551,48 @@ QList<QUrl> lastTrashedFrom(const QList<TrashedItem> &items, const QStringList &
     return out;
 }
 
+QString reasonOf(int error)
+{
+    switch (error) {
+    case EACCES:
+    case EPERM:
+        return tr("you don’t have permission");
+    case EROFS:
+        return tr("the disk is read-only");
+    case ENOSPC:
+    case EDQUOT:
+        return tr("the disk is full");
+    case ENOENT:
+    case ENOTDIR:
+    case ESTALE:
+        return tr("the item isn’t there any more");
+    case EEXIST:
+    case ENOTEMPTY:
+        return tr("another item has this name");
+    case EBUSY:
+    case ETXTBSY:
+        return tr("an app is using it");
+    case ENAMETOOLONG:
+        return tr("the name is too long");
+    case ENOTSUP:
+    case EXDEV:
+        return tr("this disk can’t do it");
+    case EIO:
+    case ENXIO:
+    case ENODEV:
+        return tr("the disk has a problem, or was taken out");
+    default:
+        return tr("the disk refused it");
+    }
+}
+
+QString placeText(const QString &folder, const QString &home)
+{
+    if (home.size() > 1 && folder.startsWith(home + QLatin1Char('/')))
+        return folder.mid(home.size() + 1).replace(QLatin1Char('/'), QStringLiteral(" › "));
+    return folder == home ? folder.section(QLatin1Char('/'), -1) : folder;
+}
+
 QString trashInfoOriginalPath(const QByteArray &trashinfo)
 {
     bool inGroup = false;
@@ -702,6 +757,10 @@ int baseNameLength(const QString &name, bool isDir)
 {
     if (isDir)
         return name.size();
+    // The extensions of two parts that Expand reads stay whole: "photos.tar.gz" is "photos" and ".tar.gz".
+    static const QRegularExpression kTar(QStringLiteral(R"(.\.tar\.(gz|bz2|xz|zst)$)"), QRegularExpression::CaseInsensitiveOption);
+    if (const auto tar = kTar.match(name); tar.hasMatch())
+        return int(tar.capturedStart()) + 1;
     const int dot = name.lastIndexOf(QLatin1Char('.'));
     return dot > 0 ? dot : name.size();
 }
