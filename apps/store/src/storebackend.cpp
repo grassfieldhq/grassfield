@@ -11,6 +11,7 @@
 #include "runmode.h"
 #include "shortcutstyle.h"
 #include "storeenv.h"
+#include "translations.h"
 #include "translationloader.h"
 
 #include <QCoreApplication>
@@ -696,6 +697,68 @@ StoreBackend::StoreBackend(QObject *parent)
             QCoreApplication::quit();
         m_quitWhenIdle = false;
     });
+}
+
+void StoreBackend::operationEnded(const QString &app, const QString &kind, const QString &name)
+{
+    m_installPlans.remove(app);
+    m_removePlans.remove(app);
+    m_updatePlans.remove(app);
+    checkStaleLock();
+    const auto results = m_operations->results();
+    const auto ended = results.constFind(app);
+    const QString outcome = ended == results.cend() ? QString() : ended->outcome;
+    // No window showed how it ended: a notification does, and what failed is said again when the Store opens (S2-21).
+    if (m_quitWhenIdle && !windowShown()) {
+        static const QStringList own{QStringLiteral("cancelled"), QStringLiteral("stopped")}; // the user's own choice
+        if (!own.contains(outcome)) {
+            if (!outcome.isEmpty())
+                m_operations->keepResult(app);
+            notifyEnd(kind, name, outcome);
+        }
+    }
+    // Refused, or stopped, before anything ran: the system is as it was, and reading it all again would only keep the buttons
+    // waiting.
+    static const QStringList nothingRan{QStringLiteral("cancelled"), QStringLiteral("timedOut"), QStringLiteral("didNotStart"), QStringLiteral("busy"),
+                                        QStringLiteral("unfinished"), QStringLiteral("refused"), QStringLiteral("notApp"), QStringLiteral("omarchyChanged"),
+                                        QStringLiteral("terminalDidNotOpen")};
+    if (nothingRan.contains(outcome) && ended->present == 0)
+        return;
+    if (outcome.isEmpty()) {
+        // Done: its button keeps the ring until the new state is read (SR19: "Then the button becomes Open"), never "Install".
+        // (Operations' changed() comes next, and shows it.)
+        m_settling.insert(app, Settling{kind, name, m_jobs + 1});
+    }
+    run(Job{}); // the system changed: read it again
+    // A Flatpak's install, removal or update: its updates listed again.
+    const StoreApp *a = storeApp(app);
+    if (app == kFlatpakUpdatesApp || app.startsWith(QLatin1String("flatpak:")) || (a && a->source == CatalogSource::Kind::Flatpak))
+        checkFlatpakUpdates();
+}
+
+void StoreBackend::notifyEnd(const QString &kind, const QString &name, const QString &outcome)
+{
+    if (apps::runmode::dev() && env::fixture().isEmpty())
+        return;
+    const QString title = outcome.isEmpty()
+        ? (kind == QLatin1String("remove")   ? QCoreApplication::translate("StoreNotification", "“%1” is uninstalled")
+           : kind == QLatin1String("update") ? QCoreApplication::translate("StoreNotification", "“%1” is updated")
+                                             : QCoreApplication::translate("StoreNotification", "“%1” is installed"))
+        : (kind == QLatin1String("remove")   ? QCoreApplication::translate("StoreNotification", "“%1” could not be uninstalled")
+           : kind == QLatin1String("update") ? QCoreApplication::translate("StoreNotification", "“%1” could not be updated")
+                                             : QCoreApplication::translate("StoreNotification", "“%1” could not be installed"));
+    const QString text = outcome.isEmpty()                    ? QString()
+        : outcome == QLatin1String("noSpace")    ? QCoreApplication::translate("StoreNotification", "There is no room left on the disk. Open the Store to see what to do.")
+        : outcome == QLatin1String("connection") ? QCoreApplication::translate("StoreNotification", "The connection was lost during the download. Open the Store to try again.")
+                                                 : QCoreApplication::translate("StoreNotification", "Open the Store to see why and to try again.");
+    // A click opens the Store (its entry, given with the notification): this process may be gone by then. Never the name's own
+    // activation: without a notification server of the session, nothing is started for it.
+    QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"),
+                                                          QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
+    message.setAutoStartService(false);
+    message << QCoreApplication::translate("StoreNotification", "Grassfield Store") << uint(0) << QStringLiteral("org.grassfield.Store") << title.arg(name) << text
+            << QStringList() << QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.grassfield.Store")}} << -1;
+    QDBusConnection::sessionBus().asyncCall(message, 2000);
 }
 
 StoreBackend::~StoreBackend()
@@ -2007,14 +2070,21 @@ const StoreApp *StoreBackend::storeApp(const QString &id) const
     return &m_snapshot->apps.at(m_snapshot->index.value(id));
 }
 
+QString StoreBackend::helperBlock() const
+{
+    if (env::pkexec().isEmpty())
+        return QStringLiteral("dev");
+    if (!apps::runmode::dev() && (!executable(env::helperPath) || !executable(env::pkexec())))
+        return QStringLiteral("missing");
+    return {};
+}
+
 QString StoreBackend::getBlock(const StoreApp &a) const
 {
     switch (a.source) {
     case CatalogSource::Kind::Repo:
-        if (env::pkexec().isEmpty())
-            return QStringLiteral("dev");
-        if (!apps::runmode::dev() && (!executable(env::helperPath) || !executable(env::pkexec())))
-            return QStringLiteral("missing");
+        if (const QString block = helperBlock(); !block.isEmpty())
+            return block;
         break;
     case CatalogSource::Kind::WebApp:
         if (apps::runmode::dev() && env::installer().isEmpty())
@@ -2373,11 +2443,7 @@ QString StoreBackend::uninstallBlock(const StoreApp &a) const
     case Removal::ListsMissing:
         return QStringLiteral("listsMissing");
     }
-    if (env::pkexec().isEmpty())
-        return QStringLiteral("dev");
-    if (!apps::runmode::dev() && (!executable(env::helperPath) || !executable(env::pkexec())))
-        return QStringLiteral("missing");
-    return {};
+    return helperBlock();
 }
 
 QVariantMap StoreBackend::actions(const QString &id) const
@@ -2484,6 +2550,24 @@ QVariantList packageList(const QList<PlannedPackage> &packages, const QLocale &l
     return out;
 }
 
+QString refusalName(Refusal r);
+
+QVariantMap installPlanMap(const InstallPlan &p, const QLocale &locale)
+{
+    return {{QStringLiteral("refusal"), refusalName(p.refusal)},
+            {QStringLiteral("built"), packageList(p.built, locale)},
+            {QStringLiteral("incomplete"), p.incomplete},
+            {QStringLiteral("packages"), packageList(p.packages, locale)},
+            {QStringLiteral("download"), view::sizeText(p.downloadSize, locale)},
+            {QStringLiteral("installed"), view::sizeText(p.installedSize, locale)},
+            {QStringLiteral("needed"), view::sizeText(p.needed, locale)},
+            {QStringLiteral("room"), view::sizeText(p.room, locale)},
+            {QStringLiteral("unfinished"), p.unfinished},
+            {QStringLiteral("upgrades"), p.upgrades},
+            {QStringLiteral("protected"), p.protectedPackage},
+            {QStringLiteral("detail"), p.detail}};
+}
+
 QString refusalName(Refusal r)
 {
     switch (r) {
@@ -2531,13 +2615,7 @@ void StoreBackend::planGetFlatpak()
     m_pool.start([this, kind, check, tools, online, own, locale, cancel] {
         const FetchCancelScope fetchScope(cancel); // SU-07: a quit aborts its transfers
         const InstallPlan p = checkSetupInstall({kFlatpakPackage}, check, tools, online, own);
-        const QVariantMap out{{QStringLiteral("refusal"), refusalName(p.refusal)},
-                              {QStringLiteral("packages"), packageList(p.packages, locale)},
-                              {QStringLiteral("download"), view::sizeText(p.downloadSize, locale)},
-                              {QStringLiteral("installed"), view::sizeText(p.installedSize, locale)},
-                              {QStringLiteral("unfinished"), p.unfinished},
-                              {QStringLiteral("upgrades"), p.upgrades},
-                              {QStringLiteral("detail"), p.detail}};
+        const QVariantMap out = installPlanMap(p, locale);
         if (*cancel)
             return;
         QMetaObject::invokeMethod(&m_context, [this, kind, out, p] {
@@ -2619,6 +2697,13 @@ void StoreBackend::plan(const QString &id, const QString &kind)
             emit planReady(id, kind, {{QStringLiteral("refusal"), QStringLiteral("unavailable")}});
         return;
     }
+    if (id == kTranslationsApp) {
+        if (kind == QLatin1String("install"))
+            planTranslations();
+        else
+            emit planReady(id, kind, {{QStringLiteral("refusal"), QStringLiteral("unavailable")}});
+        return;
+    }
     if (otherWebApp(id)) {
         const bool ok = kind == QLatin1String("remove") && actions(id).value(QStringLiteral("uninstall")).toString().isEmpty();
         emit planReady(id, kind, ok ? QVariantMap{{QStringLiteral("refusal"), QString()}, {QStringLiteral("packages"), QVariantList()}}
@@ -2696,7 +2781,19 @@ void StoreBackend::plan(const QString &id, const QString &kind)
     const PlanTools tools = planTools();
     const bool aur = a->source == CatalogSource::Kind::Aur;
     const bool setup = a->source == CatalogSource::Kind::OmarchySetup;
-    const QStringList packages = setup ? a->packages : QStringList{a->package};
+    QStringList packages = setup ? a->packages : QStringList{a->package};
+    bool translated = false;
+    if (install && !setup && !aur) {
+        // Its translation, a package of its own on Arch Linux, and that language's dictionary come with it (A6-17).
+        const QString locale = i18n::systemLanguage();
+        const QString translation = translationPackage(a->package, locale, m_snapshot->syncNames);
+        const QSet<QString> there = m_snapshot->installedNames();
+        translated = !translation.isEmpty();
+        if (translated && !there.contains(translation))
+            packages.append(translation);
+        if (const QString words = translated ? dictionaryPackage(locale, m_snapshot->syncNames, there) : QString(); !words.isEmpty())
+            packages.append(words);
+    }
     const SetupCheck check = setup ? setupCheck(*a, install) : aur ? aurCheck(install ? kAurAdd : kAurDrop) : SetupCheck{};
     const AurConfig aurService = aurConfig();
     const bool online = m_online;
@@ -2704,7 +2801,7 @@ void StoreBackend::plan(const QString &id, const QString &kind)
     const DenyList deny = m_snapshot->deny;
     const QLocale locale = m_formats;
     const std::shared_ptr<std::atomic_bool> cancel = m_cancel;
-    m_pool.start([this, id, kind, install, aur, setup, packages, check, aurService, tools, online, own, deny, locale, cancel] {
+    m_pool.start([this, id, kind, install, aur, setup, packages, translated, check, aurService, tools, online, own, deny, locale, cancel] {
         const FetchCancelScope fetchScope(cancel); // SU-07: a quit aborts its transfers
         QVariantMap out;
         if (install) {
@@ -2712,16 +2809,8 @@ void StoreBackend::plan(const QString &id, const QString &kind)
             InstallPlan p = aur     ? checkAurInstall(packages.value(0), check, info, deny, tools, online, own)
                             : setup ? checkSetupInstall(packages, check, tools, online, own)
                                     : checkInstall(packages, tools, online, own);
-            out = {{QStringLiteral("refusal"), refusalName(p.refusal)},
-                   {QStringLiteral("built"), packageList(p.built, locale)},
-                   {QStringLiteral("incomplete"), p.incomplete},
-                   {QStringLiteral("packages"), packageList(p.packages, locale)},
-                   {QStringLiteral("download"), view::sizeText(p.downloadSize, locale)},
-                   {QStringLiteral("installed"), view::sizeText(p.installedSize, locale)},
-                   {QStringLiteral("unfinished"), p.unfinished},
-                   {QStringLiteral("upgrades"), p.upgrades},
-                   {QStringLiteral("protected"), p.protectedPackage},
-                   {QStringLiteral("detail"), p.detail}};
+            out = installPlanMap(p, locale);
+            out.insert(QStringLiteral("translated"), translated);
             if (p.refusal == Refusal::Outdated) // the sheet says it in plain words: pacman's, the mirror's are for the log
                 qInfo("grassfield-store: %s: update the system first: %s", qPrintable(id), qPrintable(p.detail));
             if (*cancel)
@@ -2824,7 +2913,7 @@ bool StoreBackend::install(const QString &id)
             r.plan += it->packages;
         } else {
             r.path = QStringLiteral("helper");
-            r.packages = {a->package};
+            r.packages = it->asked;
             r.plan = it->packages;
         }
     }
@@ -2860,6 +2949,22 @@ bool StoreBackend::uninstall(const QString &id)
         r.name = other;
         r.flatpak = other;
         r.plan = m_removePlans.take(id).packages;
+        m_operations->enqueue(r);
+        return true;
+    }
+    if (id == kTranslationsApp) {
+        const auto it = m_installPlans.constFind(id);
+        if (m_operations->queued(id) || !helperBlock().isEmpty() || it == m_installPlans.cend() || it->packages.isEmpty())
+            return false;
+        OperationRecord r;
+        r.id = newOperationId();
+        r.kind = QStringLiteral("install");
+        r.app = id;
+        r.name = QCoreApplication::translate("StoreBackend", "Translations");
+        r.path = QStringLiteral("helper");
+        r.packages = it->asked;
+        r.plan = it->packages;
+        m_installPlans.remove(id);
         m_operations->enqueue(r);
         return true;
     }
@@ -2906,7 +3011,7 @@ bool StoreBackend::uninstall(const QString &id)
             r.flatpak = flatpakRefId(a->flatpakRef);
         } else {
             r.path = QStringLiteral("helper");
-            r.packages = {a->package};
+            r.packages = it->asked;
         }
         r.plan = it->packages;
     }
@@ -2948,11 +3053,16 @@ QHash<QString, apps::OngoingActivity> StoreBackend::ongoingActivities(const QVar
         a.subtitle = QCoreApplication::translate("StoreOngoing", "Opening Terminal…");
     else if (state == QLatin1String("checking"))
         a.subtitle = QCoreApplication::translate("StoreOngoing", "Finishing…");
+    else if (state == QLatin1String("waiting"))
+        a.subtitle = QCoreApplication::translate("StoreOngoing", "Waiting for another installation");
+    else if (!size.isEmpty())
+        a.subtitle = QCoreApplication::translate("StoreOngoing", "%1 of %2").arg(op.value(QStringLiteral("receivedText")).toString(), size);
     else if (total > 0)
         a.subtitle = QCoreApplication::translate("StoreOngoing", "%1 of %2").arg(done).arg(total);
-    if (state == QLatin1String("running") && total > 0)
-        a.progress = qBound(0.0, double(done) / double(total), 1.0);
-    if (op.value(QStringLiteral("stoppable")).toBool())
+    // Kept to the end, 1 only for what is done (Operations::list): the menu bar's capsule reads "done" or "stopped" of it
+    // (ADR-0074).
+    a.progress = op.value(QStringLiteral("progress"), -1.0).toDouble();
+    if (op.value(QStringLiteral("stoppable")).toBool() || state == QLatin1String("waiting"))
         a.actions = {{QStringLiteral("stop"), QCoreApplication::translate("StoreOngoing", "Stop")}};
     out.insert(QStringLiteral("op-") + id, a);
     return out;
@@ -3077,7 +3187,12 @@ void StoreBackend::reopened()
 
 void StoreBackend::quitWhenIdle()
 {
-    if (!m_operations->running() && !m_afterUpdate) {
+    // The running operation ends in pacman or Omarchy's command: the Store waits for it (it holds Omarchy's lock and keeps
+    // the result), without a window, and what waits behind it runs in its turn: the person asked for it (S2-21). The menu bar
+    // shows it meanwhile, and a notification how each one ended.
+    if (m_operations->items().isEmpty() && !m_afterUpdate) {
+        if (m_quitWhenIdle)
+            return; // leaving already
         QCoreApplication::quit();
         return;
     }

@@ -50,6 +50,7 @@ enum class Refusal {
 
 struct InstallPlan {
     Refusal refusal = Refusal::None;
+    QStringList asked; // the names it was asked for: the app's, then its translation and dictionary (translations.h)
     QList<PlannedPackage> packages; // what pacman would add, the app's own first
     // (AUR) what yay would build from the AUR, the app's own first (repo "aur", the AUR's version), and whether a
     // dependency the AUR gave could not be read (the plan may then miss a package the build pulls in).
@@ -68,6 +69,7 @@ struct InstallPlan {
 
 struct RemovePlan {
     Refusal refusal = Refusal::None;
+    QStringList asked; // the names to remove: the app's, and its installed translations, which need it
     QList<PlannedPackage> packages; // what pacman -Rns would remove (name, version)
     QStringList dependents;         // Dependency: the installed packages that need it
     QString protectedPackage;       // Protected: the first one the plan would take along

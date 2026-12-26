@@ -3,6 +3,7 @@
 #include "catalog.h"
 #include "childprocess.h"
 #include "pacman.h"
+#include "translations.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -351,6 +352,7 @@ bool lockHeld(const QString &path)
 InstallPlan checkInstall(const QStringList &packages, const PlanTools &tools, bool online, bool ownOperation)
 {
     InstallPlan plan;
+    plan.asked = packages;
     if (packages.isEmpty() || !std::all_of(packages.cbegin(), packages.cend(), isName)) {
         plan.refusal = Refusal::Failed;
         return plan;
@@ -432,12 +434,27 @@ InstallPlan checkInstall(const QStringList &packages, const PlanTools &tools, bo
         for (const PlannedPackage &p : plan.packages)
             plan.installedSize += qMax<qint64>(0, sizes.value(p.name, 0));
     }
+    // Room on the disk, before the password is asked (A6-19): what it downloads stays in pacman's cache beside what it
+    // installs; pacman's own check wants some 20 MiB more.
+    if (tools.room) {
+        constexpr qint64 kSpare = 20 * 1024 * 1024;
+        const PlanTools::Room room = tools.room();
+        const bool cacheFull = !room.oneDisk && room.cache >= 0 && plan.downloadSize + kSpare > room.cache;
+        const qint64 needed = kSpare + (room.oneDisk ? plan.downloadSize + plan.installedSize : cacheFull ? plan.downloadSize : plan.installedSize);
+        const qint64 free = cacheFull ? room.cache : room.system;
+        if (free >= 0 && needed > free) {
+            plan.refusal = Refusal::NoSpace;
+            plan.needed = needed;
+            plan.room = free;
+        }
+    }
     return plan;
 }
 
 RemovePlan checkRemove(const QStringList &packages, const DenyList &deny, const PlanTools &tools, bool ownOperation)
 {
     RemovePlan plan;
+    plan.asked = packages;
     if (packages.isEmpty() || !std::all_of(packages.cbegin(), packages.cend(), isName)) {
         plan.refusal = Refusal::Failed;
         return plan;
@@ -455,6 +472,13 @@ RemovePlan checkRemove(const QStringList &packages, const DenyList &deny, const 
     if (!r.ok()) {
         // The "breaks dependency" lines go to stdout, "error: failed to prepare transaction" to stderr (probed, pacman 7).
         plan.dependents = dependentsFromError(r.out + '\n' + r.err);
+        // Its own translations need it, and nothing else does: they go with it.
+        const bool translations = !plan.dependents.isEmpty()
+            && std::all_of(plan.dependents.cbegin(), plan.dependents.cend(), [&packages](const QString &d) {
+                   return !packages.contains(d) && std::any_of(packages.cbegin(), packages.cend(), [&d](const QString &p) { return isTranslationOf(d, p); });
+               });
+        if (translations)
+            return checkRemove(packages + plan.dependents, deny, tools, ownOperation);
         plan.refusal = plan.dependents.isEmpty() ? Refusal::Failed : Refusal::Dependency;
         plan.detail = firstLines(r.err + r.out);
         return plan;

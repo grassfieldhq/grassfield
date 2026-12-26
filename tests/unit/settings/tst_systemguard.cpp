@@ -537,6 +537,14 @@ TEST(QueryGuard, OmarchyThemeListOnly)
     EXPECT_FALSE(isLaunch({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));
 }
 
+// Language & Region hands the apps' translations over to the Store's own sheet: that page, no other.
+TEST(ActionGuard, TheStoreForTheTranslationsOnly)
+{
+    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=translations")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=uninstall:gimp.desktop")}));
+}
+
 TEST(ActionGuard, OmarchyLanguageMayWaitForItsPrompt)
 {
     // It may ask for a password: one at a time per tag (Backend::act, InFlight); wpctl and xdg-open never do.

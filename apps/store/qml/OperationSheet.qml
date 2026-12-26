@@ -36,6 +36,9 @@ Sheet {
     readonly property bool aur: root.app.kind === "aur"
     readonly property bool flatpak: root.app.kind === "flatpak"
     readonly property bool getFlatpak: root.app.kind === "getFlatpak"
+    // The translations the installed apps lack (Settings > General > Language & Region hands over here).
+    readonly property bool translations: root.app.kind === "translations"
+    readonly property bool noRoom: root.refusal === "noSpace"
     readonly property var setupInfo: root.app.setup || ({})
     readonly property string updateNote: root.aur ? qsTr("You are asked for your password for the update. The Store then shows what the AUR builds, for you to confirm.")
                                                   : qsTr("You are asked for your password for the update, then for the app. You can go on using this computer meanwhile.")
@@ -102,6 +105,8 @@ Sheet {
             return root.refusal === "" ? qsTr("Update “%1”?").arg(root.appName) : qsTr("“%1” can’t be updated now").arg(root.appName);
         if (root.refusal === "" && root.getFlatpak)
             return qsTr("Install Flatpak?");
+        if (root.refusal === "" && root.translations)
+            return qsTr("Install the translations of your apps?");
         if (root.refusal === "")
             return root.handedOver ? qsTr("Delete “%1”?").arg(root.appName)
                  : root.removing ? qsTr("Uninstall “%1”?").arg(root.appName) : qsTr("Install “%1”?").arg(root.appName);
@@ -114,6 +119,12 @@ Sheet {
             return qsTr("Another installation or an update is running");
         case "offline":
             return qsTr("This computer is offline");
+        case "noSpace":
+            return qsTr("There isn’t enough room on the disk");
+        case "unavailable":
+            if (root.translations)
+                return qsTr("There is nothing to translate");
+            break;
         case "dependency":
             return qsTr("“%1” can’t be uninstalled").arg(root.appName);
         case "protected":
@@ -200,7 +211,10 @@ Sheet {
                 parts.push(qsTr("These packages will be installed:"));
                 return parts.join("\n\n");
             }
-            return root.removing ? qsTr("These packages will be removed. Your files and settings stay.") : qsTr("These packages will be installed:");
+            if (root.translations)
+                return qsTr("They will be in your language the next time you open them.") + "\n\n" + qsTr("These packages will be installed:");
+            return root.removing ? qsTr("These packages will be removed. Your files and settings stay.")
+                 : (root.plan.translated === true ? qsTr("Its translation into your language comes with it.") + "\n\n" : "") + qsTr("These packages will be installed:");
         case "unfinished":
             if (root.updateThen)
                 return qsTr("Some packages are newer in the repositories than on this computer, and installing one of them alone could break the others. Grassfield updates your system first, as Settings does, then installs “%1”.").arg(root.appName)
@@ -284,7 +298,7 @@ Sheet {
         Repeater {
             model: [
                 [qsTr("Source"), Store.sourceLabel(root.app.kind, root.app.repo)],
-                [qsTr("Licence"), root.getFlatpak ? "" : root.app.license || qsTr("Licence not stated")],
+                [qsTr("Licence"), root.getFlatpak || root.translations ? "" : root.app.license || qsTr("Licence not stated")],
                 // An AUR package's sizes are its build's, unknown before it: those of the repositories' part only.
                 // flatpak gives the most each ref downloads (its "<"): a total no larger than this.
                 [root.aur ? qsTr("Download from the repositories") : root.flatpak ? qsTr("Download, at most") : qsTr("Download"),

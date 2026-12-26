@@ -532,6 +532,9 @@ bool isRevealInFiles(const QStringList &argv, const QString &home)
 bool isLaunch(const QStringList &argv)
 {
     static const QString sessionEnd = QStringLiteral("/usr/lib/grassfield/grassfield-session-end");
+    // Language & Region > the apps' translations: the Store opens its own sheet, which asks (docs/specs/store.md SR14b).
+    if (argv == QStringList{QStringLiteral("grassfield-store"), QStringLiteral("--page=translations")})
+        return true;
     // The Omarchy commands Settings opens in Omarchy's floating terminal, each alone after the launcher (ADR-0033 U11, U28;
     // ADR-0045 OC-0.4: the argv of Omarchy's own menu, default/omarchy/omarchy-menu.jsonc, where it has one).
     static const QStringList inTerminal{QStringLiteral("omarchy-update"),

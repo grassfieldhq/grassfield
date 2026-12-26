@@ -183,6 +183,14 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   the package; it, or a dependency, is neither in the repositories nor on the AUR (named); it would build a package whose
   name the deny list names ("“…” can't be installed from the AUR", "It would build … from the AUR, a name the system,
   Omarchy or Grassfield uses. The Store doesn't install it."; SD30). Cancel (Esc) closes it and nothing runs.
+- SR14b. The app in the person's language (audit 2, A6-17). On Arch Linux a translation is often a package of its own
+  (`firefox-i18n-fr`, `libreoffice-fresh-pt-br`) and so are the spelling dictionaries. A repository app's plan takes the one of the
+  session's language when the repositories have it, and that language's dictionary (`hunspell-…`) when none is installed: the
+  sheet says "Its translation into your language comes with it." (« Sa traduction dans votre langue est comprise. ») and lists
+  them. Uninstalling the app takes its translations along. The apps installed otherwise are offered theirs in Settings > General >
+  Language & Region ("2 apps have a translation to install", « Install… »), which asks `grassfield-store --translations` and opens
+  the Store at `--page=translations`: one sheet, one password. Rules: `apps/store/src/translations.h`; the helper checks each name
+  again.
 - SR15. Before the operation runs, the plan check of ADR-0037 e.4, and again right before it starts (the helper and
   `grassfield-store-run` check under Omarchy's lock):
   - `pacman -Qu` lists a package not marked "[ignored]" (the last system update did not finish, S12) → "Finish the system
@@ -489,7 +497,8 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
   `GRASSFIELD_STORE_CATALOG_URL`, `GRASSFIELD_STORE_KEYRING`, `GRASSFIELD_STORE_FIXTURE`, `GRASSFIELD_STORE_OFFLINE` (`1`:
   offline whatever the network says; tested in `tst_storebackend.cpp` StoreEnv.OfflineOnlyInADevSession; step 3b2:
   `metered` online on a metered connection, `0` online and unmetered, used by StoreBackend.TheAur). Command line:
-  `--page` (`discover`, `section:<id>`, `categories`, `category:<id>`, `app:<id>`, `search:<words>`, `installed`, `updates`).
+  `--page` (`discover`, `section:<id>`, `categories`, `category:<id>`, `app:<id>`, `search:<words>`, `installed`, `updates`, `translations`); `--translations` prints the installed apps whose translation can be
+  added, for Settings (SR14b).
   Step 3a adds `GRASSFIELD_STORE_PKEXEC` (the program run in pkexec's place for the helper's operations) and
   `GRASSFIELD_STORE_INSTALLER` (the program run in place of Omarchy's commands and of Open's launchers: it gets the command's
   name, then its arguments; step 3b1: Omarchy's terminal launcher too); without them a dev session runs no operation ("dev:

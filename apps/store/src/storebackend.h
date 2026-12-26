@@ -377,6 +377,7 @@ private:
     // Omarchy differs from the catalog's pins), source (its source cannot install yet); for the AUR, aurOff, repository,
     // aurProtected (a name of the deny list), listsMissing, aurUnchecked (the catalog does not pin its command).
     QString getBlock(const StoreApp &a) const;
+    QString helperBlock() const; // the root helper's part of it: dev, missing, or ""
     // "" when "Uninstall…" is offered for `a`, else why not (SR22): system, omarchy, grassfield, dependency, notApp,
     // notFromRepository, listsMissing, notInstalled, source, dev, missing, omarchyChanged.
     QString uninstallBlock(const StoreApp &a) const;
@@ -398,6 +399,11 @@ private:
     // Get Flatpak's plan (SD24): the flatpak package and what pacman adds with it, checked as a setup's (the pins, the
     // update lock, an unfinished update, the mirror), on a worker.
     void planGetFlatpak();
+    // The translations and the dictionary the installed apps lack, and their plan (kTranslationsApp).
+    QStringList installedApps() const;
+    QStringList translationsToAdd() const;
+    void planTranslations();
+    bool openSettings(const QString &section) const;
     // The AUR package an id names: an AUR page's, or a catalog app's whose source is the AUR ("" otherwise).
     QString aurName(const QString &id) const;
     AurConfig aurConfig() const;
@@ -533,5 +539,9 @@ private:
     QThreadPool m_updatePool; // Updates' jobs (step 4); with m_pool, after every other member: they wait for their jobs,
     QThreadPool m_pool;       // last member: waits for the jobs while the rest is still there; m_cancel stops their children
 };
+
+// `--translations`, for Settings: the names of the installed apps whose translation into `locale` could be installed
+// ({version: 1, apps: [name]}). Two reads of pacman, no network.
+QJsonObject translationsReport(const QString &locale);
 
 } // namespace grassfield::store

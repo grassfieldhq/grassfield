@@ -84,6 +84,35 @@ TestCase {
         return null;
     }
 
+    // The installed apps whose translation is not there (audit 2, A6-17): named, and handed over to the Store's sheet; nothing
+    // while there is none, or when the Store does not answer.
+    function test_translationsToInstall() {
+        const asked = [], launched = [];
+        const system = {dev: false, suppressedNote: false, errors: {}, query: () => {}, act: () => false, queryWithin: (argv, tag) => asked.push([argv[0], tag])};
+        const backend = createTemporaryQmlObject("import QtQuick; QtObject { property bool omarchyLanguage: false; property var pendingActions: ({}); property var launched: []; "
+            + "signal finished(string tag, bool ok, string output); function regionLocales() { return []; } "
+            + "function launch(what, argv) { launched = launched.concat([argv.join(' ')]); return true; } }", testCase);
+        const page = createTemporaryObject(pageComponent, testCase, {store: createTemporaryObject(storeComponent, testCase), system: system, backend: backend});
+        const row = find(page, i => i.objectName === "translationsRow");
+        verify(row);
+        compare(row.visible, false);
+        compare(asked[0], ["grassfield-store", "language.translations"]);
+        backend.finished("language.translations", true, '{"version":1,"apps":["LibreOffice","Firefox"]}\n');
+        compare(row.visible, true);
+        compare(row.title, "2 apps have a translation to install");
+        compare(row.subtitle, "LibreOffice, Firefox");
+        const button = find(row, i => i.text === "Install…");
+        verify(button);
+        button.clicked();
+        compare(backend.launched, ["grassfield-store --page=translations"]);
+        backend.finished("language.translations", true, '{"version":1,"apps":["Firefox"]}');
+        compare(row.title, "1 app has a translation to install");
+        for (const [ok, out] of [[true, '{"version":1,"apps":[]}'], [true, "not JSON"], [false, '{"version":1,"apps":["Firefox"]}'], [true, '{"version":2,"apps":["x"]}']]) {
+            backend.finished("language.translations", ok, out);
+            compare(row.visible, false, out);
+        }
+    }
+
     // A changed language needs a new session: the page offers it at once (usage audit of 2026-12-24).
     function test_logOutIsOffered() {
         const store = createTemporaryObject(storeComponent, testCase);

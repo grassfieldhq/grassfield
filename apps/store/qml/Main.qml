@@ -191,6 +191,12 @@ Window {
         opSheet.show(Object.assign({}, app, root.backend.app(id)), "remove", true);
     }
 
+    // "--page=translations" (Settings > General > Language & Region): the translations the installed apps lack, in one sheet.
+    function installTranslations(): void {
+        if (!opSheet.visible)
+            opSheet.show({id: "store:translations", name: qsTr("Translations"), kind: "translations"}, "install");
+    }
+
     // A Flatpak's Update, and Update All of the Flatpak group (step 4): the sheet asks only when an update lets an app reach
     // more than before (OperationSheet.showUpdate).
     function requestUpdate(app: var): void {
@@ -368,6 +374,8 @@ Window {
             root.openInstalled();
         else if (kind === "uninstall")
             root.uninstallEntry(arg);
+        else if (kind === "translations")
+            root.installTranslations();
         else if (kind === "type" && /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/.test(arg.toLowerCase()))
             root.openType(arg.toLowerCase());
         else if (kind === "search") {
@@ -635,7 +643,9 @@ Window {
                 if (id === "again") {
                     root.backend.dismiss(app);
                     const a = Object.assign({id: app, name: r.name}, root.backend.app(app));
-                    if (r.kind === "remove")
+                    if (app === "store:translations")
+                        root.installTranslations();
+                    else if (r.kind === "remove")
                         root.requestUninstall(a);
                     else if (r.kind === "update" && app === "store:flatpak-updates")
                         root.updateAllFlatpaks();

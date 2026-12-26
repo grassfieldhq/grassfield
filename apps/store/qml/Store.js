@@ -17,6 +17,7 @@ function sourceLabel(kind, repo) {
     case "flatpak":
         return qsTr("Flathub");
     case "getFlatpak":
+    case "translations":
         return qsTr("Arch Linux");
     case "foreign":
         return qsTr("Not from a repository");
@@ -92,6 +93,8 @@ function getBlockText(reason, kind) {
         return qsTr("Checking what this update changes…");
     case "noFlatpak":
         return qsTr("Flathub needs the flatpak package.");
+    case "translated":
+        return qsTr("Your apps are already in your language, or have no translation to add.");
     case "source":
         return qsTr("Installing apps from this source comes in a later version of the Store.");
     }
