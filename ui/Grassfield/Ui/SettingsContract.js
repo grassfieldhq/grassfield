@@ -226,6 +226,7 @@ const ALL_DEFAULTS = {
     "windows.layouts": [],
     "windows.activeLayouts.displays": [],
     "windows.activeLayouts.desktops": [],
+    "windows.sets": [],
     "windows.stages": false,
     "windows.rebuildExtension": false,
     "notifications.previews": "unlocked",

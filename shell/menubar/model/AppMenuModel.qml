@@ -214,7 +214,7 @@ QtObject {
 
     // The layout menu of the capsule's zoom button (TL23; cahier des charges R-4.1.4: halves, quarters, full screen, floating, send
     // to a desktop): ctx {alt, tileable, canArrange, canLayouts, canSplit, splitBlocked, splittable, outputClass, fullscreen, inSplit,
-    // outputs, fit, spaces, windowSpaceId, newSpaceId} (`splittable` false: the window does not fit half of its output, TL8; `fit`
+    // outputs, fit, spaces, windowSpaceId, newSpaceId, tools} (`splittable` false: the window does not fit half of its output, TL8; `fit`
     // the places, arrangements and Layouts zones it does not fit, greyed: ADR-0036 D69).
     // {sections: [{title, items}], layouts, rows}: the glyph sections Move & Resize and Fill & Arrange (with
     // Alt: the quarters, Center, Right & Left and Right & Quarters), the Layouts section of the window's output class (with the
@@ -243,13 +243,28 @@ QtObject {
             layouts: ctx.canLayouts === true ? root.layoutsSection(ctx.outputClass, can, fit, ctx.layouts ? ctx.layouts.own : []) : [],
             rows: root.layoutRows(ctx.canLayouts === true ? ctx.layouts : null, can, ctx.canArrange === true)
                 .concat([root.fullScreenRow(ctx.canSplit === true, can && ctx.splitBlocked !== true && ctx.splittable !== false), root.floatingRow(can)])
-                .concat(root.sendToDesktopRows(ctx)).concat(root.moveToOutputItems(ctx.outputs, can))
+                .concat(root.windowToolRows(ctx.tools, true)).concat(root.sendToDesktopRows(ctx)).concat(root.moveToOutputItems(ctx.outputs, can))
         };
     }
 
     // Floating (R-4.1.4): the window leaves its tile and takes back the size it had before (Return to Previous Size).
     function floatingRow(enabled: bool): var {
         return {id: "tile", place: "previous", text: qsTr("Floating"), glyph: {zones: [], own: -1}, enabled: enabled};
+    }
+
+    // The window tools (cahier des charges R-6.14.9; services/WindowTools.menuOf): Keep on Top, checked while the window is kept above
+    // the others, with the plugin's keep-on-top only; Live Miniature › of the whole window or a part of it, the one that shows checked,
+    // and Close Miniature once there is one. None without `tools` in ctx.
+    function windowToolRows(tools: var, enabled: bool): var {
+        if (!tools)
+            return [];
+        const glyph = {zones: [], own: -1};
+        const miniature = [
+            {id: "miniatureWhole", text: qsTr("Whole Window"), glyph: glyph, checked: tools.miniature === "whole", enabled: enabled},
+            {id: "miniaturePart", text: qsTr("Part of Window…"), glyph: glyph, checked: tools.miniature === "part", enabled: enabled}
+        ].concat(tools.miniature !== "" ? [{separator: true}, {id: "miniatureClose", text: qsTr("Close Miniature"), glyph: glyph, enabled: true}] : []);
+        return (tools.canKeep === true ? [{id: "keepOnTop", text: qsTr("Keep on Top"), glyph: glyph, checked: tools.kept === true, enabled: enabled}] : [])
+            .concat([{id: "miniatureMenu", text: qsTr("Live Miniature"), glyph: glyph, enabled: enabled, submenu: miniature}]);
     }
 
     // A desktop as the menus name it: its label (its own name or "Desktop N", cahier des charges § 6.4), else "Desktop N" by its
@@ -425,8 +440,7 @@ QtObject {
             {id: "minimize", text: qsTr("Minimize"), shortcut: root.shortcuts.minimize, enabled: canAct && ctx.inSplit !== true && ctx.fullscreen !== true},
             // Zoom is Fill (ADR-0036 D78): a filled window says Unzoom, as one in Hyprland's maximized mode.
             {id: "zoom", text: ctx.maximized || ctx.filled === true ? qsTr("Unzoom") : qsTr("Zoom"), shortcut: root.shortcuts.zoom, enabled: canAct && ctx.inSplit !== true && (ctx.maximized || ctx.filled === true || !fixed)}
-        ].concat(tiling, fullScreen, [
-            {separator: true},
+        ].concat(tiling, fullScreen, [{separator: true}], root.windowToolRows(ctx.tools, canAct), [
             {id: "moveMenu", text: qsTr("Move to Desktop"), enabled: canAct, submenu: spaces},
             {separator: true},
             {id: "bringAll", text: qsTr("Bring All to Front"), enabled: ctx.windows.length > 0}

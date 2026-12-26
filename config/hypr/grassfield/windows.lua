@@ -139,7 +139,7 @@ hl.window_rule({ name = "gf-glance", match = { class = "^org\\.grassfield\\.Prev
 
 -- Grassfield shell surfaces (layer-shell namespaces start with "grassfield-").
 -- Blur behind them comes from BackgroundEffect when available; this rule is the fallback (§5.5).
-hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menubar|dock|overlay|overview|search|switcher|banners|notification-center|apps|osd|polkit|secret|widgets|widgets-menu|layouts|layout-strip|stages|capture|capture-countdown|capture-thumbnail)$" }, blur = true, ignore_alpha = 0.01 })
+hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menubar|dock|overlay|overview|search|switcher|banners|notification-center|apps|osd|polkit|secret|widgets|widgets-menu|layouts|layout-strip|stages|capture|capture-countdown|capture-thumbnail|miniature|miniature-part)$" }, blur = true, ignore_alpha = 0.01 })
 -- The desktop's context menu is an xdg popup of the icons layer; Hyprland 0.56.2 left it unblurred with
 -- BackgroundEffect alone. Only its popups blur (never the icons layer itself), limited to the menu's own pixels.
 hl.layer_rule({ name = "gf-desktop-menu-blur", match = { namespace = "^grassfield-desktop-icons$" }, blur_popups = true, ignore_alpha = 0.01 })
@@ -173,6 +173,8 @@ hl.layer_rule({ name = "gf-desktop-icons-order", match = { namespace = "^grassfi
 -- and the Dock of the same layer (the lower order is stacked above, as measured for the icons).
 hl.layer_rule({ name = "gf-layouts-no-anim", match = { namespace = "^grassfield-layouts(-ground)?$" }, no_anim = true })
 hl.layer_rule({ name = "gf-layouts-ground-order", match = { namespace = "^grassfield-layouts-ground$" }, order = 10 })
+-- A live miniature (docs/specs/window-tools.md § 2) fades itself and moves with the pointer; the part picker shows and goes at once.
+hl.layer_rule({ name = "gf-miniature-no-anim", match = { namespace = "^grassfield-miniature(-part)?$" }, no_anim = true })
 -- The exit cover fades itself (ADR-0040 ID-10, one owner of motion: ID-4); the compositor adds no fade in or out.
 hl.layer_rule({ name = "gf-exit-cover-no-anim", match = { namespace = "^grassfield-exit-cover$" }, no_anim = true })
 -- The screenshot crosshair (slurp's layer, namespace "selection") goes at once: grim takes the picture as slurp ends, and a

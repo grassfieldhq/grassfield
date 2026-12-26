@@ -62,6 +62,7 @@ ShellRoot {
         ["desktops.names", [{id: 2, name: " Mail "}, {id: "x", name: "no"}], () => JSON.stringify(Settings.desktopNames) === '{"2":"Mail"}'],
         // The person's window layouts and the active ones (ADR-0079): the shell's own keys, the layouts read cleaned.
         ["windows.layouts", [{id: "user-1", name: "Work", zones: [[0, 0, 120, 120]]}, {id: "x", name: "no", zones: []}], () => Settings.windowLayouts.length === 1 && Settings.windowLayouts[0].name === "Work"],
+        ["windows.sets", [{id: "set-1", name: "Work", windows: [{app: "web", display: "Studio|A1", desktop: 1, frame: [0, 0, 500, 1000], place: "left"}]}, {id: "x", name: "no", windows: []}], () => Settings.windowSets.length === 1 && Settings.windowSets[0].windows[0].place === "left"],
         ["windows.activeLayouts.displays", [{display: "Studio|A1", layout: "user-1"}], () => Settings.activeLayoutsDisplays.length === 1],
         ["windows.activeLayouts.desktops", [{id: 2, layout: "user-1"}], () => Settings.activeLayoutsDesktops.length === 1],
         ["dock.endTask", true, () => Settings.dockEndTask === true],

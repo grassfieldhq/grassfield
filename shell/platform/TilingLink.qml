@@ -36,6 +36,9 @@ Singleton {
     // those Halves, Quarters and Arrange items), keyed by address; {} without one, a malformed reply or window-tiling. Read
     // again when the Window menu opens.
     property var unfitZones: ({})
+    // The windows tiled in one place or one zone (WindowTiling.parseTiles), by address; {} without one, a malformed reply or
+    // window-tiling.
+    property var tiles: ({})
     // The generation whose suggestion the fetch waits for (-1: none).
     property real wantedGen: -1
     // A suggestion asked for is on its way (from the notice of its arrangement until its reply is read or the deadline passes):
@@ -160,6 +163,7 @@ Singleton {
                 root.fixed = [];
                 root.filled = [];
                 root.unfitZones = {};
+                root.tiles = {};
             }
         }
     }
@@ -202,6 +206,9 @@ Singleton {
         const unfitZones = Compositor.canTile ? WindowTiling.parseUnfitZones(text) : null;
         if (unfitZones !== null)
             root.unfitZones = unfitZones;
+        const tiles = Compositor.canTile ? WindowTiling.parseTiles(text) : null;
+        if (tiles !== null)
+            root.tiles = tiles;
         if (splits !== null)
             root.retried = false;
         if (adopted !== null) {

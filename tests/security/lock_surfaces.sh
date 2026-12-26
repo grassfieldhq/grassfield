@@ -221,6 +221,17 @@ expect("LayoutEditorHost.qml opens under no security sheet", re.search(r"if\s*\(
 # The Layout Strip of a drag (TL40): the plugin asks for it, none comes over the lock and one in view goes.
 first_decision("shell/layouts/LayoutStripHost.qml", "show", R, lines=1)
 expect("LayoutStripHost.qml takes the strip away when the session locks", re.search(r"readonly property bool locked: SessionState\.locked\s+onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.strip = null;", read("shell/layouts/LayoutStripHost.qml")) is not None)
+# Mise en place (docs/specs/window-tools.md WT26): none opens over the lock, and the lock ends an opening.
+first_decision("shell/services/WindowSets.qml", "open", R, lines=1)
+expect("WindowSets.qml ends an opening when the session locks", re.search(r"function onLockedChanged\(\): void \{\s*if \(SessionState\.locked\) \{\s*turn\.stop\(\);\s*root\.run = null;", read("shell/services/WindowSets.qml")) is not None)
+# Live Miniature (docs/specs/window-tools.md WT15): none opens or comes forward behind the lock, the open ones show nothing and read nothing.
+for name in ("ask", "bringForward"):
+    first_decision("shell/services/Miniatures.qml", name, R, lines=1)
+first_decision("shell/miniature/PartPickerHost.qml", "show", R, lines=1)
+miniature = read("shell/miniature/MiniatureWindow.qml")
+expect("Miniatures.qml pauses while the session is locked", "readonly property bool paused: SessionState.locked" in read("shell/services/Miniatures.qml"))
+expect("MiniatureWindow.qml neither shows nor reads its window while paused", "readonly property bool wanted: !win.entry.leaving && !Miniatures.paused" in miniature and "readonly property bool reading: win.wanted && " in miniature)
+expect("PartPickerHost.qml closes when the session locks", re.search(r"readonly property bool locked: SessionState\.locked\s+onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.hide\(\);", read("shell/miniature/PartPickerHost.qml")) is not None)
 # The plugin's minimize-request event (the titlebar button and, since GF-056 P8, a tagged window's own minimize button)
 # moves nothing behind the lock either.
 first_decision("shell/platform/Compositor.qml", "minimizeByAddress", R, text=compositor, lines=2)
@@ -243,6 +254,7 @@ first_decision("shell/platform/Compositor.qml", "runPendingActivation", R, text=
 first_decision("shell/platform/Compositor.qml", "split", R, text=compositor, lines=1)
 first_decision("shell/platform/Compositor.qml", "unsplit", R, text=compositor, lines=1)
 first_decision("shell/platform/Compositor.qml", "tile", R, text=compositor, lines=1)
+first_decision("shell/platform/Compositor.qml", "keepOnTop", R, text=compositor, lines=1)
 first_decision("shell/platform/Compositor.qml", "fillAlone", R, text=compositor, lines=1)
 def calls(path, name, pattern, text=None):
     body = function(text if text is not None else read(path), name) if name else (text if text is not None else read(path))
@@ -855,7 +867,7 @@ for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.q
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
   shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
-  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
+  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/WindowSets.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
   shell/services/LockClient.qml; do
   mkdir -p "$mut/$(dirname "$f")"
   cp "$root/$f" "$mut/$f"
@@ -895,6 +907,10 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/shell.qml#SessionState.refuses("layouts edit")#false' \
   'shell/shell.qml#SessionState.refuses("layouts next")#false' \
   'shell/layouts/LayoutEditorHost.qml#SessionState.refuses("layouts")#false' \
+  'shell/services/Miniatures.qml#readonly property bool paused: SessionState.locked#readonly property bool paused: false' \
+  'shell/services/WindowSets.qml#SessionState.refuses("window set")#false' \
+  'shell/services/WindowSets.qml#                root.run = null;#' \
+  'shell/miniature/PartPickerHost.qml#SessionState.refuses("miniature")#false' \
   'shell/layouts/LayoutStripHost.qml#SessionState.refuses("layout strip")#false' \
   'shell/layouts/LayoutStripHost.qml#        if (root.locked)\n            root.strip = null;#        if (root.locked)\n            return;' \
   'shell/layouts/LayoutEditorHost.qml#        if (root.locked)\n            root.hide();#        if (root.locked)\n            return;' \
@@ -904,6 +920,7 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows unsplit")#false' \
   'shell/platform/Compositor.qml#return root.tile(toplevel, "fill");#return dispatchRequest(Minimized.tileCall(address, "fill"));' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows tile")#false' \
+  'shell/platform/Compositor.qml#SessionState.refuses("windows keep")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows fill alone")#false' \
   'shell/services/TilingSuggest.qml#readonly property var lonely: SessionState.locked ? [] : #readonly property var lonely: #' \
   'shell/platform/Compositor.qml#if (WindowTiling.membersOf(TilingLink.groups, address).length === 0)#if (false)' \

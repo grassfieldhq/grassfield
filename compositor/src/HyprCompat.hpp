@@ -259,6 +259,16 @@ namespace gf::compat {
 #endif
     }
 
+    // Hyprland draws `w` over the zoomed window of its workspace (0.56: CWindow::m_allowedOverFullscreen, set by a raise and taken
+    // from every window when one is zoomed). True on a Hyprland that no longer says it: then nothing is asked again.
+    template <typename P>
+    bool allowedOverFullscreen(const P& w) {
+        if constexpr (requires { static_cast<bool>(w->m_allowedOverFullscreen); })
+            return w->m_allowedOverFullscreen;
+        else
+            return true;
+    }
+
     // xdg-toplevel-tag-v1's tag.
     template <typename P>
     std::optional<std::string> xdgTag(const P& w) {

@@ -119,6 +119,7 @@ ShellRoot {
                 Capabilities.features = root.features;
                 root.check(Layouts.activeOn("OFF-1", 4) === Layouts.own[0].id, "g: the plugin back, the choice is there again (" + Layouts.activeOn("OFF-1", 4) + ")");
                 root.kept = Settings.windowLayouts;
+                Settings.setWindowSets([{id: "set-1", name: "Work", windows: [{app: "web", display: "x", desktop: 1, frame: [0, 0, 500, 500], layout: root.kept[0].id, zone: 1}]}]);
                 Layouts.save([]);
                 break;
             case 8:
@@ -127,6 +128,7 @@ ShellRoot {
                 break;
             case 9:
                 root.check(Layouts.own.length === 1 && Layouts.activeOn("OFF-1", 4) === "left-right", "h: a new one with its id takes nothing of it");
+                root.check(Settings.windowSets.length === 1 && Settings.windowSets[0].windows[0].layout === undefined, "h: nor in Mise en place");
                 root.finish();
                 return;
             }

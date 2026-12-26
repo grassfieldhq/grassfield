@@ -677,4 +677,11 @@ TestCase {
         const spaces = [{id: 1, name: "a"}, {id: 4, name: "b"}];
         verify(WindowTiling.desktopOrder(spaces, [{workspace: 4, output: "DP-1", home: 1}])[1] === spaces[1], "the same objects");
     }
+
+    function test_keptIsTheWholeSet() {
+        compare(WindowTiling.parseKept('{"v":"gfc/1","type":"kept","windows":["0x55AB","d1"]}'), ["55ab", "d1"]);
+        compare(WindowTiling.parseKept('{"v":"gfc/1","type":"kept","windows":[]}'), []);
+        for (const bad of ["", "{}", '{"v":"gfc/1","type":"kept"}', '{"v":"gfc/2","type":"kept","windows":[]}', '{"v":"gfc/1","type":"kept","windows":[5]}', '{"v":"gfc/1","type":"kept","windows":["zz"]}', '{"v":"gfc/1","type":"tiling","windows":[]}'])
+            compare(WindowTiling.parseKept(bad), null, bad);
+    }
 }

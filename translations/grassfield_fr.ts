@@ -1645,6 +1645,26 @@
         <translation>Flottante</translation>
     </message>
     <message>
+        <source>Whole Window</source>
+        <translation>Toute la fenêtre</translation>
+    </message>
+    <message>
+        <source>Part of Window…</source>
+        <translation>Une partie de la fenêtre…</translation>
+    </message>
+    <message>
+        <source>Close Miniature</source>
+        <translation>Fermer la miniature</translation>
+    </message>
+    <message>
+        <source>Keep on Top</source>
+        <translation>Garder au premier plan</translation>
+    </message>
+    <message>
+        <source>Live Miniature</source>
+        <translation>Miniature vivante</translation>
+    </message>
+    <message>
         <source>Send to Desktop</source>
         <translation>Envoyer vers un bureau</translation>
     </message>
@@ -4307,6 +4327,58 @@
     <message>
         <source>hide</source>
         <translation>masquer</translation>
+    </message>
+    <message>
+        <source>Keep Window on Top</source>
+        <translation>Garder la fenêtre au premier plan</translation>
+    </message>
+    <message>
+        <source>Stop Keeping Window on Top</source>
+        <translation>Ne plus garder la fenêtre au premier plan</translation>
+    </message>
+    <message>
+        <source>keep on top</source>
+        <translation>garder au premier plan</translation>
+    </message>
+    <message>
+        <source>above the others</source>
+        <translation>au-dessus des autres</translation>
+    </message>
+    <message>
+        <source>Open Live Miniature</source>
+        <translation>Ouvrir une miniature vivante</translation>
+    </message>
+    <message>
+        <source>Close Live Miniatures</source>
+        <translation>Fermer les miniatures vivantes</translation>
+    </message>
+    <message>
+        <source>miniature</source>
+        <translation>miniature</translation>
+    </message>
+    <message>
+        <source>floating picture</source>
+        <translation>image flottante</translation>
+    </message>
+    <message>
+        <source>Mise en Place: %1</source>
+        <translation>Mise en place&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Save Mise en Place…</source>
+        <translation>Enregistrer une mise en place…</translation>
+    </message>
+    <message>
+        <source>Mise en Place…</source>
+        <translation>Mise en place…</translation>
+    </message>
+    <message>
+        <source>set of apps</source>
+        <translation>ensemble d’apps</translation>
+    </message>
+    <message>
+        <source>workspace</source>
+        <translation>espace de travail</translation>
     </message>
     <message>
         <source>Enter Full Screen</source>
@@ -11884,6 +11956,51 @@
     </message>
 </context>
 <context>
+    <name>MiniatureWindow</name>
+    <message>
+        <source>Live miniature of %1</source>
+        <translation>Miniature vivante de %1</translation>
+    </message>
+    <message>
+        <source>Brings the window forward</source>
+        <translation>Ramène la fenêtre au premier plan</translation>
+    </message>
+    <message>
+        <source>Close Miniature</source>
+        <translation>Fermer la miniature</translation>
+    </message>
+    <message>
+        <source>Smaller</source>
+        <translation>Plus petite</translation>
+    </message>
+    <message>
+        <source>Larger</source>
+        <translation>Plus grande</translation>
+    </message>
+</context>
+<context>
+    <name>Miniatures</name>
+    <message numerus="yes">
+        <source>%n live miniature(s) are open</source>
+        <translation>
+            <numerusform>%n miniature vivante est ouverte</numerusform>
+            <numerusform>%n miniatures vivantes sont ouvertes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close one of them, then try again.</source>
+        <translation>Fermez-en une, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t have a live miniature</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas avoir de miniature vivante</translation>
+    </message>
+    <message>
+        <source>This window is hidden from screen captures.</source>
+        <translation>Cette fenêtre est masquée dans les captures d’écran.</translation>
+    </message>
+</context>
+<context>
     <name>MousePage</name>
     <message>
         <source>The change could not be saved: %1.</source>
@@ -12743,6 +12860,10 @@
         <translation>Bureaux nommés</translation>
     </message>
     <message>
+        <source>Mise en Place</source>
+        <translation>Mise en place</translation>
+    </message>
+    <message>
         <source>Current desktop</source>
         <translation>Bureau actuel</translation>
     </message>
@@ -12761,6 +12882,17 @@
     <message>
         <source>%1, minimized</source>
         <translation>%1, réduite</translation>
+    </message>
+</context>
+<context>
+    <name>PartPicker</name>
+    <message>
+        <source>Part of Window</source>
+        <translation>Une partie de la fenêtre</translation>
+    </message>
+    <message>
+        <source>Drag over the part to show, or move the frame with the arrow keys and press Return.</source>
+        <translation>Tracez la partie à montrer, ou déplacez le cadre avec les flèches puis appuyez sur Entrée.</translation>
     </message>
 </context>
 <context>
@@ -20857,6 +20989,108 @@
     </message>
 </context>
 <context>
+    <name>WindowSetSavePanel</name>
+    <message>
+        <source>Rename Mise en Place</source>
+        <translation>Renommer la mise en place</translation>
+    </message>
+    <message>
+        <source>Save Mise en Place</source>
+        <translation>Enregistrer une mise en place</translation>
+    </message>
+    <message>
+        <source>There is no room for another one: remove one first.</source>
+        <translation>Il n’y a plus de place pour une autre&#xa0;: supprimez-en une d’abord.</translation>
+    </message>
+    <message>
+        <source>Keeps the apps and the places of their windows, never a title, a document or an address.</source>
+        <translation>Garde les apps et la place de leurs fenêtres, jamais un titre, un document ni une adresse.</translation>
+    </message>
+    <message>
+        <source>There is no window to keep. Open some, then come back.</source>
+        <translation>Il n’y a aucune fenêtre à garder. Ouvrez-en, puis revenez.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Windows to keep</source>
+        <translation>Fenêtres à garder</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Renommer</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+</context>
+<context>
+    <name>WindowSets</name>
+    <message>
+        <source>%1, %2</source>
+        <comment>a desktop, then its display</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Mise en Place %1</source>
+        <translation>Mise en place %1</translation>
+    </message>
+</context>
+<context>
+    <name>WindowSetsPanel</name>
+    <message>
+        <source>Mise en Place</source>
+        <translation>Mise en place</translation>
+    </message>
+    <message>
+        <source>Opens a set of apps, each window at its place.</source>
+        <translation>Ouvre un ensemble d’apps, chaque fenêtre à sa place.</translation>
+    </message>
+    <message>
+        <source>A set of apps, each window at its place. Arrange your windows, then save them.</source>
+        <translation>Un ensemble d’apps, chaque fenêtre à sa place. Disposez vos fenêtres, puis enregistrez-les.</translation>
+    </message>
+    <message>
+        <source>Remove “%1”?</source>
+        <translation>Supprimer «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Its windows are not closed.</source>
+        <translation>Ses fenêtres ne sont pas fermées.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Save Windows…</source>
+        <translation>Enregistrer les fenêtres…</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>Renommer…</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Supprimer…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+</context>
+<context>
     <name>WindowsPage</name>
     <message>
         <source>Windows</source>
@@ -21962,6 +22196,14 @@
     <message>
         <source>Install the grassfield-desktop package to open Settings.</source>
         <translation>Installez le paquet grassfield-desktop pour ouvrir les Réglages.</translation>
+    </message>
+    <message>
+        <source>“%1” is not complete</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas complète</translation>
+    </message>
+    <message>
+        <source>No window came from: %1.</source>
+        <translation>Aucune fenêtre n’est venue de&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Glance is not available</source>

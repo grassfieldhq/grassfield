@@ -287,6 +287,7 @@ event tiling: gen reason
 event tile-hover: address state x y w h tileable splittable unfitZones unfitPlaces
 event titlebar-reveal: output revealed
 event layout-strip: state address output layout zone unfitZones
+event kept: windows
 event monitor-reapplied: monitor dpms
 event frames: clock marks monitors name presented refreshHz renders t total unit what loop beats stalls work
 event frames-recording: ms recording
@@ -307,7 +308,8 @@ feature decorations minimize config appmenu overview desktop-focus desktop-focus
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
 feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule tiling-custom-layouts tiling-drag-layouts
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange layouts active_layouts layout_strip tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
+feature keep-on-top
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange layouts active_layouts layout_strip tile_popover move_to group_front split unsplit keep window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
 ```
 
 ## Evidence
@@ -430,3 +432,11 @@ when both verbs below registered.
 - `config` takes `tilingShiftDrag` and `tilingStrip` (`true|false`, true at load).
 - The `hyprctl grassfield-tiling` reply gives a window that holds several zones of its layout (TL39) `zones`, their indices, beside
   `zone`, the first of them; a window in one zone has no `zones`.
+
+## Amendment 2026-12-25: Keep on Top (additive)
+Lot 10 of ADR-0079 (cahier R-6.14.9; docs/specs/compositor.md "Keep on Top"). Feature `keep-on-top`, last in the list.
+- Verb `keep(address, request)`: `on`, `off`, `toggle`, or `state`, which only says the set again (the address is not read). The address
+  is compared with the live windows; refused while the session is locked, and past 32 windows.
+- Event `kept`: `{"windows":["<address>",…]}`, the whole set, the first kept first, after each request and each kept window that closes. A
+  shell that starts, or sees a new `capabilities` event, asks for it with `state`.
+- The set belongs to a load of the plugin, and a window to the set until it closes or unmaps.

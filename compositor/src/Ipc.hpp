@@ -68,6 +68,9 @@ namespace gf::ipc {
     // TL39, TL40).
     bool dragLayoutsAvailable();
 
+    // hl.plugin.grassfield.keep is registered and the plugin sees the frames (keep-on-top: KeepOnTop.hpp).
+    bool keepOnTopAvailable();
+
     // Also hl.plugin.grassfield.group_front, with tiling-arrange (tiling-groups: the tile groups, TL29).
     bool tilingGroupsAvailable();
 

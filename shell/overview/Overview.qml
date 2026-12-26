@@ -84,6 +84,15 @@ Scope {
     property string minScreen: ""
     // The minimized window to restore once the overview has closed (a click or Return on a tile of the strip).
     property var restoreAfter: null
+    // The display whose Overview asked for the sets of Mise en place (R-6.14.9): their sheet opens there once the overview has closed.
+    property string setsAfter: ""
+
+    function closeForSets(screenName: string): void {
+        if (stage !== "open")
+            return;
+        closeAnd(null);
+        setsAfter = screenName;
+    }
 
     function show(): void {
         // Nothing opens over the lock screen (GF-116): CTRL+UP, a screen corner, the swipe and IPC alike.
@@ -102,6 +111,7 @@ Scope {
         minFocus = -1;
         minScreen = "";
         restoreAfter = null;
+        setsAfter = "";
         stayOnSpace = 0;
         Compositor.refreshSpaces();
         phase = "idle";
@@ -437,6 +447,10 @@ Scope {
         restoreAfter = null;
         if (restore && !locked)
             Compositor.unminimizeWithGroup(restore);
+        const sets = setsAfter;
+        setsAfter = "";
+        if (sets !== "" && !locked)
+            Popups.openCentered("windowsets", {}, sets);
     }
 
     // Without the plugin capability the focus, check and retry run in FocusReturn.startFallback (shared with the Exclusive

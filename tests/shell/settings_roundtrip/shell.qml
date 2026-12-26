@@ -71,6 +71,8 @@ ShellRoot {
             root.check("desktop names", JSON.stringify(reader.desktopNames) === '{"2":"Code","3":"Mail"}' && JSON.stringify(reader.document().desktops.names) === '[{"id":2,"name":"Code"},{"id":3,"name":"Mail"}]');
             // The person's window layouts and the active ones (ADR-0079): as written; a bad entry was never written.
             root.check("window layouts", JSON.stringify(reader.windowLayouts) === '[{"id":"user-1","name":"Work","zones":[[0,0,48,120],[48,0,72,120]]}]' && reader.document().windows.layouts.length === 1);
+            // Mise en place (ADR-0079): the apps and their places, nothing else of what was handed over.
+            root.check("window sets", JSON.stringify(reader.document().windows.sets) === '[{"id":"set-1","name":"Work","windows":[{"app":"web","display":"Studio|A1","desktop":1,"frame":[0,0,500,1000]}]}]' && reader.windowSets.length === 1);
             root.check("active layouts", JSON.stringify(reader.activeLayoutsDisplays) === '[{"display":"Studio|A1","layout":"user-1"}]' && JSON.stringify(reader.activeLayoutsDesktops) === '[{"id":2,"layout":"quarters"}]');
             // The magnification is retired (R-4.2.1): a file the store creates has none.
             root.check("no magnification written", !("magnification" in reader.document().dock) && !("magnificationEnabled" in reader.document().dock));
@@ -342,6 +344,8 @@ ShellRoot {
         check("desktop names cleaned", JSON.stringify(writer.desktopNames) === '{"2":"Code","3":"Mail"}' && JSON.stringify(writer.document().desktops.names) === '[{"id":2,"name":"Code"},{"id":3,"name":"Mail"}]');
         check("default window layouts", JSON.stringify(writer.windowLayouts) === "[]" && JSON.stringify(writer.document().windows.activeLayouts) === '{"displays":[],"desktops":[]}');
         writer.setWindowLayouts([{id: "user-1", name: " Work ", zones: [[0, 0, 48, 120], [48, 0, 72, 120]]}, {id: "user-2", name: "Hole", zones: [[0, 0, 48, 120]]}]);
+        check("default window sets", JSON.stringify(writer.document().windows.sets) === "[]");
+        writer.setWindowSets([{id: "set-1", name: " Work ", windows: [{app: "web", title: "Secret", display: "Studio|A1", desktop: 1, frame: [0, 0, 500, 1000]}]}, {id: "set-2", name: "Empty", windows: []}]);
         writer.setActiveLayoutsDisplays({"Studio|A1": "user-1"});
         writer.setActiveLayoutsDesktops({"2": "quarters", "x": "quarters"});
         check("no default magnification", !("magnification" in writer.document().dock) && !("magnificationEnabled" in writer.document().dock));

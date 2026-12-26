@@ -602,6 +602,10 @@ Variants {
                     return appAbout;
                 case "notice":
                     return noticeDialog;
+                case "windowsets":
+                    return windowSets;
+                case "windowsetsave":
+                    return windowSetSave;
                 case "tiling":
                     return tilingPopover;
                 case "tilingSuggest":
@@ -740,6 +744,16 @@ Variants {
         Component {
             id: appAbout
             AppAboutPanel {}
+        }
+
+        Component {
+            id: windowSets
+            WindowSetsPanel {}
+        }
+
+        Component {
+            id: windowSetSave
+            WindowSetSavePanel {}
         }
 
         Component {

@@ -48,7 +48,8 @@ FocusScope {
         outputs: Compositor.otherOutputs(root.toplevel),
         spaces: Compositor.desktopsOn(Popups.screenName, Compositor.topologyRevision).filter(s => !s.split).map(s => ({id: s.id, label: Desktops.labelOf(s)})),
         windowSpaceId: root.toplevel ? Compositor.spaceOf(root.toplevel) : 0,
-        newSpaceId: Compositor.nextSpaceId()
+        newSpaceId: Compositor.nextSpaceId(),
+        tools: WindowTools.menuOf(root.toplevel)
     })
     // The Layouts section in rows of this many layouts, as the glyph sections.
     readonly property int layoutColumns: 4
@@ -196,7 +197,8 @@ FocusScope {
             Compositor.placeInZone(window, item.layout, item.zone);
             break;
         default:
-            Layouts.runMenu(item, root.layouts, window);
+            if (!Layouts.runMenu(item, root.layouts, window))
+                WindowTools.runMenu(item, window);
             break;
         }
         Popups.close();
@@ -492,6 +494,8 @@ FocusScope {
                 height: Tokens.menuItemHeight
                 Accessible.role: Accessible.MenuItem
                 Accessible.name: modelData.text
+                Accessible.checkable: modelData.checked !== undefined
+                Accessible.checked: modelData.checked === true
                 Accessible.onPressAction: if (row.enabledHere)
                     root.run(row.modelData)
 
@@ -515,11 +519,12 @@ FocusScope {
                 }
 
                 Icon {
-                    visible: row.modelData.iconName !== undefined
+                    visible: name !== ""
                     x: Tokens.menuItemPadding
                     anchors.verticalCenter: parent.verticalCenter
                     size: Tokens.menuIconSize
-                    name: row.modelData.iconName !== undefined ? row.modelData.iconName : ""
+                    // A checked row (Keep on Top) has the menus' mark in the leading column.
+                    name: row.modelData.iconName !== undefined ? row.modelData.iconName : row.modelData.checked === true ? "checkmark" : ""
                     color: rowLabel.color
                 }
 

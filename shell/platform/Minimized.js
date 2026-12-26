@@ -7,7 +7,7 @@
 
 // Verbs of the compositor plugin (hl.plugin.grassfield.<verb>); anything else is never put in Lua.
 var pluginVerbs = ["hello", "minimize", "restore", "config", "appmenu", "overview", "cursor_refresh", "overview_focus", "tile", "stages", "arrange", "layouts", "active_layouts",
-    "layout_strip", "tile_popover", "move_to", "group_front", "split", "unsplit"];
+    "layout_strip", "tile_popover", "move_to", "group_front", "split", "unsplit", "keep"];
 
 function isPluginVerb(verb) {
     return typeof verb === "string" && pluginVerbs.indexOf(verb) >= 0;
@@ -96,6 +96,17 @@ function zoneCall(address, layout, zone, withAddress) {
         request.with = "0x" + other;
     // Only validated pieces: the JSON holds no quote or backslash to escape for Lua but the JSON's own quotes.
     return guardedPluginCall("arrange", ["\"" + JSON.stringify(request).replace(/"/g, "\\\"") + "\""]);
+}
+
+// hl.plugin.grassfield.keep(address, request) (capability "keep-on-top"; docs/specs/window-tools.md § 1): the window stays above the
+// others ("on", "off"). `request` "state" only asks for the set again (the event `kept`), whatever the address. "" when invalid.
+function keepCall(address, request) {
+    if (request === "state")
+        return guardedPluginCall("keep", ["\"0x0\"", "\"state\""]);
+    const hex = normalizeAddress(address);
+    if (hex === "" || (request !== "on" && request !== "off"))
+        return "";
+    return guardedPluginCall("keep", ["\"0x" + hex + "\"", "\"" + request + "\""]);
 }
 
 // hl.plugin.grassfield.layouts(json) (capability "tiling-custom-layouts", TL36): the person's own layouts, the whole set
@@ -495,6 +506,16 @@ function moveRequest(address, workspace) {
     if (hex === "" || !validWorkspace(ws))
         return "";
     return "hl.dsp.window.move({ workspace = \"" + ws + "\", follow = false, window = \"address:0x" + hex + "\" })";
+}
+
+// The requests that give a window the frame {x, y, w, h} (whole px, layout coordinates): its size, then its place. [] when invalid.
+function frameRequests(address, box) {
+    const hex = normalizeAddress(address);
+    const whole = n => Number.isInteger(n) && Math.abs(n) <= 100000;
+    if (hex === "" || !box || ![box.x, box.y, box.w, box.h].every(whole) || box.w < 1 || box.h < 1)
+        return [];
+    const to = (verb, x, y) => "hl.dsp.window." + verb + "({ x = " + x + ", y = " + y + ", exact = true, window = \"address:0x" + hex + "\" })";
+    return [to("resize", box.w, box.h), to("move", box.x, box.y)];
 }
 
 // Focus of a regular workspace by id (positive integer), "" if invalid.

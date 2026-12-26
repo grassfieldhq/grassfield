@@ -493,6 +493,82 @@
             }
           }
         },
+        "sets": {
+          "type": "array",
+          "description": "Mise en place: the person's sets of apps with their places (cahier des charges R-6.14.9; ADR-0079 section 4; docs/specs/window-tools.md § 3), at most 16: `id` \"set-<n>\", `name` one line of plain text of at most `overview.desktopNameMax` characters, `windows` 1 to 24 places, the one at the back first. A place is an app's desktop entry id, its display's identity (ADR-0044), its desktop's number on that display, its frame [x, y, width, height] in thousandths of the display below the menu bar, and its tile when it had one: `place`, or `layout` and `zone`. Never a title, a document, an address or a command line. Written by the shell only; it reads a bad entry as absent.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "windows"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^set-[1-9][0-9]{0,3}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "windows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "app",
+                    "display",
+                    "desktop",
+                    "frame"
+                  ],
+                  "properties": {
+                    "app": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "display": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "desktop": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 64
+                    },
+                    "frame": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000
+                      }
+                    },
+                    "place": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "layout": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "zone": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 7
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": [],
+          "x-grassfield": {
+            "settable": false
+          }
+        },
         "stages": {
           "type": "boolean",
           "default": false

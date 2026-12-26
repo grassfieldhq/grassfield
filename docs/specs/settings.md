@@ -566,6 +566,7 @@ One model, `ui/Grassfield/Ui/DisplayScope.js`: the key itself is the "All Displa
 | `dock.currentDesktopOnly` | global | cahier des charges R-4.2.5: what the Dock's lines count, one rule for every Dock (they share one item list) |
 | `desktops.names` | not a setting of the app | the shell's own key (ADR-0070): the Overview renames desktops in place; the app keeps the list as it is |
 | `windows.layouts`, `windows.activeLayouts.displays`, `windows.activeLayouts.desktops` | not settings of the app | the shell's own keys (ADR-0079, `docs/specs/tiling.md` TL36, TL38): the Layout Editor and the layout menu write them |
+| `windows.sets` | not a setting of the app | the shell's own key (ADR-0079, `docs/specs/window-tools.md` § 3): the sheets of Mise en place write it |
 | `displays.main` | per display by nature | already one choice per set of displays |
 | appearance, material, accessibility, accent, icons, pointer, sound, notifications, lock, energy, keyboard, region, search, capture, updates, store, terminal, screensaver, preview | global | system-wide or not tied to a display's surface |
 

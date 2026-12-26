@@ -9,6 +9,7 @@ import Grassfield.Ui
 import qs.lib
 import qs.platform.shortcuts
 import qs.services // layering-exception: GF-087
+import "HyprReplies.js" as HyprReplies
 import "Minimized.js" as Minimized
 import "QuickLook.js" as QuickLook
 import "ShowDesktop.js" as ShowDesktop
@@ -749,6 +750,9 @@ Singleton {
         root.tilingSent = sent;
         root.tilingSendCount++;
         root.pushLayouts();
+        // Which windows are kept on top: a shell that starts, or a plugin that says its capabilities again, tells it anew.
+        if (root.canKeepOnTop)
+            dispatchRequest(Minimized.keepCall("", "state"));
     }
 
     // The person's own layouts (docs/specs/tiling.md TL36): the plugin takes the whole set, ids and zones only, after each of its
@@ -845,6 +849,20 @@ Singleton {
         return sent;
     }
 
+    // A window of a set opened again (services/WindowSets) into zone `zone` of `layout`, beside `withAddress` ("" for the first of
+    // that layout): one tile group, as the picks of the suggestions, and no suggestion follows.
+    function putInZone(toplevel: var, layout: string, zone: int, withAddress: string): bool {
+        return root.canLayouts && dispatchRequest(Minimized.zoneCall(addressOf(toplevel), layout, zone, withAddress));
+    }
+
+    // Gives a floating window the frame `box` ({x, y, w, h}, whole px, layout coordinates).
+    function setFrame(toplevel: var, box: var): bool {
+        const top = hyprlandToplevel(toplevel);
+        const data = top ? top.lastIpcObject : null;
+        const requests = data && data.floating === true ? Minimized.frameRequests(top.address, box) : [];
+        return requests.length > 0 && requests.every(r => dispatchRequest(r));
+    }
+
     // A pick of the suggestions (TL28): the window `address` into zone `zone` of the layout of the window `withAddress`.
     function pickSuggestion(address: string, layout: string, zone: int, withAddress: string): bool {
         if (!root.canLayouts)
@@ -853,6 +871,27 @@ Singleton {
         if (sent)
             root.askSuggestion(Minimized.normalizeAddress(withAddress));
         return sent;
+    }
+
+    // ---- Keep on Top (docs/specs/window-tools.md § 1) ----
+
+    // The windows the plugin keeps above the others, as it last said (the event `kept`): their addresses, normalized. The plugin
+    // holds the set; a window leaves it when it closes.
+    readonly property bool canKeepOnTop: Capabilities.has("keep-on-top")
+    property var keptAddresses: []
+    onCanKeepOnTopChanged: {
+        if (!root.canKeepOnTop)
+            root.keptAddresses = [];
+    }
+
+    function isKept(toplevel: var): bool {
+        return root.keptAddresses.length > 0 && root.keptAddresses.indexOf(Minimized.normalizeAddress(addressOf(toplevel))) >= 0;
+    }
+
+    function keepOnTop(toplevel: var, on: bool): bool {
+        if (SessionState.refuses("windows keep"))
+            return false;
+        return root.canKeepOnTop && dispatchRequest(Minimized.keepCall(addressOf(toplevel), on ? "on" : "off"));
     }
 
     // ---- the Full Screen tile (docs/specs/tiling.md TL33; ADR-0036 D40-D47) ----
@@ -1555,6 +1594,9 @@ Singleton {
                 const strip = WindowTiling.parseLayoutStrip(event.data);
                 if (strip)
                     root.layoutStrip(strip);
+                const kept = WindowTiling.parseKept(event.data);
+                if (kept)
+                    root.keptAddresses = kept;
                 const notice = WindowTiling.parseNotice(event.data);
                 if (notice)
                     root.tilingNotice(notice);
@@ -1797,6 +1839,19 @@ Singleton {
             }
         }
         return root.splitShown(screenName);
+    }
+
+    // Whether the window is hidden from captures (the window rule no_screen_share: capture_privacy.lua, protected classes), asked of
+    // Hyprland: `then(hidden)` runs once, false when Hyprland did not say. A live miniature is refused for such a window.
+    function askHiddenFromCaptures(toplevel: var, then: var): void {
+        const address = Minimized.normalizeAddress(addressOf(toplevel));
+        const query = address !== "" ? hyprQuery.createObject(root, {line: "getprop address:0x" + address + " no_screen_share", path: Hyprland.requestSocketPath || ""}) : null;
+        if (query)
+            query.answered.connect(reply => then(HyprReplies.isYes(reply)));
+    }
+    Component {
+        id: hyprQuery
+        HyprQuery {}
     }
 
     // Windows on the output's currently shown workspace.

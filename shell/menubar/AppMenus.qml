@@ -102,7 +102,8 @@ Singleton {
             splittable: focusedHere ? Compositor.fitsHalf(focusedHere) : true,
             fixedSize: focusedHere ? Compositor.fixedSize(focusedHere) : false,
             fit: focusedHere ? Compositor.fitOf(focusedHere) : null,
-            outputs: focusedHere ? Compositor.otherOutputs(focusedHere) : []
+            outputs: focusedHere ? Compositor.otherOutputs(focusedHere) : [],
+            tools: WindowTools.menuOf(focusedHere)
         };
     }
 
@@ -180,7 +181,8 @@ Singleton {
             Compositor.activateWithGroup(item.ref);
             break;
         default:
-            Layouts.runMenu(item, ctx.layouts, ctx.focusedWindow);
+            if (!Layouts.runMenu(item, ctx.layouts, ctx.focusedWindow))
+                WindowTools.runMenu(item, ctx.focusedWindow);
             break;
         }
         Popups.close();

@@ -38,6 +38,27 @@ function parseHover(data) {
         fit: {zones: fitNames(msg.unfitZones), places: fitNames(msg.unfitPlaces)}};
 }
 
+// The plugin's `kept` event (docs/specs/window-tools.md § 1): the addresses (hex, no 0x) of the windows kept on top, the first kept
+// first. null for another event or a malformed one.
+function parseKept(data) {
+    let msg = null;
+    try {
+        msg = JSON.parse(data);
+    } catch (e) {
+        return null;
+    }
+    if (!msg || msg.v !== "gfc/1" || msg.type !== "kept" || !Array.isArray(msg.windows))
+        return null;
+    const out = [];
+    for (const address of msg.windows) {
+        const hex = typeof address === "string" ? /^(?:0x)?([0-9a-fA-F]{1,16})$/.exec(address) : null;
+        if (!hex)
+            return null;
+        out.push(hex[1].toLowerCase());
+    }
+    return out;
+}
+
 // The Layout Strip as the plugin asks for it during a drag (its `layout-strip` event, TL40): {open: true, address, output, layout,
 // zone, fit} while it is down (`layout` and `zone` the zone under the pointer that takes the window, "" and -1 for none; `fit` as
 // parseHover's, without places), {open: false} once it goes; null for anything else.
@@ -505,6 +526,33 @@ function parseFilled(text) {
             const address = w && w.state === "tiled" && w.place === "fill" ? hexAddress(w.address) : "";
             if (address !== "")
                 out.push(address);
+        }
+    }
+    return out;
+}
+
+// gfc1-reply: grassfield-tiling
+// The tiles of the reply, by address (lower-case hex without 0x): {place} or {layout, zone}, for the windows that are tiled in
+// one place or one zone (services/WindowSets keeps them, docs/specs/window-tools.md § 3). null when the reply is malformed.
+function parseTiles(text) {
+    let msg = null;
+    try {
+        msg = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    if (!msg || msg.v !== "gfc/1" || msg.type !== "tiling" || !Array.isArray(msg.outputs))
+        return null;
+    const out = {};
+    for (const o of msg.outputs) {
+        for (const w of (o && Array.isArray(o.windows) ? o.windows : [])) {
+            const address = w && w.state === "tiled" ? hexAddress(w.address) : "";
+            if (address === "" || (typeof w.sides === "string" && w.sides !== ""))
+                continue;
+            if (typeof w.place === "string" && w.place !== "")
+                out[address] = {place: w.place};
+            else if (typeof w.layout === "string" && w.layout !== "" && Number.isInteger(w.zone) && w.zone >= 0 && !(Array.isArray(w.zones) && w.zones.length > 1))
+                out[address] = {layout: w.layout, zone: w.zone};
         }
     }
     return out;
