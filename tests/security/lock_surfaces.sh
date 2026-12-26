@@ -648,8 +648,14 @@ display_check = nocomments(read("shell/security/idle/DisplayCheck.qml"))
 ask = code(function(display_check, "ask") or "")
 look_again_m = re.search(r"Timer\s*\{\s*id:\s*lookAgain\b", displays)
 look_again = block_after(displays, look_again_m.start()) if look_again_m else ""
-expect("monitor queries outside the lock: Displays.qml's Hyprland event handler and its lookAgain Timer, DisplayCheck.qml ask() (" + ", ".join(refresh_hits) + ")",
-       sorted(refresh_hits) == ["shell/platform/Displays.qml", "shell/platform/Displays.qml", "shell/security/idle/DisplayCheck.qml", "shell/security/lock/Lock.qml"]
+# PanelRotation.qml's settled Timer sends one after it turned a monitor, behind the same guard.
+rotation = nocomments(read("shell/platform/PanelRotation.qml"))
+settled_m = re.search(r"Timer\s*\{\s*id:\s*settled\b", rotation)
+settled = block_after(rotation, settled_m.start()) if settled_m else ""
+expect("monitor queries outside the lock: Displays.qml's Hyprland event handler and its lookAgain Timer, PanelRotation.qml's settled Timer, DisplayCheck.qml ask() (" + ", ".join(refresh_hits) + ")",
+       sorted(refresh_hits) == ["shell/platform/Displays.qml", "shell/platform/Displays.qml", "shell/platform/PanelRotation.qml", "shell/security/idle/DisplayCheck.qml",
+                                "shell/security/lock/Lock.qml"]
+       and re.search(r"onTriggered:\s*\{\s*if\s*\(Hyprland\.monitors\.values\.length\s*>\s*0\)\s*Hyprland\.refreshMonitors\(\);\s*\}", settled) is not None
        and len(re.findall(r"\brefreshMonitors\s*\(", handler)) == 1
        and re.search(r"if\s*\(event\.name\s*===\s*\"monitoradded\"[^{]*\"configreloaded\"\)\s*\{\s*Hyprland\.refreshMonitors\(\);", handler) is not None)
 expect("monitor queries outside the lock: lookAgain asks only while the model is not empty",
