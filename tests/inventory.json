@@ -600,6 +600,7 @@
  {"path": "tests/shell/cursor_env.sh", "layer": "logic"},
  {"path": "tests/shell/session_end.sh", "layer": "logic"},
  {"path": "tests/shell/lid.sh", "layer": "logic"},
+ {"path": "tests/shell/display_ddc.sh", "layer": "logic"},
  {"path": "tests/shell/login_session.sh", "layer": "logic"},
  {"path": "tests/shell/greetd_start.sh", "layer": "logic"},
  {"path": "tests/shell/make_signing_key.sh", "layer": "logic"},

@@ -60,7 +60,7 @@ Window {
         {id: "desktop", group: 2, title: qsTr("Desktop & Dock"), icon: "desktop", keywords: qsTr("dock form horizon line mist shelf size position autohide hide indicators recent apps end task folders stacks desktop icons items screen corners")},
         // Split from Desktop & Dock (UI audit of 2026-12-09, 5.10): how windows minimize, their controls, tiling, Plateaus.
         {id: "windows", group: 2, title: qsTr("Windows"), icon: "overview", keywords: qsTr("window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts layout editor zones suggestions margins plateaus window groups compositor extension rebuild")},
-        {id: "displays", group: 2, title: qsTr("Displays"), icon: "display", keywords: qsTr("monitor screen resolution refresh scale arrangement brightness external display ddc")},
+        {id: "displays", group: 2, title: qsTr("Displays"), icon: "display", keywords: qsTr("monitor screen resolution refresh scale arrangement brightness contrast input source external display ddc")},
         {id: "menubar", group: 2, title: qsTr("Menu Bar"), icon: "control-center", keywords: qsTr("menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent")},
         {id: "search", group: 2, title: qsTr("Search"), icon: "search", keywords: qsTr("search results history calculator conversions documents commands clipboard copy paste")},
         {id: "wallpaper", group: 2, title: qsTr("Wallpaper"), icon: "wallpaper", keywords: qsTr("background picture photo image folder slideshow shuffle colour color desktop picture")},
@@ -1114,10 +1114,12 @@ Window {
                 displayArrange.mainName = mainName;
                 displayArrange.openFor(monitors);
             }
+            onInputChangeRequested: (output, display, code, input) => inputChange.openFor(output, display, code, input)
         }
     }
 
-    // Displays (ADR-0031): keep or revert a change while the shell counts down; Arrange… for several displays.
+    // Displays (ADR-0031): keep or revert a change while the shell counts down; Arrange… for several displays; the question
+    // before a display changes its input (ADR-0079).
     DisplayKeepSheet {
         id: displayKeep
         canKeep: (root.pageItem as DisplaysPage)?.trialApplied ?? false
@@ -1130,6 +1132,11 @@ Window {
         onArranged: positions => (root.pageItem as DisplaysPage)?.arrange(positions)
         // The menu bar dragged to another display (ADR-0044): that display becomes the main one, at once.
         onMainChosen: name => (root.pageItem as DisplaysPage)?.makeMain(name)
+    }
+
+    InputChangeSheet {
+        id: inputChange
+        onChange: (output, code) => (root.pageItem as DisplaysPage)?.changeInput(output, code)
     }
 
     Component {
@@ -1739,7 +1746,7 @@ Window {
     // Every sheet of the window. Each gives the keyboard focus back, when it closes, to what had it as the sheet appeared (the
     // page's button that opened it; Sheet.open shows the sheet before it moves the focus into its panel): focusBack.
     readonly property list<Item> sheets: [batteryInfo, wifiPassword, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice,
-        displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
+        displayKeep, displayArrange, inputChange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
         volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,

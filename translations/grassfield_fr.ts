@@ -5770,6 +5770,42 @@
         <translation>Moniteurs</translation>
     </message>
     <message>
+        <source>VGA %1</source>
+        <translation>VGA %1</translation>
+    </message>
+    <message>
+        <source>DVI %1</source>
+        <translation>DVI %1</translation>
+    </message>
+    <message>
+        <source>Composite %1</source>
+        <translation>Composite %1</translation>
+    </message>
+    <message>
+        <source>S-Video %1</source>
+        <translation>S-Vidéo %1</translation>
+    </message>
+    <message>
+        <source>Tuner %1</source>
+        <translation>Syntoniseur %1</translation>
+    </message>
+    <message>
+        <source>Component %1</source>
+        <translation>Composantes %1</translation>
+    </message>
+    <message>
+        <source>DisplayPort %1</source>
+        <translation>DisplayPort %1</translation>
+    </message>
+    <message>
+        <source>HDMI %1</source>
+        <translation>HDMI %1</translation>
+    </message>
+    <message>
+        <source>Input %1</source>
+        <translation>Entrée %1</translation>
+    </message>
+    <message>
         <source>The change could not be tried: %1</source>
         <translation>Le changement n’a pas pu être essayé&#xa0;: %1</translation>
     </message>
@@ -5796,6 +5832,14 @@
     <message>
         <source>Brightness</source>
         <translation>Luminosité</translation>
+    </message>
+    <message>
+        <source>Contrast</source>
+        <translation>Contraste</translation>
+    </message>
+    <message>
+        <source>Input source</source>
+        <translation>Source d’entrée</translation>
     </message>
     <message>
         <source>This display has no name Grassfield can keep its settings under.</source>
@@ -9788,6 +9832,21 @@
     </message>
 </context>
 <context>
+    <name>InputChangeSheet</name>
+    <message>
+        <source>The picture of this computer leaves this display. To see it again, choose this computer’s input with the display’s own buttons.</source>
+        <translation>L’image de cet ordinateur quitte cet écran. Pour la revoir, choisissez l’entrée de cet ordinateur avec les boutons de l’écran.</translation>
+    </message>
+    <message>
+        <source>Change Input</source>
+        <translation>Changer d’entrée</translation>
+    </message>
+    <message>
+        <source>Change “%1” to %2?</source>
+        <translation>Passer «&#x202f;%1&#x202f;» sur %2&#x202f;?</translation>
+    </message>
+</context>
+<context>
     <name>InputMenu</name>
     <message>
         <source>Input menu</source>
@@ -11124,10 +11183,6 @@
         <translation>Fenêtres</translation>
     </message>
     <message>
-        <source>monitor screen resolution refresh scale arrangement brightness external display ddc</source>
-        <translation>moniteur écran résolution rafraîchissement échelle disposition luminosité écran externe ddc</translation>
-    </message>
-    <message>
         <source>Menu Bar</source>
         <translation>Barre des menus</translation>
     </message>
@@ -11198,6 +11253,10 @@
     <message>
         <source>window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts layout editor zones suggestions margins plateaus window groups compositor extension rebuild</source>
         <translation>fenêtre réduire animation repli rétrécissement commandes capsule gauche droite barre de titre double-clic mosaïque disposer dispositions éditeur zones suggestions marges plateaux groupes de fenêtres extension compositeur recompiler</translation>
+    </message>
+    <message>
+        <source>monitor screen resolution refresh scale arrangement brightness contrast input source external display ddc</source>
+        <translation>moniteur écran résolution rafraîchissement échelle disposition luminosité contraste source entrée écran externe ddc</translation>
     </message>
     <message>
         <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent</source>

@@ -566,8 +566,8 @@ TestCase {
         t.backend.finished("display.brightness", true, "85\n");
         tryVerify(() => !row.busy);
         // The drag ended: the display's level is read again.
-        compare(t.backend.queries.length, 2);
-        compare(t.backend.queries[1].argv, ["timeout", "-k", "2", "12", "omarchy-brightness-display-ddc", "DP-1"]);
+        compare(asked(t, "display.ddc@DP-1").length, 2);
+        compare(asked(t, "display.ddc@DP-1")[1].argv, ["timeout", "-k", "2", "12", "omarchy-brightness-display-ddc", "DP-1"]);
         t.backend.finished("display.ddc@DP-1", true, "85\n");
         compare(t.page.ddc.level, 0.85);
         // Back to the built-in panel: its backlight, no DDC/CI row.
@@ -575,7 +575,146 @@ TestCase {
         compare(t.page.ddc, null);
         verify(!row.oneAtATime);
         compare(row.value, 0.5);
+        compare(asked(t, "display.ddc@DP-1").length, 2);
+    }
+
+    // The queries of one tag: a display that answered for its brightness is asked its contrast and its inputs too (ADR-0079).
+    function asked(t, tag) {
+        return t.backend.queries.filter(q => q.tag === tag);
+    }
+
+    // R-6.14.7, ADR-0079 section 3: contrast and input source go through the installed grassfield-display-ddc, under the bound.
+    function test_ddcContrastAndInputCommands() {
+        const tool = ["timeout", "-k", "2", "12", "/usr/lib/grassfield/grassfield-display-ddc"];
+        compare(System.ddcQuery("DP-1", "contrast"), tool.concat(["DP-1", "contrast"]));
+        compare(System.ddcQuery("HDMI-A-1", "input"), tool.concat(["HDMI-A-1", "input"]));
+        compare(System.setDdcContrast("DP-1", 0.456), tool.concat(["DP-1", "contrast", "46%"]));
+        compare(System.setDdcContrast("DP-1", 1.4), tool.concat(["DP-1", "contrast", "100%"]));
+        compare(System.setDdcInput("DP-1", "0F"), tool.concat(["DP-1", "input", "0F"]));
+        for (const bad of ["", "-x", "eDP-1", "../DP-1", undefined]) {
+            compare(System.ddcQuery(bad, "contrast"), null);
+            compare(System.setDdcContrast(bad, 0.5), null);
+            compare(System.setDdcInput(bad, "0F"), null);
+        }
+        compare(System.setDdcContrast("DP-1", NaN), null);
+        for (const bad of ["", "0", "00", "0f", "0F 11", "111", 15, null])
+            compare(System.setDdcInput("DP-1", bad), null, JSON.stringify(bad));
+        compare(System.parseDdcInputs("0F 0F 11 12\n"), {current: "0F", codes: ["0F", "11", "12"]});
+        compare(System.parseDdcInputs("1B 0F 11"), {current: "1B", codes: ["1B", "0F", "11"]}, "one the display does not list is shown");
+        compare(System.parseDdcInputs("0F 0F 0F 11"), {current: "0F", codes: ["0F", "11"]});
+        // One input is no choice; anything else is no answer.
+        for (const bad of ["", "0F", "0F 0F", "0f 0f 11", "0F  11", "0F,11", "0F 11 x", undefined])
+            compare(System.parseDdcInputs(bad), null, JSON.stringify(bad));
+    }
+
+    // A display that answered for its brightness is asked its contrast, then its inputs, once per selection; each row shows once
+    // the display answered for it. A display without DDC/CI is asked nothing more.
+    function test_page_ddcContrastAndInput() {
+        const t = makePage(false, [panelIpc, externalIpc]);
+        const contrastRow = find(t.page, i => i.title === "Contrast" && i.busy !== undefined);
+        const inputRow = find(t.page, i => i.title === "Input source");
+        verify(contrastRow && inputRow);
+        t.page.selected = "DP-1";
+        t.backend.finished("display.ddc@DP-1", false, "");
+        compare(t.backend.queries.length, 1, "a display that does not answer is not asked again");
+        t.backend.finished("display.ddc@DP-1", true, "40\n");
         compare(t.backend.queries.length, 2);
+        compare(t.backend.queries[1].argv, System.ddcQuery("DP-1", "contrast"));
+        compare(t.backend.queries[1].timeoutMs, System.DDC_WAIT_MS);
+        verify(!contrastRow.visible);
+        t.backend.finished("display.contrast@HDMI-A-1", true, "70\n");
+        compare(t.page.ddcContrast, null, "another display's answer");
+        // No contrast: no row, and the inputs are asked all the same.
+        t.backend.finished("display.contrast@DP-1", false, "");
+        verify(!contrastRow.visible);
+        compare(t.backend.queries.length, 3);
+        compare(t.backend.queries[2].argv, System.ddcQuery("DP-1", "input"));
+        verify(!inputRow.visible);
+        t.backend.finished("display.input@DP-1", false, "");
+        verify(!inputRow.visible);
+        // Selected again: asked again, and this time it answers for both.
+        t.page.selected = "eDP-1";
+        t.page.selected = "DP-1";
+        t.backend.finished("display.ddc@DP-1", true, "40\n");
+        t.backend.finished("display.contrast@DP-1", true, "75\n");
+        t.backend.finished("display.input@DP-1", true, "0F 0F 11 1B\n");
+        verify(contrastRow.visible && inputRow.visible);
+        compare(contrastRow.value, 0.75);
+        verify(contrastRow.oneAtATime);
+        // A drag writes, then the level is read again, and only that.
+        const before = t.backend.queries.length;
+        const slider = find(contrastRow, i => i.moved !== undefined && i.local !== undefined);
+        slider.local = 0.6;
+        slider.moved(0.6);
+        compare(t.backend.actions, [System.setDdcContrast("DP-1", 0.6)]);
+        t.backend.finished("display.contrast", true, "60\n");
+        tryVerify(() => !contrastRow.busy);
+        compare(t.backend.queries.length, before + 1);
+        t.backend.finished("display.contrast@DP-1", true, "60\n");
+        compare(contrastRow.value, 0.6);
+        compare(t.backend.queries.length, before + 1, "the inputs are not asked again");
+        // The built-in panel has neither row.
+        t.page.selected = "eDP-1";
+        verify(!contrastRow.visible && !inputRow.visible);
+    }
+
+    // Every code of the standard's list has the name the display's own menu uses; another one is shown as it is.
+    function test_page_inputNames() {
+        const t = makePage(false, [externalIpc]);
+        compare(["01", "04", "05", "08", "0B", "0C", "0F", "10", "11", "12", "1B"].map(c => t.page.inputName(c)),
+            ["VGA 1", "DVI 2", "Composite 1", "S-Video 2", "Tuner 3", "Component 1", "DisplayPort 1", "DisplayPort 2", "HDMI 1", "HDMI 2", "Input 1B"]);
+    }
+
+    SignalSpy {
+        id: inputSpy
+        signalName: "inputChangeRequested"
+    }
+
+    // A change of input asks first: choosing one runs nothing, only the sheet's Change Input does, and Return cancels there.
+    function test_page_inputChangeAsksFirst() {
+        const t = makePage(false, [externalIpc]);
+        t.backend.finished("display.ddc@DP-1", true, "40\n");
+        t.backend.finished("display.contrast@DP-1", true, "75\n");
+        t.backend.finished("display.input@DP-1", true, "0F 0F 11\n");
+        const combo = find(find(t.page, i => i.title === "Input source"), i => i.picked !== undefined && i.inline !== undefined);
+        compare(combo.displayText, "DisplayPort 1");
+        inputSpy.target = t.page;
+        inputSpy.clear();
+        combo.picked("0F");
+        compare(inputSpy.count, 0, "the input in use is no change");
+        combo.picked("11");
+        compare(inputSpy.count, 1);
+        compare(Array.from(inputSpy.signalArguments[0]), ["DP-1", "Display 27", "11", "HDMI 1"]);
+        compare(t.backend.actions.length, 0, "nothing runs before the answer");
+        compare(combo.displayText, "DisplayPort 1");
+        const sc = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/InputChangeSheet.qml"));
+        compare(sc.status, Component.Ready, sc.errorString());
+        const sheet = createTemporaryObject(sc, testCase, {width: 700, height: 900});
+        sheet.change.connect((output, code) => t.page.changeInput(output, code));
+        sheet.openFor("DP-1", "Display 27", "11", "HDMI 1");
+        verify(sheet.returnCancels);
+        compare(sheet.title, "Change “Display 27” to HDMI 1?");
+        keyClick(Qt.Key_Return);
+        tryVerify(() => !sheet.shown);
+        compare(t.backend.actions.length, 0, "Return cancels");
+        t.page.changeInput("DP-2", "11");
+        compare(t.backend.actions.length, 0, "a display that is not the one shown any more");
+        sheet.openFor("DP-1", "Display 27", "11", "HDMI 1");
+        sheet.accepted();
+        compare(t.backend.actions, [System.setDdcInput("DP-1", "11")]);
+        compare(combo.displayText, "HDMI 1");
+        verify(!combo.enabled);
+        t.page.changeInput("DP-1", "0F");
+        compare(t.backend.actions.length, 1, "one change at a time");
+        // Refused: back to the input in use. Taken: the new one, without another read.
+        const before = t.backend.queries.length;
+        t.backend.finished("display.input.act", false, "");
+        compare(combo.displayText, "DisplayPort 1");
+        verify(combo.enabled);
+        t.page.changeInput("DP-1", "11");
+        t.backend.finished("display.input.act", true, "");
+        compare(combo.displayText, "HDMI 1");
+        compare(t.backend.queries.length, before);
     }
 
     // A dev session takes no DDC/CI write either (SystemService's guard; the Backend's guard refuses the read there).
