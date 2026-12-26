@@ -556,6 +556,13 @@ Platform.MenuBar {
             on: bar.win.facing !== undefined && bar.win.facing !== null
             onChosen: bar.win.toggleTwoFolders()
         }
+        // The two folders shown, or the two selected (BrowserWindow.compareShown).
+        Platform.MenuItem {
+            text: qsTr("Compare Folders…")
+            shortcut: "Shift+F3"
+            enabled: bar.selectionKeysHere && ((bar.win.facing !== undefined && bar.win.facing !== null) || (bar.count === 2 && bar.tab.pickedFolders().length === 2))
+            onTriggered: bar.win.compareShown()
+        }
         Platform.MenuItem {
             text: bar.app.sidebarShown ? qsTr("Hide Sidebar") : qsTr("Show Sidebar")
             shortcut: "Ctrl+Super+S"

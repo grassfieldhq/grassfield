@@ -18,6 +18,7 @@
 #include "phonelogic.h"
 #include "permissionlogic.h"
 #include "programlaunch.h"
+#include "foldercompare.h"
 #include "foldermodel.h"
 #include "folderstylelogic.h"
 #include "fskind.h"
@@ -87,6 +88,7 @@
 #include <KIO/SimpleJob>
 #include <KIO/StatJob>
 #include <KIO/StoredTransferJob>
+#include <KProtocolManager>
 
 namespace
 {
@@ -3192,6 +3194,21 @@ void FilesApp::sendWithLocalSend(const QStringList &argv)
     process.setStandardInputFile(QProcess::nullDevice());
     if (!process.startDetached())
         emit operationFailed(tr("LocalSend couldn’t be started."));
+}
+
+QString FilesApp::compareRefusal(const QUrl &left, const QUrl &right) const
+{
+    for (const QUrl &url : {left, right}) {
+        const bool list = url.scheme() == QLatin1String("trash") || url.scheme() == QLatin1String("remote") || ApplicationsLogic::isLocationUrl(url) || isRecents(url) || isTagSearch(url) || isFileSearch(url);
+        if (list || !KProtocolManager::supportsListing(url))
+            return tr("Only two folders can be compared.");
+    }
+    return FolderCompare::refusal(left, right);
+}
+
+QObject *FilesApp::compareFolders(const QUrl &left, const QUrl &right)
+{
+    return compareRefusal(left, right).isEmpty() ? new FolderCompare(left, right) : nullptr; // the window's: JavaScript owns it
 }
 
 QObject *FilesApp::renameBatch(const QList<QUrl> &urls, QObject *folder)

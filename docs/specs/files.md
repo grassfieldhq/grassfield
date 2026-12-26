@@ -1326,6 +1326,26 @@ R-6.13.13, R-6.13.9 (audit of 2026-12-25, E3.1; decision Q-70). One window shows
 - **At the next start** the window comes back with its two folders (`facing` in `files-windows.json`).
 - The Open and Save panels show one folder.
 
+## Comparing two folders
+
+R-6.13.13, R-6.13.12, R-6.13.7, R-6.13.9 (audit of 2026-12-25, E3.8). What is missing or older in one of two folders, whatever they hold, on this computer,
+on a disk, on a phone or on a server.
+
+- **View > Compare Folders… (Shift+F3)** compares the two folders shown face to face, or the two folders selected, which have it in their item menu too.
+  Two that are the same, one inside the other, and lists that are not folders (Trash, Recents, Applications, a search) are refused with a sentence.
+- **A window** (`CompareWindow.qml`, `src/foldercompare.h`) lists the items that are not the same: the item, the folder it is in, then what each folder has of
+  it: its date and size, with **Newer** before the newer one's, or "Not there". No colour says it alone (R-6.13.14). It changes nothing.
+- **What is the same**: the same size, and dates at most 2 seconds apart (FAT counts in steps of two). A name written in another Unicode form (NFC, NFD: a disk
+  written elsewhere) is the same name. A link is compared by where it points and never followed. A folder that only one has is one row, with how many items
+  it holds and what they weigh. The trash at the top of a disk is left out; hidden items are not.
+- **What can't be read is said**, and nothing of what it holds is called missing: a folder that one of them could not list is a row of its own.
+- **Read files of the same size** reads both and compares every byte: the same ones are the same whatever their dates, and two of one size and one date that
+  hold something else are seen. Only between folders of this computer: from a server, it would be a download of everything.
+- **Show**: the differences, only what one of them has, what is newer in one, what is different, or all; each with its number.
+- **Keys**: the arrows, Page Up, Page Down, Home, End; Return shows the item in its folders, face to face when both have it; Space glances at both; Esc closes.
+- **It never holds the window** (R-6.13.12): both folders are listed together by KIO, then compared on a worker; the horizon line and the sentence at the foot say
+  how far it is, and closing the window stops it. More than 200,000 items in one of the folders is refused, not cut short: the rest would be called missing.
+
 ## Quick actions
 
 What can be done to the selected pictures without opening them (`BrowserTab.quickActions`, one list for its three places): the strip under the preview

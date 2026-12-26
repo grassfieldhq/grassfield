@@ -148,6 +148,25 @@ TestCase {
     }
 
     // What Main.qml and the windows read of FilesApp.
+    // A FolderCompare that has nothing to say.
+    Component {
+        id: comparisonComponent
+        ListModel {
+            property string leftName: "a"
+            property string rightName: "b"
+            property string phase: "done"
+            property string error: ""
+            property int found: 0
+            property int percent: -1
+            property bool contents: false
+            property bool canReadContents: true
+            property string shown: "differences"
+            property var counts: ({onlyLeft: 0, onlyRight: 0, newerLeft: 0, newerRight: 0, other: 0, same: 0, all: 0, differences: 0})
+            function again(): void {}
+            function stop(): void {}
+        }
+    }
+
     QtObject {
         id: fakeApp
         // New Terminal at Folder: the folders a terminal was opened in.
@@ -279,6 +298,15 @@ TestCase {
         // FilesApp.focusWindow is QGuiApplication::focusWindow(), which QML cannot read: the test sets it wherever it moves
         // the keyboard (test.giveKeys), as the compositor and Qt do in the app.
         property var focusWindow: null
+        property var compared: []
+        property string compareAnswer: ""
+        function compareRefusal(left: url, right: url): string {
+            return fakeApp.compareAnswer;
+        }
+        function compareFolders(left: url, right: url): var {
+            fakeApp.compared = [String(left), String(right)];
+            return comparisonComponent.createObject(test);
+        }
         // The views each folder was given (FilesApp.setFolderView), by url.
         property var folderViews: ({})
         signal prefsChanged
@@ -1182,6 +1210,47 @@ TestCase {
         compare(browser.tab, beside);
         verify(browser.facing === null && beside.visible);
         compare(kept === beside, false);
+    }
+
+    // Compare Folders (docs/specs/files.md, "Comparing two folders"): the two folders shown or the two selected; what an item is shown in.
+    function test_compareFolders() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const first = browser.tab;
+        fakeApp.compared = [];
+        fakeApp.compareAnswer = "";
+        test.type(Qt.Key_F3, Qt.ShiftModifier);
+        verify(browser.notice !== "" && fakeApp.compared.length === 0, "one folder: said");
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        const second = browser.tab;
+        second.navigate("file:///sandbox/other", true);
+        fakeApp.compareAnswer = "One of these folders is inside the other.";
+        test.type(Qt.Key_F3, Qt.ShiftModifier);
+        compare(browser.notice, fakeApp.compareAnswer);
+        compare(browser.ownWindows.length, 0);
+        fakeApp.compareAnswer = "";
+        test.type(Qt.Key_F3, Qt.ShiftModifier);
+        compare(fakeApp.compared, [String(first.targetFolder.url), "file:///sandbox/other"], "in the order they are shown");
+        const w = test.newOwnWindow(browser, 0);
+        verify(w instanceof CompareWindow);
+        test.giveKeys(browser);
+        // An item both have: each in its folder, the keyboard on the left one.
+        browser.showCompared("file:///sandbox/a/2024/x.jpg", "file:///sandbox/b/2024/x.jpg");
+        compare([String(first.folder.url), String(second.folder.url)], ["file:///sandbox/a/2024", "file:///sandbox/b/2024"]);
+        compare(browser.tab, first);
+        browser.showCompared("", "file:///sandbox/b/y.jpg");
+        compare([String(first.folder.url), String(second.folder.url)], ["file:///sandbox/a/2024", "file:///sandbox/b"]);
+        compare(browser.tab, second);
+        // One folder again: an item only one has is shown there, one both have makes two folders.
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        compare(browser.facing, null);
+        browser.showCompared("file:///sandbox/a/z.jpg", "");
+        verify(browser.facing === null && String(browser.tab.folder.url) === "file:///sandbox/a");
+        browser.showCompared("file:///sandbox/a/x.jpg", "file:///sandbox/b/x.jpg");
+        verify(browser.facing !== null);
+        compare(browser.panes.map(tab => String(tab.folder.url)), ["file:///sandbox/a", "file:///sandbox/b"]);
+        w.close();
+        tryCompare(browser.ownWindows, "length", 0);
     }
 
     // Transfers (docs/specs/files.md): the window comes back when it was closed, a paused one is shown, and goes on when no window is left.

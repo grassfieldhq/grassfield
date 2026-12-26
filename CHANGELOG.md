@@ -6,6 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: View > Compare Folders (Shift+F3) says what differs between two folders and all they hold, on this computer or on a server: what only one of them
+  has, what is newer, what is different. Return shows an item in both, Space looks at both.
 - New, Files: in a Git project, what is new, modified, ready to commit or in conflict has a sign, in every view, and the status bar says the branch and how many
   changes there are. Files only reads the project. Files Settings > Git projects puts it out.
 - New, Files: a phone, a tablet or a player plugged in is among the locations of the sidebar, with its name. When it is locked, Files says what to do and Try Again

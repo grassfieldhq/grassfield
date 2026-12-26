@@ -830,6 +830,13 @@ FocusScope {
         return into && into.writable && !into.isTrash ? into : null;
     }
 
+    // The two folders selected, to compare them; none when it is anything else.
+    function pickedFolders(): var {
+        const m = root.activeFolder;
+        const rows = m && m.selectedCount === 2 ? m.selectedRows() : [];
+        return rows.length === 2 && rows.every(r => m.isDirAt(r)) ? m.selectedUrls() : [];
+    }
+
     // Edit > Copy to the Other Folder (Shift+F5), Move to the Other Folder (Shift+F6).
     function sendSelection(move: bool): void {
         const m = root.activeFolder;
@@ -1508,6 +1515,8 @@ FocusScope {
         else
             items.push({id: "rename", text: qsTr("Rename"), shortcut: qsTr("F2"), enabled: count === 1 && editable});
         const local = model.selectedUrls().every(u => String(u).startsWith("file:"));
+        if (root.chooser === null && count === 2 && rows.every(r => model.isDirAt(r)))
+            items.push({id: "compare", text: qsTr("Compare Folders…"), shortcut: qsTr("Shift+F3")});
         items.push({id: "compress", text: count === 1 ? qsTr("Compress “%1”") : qsTr("Compress %n Items", "", count), name: count === 1 ? name : "", enabled: local && !model.isSearch});
         items.push({id: "compressAs", text: qsTr("Compress As…"), enabled: local && !model.isSearch});
         items.push({id: "duplicate", text: qsTr("Duplicate"), shortcut: qsTr("Ctrl+D"), enabled: model.writable});
@@ -1776,6 +1785,9 @@ FocusScope {
             break;
         case "transfers":
             root.win.manager.showTransfers();
+            break;
+        case "compare":
+            root.win.compareFolders(model.selectedUrls()[0], model.selectedUrls()[1]);
             break;
         case "beside":
             root.win.openBeside(model.selectedUrls()[0]);
