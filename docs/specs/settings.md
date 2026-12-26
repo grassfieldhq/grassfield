@@ -745,9 +745,17 @@ through a polkit action the service already has.
 - **Sharing > Share the Connection** (`HotspotGroup.qml`, `HotspotSheet.qml`; systembus `hotspot.state`, `hotspot.secret`, `hotspot.set`,
   `hotspot.on`). NetworkManager's shared access point, WPA2, with a profile of this account's own (no password asked), never started by itself. The
   first use asks for a name and offers a password; the switch, the name with its password in clear (it is there to be read out), and how many
-  devices are joined (`iw … station dump`, when `iw` is there). NetworkManager needs dnsmasq: `omarchy-pkg-add dnsmasq` first. With ufw on, a row
-  opens the way for the devices (`sudo ufw allow …` on DHCP, names and what they send on). One card that is itself on Wi-Fi is said before.
-  While it shares, the Wi-Fi pane shows this computer joined to no network.
+  devices are joined (`iw … station dump`, when `iw` is there). NetworkManager needs dnsmasq: `omarchy-pkg-add dnsmasq` first. One card that is itself on Wi-Fi is said
+  before. While it shares, the Wi-Fi pane shows this computer joined to no network.
+  - **Through the firewall** (`Setups.js` `sharedRules`, `sharedWays`; `systemguard.cpp` `isSharedConnectionRules`). While ufw stops the devices, a
+    row offers to let them through, in Omarchy's terminal. Three rules, and each names its ways: on the card that shares, DHCP (UDP 67) and names
+    (53) from 10.42.0.0/16 to this computer; and from that card to the interface that has the internet, for 10.42.0.0/16. The sheet says which
+    card, which connection, that the devices of that network are reached too, that every other way stays refused, and that it stays so after
+    sharing stops.
+  - The rules carry the comment `grassfield-shared-connection`. The page finds them in `/etc/ufw/user.rules`, which everyone may read, so it says
+    what the firewall does and not what was asked: as long as one is there, sharing on or off, a row names the way and offers Take Away…. When the
+    internet comes by another interface, letting the devices through closes the old way first. Turning the switch off does not close it: only an
+    administrator's password can, and the row then says that sharing is off and the way still open.
 - **Displays > Turn the picture with the computer** (`shell/platform/PanelRotation.qml`; `displays.autoRotate`, off by default). A row only where the
   kernel has an accelerometer; iio-sensor-proxy is installed first. While it is on, `monitor-sensor --accel` tells the shell how the computer
   is held, and the built-in panel, its touch screen and its pen turn, when it is the only display on. Quick Settings has Rotation Lock

@@ -6,8 +6,8 @@ import "System.js" as System
 
 // Sharing > Share the Connection (audit 2, A11-41): a phone, a tablet or another computer reaches the internet through this one, over
 // Wi-Fi. NetworkManager does it (its "shared" access point) with a profile of this account's own: the switch, the name with the password
-// (HotspotSheet, which the first use opens), who is joined when `iw` can tell, and, with Omarchy's firewall on, the way to let the devices
-// through. It never starts by itself: the switch is off again at the next start.
+// (HotspotSheet, which the first use opens), who is joined when `iw` can tell, and, with Omarchy's firewall, the way for the devices to go
+// through it, opened and taken away here. It never starts by itself: the switch is off again at the next start.
 SettingsGroup {
     id: root
 
@@ -17,12 +17,18 @@ SettingsGroup {
     property var spot: null
     property bool answered: false
     property bool firewallOn: false
+    // What our rules let through the firewall now, as ufw's own file says (Setups.sharedWays), and the way this sharing needs.
+    property var ways: []
+    readonly property var way: root.spot !== null && root.spot.iface !== "" && root.spot.out !== "" && root.spot.out !== root.spot.iface ? {card: root.spot.iface, out: root.spot.out} : null
+    readonly property bool open: root.way !== null && root.ways.some(w => w.whole && w.card === root.way.card && w.out === root.way.out)
     // How many devices are joined, -1 when it cannot be known.
     property int guests: -1
     busy: root.system?.busy("hotspot.act") ?? false
     readonly property bool on: root.spot !== null && root.spot.state !== "disconnected"
 
     signal setupRequested(string id)
+    // TerminalSetupSheet.openForShared.
+    signal firewallRequested(string id, var shared)
     // The name and the password: `spot` as it is now, `start`: to turn sharing on once they are given.
     signal nameRequested(var spot, bool start)
 
@@ -65,6 +71,8 @@ SettingsGroup {
         return qsTr("Other devices use the internet of this computer by Wi-Fi.");
     }
 
+    readonly property string waysText: root.ways.map(w => w.out !== "" ? qsTr("%1 to %2").arg(w.card).arg(w.out) : w.card).join(", ")
+
     caption: qsTr("Share the Connection")
 
     Connections {
@@ -75,6 +83,7 @@ SettingsGroup {
                 root.answered = true;
                 root.spot = ok ? System.parseHotspot(output) : null;
                 root.firewallOn = root.spot !== null && root.spot.ufw && System.ufwEnabled(root.backend.readText("/etc/ufw/ufw.conf").text) === true;
+                root.ways = Setups.sharedWays(root.backend.readText(Setups.FILES.ufwRules).text);
                 const query = root.spot !== null && root.on && root.backend.hasCommand("iw") ? System.stationQuery(root.spot.iface) : null;
                 if (query !== null)
                     root.backend.readOnlyQuery(query, "hotspot.guests");
@@ -132,14 +141,28 @@ SettingsGroup {
     }
 
     SettingsRow {
-        visible: root.on && root.firewallOn
+        visible: root.on && root.firewallOn && root.way !== null && !root.open
         title: qsTr("The devices join but have no internet?")
-        subtitle: qsTr("The firewall stops them. Let them through once, and it stays so.")
+        subtitle: qsTr("The firewall stops them. You can let them through to “%1”.").arg(root.spot?.source ?? "")
 
         Button {
             push: true
             text: qsTr("Let Them Through…")
-            onClicked: root.setupRequested("hotspot-firewall")
+            onClicked: root.firewallRequested("hotspot-firewall", {away: root.ways, way: root.way, source: root.spot.source})
+        }
+    }
+
+    // Also with sharing off, and the firewall off: the rules are there until an administrator takes them away, so the page says so.
+    SettingsRow {
+        visible: root.ways.length > 0
+        title: qsTr("The firewall lets the shared connection through")
+        subtitle: root.on ? qsTr("From %1. It stays so until you take it away.").arg(root.waysText) : qsTr("From %1, though sharing is off. Take it away if you no longer share.").arg(root.waysText)
+
+        Button {
+            push: true
+            text: qsTr("Take Away…")
+            Accessible.name: qsTr("Take away the way through the firewall")
+            onClicked: root.firewallRequested("hotspot-firewall-off", {away: root.ways, way: null, source: ""})
         }
     }
 }

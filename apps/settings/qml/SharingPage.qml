@@ -19,6 +19,7 @@ SettingsPage {
 
     // Main.qml opens the terminal sheet (TerminalSetupSheet) for Omarchy's first setup.
     signal setupRequested(string id)
+    signal firewallRequested(string id, var shared)
 
     // The name and the password of the shared connection (HotspotSheet); `offer`: the name offered the first time, this computer's.
     signal hotspotRequested(var spot, bool start, string offer)
@@ -132,6 +133,7 @@ SettingsPage {
         backend: root.backend
         system: root.system
         onSetupRequested: id => root.setupRequested(id)
+        onFirewallRequested: (id, shared) => root.firewallRequested(id, shared)
         onNameRequested: (spot, start) => root.hotspotRequested(spot, start, root.host)
     }
 
