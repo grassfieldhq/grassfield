@@ -11194,10 +11194,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Devenir propriétaire…</translation>
     </message>
     <message>
-        <source>Files is already taking another item. Try again when it is done.</source>
-        <translation>Fichiers s’occupe déjà d’un autre élément. Réessayez quand ce sera fini.</translation>
-    </message>
-    <message>
         <source>Waiting for the system…</source>
         <translation>En attente du système…</translation>
     </message>
@@ -14500,6 +14496,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>«&#xa0;%1&#xa0;» n’a pas été modifié.</translation>
     </message>
     <message>
+        <source>Files is already taking another item. Try again when it is done.</source>
+        <translation>Fichiers s’occupe déjà d’un autre élément. Réessayez quand ce sera fini.</translation>
+    </message>
+    <message>
+        <source>There is no way to ask for an administrator here.</source>
+        <translation>Il n’y a aucun moyen de demander un administrateur ici.</translation>
+    </message>
+    <message>
         <source>Nothing was changed: the question was put away.</source>
         <translation>Rien n’a été modifié&#xa0;: la question a été refermée.</translation>
     </message>
@@ -14514,10 +14518,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>“%1” couldn’t be made yours.</source>
         <translation>«&#xa0;%1&#xa0;» n’a pas pu passer à votre nom.</translation>
-    </message>
-    <message>
-        <source>It is no longer there.</source>
-        <translation>Il n’est plus là.</translation>
     </message>
     <message>
         <source>Only files and folders can be taken.</source>
@@ -14540,12 +14540,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>«&#xa0;%1&#xa0;», à l’intérieur, appartient à un système, celui de cet ordinateur ou d’un autre disque.</translation>
     </message>
     <message>
-        <source>It is someone’s home folder, or holds one.</source>
-        <translation>C’est le dossier personnel de quelqu’un, ou il en contient un.</translation>
+        <source>It can’t be found.</source>
+        <translation>Il est introuvable.</translation>
     </message>
     <message>
         <source>“%1”, inside, is someone’s home folder.</source>
         <translation>«&#xa0;%1&#xa0;», à l’intérieur, est le dossier personnel de quelqu’un.</translation>
+    </message>
+    <message>
+        <source>It is someone’s home folder, holds one, or is in someone else’s.</source>
+        <translation>C’est le dossier personnel de quelqu’un, il en contient un, ou il se trouve dans celui de quelqu’un d’autre.</translation>
     </message>
     <message>
         <source>It has other names elsewhere, and they would change too.</source>
@@ -14590,6 +14594,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>“%1”, inside, can’t be looked into. Take it first, alone.</source>
         <translation>Le contenu de «&#xa0;%1&#xa0;», à l’intérieur, ne peut pas être lu. Commencez par lui seul.</translation>
+    </message>
+    <message>
+        <source>Files couldn’t look at it.</source>
+        <translation>Fichiers n’a pas pu l’examiner.</translation>
+    </message>
+    <message>
+        <source>Files couldn’t look at “%1”, inside.</source>
+        <translation>Fichiers n’a pas pu examiner «&#xa0;%1&#xa0;», à l’intérieur.</translation>
     </message>
     <message>
         <source>It has too many folders inside one another.</source>

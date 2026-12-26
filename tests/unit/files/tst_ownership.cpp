@@ -8,9 +8,18 @@
 
 #include <cerrno>
 #include <fcntl.h>
+#include <grp.h>
+#include <sched.h>
+#include <sys/mount.h>
 #include <sys/stat.h>
+#include <sys/sysmacros.h>
+#include <sys/wait.h>
 #include <sys/xattr.h>
 #include <unistd.h>
+
+#include <functional>
+#include <memory>
+#include <vector>
 
 using namespace Ownership;
 
@@ -30,6 +39,10 @@ protected:
         about.me.home = QFile::encodeName(QFileInfo(dir->path()).canonicalFilePath());
         about.linksProtected = true;
         about.anyDisk = true;
+        // Among mounts, someone else looks.
+        if (::geteuid() == 0) {
+            ASSERT_EQ(::chmod(about.me.home.constData(), 0755), 0);
+        }
     }
 
     QByteArray at(const char *name) const { return about.me.home + '/' + name; }
@@ -49,7 +62,7 @@ protected:
     }
     Look see(const QByteArray &path, bool enclosed = false)
     {
-        const int fd = ::open(path.constData(), O_PATH | O_NOFOLLOW | O_CLOEXEC);
+        const int fd = pin(path);
         const Look look = Ownership::look(fd, about, enclosed, [] { return false; });
         if (fd >= 0)
             ::close(fd);
@@ -82,9 +95,55 @@ protected:
         return ::setxattr(path.constData(), name, &acl, sizeof acl, 0) == 0;
     }
 
+    // `prepare` in mounts of its own, then `see` as someone who is no one (uid 1500): the reason it answers. -1 where this can't be done.
+    int amongMounts(const std::function<bool()> &prepare, const std::function<int()> &answer)
+    {
+        if (::geteuid() != 0)
+            return -1;
+        const pid_t child = ::fork();
+        if (child == 0) {
+            if (::unshare(CLONE_NEWNS) != 0 || ::mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr) != 0)
+                ::_exit(200);
+            if (!prepare() || ::setgroups(0, nullptr) != 0 || ::setresgid(1500, 1500, 1500) != 0 || ::setresuid(1500, 1500, 1500) != 0)
+                ::_exit(201);
+            ::_exit(answer());
+        }
+        int status = 0;
+        EXPECT_EQ(::waitpid(child, &status, 0), child);
+        EXPECT_TRUE(WIFEXITED(status));
+        const int code = WEXITSTATUS(status);
+        EXPECT_NE(code, 201) << "the mounts of the test could not be made";
+        return code == 200 ? -1 : code;
+    }
+    bool memoryDisk(const QByteArray &point, unsigned long flags = 0) { return ::mount("tmpfs", point.constData(), "tmpfs", flags, "mode=0755") == 0; }
+
+    // What the kernel and the system's lists say, written by the test.
+    Sources told(const QByteArray &mountinfo = {}, const QByteArray &swaps = "Filename\tType\n", const QByteArray &hardlinks = "1\n")
+    {
+        Sources from;
+        from.uid = from.effectiveUid = 1500;
+        from.gid = from.effectiveGid = 54321;
+        from.proc = QFile::decodeName(at("dit/proc"));
+        from.sys = QFile::decodeName(at("dit/sys"));
+        from.homes = QFile::decodeName(at("dit/home"));
+        write("dit/proc/self/mountinfo", mountinfo);
+        write("dit/proc/swaps", swaps);
+        write("dit/proc/sys/fs/protected_hardlinks", hardlinks);
+        const QByteArray home = folder("dit/ada");
+        from.people = [home](uid_t) { return QList<Person>{{1500, 54321, "ada", home}}; };
+        return from;
+    }
+    void write(const char *name, const QByteArray &text)
+    {
+        QFile f(QFile::decodeName(file(name)));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write(text);
+    }
+
     std::unique_ptr<QTemporaryDir> dir;
     Surroundings about;
 };
+constexpr const char *kNoMounts = "mounts are made as root, in a throwaway system";
 } // namespace
 
 TEST(Ownership, ThePlacesWherePeopleKeepFiles)
@@ -225,6 +284,17 @@ TEST_F(OwnershipTest, ASystemOnAnotherDisk)
     EXPECT_EQ(see(at("Ancien/home/ada"), true).stop, Stop::None) << "the person's files on an old disk";
     EXPECT_EQ(see(at("Ancien/home/ada/Lettre.txt")).stop, Stop::None);
     EXPECT_EQ(see(about.me.home + "/Ancien/../Ancien/usr").stop, Stop::System);
+    // A system in the home of that one: each of the two only lets go of what is in its own.
+    file("Ancien/home/ada/racine/usr/lib/os-release");
+    file("Ancien/home/ada/racine/etc/shadow");
+    file("Ancien/home/ada/racine/home/bob/x");
+    EXPECT_EQ(see(at("Ancien/home/ada/racine")).stop, Stop::System);
+    EXPECT_EQ(see(at("Ancien/home/ada/racine/etc/shadow")).stop, Stop::System);
+    EXPECT_EQ(see(at("Ancien/home/ada"), true).stop, Stop::System);
+    EXPECT_EQ(see(at("Ancien/home/ada/racine/home/bob/x")).stop, Stop::None);
+    file("Ancien/var/conteneur/etc/os-release");
+    file("Ancien/var/conteneur/home/bob/x");
+    EXPECT_EQ(see(at("Ancien/var/conteneur/home/bob/x")).stop, Stop::System);
     file("Images/conteneur/etc/os-release");
     EXPECT_EQ(see(at("Images"), true).stop, Stop::System);
     EXPECT_EQ(see(at("Images")).stop, Stop::System) << "one step below";
@@ -239,6 +309,19 @@ TEST_F(OwnershipTest, HomeFolders)
     EXPECT_EQ(see(at("gens")).stop, Stop::Home);
     EXPECT_EQ(see(at("gens"), true).stop, Stop::Home);
     EXPECT_EQ(see(at("gens/ada/x")).stop, Stop::None);
+    file("loin/plus loin/bob/x");
+    about.homePaths << at("loin/plus loin/bob");
+    EXPECT_EQ(see(at("loin")).stop, Stop::Home) << "alone, and two steps above";
+    // Further inside, known by what it is and not by its name.
+    about.homePaths.clear();
+    file("tous/deux/ada/x");
+    about.homes = {idOf(at("tous/deux/ada"))};
+    const Look all = see(at("tous"), true);
+    EXPECT_EQ(all.stop, Stop::Home);
+    EXPECT_EQ(all.at, "deux/ada");
+    // In someone else's.
+    about.othersHomes = {idOf(at("gens/ada"))};
+    EXPECT_EQ(see(at("gens/ada/x")).stop, Stop::Home);
 }
 
 TEST_F(OwnershipTest, OtherNames)
@@ -343,7 +426,304 @@ TEST_F(OwnershipTest, OnlyDisksThatKeepOwners)
 {
     about.anyDisk = false;
     about.me.home = "/proc";
-    EXPECT_EQ(see("/proc/self/status").stop, Stop::Disk);
+    EXPECT_EQ(see("/proc/self/status").stop, Stop::Disk) << "a mount that is not in the list";
+    struct statx st;
+    ASSERT_EQ(::statx(AT_FDCWD, "/proc/self/status", 0, STATX_MNT_ID, &st), 0);
+    about.mounts = {{st.stx_mnt_id, "0:22", "/", "/proc", true}};
+    EXPECT_EQ(see("/proc/self/status").stop, Stop::Disk) << "a file system that is not";
+}
+
+TEST_F(OwnershipTest, TooDeep)
+{
+    QByteArray inside = "A";
+    for (int i = 0; i < 199; ++i)
+        inside += "/d";
+    folder(inside.constData());
+    EXPECT_EQ(see(at("A"), true).stop, Stop::None);
+    folder((inside + "/d").constData());
+    EXPECT_EQ(see(at("A"), true).stop, Stop::Deep);
+}
+
+TEST_F(OwnershipTest, WritableByAnyone)
+{
+    file("A/x", 0666);
+    EXPECT_TRUE(see(at("A/x")).openToOthers);
+    EXPECT_TRUE(see(at("A"), true).openToOthers);
+    EXPECT_FALSE(see(at("A")).openToOthers);
+}
+
+// Another mount of the same device, another device under the same mount: either is somewhere else.
+TEST(Ownership, AnotherDiskOrAnotherMount)
+{
+    EXPECT_FALSE(elsewhere(7, 30, 7, 30));
+    EXPECT_TRUE(elsewhere(7, 31, 7, 30));
+    EXPECT_TRUE(elsewhere(8, 30, 7, 30));
+}
+
+TEST(Ownership, AnAnswerThatIsNoAnswerIsARule)
+{
+    EXPECT_FALSE(countsAsRule(-1, ENODATA));
+    EXPECT_FALSE(countsAsRule(-1, ENOTSUP));
+    EXPECT_TRUE(countsAsRule(28, 0));
+    EXPECT_TRUE(countsAsRule(-1, EACCES));
+    EXPECT_TRUE(countsAsRule(-1, EIO));
+}
+
+// Never one of the three that a program's start puts to use: /dev/null would be what root is given.
+TEST_F(OwnershipTest, ThePinIsAboveTheStandardOnes)
+{
+    const QByteArray path = file("Notes.txt");
+    const pid_t child = ::fork();
+    if (child == 0) {
+        for (int fd = 0; fd < 3; ++fd)
+            ::close(fd);
+        const int fd = pin(path);
+        ::_exit(fd > 2 && (::fcntl(fd, F_GETFD) & FD_CLOEXEC) && ::fcntl(0, F_GETFD) < 0 && ::fcntl(1, F_GETFD) < 0 && ::fcntl(2, F_GETFD) < 0 ? 0 : 1);
+    }
+    int status = 1;
+    ASSERT_EQ(::waitpid(child, &status, 0), child);
+    EXPECT_EQ(status, 0);
+    EXPECT_EQ(pin(at("absent")), -ENOENT);
+    EXPECT_EQ(Ownership::look(pin(at("absent")), about, false, [] { return false; }).stop, Stop::Gone);
+    EXPECT_EQ(Ownership::look(-EMFILE, about, false, [] { return false; }).stop, Stop::Unknown);
+}
+
+// No descriptor left: what can't be looked at is not "closed", and is not taken.
+TEST_F(OwnershipTest, ALookThatFails)
+{
+    file("A/etc/os-release");
+    file("B/c/x");
+    const int a = pin(folder("A"));
+    const int b = pin(folder("B"));
+    const pid_t child = ::fork();
+    if (child == 0) {
+        std::vector<int> all;
+        for (int fd; (fd = ::open("/dev/null", O_RDONLY | O_CLOEXEC)) >= 0;)
+            all.push_back(fd);
+        const bool none = Ownership::look(b, about, false, [] { return false; }).stop == Stop::Unknown;
+        ::close(all.back()); // for the folders of the path, one at a time
+        const bool refused = Ownership::look(a, about, false, [] { return false; }).stop != Stop::None && Ownership::look(b, about, false, [] { return false; }).stop == Stop::Unknown
+            && Ownership::look(b, about, true, [] { return false; }).stop == Stop::Unknown;
+        ::close(all.at(all.size() - 2)); // enough to find the folder inside, not to look into it
+        const bool inside = Ownership::look(b, about, true, [] { return false; }).stop == Stop::Unknown;
+        ::_exit(none && refused && inside ? 0 : 1);
+    }
+    int status = 1;
+    ASSERT_EQ(::waitpid(child, &status, 0), child);
+    EXPECT_EQ(status, 0);
+    ::close(a);
+    ::close(b);
+}
+
+// ---- What this computer says it has
+
+TEST_F(OwnershipTest, OtherMountPointsAreTheSystems)
+{
+    const QByteArray data = folder("données sûres");
+    const QByteArray net = folder("réseau");
+    const QByteArray inHome = folder("dit/ada/disque");
+    const Surroundings here = surroundings(told("20 1 8:1 / " + QByteArray(data).replace(" ", "\\040") + " rw - ext4 /dev/sda1 rw\n21 1 0:9 / " + net + " rw - nfs4 srv:/ rw\n22 1 8:2 / " + inHome
+                                                + " rw - ext4 /dev/sdb1 rw\n23 1 8:3 / /mnt rw - ext4 /dev/sdc1 rw\nnonsense\n"));
+    EXPECT_TRUE(here.system.contains(idOf(data)));
+    EXPECT_FALSE(here.system.contains(idOf(net))) << "never looked at: it could keep Files waiting";
+    EXPECT_FALSE(here.system.contains(idOf(inHome)));
+    ASSERT_EQ(here.mounts.size(), 3);
+    EXPECT_EQ(here.mounts.at(0).point, data);
+    EXPECT_FALSE(here.mounts.at(0).place);
+    EXPECT_TRUE(here.mounts.at(1).place);
+    EXPECT_TRUE(here.mounts.at(2).place) << "a disk mounted right there";
+    EXPECT_TRUE(here.linksProtected);
+    EXPECT_FALSE(surroundings(told({}, {}, "0\n")).linksProtected);
+    EXPECT_FALSE(surroundings(told({}, {}, {})).linksProtected);
+}
+
+TEST_F(OwnershipTest, SwapAndDiskImagesAreInUse)
+{
+    const QByteArray swap = file("échange 1");
+    const QByteArray image = file("disque.img");
+    const Sources from = told({}, "Filename\t\t\tType\n" + QByteArray(swap).replace(" ", "\\040") + "   file  1024 0 -2\n/dev/absent partition 1 0 -3\n");
+    write("dit/sys/block/loop0/loop/backing_file", image + "\n");
+    write("dit/sys/block/sda/loop/backing_file", at("dit/proc/swaps") + "\n");
+    const Surroundings here = surroundings(from);
+    EXPECT_EQ(here.busy, (QSet<Id>{idOf(swap), idOf(image)}));
+}
+
+TEST_F(OwnershipTest, WhoIAm)
+{
+    Sources from = told();
+    const QByteArray ada = at("dit/ada");
+    Account me = account(from);
+    EXPECT_EQ(me.uid, 1500u);
+    EXPECT_EQ(me.gid, 54321u);
+    EXPECT_EQ(me.home, ada);
+    EXPECT_FALSE(me.sharedGroup);
+    EXPECT_FALSE(me.group.isEmpty());
+    // The account's group, not one taken for a while.
+    from.gid = from.effectiveGid = 10;
+    EXPECT_EQ(account(from).gid, 54321u);
+    // Someone else has the same one for their own, even with no home folder.
+    from.people = [ada](uid_t) { return QList<Person>{{1500, 54321, "ada", ada}, {1501, 54321, "bob", {}}}; };
+    EXPECT_TRUE(account(from).sharedGroup);
+    EXPECT_TRUE(surroundings(from).me.sharedGroup);
+    from.effectiveUid = 0;
+    EXPECT_EQ(account(from).uid, 0u);
+    from.effectiveUid = from.uid;
+    from.effectiveGid = 11;
+    EXPECT_EQ(account(from).uid, 0u);
+    from = told();
+    from.uid = from.effectiveUid = 0;
+    from.people = [ada](uid_t) { return QList<Person>{{0, 0, "root", ada}}; };
+    EXPECT_EQ(account(from).uid, 0u);
+    EXPECT_TRUE(account(from).home.isEmpty());
+    from = told();
+    for (const QByteArray &home : {QByteArray("/etc"), QByteArray("/"), QByteArray(), at("absent")}) {
+        from.people = [home](uid_t) { return QList<Person>{{1500, 54321, "ada", home}}; };
+        EXPECT_TRUE(surroundings(from).me.home.isEmpty()) << home.constData();
+    }
+}
+
+TEST_F(OwnershipTest, WhoseHomes)
+{
+    Sources from = told();
+    const QByteArray ada = at("dit/ada");
+    const QByteArray bob = folder("dit/home/bob");
+    const QByteArray http = folder("dit/http");
+    from.people = [=](uid_t) { return QList<Person>{{1500, 54321, "ada", ada}, {33, 33, "http", http}, {65534, 65534, "nobody", "/"}}; };
+    const Surroundings here = surroundings(from);
+    EXPECT_EQ(here.homes, (QSet<Id>{idOf(ada), idOf(bob), idOf(http)})) << "bob is in no list: homed, a directory";
+    EXPECT_EQ(here.othersHomes, QSet<Id>{idOf(bob)}) << "what is in a service's folder is no one's own, and mine is mine";
+}
+
+// Said by the list of mounts alone: of a folder that can't be looked into, at any depth.
+TEST_F(OwnershipTest, AFolderAboveTheSystem)
+{
+    file("haut/@/snap/x");
+    file("autre/x");
+    struct statx st;
+    ASSERT_EQ(::statx(AT_FDCWD, at("haut").constData(), 0, STATX_MNT_ID, &st), 0);
+    const QByteArray top = about.me.home;
+    about.mounts = {{st.stx_mnt_id, "0:30", "/", top, true}, {9001, "0:30", "/haut/@/snap", "/", false}, {9002, "0:31", "/autre", "/var", false}, {9003, "0:30", "/autre", "/mnt/x", true}};
+    EXPECT_EQ(see(at("haut")).stop, Stop::System);
+    EXPECT_EQ(see(at("haut/@")).stop, Stop::System);
+    EXPECT_EQ(see(at("haut/@/snap")).stop, Stop::System);
+    EXPECT_EQ(see(at("autre")).stop, Stop::None) << "of another disk, or where people keep files";
+    ASSERT_EQ(::chmod(at("haut").constData(), 0), 0);
+    EXPECT_EQ(see(at("haut")).stop, Stop::System);
+    ASSERT_EQ(::chmod(at("haut").constData(), 0755), 0);
+    // A volume of the disk.
+    about.mounts[0].root = "/@home";
+    about.mounts[1].root = "/@home/haut/@";
+    EXPECT_EQ(see(at("haut")).stop, Stop::System);
+    about.mounts[1].root = "/haut/@";
+    EXPECT_EQ(see(at("haut")).stop, Stop::None);
+    about.mounts[0].point = "/ailleurs";
+    EXPECT_EQ(see(at("haut")).stop, Stop::System) << "not where the list says";
+    about.mounts.removeFirst();
+    about.anyDisk = false;
+    EXPECT_EQ(see(at("haut")).stop, Stop::Disk) << "a mount that is not in the list";
+}
+
+// ---- With real mounts
+
+TEST_F(OwnershipTest, AMountInside)
+{
+    file("A/dedans/x");
+    file("ailleurs/y");
+    const auto prepare = [&] { return ::mount(at("ailleurs").constData(), at("A/dedans").constData(), nullptr, MS_BIND, nullptr) == 0; };
+    const int stop = amongMounts(prepare, [&] {
+        const Look all = see(at("A"), true);
+        return all.at == "dedans" ? int(all.stop) : 100;
+    });
+    if (stop < 0)
+        GTEST_SKIP() << kNoMounts;
+    EXPECT_EQ(stop, int(Stop::Mounted)) << "the same device";
+}
+
+// A repaired system is mounted right there.
+TEST_F(OwnershipTest, ASystemMountedAtTheTopOfAPlace)
+{
+    const auto prepare = [&] {
+        QDir().mkpath(QStringLiteral("/mnt"));
+        if (!memoryDisk("/mnt") || ::mkdir("/mnt/etc", 0755) != 0 || ::mkdir("/mnt/home", 0755) != 0 || ::mkdir("/mnt/home/ada", 0755) != 0)
+            return false;
+        for (const char *name : {"/mnt/etc/os-release", "/mnt/etc/shadow"})
+            ::close(::open(name, O_CREAT | O_WRONLY, 0644));
+        return true;
+    };
+    const int stop = amongMounts(prepare, [&] {
+        if (see("/mnt/home/ada").stop != Stop::None)
+            return 100;
+        return see("/mnt/etc").stop == Stop::System ? int(see("/mnt/etc/shadow").stop) : 101;
+    });
+    if (stop < 0)
+        GTEST_SKIP() << kNoMounts;
+    EXPECT_EQ(stop, int(Stop::System));
+}
+
+TEST_F(OwnershipTest, ADiskReadOnlyOrWithADeviceOrCoveredUp)
+{
+    const QByteArray a = folder("A");
+    const auto readOnly = [&] { return memoryDisk(a) && ::mkdir((a + "/x").constData(), 0755) == 0 && ::mount(nullptr, a.constData(), nullptr, MS_REMOUNT | MS_RDONLY, nullptr) == 0; };
+    const int stop = amongMounts(readOnly, [&] { return int(see(a + "/x").stop); });
+    if (stop < 0)
+        GTEST_SKIP() << kNoMounts;
+    EXPECT_EQ(stop, int(Stop::ReadOnly));
+
+    about.me.uid = 1500;
+    const auto device = [&] {
+        return memoryDisk(a) && ::mkdir((a + "/x").constData(), 0755) == 0 && ::mknod((a + "/x/nul").constData(), S_IFCHR | 0600, makedev(1, 3)) == 0
+            && ::chown((a + "/x/nul").constData(), 1500, 1500) == 0;
+    };
+    EXPECT_EQ(amongMounts(device, [&] { return int(see(a + "/x", true).stop); }), int(Stop::Special)) << "even one's own";
+
+    // The item is pinned, then something is mounted over the folder it is in.
+    int pinned = -1;
+    const QByteArray hidden = file("B/x");
+    const auto covered = [&] {
+        pinned = pin(hidden);
+        if (!memoryDisk(at("B")))
+            return false;
+        ::close(::open(hidden.constData(), O_CREAT | O_WRONLY, 0644));
+        return true;
+    };
+    EXPECT_EQ(amongMounts(covered, [&] { return int(Ownership::look(pinned, about, false, [] { return false; }).stop); }), int(Stop::Changed));
+}
+
+// What a repair of the disk fills: let through when only the system reads it, at the top of a disk.
+TEST_F(OwnershipTest, LostAndFound)
+{
+    about.me.uid = 1500;
+    const QByteArray a = folder("A");
+    const auto disk = [&](mode_t mode) {
+        return [this, a, mode] {
+            return memoryDisk(a) && ::mkdir((a + "/lost+found").constData(), 0755) == 0 && ::mknod((a + "/lost+found/nul").constData(), S_IFCHR | 0600, makedev(1, 3)) == 0
+                && ::chmod((a + "/lost+found").constData(), mode) == 0 && ::mkdir((a + "/x").constData(), 0755) == 0;
+        };
+    };
+    const int stop = amongMounts(disk(0700), [&] { return int(see(a, true).stop); });
+    if (stop < 0)
+        GTEST_SKIP() << kNoMounts;
+    EXPECT_EQ(stop, int(Stop::None));
+    EXPECT_EQ(amongMounts(disk(0755), [&] { return int(see(a, true).stop); }), int(Stop::Special)) << "looked into, since it can be";
+}
+
+TEST_F(OwnershipTest, TheBitsOfAnotherMountStay)
+{
+    file("A/dedans/x");
+    file("ailleurs/y", 02644);
+    file("A/z", 02644);
+    ASSERT_EQ(::chown(at("ailleurs/y").constData(), ::geteuid() == 0 ? 1500 : -1, -1), 0);
+    ASSERT_EQ(::chown(at("A/z").constData(), ::geteuid() == 0 ? 1500 : -1, -1), 0);
+    ASSERT_EQ(::chmod(at("ailleurs/y").constData(), 02644), 0);
+    ASSERT_EQ(::chmod(at("A/z").constData(), 02644), 0);
+    const int left = amongMounts([&] { return ::mount(at("ailleurs").constData(), at("A/dedans").constData(), nullptr, MS_BIND, nullptr) == 0; },
+                                 [&] {
+                                     clearSpecialBits(pin(at("A")), 1500, [] { return false; });
+                                     return modeOf(at("A/z")) == 0644 ? int(modeOf(at("ailleurs/y")) >> 9) : 100;
+                                 });
+    if (left < 0)
+        GTEST_SKIP() << kNoMounts;
+    EXPECT_EQ(left, 2) << "only what was taken: and that, in a folder still someone else's";
 }
 
 TEST_F(OwnershipTest, Interrupted)

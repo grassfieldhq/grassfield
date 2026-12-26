@@ -1551,14 +1551,14 @@ padlock, and has **Take Ownership…** (fr « Devenir propriétaire… »). So h
   the path followed.
 - **The sheet** says whose the item is, where it really is, that the system asks for an administrator and that Undo can't give it back. For a folder, **And everything in it** is a
   box, not ticked at first; ticked, Files counts what changes owner. It also says when anyone can write in the folder, and when the person's group has other members.
-- **Refused in the sheet, with the reason**: a link, a device; an item that has other names (hard links); the home folder of anyone, or a folder that holds one; the system's folders, this
-  computer's or those of a system on another disk (but for what is in its `home`), and the folders right above them; what the system is using (swap, a disk image); an item with access
+- **Refused in the sheet, with the reason**: a link, a device; an item that has other names (hard links); the home folder of anyone, a folder that holds one, or what is in someone else's; the system's folders, this
+  computer's or those of a system on another disk (but for what is in its `home`), and the folders above them; what the system is using (swap, a disk image); an item with access
   rules that the card can't show (ACL); a disk that keeps no owners, or read-only. With everything in it, the first item inside that meets one of these stops it and is named, and so do
   another disk mounted inside and a folder that can't be looked into, which is to be taken first, alone.
 - **The system asks**, not Files: the question is polkit's, for its own rules to answer. Files gives it the very item that the sheet showed, whatever takes its name meanwhile, and looks at
   everything once more just before. When something changed since, nothing is asked.
 - **Then the card says what is**: the new owner, and what can now be done with the item; or, under the button, that nothing was changed (the question was put away, or the system
-  refused), or that a part could not be. When the card is closed by then, the window says it. One change at a time; it goes on when the window closes.
+  refused), or that a part could not be. When the card is closed by then, the window says it. One change at a time, the sheet says so; it goes on when the window closes, and a card that followed its item meanwhile is told where it is.
 - A file whose setuid or setgid bit slept loses it: it would run with the rights of its new owner's group.
 - **A development session** asks nobody: there is no button unless `GRASSFIELD_FILES_PKEXEC` names a program to stand in (ADR-0019).
 

@@ -138,7 +138,7 @@ TEST_F(OwnershipChangeTest, Refused)
     ASSERT_TRUE(settled(change));
     EXPECT_EQ(change->phase(), QStringLiteral("refused"));
     EXPECT_EQ(change->reason(), QStringLiteral("It has other names elsewhere, and they would change too."));
-    change->begin();
+    EXPECT_FALSE(change->begin().isEmpty());
     QCoreApplication::processEvents();
     EXPECT_EQ(change->phase(), QStringLiteral("refused"));
     EXPECT_TRUE(asked().isEmpty());
@@ -153,6 +153,9 @@ TEST_F(OwnershipChangeTest, WhatIsRun)
     QObject::connect(&app, &FilesApp::operationFailed, &app, [&](const QString &message) { failed << message; });
     int read = 0;
     QObject::connect(&app, &FilesApp::permissionsChanged, &app, [&] { ++read; });
+    // The system's answer waits for the test.
+    const QByteArray go = QFile::encodeName(path("go"));
+    asker("while [ ! -e \"" + go + "\" ]; do sleep .02; done; rm \"" + go + "\"");
     for (const bool enclosed : {false, true}) {
         failed.clear();
         read = 0;
@@ -160,10 +163,16 @@ TEST_F(OwnershipChangeTest, WhatIsRun)
         ASSERT_TRUE(settled(change));
         change->setEnclosed(enclosed);
         ASSERT_TRUE(settled(change));
-        change->begin();
+        EXPECT_EQ(change->begin(), QString());
         EXPECT_EQ(change->phase(), QStringLiteral("asking"));
         change->close(); // the sheet closes; the change goes on
-        EXPECT_FALSE(app.takeOwnership(url("Notes.txt"))) << "one at a time";
+        // One at a time: a second one, ready, is told so when it begins.
+        auto *second = qobject_cast<OwnershipChange *>(app.takeOwnership(url("Notes.txt")));
+        ASSERT_TRUE(settled(second));
+        EXPECT_EQ(second->begin(), QStringLiteral("Files is already taking another item. Try again when it is done."));
+        EXPECT_EQ(second->phase(), QStringLiteral("ready"));
+        second->close();
+        put("go");
         ASSERT_TRUE(waitFor([&] { return read == 1; }));
         EXPECT_EQ(asked(),
                   (QStringList{enclosed ? QStringLiteral("--disable-internal-agent /usr/bin/chown -R -H -h -- +54321:+54321 /proc/self/fd/0/.")
@@ -194,6 +203,46 @@ TEST_F(OwnershipChangeTest, PutAwayAndNoOneToAsk)
     EXPECT_EQ(say(), QStringLiteral("Nothing was changed: the system didn’t allow it, or found no one to ask."));
     OwnershipChange::setAskerForTests(path("absent"));
     EXPECT_EQ(say(), QStringLiteral("Nothing was changed: the system didn’t allow it, or found no one to ask."));
+}
+
+// Another application moved it while the system was asking: the card, which followed it, is told where it is.
+TEST_F(OwnershipChangeTest, MovedMeanwhile)
+{
+    FilesApp app(QList<QUrl>{});
+    QList<QUrl> told;
+    QObject::connect(&app, &FilesApp::permissionsChanged, &app, [&](const QUrl &url) { told << url; });
+    asker("mv \"" + QFile::encodeName(path("Notes.txt")) + "\" \"" + QFile::encodeName(path("Carnet.txt")) + "\"; exit 126");
+    auto *change = qobject_cast<OwnershipChange *>(app.takeOwnership(url("Notes.txt")));
+    ASSERT_TRUE(settled(change));
+    EXPECT_TRUE(change->begin().isEmpty());
+    ASSERT_TRUE(waitFor([&] { return told.size() == 2; }));
+    EXPECT_EQ(told.first(), QUrl::fromLocalFile(QFileInfo(path("Carnet.txt")).canonicalFilePath()));
+    EXPECT_EQ(told.last(), url("Notes.txt"));
+}
+
+TEST_F(OwnershipChangeTest, NothingIsSaidOfWhatIsGone)
+{
+    FilesApp app(QList<QUrl>{});
+    auto *change = qobject_cast<OwnershipChange *>(app.takeOwnership(url("absent.txt")));
+    ASSERT_TRUE(settled(change));
+    EXPECT_EQ(change->phase(), QStringLiteral("refused"));
+    EXPECT_TRUE(change->owner().isEmpty());
+    EXPECT_EQ(change->reason(), QStringLiteral("It can’t be found."));
+    change->close();
+    EXPECT_FALSE(app.takeOwnership(QUrl(QStringLiteral("grassfield-app:/x.desktop")))) << "an application is no item of a disk";
+}
+
+TEST_F(OwnershipChangeTest, NoWayToAsk)
+{
+    FilesApp app(QList<QUrl>{});
+    auto *change = qobject_cast<OwnershipChange *>(app.takeOwnership(url("Notes.txt")));
+    ASSERT_TRUE(settled(change));
+    qputenv("GRASSFIELD_DEV", "1");
+    OwnershipChange::setAskerForTests({});
+    EXPECT_EQ(change->begin(), QStringLiteral("There is no way to ask for an administrator here."));
+    qunsetenv("GRASSFIELD_DEV");
+    EXPECT_EQ(change->phase(), QStringLiteral("ready"));
+    change->close();
 }
 
 TEST_F(OwnershipChangeTest, WhatIsSaid)

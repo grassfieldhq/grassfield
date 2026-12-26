@@ -41,6 +41,7 @@ public:
     // Tests: what surroundings() reads.
     static void setSurroundingsForTests(std::function<Ownership::Surroundings()> read);
 
+    // Where the item was, and once ended() is said, where it is.
     QUrl url() const { return m_url; }
     QString name() const;
     QString phase() const { return m_phase; }
@@ -55,8 +56,8 @@ public:
     QString reason() const;
     bool heard() const { return m_heard; }
 
-    // Looks once more, then asks. Nothing when it is not "ready".
-    Q_INVOKABLE void begin();
+    // Looks once more, then asks. Answers "", or why it doesn't: one item at a time in this Files, and there has to be a way to ask.
+    Q_INVOKABLE QString begin();
     // What to say of a change that has ended: the program's exit code, and whether the item is the person's now or as it was.
     static QString outcome(int code, bool taken, bool untouched, bool enclosed, const QString &name);
 

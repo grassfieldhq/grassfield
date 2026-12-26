@@ -463,7 +463,10 @@ Item {
                     objectName: "takeOwnership"
                     visible: root.takeable && !root.taking
                     text: qsTr("Take Ownership…")
-                    onClicked: root.takingTrouble = ownershipSheet.ask(root.info.url, takeButton) ? "" : qsTr("Files is already taking another item. Try again when it is done.")
+                    onClicked: {
+                        root.takingTrouble = "";
+                        ownershipSheet.ask(root.info.url, takeButton);
+                    }
                 }
 
                 Row {

@@ -338,10 +338,13 @@ TestCase {
             property string reason: ""
             property bool heard: false
             property var calls: []
+            property string refusal: ""
             signal ended(string trouble)
-            function begin(): void {
+            function begin(): string {
                 this.calls = this.calls.concat(["begin"]);
-                this.phase = "asking";
+                if (this.refusal === "")
+                    this.phase = "asking";
+                return this.refusal;
             }
             function close(): void {
                 this.calls = this.calls.concat(["close"]);
@@ -441,11 +444,22 @@ TestCase {
         tryVerify(() => !sheet.shown);
         compare(change.calls, ["close"]);
         compare(test.one(win, "takingOwnership").visible, false);
-        // Another item is being taken.
+        // Another item is being taken: said in the sheet, which stays.
+        change.calls = [];
+        change.phase = "ready";
+        change.refusal = "Files is already taking another item. Try again when it is done.";
+        test.one(win, "takeOwnership").clicked();
+        test.sheetButton(win, "Continue").clicked();
+        compare(change.calls, ["begin"]);
+        verify(sheet.shown);
+        compare(sheet.errorText, change.refusal);
+        compare(test.one(win, "takingOwnership").visible, false);
+        sheet.cancel();
+        compare(change.calls, ["begin", "close"]);
+        // Nothing to look at.
         fakeApp.takes = null;
         test.one(win, "takeOwnership").clicked();
         compare(sheet.shown, false);
-        compare(test.one(win, "takingTrouble").text, "Files is already taking another item. Try again when it is done.");
         fakeApp.permissionsResult = {valid: false};
     }
 

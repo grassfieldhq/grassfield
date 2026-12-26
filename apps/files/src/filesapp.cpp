@@ -3817,17 +3817,17 @@ QVariantMap FilesApp::permissionsOf(const QUrl &url) const
 
 QObject *FilesApp::takeOwnership(const QUrl &url)
 {
-    const auto changes = findChildren<OwnershipChange *>(Qt::FindDirectChildrenOnly);
-    for (const OwnershipChange *other : changes) {
-        if (other->phase() == QLatin1String("asking"))
-            return nullptr;
-    }
+    if (refuseApplicationItems({url}))
+        return nullptr;
     auto *change = new OwnershipChange(url, this);
     connect(change, &OwnershipChange::ended, this, [this, url, change](const QString &trouble) {
         if (!trouble.isEmpty() && !change->heard())
             emit operationFailed(trouble);
-        org::kde::KDirNotify::emitFilesChanged({url});
-        emit permissionsChanged(url);
+        const QUrl now = change->url();
+        org::kde::KDirNotify::emitFilesChanged({now});
+        emit permissionsChanged(now);
+        if (now != url)
+            emit permissionsChanged(url);
     });
     return change;
 }

@@ -19,6 +19,27 @@ namespace Ownership
 // Device and inode.
 using Id = std::pair<quint64, quint64>;
 
+// An account as the system's list has it.
+struct Person {
+    uid_t uid = 0;
+    gid_t gid = 0;
+    QByteArray name;
+    QByteArray home;
+};
+
+// Where the system says what it has. Tests give their own.
+struct Sources {
+    QString proc = QStringLiteral("/proc");
+    QString sys = QStringLiteral("/sys");
+    QString homes = QStringLiteral("/home");
+    uid_t uid;
+    uid_t effectiveUid;
+    gid_t gid;
+    gid_t effectiveGid;
+    std::function<QList<Person>(uid_t me)> people; // the account `me` first, then all those that can be listed
+    Sources();
+};
+
 struct Account {
     uid_t uid = 0;
     gid_t gid = 0;
@@ -41,6 +62,7 @@ enum class Stop {
     ReadOnly,
     Mounted,
     Closed, // a folder that can't be looked into
+    Unknown, // the look itself failed
     Deep,
     Unprotected, // fs.protected_hardlinks is not 1
     Changed, // no longer what was shown
@@ -48,11 +70,22 @@ enum class Stop {
     Interrupted,
 };
 
+// A line of mountinfo. A Btrfs disk has one `disk` whatever the volume, where stat() has one device for each.
+struct Mount {
+    quint64 id = 0;
+    QByteArray disk;
+    QByteArray root; // the folder of the disk that is mounted
+    QByteArray point;
+    bool place = false; // where people keep their files
+};
+
 // What this computer has that is nobody's to take.
 struct Surroundings {
     Account me;
     QSet<Id> system; // "/", "/home", the system's folders, the mount points outside the places
+    QList<Mount> mounts;
     QSet<Id> homes;
+    QSet<Id> othersHomes; // of people, not of services: what is in them is theirs
     QByteArrayList homePaths;
     QSet<Id> busy;
     bool linksProtected = false;
@@ -74,11 +107,11 @@ struct Look {
     State state;
     bool folder = false;
     qint64 count = 0; // the items that change owner
-    bool openToOthers = false; // a folder that anyone can write in
+    bool openToOthers = false; // anyone can write in it, or in something inside
 };
 
 // The person's account, from the system's list of accounts. `uid` 0 (root, or ids that differ): nothing is offered.
-Account account();
+Account account(const Sources &from = Sources());
 
 // The name of an account, or its number.
 QString nameOf(uid_t uid);
@@ -88,7 +121,18 @@ QString nameOf(uid_t uid);
 bool inPlace(const QByteArray &path, const QByteArray &home, int *depth = nullptr);
 
 // Reads what this computer has (accounts, mounts, swap, loop devices, the kernel's setting).
-Surroundings surroundings();
+Surroundings surroundings(const Sources &from = Sources());
+
+// Pins the item of `path`, never a link's target: a descriptor above the three standard ones, which a program's start puts to use, or
+// -errno.
+int pin(const QByteArray &path);
+
+// An item of `device` on the mount `mount` is not on the disk that the look began on: another mount of the same device (a bind mount), or
+// another device under the same mount (a Btrfs volume).
+bool elsewhere(quint64 device, quint64 mount, quint64 topDevice, quint64 topMount);
+
+// What asking for an access rule answered: an answer that is no answer counts as a rule.
+bool countsAsRule(ssize_t size, int error);
 
 // Whether the item pinned as `fd` (O_PATH | O_NOFOLLOW) may become the person's, `enclosed`: with everything in it.
 Look look(int fd, const Surroundings &about, bool enclosed, const std::function<bool()> &interrupted);
@@ -97,7 +141,7 @@ Look look(int fd, const Surroundings &about, bool enclosed, const std::function<
 QStringList command(const Account &me, bool enclosed);
 
 // The setuid and setgid bits of the person's files, in the folder pinned as `fd` or of that file: the kernel leaves setgid on a file whose
-// group can't run it. A folder its owner can't enter is opened for the time of it.
+// group can't run it. A folder of theirs that they can't enter is opened for the time of it.
 void clearSpecialBits(int fd, uid_t me, const std::function<bool()> &interrupted);
 
 // Something of someone else's among the first items of `folder` (its own list only, `most` of them).

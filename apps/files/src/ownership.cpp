@@ -18,6 +18,7 @@
 #include <sys/xattr.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 
@@ -78,19 +79,25 @@ bool idOf(const QByteArray &path, Id &out)
     return true;
 }
 
-// The top of a system, this one or another disk's (some have only the second file).
+// The top of a system, this one or another disk's (some have only the second file). A question that fails is a yes, but in a folder
+// that can't be looked into.
 bool holdsSystem(int folder)
 {
     struct stat st{};
-    return ::fstatat(folder, "usr/lib/os-release", &st, AT_SYMLINK_NOFOLLOW) == 0 || ::fstatat(folder, "etc/os-release", &st, AT_SYMLINK_NOFOLLOW) == 0;
+    for (const char *file : {"usr/lib/os-release", "etc/os-release"}) {
+        if (::fstatat(folder, file, &st, AT_SYMLINK_NOFOLLOW) == 0 || (errno != ENOENT && errno != ENOTDIR && errno != EACCES && errno != ELOOP))
+            return true;
+    }
+    return false;
 }
 
-// An access rule beyond the three rows, or one that a folder gives to what is made in it. An answer that is no answer counts as one.
+// An access rule beyond the three rows, or one that a folder gives to what is made in it.
 bool hasRules(int fd)
 {
     const QByteArray name = procName(fd);
     for (const char *rule : {"system.posix_acl_access", "system.posix_acl_default"}) {
-        if (::getxattr(name.constData(), rule, nullptr, 0) >= 0 || (errno != ENODATA && errno != ENOTSUP))
+        const ssize_t size = ::getxattr(name.constData(), rule, nullptr, 0);
+        if (countsAsRule(size, errno))
             return true;
     }
     return false;
@@ -147,31 +154,37 @@ struct Walk {
         if (inside && depth >= kMostFolders)
             return stopAt(Stop::Deep, {});
         const int fd = ::open(procName(pinned).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+        const bool closed = fd < 0 && errno == EACCES;
         DIR *dir = fd >= 0 ? ::fdopendir(fd) : nullptr;
         if (!dir) {
             if (fd >= 0)
                 ::close(fd);
-            // Taken alone, a folder that can't be looked into is taken as it is.
-            return inside ? stopAt(Stop::Closed, prefix) : true;
+            if (!closed)
+                return stopAt(Stop::Unknown, prefix);
+            // Alone, a folder that can't be looked into is taken as it is. The one that a repair of the disk fills is the system's to read, and is
+            // empty but after one.
+            return !inside || (depth == 1 && top.mountRoot && prefix == "lost+found") || stopAt(Stop::Closed, prefix);
         }
         const std::unique_ptr<DIR, int (*)(DIR *)> closes(dir, ::closedir);
         for (;;) {
             errno = 0;
             const struct dirent *entry = ::readdir(dir);
             if (!entry)
-                return errno == 0 || !inside || stopAt(Stop::Closed, prefix);
+                return errno == 0 || stopAt(Stop::Unknown, prefix);
             if (qstrcmp(entry->d_name, ".") == 0 || qstrcmp(entry->d_name, "..") == 0)
                 continue;
             if (interrupted())
                 return stopAt(Stop::Interrupted, {});
             const QByteArray at = prefix.isEmpty() ? QByteArray(entry->d_name) : prefix + '/' + entry->d_name;
             const Fd child(::openat(::dirfd(dir), entry->d_name, O_PATH | O_NOFOLLOW | O_CLOEXEC));
-            Facts facts;
-            if (child < 0 || !factsOf(child, facts)) {
-                if (!inside || errno == ENOENT)
+            if (child < 0) {
+                if (errno == ENOENT || (errno == EACCES && !inside))
                     continue;
-                return stopAt(Stop::Closed, prefix);
+                return stopAt(errno == EACCES ? Stop::Closed : Stop::Unknown, prefix);
             }
+            Facts facts;
+            if (!factsOf(child, facts))
+                return stopAt(Stop::Unknown, prefix);
             if (S_ISDIR(facts.state.mode)) {
                 if (about.system.contains(facts.id) || holdsSystem(child))
                     return stopAt(Stop::System, at);
@@ -186,7 +199,7 @@ struct Walk {
     bool item(int child, const Facts &facts, const QByteArray &at, int depth)
     {
         const mode_t kind = facts.state.mode & S_IFMT;
-        if (facts.mount != top.mount || facts.id.first != top.id.first)
+        if (elsewhere(facts.id.first, facts.mount, top.id.first, top.mount))
             return stopAt(Stop::Mounted, at);
         if (facts.state.uid != about.me.uid)
             ++out.count;
@@ -198,11 +211,9 @@ struct Walk {
         }
         if (about.busy.contains(facts.id))
             return stopAt(Stop::InUse, at);
-        // The folder that a repair of the disk fills is the system's to read, and is empty but after one.
-        if (kind == S_IFDIR && depth == 0 && top.mountRoot && at == "lost+found")
-            return true;
         if (hasRules(child))
             return stopAt(Stop::Rules, at);
+        out.openToOthers = out.openToOthers || (facts.state.mode & S_IWOTH);
         if (kind == S_IFREG) {
             if (facts.state.names > 1) {
                 auto &met = names[facts.id];
@@ -213,7 +224,6 @@ struct Walk {
             }
             return true;
         }
-        out.openToOthers = out.openToOthers || (facts.state.mode & S_IWOTH);
         return folder(child, at, depth + 1, true);
     }
 };
@@ -236,31 +246,58 @@ QByteArray unescaped(const QByteArray &text)
     return out;
 }
 
-Account account()
+Sources::Sources()
+    : uid(::getuid()), effectiveUid(::geteuid()), gid(::getgid()), effectiveGid(::getegid()), people([](uid_t me) {
+        // The list is read with one cursor for the whole process.
+        static QMutex one;
+        const QMutexLocker lock(&one);
+        QList<Person> out;
+        const auto add = [&out](const passwd *pw) { out << Person{pw->pw_uid, pw->pw_gid, pw->pw_name, pw->pw_dir}; };
+        // By its number first: not every service that knows accounts lists them. With a buffer of one's own, as the interface asks for names too.
+        std::vector<char> room(1 << 16);
+        passwd entry{};
+        passwd *pw = nullptr;
+        if (::getpwuid_r(me, &entry, room.data(), room.size(), &pw) != 0 || !pw)
+            return out;
+        add(pw);
+        ::setpwent();
+        while (const passwd *next = ::getpwent())
+            add(next);
+        ::endpwent();
+        return out;
+    })
+{
+}
+
+static Account accountOf(const Sources &from, const QList<Person> &people)
 {
     Account me;
-    if (::getuid() != ::geteuid() || ::getgid() != ::getegid() || ::getuid() == 0)
+    if (from.uid != from.effectiveUid || from.gid != from.effectiveGid || from.uid == 0 || people.isEmpty() || people.first().uid != from.uid)
         return me;
-    // The calls with a buffer of one's own: the interface asks for names too.
-    std::vector<char> room(1 << 16);
-    passwd entry{};
-    passwd *pw = nullptr;
-    if (::getpwuid_r(::getuid(), &entry, room.data(), room.size(), &pw) != 0 || !pw || pw->pw_uid == 0)
-        return me;
-    me.uid = pw->pw_uid;
-    me.gid = pw->pw_gid;
-    const QByteArray name(pw->pw_name);
+    const Person &person = people.first();
+    me.uid = person.uid;
+    me.gid = person.gid;
     char resolved[PATH_MAX];
-    if (pw->pw_dir && ::realpath(pw->pw_dir, resolved) && qstrcmp(resolved, "/") != 0)
+    if (!person.home.isEmpty() && ::realpath(person.home.constData(), resolved) && qstrcmp(resolved, "/") != 0)
         me.home = resolved;
+    for (const Person &other : people)
+        me.sharedGroup = me.sharedGroup || (other.gid == me.gid && other.uid != me.uid);
+    std::vector<char> room(1 << 16);
     group own{};
     group *gr = nullptr;
     if (::getgrgid_r(me.gid, &own, room.data(), room.size(), &gr) == 0 && gr) {
         me.group = QFile::decodeName(gr->gr_name);
         for (char **member = gr->gr_mem; member && *member; ++member)
-            me.sharedGroup = me.sharedGroup || name != *member;
+            me.sharedGroup = me.sharedGroup || person.name != *member;
+    } else {
+        me.group = QString::number(me.gid);
     }
     return me;
+}
+
+Account account(const Sources &from)
+{
+    return accountOf(from, from.people(from.uid));
 }
 
 QString nameOf(uid_t uid)
@@ -288,13 +325,11 @@ bool inPlace(const QByteArray &path, const QByteArray &home, int *depth)
     return place > 0;
 }
 
-Surroundings surroundings()
+Surroundings surroundings(const Sources &from)
 {
-    // The list of accounts is read with one cursor for the whole process.
-    static QMutex one;
-    const QMutexLocker lock(&one);
     Surroundings about;
-    about.me = account();
+    const QList<Person> people = from.people(from.uid);
+    about.me = accountOf(from, people);
     Id id;
     for (const char *folder : {"/", "/home", "/bin", "/boot", "/dev", "/efi", "/etc", "/lib", "/lib32", "/lib64", "/opt", "/proc", "/root", "/run", "/sbin", "/sys", "/tmp", "/usr", "/var"}) {
         if (idOf(folder, id))
@@ -302,55 +337,101 @@ Surroundings surroundings()
     }
     if (idOf(about.me.home, id) && about.system.contains(id))
         about.me.home.clear();
-    ::setpwent();
-    while (const passwd *pw = ::getpwent()) {
+    const auto addHome = [&about](const QByteArray &home, bool ofPeople) {
         char resolved[PATH_MAX];
-        if (!pw->pw_dir || !::realpath(pw->pw_dir, resolved) || qstrcmp(resolved, "/") == 0)
-            continue;
+        Id id;
+        if (home.isEmpty() || !::realpath(home.constData(), resolved) || qstrcmp(resolved, "/") == 0 || !idOf(resolved, id))
+            return;
         about.homePaths << resolved;
-        if (idOf(resolved, id))
-            about.homes.insert(id);
-        if (pw->pw_gid == about.me.gid && pw->pw_uid != about.me.uid)
-            about.me.sharedGroup = true;
-    }
-    ::endpwent();
+        about.homes.insert(id);
+        if (ofPeople)
+            about.othersHomes.insert(id);
+    };
+    constexpr uid_t kFirstPerson = 1000; // UID_MIN of login.defs; below, services, and what is in /srv/http is no one's own
+    constexpr uid_t kNobody = 65534;
+    for (const Person &person : people)
+        addHome(person.home, person.uid >= kFirstPerson && person.uid != kNobody);
     // The homes of accounts that are not in the list (systemd-homed, a directory service).
-    if (DIR *dir = ::opendir("/home")) {
+    const QByteArray homes = QFile::encodeName(from.homes);
+    if (DIR *dir = ::opendir(homes.constData())) {
         while (const struct dirent *entry = ::readdir(dir)) {
-            if (entry->d_name[0] != '.' && idOf(QByteArrayLiteral("/home/") + entry->d_name, id))
-                about.homes.insert(id);
+            if (entry->d_name[0] != '.')
+                addHome(homes + '/' + entry->d_name, true);
         }
         ::closedir(dir);
     }
+    Id mine;
+    if (idOf(about.me.home, mine))
+        about.othersHomes.remove(mine);
     // "36 35 98:0 /root /mount\040point rw - ext4 /dev/sda1 rw"
-    const QByteArrayList mounts = contentOf(QStringLiteral("/proc/self/mountinfo")).split('\n');
-    for (const QByteArray &line : mounts) {
+    const QByteArrayList lines = contentOf(from.proc + QStringLiteral("/self/mountinfo")).split('\n');
+    for (const QByteArray &line : lines) {
         const QByteArrayList fields = line.split(' ');
         const qsizetype dash = fields.indexOf("-");
         if (fields.size() < 7 || dash < 0 || dash + 1 >= fields.size() || !keepsOwners(fields.at(dash + 1)))
             continue;
-        const QByteArray point = unescaped(fields.at(4));
-        if (!inPlace(point, about.me.home) && point != about.me.home && idOf(point, id))
+        Mount mount{fields.at(0).toULongLong(), fields.at(2), unescaped(fields.at(3)), unescaped(fields.at(4)), false};
+        // A disk mounted right there, for a repair, is one of those too: its folders are.
+        mount.place = inPlace(mount.point, about.me.home) || mount.point == about.me.home || mount.point == "/mnt" || mount.point == "/media" || mount.point == "/srv";
+        if (!mount.place && idOf(mount.point, id))
             about.system.insert(id);
+        about.mounts << mount;
     }
-    const QByteArrayList swaps = contentOf(QStringLiteral("/proc/swaps")).split('\n').mid(1);
+    const QByteArrayList swaps = contentOf(from.proc + QStringLiteral("/swaps")).split('\n').mid(1);
     for (const QByteArray &line : swaps) {
         const QByteArray path = unescaped(line.left(line.indexOf(' ')));
         if (!path.isEmpty() && idOf(path, id))
             about.busy.insert(id);
     }
-    if (DIR *dir = ::opendir("/sys/block")) {
+    const QString blocks = from.sys + QStringLiteral("/block/");
+    if (DIR *dir = ::opendir(QFile::encodeName(blocks).constData())) {
         while (const struct dirent *entry = ::readdir(dir)) {
             if (qstrncmp(entry->d_name, "loop", 4) != 0)
                 continue;
-            const QByteArray path = contentOf(QStringLiteral("/sys/block/%1/loop/backing_file").arg(QFile::decodeName(entry->d_name)));
+            const QByteArray path = contentOf(blocks + QFile::decodeName(entry->d_name) + QStringLiteral("/loop/backing_file"));
             if (path.endsWith('\n') && idOf(path.chopped(1), id))
                 about.busy.insert(id);
         }
         ::closedir(dir);
     }
-    about.linksProtected = contentOf(QStringLiteral("/proc/sys/fs/protected_hardlinks")).trimmed() == "1";
+    about.linksProtected = contentOf(from.proc + QStringLiteral("/sys/fs/protected_hardlinks")).trimmed() == "1";
     return about;
+}
+
+int pin(const QByteArray &path)
+{
+    const int fd = ::open(path.constData(), O_PATH | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0)
+        return -errno;
+    if (fd > STDERR_FILENO)
+        return fd;
+    const int above = ::fcntl(fd, F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
+    const int error = errno;
+    ::close(fd);
+    return above < 0 ? -error : above;
+}
+
+bool elsewhere(quint64 device, quint64 mount, quint64 topDevice, quint64 topMount)
+{
+    return device != topDevice || mount != topMount;
+}
+
+bool countsAsRule(ssize_t size, int error)
+{
+    return size >= 0 || (error != ENODATA && error != ENOTSUP);
+}
+
+// The system, or anything else that this computer has mounted outside the places, is somewhere in the folder `path` of `mount`: whoever owns
+// a folder above can put something else in its place. Said by the list of mounts alone, so of a folder that can't be looked into too.
+static bool aboveTheSystem(const QByteArray &path, const Mount &mount, const QList<Mount> &mounts)
+{
+    const QByteArray point = mount.point == "/" ? QByteArray() : mount.point;
+    if (path != point && !path.startsWith(point + '/'))
+        return true; // not where the list says
+    const QByteArray inside = (mount.root == "/" ? QByteArray() : mount.root) + path.mid(point.size());
+    return std::any_of(mounts.cbegin(), mounts.cend(), [&](const Mount &other) {
+        return !other.place && other.id != mount.id && other.disk == mount.disk && (other.root == inside || other.root.startsWith(inside + '/'));
+    });
 }
 
 Look look(int fd, const Surroundings &about, bool enclosed, const std::function<bool()> &interrupted)
@@ -361,8 +442,10 @@ Look look(int fd, const Surroundings &about, bool enclosed, const std::function<
         return out;
     };
     Facts facts;
-    if (fd < 0 || !factsOf(fd, facts))
-        return stopped(Stop::Gone);
+    if (fd < 0)
+        return stopped(fd == -ENOENT || fd == -ENOTDIR ? Stop::Gone : Stop::Unknown);
+    if (!factsOf(fd, facts))
+        return stopped(Stop::Unknown);
     out.state = facts.state;
     out.folder = S_ISDIR(facts.state.mode);
     if (facts.state.names == 0)
@@ -381,23 +464,30 @@ Look look(int fd, const Surroundings &about, bool enclosed, const std::function<
     // The folders it is in, from the place down to the item itself.
     const QByteArrayList parts = out.path.split('/').mid(1);
     QByteArray at;
-    int system = -1; // where another disk's system begins
     for (int i = 0; i < parts.size(); ++i) {
         at += '/' + parts.at(i);
-        if (i < depth)
+        if (i < depth - 1)
             continue;
         const Fd folder(::open(at.constData(), O_PATH | O_NOFOLLOW | O_CLOEXEC));
         Facts here;
-        if (folder < 0 || !factsOf(folder, here))
-            return stopped(Stop::Changed);
+        if (folder < 0)
+            return stopped(errno == ENOENT || errno == ENOTDIR || errno == EACCES ? Stop::Changed : Stop::Unknown);
+        if (!factsOf(folder, here))
+            return stopped(Stop::Unknown);
         if (i == parts.size() - 1 && here.id != facts.id)
             return stopped(Stop::Changed);
         if (about.system.contains(here.id))
             return stopped(Stop::System);
-        if (system < 0 && S_ISDIR(here.state.mode) && holdsSystem(folder))
-            system = i;
+        // Another disk's system, a system in the home of that one: of each, only what is in its "home" can be taken.
+        if (S_ISDIR(here.state.mode) && holdsSystem(folder) && (parts.size() < i + 3 || parts.at(i + 1) != "home"))
+            return stopped(Stop::System);
+        if (about.othersHomes.contains(here.id))
+            return stopped(Stop::Home);
     }
-    if (system >= 0 && (parts.size() < system + 3 || parts.at(system + 1) != "home"))
+    const auto mount = std::find_if(about.mounts.cbegin(), about.mounts.cend(), [&facts](const Mount &m) { return m.id == facts.mount; });
+    if (mount == about.mounts.cend() && !about.anyDisk)
+        return stopped(Stop::Disk);
+    if (mount != about.mounts.cend() && aboveTheSystem(out.path, *mount, about.mounts))
         return stopped(Stop::System);
     if (about.homes.contains(facts.id))
         return stopped(Stop::Home);
@@ -418,12 +508,12 @@ Look look(int fd, const Surroundings &about, bool enclosed, const std::function<
     if (hasRules(fd))
         return stopped(Stop::Rules);
     const bool mine = facts.state.uid == about.me.uid;
+    out.openToOthers = facts.state.mode & S_IWOTH;
     if (!out.folder)
         return mine ? stopped(Stop::Nothing) : (out.count = 1, out);
     if (enclosed && !about.linksProtected)
         return stopped(Stop::Unprotected);
 
-    out.openToOthers = facts.state.mode & S_IWOTH;
     out.count = mine ? 0 : 1;
     Walk walk{about, interrupted, facts, out, {}};
     if (!walk.folder(fd, {}, 0, enclosed))
@@ -449,7 +539,10 @@ namespace
 void clearBits(int pinned, uid_t me, quint64 mount, const std::function<bool()> &interrupted, int depth)
 {
     Facts facts;
-    if (!factsOf(pinned, facts) || facts.state.uid != me || facts.mount != mount)
+    const bool known = factsOf(pinned, facts);
+    const bool mine = facts.state.uid == me;
+    // A walk that stopped midway leaves the folder itself, changed last, to someone else: what it holds counts all the same.
+    if (!known || facts.mount != mount || (!mine && !S_ISDIR(facts.state.mode)))
         return;
     const QByteArray self = procName(pinned);
     const unsigned mode = facts.state.mode & 07777;
@@ -460,7 +553,7 @@ void clearBits(int pinned, uid_t me, quint64 mount, const std::function<bool()> 
     }
     if (!S_ISDIR(facts.state.mode) || depth >= kMostFolders)
         return;
-    const bool closed = (mode & (S_IRUSR | S_IXUSR)) != (S_IRUSR | S_IXUSR);
+    const bool closed = mine && (mode & (S_IRUSR | S_IXUSR)) != (S_IRUSR | S_IXUSR);
     if (closed && ::chmod(self.constData(), mode | S_IRUSR | S_IXUSR) != 0)
         return;
     const int fd = ::open(self.constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);

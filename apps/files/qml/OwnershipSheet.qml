@@ -15,14 +15,12 @@ Sheet {
     readonly property string phase: root.change ? root.change.phase : ""
     readonly property bool ready: root.phase === "ready"
 
-    // False when Files is already taking another item.
-    function ask(url: url, back: Item): bool {
+    function ask(url: url, back: Item): void {
         root.change = root.app.takeOwnership(url);
         if (!root.change)
-            return false;
+            return;
         root.focusBack = back;
         root.open();
-        return true;
     }
 
     function forget(): void {
@@ -33,10 +31,10 @@ Sheet {
 
     title: qsTr("Take ownership of “%1”?").arg(root.change ? root.change.name : "")
     message: {
-        if (!root.change || root.phase === "looking" && root.change.owner === "")
+        if (!root.change || root.change.owner === "")
             return "";
         if (root.phase === "refused")
-            return root.change.owner === "" ? "" : qsTr("It belongs to %1 and is in “%2”.").arg(DisplayName.text(root.change.owner)).arg(root.change.place);
+            return qsTr("It belongs to %1 and is in “%2”.").arg(DisplayName.text(root.change.owner)).arg(root.change.place);
         if (root.change.mine)
             return qsTr("The folder is yours. What belongs to someone else in it becomes yours and takes your group; permissions stay. The system asks for an administrator, and Undo can’t give it back.");
         return qsTr("It belongs to %1 and is in “%2”. It becomes yours and takes your group; its permissions stay. The system asks for an administrator, and Undo can’t give it back.").arg(DisplayName.text(root.change.owner)).arg(root.change.place);
@@ -46,7 +44,9 @@ Sheet {
     confirmEnabled: root.ready
     confirmHandler: () => {
         const change = root.change;
-        change.begin();
+        const refused = change.begin();
+        if (refused !== "")
+            return refused;
         root.change = null;
         root.begun(change);
         return "";

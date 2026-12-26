@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLocale>
+#include <QPointer>
 #include <QProcess>
 
 #include <fcntl.h>
@@ -147,14 +148,16 @@ void OwnershipChange::look(bool thenAsk)
         this,
         [found, pin = m_pin, interrupt = m_interrupt, enclosed = m_enclosed, url = m_url] {
             if (pin->fd < 0 && url.isLocalFile())
-                pin->fd = ::open(QFile::encodeName(url.toLocalFile()).constData(), O_PATH | O_NOFOLLOW | O_CLOEXEC);
+                pin->fd = Ownership::pin(QFile::encodeName(url.toLocalFile()));
             const Ownership::Surroundings about = surroundingsForTests() ? surroundingsForTests()() : Ownership::surroundings();
             found->me = about.me;
             found->look = Ownership::look(pin->fd, about, enclosed, [&interrupt] { return *interrupt || Workers::stopping(); });
             // Its folder is the person's: what is in it is what there is to take.
             if (!enclosed && found->look.folder && found->look.stop == Ownership::Stop::None && found->look.state.uid == about.me.uid)
                 found->look.stop = Ownership::Stop::Nothing;
-            found->owner = Ownership::nameOf(found->look.state.uid);
+            // Nothing is known of an item that could not be pinned.
+            if (!found->look.path.isEmpty())
+                found->owner = Ownership::nameOf(found->look.state.uid);
         },
         [this, found, interrupt = m_interrupt, thenAsk] {
             if (interrupt != m_interrupt)
@@ -190,12 +193,19 @@ void OwnershipChange::look(bool thenAsk)
         });
 }
 
-void OwnershipChange::begin()
+QString OwnershipChange::begin()
 {
-    if (m_phase != QLatin1String("ready") || asker().isEmpty())
-        return;
+    static QPointer<OwnershipChange> asking;
+    if (asking && asking->m_phase == QLatin1String("asking"))
+        return tr("Files is already taking another item. Try again when it is done.");
+    if (asker().isEmpty())
+        return tr("There is no way to ask for an administrator here.");
+    if (m_phase != QLatin1String("ready"))
+        return sentence(Ownership::Stop::Changed, {});
+    asking = this;
     m_keepsFiles = std::make_unique<QEventLoopLocker>();
     look(true);
+    return {};
 }
 
 void OwnershipChange::close()
@@ -252,18 +262,26 @@ void OwnershipChange::after(int code)
 {
     auto now = std::make_shared<struct stat>();
     auto read = std::make_shared<bool>(false);
+    auto place = std::make_shared<QByteArray>();
+    const bool ran = code != kPutAway && code != kRefused;
     Workers::run(
         this,
-        [pin = m_pin, now, read, me = m_me.uid, enclosed = m_enclosed] {
+        [pin = m_pin, now, read, place, ran, me = m_me.uid, enclosed = m_enclosed] {
             *read = ::fstat(pin->fd, now.get()) == 0;
-            if (*read && now->st_uid == me && (enclosed || S_ISREG(now->st_mode)))
+            // Also after a walk that stopped midway: what it had taken by then is the person's.
+            if (*read && ran && (enclosed || S_ISREG(now->st_mode)))
                 Ownership::clearSpecialBits(pin->fd, me, [] { return Workers::stopping(); });
+            // Renamed or moved meanwhile: a card follows its item.
+            if (*read && now->st_nlink > 0)
+                *place = QFile::symLinkTarget(QStringLiteral("/proc/self/fd/%1").arg(pin->fd)).toUtf8();
         },
-        [this, code, now, read] {
+        [this, code, now, read, place] {
             const bool taken = *read && now->st_uid == m_me.uid && now->st_gid == m_me.gid;
             const bool untouched = *read && now->st_uid == m_look.state.uid && now->st_gid == m_look.state.gid;
             const QString trouble = outcome(code, taken, untouched, m_enclosed, name());
             m_keepsFiles.reset();
+            if (!place->isEmpty())
+                m_url = QUrl::fromLocalFile(QString::fromUtf8(*place));
             emit ended(trouble);
             deleteLater();
         });
@@ -278,7 +296,7 @@ QString OwnershipChange::sentence(Ownership::Stop stop, const QByteArray &at)
     case Stop::None:
         break;
     case Stop::Gone:
-        return tr("It is no longer there.");
+        return tr("It can’t be found.");
     case Stop::Special:
         return itself ? tr("Only files and folders can be taken.") : tr("“%1”, inside, is neither a file nor a folder.").arg(inside);
     case Stop::Place:
@@ -286,7 +304,7 @@ QString OwnershipChange::sentence(Ownership::Stop stop, const QByteArray &at)
     case Stop::System:
         return itself ? tr("It belongs to a system, this computer’s or another disk’s.") : tr("“%1”, inside, belongs to a system, this computer’s or another disk’s.").arg(inside);
     case Stop::Home:
-        return itself ? tr("It is someone’s home folder, or holds one.") : tr("“%1”, inside, is someone’s home folder.").arg(inside);
+        return itself ? tr("It is someone’s home folder, holds one, or is in someone else’s.") : tr("“%1”, inside, is someone’s home folder.").arg(inside);
     case Stop::Names:
         return itself ? tr("It has other names elsewhere, and they would change too.") : tr("“%1”, inside, has another name outside this folder, and it would change too.").arg(inside);
     case Stop::InUse:
@@ -302,6 +320,8 @@ QString OwnershipChange::sentence(Ownership::Stop stop, const QByteArray &at)
         return tr("“%1”, inside, is another disk.").arg(inside);
     case Stop::Closed:
         return itself ? tr("It can’t be looked into. Take it first, alone.") : tr("“%1”, inside, can’t be looked into. Take it first, alone.").arg(inside);
+    case Stop::Unknown:
+        return itself ? tr("Files couldn’t look at it.") : tr("Files couldn’t look at “%1”, inside.").arg(inside);
     case Stop::Deep:
         return tr("It has too many folders inside one another.");
     case Stop::Unprotected:

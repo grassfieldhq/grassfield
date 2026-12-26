@@ -559,7 +559,7 @@ public:
     // Apply to enclosed items (confirmed by the window): the folder's privileges to everything in it, with chmod's + and -
     // operators (ADR-0028 probe 12: special bits kept); items of other users are left as they are and counted.
     Q_INVOKABLE void applyToEnclosed(const QUrl &url);
-    // Take Ownership… (ADR-0092): the item looked at for the card's sheet, an OwnershipChange; null while the system asks for another one.
+    // Take Ownership… (ADR-0092): the item looked at for the card's sheet, an OwnershipChange; null for what is no item of a disk.
     // It is the sheet's to begin() or close(). What goes wrong is said by operationFailed when no card hears it.
     Q_INVOKABLE QObject *takeOwnership(const QUrl &url);
     // Whether a folder of the person's has something of someone else's among its first items; othersFound(url, found) answers.
