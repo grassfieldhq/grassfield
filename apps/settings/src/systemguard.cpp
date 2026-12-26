@@ -603,7 +603,8 @@ bool asksForPassword(const QStringList &argv)
 
 bool runsAlone(const QStringList &argv)
 {
-    return asksForPassword(argv) || isExtensionRepair(argv);
+    // The makers' firmware list and the terminal's font: a few seconds, during which the page says so and the button rests.
+    return asksForPassword(argv) || isExtensionRepair(argv) || (!argv.isEmpty() && (argv.first() == QLatin1String("fwupdmgr") || argv.first() == QLatin1String("omarchy-font-set")));
 }
 
 int actionTimeoutMs(const QStringList &argv, int requested)

@@ -260,6 +260,7 @@ TEST(SystemGuard, FirmwareAndSnapshots)
     for (const char *verb : {"update", "install", "downgrade", "modify-config", "disable-remote"})
         EXPECT_FALSE(isAllowedAction({QStringLiteral("fwupdmgr"), QString::fromLatin1(verb)})) << verb;
     EXPECT_GE(actionTimeoutMs(refresh, 15000), 60000);
+    EXPECT_TRUE(runsAlone(refresh)) << "the page says that it looks, and a second click starts nothing";
     const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
     for (const char *command : {"omarchy-update-firmware", "omarchy-snapshot create", "omarchy-snapshot list", "omarchy-snapshot restore"})
         EXPECT_TRUE(isLaunch({terminal, QString::fromLatin1(command)})) << command;
