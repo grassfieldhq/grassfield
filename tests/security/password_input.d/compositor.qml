@@ -5,6 +5,8 @@ import QtQuick.Window
 import QtWayland.Compositor
 import QtWayland.Compositor.XdgShell
 
+// Qt declares XdgShell and TextInputManagerV3 through C++ templates that its own type files leave out.
+// qmllint disable import unresolved-type
 WaylandCompositor {
     id: compositor
 
