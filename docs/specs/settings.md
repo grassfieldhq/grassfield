@@ -692,6 +692,25 @@ Installed: a switch, and Orca Settings… (voice, speed, keys). The shell starts
 (`shell/services/ScreenReader.qml`); Super + F5 turns it on or off from anywhere (`screenreader toggle`). The pane says its limits: the
 login screen has no voice, an app is read only as far as its makers described it, Terminal is not read.
 
+## Colour filters (audit 2, A11-41; ADR-0084)
+
+Accessibility > Display > Colour Filters: a switch (`accessibility.colorFilter`, off), the filter (`accessibility.colorFilterKind`: green and red
+(deuteranopia, the default), red and green (protanopia), blue and yellow (tritanopia), greyscale), its strength in tenths
+(`accessibility.colorFilterStrength`, 0.1 to 1) and a row of colours to compare, seen through the filter as everything is. The search finds it
+under « daltonien », « filtre de couleur », "color blind" (`SearchIndex.places`, `accessibility-display#color-filters`).
+
+- **What draws it.** Hyprland's `decoration:screen_shader`: one fragment shader over each finished picture, on every display, the lock screen
+  included. `shell/platform/ColorFilter.js` writes it (one 3 x 3 matrix on linear light; its published sources are named there) into
+  `$XDG_RUNTIME_DIR/grassfield/color-filter-<kind>-<percent>.frag`, `ColorFilter.qml` asks for it with a guarded `hl.config`, again after a config
+  reload. Turning it off puts back what was there: a shader of the person's own, and `render:direct_scanout`, which is 0 while a filter is on (a
+  full-screen game shown without the compositor would escape it).
+- **Always readable.** Every row of each matrix adds up to 1: white, black and greys never change; greyscale keeps each colour's luminance, so
+  the contrast of a text does not change either. The way back is never hidden: the page stays readable, and Super+Alt+9 turns the filter off and on.
+- **What keeps the true colours.** Captures, recordings and shared screens (Hyprland leaves the shader out of them), and a pointer the display draws
+  itself. Night Light goes on beside it (the display's colour correction, not a shader).
+- **Cost.** One pass per picture drawn, nothing else: the shader uses none of the values that change between two pictures (time, pointer), so an idle
+  desktop is not drawn again (measured: 15 s idle, the compositor's processor time is the same with and without it).
+
 ## Original settings (audit 2, A2b-29)
 At the end of each pane that holds settings of Grassfield (`RestoreFoot.qml`, `Restore.js`: the keys of each pane), "Restore Original
 Settings…" appears once one of them differs from `config/defaults`; at the end of General it is "Restore All Original Settings…". A

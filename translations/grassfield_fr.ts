@@ -435,6 +435,58 @@
         <translation>Surfaces opaques au lieu de translucides.</translation>
     </message>
     <message>
+        <source>Colour Filters</source>
+        <translation>Filtres de couleur</translation>
+    </message>
+    <message>
+        <source>Colour filter</source>
+        <translation>Filtre de couleur</translation>
+    </message>
+    <message>
+        <source>Changes the colours of the whole screen, so that those you confuse look different.</source>
+        <translation>Change les couleurs de tout l’écran, pour que celles que vous confondez se distinguent.</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Filtre</translation>
+    </message>
+    <message>
+        <source>Green and red (deuteranopia)</source>
+        <translation>Vert et rouge (deutéranopie)</translation>
+    </message>
+    <message>
+        <source>Red and green (protanopia)</source>
+        <translation>Rouge et vert (protanopie)</translation>
+    </message>
+    <message>
+        <source>Blue and yellow (tritanopia)</source>
+        <translation>Bleu et jaune (tritanopie)</translation>
+    </message>
+    <message>
+        <source>Greyscale</source>
+        <translation>Niveaux de gris</translation>
+    </message>
+    <message>
+        <source>Strength</source>
+        <translation>Intensité</translation>
+    </message>
+    <message>
+        <source>Strength of the filter</source>
+        <translation>Intensité du filtre</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Légère</translation>
+    </message>
+    <message>
+        <source>Full</source>
+        <translation>Complète</translation>
+    </message>
+    <message>
+        <source>Colours to compare</source>
+        <translation>Couleurs à comparer</translation>
+    </message>
+    <message>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
@@ -469,6 +521,10 @@
     <message>
         <source>Applying the new pointer colours…</source>
         <translation>Application des nouvelles couleurs du pointeur…</translation>
+    </message>
+    <message>
+        <source>Super + Alt + 9 turns the filter off and on from anywhere. Black, white and greys never change. Screenshots and shared screens keep the true colours.</source>
+        <translation>Super + Alt + 9 coupe et remet le filtre, où que vous soyez. Le noir, le blanc et les gris ne changent jamais. Les captures et les écrans partagés gardent les vraies couleurs.</translation>
     </message>
     <message>
         <source>Text size makes text larger everywhere: the menu bar, menus, Settings and apps.</source>
@@ -596,6 +652,10 @@
         <translation>Lecteur d’écran</translation>
     </message>
     <message>
+        <source>Contrast, colour filters, text and pointer</source>
+        <translation>Contraste, filtres de couleur, texte et pointeur</translation>
+    </message>
+    <message>
         <source>Motion</source>
         <translation>Mouvement</translation>
     </message>
@@ -622,14 +682,6 @@
     <message>
         <source>Grassfield does not write down what is said. A video’s own captions work in its app.</source>
         <translation>Grassfield n’écrit pas ce qui est dit. Les sous-titres d’une vidéo s’affichent dans son app.</translation>
-    </message>
-    <message>
-        <source>Colour filters</source>
-        <translation>Filtres de couleur</translation>
-    </message>
-    <message>
-        <source>There is no filter for colour blindness yet. Nothing in Grassfield is told by colour alone.</source>
-        <translation>Il n’y a pas encore de filtre pour le daltonisme. Grassfield ne dit jamais rien par la couleur seule.</translation>
     </message>
     <message>
         <source>Display</source>
@@ -3521,6 +3573,10 @@
     <message>
         <source>Turn the screen reader on or off</source>
         <translation>Allumer ou éteindre le lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>Turn the colour filter on or off</source>
+        <translation>Couper ou remettre le filtre de couleur</translation>
     </message>
     <message>
         <source>Next Desktop</source>
@@ -12665,6 +12721,14 @@
     <message>
         <source>add account new user person</source>
         <translation>ajouter compte nouvel utilisateur personne</translation>
+    </message>
+    <message>
+        <source>Colour Filters</source>
+        <translation>Filtres de couleur</translation>
+    </message>
+    <message>
+        <source>colour filters color blind blindness greyscale red green blue yellow</source>
+        <translation>filtres de couleur daltonien daltonisme niveaux de gris rouge vert bleu jaune</translation>
     </message>
     <message>
         <source>Text Size</source>

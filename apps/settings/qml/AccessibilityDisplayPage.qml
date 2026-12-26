@@ -81,7 +81,7 @@ SettingsPage {
     // choice, drawn through the filter as everything is: one compares there instead of leaving the page.
     SettingsGroup {
         caption: qsTr("Colour Filters")
-        footnote: qsTr("Super + Alt + 9 turns the filter off and on from anywhere. Black, white and greys never change. Screenshots and shared screens keep the true colours, and so does the pointer.")
+        footnote: qsTr("Super + Alt + 9 turns the filter off and on from anywhere. Black, white and greys never change. Screenshots and shared screens keep the true colours.")
 
         SettingsRow {
             place: "color-filters"
