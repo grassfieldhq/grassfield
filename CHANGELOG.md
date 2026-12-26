@@ -30,6 +30,11 @@ Format: one section per version, newest first.
   `Preferences` file is copied beside it as `Preferences.grassfield-backup`: with Chromium closed, copy it back over
   `Preferences` to get your theme again (Grassfield sets its appearance again at the next launch from the session).
 
+- New: say what you want done in Search, with a model on your computer (Ollama). "Work mode: dark, Calm, Files on the left" becomes a list
+  of actions; nothing has happened yet. Return runs them, Undo All puts back what was there, and Keep makes a command of them. It sets the
+  appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows, and nothing else. It needs a
+  model that passed our test: Qwen 3.5 4B (`qwen3.5:4b`) did, and Settings › Search says whether yours does.
+
 - New: Search works on the text you copied, with a model on your computer (Ollama): summarize, improve, translate or explain
   it. Type "summarize this" or "translate this to Spanish": the text is shown first, whole, and goes to the model only when you
   choose. A copied password is never read. A typed text works too: "translate to Spanish see you on Friday".

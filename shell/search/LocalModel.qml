@@ -4,6 +4,7 @@ import Quickshell.Io
 import qs.lib
 import qs.services
 import "LocalModel.js" as Ollama
+import "Say.js" as Say
 
 // The person's own Ollama, for Search (ADR-0067 D-4, ADR-0094 D-3; docs/specs/command-palette.md A1 and A2): what LocalModel.js
 // needs of the system, and the model Search offers. Nothing runs at rest: Search asks for a look when it opens, and a question runs
@@ -36,13 +37,15 @@ Scope {
         }, false);
     }
 
-    // What Settings > Search shows, after a look: {state: "off" | "looking" | "absent" | "present", models: [{name, size}]}.
+    // What Settings > Search shows, after a look: {state: "off" | "looking" | "absent" | "present", models: [{name, size, say (whether Say is
+    // offered with it)}], sayWith (a model that it is offered with)}.
     function summary(): var {
         root.look();
         const present = root.enabled && root.found.state === "present";
         return {
             state: !root.enabled ? "off" : root.looking ? "looking" : root.found.state,
-            models: present ? root.found.models.map(name => ({name: name, size: root.found.sizes[name]})) : []
+            models: present ? root.found.models.map(name => ({name: name, size: root.found.sizes[name], say: Say.passed(name)})) : [],
+            sayWith: Say.PASSED[0]
         };
     }
 

@@ -95,6 +95,22 @@ TestCase {
         compare(box.value, "llama3.2:3b", "a model that was removed: the first one, as the shell does");
     }
 
+    // Say (slice 2.5): offered with a model that passed, and the page says so when the chosen one did not.
+    function test_say() {
+        const some = Object.assign({}, twoModels, {sayWith: "mistral:7b", models: twoModels.models.map(m => Object.assign({say: m.name === "mistral:7b"}, m))});
+        const t = make([some]);
+        tryVerify(() => row(t, "Say what you want done").visible);
+        verify(row(t, "Say what you want done").subtitle.indexOf("Not with this model") === 0, row(t, "Say what you want done").subtitle);
+        verify(row(t, "Say what you want done").subtitle.indexOf("mistral:7b") > 0, "it names one that did");
+        t.store.set("search.localModel.model", "mistral:7b");
+        verify(row(t, "Say what you want done").subtitle.indexOf("nothing runs before") > 0);
+        t.store.set("search.localModel.enabled", false);
+        verify(!row(t, "Say what you want done").visible);
+        const old = make([twoModels]);
+        tryVerify(() => row(old, "Model").visible);
+        verify(!row(old, "Say what you want done").visible, "a shell that does not say it");
+    }
+
     function test_askSwitch() {
         const t = make([twoModels]);
         tryVerify(() => row(t, "Model").visible);

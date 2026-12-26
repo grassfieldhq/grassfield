@@ -667,7 +667,9 @@ Variants {
                     if (c.detail !== null) {
                         const act = Details.keyAction(event.key, event.modifiers, field.text === "", field.selectedText !== "", c.zone === "detail");
                         if (act !== "") {
-                            win.detailKey(act);
+                            // A key held down since the row does not press what came meanwhile.
+                            if (!event.isAutoRepeat || act !== "primary" && act !== "press")
+                                win.detailKey(act);
                             event.accepted = true;
                             return;
                         }

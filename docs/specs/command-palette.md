@@ -196,11 +196,11 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 
 ### 2.7 Local AI (owner decision D-net: local model only, opt-in by its presence)
 
-**Amended by ADR-0094 (2026-12-26, owner decisions Q-77 to Q-82; nothing of it is built yet).** The rows below stay the plan
+**Amended by ADR-0094 (2026-12-26, owner decisions Q-77 to Q-82; what is built is in its table of slices).** The rows below stay the plan
 for Ollama. Remote providers (Claude Code, then Codex) join the same row through `grassfield-ask`, off by default, with the
 destination written on the row. An agent acting on the system is not part of Search: ADR-0094 D-4. The visible name is **Ask**
 (« Demander »); "Ask Local Model" in the rows below reads Ask, with "On this computer" as its destination. **Say** (« Dire »,
-D-10) is a second row: a local model picks actions in a closed list, Search shows them and Return runs them. Row X6 stays true:
+D-10; `docs/specs/say.md`) is a second row: a local model picks actions in a closed list, Search shows them and Return runs them. Row X6 stays true:
 the model returns names, it runs nothing.
 
 | # | Feature [source] | Raycast | macOS 27 | Grassfield today | Proposal | Effort | Security note | Slices |
@@ -333,7 +333,7 @@ visual tests open it over the fixtures' IPC `search detail`.
 Puts what was typed to the person's own Ollama and shows the answer in the detail view. `Ask.js` (pure: the question a query makes, how an
 answer is read), `LocalModel.js` (pure: the request, the answer's lines, its ends), `LocalModel.qml` (the listener's identity, the
 processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
-- **The row.** Group "Ask", always the last one, when Ollama is found and the query has at least 2 characters. Its title is the text that
+- **The row.** Group "Ask", always the last one (Say stands just before it, `docs/specs/say.md`), when Ollama is found and the query has at least 2 characters. Its title is the text that
   will be sent, word for word; its subtitle is where it goes: "On this computer, with llama3.2:3b". A chip hides it: a chip narrows to
   results. When Ollama is found a moment after Search opened, the row joins and the selection does not move.
 - **It is never chosen for the person.** The first result is selected as before; when Ask is the only row, none is. Return right after
@@ -346,11 +346,11 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
   answer, anything else. Ollama's own error text is not shown nor written in the journal.
 - **It ends** with Stop, a new query, its view closed, Search closed and the lock. The connection closes, which makes Ollama stop. Nothing is
   kept: the question and its answer go with the view.
-- **What is sent:** the model's name and the text. No instruction, date, language, name, file, window or clipboard is added.
+- **What is sent:** the model's name and the text (Say's request is another one, with its closed list). No instruction, date, language, name, file, window or clipboard is added.
 - **Settings > Search > Ask** (slice 1.3, E4): the switch (`search.localModel.enabled`, on: it does nothing without a model); the model
   (`search.localModel.model`; empty, or removed since, means the first by name) among those found; and the memory it takes, at least the
   size Ollama gives for it, since it loads the whole model. Off, the shell asks Ollama nothing. The pane asks the running shell
-  (`search localModels`, which looks and answers `{state, models}`) when it is shown, when its window is active again and when the
+  (`search localModels`, which looks and answers `{state, models, sayWith}`) when it is shown, when its window is active again and when the
   switch is turned on, again every `settings.modelRetryMs` while the shell looks. Without a model it says which part is missing. "Keep
   conversations" has no control: conversations are out of 1.0 (A4, A5).
 - **When nothing is found** (slice 1.4): "No Results for “…”" stays, and Ask stands under it. It waits for the file search, as before, so the

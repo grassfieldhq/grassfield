@@ -81,7 +81,7 @@ Scope {
     property var fileHits: []
     // Filter chips under the field: the chip ids the unfiltered results offer, and the selected one ("" = all).
     // Nothing was found: no row, or Ask alone, which is an offer and no result. The "No Results" notice stands above it.
-    readonly property bool nothingFound: items.length === 0 || items[0].groupId === "ask"
+    readonly property bool nothingFound: items.length === 0 || items[0].groupId === "say" || items[0].groupId === "ask"
     // File search still running or about to start: the "No Results" notice waits for it.
     readonly property bool filesPending: fileTimer.running || liveSearches.length > 0
     property var chips: []
@@ -407,6 +407,7 @@ Scope {
     // The field shows `text`, as if it had been typed there.
     function showQuery(text: string): void {
         query = text;
+        closeDetails();
         clearStickyNotice();
         filter = "";
         closeActions();
@@ -448,8 +449,29 @@ Scope {
         onAsked: request => root.putQuestion(request, texts.answerId, text => root.updateDetail(texts.answerId, {text: text, message: ""}), (why, text) => root.answerEnded(texts.answerId, why, text))
     }
 
+    Say {
+        id: saying
+        model: root.localModel.model
+        place: root.localPlace
+        apps: root.appRecords
+        pages: root.settingsPageList
+        front: builtins.windowAddress
+        describe: builtins.describe
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+        }
+        onChanged: patch => root.updateDetail(saying.levelId, patch)
+        onAsked: request => root.putQuestion(request, saying.levelId, () => {}, (how, text, answer) => saying.answered(how, answer, root.endText(how, false)))
+        onQuestion: text => root.askModel(text)
+        onKeep: text => keeper.begin(text)
+        onLeft: root.hide()
+    }
+
     // Its level closed: nothing goes on being measured, and no text is kept.
     onDetailsChanged: {
+        if (saying.sentence !== "" && !details.some(l => l.id === saying.levelId))
+            saying.forget();
         if (why.running && !details.some(l => l.id === why.levelId))
             why.stop();
         if (texts.current !== null && !details.some(l => l.id === texts.textId || l.id === texts.answerId))
@@ -609,8 +631,12 @@ Scope {
             filter = "";
         g = Filters.apply(g, filter, filter !== "" ? chipLabels[filter] : "");
 
-        // Ask, always last: a chip narrows to results, and a question is none.
+        // Say, then Ask, always last: a chip narrows to results, and a sentence is none.
         const asked = localModel.model !== "" && filter === "" ? Ask.question(query) : "";
+        // What it sets are commands. A sentence that is a command already needs no model to become one.
+        const said = showCommands && diagnosis === null && text === null ? saying.row(asked) : null;
+        if (said !== null)
+            g.push({id: "say", title: qsTr("Say", "the results' group whose row turns a sentence into actions"), items: [said]});
         if (asked !== "")
             g.push({id: "ask", title: qsTr("Ask", "the results' group whose row asks a model"), items: (text !== null && text.text !== "" ? [mkText(text)] : []).concat([mkAsk(asked)])});
 
@@ -628,7 +654,7 @@ Scope {
         }
         groups = g;
         setResults(flat, rowList);
-        // Ask is never chosen for the person: Return right after typing opens a result, and sends nothing when there is none.
+        // Say and Ask are never chosen for the person: Return right after typing opens a result, and sends nothing when there is none.
         selected = sel >= 0 ? sel : nothingFound ? -1 : 0;
         if (keyStartMs > 0)
             console.info("grassfield-shell: search keystroke->results", Date.now() - keyStartMs, "ms,", flat.length, "results");
@@ -774,6 +800,9 @@ Scope {
             return;
         case "clip":
             clipPaste(item, false);
+            return;
+        case "say":
+            saying.start(item.title);
             return;
         case "ask":
             askModel(item.title);
@@ -1016,6 +1045,8 @@ Scope {
             why.action(id);
         else if (detail.id === texts.textId || detail.id === texts.answerId)
             texts.action(id);
+        else if (detail.id === saying.levelId)
+            saying.action(id);
         else if (id === "again")
             askModel(askedText);
     }
@@ -1083,7 +1114,7 @@ Scope {
         fileHitsOnly = false;
     }
 
-    // The question being answered: {handle, answer, level (the view it writes in), shown(text), ended(why, text)}, null when none is. A new question, its view closed, Search closed and the lock
+    // The question being answered: {handle, answer, level (the view it writes in), shown(text), ended(why, text, answer)}, null when none is. A new question, its view closed, Search closed and the lock
     // each end it, and nothing it still sends is read.
     property var question: null
     // The text of the last one, for Try Again (the view's title is shortened).
@@ -1116,7 +1147,7 @@ Scope {
     }
 
     // Puts `request` ({text, quick, room}, LocalModel.js) to the model of this computer; its answer goes to the open level `level`: `shown` as it
-    // comes, `ended` once, with how it ended (`endText` says it).
+    // comes, `ended` once, with how it ended (`endText` says it), the text as it is read and the answer as it came.
     function putQuestion(request: var, level: string, shown: var, ended: var): void {
         const q = {handle: null, answer: "", level: level, shown: shown, ended: ended};
         dropQuestion();
@@ -1154,10 +1185,10 @@ Scope {
 
     // The answer ended, `why` as LocalModel.js says it, or "long" (more than the view holds).
     function questionEnded(why: string): void {
-        const text = Ask.shown(question.answer);
+        const answer = question.answer;
         const ended = question.ended;
         dropQuestion();
-        ended(why, text);
+        ended(why, Ask.shown(answer), answer);
     }
 
     // How an answer ended, in words, "" when there is nothing to say.

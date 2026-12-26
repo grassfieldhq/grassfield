@@ -14321,6 +14321,126 @@
     </message>
 </context>
 <context>
+    <name>Say</name>
+    <message>
+        <source>%1. Shows the actions</source>
+        <comment>%1: On this computer, with a model&apos;s name; what the row does: nothing runs yet</comment>
+        <translation>%1. Montre les actions</translation>
+    </message>
+    <message>
+        <source>Choosing the actions…</source>
+        <translation>Choix des actions…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <comment>a button: puts the sentence to the model as a question</comment>
+        <translation>Demander</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Exécuter</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Undo All</source>
+        <translation>Tout annuler</translation>
+    </message>
+    <message>
+        <source>Keep…</source>
+        <comment>a button: keeps the actions as a command of one&apos;s own</comment>
+        <translation>Garder…</translation>
+    </message>
+    <message>
+        <source>Nothing has changed yet.</source>
+        <translation>Rien n’a encore changé.</translation>
+    </message>
+    <message>
+        <source>Nothing runs until every line can.</source>
+        <translation>Rien n’est exécuté tant qu’une ligne ne peut pas l’être.</translation>
+    </message>
+    <message>
+        <source>Running…</source>
+        <translation>En cours…</translation>
+    </message>
+    <message>
+        <source>Done.</source>
+        <comment>every action of the list ran</comment>
+        <translation>C’est fait.</translation>
+    </message>
+    <message>
+        <source>Not all of it could be done.</source>
+        <translation>Tout n’a pas pu être fait.</translation>
+    </message>
+    <message>
+        <source>Undone, except what you changed since.</source>
+        <translation>Annulé, sauf ce que vous avez changé depuis.</translation>
+    </message>
+    <message>
+        <source>This can’t be undone any more.</source>
+        <translation>Ce n’est plus annulable.</translation>
+    </message>
+    <message>
+        <source>Search can’t do all of this. It sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows.</source>
+        <translation>La Recherche ne peut pas faire tout cela. Elle règle l’apparence, le volume, les médias, Calme et l’éclairage nocturne, ouvre une app ou une page de Réglages, et place les fenêtres.</translation>
+    </message>
+    <message>
+        <source>The model’s answer can’t be used, so nothing was run.</source>
+        <translation>La réponse du modèle est inutilisable&#xa0;: rien n’a été exécuté.</translation>
+    </message>
+    <message>
+        <source>%1 (can’t be undone)</source>
+        <comment>%1: an action, for example Open Files</comment>
+        <translation>%1 (ne s’annule pas)</translation>
+    </message>
+    <message>
+        <source>%1 (could not be done)</source>
+        <comment>%1: an action</comment>
+        <translation>%1 (n’a pas pu être fait)</translation>
+    </message>
+    <message>
+        <source>%1 (the app is not installed)</source>
+        <comment>%1: an action</comment>
+        <translation>%1 (l’app n’est pas installée)</translation>
+    </message>
+    <message>
+        <source>%1 (no such window is open)</source>
+        <comment>%1: an action</comment>
+        <translation>%1 (aucune fenêtre de ce genre n’est ouverte)</translation>
+    </message>
+    <message>
+        <source>%1 (not on this computer now)</source>
+        <comment>%1: an action</comment>
+        <translation>%1 (impossible sur cet ordinateur pour l’instant)</translation>
+    </message>
+    <message>
+        <source>No window is in front</source>
+        <translation>Aucune fenêtre n’est au premier plan</translation>
+    </message>
+    <message>
+        <source>No app is called “%1”</source>
+        <translation>Aucune app ne s’appelle «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>“%1” can be several apps: %2</source>
+        <translation>«&#xa0;%1&#xa0;» peut désigner plusieurs apps&#xa0;: %2</translation>
+    </message>
+</context>
+<context>
     <name>ScopeBar</name>
     <message>
         <source>Search scope</source>
@@ -15247,6 +15367,11 @@
         <translation>Demander</translation>
     </message>
     <message>
+        <source>Say</source>
+        <comment>the results&apos; group whose row turns a sentence into actions</comment>
+        <translation>Dire</translation>
+    </message>
+    <message>
         <source>This script can&apos;t run: the script runner isn&apos;t connected</source>
         <translation>Ce script ne peut pas s’exécuter&#xa0;: l’exécuteur de scripts n’est pas connecté</translation>
     </message>
@@ -15475,6 +15600,19 @@
     <message>
         <source>Takes at least %1 of memory while it answers and for a few minutes after.</source>
         <translation>Occupe au moins %1 de mémoire pendant qu’il répond et quelques minutes après.</translation>
+    </message>
+    <message>
+        <source>Say what you want done</source>
+        <translation>Dire ce que vous voulez faire</translation>
+    </message>
+    <message>
+        <source>Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run.</source>
+        <translation>Écrivez-le dans la Recherche, par exemple «&#xa0;mode sombre et Fichiers à gauche&#xa0;». Vous voyez d’abord les actions, et rien n’est exécuté avant que vous choisissiez Exécuter.</translation>
+    </message>
+    <message>
+        <source>Not with this model: it did not pass the test for this, or was not tested. %1 passed.</source>
+        <comment>%1: a model&apos;s name</comment>
+        <translation>Pas avec ce modèle&#xa0;: il n’a pas réussi le test prévu pour cela, ou n’a pas été testé. %1 l’a réussi.</translation>
     </message>
     <message>
         <source>No model found</source>

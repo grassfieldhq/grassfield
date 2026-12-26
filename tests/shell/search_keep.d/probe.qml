@@ -208,6 +208,8 @@ ShellRoot {
     }
 
     Component.onCompleted: {
+        // Not the Ollama of the computer that runs the test: its rows would join the results.
+        search.localModel.enabled = false;
         Steps.windows = fakeWindows;
         Steps.tiling = fakeTiling;
         // Not what the hour says.

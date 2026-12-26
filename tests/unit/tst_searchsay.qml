@@ -49,6 +49,30 @@ TestCase {
         compare(Say.schema().properties.actions.items.anyOf.map(o => o.properties.action.const).sort(), known);
     }
 
+    function test_asked_data() {
+        return [
+            {tag: "a request", query: "dark mode", asked: "dark mode"},
+            {tag: "its spaces", query: "  dark   mode ", asked: "dark   mode"},
+            {tag: "one word", query: "dark", asked: ""},
+            {tag: "one word and a space", query: "dark ", asked: ""},
+            {tag: "a question", query: "is it dark now?", asked: ""},
+            {tag: "a question in French", query: "fait-il sombre\u00a0? ", asked: ""},
+            {tag: "too long", query: "dark " + "x".repeat(300), asked: ""}
+        ];
+    }
+
+    function test_asked(data) {
+        compare(Say.asked(data.query), data.asked);
+    }
+
+    // Only the names of the models that were measured, as Ollama writes them.
+    function test_passed() {
+        verify(Say.passed("qwen3.5:4b"));
+        for (const other of ["", "qwen3.5", "qwen3.5:2b", "me/qwen3.5:4b", "llama3.2:3b"])
+            verify(!Say.passed(other), other);
+        verify(Say.PASSED.every(m => Say.passed(m)));
+    }
+
     function test_sentence() {
         compare(Say.sentence("  dark\n mode\u0000 "), "dark  mode");
         compare(Say.sentence("a"), "");

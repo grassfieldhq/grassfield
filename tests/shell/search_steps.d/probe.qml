@@ -169,6 +169,8 @@ ShellRoot {
     }
 
     Component.onCompleted: {
+        // Not the Ollama of the computer that runs the test: its rows would join the results.
+        search.localModel.enabled = false;
         check("not a dev session", !Audio.devSession);
         check("no volume row without a mixer", !has("volume 40", "Set Volume to 40%"));
         Audio.sinkOverride = fakeSink;

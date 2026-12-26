@@ -6,6 +6,7 @@ nothing that the closed list of `docs/specs/command-palette.md` section 3.9 does
 
 ## 1. Keep, run, rename, delete
 - **Keep as a Command…** (`sys.keep`: "keep", "new command") is offered once a list ran in this session. Under it: what the last list did.
+  **Keep…**, under a list that Say ran, does the same (`docs/specs/say.md`), and the name starts with the sentence's own ("work mode: …").
   Search stays open and the field asks for the name; the one row under it says what Return will do. **Escape gives up**, and nothing is
   written.
 - The name starts as what the list does, selected, so that typing replaces it; it is one line of at most 80 characters. The name of a command that is there **replaces** that
@@ -26,6 +27,5 @@ nothing that the closed list of `docs/specs/command-palette.md` section 3.9 does
   id is new: nothing of it runs until the person runs it.
 
 ## 3. Not here yet
-- The action on a Say list comes with Say (slice 2.5).
 - The keyboard shortcut comes with the palette's own (`docs/specs/command-palette.md`, P7 and P8: the recorder, the bindings and `search run`), as
   one more row of that list. Until then the name typed in Search is the shortcut.

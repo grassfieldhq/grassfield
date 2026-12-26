@@ -18,6 +18,13 @@ const PLACES = Minimized.tilePlaces;
 const LAYOUTS = Minimized.arrangeLayouts;
 const PAGES = SettingsPages.PAGES.map(p => p.id);
 
+// The models that passed (docs/specs/say.md section 3), by their names in Ollama's library: Say is offered with no other.
+const PASSED = ["qwen3.5:4b", "qwen3.5:4b-q4_K_M"];
+
+function passed(model) {
+    return PASSED.indexOf(model) >= 0;
+}
+
 // The names the model may give, and what each value is, in the words a small model reads best: to stop Do Not Disturb is a "stop" and not
 // an "off" (docs/specs/say.md section 3). `MEANS` gives them back their names in the closed list.
 const VALUES = {
@@ -100,6 +107,12 @@ function schema() {
 function sentence(query) {
     const text = String(query).replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").trim();
     return text.length >= 2 && text.length <= MAX_SENTENCE ? text : "";
+}
+
+// The request a query makes, "" for none: a sentence of two words or more that does not end as a question.
+function asked(query) {
+    const text = sentence(query);
+    return /\s/.test(text) && !/[?？]$/.test(text) ? text : "";
 }
 
 // The whole body of the request. The same sentence gives the same answer: no chance in it.
