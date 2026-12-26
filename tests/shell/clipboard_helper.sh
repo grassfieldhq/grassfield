@@ -454,7 +454,7 @@ sleep 0.2
 offers=$(count "$tmp/g.out" '^O\|')
 srv main "SELECT image/png|file:$tmp/red.png"
 approve g "$offers" org.example.New >/dev/null
-waitline "$tmp/g.out" '^I\|[0-9a-f]+\|image\|.*\|org\.example\.New$' 15 >/dev/null || bad "the new image was not recorded"
+waitline "$tmp/g.out" '^I\|[0-9a-f]+\|image\|.*\|org\.example\.New\|' 15 >/dev/null || bad "the new image was not recorded"
 # Where it waited, from the helper's own count (no timing): never behind a stored thumbnail. On a machine fast enough to finish
 # the 16 before the copy arrives, nothing was left to jump: the case is reported as not exercised, never as a failure.
 queued=$(grep -a -m1 'a new image waits for the worker' "$tmp/g.err")
