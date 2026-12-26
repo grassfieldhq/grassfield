@@ -15949,6 +15949,10 @@
         <translation>Ctrl+Retour arrière</translation>
     </message>
     <message>
+        <source>Image</source>
+        <translation>Image</translation>
+    </message>
+    <message>
         <source>Clipboard</source>
         <translation>Presse-papiers</translation>
     </message>
@@ -16203,14 +16207,6 @@
     <message>
         <source>Formatted Text</source>
         <translation>Texte mis en forme</translation>
-    </message>
-    <message>
-        <source>%1 image</source>
-        <translation>Image %1</translation>
-    </message>
-    <message>
-        <source>Image</source>
-        <translation>Image</translation>
     </message>
     <message>
         <source>Files</source>

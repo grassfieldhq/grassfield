@@ -220,6 +220,7 @@ thumb=$(field "$img" 12)
 img_id=$(field "$img" 2)
 [[ -f $thumb ]] && pass "the image has a thumbnail" || bad "no thumbnail file"
 check "the thumbnail is 0600" 600 "$(mode "$thumb")"
+check "the image says its own size" 600x300 "$(field "$img" 14)"
 python3 -I -c 'import struct,sys; d=open(sys.argv[1],"rb").read(); print(*struct.unpack(">II", d[16:24]))' "$thumb" >"$tmp/dims" 2>/dev/null
 check "the thumbnail is at most 256 px" "256 128" "$(cat "$tmp/dims")"
 printf '%%PDF-1.7\n1 0 obj\n<< >>\nendobj\n' >"$tmp/fake.png"

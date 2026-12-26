@@ -470,8 +470,8 @@ Variants {
                 kind = qsTr("Formatted Text");
                 break;
             case "image":
-                kind = ClipView.imageFormat(entry) !== "" ? qsTr("%1 image").arg(ClipView.imageFormat(entry)) : qsTr("Image");
-                break;
+                // The title says "Image": the line tells two of them apart (audit A4-26), "PNG · 640 × 480 · Copied 08:45".
+                return ClipView.imageFacts(entry).concat([clipTime(entry.copiedAt)]).join(" · ");
             case "files":
                 kind = qsTr("Files");
                 break;

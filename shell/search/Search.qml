@@ -871,7 +871,8 @@ Scope {
                     kind: "clip",
                     key: "clip:" + it.id,
                     groupId: "clip",
-                    title: it.title,
+                    // A picture has no words of its own: its kind names it (audit A4-26).
+                    title: it.title !== "" || it.kind !== "image" ? it.title : qsTr("Image"),
                     subtitle: "",
                     clip: it
                 }));

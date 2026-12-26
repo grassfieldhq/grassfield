@@ -198,6 +198,12 @@ TestCase {
         verify(item.formatted);
         verify(!item.pinned);
         compare(Logic.parseItem(["I", "../../etc", "text"]), null);
+        // A picture's own size (audit A4-26); nothing for a text, or for what is not a size.
+        compare(item.pixels, null);
+        const picture = ["I", "00000000000000a2", "image", "image/png", "9", "1", "0", "0", "0", "", "", "", "org.example.App"];
+        compare(Logic.parseItem(picture.concat(["640x480"])).pixels, {w: 640, h: 480});
+        compare(Logic.parseItem(picture.concat(["0x480"])).pixels, null);
+        compare(Logic.parseItem(picture.concat(["640x480; rm"])).pixels, null);
         let items = [];
         items = Logic.upsert(items, {id: "a", pinned: false, pinnedAt: 0, copiedAt: 1});
         items = Logic.upsert(items, {id: "b", pinned: false, pinnedAt: 0, copiedAt: 3});
@@ -307,6 +313,9 @@ TestCase {
         compare(View.imageFormat({mimes: ["image/jpeg"]}), "JPEG");
         compare(View.imageFormat({mimes: ["image/webp"]}), "WebP");
         compare(View.imageFormat({mimes: []}), "");
+        compare(View.imageFacts({mimes: ["image/png"], pixels: {w: 640, h: 480}}), ["PNG", "640 × 480"]);
+        compare(View.imageFacts({mimes: ["image/png"], pixels: null}), ["PNG"]);
+        compare(View.imageFacts({mimes: []}), []);
         verify(View.hasPlainVariant({kind: "text", formatted: true}));
         verify(!View.hasPlainVariant({kind: "text", formatted: false}));
         verify(!View.hasPlainVariant({kind: "image", formatted: true}));

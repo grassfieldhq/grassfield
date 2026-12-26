@@ -19,7 +19,8 @@
 //   S ok | S unsupported | S error <why>     the state (unsupported: exit 3; error: exit 1)
 //   L 0|1                                   the compositor's lock state (hyprland_lock_notifier_v1)
 //   O <seq> <kind>                          a copy to decide: the shell answers Y or N; nothing is read before Y
-//   I <id> <kind> <mimes> <size> <copiedAt> <pinnedAt> <formatted> <files> <title> <excerpt> <thumbnail> <app>
+//   I <id> <kind> <mimes> <size> <copiedAt> <pinnedAt> <formatted> <files> <title> <excerpt> <thumbnail> <app> <size>
+//                                           (a picture's own size, "640x480", "" for the rest or not known yet)
 //   X <id>                                  an item is gone (deleted, expired, pushed out, cleared)
 //   A <id> | A                              the clipboard now holds that item | the request failed or another client took it
 //   R <seq> <id>...                         the items matching a search, pinned first, newest first
