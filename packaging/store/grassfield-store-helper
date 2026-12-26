@@ -347,11 +347,18 @@ if [[ $verb == install ]]; then
     mapfile -t caches < <(pacman-conf CacheDir 9<&-)
     # pacman 7 downloads as its own user in a folder of the cache only that user and root can read: how much is there is
     # said here, once a second, for the Store to show, with the plan's files that are in the cache already. Only numbers.
+    # A download folder left by a run that was cut (a power cut) is not this one's.
+    declare -A stale=()
+    for cache in "${caches[@]}"; do
+      for folder in "${cache%/}"/download-*/; do stale[$folder]=1; done
+    done
     measure() {
-      local sum=0 size cache location files=()
+      local sum=0 size cache location folder files=()
       for cache in "${caches[@]}"; do
         for location in "${url[@]}"; do files+=("${cache%/}/${location##*/}"); done
-        files+=("${cache%/}"/download-*/*.pkg.tar.*)
+        for folder in "${cache%/}"/download-*/; do
+          [[ -n ${stale[$folder]-} ]] || files+=("$folder"*.pkg.tar.*)
+        done
       done
       while read -r size; do sum=$((sum + size)); done < <(stat -c %s -- "${files[@]}" 2>/dev/null)
       ((sum > 0)) && printf '%s\n' "$sum" >|"$GS_DIR/.$op.received" && mv -f -- "$GS_DIR/.$op.received" "$GS_DIR/$op.received"

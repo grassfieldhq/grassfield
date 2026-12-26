@@ -208,6 +208,8 @@ run_remove gs-app-fr
 # "cancel" on its standard input while pacman downloads: pacman is interrupted, nothing is installed; the download's size is
 # told meanwhile. Without systemd, then through the unit. The end of the input alone stops nothing (above: </dev/null).
 touch "$work/slow"
+mkdir "$work/cache/download-old" # a run cut by a power cut: not counted
+printf 'left behind' >"$work/cache/download-old/x-1-1-any.pkg.tar.zst.part"
 for systemd in no yes; do
   [[ $systemd == yes ]] && mkdir -p "$work/systemd"
   mkfifo "$work/in"
