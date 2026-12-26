@@ -49,7 +49,7 @@
    {"file": "shell/overlay/controlcenter/RadioRow.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/ListRow.qml", "class": "secondary", "count": 1},
    {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 7},
-   {"file": "shell/search/DetailPane.qml", "class": "secondary", "count": 2},
+   {"file": "shell/search/DetailPane.qml", "class": "secondary", "count": 4},
    {"file": "shell/osd/OsdWindow.qml", "class": "secondary", "count": 1},
    {"file": "shell/menubar/OngoingCapsule.qml", "class": "secondary", "count": 1},
    {"file": "ui/Grassfield/Ui/PasswordField.qml", "class": "secondary", "count": 1},

@@ -278,7 +278,7 @@ The one path by which a text typed in the shell reaches another program's model.
   the screen, with the names of programs they hold, and what to do with them; for a **text command** (`docs/specs/text-commands.md`, slice 4.1), the copied text once it was shown whole, or the text
   typed on the row, and what to do with it; for a **text on the screen** (section 5 there, slice 4.2), the text of the area the person drew, once it was
   shown whole, and their question; for a **picture on the screen** (section 6 there, slice 4.3), that picture once it was shown whole, and their question, to a
-  model of this computer that says it reads pictures; for **Say** (`docs/specs/say.md`, slice 2.5), the sentence on the row and the closed list of actions, never what is
+  model of this computer that says it reads pictures; for a **found file** (section 7 there, slice 5.3), the passages of it that are on the screen, and the question; for **Say** (`docs/specs/say.md`, slice 2.5), the sentence on the row and the closed list of actions, never what is
   on this computer. On the standard input of `curl`, never in an argument; never in the journal.
 - **No redirect is followed** (`--max-redirs 0`), so a listener that passed the check cannot pass the text on through the shell. What Ollama
   itself does with it is Ollama's; models it runs elsewhere are refused (spec command-palette, spike A1).
@@ -290,6 +290,13 @@ The one path by which a text typed in the shell reaches another program's model.
 - **The screen is read when the person draws an area**, once for each, after they ran the command: never by itself, never while locked, and no IPC
   function draws one. The capture helper hands the text, or the picture when that is what was asked, to the shell on its standard output: no file, no copy, no
   notice, no journal. The shell shows a picture from memory, and takes nothing but a PNG for one (`Details.picture`), never an address. What the person encloses is sent if they ask about it, a password shown in clear included; it is on the screen before (residual).
+- **A file is read when the person chooses Ask About This File**, never before, never while locked, and no IPC function does it. Not by the shell, which parses no
+  document: `grassfield-portal --document-text PATH`, one process for each file, opens it, then takes the confinement of the print preview's child
+  (`confineRenderer`: Landlock with reading under /usr only, the same seccomp list, no socket, no program) **before it reads a byte**, and stops when it cannot have it. No descriptor but its
+  three, no terminal, no core file, the locale's variables only, 512 MiB, 10 s of CPU, ended with the shell. A hostile document that takes this process can write text to the shell, which cuts and
+  cleans it as any other, and nothing else. The name and the folder of the file are never in the request; nothing of it is written or logged.
+- **An order hidden in a file** can change the answer, and only that (the next point but one). What does not show on a page but is in its text, white on white for
+  example, is among the passages on the screen before Return (residual: the person may not notice it).
 - **What comes back** is plain text without control characters or bidirectional overrides, at most 64 KiB, never run, copied or pasted
   without a button. Paste goes through ADR-0034's checks (same window, still open, no other surface).
 - **A model never runs anything.** Say's answer is a list of names, checked against the closed list; one unknown name or value refuses all of it.
@@ -300,6 +307,7 @@ The one path by which a text typed in the shell reaches another program's model.
 - **Tests:** `tests/unit/tst_searchlocalmodel.qml`, `tests/shell/search_ask.sh` (proxy, redirect, body, connection closed at each end),
   `tests/shell/search_explain.sh` and `tests/shell/search_text.sh` (the same for Explain and the text commands),
   `tests/shell/search_screen.sh` (a text on the screen: when it is read, what was sent, what is forgotten),
+  `tests/shell/search_file.sh` and `tests/unit/portal/tst_documenttext.cpp` (a found file: the same, and its reader's confinement),
   `tests/shell/search_say.sh` (what is refused, what was sent, what ran).
 
 ### Private sockets of the security modules (not Quickshell IPC)

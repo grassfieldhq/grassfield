@@ -4,13 +4,17 @@
 // those tests skip without it.
 #include "filesearch.h"
 #include "savedsearches.h"
+#include "searchcommand.h"
 #include "searchlogic.h"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 
 #include <memory>
@@ -79,8 +83,7 @@ struct Outcome {
     QStringList paths;
     int done = 0;
     int backend = -1;
-    bool limited = false;
-    bool contentsUnavailable = false;
+    int lacks = 0;
 };
 
 Outcome run(const FileSearch::Settings &settings)
@@ -89,11 +92,10 @@ Outcome run(const FileSearch::Settings &settings)
     Outcome out;
     FileSearchRunner runner;
     QObject::connect(&runner, &FileSearchRunner::found, &runner, [&](const QStringList &p) { out.paths += p; });
-    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int backend, bool limited, bool contents) {
+    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int backend, int lacks) {
         ++out.done;
         out.backend = backend;
-        out.limited = limited;
-        out.contentsUnavailable = contents;
+        out.lacks = lacks;
     });
     runner.start(settings);
     QElapsedTimer clock;
@@ -137,6 +139,29 @@ TEST(SearchLocation, ThisComputerHasNoFolder)
     const auto back = fromUrl(toUrl(q));
     ASSERT_TRUE(back.has_value());
     EXPECT_TRUE(back->inComputer());
+}
+
+// The locations the shell's Search writes (shell/search/Find.js; the first is the one of test_location in tests/unit/tst_searchfind.qml).
+TEST(SearchLocation, TheShellsSentences)
+{
+    const auto q = fromUrl(QUrl(QStringLiteral(
+        "grassfield-search:/?q=note%2050%25%20%26%20co&c=contents%3Acontains%3A%3Aassurance%20%C3%A0%20100&c=kind%3Ais-not%3A%3Afolder&c=modified%3Ayesterday%3A%3A")));
+    ASSERT_TRUE(q.has_value());
+    EXPECT_TRUE(q->inComputer());
+    EXPECT_EQ(q->text, QStringLiteral("note 50% & co"));
+    EXPECT_EQ(q->criteria, (QList<Criterion>{{Attribute::Contents, Op::Contains, QStringLiteral("assurance à 100"), QString()},
+                                             {Attribute::Kind, Op::IsNot, QStringLiteral("folder"), QString()},
+                                             {Attribute::Modified, Op::Yesterday, QString(), QString()}}));
+    for (const char *rule : {"kind:is::pdf", "kind:is::image", "kind:is::movie", "kind:is::music", "kind:is::spreadsheet", "kind:is::presentation",
+                             "kind:is::archive", "kind:is::folder", "kind:is::document", "modified:today::", "opened:yesterday::", "created:this-week::",
+                             "modified:this-month::", "modified:this-year::", "modified:exactly::2026-06-12", "modified:after::2026-06-12",
+                             "modified:before::2026-06-12", "modified:within-last:days:10", "modified:within-last:weeks:2",
+                             "modified:within-last:months:2", "modified:within-last:years:1"}) {
+        const auto read = fromUrl(QUrl(QStringLiteral("grassfield-search:/?q=&c=") + QString::fromLatin1(QUrl::toPercentEncoding(QString::fromLatin1(rule)))));
+        ASSERT_TRUE(read.has_value()) << rule;
+        ASSERT_EQ(read->criteria.size(), 1) << rule;
+        EXPECT_TRUE(isComplete(read->criteria.first())) << rule;
+    }
 }
 
 TEST(SearchLocation, MalformedLocationsAreRefused)
@@ -242,7 +267,7 @@ TEST(SearchCriteria, TextAndTerms)
     Query q;
     q.criteria = {{Attribute::Name, Op::BeginsWith, QStringLiteral("Report"), {}}, {Attribute::Contents, Op::Contains, QStringLiteral("budget"), {}}};
     EXPECT_EQ(nameTerm(q), QStringLiteral("Report"));
-    EXPECT_EQ(contentsText(q), QStringLiteral("budget"));
+    EXPECT_EQ(contentsPhrases(q), QStringList{QStringLiteral("budget")});
     EXPECT_FALSE(needsFacts(q)) << "names and contents need no lstat";
     q.text = QStringLiteral(" notes ");
     EXPECT_EQ(nameTerm(q), QStringLiteral("notes"));
@@ -401,16 +426,110 @@ TEST(FileSearchIndex, NoMatchIsNotAnError)
     FileSearch::Settings s;
     s.query.text = QStringLiteral("zebra");
     s.root = home;
-    // plocate's "nothing matched" (exit 1, no message): no results, no walk.
+    // plocate's "nothing matched" (exit 1, no message) is an answer, not the end: its database is a day old, the disk is asked.
     s.plocate = program(*dir, QStringLiteral("plocate"), {}, 1);
     Outcome out = run(s);
     EXPECT_EQ(out.backend, FileSearch::Names);
-    EXPECT_TRUE(out.paths.isEmpty());
+    EXPECT_EQ(out.paths, QStringList{home + QStringLiteral("/zebra.txt")});
+    EXPECT_EQ(out.lacks, 0);
     // An error (no database): the home folder is walked instead.
     s.plocate = program(*dir, QStringLiteral("plocate2"), {}, 1, QStringLiteral("plocate: /var/lib/plocate/plocate.db: No such file or directory"));
     out = run(s);
     EXPECT_EQ(out.backend, FileSearch::Walk);
     EXPECT_EQ(out.paths, QStringList{home + QStringLiteral("/zebra.txt")});
+}
+
+// What exists is found, whatever the indexes know (audit of 25 December 2026, E1.1; R-6.13.4): a document downloaded since
+// plocate's daily update, a file in a folder with a .git that localsearch skips; each path once.
+TEST(FileSearchIndex, TheDiskCompletesTheIndexes)
+{
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    const QString home = dir->filePath(QStringLiteral("home"));
+    write(home + QStringLiteral("/Documents/invoice 1.pdf"));
+    write(home + QStringLiteral("/Documents/invoice 2.pdf"));
+    write(home + QStringLiteral("/project/.git/HEAD"));
+    write(home + QStringLiteral("/project/invoice template.odt"));
+    write(home + QStringLiteral("/Downloads/invoice of today.pdf"));
+    FileSearch::Settings s;
+    s.query.text = QStringLiteral("invoice");
+    s.root = home;
+    s.localsearch = program(*dir, QStringLiteral("localsearch"), {QStringLiteral("file://") + home + QStringLiteral("/Documents/invoice%201.pdf")});
+    s.plocate = program(*dir, QStringLiteral("plocate"), {home + QStringLiteral("/Documents/invoice 1.pdf"), home + QStringLiteral("/Documents/invoice 2.pdf"),
+                                                          home + QStringLiteral("/project/invoice template.odt")});
+    const Outcome out = run(s);
+    EXPECT_EQ(out.backend, FileSearch::Index);
+    EXPECT_EQ(out.lacks, 0);
+    EXPECT_EQ(out.paths, (QStringList{home + QStringLiteral("/Documents/invoice 1.pdf"), home + QStringLiteral("/Documents/invoice 2.pdf"),
+                                      home + QStringLiteral("/Downloads/invoice of today.pdf"), home + QStringLiteral("/project/invoice template.odt")}));
+}
+
+// The two programs are asked together: one that hangs holds neither the other's answer nor the disk's back past its 2 s.
+TEST(FileSearchIndex, AProgramThatHangsHoldsNothingBack)
+{
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    app();
+    const QString home = dir->filePath(QStringLiteral("home"));
+    write(home + QStringLiteral("/known.txt"));
+    write(home + QStringLiteral("/known-new.txt"));
+    const QString hung = dir->filePath(QStringLiteral("hung"));
+    write(hung, "#!/bin/sh\nexec sleep 30\n");
+    QFile::setPermissions(hung, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    FileSearch::Settings s;
+    s.query.text = QStringLiteral("known");
+    s.root = home;
+    s.localsearch = hung;
+    s.plocate = program(*dir, QStringLiteral("plocate"), {home + QStringLiteral("/known.txt")});
+    FileSearchRunner runner;
+    QElapsedTimer clock;
+    qint64 first = -1;
+    QStringList seen;
+    bool done = false;
+    QObject::connect(&runner, &FileSearchRunner::found, &runner, [&](const QStringList &p) {
+        seen += p;
+        if (first < 0)
+            first = clock.elapsed();
+    });
+    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int, int) { done = true; });
+    clock.start();
+    runner.start(s);
+    while (!done && clock.elapsed() < 10000)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    ASSERT_TRUE(done);
+    EXPECT_GE(first, 0);
+    EXPECT_LT(first, FileSearch::kProgramMs) << "plocate's answer does not wait for the other program";
+    seen.sort();
+    EXPECT_EQ(seen, (QStringList{home + QStringLiteral("/known-new.txt"), home + QStringLiteral("/known.txt")}));
+}
+
+// A search that stops at a bound says which one: the view tells what to do about it.
+TEST(FileSearchWalk, ABoundIsSaid)
+{
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    for (int i = 0; i < FileSearch::kMaxResults + 5; ++i)
+        write(dir->filePath(QStringLiteral("many/m%1").arg(i)));
+    QString deep = dir->filePath(QStringLiteral("deep"));
+    for (int i = 0; i < FileSearch::kMaxDepth + 2; ++i)
+        deep += QStringLiteral("/d");
+    write(deep + QStringLiteral("/mine.txt"));
+    FileSearch::Settings s;
+    s.query.text = QStringLiteral("m");
+    s.query.folder = QUrl::fromLocalFile(dir->filePath(QStringLiteral("many")));
+    Outcome out = run(s);
+    EXPECT_EQ(out.paths.size(), FileSearch::kMaxResults);
+    EXPECT_EQ(out.lacks, FileSearch::TooManyResults);
+    s.query.folder = QUrl::fromLocalFile(dir->filePath(QStringLiteral("deep")));
+    out = run(s);
+    EXPECT_TRUE(out.paths.isEmpty());
+    EXPECT_EQ(out.lacks, FileSearch::TooManyItems) << "deeper than the walk goes";
 }
 
 TEST(FileSearchIndex, ContentsNeedTheIndex)
@@ -426,12 +545,193 @@ TEST(FileSearchIndex, ContentsNeedTheIndex)
     s.root = home;
     s.query.criteria = {{Attribute::Contents, Op::Contains, QStringLiteral("budget"), {}}};
     Outcome out = run(s);
-    EXPECT_TRUE(out.contentsUnavailable);
+    EXPECT_EQ(out.lacks, FileSearch::NoContents);
     EXPECT_TRUE(out.paths.isEmpty());
     s.localsearch = program(*dir, QStringLiteral("localsearch"), {QStringLiteral("file://") + home + QStringLiteral("/plan.txt")});
     out = run(s);
-    EXPECT_FALSE(out.contentsUnavailable);
+    EXPECT_EQ(out.lacks, 0);
     EXPECT_EQ(out.paths, QStringList{home + QStringLiteral("/plan.txt")}) << "what the index matched in the contents";
+}
+
+// In a folder, the text files are read without any index (ADR-0027, amendment 1, point 5): the phrase as plain text, whatever
+// its case, nothing hidden, no link, no large file, and never the user's own ripgrep configuration, which can name a program to run.
+TEST(FileSearchContents, AFoldersTextFilesAreRead)
+{
+    const QString rg = QStandardPaths::findExecutable(QStringLiteral("rg"));
+    if (rg.isEmpty())
+        GTEST_SKIP() << "ripgrep is not installed";
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    const QString folder = dir->filePath(QStringLiteral("folder"));
+    write(folder + QStringLiteral("/a/notes.txt"), "the Annual Budget (2026)\n");
+    write(folder + QStringLiteral("/a/other.txt"), "annual report\nbudget\n");
+    write(folder + QStringLiteral("/list.md"), "annual budget (2026) of the team\n");
+    write(folder + QStringLiteral("/ignored.log"), "annual budget (2026)\n");
+    write(folder + QStringLiteral("/.gitignore"), "*.log\n");
+    write(folder + QStringLiteral("/.hidden/secret.txt"), "annual budget (2026)\n");
+    write(folder + QStringLiteral("/picture.bin"), QByteArray("\0\1\2annual budget (2026)\n", 25));
+    write(folder + QStringLiteral("/large.txt"), QByteArray(17 * 1024 * 1024, 'x') + "\nannual budget (2026)\n");
+    write(dir->filePath(QStringLiteral("outside.txt")), "annual budget (2026)\n");
+    ASSERT_TRUE(QFile::link(dir->filePath(QStringLiteral("outside.txt")), folder + QStringLiteral("/link.txt")));
+    // A configuration that would run a program on every file.
+    const QString ran = dir->filePath(QStringLiteral("ran"));
+    write(dir->filePath(QStringLiteral("pre")), "#!/bin/sh\n: > '" + QFile::encodeName(ran) + "'\ncat \"$1\"\n");
+    QFile::setPermissions(dir->filePath(QStringLiteral("pre")), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    write(dir->filePath(QStringLiteral("ripgreprc")), "--pre=" + QFile::encodeName(dir->filePath(QStringLiteral("pre"))) + "\n");
+    qputenv("RIPGREP_CONFIG_PATH", QFile::encodeName(dir->filePath(QStringLiteral("ripgreprc"))));
+
+    FileSearch::Settings s;
+    s.root = dir->path();
+    s.ripgrep = rg;
+    s.query.folder = QUrl::fromLocalFile(folder);
+    s.query.criteria = {{Attribute::Contents, Op::Contains, QStringLiteral("annual budget (2026)"), {}}};
+    Outcome out = run(s);
+    qunsetenv("RIPGREP_CONFIG_PATH");
+    EXPECT_FALSE(QFileInfo::exists(ran));
+    EXPECT_EQ(out.lacks, FileSearch::OnlyTexts);
+    EXPECT_EQ(out.paths, (QStringList{folder + QStringLiteral("/a/notes.txt"), folder + QStringLiteral("/ignored.log"), folder + QStringLiteral("/list.md")}));
+
+    // The other rows and the typed text still hold.
+    s.query.text = QStringLiteral("notes");
+    EXPECT_EQ(run(s).paths, QStringList{folder + QStringLiteral("/a/notes.txt")});
+    s.query.text.clear();
+    s.query.criteria = {{Attribute::Contents, Op::Contains, QStringLiteral("annual"), {}}, {Attribute::Contents, Op::Contains, QStringLiteral("report"), {}}};
+    EXPECT_EQ(run(s).paths, QStringList{folder + QStringLiteral("/a/other.txt")}) << "a file that holds every row's words";
+    // A phrase that looks like an option is a phrase.
+    s.query.criteria = {{Attribute::Contents, Op::Contains, QStringLiteral("--files"), {}}};
+    out = run(s);
+    EXPECT_TRUE(out.paths.isEmpty());
+    EXPECT_EQ(out.lacks, FileSearch::OnlyTexts);
+}
+
+// The home folder's text files are read too (amendment 2): those that the other rows keep.
+TEST(FileSearchContents, TheHomeFoldersTexts)
+{
+    const QString rg = QStandardPaths::findExecutable(QStringLiteral("rg"));
+    if (rg.isEmpty())
+        GTEST_SKIP() << "ripgrep is not installed";
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    const QString home = dir->filePath(QStringLiteral("home"));
+    const QString lease = home + QStringLiteral("/a/lease.txt");
+    write(lease, "the ten-year Warranty covers it\n");
+    write(home + QStringLiteral("/README"), "warranty\n");
+    write(home + QStringLiteral("/old.txt"), "warranty\n");
+    write(home + QStringLiteral("/other.txt"), "nothing here\n");
+    write(home + QStringLiteral("/scan.pdf"), "warranty\n");
+    write(home + QStringLiteral("/large.txt"), QByteArray(17 * 1024 * 1024, 'x') + "\nwarranty\n");
+    write(home + QStringLiteral("/.hidden/secret.txt"), "warranty\n");
+    write(dir->filePath(QStringLiteral("outside.txt")), "warranty\n");
+    ASSERT_TRUE(QFile::link(dir->filePath(QStringLiteral("outside.txt")), home + QStringLiteral("/link.txt")));
+    const utimbuf old{1000000000, 1000000000};
+    ASSERT_EQ(::utime(QFile::encodeName(home + QStringLiteral("/old.txt")).constData(), &old), 0);
+
+    FileSearch::Settings s;
+    s.root = home;
+    s.ripgrep = rg;
+    const Criterion holds{Attribute::Contents, Op::Contains, QStringLiteral("warranty"), {}};
+    s.query.criteria = {holds};
+    Outcome out = run(s);
+    EXPECT_EQ(out.paths, (QStringList{home + QStringLiteral("/README"), lease, home + QStringLiteral("/old.txt")}));
+    EXPECT_EQ(out.lacks, FileSearch::OnlyTexts);
+    s.query.criteria = {holds, {Attribute::Modified, Op::Today, {}, {}}};
+    out = run(s);
+    EXPECT_EQ(out.paths, (QStringList{home + QStringLiteral("/README"), lease}));
+    EXPECT_EQ(out.lacks, FileSearch::OnlyTexts) << "a PDF is not read, and the answer says so";
+    s.query.criteria = {holds, {Attribute::Contents, Op::Contains, QStringLiteral("ten-year"), {}}, {Attribute::Modified, Op::Today, {}, {}}};
+    EXPECT_EQ(run(s).paths, QStringList{lease}) << "every phrase";
+    s.query.criteria = {holds};
+    s.query.text = QStringLiteral("old");
+    EXPECT_EQ(run(s).paths, QStringList{home + QStringLiteral("/old.txt")}) << "a name narrows too";
+    s.query.text = QStringLiteral("absent");
+    out = run(s);
+    EXPECT_TRUE(out.paths.isEmpty());
+    EXPECT_EQ(out.lacks, FileSearch::OnlyTexts);
+    // More files than one ripgrep is given.
+    s.query.text = QStringLiteral("many");
+    for (int i = 0; i < 4001; i++)
+        write(home + QStringLiteral("/m/many%1.txt").arg(i), i % 1000 == 0 ? "warranty\n" : "no\n");
+    EXPECT_EQ(run(s).paths.size(), 5);
+    // Without ripgrep, the index alone.
+    s.ripgrep.clear();
+    EXPECT_EQ(run(s).lacks, FileSearch::NoContents);
+}
+
+// `grassfield-files --search`: the files of a location, for the shell.
+TEST(SearchCommandLine, FilesThenWhatIsMissing)
+{
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    app();
+    const QString file = dir->filePath(QStringLiteral("a/Devis été \"1\".txt"));
+    write(file);
+    write(dir->filePath(QStringLiteral("a/other.txt")));
+    const utimbuf times{1700000000, 1600000000};
+    ASSERT_EQ(::utime(QFile::encodeName(file).constData(), &times), 0);
+    const auto lines = [&](const QStringList &arguments, int status) {
+        QByteArray printed;
+        EXPECT_EQ(SearchCommand::run(arguments, [&](const QByteArray &l) { printed += l; }), status);
+        QList<QJsonObject> objects;
+        for (const QByteArray &l : printed.split('\n')) {
+            if (!l.isEmpty())
+                objects.append(QJsonDocument::fromJson(l).object());
+        }
+        return objects;
+    };
+    Query query;
+    query.folder = QUrl::fromLocalFile(dir->path());
+    query.text = QStringLiteral("devis");
+    auto found = lines({toUrl(query).toString(QUrl::FullyEncoded)}, 0);
+    ASSERT_EQ(found.size(), 2);
+    EXPECT_EQ(found.at(0).value(QStringLiteral("path")).toString(), file);
+    EXPECT_EQ(found.at(0).value(QStringLiteral("when")).toDouble(), 1600000000000.0) << "its last change";
+    EXPECT_TRUE(found.at(1).value(QStringLiteral("done")).toBool());
+    EXPECT_TRUE(found.at(1).value(QStringLiteral("lacks")).toArray().isEmpty());
+    query.criteria = {{Attribute::Opened, Op::Before, QStringLiteral("2030-01-01"), {}}};
+    found = lines({toUrl(query).toString(QUrl::FullyEncoded)}, 0);
+    ASSERT_EQ(found.size(), 2);
+    EXPECT_EQ(found.at(0).value(QStringLiteral("when")).toDouble(), 1700000000000.0) << "the date the rules speak of";
+    // Contents of the home folder that nothing can read: said, not found.
+    qunsetenv("GRASSFIELD_DEV");
+    query = Query();
+    query.criteria = {{Attribute::Contents, Op::Contains, QStringLiteral("x"), {}}};
+    const QByteArray path = qgetenv("PATH");
+    qputenv("PATH", "/nonexistent");
+    found = lines({toUrl(query).toString(QUrl::FullyEncoded)}, 0);
+    qputenv("PATH", path);
+    ASSERT_EQ(found.size(), 1);
+    EXPECT_EQ(found.at(0).value(QStringLiteral("lacks")).toArray(), QJsonArray{QStringLiteral("contents")});
+    for (const QStringList &bad : {QStringList{}, QStringList{QStringLiteral("/etc")}, QStringList{QStringLiteral("grassfield-search:/?q=")},
+                                   QStringList{QStringLiteral("grassfield-search:/?q=a"), QStringLiteral("b")}, QStringList{QStringLiteral("grassfield-search:/?q=a&c=rm")}})
+        EXPECT_TRUE(lines(bad, 2).isEmpty());
+}
+
+// A folder opened through a link is the folder the user sees: it is searched like another.
+TEST(FileSearchWalk, AFolderReachedThroughALinkIsSearched)
+{
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    write(dir->filePath(QStringLiteral("real/deep/mine.txt")), "mine\n");
+    const QString link = dir->filePath(QStringLiteral("link"));
+    ASSERT_TRUE(QFile::link(dir->filePath(QStringLiteral("real")), link));
+    FileSearch::Settings s;
+    s.query.folder = QUrl::fromLocalFile(link);
+    s.query.text = QStringLiteral("mine");
+    EXPECT_EQ(run(s).paths, QStringList{link + QStringLiteral("/deep/mine.txt")});
+    s.ripgrep = QStandardPaths::findExecutable(QStringLiteral("rg"));
+    if (s.ripgrep.isEmpty())
+        return;
+    s.query.text.clear();
+    s.query.criteria = {{Attribute::Contents, Op::Contains, QStringLiteral("mine"), {}}};
+    EXPECT_EQ(run(s).paths, QStringList{link + QStringLiteral("/deep/mine.txt")});
 }
 
 TEST(FileSearchRunner, ASupersededSearchReportsNothing)
@@ -448,7 +748,7 @@ TEST(FileSearchRunner, ASupersededSearchReportsNothing)
     QStringList seen;
     int done = 0;
     QObject::connect(&runner, &FileSearchRunner::found, &runner, [&](const QStringList &p) { seen += p; });
-    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int, bool, bool) { ++done; });
+    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int, int) { ++done; });
     FileSearch::Settings first;
     first.query.folder = QUrl::fromLocalFile(dir->filePath(QStringLiteral("old")));
     runner.start(first);
@@ -486,7 +786,7 @@ TEST(FileSearchRunner, SupersedingASearchNeverWaitsForIt)
     QStringList seen;
     int done = 0;
     QObject::connect(&runner, &FileSearchRunner::found, &runner, [&](const QStringList &p) { seen += p; });
-    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int, bool, bool) { ++done; });
+    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int, int) { ++done; });
     qint64 total = 0;
     for (int i = 0; i < 8; ++i) {
         QFile::remove(dir->filePath(QStringLiteral("started")));

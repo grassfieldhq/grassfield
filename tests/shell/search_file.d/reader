@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""A stand-in for `grassfield-portal --document-text` (tests/shell/search_file.sh): the name of the file says what it holds.
+
+What it is asked is kept, one line of JSON each, in $GF_FILE_SEEN, with "stopped" when it was ended while it waited (hold.pdf).
+"""
+import json
+import os
+import signal
+import sys
+
+
+def seen(what):
+    with open(os.environ["GF_FILE_SEEN"], "a", encoding="utf-8") as f:
+        f.write(json.dumps(what) + "\n")
+
+
+def page(n):
+    return "\r\n".join("Clause %d.%d says that the party of the first part keeps the lawn, the hedge and the shed of the house in good order." % (n, i) for i in range(1, 9))
+
+
+seen([a.rsplit("/", 1)[-1] for a in sys.argv[1:]])
+name = sys.argv[2].rsplit("/", 1)[-1]
+if name == "lease.pdf":
+    pages = [page(n) for n in range(1, 31)]
+    pages[6] += "\n\nThe deposit\nA deposit of 1\u202f280\u00a0€ is paid on the first day.\u200b"
+    sys.stdout.write("\f".join(p.replace("\r\n", "\n") for p in pages) + "\fGFDT1 pdf 30 30\n")
+elif name == "lease note.txt":
+    sys.stdout.write("Dear all,\n\nThe rent of the house is 640 € a month, and it is due on the fifth. $(id) <b>x</b>\fGFDT1 text 1 1\n")
+elif name == "lease long.txt":
+    sys.stdout.write("\n\n".join(page(n) for n in range(1, 5)) + "\fGFDT1 text 1 2\n")
+elif name == "lease scan.pdf":
+    sys.stdout.write(" \f\n\fGFDT1 pdf 2 2\n")
+elif name == "lease lies.pdf":
+    sys.stdout.write("words without their end\f")
+elif name == "lease hold.pdf":
+    def stop(*_):
+        seen("stopped")
+        sys.exit(1)
+    signal.signal(signal.SIGTERM, stop)
+    sys.stdout.write("late\f")
+    sys.stdout.flush()
+    signal.pause()
+else:
+    sys.exit({"lease locked.pdf": 4, "lease odd.odt": 5, "lease gone.md": 6}.get(name, 1))

@@ -96,6 +96,17 @@ function parsePlocate(text, query, home, limit) {
     return hits.slice(0, limit).map(h => h.path);
 }
 
+// The disk itself, for what the indexes do not know yet or skip (ADR-0027, amendment 1): find, bounded like plocate's answer in
+// lines and like every program in time. One file system, no link followed, nothing hidden; the term is plain text.
+const DISK_LINES = 1500;
+// `timeout`'s exit code for a program it stopped.
+const TIMED_OUT = 124;
+
+function diskArgv(term, root) {
+    return ["timeout", "2", "find", "-P", root, "-xdev", "-mindepth", "1", "-maxdepth", "32", "(", "-name", ".*", "-prune", ")", "-o",
+        "(", "-iname", "*" + term.replace(/[\\*?[\]]/g, "\\$&") + "*", "-print", ")"];
+}
+
 // The user's XDG folders that file results favour (Ranking.xdgBonus), from user-dirs.dirs (xdg-user-dirs-update writes it in
 // the user's language: "Téléchargements", "Bilder"...): Desktop, Documents, Download, Music, Pictures and Videos, as canonical
 // absolute paths. `$HOME` is expanded; a folder set to the home itself (xdg-user-dirs' way of turning one off), a relative or

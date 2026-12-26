@@ -22,6 +22,7 @@
 #include "recents.h"
 #include "renamelogic.h"
 #include "searchlogic.h"
+#include "sharedlogic.h"
 #include "taglogic.h"
 #include "tagstore.h"
 #include "workers.h"
@@ -916,7 +917,7 @@ QVariantList FilesApp::pathSegments(const QUrl &url) const
     // A search: one segment, its title (the path bar shows the selected result's path instead: BrowserWindow).
     if (SearchLogic::isSearchUrl(url)) {
         const auto query = SearchLogic::fromUrl(url);
-        const QString scope = query && !query->inComputer() ? QFileInfo(query->folder.toLocalFile()).fileName() : tr("This Computer");
+        const QString scope = query && !query->inComputer() ? QFileInfo(query->folder.toLocalFile()).fileName() : tr("Home");
         out.append(QVariantMap{{QStringLiteral("label"), tr("Searching “%1”").arg(FileLogic::displayName(scope))}, {QStringLiteral("url"), url}});
         return out;
     }
@@ -2718,6 +2719,41 @@ bool applyEnclosed(int pathFd, const struct stat &st, const EnclosedAccess &acce
 }
 } // namespace
 
+namespace
+{
+// Why the permissions of the item can't be changed here (`st` from lstat).
+SharedLogic::Refusal refusalOf(const QString &path, const struct stat &st)
+{
+    using SharedLogic::Refusal;
+    if (S_ISLNK(st.st_mode))
+        return Refusal::Link;
+    if (systemPath(path))
+        return Refusal::System;
+    if (!S_ISDIR(st.st_mode) && !S_ISREG(st.st_mode))
+        return Refusal::Special;
+    return st.st_uid != geteuid() ? Refusal::NotOwned : Refusal::None;
+}
+
+QString refusalText(SharedLogic::Refusal refusal)
+{
+    switch (refusal) {
+    case SharedLogic::Refusal::None:
+        break;
+    case SharedLogic::Refusal::Gone:
+        return FilesApp::tr("Some of these items are no longer there.");
+    case SharedLogic::Refusal::Link:
+        return FilesApp::tr("A link keeps its own permissions: change the original item’s.");
+    case SharedLogic::Refusal::System:
+        return FilesApp::tr("System items can’t be changed here.");
+    case SharedLogic::Refusal::Special:
+        return FilesApp::tr("Only files and folders can be changed here.");
+    case SharedLogic::Refusal::NotOwned:
+        return FilesApp::tr("You can only change the permissions of items you own. Changing others’ items needs an administrator, which Files doesn’t offer yet.");
+    }
+    return QString();
+}
+} // namespace
+
 QVariantMap FilesApp::permissionsOf(const QUrl &url) const
 {
     if (!url.isLocalFile())
@@ -2728,15 +2764,7 @@ QVariantMap FilesApp::permissionsOf(const QUrl &url) const
         return {{QStringLiteral("valid"), false}};
     const unsigned mode = st.st_mode & 07777;
     const bool isDir = S_ISDIR(st.st_mode);
-    QString reason;
-    if (S_ISLNK(st.st_mode))
-        reason = tr("A link keeps its own permissions: change the original item’s.");
-    else if (systemPath(path))
-        reason = tr("System items can’t be changed here.");
-    else if (!isDir && !S_ISREG(st.st_mode))
-        reason = tr("Only files and folders can be changed here.");
-    else if (st.st_uid != geteuid())
-        reason = tr("You can only change the permissions of items you own. Changing others’ items needs an administrator, which Files doesn’t offer yet.");
+    const QString reason = refusalText(refusalOf(path, st));
     QVariantList access;
     for (int who = 0; who < 3; ++who)
         access << int(PermissionLogic::accessOf(mode, PermissionLogic::Who(who)));
@@ -2804,6 +2832,123 @@ void FilesApp::setGroup(const QUrl &url, const QString &groupNameText)
         emit operationFailed(tr("The group of “%1” couldn’t be changed: %2").arg(FileLogic::displayName(url.fileName()), QString::fromLocal8Bit(strerror(error))));
     org::kde::KDirNotify::emitFilesChanged({url});
     emit permissionsChanged(url);
+}
+
+int FilesApp::readShared(const QList<QUrl> &urls)
+{
+    const int request = ++m_sharedRequest;
+    struct Read {
+        QList<SharedLogic::ItemAccess> access;
+        QList<QStringList> tags;
+        // The first item that can't carry tags, and why.
+        QUrl untaggable;
+        TagStore::Support support = TagStore::Support::Supported;
+    };
+    auto read = std::make_shared<Read>();
+    const bool local = !urls.isEmpty() && std::all_of(urls.cbegin(), urls.cend(), [](const QUrl &u) { return u.isLocalFile(); });
+    Workers::run(
+        this,
+        [urls, local, read] {
+            if (!local)
+                return;
+            for (const QUrl &url : urls) {
+                if (Workers::stopping())
+                    return;
+                const QString path = url.toLocalFile();
+                struct stat st{};
+                SharedLogic::ItemAccess access;
+                if (::lstat(QFile::encodeName(path).constData(), &st) != 0)
+                    access.refusal = SharedLogic::Refusal::Gone;
+                else
+                    access = {st.st_uid, st.st_gid, unsigned(st.st_mode & 07777), refusalOf(path, st)};
+                read->access.append(access);
+                const TagStore::Info tags = TagStore::probe(path);
+                read->tags.append(tags.tags);
+                if (tags.support != TagStore::Support::Supported && read->support == TagStore::Support::Supported) {
+                    read->support = tags.support;
+                    read->untaggable = url;
+                }
+            }
+        },
+        [this, urls, local, read, request] {
+            QVariantMap out{{QStringLiteral("local"), local}};
+            if (local) {
+                const SharedLogic::CommonAccess common = SharedLogic::commonAccess(read->access);
+                QVariantList access;
+                for (const auto &a : common.access)
+                    access << (a ? int(*a) : -1);
+                const QString reason = refusalText(common.refusal);
+                out[QStringLiteral("owner")] = common.owner ? userName(*common.owner) : QString();
+                out[QStringLiteral("ownedByMe")] = common.owner && *common.owner == geteuid();
+                out[QStringLiteral("group")] = common.group ? groupName(*common.group) : QString();
+                out[QStringLiteral("access")] = access;
+                out[QStringLiteral("editable")] = reason.isEmpty();
+                out[QStringLiteral("reason")] = reason;
+                out[QStringLiteral("groups")] = reason.isEmpty() ? userGroups() : QStringList();
+                QVariantList states;
+                for (int state : TagLogic::colorStates(read->tags))
+                    states << state;
+                const SharedLogic::CommonTags tags = SharedLogic::commonTags(read->tags);
+                out[QStringLiteral("tagStates")] = states;
+                out[QStringLiteral("tags")] = tags.all;
+                out[QStringLiteral("someTags")] = tags.some;
+            }
+            // Items in the Trash or on a server have their own sentence.
+            QString tagsWhy;
+            for (int i = 0; tagsWhy.isEmpty() && !local && i < urls.size(); i++)
+                tagsWhy = schemeReason(urls.at(i));
+            out[QStringLiteral("tagsReason")] = local ? tagsReason(read->untaggable, read->support) : tagsWhy;
+            emit sharedRead(request, out);
+        });
+    return request;
+}
+
+void FilesApp::changeOwned(const QList<QUrl> &urls, std::function<bool(int fd, const struct stat &st)> change)
+{
+    if (refuseApplicationItems(urls))
+        return;
+    auto failed = std::make_shared<int>(0);
+    Workers::run(
+        this,
+        [urls, change = std::move(change), failed] {
+            for (const QUrl &url : urls) {
+                if (Workers::stopping())
+                    return;
+                struct stat st{};
+                const QString path = url.toLocalFile();
+                const int fd = url.isLocalFile() && !systemPath(path) ? pinItem(path, &st) : -1;
+                if (fd < 0 || st.st_uid != geteuid() || !change(fd, st))
+                    ++*failed;
+                if (fd >= 0)
+                    ::close(fd);
+            }
+        },
+        [this, urls, failed] {
+            if (*failed > 0)
+                emit operationFailed(tr("The permissions of %n items couldn’t be changed.", "", *failed));
+            org::kde::KDirNotify::emitFilesChanged(urls);
+            for (const QUrl &url : urls)
+                emit permissionsChanged(url);
+        });
+}
+
+void FilesApp::setSharedAccess(const QList<QUrl> &urls, int who, int access)
+{
+    if (who < 0 || who > 2 || access < 0 || access > 3)
+        return;
+    changeOwned(urls, [who, access](int fd, const struct stat &st) {
+        const unsigned mode = PermissionLogic::withAccess(st.st_mode & 07777, PermissionLogic::Who(who), PermissionLogic::Access(access), S_ISDIR(st.st_mode));
+        return ::chmod(procName(fd).constData(), mode) == 0;
+    });
+}
+
+void FilesApp::setSharedGroup(const QList<QUrl> &urls, const QString &group)
+{
+    const struct group *gr = userGroups().contains(group) ? getgrnam(QFile::encodeName(group).constData()) : nullptr;
+    if (!gr)
+        return;
+    // The owner stays (-1); a user may give their items to a group they belong to.
+    changeOwned(urls, [gid = gr->gr_gid](int fd, const struct stat &) { return ::chown(procName(fd).constData(), uid_t(-1), gid) == 0; });
 }
 
 void FilesApp::applyToEnclosed(const QUrl &url)
@@ -3321,11 +3466,12 @@ void FilesApp::redo()
     emit undoChanged();
 }
 
-void FilesApp::directorySize(const QUrl &url, const QJSValue &callback)
+namespace
 {
-    KIO::DirectorySizeJob *job = KIO::directorySize(url);
+void reportSize(KIO::DirectorySizeJob *job, QObject *context, const QJSValue &callback)
+{
     QJSValue cb = callback;
-    connect(job, &KJob::result, this, [job, cb]() mutable {
+    QObject::connect(job, &KJob::result, context, [job, cb]() mutable {
         if (!cb.isCallable())
             return;
         if (job->error())
@@ -3333,6 +3479,21 @@ void FilesApp::directorySize(const QUrl &url, const QJSValue &callback)
         else
             cb.call({QJSValue(double(job->totalSize())), QJSValue(double(job->totalFiles())), QJSValue(double(job->totalSubdirs()))});
     });
+}
+} // namespace
+
+void FilesApp::directorySize(const QUrl &url, const QJSValue &callback)
+{
+    reportSize(KIO::directorySize(url), this, callback);
+}
+
+void FilesApp::directorySizes(const QList<QUrl> &folders, const QJSValue &callback)
+{
+    KFileItemList items;
+    // The type is known: no stat here, on the interface's thread.
+    for (const QUrl &url : folders)
+        items.append(KFileItem(url, QStringLiteral("inode/directory"), S_IFDIR));
+    reportSize(KIO::directorySize(items), this, callback);
 }
 
 QStringList FilesApp::colorTagNames() const
@@ -4070,6 +4231,8 @@ bool FilesApp::eventFilter(QObject *watched, QEvent *event)
     case QEvent::DragMove: {
         const auto *e = static_cast<QDragMoveEvent *>(event);
         m_drags.insert(watched, {e->position(), e->possibleActions(), e->mimeData(), e->buttons(), e->modifiers(), e->source() != nullptr});
+        if (e->mimeData() && e->mimeData()->hasUrls())
+            emit dragMoved(watched, e->position().x(), e->position().y());
         break;
     }
     case QEvent::DragLeave:
@@ -4077,6 +4240,7 @@ bool FilesApp::eventFilter(QObject *watched, QEvent *event)
         const auto it = m_drags.constFind(watched);
         const bool outside = it != m_drags.cend() && !it->local;
         m_drags.remove(watched);
+        emit dragGone(watched);
         if (outside)
             emit outsideDragEnded(watched, event->type() == QEvent::Drop);
         break;

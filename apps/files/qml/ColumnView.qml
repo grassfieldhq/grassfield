@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
-import "IconSource.js" as IconSource
 import "Nav.js" as Nav
 
 // Column view: one column per folder from the first path segment to the tab's location, each with its
@@ -80,7 +79,7 @@ FocusScope {
     // mouse handler): the columns stay as they are until it has ended, as the tab keeps the view (BrowserTab.dragView),
     // else a spring-loaded folder could free the column the drag came from under the running drag. The location the drag
     // ends at is shown then.
-    property bool dragging: false
+    property bool dragging: dragSource.running
     property bool syncPending: false
 
     function syncAfterDrag(): void {
@@ -90,36 +89,18 @@ FocusScope {
         root.sync();
     }
 
-    // Drag source shared by all columns (the system drag starts when Drag.active turns true): the selection of the column
-    // the drag started in.
-    Item {
-        id: dragProxy
-        visible: false
-        width: Tokens.filesIconSize
-        height: Tokens.filesIconSize
-        Drag.dragType: Drag.Automatic
-        // No link: Wayland drag and drop has none (a drop proposing it is refused); Files makes an alias itself
-        // for Option-Cmd (FilesApp.drop).
-        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-        Drag.proposedAction: Qt.MoveAction
-        // The icon at the icon view's size, held at its middle (the other views' drag image).
-        Drag.imageSourceSize: Qt.size(Tokens.filesIconSize, Tokens.filesIconSize)
-        Drag.hotSpot.x: Tokens.filesIconSize / 2
-        Drag.hotSpot.y: Tokens.filesIconSize / 2
-        Drag.onDragFinished: dropAction => {
-            dragProxy.Drag.active = false;
-            root.dragging = false;
-            root.tab.dragFinished(dropAction);
-            Qt.callLater(root.syncAfterDrag);
-        }
+    // The drag of a column's selection, shared by all columns: that of the column it starts in.
+    DragSource {
+        id: dragSource
+        tab: root.tab
+        onEnded: Qt.callLater(root.syncAfterDrag)
     }
 
-    function startDrag(model: var, iconName: string): void {
-        dragProxy.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(model.selectedUrls())};
-        dragProxy.Drag.imageSource = IconSource.url(iconName);
-        root.dragging = true;
-        root.tab.dragStarted();
-        dragProxy.Drag.active = true;
+    // The columns scroll sideways under a drag held at the end of their strip; each scrolls its own rows (FileColumn).
+    DragScroll {
+        view: flick
+        tab: root.tab
+        sideways: true
     }
 
     // Keep the columns that still match the location, replace the rest.
@@ -319,6 +300,11 @@ FocusScope {
                     drop.accept(Qt.CopyAction);
                 }
             }
+        }
+
+        DragScroll {
+            view: lv
+            tab: root.tab
         }
 
         MouseArea {
@@ -567,7 +553,7 @@ FocusScope {
                     anchors.fill: parent
                     enabled: !entry.renaming
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    drag.target: col.model && col.model.isApplications ? null : dragProxy
+                    drag.target: col.model && col.model.isApplications ? null : dragSource
                     drag.threshold: Tokens.filesDragThreshold
                     // Pressed on a row of a selection of several: the selection stays for a drag, a click without one
                     // selects the row at the release (Finder).
@@ -601,10 +587,12 @@ FocusScope {
                         const mods = event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier);
                         if (entry.selected && mods === 0 && col.model.selectedCount > 1) {
                             entryMouse.collapseOnRelease = true;
+                            dragSource.prepare(col.model, entry);
                             return;
                         }
                         col.model.select(entry.index, mods, true);
                         root.userSelected(col.index);
+                        dragSource.prepare(col.model, entry);
                     }
                     onReleased: {
                         if (entryMouse.collapseOnRelease && !entryMouse.drag.active) {
@@ -617,7 +605,7 @@ FocusScope {
                     drag.onActiveChanged: {
                         if (entryMouse.drag.active) {
                             entryMouse.collapseOnRelease = false;
-                            root.startDrag(col.model, entry.iconName);
+                            dragSource.start(col.model);
                         }
                     }
                     onDoubleClicked: event => {

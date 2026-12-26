@@ -2,7 +2,7 @@ import QtQuick
 import Grassfield.Ui
 
 // What a folder view shows when it has no item, in the shared state form (StateMessage; UI audit 2026-12-09, section 10.6): a
-// search that found nothing ("No results"), a folder that could not be listed (FolderModel.error, a written sentence for the
+// search that found nothing ("No results"), with what it could not look at under it, a folder that could not be listed (FolderModel.error, a written sentence for the
 // kind of failure, KIO's own text behind Show Details: FolderModel.errorDetail), or an empty folder. The empty folder and the
 // search without a result show their scene (owner decision Q-55) where the view has room for it. One component for the list,
 // icon, gallery and column views, so they say it the same way.
@@ -22,6 +22,7 @@ StateMessage {
     // An empty folder and a search with no result show their Highlands scene (owner decision Q-55); a failure keeps its symbol.
     scene: root.searching ? "search" : root.failed ? "" : "folder"
     alert: root.failed
-    text: root.searching ? qsTr("No results") : root.failed ? root.modelError : qsTr("This folder is empty.")
+    text: root.searching ? (root.model && root.model.searchUnanswered ? qsTr("The contents of files can’t be searched here.") : qsTr("No results")) : root.failed ? root.modelError : qsTr("This folder is empty.")
+    detail: root.searching && root.model ? (root.model.searchLack ?? "") : ""
     details: root.failed ? (root.model.errorDetail ?? "") : ""
 }

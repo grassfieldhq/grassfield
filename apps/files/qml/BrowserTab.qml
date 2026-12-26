@@ -325,7 +325,7 @@ FocusScope {
     }
 
     // The search field (SearchCapsule). A panel filters the shown folder by name. Files searches (ADR-0027, Finder-Search):
-    // typing shows a search location, This Computer by default, once typing rests (Tokens.filesSearchDelay); each new
+    // typing shows a search location, the home folder by default, once typing rests (Tokens.filesSearchDelay); each new
     // text replaces the search in the history rather than adding to it. Emptying the field goes back to the folder the
     // search started from, unless the search has rows of its own (or is a saved search, a smart folder).
     function setSearch(text: string): void {
@@ -409,7 +409,7 @@ FocusScope {
         }
     }
 
-    // The scope bar: "" searches This Computer, a folder URL searches that folder and below.
+    // The scope bar: "" searches the home folder, a folder URL searches that folder and below.
     function setSearchScope(folder: var): void {
         const q = root.searchQuery;
         if (!q.valid)
@@ -417,13 +417,15 @@ FocusScope {
         root.showSearch({text: root.searchText, folder: folder, criteria: q.criteria});
     }
 
-    // The folder the scope bar offers beside This Computer: the search's own, else the folder it started from.
+    // The folder the scope bar offers beside the home folder: the search's own, else the folder it started from; none when that is
+    // the home folder.
     readonly property url searchScopeFolder: {
         if (!root.searchQuery.valid)
             return "";
         if (String(root.searchQuery.folder) !== "")
             return root.searchQuery.folder;
-        return String(root.searchOrigin).startsWith("file:") ? root.searchOrigin : "";
+        const origin = String(root.searchOrigin);
+        return origin.startsWith("file:") && decodeURIComponent(origin) !== "file://" + root.app.homePath ? root.searchOrigin : "";
     }
 
     // The + and - of the filter rows: a row added below `index` (-1: first), a row removed, a row changed.
@@ -708,9 +710,11 @@ FocusScope {
             root.win.showInfo(m.info(-1));
             return;
         }
-        // One window per item (bounded).
-        for (let i = 0; i < Math.min(rows.length, 10); i++)
-            root.win.showInfo(m.info(rows[i]));
+        // Several items: one card for all of them (R-6.13.8).
+        if (rows.length === 1)
+            root.win.showInfo(m.info(rows[0]));
+        else
+            root.win.showSharedInfo(m.sharedInfo());
     }
 
     // Whether Customize Folder applies to the selection (local folders only).
@@ -954,9 +958,13 @@ FocusScope {
                 event.accepted = true;
             }
             return;
+        // Space opens Glance, but belongs to the name while one is being typed ("Photo 7"; TypeAhead.accepts, R-6.13.9).
         case Qt.Key_Space:
             if (!ctrl) {
-                root.glance();
+                if (TypeAhead.accepts(event.text, ctrl, root.typing()))
+                    root.typeahead(model, event.text);
+                else
+                    root.glance();
                 event.accepted = true;
             }
             return;
@@ -994,6 +1002,11 @@ FocusScope {
             root.typeahead(model, event.text);
             event.accepted = true;
         }
+    }
+
+    // A name is being typed: a letter came less than Tokens.filesTypeaheadResetMs ago.
+    function typing(): bool {
+        return root.typeBuffer !== "" && Date.now() - root.typeTime <= Tokens.filesTypeaheadResetMs;
     }
 
     function typeahead(model: var, text: string): void {

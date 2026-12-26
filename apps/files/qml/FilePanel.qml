@@ -444,6 +444,9 @@ Window {
     function showInfo(info: var): void {
     }
 
+    function showSharedInfo(info: var): void {
+    }
+
     function confirm(title: string, message: string, confirmText: string, action: var): void {
     }
 

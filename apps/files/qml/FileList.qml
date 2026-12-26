@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
-import "IconSource.js" as IconSource
 import "Nav.js" as Nav
 
 // List view: Name, Date Modified, Size and Kind columns; clicking a header sorts by it (again: reverses).
@@ -98,20 +97,15 @@ FocusScope {
         }
     }
 
-    Item {
-        id: dragProxy
-        visible: false
-        width: Tokens.filesListIconSize
-        height: Tokens.filesListIconSize
-        Drag.dragType: Drag.Automatic
-        // No link: Wayland drag and drop has none (a drop proposing it is refused); Files makes an alias itself
-        // for Option-Cmd (FilesApp.drop).
-        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-        Drag.proposedAction: Qt.MoveAction
-        Drag.onDragFinished: dropAction => {
-            dragProxy.Drag.active = false;
-            root.tab.dragFinished(dropAction);
-        }
+    // The drag of the selection, shared by all rows, and the listing that scrolls under a drag held at its edge.
+    DragSource {
+        id: dragSource
+        tab: root.tab
+    }
+
+    DragScroll {
+        view: list
+        tab: root.tab
     }
 
     // Header ------------------------------------------------------------------------------------
@@ -498,7 +492,7 @@ FocusScope {
                 anchors.fill: parent
                 enabled: !row.renaming
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
-                drag.target: (root.model.isApplications || mouse.bandStart) ? null : dragProxy
+                drag.target: (root.model.isApplications || mouse.bandStart) ? null : dragSource
                 drag.threshold: Tokens.filesDragThreshold
                 property bool collapseOnRelease: false
                 // Pressed outside the icon and the name: a drag draws a rubber band, a click selects the row.
@@ -523,6 +517,7 @@ FocusScope {
                     collapseOnRelease = row.selected && mods === 0;
                     if (!row.selected || mods !== 0)
                         root.model.select(row.index, mods, true);
+                    dragSource.prepare(root.model, row);
                 }
                 onPositionChanged: event => {
                     if (mouse.bandStart && pressed && event.buttons === Qt.LeftButton)
@@ -556,10 +551,7 @@ FocusScope {
                 drag.onActiveChanged: {
                     if (drag.active) {
                         collapseOnRelease = false;
-                        dragProxy.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(root.model.selectedUrls())};
-                        dragProxy.Drag.imageSource = IconSource.url(row.iconName);
-                        root.tab.dragStarted();
-                        dragProxy.Drag.active = true;
+                        dragSource.start(root.model);
                     }
                 }
             }

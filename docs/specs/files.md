@@ -7,7 +7,12 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
 "Open in Viewer". Where this spec still says Get Info or alias, it names that command and window. Kept identifiers (R-4.8.3):
 `InfoWindow.qml`, `getInfo()`, `makeAlias()`, the menu ids `info` and `alias`, `--info`, `FolderModel::info`, `glance()`.
 
-## macOS reference behavior (described in words; macOS 27 captures and the parity matrix: "Finder parity matrix" below)
+Goal (cahier des charges § 6.13, R-6.13.1 to R-6.13.14, owner decision Q-66): Files and Glance hold their own against the best
+file managers in daily use, in a form of Grassfield's own. Other file managers measure the gap; they justify no form (R-0.4).
+Where Files stands, its open defects and the plan with its follow-up are in the audit of 2026-12-25,
+`docs/testing/files-audit-2026-12-25.md` (lines E0.1 to E3.9); a pull request of that plan cites its line.
+
+## macOS reference behavior (described in words; history, not a reason: ADR-0068)
 - The file manager is one opaque window: a sidebar on the left (Favorites with the standard user folders,
   Locations with volumes and the network, Tags), a unified toolbar (back/forward, folder title, view switcher for
   icons/list/columns/gallery, action menu, search field), the folder contents, and optional path and status bars
@@ -38,7 +43,7 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
   when every item has it). Tagged items show small coloured dots next to their names in every view; the sidebar's
   Tags section lists the tags in use, and clicking one shows the tagged items.
 - Tabs appear from the second tab (Cmd+T), or always with View > Show Tab Bar (Shift+Cmd+T); a tab drags to reorder,
-  onto another window or out to become a window (section "Tabs and windows"). Get Info opens a small separate window per item; its labels (and Customize Folder's) take a column as wide as the widest label, never past `files.infoLabelMaxWidth`, eliding past it (UI audit 2026-12-09 § 10.2). Space opens
+  onto another window or out to become a window (section "Tabs and windows"). Get Info opens a small separate window (one item, or one card for a selection of several: F9); its labels (and Customize Folder's) take a column as wide as the widest label, never past `files.infoLabelMaxWidth`, eliding past it (UI audit 2026-12-09 § 10.2). Space opens
   Glance. Type-to-select jumps to the first matching name. Drag and drop moves on the same volume and copies
   across volumes.
 
@@ -71,7 +76,8 @@ selection").
    default descending, the others ascending: `FileLogic::defaultDescending`); show hidden files; name filter (search field).
 3. F3 Selection: click, Shift (range), Ctrl (toggle), Ctrl+A, rubber band (icon, list and column views), keyboard arrows, Home/End,
    PageUp/PageDown, type-to-select (`files.typeaheadResetMs`, which refers to the one delay `control.typeAheadResetMs`, 1 s;
-   the prefix through Grassfield.Ui's `TypeAhead.extend`, shared with the menus and Settings' lists). The selection is keyed by URL and survives re-sorting.
+   the prefix through Grassfield.Ui's `TypeAhead.extend`, shared with the menus and Settings' lists; a space typed within that
+   delay belongs to the name, `TypeAhead.accepts`, otherwise Space is Glance: audit of 2026-12-25, E1.5). The selection is keyed by URL and survives re-sorting.
 4. F4 Views: Icon (thumbnails), List (sortable headers), Columns (miller columns + preview column), Gallery (F15);
    Ctrl+1/2/3/4, View As (item and background menus), the global View menu and the toolbar switcher. The view and the
    sort chosen in a folder are that folder's (decision F-3, `files-views.json`): a folder opens in its own view, a folder
@@ -145,13 +151,23 @@ selection").
    Sort By) open to the left of the menu, or move up, when they would leave the window (`PopupMenu.bounds`).
 9. F9 The card (Show Card; the Get Info window before lot 6): icon/thumbnail, name, kind, size (folders: `KIO::directorySize`), where, created, modified,
    opened, link target, owner, group, permissions, access (read only).
+   Several items have one card (`SharedInfoWindow.qml`, R-6.13.8), however many: their number, folders and files apart; the
+   kind and the place when they share them; the total size (files added up from the listing, folders measured together by
+   `FilesApp::directorySizes`; a folder that cannot be read gives "… without the folders", never a total that looks
+   complete); the first and last creation and modification dates; the tags of all and "on some: …"; owner, group and
+   privileges, "Mixed" where they differ. A tag, a privilege or a group is given to every item, never to what a folder
+   holds; when one item cannot be changed here, none is and the padlock says why. Permissions and tags are read, and
+   changed, on a worker (`readShared`, `setSharedAccess`, `setSharedGroup`), each item pinned by descriptor as for one; what
+   could not be changed is counted in one message. What the items share is decided by `SharedLogic` (pure). The card is of
+   the selection as it was when it opened, its sizes and dates too; tags and permissions are read again after a change.
+   In both cards the tag discs go under their label when they do not fit beside it.
 10. F10 Window: tabs (section "Tabs and windows": Ctrl+T, Ctrl+W, Ctrl+Shift+W, Ctrl+Alt+W, Ctrl+Tab, Ctrl+Shift+[ ],
     Ctrl+Shift+T, Ctrl+Alt+Shift+T, middle click, drag), new window (Ctrl+N), back/forward (Ctrl+[ / ],
     Alt+Left/Right, a mouse's side buttons and the XF86Back / XF86Forward keys: `HistoryButtons.qml`, over every view and the
     sidebar, in the browser window and the Open and Save panels), enclosing folder (Ctrl+Up), open (Ctrl+O, Ctrl+Down), rename (Return, F2), Go to Folder (Ctrl+Shift+G / Ctrl+L:
     `~`, paths, `trash:/`), Home (Ctrl+Shift+H), reload (Ctrl+R/F5), hidden files (Ctrl+H), search (Ctrl+F),
     context menu (Menu, Shift+F10). Path bar (clickable, drop targets) and status bar ("N items, X available",
-    "K of N selected", job progress), both hidden by default (View > Show Path Bar, Show Status Bar; "Views and
+    "K of N selected (size)", job progress), both hidden by default (View > Show Path Bar, Show Status Bar; "Views and
     selection").
 11. F11 Drag and drop: items drag out as `text/uri-list` (Drag.Automatic, works with other apps); drops on the
     background, folders, sidebar items and path segments; same filesystem moves, otherwise copies; Option (Alt) copies,
@@ -163,6 +179,12 @@ selection").
     drop target, `DropRing` (design-system 12.19): `drop.ringWidth` outside its plate, in the horizon line's colour; the
     accent border it used to have (`files.dropBorder`, kept only for the sidebar's insertion line) is gone. The sidebar's and
     the gallery strip's keyboard focus is a `FocusRing` outside the row, no longer a border inside it.
+    The four views share one drag picture (`qml/DragSource.qml`): the held item's icon or thumbnail at the icon view's size and,
+    for several items, their number (R-6.13.8), drawn at the press; a drag faster than the next frame goes with the item's plain
+    icon. A listing scrolls while files are held at its edge (`qml/DragScroll.qml`; rows of the icon, list and column views,
+    sideways for the columns and the gallery strip), whatever window or application the drag comes from: `FilesApp::dragMoved`
+    tells where it is, and after each step `refreshDrag` tells the drag again what lies under a pointer that rests, so the drop
+    goes to the folder on screen. Reduce Motion: a page at a time.
 12. F12 Glance: Space and the menu item "Glance at “name”" call `FilesApp.glance(urls)`, which starts
     `grassfield-preview --glance -- <paths>` detached for the local regular files of the selection (folders and remote
     items are skipped, at most 50 files). The Glance window takes the focus; Space or Esc there closes it. Blocked by
@@ -256,6 +278,9 @@ selection").
 | F2 sort keys (the eight of Sort By, missing values last), sizes, dates, groups (dates newest first, kind, name, size, tags, application), drop modifiers, F10 path segments, F6 names, F5 hidden Network entry | `tests/unit/files/tst_filelogic.cpp` (gtest, 27 tests, run by `scripts/dev/test.sh`) | L0 |
 | F3/F10 keyboard moves (also grouped), history, type-to-select, header sort, rubber band (also grouped: list spans, icon cells with sideways scroll), grouped icon layout, column prefix; F4/F15 view modes (Ctrl+1..4, saved value fallback, tag results as a list), strip moves, initial gallery row; a drag keeps its view (`Nav.shownView`) | `tests/unit/tst_filesnav.qml` (20 cases) | L0 |
 | F15 gallery on a stand-in listing: first item shown, Left/Right/Home/End along the strip, Up/Down still, Space and Return reach the tab, large previews asked for on the way, preview pane preference, the pane's Tags field; Recents refuses a drag, a strip drag is bracketed by the tab's dragStarted/dragFinished | `tests/unit/tst_filesgallery.qml` (8 cases) | L0 |
+| The selection says what it weighs (R-6.13.8): files added up, folders named as left out, nothing written when no size is known (folders alone, applications); a selected file that grows is measured again, once for many changed rows; the status bar | `tests/unit/files/tst_folderchooser.cpp` (`SelectionSize`), `tests/unit/tst_filesbrowser.qml` (`test_statusBarGivesTheSelectionsSize`) | L0 |
+| The card of several items (F9, R-6.13.8): one window for twelve items; count, total with measured folders, an unreadable folder, first and last dates, shared and mixed permissions and tags, a change to every item and to nothing inside a folder, items of others and links refused, remote items | `tests/unit/files/tst_sharedlogic.cpp`, `tst_folderchooser.cpp` (`SharedInfo.*`), `tst_fileops.cpp` (`SeveralItemsAreReadAndChangedTogether`), `tests/unit/tst_filesinfoapp.qml`, `tst_filesbrowser.qml` (`test_severalItemsHaveOneCard`) | L0 |
+| Drag: the number of items on the drag's picture (none for one item, afresh at each press), the edge zones, scrolling under a resting pointer to the last row and back, another window's drag ignored, sideways, Reduce Motion by pages | `tests/unit/tst_filesdrag.qml` (11 cases) | L0 |
 | Grouped icon view on a stand-in listing: a view made before its size makes the cells it shows, only the sections near the view are made (600 groups), Show All and reveal | `tests/unit/tst_filesgrouped.qml` (3 cases) | L0 |
 | Sidebar: Eject target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` (8 cases) | L0 |
 | Preview pane quick actions: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
@@ -276,14 +301,17 @@ selection").
 | F4/F5/F8/F9/F10/F13 | nested screenshots: icon view with thumbnails, list sorted by date, columns, Get Info, item menu, two tabs with Trash, light icon/list, search, hidden files | L1 |
 | F11 | nested: drag of a file onto a folder moved it (sandbox), Ctrl+Z moved it back | L1 |
 | F14 | nested, private bus with the bridge: File, Edit, View, Go in the bar; File > New Folder and Edit > Undo clicked with the pointer created and removed the folder (sandbox); Open With lists the selection's applications; `tests/integration/global_menus.sh` covers the same T1 path with Preview | L1 |
-| Search (ADR-0027): location round trips, criteria on facts, saved search JSON and file names, the walk, localsearch and plocate stand-ins (root and hidden filtering, fallback, no match vs error, Contents needs the index), superseded runs, the saved searches store (0600, same name replaces), an empty smart folder asks for nothing | `tests/unit/files/tst_search.cpp` (gtest, 16 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
+| Search (ADR-0027): location round trips, criteria on facts, saved search JSON and file names, the walk, localsearch and plocate stand-ins (root and hidden filtering, no match vs error, Contents needs the index), the disk completing both (a file newer than the database, a folder the index skips, each path once), a program that hangs, the bound that stopped it, superseded runs, the saved searches store (0600, same name replaces), an empty smart folder asks for nothing | `tests/unit/files/tst_search.cpp` (gtest, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
+| Contents rows in a folder without an index: the phrase as plain text, no link, nothing hidden, no large or binary file, never the user's ripgrep configuration (it can name a program); several rows; the home folder too, the nearest files first (ADR-0027, amendment 2); a folder reached through a link is searched (E1.1) | `tests/unit/files/tst_search.cpp` (`FileSearchContents.*`, `AFolderReachedThroughALinkIsSearched`; skipped without `rg`) | L0 |
+| What a search lacks is said with the status bar hidden: in the empty view, above the results, never while it runs; the home folder is offered once (E1.1) | `tests/unit/tst_filesbrowser.qml` (`test_aSearchSaysWhatItLacks`, `test_searchScopesAreTwoPlaces`) | L0 |
+| A space in a typed name (E1.5): "Photo 7" is typed whole, Glance stays shut; Space alone, or once the typing has rested, opens it | `tests/unit/tst_filesbrowser.qml` (`test_spaceInATypedName`) | L0 |
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
 | Rename N Items (FP-57): Replace, Add, Format (index, counter, date), checks before renaming | `tests/unit/files/tst_renamelogic.cpp` (gtest, 4 tests) | L0 |
 | Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, 5 tests, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
 | Sharing & Permissions (ADR-0028 option 1): privileges of a mode, a change per class (folder Read is r-x, a file keeps x, special bits kept), the recursive operators, the mode text | `tests/unit/files/tst_permissionlogic.cpp` (gtest, 4 tests) | L0 |
-| Decision F-6 and FP-51: no Cut in the item menu, Move Item Here in the folder's menu acts, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_moveItemHereAndNoCut`) | L0 |
-| Combined PR 3–5 in the headless session (sway, `scripts/dev/isolated.sh`, the test home only): a search of This Computer, the scope bar, a Kind row, Save into the sidebar, Go to Folder completion, Connect to Server, the item menu, Rename N Items, Compress, Get Info's privileges changed on a test file (644 → 604, then restored), the copy window during a 30 000-file copy | screenshots listed in the PR (not committed); visual NOT verified on the owner's compositor | L1 (headless) |
+| Decisions F-6 and F-18, FP-51: Cut and Move Item Here in the menus act, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_cutAndMoveItemHere`) | L0 |
+| Combined PR 3–5 in the headless session (sway, `scripts/dev/isolated.sh`, the test home only): a search of the home folder, the scope bar, a Kind row, Save into the sidebar, Go to Folder completion, Connect to Server, the item menu, Rename N Items, Compress, Get Info's privileges changed on a test file (644 → 604, then restored), the copy window during a 30 000-file copy | screenshots listed in the PR (not committed); visual NOT verified on the owner's compositor | L1 (headless) |
 | lint | `scripts/dev/qmllint.sh` (covers `apps/**`) and `check-textformat.py` | L0 |
 | F5 mount/eject, removable media | not testable without a removable device | L2 (owner) |
 
@@ -316,13 +344,18 @@ selection").
   list: local folders and servers, newest first, at most 10), `servers/recent` and `servers/favorites` (Connect to Server:
   at most 20 each, the URL without any password, decision F-9).
 - Search location `grassfield-search:/?q=<text>&in=<local folder URL>&c=<attribute>:<op>:<unit>:<value>…` (ADR-0027;
-  Files-internal like a tag search: `in` absent searches This Computer, each `c` is a filter row, all percent-encoded).
+  Files-internal like a tag search: `in` absent searches the home folder, each `c` is a filter row, all percent-encoded).
+- `grassfield-files --search <search location>` (ADR-0027, amendment 2): the same search without a window, for the shell's Search.
+  One JSON object a line on standard output: `{"path":…,"when":<ms>}` as the files are found, then `{"done":true,"lacks":[…]}`
+  (`results`, `items`, `contents`, `texts`); exit 2 for anything that is not a search location. Test: `tst_search.cpp`
+  (`SearchCommandLine.*`).
 - Saved searches: one JSON file per search in `$XDG_DATA_HOME/grassfield/saved-searches/` (folder 0700, files 0600,
   written atomically; ADR-0020): `{"version":1,"name":…,"scope":"computer"|<folder URL>,"query":…,"filters":[{attribute,
   op, value, unit}],"sidebar":bool}`; at most 200 files of 64 KiB are read, a file that is not version 1 JSON is left as
   it is and not listed.
 - External programs, never through a shell: `localsearch search -f -l N -- <term>` and `plocate -i -b -l N -- <term>`
-  (search backends, ADR-0027), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (New Terminal at Folder and
+  (search backends, ADR-0027), `rg --no-config --no-pre --fixed-strings --files-with-matches … -- <folder or files>` (the Contents rows
+  of a search: ADR-0027, amendments 1 and 2; ripgrep comes with kio-extras), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (New Terminal at Folder and
   terminal applications, decision F-7), `/usr/bin/chmod -R -- <ops> <folder>` (Apply to enclosed items, ADR-0028 option 1).
 - Extended attribute `user.xdg.tags` (F16): UTF-8 tag names separated by commas, no escaping (a comma inside a tag
   becomes a space when Files writes it); colour tags under the keys Red, Orange, Yellow, Green, Blue, Purple, Gray.
@@ -460,22 +493,27 @@ installed (not built here).
   each item's facts once per key. Threads Files starts are joined at quit, bounded (3 s), after their walks were told to stop.
 
 ## Known limitations (honest, user-visible gaps vs macOS)
-- Thumbnails come from KIO's thumbnail worker and plugins (kio-extras: images, PDF, video), a dependency of
-  `grassfield-desktop` since 2026-12-12 (it was optional, and a machine without it showed no thumbnail at all: owner
-  report); a type without
-  a plugin keeps its MIME icon. The Network place (kio-extras smb/sftp workers) lists MTP devices and SMB shares; the
+- Thumbnails come from KIO's thumbnail worker and its plugins (kio-extras: pictures, audio covers, text, OpenDocument), a
+  dependency of `grassfield-desktop` since 2026-12-12 (it was optional, and a machine without it showed no thumbnail at all:
+  owner report). For videos and PDFs the worker runs the programs of `/usr/share/thumbnailers`: `ffmpegthumbnailer`, a
+  dependency, and `papers`, optional (Q-71: without it a PDF keeps its type's icon; Preview shows it all the same).
+  `kimageformats`, a dependency too, reads HEIF, AVIF and JPEG XL. A type without a plugin keeps its MIME icon. The Network place (kio-extras smb/sftp workers) lists MTP devices and SMB shares; the
   "Apple Devices" entry is hidden (§14).
 - Sharing is LocalSend only (Share > Send with LocalSend…, ADR-0045 OC-13): no Mail, Messages or nearby-device sheet of
   Grassfield's own. LocalSend opens its own window to pick the device; the receiving device must be running LocalSend
   (and reachable on the local network: Omarchy's firewall opens LocalSend's port 53317 on this machine). Only local files
   and folders can be sent (not the Trash, Applications, a server's items or a search of a server). Not in the File menu
   (macOS has Share… there too). The send was not run in the cloud session that built it (no LocalSend there).
-- Search (ADR-0027) finds names through localsearch, then plocate, then a bounded walk of the home folder
-  (200 000 items, 2000 results, 32 levels); contents only where localsearch indexed them; results do not update live
+- Search (ADR-0027, amendment 1) finds names through localsearch and plocate, asked together, and always completes them with
+  a bounded walk of the scope (200 000 items, 2000 results, 32 levels), so a file no index knows yet is found; contents
+  where localsearch indexed them and in the text files of the scope, the home folder included (`rg`, the nearest files first,
+  16 MiB a file, 10 s), never in the PDF or office documents no index has read. A bound that stopped it is said (F-14). Results do not update live
   (a file created while they are shown appears at the next search). The Open and Save panels still filter their folder
   (F-14). Recents lists what `recently-used.xbel` holds (files
   opened by applications that write it), not every file opened; a recent file renamed while no Recents view is open
-  leaves it (the list keeps the old path). Group By has no Date Added (no such time on Linux files); the grouped layouts
+  leaves it (the list keeps the old path). Group By has no Date Added: Linux keeps no such date. The Dock's
+  folders show the nearest one, the inode change time (docs/specs/dock.md, Known limitations); Files does not offer it yet (audit
+  of 2026-12-25, E2.1). The grouped layouts
   have no reference capture (visual NOT verified).
 - Tags: colour tags from the menus and named tags from Tags… (tags of other applications are shown in Get Info and the
   gallery panel, kept, searchable from the sidebar and droppable onto). Tag changes are
@@ -489,12 +527,11 @@ installed (not built here).
   of Undo; the gallery's preview changes in place without the macOS slide.
 - Space does not close a Glance from Files by itself; the Glance window has the focus and closes on Space/Esc.
 - KIO's questions are Grassfield sheets since ADR-0035 step 4a (docs/specs/system-dialogs.md section 9): file-exists
-  conflicts, skips, certificates, a worker's messages; a document with no application gets a notice until the Choose
-  Application sheet of ADR-0035 D-5; Undo keeps a copy changed since it was made and says so. Paste takes items only
+  conflicts, skips, certificates, a worker's messages; a document with no application opens the Choose Application panel
+  (ADR-0035 D-5, `FilesApp::chooseApplication`); Undo keeps a copy changed since it was made and says so. Paste takes items only
   (text or an image on the clipboard is not pasted, as the Finder).
-- Terminal applications (for example `nvim.desktop`, the default for text files here) fail to open: KIO starts them
-  through `kdeglobals` `[General] TerminalApplication` (default konsole, not installed on Omarchy). Observed in a
-  nested run as the banner "Terminal konsole not found…". Workaround: set `TerminalApplication` (owner config).
+- Terminal applications (for example `nvim.desktop`) open behind `xdg-terminal-exec`, in the session's terminal (decision F-7,
+  FP-80); without it the banner says that the terminal couldn’t be started.
 - Open With lists the registered applications, then Other… (the Choose Application panel, Recommended or All Applications);
   Get Info's Open with (its section header, SectionHeader, as Sharing & Permissions') ends with Other… for every document, and Change All… then makes the chosen application the default
   even when its desktop file does not list the type (gio, xdg-mime and KService honour a `[Default Applications]` entry
@@ -529,15 +566,13 @@ installed (not built here).
   paste (KIO::PasteJob forwards none); Empty Trash is never run by an automated test (KIO's empty-trash job empties every
   volume's trash).
 
-## Finder parity matrix (step 0, 2026-10-26)
+## Finder grid (step 0, 2026-10-26; a measure since ADR-0068)
 
-Owner goal (2026-10-26): Grassfield Files is the macOS 27 Finder on Linux: same layout, behaviours, shortcuts and finish,
-with the power of Linux shown the macOS way, never as a "Linux-style" extra interface. This matrix lists every Finder
-function, what Files does today (main c687708), the reference capture, the Linux backend (KIO first) and what cannot be
-done. It starts from "Known limitations" above; each later PR updates its rows and the limitations. UI target: F1 strict
-(ADR-0024): no visible difference on a careful look, outside the accepted limits by name (Inter for SF Pro, own symbols,
-no lensing before phase 4, 1x displays, own colours). Geometry ±1 pt (±0.5 pt on a 2x source), tints ±0.1, hover,
-selection and keyboard focus measured, A2 in both appearances.
+This grid is a measure, not a goal. It was drawn up on 2026-10-26, when the goal was parity with the Finder; ADR-0068 abolished
+that goal and the cahier des charges § 6.13 replaced it (owner decision Q-66). It lists every Finder function, what Files does
+today, the reference capture of the time, the Linux backend (KIO first) and what cannot be done. A row that is still open is
+taken up by the plan of the audit of 2026-12-25 (its § 8.6 says by which line), for the habit it serves and in Grassfield's own
+form, never for its likeness to the capture. Rows keep the words of their time; a change that settles a row updates it.
 
 **State**: **done** (behaves like the Finder), **partial** (exists, differs), **missing**, **n/a** (no meaning on this system).
 **PR**: 1 windows and tabs, 2 views and selection, 3 search, 4 Linux power, 5 finish and debts, "later" (not in the five
@@ -602,7 +637,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 |---|---|---|---|---|---|---|
 | FP-32 | Icon view with thumbnails, selection backdrop and name pill | done | Finder-Home | KIO thumbnails | — | — |
 | FP-33 | List view: Name, Date Modified, Size, Kind; relative dates; sortable headers | done | none | — | — | — |
-| FP-34 | List view: disclosure triangles (expand folders in place, ⌘→ ⌘←), resizable and reorderable columns, more columns (Date Created, Last Opened, Date Added, Tags, Comments) | missing (PR 2 moved it: a tree model under the sorted, grouped listing is its own change) | none | KDirModel children; KFileItem times | Date Added: no such time on Linux files (never; shown for the Trash's deletion date only) | later |
+| FP-34 | List view: disclosure triangles (expand folders in place, ⌘→ ⌘←), resizable and reorderable columns, more columns (Date Created, Last Opened, Date Added, Tags, Comments) | missing (PR 2 moved it: a tree model under the sorted, grouped listing is its own change) | none | KDirModel children; KFileItem times | Date Added: Linux keeps no such date; the nearest is the inode change time the Dock's folders show (E2.1) | later |
 | FP-35 | Column view with a preview column; resizable columns | partial: the preview column (PR 2); fixed widths (moved: no reference for the column handles) | Finder-Network | — | — | later (resizing) |
 | FP-36 | Gallery view with the strip and an info panel | done (F15) | Finder-Gallery | — | — | — |
 | FP-37 | Preview pane in every view, View > Show Preview ⇧⌘P (name, kind, size, Information with Show More, Tags) | done (PR 2) | Finder-Gallery | — | — | 2 |
@@ -623,7 +658,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
 |---|---|---|---|---|---|---|
 | FP-49 | Copy, Paste, Undo/Redo, Select All | done | — | KIO, FileUndoManager | — | — |
-| FP-50 | Move: Copy then ⌥⌘V (Move Item Here); no Cut for files | done (combined PR 3–5): no Cut for files, Edit > Move Item Here ⌥⌘V; a cut made in another file manager still pastes as a move | none | `KIO::paste` | decision F-6 | 5 |
+| FP-50 | Move: Copy then ⌥⌘V (Move Item Here) | done (combined PR 3–5): Edit > Move Item Here ⌥⌘V; Cut ⌘X too (decision F-18); a cut made in another file manager pastes as a move | none | `KIO::paste` | decisions F-6, F-18 | 5 |
 | FP-51 | Move to Trash ⌘⌫, Put Back, Empty Trash ⇧⌘⌫ with the confirmation | done (combined PR 3–5): ⇧⌘⌫ from any folder, confirmed, never in a dev session; never run by tests (KIO empties the trash of every mounted volume, the owner's too) | Finder-Empty-Trash | KIO trash | — | 5 |
 | FP-52 | Delete Immediately ⌥⌘⌫ on any item (confirmed) | done (combined PR 3–5): ⌥⌘⌫ on any item, confirmed | none | `KIO::del` | — | 5 |
 | FP-53 | Duplicate ⌘D | done | — | `KIO::copyAs` | — | — |
@@ -648,8 +683,8 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 ### Search
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
 |---|---|---|---|---|---|---|
-| FP-71 | Find ⌘F; title "Searching “This Mac”"; scope bar This Mac / "folder" (Grassfield says "This Computer", F-12) | done (combined PR 3–5): ⌘F searches This Computer as one types (250 ms), "Searching “This Computer”", the scope bar measured on Finder-Search; the Open and Save panels still filter their folder | Finder-Search | ADR-0027 | — | 3 |
-| FP-72 | Filters: Kind, Last opened, Last modified, Created, Name, Contents, Size, Tags (the + rows) | done (combined PR 3–5): the + rows (attribute, condition, value, unit; − removes); Contents only through localsearch, said in the status bar without it | Finder-Search (+) | ADR-0027 | contents only where localsearch indexed them, or a bounded scan of the folder | 3 |
+| FP-71 | Find ⌘F; title "Searching “This Mac”"; scope bar This Mac / "folder" (Grassfield says "Home", F-14) | done (combined PR 3–5; E1.1): ⌘F searches the home folder as one types (250 ms), "Searching “Home”", the scope bar; the Open and Save panels still filter their folder | Finder-Search | ADR-0027 | — | 3 |
+| FP-72 | Filters: Kind, Last opened, Last modified, Created, Name, Contents, Size, Tags (the + rows) | done (combined PR 3–5): the + rows (attribute, condition, value, unit; − removes); Contents through localsearch, or in the text files of the scope (E1.1; the home folder too since ADR-0027, amendment 2); what was not read is said in the view | Finder-Search (+) | ADR-0027 | contents where localsearch indexed them, or a bounded read of the text files | 3 |
 | FP-72b | The field's suggestion tokens: typing offers "Name matches", "Contents matches", Kind and date suggestions that become capsule tokens inside the field | **gap, recorded (review of PR #98)**: the same filters are all there as the + rows of the scope bar (FP-72), reached with one click and no typed syntax; the typed text is matched against names (and contents through localsearch) | Finder-Search (suggestion list) | the criteria of ADR-0027 (`SearchLogic`) | a token field is a new control of the shared UI (the field's text, the tokens, a suggestion pop-up, keyboard and VoiceOver model for deleting a token), well over the size of this PR and not verifiable here without a nested visual pass; the engine needs nothing new (a token is a criterion row) | later (own PR with `SearchField` tokens) |
 | FP-73 | Saved searches (Save, a smart folder in the sidebar), New Smart Folder ⌥⌘N | done (combined PR 3–5): Save (name, Add To Sidebar; one place, so no Where pop-up), saved searches in Favorites (Remove from Sidebar, Move to Trash: the file goes to the Trash, as the Finder does for a smart folder), File > New Smart Folder ⌥⌘N | Finder-Search (Save) | JSON saved searches (ADR-0027) | — | 3 |
 | FP-74 | The path bar shows the selected result's path | done (combined PR 3–5): the path bar shows itself while searching, with the selected result's path (nothing without a selection) | Finder-Search | — | — | 3 |
@@ -663,7 +698,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-78 | Show hidden files ⇧⌘. | done (combined PR 3–5): ⇧⌘. (Ctrl+H stays) | none | KDirLister | — | 4 |
 | FP-79 | New Terminal at Folder | done: an item of the folder's and the background's context menus and of the File menu, Ctrl+Alt+T, opening the selected folder, else the folder shown, in the session's default terminal (dimmed for the Trash, a search, Applications, a server or a file) | Finder-Menu | `xdg-terminal-exec` (decision F-7) | the folder goes as `--dir` (each terminal's own working-directory option; a '/' after a trailing '=' because xdg-terminal-exec 0.14 drops it; no `--dir` for a name with a line break); the default terminal is chosen in Settings > Desktop & Dock > Default Apps | 4 |
 | FP-80 | Terminal applications open (Open With nvim) | done (combined PR 3–5): Terminal=true applications run behind xdg-terminal-exec | none | `xdg-terminal-exec` (F-7) | — | 5 |
-| FP-81 | KIO's widget dialogs replaced by Grassfield sheets: file exists, Open With chooser, undo confirmation | done (ADR-0035 step 4a) but the Open With chooser (a notice until ADR-0035 D-5) | Finder-Replace | `AskUserActionInterface`, `OpenWithHandlerInterface`, `FileUndoManager::UiInterface` | kiod's password dialog stays (F-9) | 5 |
+| FP-81 | KIO's widget dialogs replaced by Grassfield sheets: file exists, Open With chooser, undo confirmation | done (ADR-0035 step 4a; the Choose Application panel with D-5) | Finder-Replace | `AskUserActionInterface`, `OpenWithHandlerInterface`, `FileUndoManager::UiInterface` | kiod's password dialog stays (F-9) | 5 |
 | FP-82 | Network browsing | partial: `remote:/` (smb, sftp) | Finder-Network | kio-extras, avahi | SMB discovery needs wsdd or avahi on the network | 4 |
 
 ### Desktop, accessibility and look
@@ -673,7 +708,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-84 | VoiceOver | Accessible roles and names set | — | AT-SPI | screen reader not verified (no AT-SPI bus in nested) | later |
 | FP-85 | Window corner, shadow, traffic lights | compositor (C-1, C-3) and grassfield-ui (ADR-0015) | Finder-Home | Hyprland, plugin | — | — |
 
-### Decisions (integrator, owner delegation D-5; macOS model first)
+### Decisions (integrator, owner delegation D-5; those before 2026-12-01 took the macOS model first, a rule ADR-0068 abolished)
 - **F-1 Command key**: the mapping above; Finder's ⌃⌘ chords become Ctrl+Super chords when `bindings.lua` leaves them free
   (⌃⌘A, ⌃⌘N, ⌃⌘S, ⌃⌘0 are free on main c687708).
 - **F-2 Tabs**: ⇧⌘T shows or hides the tab bar (Finder). Reopen Closed Tab (no Finder equivalent, asked by the owner) is
@@ -710,14 +745,19 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   carries job progress and notices (a search stopped early) until the progress window exists (FP-68, PR 5): from PR 2
   to PR 5 it shows itself while a job runs or a notice is up, whatever the setting, so nothing is hidden; FP-68 then
   takes the progress. Combined PR 3–5: the copy window takes KIO's jobs; the status bar still shows itself for a notice and
-  while Compress or Expand runs (bsdtar's jobs are no KIO jobs).
+  while Compress or Expand runs (bsdtar's jobs are no KIO jobs). E1.1 (audit of 2026-12-25, R-6.13.3): what a search lacks is
+  no longer said there but where one looks (F-14).
 - **F-13 Show Original and reload** (combined PR 3–5): ⌘R is the Finder's Show Original when one alias is selected; with
   anything else it reloads the folder, as before, and F5 always reloads (the PC habit).
-- **F-14 Search scope** (combined PR 3–5): typing in a browser window's field searches This Computer (the Finder's
-  default), a search location in the tab's history refined in place; the Open and Save panels keep filtering the shown
+- **F-14 Search scope** (combined PR 3–5; E1.1, R-6.13.4): typing in a browser window's field searches the home folder and
+  says so: the scope is named "Home", the sidebar's word for it, and not a computer it never read whole. The folder the
+  search started from is the other choice (none when it is the home folder itself). While results are shown and the search
+  still runs, the scope bar says "Searching…" over a horizon line; an empty view says it itself. A search that could not see
+  everything says what it lacks and what to do: under "No results", or on a line above the results (`SearchNotice.qml`).
+  It is a search location in the tab's history refined in place; the Open and Save panels keep filtering the shown
   folder by name (a panel picks in one folder; a search in it later).
 - **F-12 Names**: no Apple trademark in the UI (master-prompt §14): "This Mac" is "This Computer" (« Cet ordinateur »), as
-  in the system menu's About This Computer; Quick Look is Glance; Archive Utility has no name of its own (Files expands).
+  in the system menu's About This Computer, except as a search's scope, which is "Home" (F-14, E1.1); Quick Look is Glance; Archive Utility has no name of its own (Files expands).
 - **F-15 Names in menus** (owner report 2026-11-07, "the context menu grows too wide when the file name is long"): an
   item's name inside a menu label (Compress “name”, Glance at “name”, Copy “name”) is drawn shortened in its
   middle to `menu.nameMaxWidth` (160 pt), its start, its extension and the words around it kept, as the Finder truncates long
@@ -947,7 +987,8 @@ PR 2 of the Finder parity brief (matrix rows FP-18, FP-19, FP-23, FP-39 to FP-43
 Finder-Home and Finder-Search (toolbar), the macOS
 27 Finder's behaviour where the library has no capture (grouped layouts: visual NOT verified).
 - **Sort By** (View, the background menu, the Group By button; per folder, F-3): Name, Kind, Application, Date Last
-  Opened, Date Modified, Date Created, Size, Tags. Date Added has no source on Linux files and is not offered. Date Last
+  Opened, Date Modified, Date Created, Size, Tags. Date Added is not offered yet: Linux keeps no such date, and
+  the nearest one is the inode change time the Dock's folders use (docs/specs/dock.md). Date Last
   Opened is the file system's access time (coarse under `relatime`, absent under `noatime`); Date Created is the birth
   time where the file system keeps one (statx), else unknown. Items without the key's value (no tag, no default
   application, an unknown date) come last in both directions; ties go by name. `FileLogic::SortKey`, `compareEntries`.
@@ -1030,7 +1071,9 @@ Finder-Home and Finder-Search (toolbar), the macOS
   the Finder (Ctrl+Y was a second Redo).
 - **Bars** (FP-23, decision F-11): View > Show Path Bar (Alt+Cmd+P), Show Status Bar (Cmd+/), Hide Sidebar (Ctrl+Cmd+S, the
   lights move into the toolbar); `view/pathBar`, `view/statusBar` (off), `view/sidebar` (on). Until Files has a progress
-  window (FP-68) the status bar also shows while a job runs or a notice is up. Hide Toolbar is not offered: the toolbar
+  window (FP-68) the status bar also shows while a job runs or a notice is up. A selection says its number and what it
+  weighs (R-6.13.8), there and in the preview pane (`FolderModel::selectedSizeText`: files only, "4.2 MB without the
+  folders" when some are selected with them, nothing when no size is known). Hide Toolbar is not offered: the toolbar
   holds the window controls when the sidebar is hidden.
 - **Return and Cmd+O** (FP-43, decision F-4): Return renames the selected item, Cmd+O and Cmd+Down open.
 - The list view keeps its column widths and scrolls sideways (the header with it) when it is narrower than its columns

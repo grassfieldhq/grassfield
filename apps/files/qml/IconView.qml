@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQml.Models
 import Grassfield.Ui
-import "IconSource.js" as IconSource
 import "Nav.js" as Nav
 
 // Icon view: a grid of thumbnails or type icons with names below. Click selects (Shift extends,
@@ -149,30 +148,15 @@ FocusScope {
         }
     }
 
-    // Drag source shared by all cells (the system drag starts when Drag.active turns true).
-    Item {
-        id: dragProxy
-        width: Tokens.filesIconSize
-        height: Tokens.filesIconSize
-        visible: false
-        Drag.dragType: Drag.Automatic
-        // No link: Wayland drag and drop has none (a drop proposing it is refused); Files makes an alias itself
-        // for Option-Cmd (FilesApp.drop).
-        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-        Drag.proposedAction: Qt.MoveAction
-        Drag.hotSpot.x: Tokens.filesIconSize / 2
-        Drag.hotSpot.y: Tokens.filesIconSize / 2
-        Drag.onDragFinished: dropAction => {
-            dragProxy.Drag.active = false;
-            root.tab.dragFinished(dropAction);
-        }
+    // The drag of the selection, shared by all cells, and the listing that scrolls under a drag held at its edge.
+    DragSource {
+        id: dragSource
+        tab: root.tab
     }
 
-    function startDrag(iconName: string, thumbnail: string): void {
-        dragProxy.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(root.model.selectedUrls())};
-        dragProxy.Drag.imageSource = thumbnail !== "" ? thumbnail : IconSource.url(iconName);
-        root.tab.dragStarted();
-        dragProxy.Drag.active = true;
+    DragScroll {
+        view: root.flick
+        tab: root.tab
     }
 
     // Background: empty-space clicks, rubber band selection, context menu and drops into this folder.
@@ -767,7 +751,7 @@ FocusScope {
             height: nameBox.y + nameBox.height - y
             enabled: !cell.renaming
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            drag.target: root.model.isApplications ? null : dragProxy
+            drag.target: root.model.isApplications ? null : dragSource
             drag.threshold: Tokens.filesDragThreshold
             property bool collapseOnRelease: false
 
@@ -782,6 +766,7 @@ FocusScope {
                 collapseOnRelease = cell.selected && mods === 0;
                 if (!cell.selected || mods !== 0)
                     root.model.select(cell.row, mods, true);
+                dragSource.prepare(root.model, cell);
             }
             onReleased: {
                 if (collapseOnRelease && !drag.active)
@@ -795,7 +780,7 @@ FocusScope {
             drag.onActiveChanged: {
                 if (drag.active) {
                     collapseOnRelease = false;
-                    root.startDrag(cell.iconName, cell.thumbnail);
+                    dragSource.start(root.model);
                 }
             }
         }

@@ -41,10 +41,10 @@ license=(MIT)
 # Everything the build compiles against or runs is here: `makepkg -s` installs the global depends and makedepends only,
 # not the depends of the package functions below. Found by the first builds in a clean container (grassfield-packages,
 # ADR-0033 f): hyprwayland-scanner (the plugin's protocol code, compositor/CMakeLists.txt), kio, solid, kcoreaddons and
-# kservice (apps/files), qt6-webengine (QtPdf) and qt6-multimedia (apps/preview). quickshell: the build records the version
+# kservice (apps/files), karchive (apps/portal: the text of a .docx or an .odt for Search), qt6-webengine (QtPdf) and qt6-multimedia (apps/preview). quickshell: the build records the version
 # the shell was built for (BUILD-DEPS, below), which Software Update's compatibility check reads (ADR-0033 s3.4).
 makedepends=(cmake ninja pkgconf hyprland hyprwayland-scanner gtest lua extra-cmake-modules qt6-declarative qt6-tools
-             hyprcursor librsvg python dconf git wayland kio solid kcoreaddons kservice qt6-webengine qt6-multimedia
+             hyprcursor librsvg python dconf git wayland kio solid kcoreaddons kservice karchive qt6-webengine qt6-multimedia
              quickshell gcr-4 libsecret)
 options=(!debug)
 # grassfield-icons (ADR-0017, owner decision 2026-10-23): ONE theme composed from two third-party themes by
@@ -295,15 +295,21 @@ package_grassfield-desktop() {
   # package ships); there on Omarchy, declared so that nothing can remove it from under the desktop.
   # kded: KIO's trash change notifier (kded6's trashdirnotify module) tells every listing of the Trash that a trash folder
   # changed, whoever changed it; Files starts kded6 through D-Bus activation (audit 2026-11-30, 3.2). Not on Omarchy.
-  # kio-extras: KIO's thumbnail worker (thumbnail.so) and its image, PDF and video plugins are in it; without it Files and
-  # its open and save panels show every picture as its type icon (owner report 2026-12-12). It was an optional dependency.
+  # kio-extras: KIO's thumbnail worker (thumbnail.so) and its picture, audio, text and OpenDocument plugins are in it; without it
+  # Files and its open and save panels show every picture as its type icon (owner report 2026-12-12). It has none for videos and
+  # PDFs: the worker runs the programs of /usr/share/thumbnailers for them. ffmpegthumbnailer: the videos'. papers: the PDFs',
+  # optional because it is an application one may want to remove (owner decision Q-71). Both come with Omarchy.
+  # kimageformats: Qt's readers of HEIF, AVIF and JPEG XL pictures, a phone's photos among them, for Files, Preview and the
+  # wallpapers (Q-71; it was optional).
+  # udiskie: grassfield-automount.service mounts removable media with it. A new Omarchy installation has it no longer since
+  # 4.6.3, and what Omarchy runs in its place belongs to its own session (Q-71; it was optional).
   # accountsservice: Settings > Users (owner decision Q-59, ADR-0077) lists, adds and removes accounts and changes their name,
   # picture, password and administrator right through its D-Bus service, which runs useradd/userdel/usermod as root after its
   # own polkit actions: Grassfield ships no root helper for it. D-Bus activated (nothing to enable). Not on Omarchy 4.6.
   # libxcrypt: Settings hashes a new password with crypt(3) before AccountsService's SetPassword; in core, already there.
   # openssl: Settings re-keys the Vault after one's own password change in the Secret Service's encrypted session
   # (Diffie-Hellman and AES from libcrypto, ADR-0077 section 1b); in core, already there.
-  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice kwindowsystem qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl)
+  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras ffmpegthumbnailer kimageformats udiskie kded inotify-tools solid kcoreaddons kservice karchive kwindowsystem qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl)
   # grassfield-hold (ADR-0041 step 2a, SQ-3 A, owner decision of 2026-11-08): the bounds of the toolkit this build was made for;
   # the literal name is what pacman resolves first, and grassfield-unhold provides it without a bound (Software Update's
   # "Allow system updates Grassfield hasn't tested…"). Never constrain hyprland or kcoreaddons there.
@@ -321,9 +327,8 @@ package_grassfield-desktop() {
     'localsearch: file results in Search'
     'plocate: file names in Search when localsearch has no index (ADR-0027)'
     'libnotify: notices from the session helpers (log out blocked by an open document, crash, low battery, a screenshot and its Open in Preview)'
-    'udiskie: mounts removable media when they are connected'
     'hyprsunset: Night Light (grassfield-nightshift)'
-    'kimageformats: HEIF, AVIF and JPEG XL pictures as wallpapers (the helper reads what Qt can read)'
+    'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
   )
   # A login-path check after install and upgrade (GF-015). Nothing is installed in /etc, so no backup= entry: the SDDM drop-in

@@ -56,6 +56,19 @@ TestCase {
         compare(Details.top(again).text, "new");
     }
 
+    function test_quotes() {
+        const raw = {quotesTitle: "From\n the file:", quotes: [{head: "1 · Page\n3", text: "a\u200b\r\nb"}, {head: "2", text: ""}, null, {text: "c"}]};
+        const one = Details.push([], level("a", raw));
+        compare(one[0].quotesTitle, "From the file:");
+        compare(one[0].quotes, [{head: "1 · Page 3", text: "a\nb"}, {head: "", text: "c"}]);
+        compare(Details.push([], level("a"))[0].quotes, []);
+        compare(Details.push([], level("a", {quotes: "x"}))[0].quotes, []);
+        // The text over them grows many times a second: the same passages stay the same list.
+        const two = Details.update(one, "a", {text: "more"});
+        verify(two[0].quotes === one[0].quotes);
+        compare(Details.update(two, "a", {quotes: []})[0].quotes, []);
+    }
+
     function test_refusedLevels() {
         const one = Details.push([], level("a"));
         for (const bad of [null, undefined, "x", {}, {id: "x"}, {id: "", title: "T"}, {id: 3, title: "T"}, {id: "x", title: "  \n "}])

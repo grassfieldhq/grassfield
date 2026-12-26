@@ -624,10 +624,16 @@ Variants {
                 y: Tokens.searchFieldInset
                 width: panel.width - 2 * Tokens.searchFieldInset - (capsuleButton.visible ? capsuleButton.width + Tokens.spacingSm : 0)
                 // The Clipboard view shows the clipboard symbol in the field (M-3).
-                glyph: win.clipView ? "clipboard" : root.controller.naming ? "pin" : root.controller.askingPicture ? "capture-selection" : root.controller.asking ? "capture-text" : "search"
-                placeholderText: win.clipView ? qsTr("Clipboard") : root.controller.naming ? qsTr("Name of the Command") : root.controller.askingPicture ? qsTr("Ask About This Picture") : root.controller.asking ? qsTr("Ask About This Text") : qsTr("Search")
-                accessibleName: win.clipView ? qsTr("Clipboard") : root.controller.naming ? qsTr("Name of the Command") : root.controller.askingPicture ? qsTr("Ask About This Picture") : root.controller.asking ? qsTr("Ask About This Text") : qsTr("Search")
-                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : root.controller.naming ? qsTr("Return keeps the command under this name, Escape does not") : root.controller.asking ? qsTr("Return puts the question to the model with what is shown beside it") : qsTr("Type to search applications, files, calculations and commands")
+                glyph: win.clipView ? "clipboard" : root.controller.naming ? "pin" : root.controller.askingFile ? "document" : root.controller.askingPicture ? "capture-selection" : root.controller.asking ? "capture-text" : "search"
+                // Translated before they are needed: the action of a menu changes what the field is for, and a text looked up during it would
+                // be looked up for the menu's file (docs/specs/i18n.md).
+                readonly property var names: ({clipboard: qsTr("Clipboard"), naming: qsTr("Name of the Command"), file: qsTr("Ask About This File"), picture: qsTr("Ask About This Picture"), text: qsTr("Ask About This Text"), search: qsTr("Search")})
+                readonly property string what: names[win.clipView ? "clipboard" : root.controller.naming ? "naming" : root.controller.askingFile ? "file" : root.controller.askingPicture ? "picture" : root.controller.asking ? "text" : "search"]
+                placeholderText: what
+                accessibleName: what
+                readonly property var hows: ({clipboard: qsTr("Type to search the clipboard history"), naming: qsTr("Return keeps the command under this name, Escape does not"),
+                    asking: qsTr("Return puts the question to the model with what is shown beside it"), search: qsTr("Type to search applications, files, calculations and commands")})
+                Accessible.description: hows[win.clipView ? "clipboard" : root.controller.naming ? "naming" : root.controller.asking ? "asking" : "search"]
                 focus: true
                 focusRing: false
                 // Esc is one of the keys below: it leaves the chips, the detail view or the preview before it clears the text.
@@ -859,12 +865,15 @@ Variants {
                 verticalAlignment: Text.AlignVCenter
                 elide: win.clipView ? Text.ElideRight : Text.ElideMiddle
                 // The Clipboard view's notices may take two lines; Search's own notice keeps one.
-                maximumLineCount: win.clipView ? 2 : 1
+                maximumLineCount: win.clipView || root.controller.filesStopped ? 2 : 1
                 wrapMode: win.clipView ? Text.WordWrap : Text.NoWrap
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyTitleLineHeight
                 textFormat: Text.PlainText
-                text: win.clipView ? panel.clipStatus : qsTr("No Results for “%1”").arg(root.controller.query.trim())
+                // Two lines when the disk was not read to the end: what is missing may be there (R-6.13.4).
+                text: win.clipView ? panel.clipStatus : root.controller.filesStopped
+                    ? qsTr("No Results for “%1”").arg(root.controller.query.trim()) + "\n" + qsTr("The search stopped before the end: search in a folder with Files.")
+                    : qsTr("No Results for “%1”").arg(root.controller.query.trim())
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyTitleSize

@@ -35,7 +35,7 @@ Item {
         readonly property var both: [{id: "copy", text: "Copy"}, {id: "other", text: "Other"}]
 
         function show(more) {
-            pane.level = Object.assign({id: "a", title: "Title", subtitle: "", picture: "", text: "Text", state: "done", message: "", actions: both}, more || {});
+            pane.level = Object.assign({id: "a", title: "Title", subtitle: "", picture: "", text: "Text", state: "done", message: "", quotesTitle: "", quotes: [], actions: both}, more || {});
         }
 
         function init() {
@@ -192,6 +192,32 @@ Item {
             compare(pane.spoken, "Title. It failed");
             show({text: "", message: ""});
             compare(pane.spoken, "Title");
+        }
+
+        // The passages of a file: a sentence over them, where each one is, its words as they are; they are read from the first one.
+        function test_quotes() {
+            const long = "A line of the file. ".repeat(40);
+            const mark = "<b>bold</b> <img src='file:///etc/passwd'>";
+            show({text: "", quotesTitle: "Go with the question:", quotes: [{head: "1 · Page 2", text: mark}, {head: "2 · Page 7", text: long}, {head: "3", text: long}]});
+            const title = findChild(pane, "detailQuotesTitle"), first = findChild(pane, "detailQuote0"), third = findChild(pane, "detailQuote2");
+            compare(title.text, "Go with the question:");
+            verify(title.visible && third !== null && findChild(pane, "detailQuote3") === null);
+            compare(first.Accessible.name, "1 · Page 2. " + mark);
+            compare(Array.from(first.children).map(c => [c.text, c.textFormat]), [["1 · Page 2", Text.PlainText], [mark, Text.PlainText]]);
+            compare(pane.spoken, "Title. Go with the question:");
+            const flick = findChild(pane, "detailFlick");
+            tryVerify(() => flick.contentHeight > flick.height + 50, 2000, "they scroll");
+            flick.contentY = 50;
+            show({text: "", quotesTitle: "Go with the question:", quotes: [{head: "1", text: long}, {head: "2", text: long}, {head: "3", text: long}]});
+            compare(flick.contentY, 0, "others are read from the first one");
+            // Under an answer nothing moves when they come.
+            show({text: long + long, state: "waiting"});
+            tryVerify(() => flick.contentHeight > flick.height + 20);
+            flick.contentY = 20;
+            show({text: long + long, state: "done", quotesTitle: "What the answer cites:", quotes: [{head: "1", text: long}]});
+            compare(flick.contentY, 20);
+            show();
+            verify(!title.visible && findChild(pane, "detailQuote0") === null);
         }
 
         function test_noLevel() {

@@ -37,6 +37,10 @@ TestCase {
         compare(ids(Actions.forItem({kind: "command"}, words)), "run");
         compare(ids(Actions.forItem({kind: "calc"}, words)), "copy");
         compare(ids(Actions.forItem({kind: "file"}, words)), "open reveal");
+        // A file whose text can be read, with a model to put it to.
+        for (const kind of ["file", "recent"])
+            compare(ids(Actions.forItem({kind: kind, asks: true}, Object.assign({ask: "Ask About This File…"}, words))), "open reveal ask");
+        compare(ids(Actions.forItem({kind: "app", asks: true}, words)), "open");
         compare(ids(Actions.forItem({kind: "recent"}, words)), "open reveal");
         // The clipboard rows keep the CB-8 menu; an unknown kind and a bad item have none.
         compare(Actions.forItem({kind: "clip"}, words).length, 0);

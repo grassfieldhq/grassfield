@@ -1431,7 +1431,8 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
   confined child of grassfield-portal (Qt PDF; Landlock: reading under /usr only; a measured seccomp allow-list: no socket,
   program, process, lock, ioctl, nor any act on another process; setsid, the locale's variables only, 512 MiB, one child at a
   time, one thread when it confines itself; an unlisted call answers ENOSYS; raw pixels read back; no preview when the
-  confinement cannot be installed) (6-10, 6-20, 6-25 to 6-27). The sheet may print as soon as the document is kept, its preview
+  confinement cannot be installed) (6-10, 6-20, 6-25 to 6-27). The same confinement holds the reader of a found file for Search
+  (`--document-text`, `docs/specs/text-commands.md` section 7), which the shell starts and which knows nothing of printing. The sheet may print as soon as the document is kept, its preview
   coming apart, and the document's own paper chosen with the first printer's options, or suggested when its size comes after
   them (6-13, 6-28). Print sends the job at once from that file and the sheet goes (6-15); a document that is not a PDF goes to
   x-d-p-gtk as it came, or fails when it came on a pipe, as does one whose sheet does not show in time once part of a pipe was
