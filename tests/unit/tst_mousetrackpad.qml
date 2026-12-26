@@ -32,6 +32,12 @@ TestCase {
                 return true;
             }
             signal finished(string tag, bool ok, string output)
+            signal fileChanged(string path)
+            property var watched: []
+            function watch(path: string): bool {
+                watched.push(path);
+                return true;
+            }
             function query(argv: var, tag: string, timeoutMs: int, quiet: bool): void {
                 queries.push(tag);
             }
@@ -325,6 +331,13 @@ TestCase {
         verify(!toggle.checked && toggle.enabled);
         toggle.toggled(true);
         compare(backend.acts[1], ["omarchy-device-touchpad", "on"]);
+        // The key, Search or the last mouse that went changes it while the page is open.
+        compare(backend.watched, [state]);
+        backend.files = {[list]: pad};
+        backend.fileChanged("/elsewhere");
+        verify(!toggle.checked, "another file says nothing");
+        backend.fileChanged(state);
+        verify(toggle.checked && !toggle.enabled);
     }
 
     function test_trackpadPane() {

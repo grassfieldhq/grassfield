@@ -22336,6 +22336,26 @@
         <source>Toolbar</source>
         <translation>Barre d’outils</translation>
     </message>
+    <message>
+        <source>Minimize</source>
+        <translation>Réduire</translation>
+    </message>
+    <message>
+        <source>Fill the Screen or Go Back</source>
+        <translation>Remplir l’écran ou revenir</translation>
+    </message>
+    <message>
+        <source>Enter Full Screen</source>
+        <translation>Passer en plein écran</translation>
+    </message>
+    <message>
+        <source>Close Window</source>
+        <translation>Fermer la fenêtre</translation>
+    </message>
+    <message>
+        <source>Window menu</source>
+        <translation>Menu Fenêtre</translation>
+    </message>
 </context>
 <context>
     <name>UninstallLogic</name>

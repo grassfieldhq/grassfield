@@ -53,6 +53,7 @@ SettingsPage {
 
     Component.onCompleted: {
         root.reload();
+        root.backend.watch(root.switchFile);
         root.readSwitch();
     }
 
@@ -78,6 +79,11 @@ SettingsPage {
 
         function onFinished(tag: string, ok: bool, output: string): void {
             if (tag === "trackpad.switch")
+                root.readSwitch();
+        }
+        // The key, Search or the last mouse that went, while this page is open.
+        function onFileChanged(path: string): void {
+            if (path === root.switchFile)
                 root.readSwitch();
         }
     }
