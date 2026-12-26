@@ -28,26 +28,25 @@ int ListingModel::rowOf(const QUrl &url) const
     return m_index.value(url, -1);
 }
 
-void ListingModel::append(const KFileItemList &items, Branch *branch)
+void ListingModel::append(const KFileItemList &items, Branch *branch, const std::function<void()> &ready)
 {
     QList<Row> fresh;
     fresh.reserve(items.size());
-    QSet<QUrl> twice;
+    const int first = int(m_rows.size());
+    m_index.reserve(first + items.size());
     for (const KFileItem &item : items) {
         const QUrl url = item.url();
-        if (rowOf(url) >= 0 || twice.contains(url))
+        if (rowOf(url) >= 0)
             continue;
-        if (items.size() > 1)
-            twice.insert(url);
+        m_index.insert(url, first + int(fresh.size()));
         fresh.append({item, branch});
     }
     if (fresh.isEmpty())
         return;
-    const int first = int(m_rows.size());
     beginInsertRows(QModelIndex(), first, first + int(fresh.size()) - 1);
-    for (int i = 0; i < fresh.size(); ++i)
-        m_index.insert(fresh.at(i).item.url(), first + i);
     m_rows.append(fresh);
+    if (ready)
+        ready();
     endInsertRows();
 }
 
@@ -129,7 +128,7 @@ void ListingModel::clear()
     }
     beginRemoveRows(QModelIndex(), 0, int(m_rows.size()) - 1);
     m_rows.clear();
-    m_index.clear();
+    m_index = {};
     m_indexed = true;
     m_branches.clear();
     endRemoveRows();
@@ -208,38 +207,38 @@ void ListingModel::collapse(Branch *branch)
     }
 }
 
-int ListingModel::kinship(int left, int right, KFileItem *a, KFileItem *b) const
+int ListingModel::kinship(int left, int right, int *a, int *b) const
 {
-    *a = item(left);
-    *b = item(right);
+    *a = left;
+    *b = right;
     const Branch *l = branchHolding(left);
     const Branch *r = branchHolding(right);
     if (l == r)
         return 0;
-    const auto climb = [](const Branch *&at, KFileItem *shown) {
-        *shown = at->folder;
-        at = at->parent;
-    };
+    // Up to two folders side by side.
     const auto depth = [](const Branch *branch) { return branch ? branch->depth : 0; };
-    const bool deeperLeft = depth(l) > depth(r);
-    const bool deeperRight = depth(r) > depth(l);
-    while (depth(l) > depth(r))
-        climb(l, a);
-    while (depth(r) > depth(l))
-        climb(r, b);
-    while (l != r) {
-        climb(l, a);
-        climb(r, b);
+    const int deeper = depth(l) - depth(r);
+    const Branch *under = nullptr;
+    const Branch *beside = nullptr;
+    for (; depth(l) > depth(r); l = l->parent)
+        under = l;
+    for (; depth(r) > depth(l); r = r->parent)
+        beside = r;
+    for (; l != r; l = l->parent, r = r->parent) {
+        under = l;
+        beside = r;
     }
-    if (a->url() == b->url())
-        return deeperLeft ? 1 : deeperRight ? -1 : 0;
-    return 0;
+    if (under)
+        *a = rowOf(under->folder.url());
+    if (beside)
+        *b = rowOf(beside->folder.url());
+    return *a != *b ? 0 : deeper > 0 ? 1 : -1;
 }
 
-KFileItem ListingModel::topmost(int row) const
+int ListingModel::topmost(int row) const
 {
-    KFileItem shown = item(row);
-    for (const Branch *branch = branchHolding(row); branch; branch = branch->parent)
-        shown = branch->folder;
-    return shown;
+    const Branch *branch = branchHolding(row);
+    while (branch && branch->parent)
+        branch = branch->parent;
+    return branch ? rowOf(branch->folder.url()) : row;
 }

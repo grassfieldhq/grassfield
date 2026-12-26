@@ -24,6 +24,7 @@
 
 #include <memory>
 #include <optional>
+#include <vector>
 
 class FolderStyleStore;
 class KDirLister;
@@ -367,10 +368,7 @@ private:
     QStringList tagsOf(const KFileItem &item) const;
     // What sorting by `key` and grouping by m_groupBy read of an item (only those fields are filled).
     FileLogic::SortEntry sortEntry(const KFileItem &item, FileLogic::SortKey key) const;
-    // sortEntry for the active key, kept per url until the item, the key, the grouping or the folder changes (lessThan).
-    mutable QHash<QUrl, FileLogic::SortEntry> m_sortCache;
-    const FileLogic::SortEntry &sortedFacts(const KFileItem &item, FileLogic::SortKey key) const;
-    // The item's cached group and sort facts go (it changed, went or was renamed).
+    // The item's cached group goes (it changed, went or was renamed).
     void forgetSorted(const QUrl &url) const;
     // An item's group (cached per url until the item, the folder, the grouping or the day changes).
     FileLogic::Group groupFor(const KFileItem &item) const;
@@ -436,6 +434,24 @@ private:
     // `lister` feeds the listed folder's rows, or those of a folder expanded in it.
     void listInto(KDirLister *lister, ListingModel::Branch *branch);
     void addRows(const KFileItemList &items, ListingModel::Branch *branch);
+    // The items of a listing under way wait here (gather) and are shown together (fill): each time the list is filled, the view
+    // draws its rows again.
+    QHash<ListingModel::Branch *, KFileItemList> m_gathered;
+    QTimer m_gatherTimer;
+    QElapsedTimer m_gatherSince;
+    int m_gatherWaitMs = 0;
+    void gather(const KFileItemList &items, ListingModel::Branch *branch);
+    void fill();
+    // What a sort of the whole list compares, made once for each source row while it runs (SortKeys) and dropped after it.
+    struct SortKey {
+        FileLogic::SortEntry entry;
+        FileLogic::Group group;
+        QCollatorSortKey name;
+    };
+    class SortKeys;
+    std::vector<SortKey> m_sortKeys;
+    int compareRows(int left, int right) const;
+    void sortAgain();
     void deleteRows(const KFileItemList &items);
     void refreshRows(const QList<QPair<KFileItem, KFileItem>> &items);
     bool m_expandable = false;

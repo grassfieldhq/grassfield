@@ -7,6 +7,7 @@
 
 #include <KFileItem>
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -39,8 +40,9 @@ public:
     KFileItem item(int row) const { return row >= 0 && row < m_rows.size() ? m_rows.at(row).item : KFileItem(); }
     int rowOf(const QUrl &url) const;
 
-    // Items already listed are left as they are. `branch`: the expanded folder that holds them.
-    void append(const KFileItemList &items, Branch *branch = nullptr);
+    // Items already listed are left as they are. `branch`: the expanded folder that holds them. `ready`: called once the rows can be
+    // read here, before anyone is told of them.
+    void append(const KFileItemList &items, Branch *branch = nullptr, const std::function<void()> &ready = {});
     void remove(const QList<QUrl> &urls);
     // The item at `url` is now `item` (its address may have changed).
     void replace(const QUrl &url, const KFileItem &item) { replace({{url, item}}); }
@@ -61,11 +63,11 @@ public:
     // The rows inside go; so do the branches expanded there.
     void collapse(Branch *branch);
 
-    // Two rows to sort: -1 when the first is a folder that holds the second, 1 the other way round, else 0 and the two items to
+    // Two rows to sort: -1 when the first is a folder that holds the second, 1 the other way round, else 0 and the two rows to
     // compare: themselves, or the folders side by side that hold them.
-    int kinship(int left, int right, KFileItem *a, KFileItem *b) const;
-    // The item of the listed folder itself that holds `row` (the row's own item when nothing is expanded over it).
-    KFileItem topmost(int row) const;
+    int kinship(int left, int right, int *a, int *b) const;
+    // The row of the listed folder itself that holds `row` (`row` when nothing is expanded over it).
+    int topmost(int row) const;
 
 private:
     struct Row {

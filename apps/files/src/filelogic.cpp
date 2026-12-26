@@ -88,8 +88,13 @@ int tagRank(const QString &tag)
 }
 } // namespace
 
-int compareEntries(const SortEntry &a, const SortEntry &b, SortKey key, bool descending, bool foldersFirst, const QCollator &collator)
+int compareEntries(const SortEntry &a, const SortEntry &b, SortKey key, bool descending, bool foldersFirst, const QCollator &collator, const QCollatorSortKey *nameA,
+                   const QCollatorSortKey *nameB)
 {
+    const auto names = [&] {
+        const int c = nameA && nameB ? nameA->compare(*nameB) : collator.compare(a.name, b.name);
+        return c != 0 ? c : QString::compare(a.name, b.name);
+    };
     if (foldersFirst && a.isDir != b.isDir)
         return a.isDir ? -1 : 1;
     int primary = 0;
@@ -127,15 +132,12 @@ int compareEntries(const SortEntry &a, const SortEntry &b, SortKey key, bool des
         primary = collator.compare(a.application, b.application);
         break;
     case SortKey::Name:
-        primary = collator.compare(a.name, b.name);
-        if (primary == 0)
-            primary = QString::compare(a.name, b.name);
+        primary = names();
         return descending ? -primary : primary;
     }
     if (primary != 0)
         return descending ? -primary : primary;
-    const int byName = collator.compare(a.name, b.name);
-    return byName != 0 ? byName : QString::compare(a.name, b.name);
+    return names();
 }
 
 KindCategory kindCategoryOf(const QStringList &mimeTypes, bool isDir)

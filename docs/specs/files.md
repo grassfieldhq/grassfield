@@ -1072,6 +1072,17 @@ Finder-Home and Finder-Search (toolbar), the macOS
   icon cell takes drops on its icon and name, like clicks; elsewhere a drop goes to the shown folder. Groups are cached
   per item and dropped item by item when an item changes, goes or is renamed (KIO reports each type it finds); at
   midnight (or the first grouping after it) the date groups are made again.
+- **Large folders** (R-6.13.12): a folder of 50,000 items is at rest in less than a second in the audit's bench. KIO hands a folder
+  over in batches of a few hundred items, in no order; the view draws its rows again each time the list changes. So the batches
+  wait (`FolderModel::gather`) and the list is filled (`fill`) at the end of the listing, when nothing has come for 50 ms, or half a
+  second after the first item that waits: the delay after which an empty view shows its wait (`files.loadingDelay`), so a folder
+  being read never shows it. On a slow disk or a server the list then grows a few times a second; the wait gets longer (up to 2 s)
+  when filling takes long. What changes later in a folder already read shows at once. From 256 items at once, among others already
+  listed, the list is sorted once and not item by item. A sort of the whole list first makes each row's keys (its group, what it
+  is sorted by, its name's collation key), compares those, and drops them after: nothing is kept per item for the next one.
+  A list row makes the parts only a folder needs (chevron, drop ring, drop area, horizon line) for folders alone, its tag dots only
+  for tags, and `ElidedText` looks for the control it labels only when it is cut. `tests/unit/files/tst_largefolder.cpp`,
+  `tst_filesexpand.qml`.
 - **Group By button** (FP-19): a 46.5 x 26 group after the view switcher (its plate nested `toolbar.buttonInset` inside), the
   groups glyph (two rules over three 5-pt squares, 18 x 17.5, rules 1.5, outlines 1) 8 from its left end and a chevron;
   its menu lists Group By, then Sort By. Disabled in the column view and the gallery. Tokens `files.group*`.
