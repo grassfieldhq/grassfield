@@ -13,12 +13,19 @@ WARM=4000
 NEUTRAL=6500
 IDENTITY=6000
 
+# The temperature hyprsunset holds now: a line that is a whole number, from an answer that succeeded. With hyprsunset stopped,
+# hyprctl prints its error on standard output, with the path of a socket (/run/user/1000/...): the user's number was read as a
+# warm temperature, and Night Light showed as on at every login.
 current() {
-  hyprctl hyprsunset temperature 2>/dev/null | grep -oE '[0-9]+' | head -n 1
+  local out
+  out=$(hyprctl hyprsunset temperature 2>/dev/null) || return 0
+  grep -xE '[0-9]{4,5}' <<<"$out" | head -n 1
 }
 
 state() {
   local t
+  # Not running: nothing warms the screen, whatever anyone answers.
+  pgrep -x hyprsunset >/dev/null || { echo off; return; }
   t=$(current)
   if [[ -n $t ]] && ((t < IDENTITY)); then echo on; else echo off; fi
 }

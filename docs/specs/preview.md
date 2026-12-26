@@ -26,7 +26,7 @@ identifiers (R-4.8.3): the app id and desktop file `org.grassfield.Preview`, the
 View files without editing them. The viewer is "Preview" (code `grassfield-preview`, app id
 `org.grassfield.Preview`); the quick look is called "Glance" (app id `org.grassfield.Preview.Glance`; never the Apple
 name). Non-goals for v1 (Known limitations): Export, annotations, markup, forms, editing, printing, encrypted PDF,
-network streams, image adjustments, HEIC unless a Qt plugin is installed, syntax highlighting, Glance as a persistent
+network streams, image adjustments, syntax highlighting, Glance as a persistent
 single instance.
 
 ## Behavior

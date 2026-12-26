@@ -27,7 +27,7 @@ FocusScope {
 
     readonly property string updated: {
         const d = new Date(root.entry.fetchedAt || "");
-        return isNaN(d.getTime()) ? "" : Qt.locale().toString(d, Locale.ShortFormat);
+        return isNaN(d.getTime()) ? "" : Appearance.dateTimeText(d);
     }
 
     // The file page as it reads ("commons.wikimedia.org/wiki/File:Name.jpg": no scheme, percent-escapes decoded) and the

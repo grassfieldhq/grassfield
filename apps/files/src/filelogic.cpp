@@ -2,6 +2,8 @@
 
 #include "foldtext.h"
 
+#include "clockhours.h"
+
 #include <QCollator>
 #include <QCoreApplication>
 
@@ -377,7 +379,7 @@ QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &l
 {
     if (!when.isValid())
         return QStringLiteral("--");
-    const QString time = locale.toString(when.time(), QLocale::ShortFormat);
+    const QString time = grassfield::apps::shortTime(when.time(), locale);
     const qint64 days = when.date().daysTo(now.date());
     if (days == 0)
         return tr("Today at %1").arg(time);

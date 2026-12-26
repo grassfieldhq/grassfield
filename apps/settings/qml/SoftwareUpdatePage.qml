@@ -7,7 +7,8 @@ import Grassfield.Ui
 //   - what finishes the last update (Restart… or Log Out…, asked first in Main.qml: endSessionRequested), when one is needed;
 //   - the status group: UpdateStatus says where things stand in one sentence (up to date, N updates, checking, a failure, a
 //     run with its phase, the step it is at in plain words, its percentage, the shared ring and line), with the one primary
-//     action that helps (Update Now, Set Up…, Repair…, Turn Off Grassfield Updates…), Cancel while a run prepares, and after a
+//     action that helps (Update Now, Check Now after a check that failed, Set Up…, Repair…, Update Without Grassfield, Turn Off
+//     Grassfield Updates…, Try Again for startup files that could not be prepared), Cancel while a run prepares, and after a
 //     failure Show Details for the programs' own text; then, when only Omarchy's terminal can do something, a note that says
 //     so with the button that opens it (UpdateNote, the exception the person chooses); then when the last check ran, and
 //     Check Now;
@@ -29,6 +30,8 @@ SettingsPage {
     signal infoRequested(string topic)
     // "logout" or "restart".
     signal endSessionRequested(string action)
+    // Another pane, by its id.
+    signal paneRequested(string id)
 
     title: qsTr("Updates")
 
@@ -44,10 +47,11 @@ SettingsPage {
     readonly property bool running: root.updates.running
     // U41: the run goes on but is stuck past a bound; the status says so instead of a bar (failure below).
     readonly property bool stalled: root.run.state === "stalled"
-    // The releases found by the last success, kept through a failure, an update and `blocking` (ADR-0033 d.6).
+    // The updates found by the last success (the other packages alone included), kept through a failure, an update and `blocking`
+    // (ADR-0033 d.6); while `blocking`, the system's own as just read without Grassfield's repository (U47).
     readonly property bool hasReleases: root.view.grassfield !== null || root.view.omarchy !== null || root.view.others > 0
-    // How many releases and packages the list holds (the status's count).
-    readonly property int updateCount: (root.view.grassfield !== null ? 1 : 0) + (root.view.omarchy !== null ? 1 : 0) + root.view.others
+    // Only other packages: no release of Grassfield or Omarchy, so no badge and no notice (owner decision O3), but fixes to install.
+    readonly property bool onlyOthers: root.view.grassfield === null && root.view.omarchy === null && root.view.others > 0
     // Grassfield's updates are set up (a channel to switch between).
     readonly property bool setUp: root.updates.channel === "stable" || root.updates.channel === "beta"
     // A beta version is installed (or the version cannot be read): "off" would follow the empty stable channel (ADR-0033 O15b).
@@ -59,7 +63,7 @@ SettingsPage {
             return "";
         const d = new Date(ms);
         const today = new Date();
-        const time = d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat);
+        const time = Appearance.timeText(d);
         if (d.toDateString() === today.toDateString())
             return qsTr("Today, %1").arg(time);
         return d.toLocaleDateString(Qt.locale(), Locale.ShortFormat) + " " + time;
@@ -101,7 +105,7 @@ SettingsPage {
         return qsTr("Waiting for permission…");
     }
     // The count and the percentage when they are known; otherwise what the person may do meanwhile.
-    readonly property string runDetail: root.run.total > 0 ? qsTr("%1 of %2 packages, %3%").arg(root.run.done).arg(root.run.total).arg(Math.max(0, root.run.percent))
+    readonly property string runDetail: root.run.total > 0 ? qsTr("Package %1 of %2, %3%").arg(root.run.done).arg(root.run.total).arg(Math.max(0, root.run.percent))
         : root.run.phase === "authorizing" || root.run.phase === "" ? qsTr("Enter an administrator’s password to start the update.")
         : qsTr("You can keep working; the update goes on if you close Settings.")
     // The step the run is at, in plain words (U44).
@@ -137,10 +141,12 @@ SettingsPage {
         switch (reason) {
         case "servers":
             return qsTr("The package servers could not be reached. Check that this computer is online, then try again.");
+        case "grassfield":
+            return qsTr("Only Grassfield’s own server could not be reached. The rest can be installed without it.");
         case "dependencies":
             return qsTr("Some updates need packages the servers don’t offer yet. This usually sorts itself out within a day; try again later.");
         case "plan":
-            return qsTr("The package manager could not work out this update. Try again later.");
+            return qsTr("The package manager could not work out this update. Try again later, or update in Omarchy’s terminal.");
         case "download":
             return qsTr("A package could not be downloaded. Check that this computer is online, then try again.");
         case "signature":
@@ -150,9 +156,11 @@ SettingsPage {
         case "space":
             return qsTr("There isn’t enough free space for the packages. Free some space, then try again.");
         case "config":
-            return qsTr("The system’s package settings could not be read.");
+            return qsTr("The system’s package settings could not be read. Omarchy’s update in its terminal says what is wrong with them.");
         case "stopped":
             return qsTr("The update was stopped before it changed anything. You can try again.");
+        case "pacman":
+            return qsTr("The package manager refused it. Try again later, or update in Omarchy’s terminal, which shows why.");
         }
         return qsTr("Check that this computer is online, then try Update Now again.");
     }
@@ -225,9 +233,17 @@ SettingsPage {
                 detail: root.updates.hold !== "held" ? qsTr("Grassfield checks again later and tells you when it’s ready.")
                     : root.holdWaitOver ? qsTr("It’s taking longer than expected. You can allow system updates Grassfield hasn’t tested.")
                     : qsTr("A compatible Grassfield update is expected soon. You’ll be told when it’s ready."), action: root.holdWaitOver ? "allow" : "", details: true };
+        // U29, U48: the gravest end of all. The status says it, not a row above a tick.
+        case "bootimage":
+            return { title: qsTr("Don’t restart this computer yet"),
+                detail: qsTr("The updates are installed, but the startup files could not be prepared: this computer may not start again. Try Again prepares them; it asks for an administrator’s password."),
+                action: "", details: true };
         case "failed":
             return { title: root.run.synced ? qsTr("The update could not be installed.") : qsTr("The update could not be installed. Nothing was changed."),
-                detail: root.reasonText(root.run.reason), action: "", details: true };
+                detail: root.reasonText(root.run.reason),
+                // What the person can do instead: the rest without Grassfield's server (U47), or Omarchy's terminal, which shows
+                // pacman's own words, when the package manager itself is what refused.
+                action: root.run.reason === "grassfield" ? "without" : ["plan", "config", "pacman"].indexOf(root.run.reason) >= 0 ? "terminal" : "", details: true };
         case "failed-partial":
             return { title: qsTr("The update stopped before it finished."),
                 detail: root.run.snapshot === "made" ? qsTr("Try Update Now again. The snapshot saved before the update can be chosen when the computer starts.")
@@ -298,7 +314,7 @@ SettingsPage {
                 return qsTr("The update has ended");
             return qsTr("An update is running in Omarchy’s terminal");
         case "up-to-date":
-            return root.upToDateText;
+            return root.onlyOthers ? qsTr("System updates are available") : root.upToDateText;
         case "available":
             return root.hasReleases ? qsTr("Updates are available") : root.upToDateText;
         case "failed":
@@ -343,9 +359,13 @@ SettingsPage {
         case "failed":
             if (root.view.error === "offline")
                 return qsTr("This computer is offline.");
+            if (root.view.error === "clock")
+                return qsTr("The date of this computer is wrong. No secure connection works without the right date.");
             // The checker's own message is a program's (English): the journal and Show Details only.
             return qsTr("The package servers did not answer.");
         case "blocking":
+            if (root.canInstallWithout)
+                return qsTr("The system’s own updates, listed below, can be installed here without it. In a terminal they stop until it works again, or until you turn Grassfield updates off.");
             return qsTr("Until it works again, every system update stops, security fixes included. Turn Grassfield updates off to update the system now; you can set them up again later.");
         case "repair":
             return qsTr("Omarchy rewrote the system’s package configuration, or it was changed by hand. Repair puts Grassfield’s repository back; it asks for an administrator’s password.");
@@ -362,7 +382,7 @@ SettingsPage {
             return "exclamationmark-triangle";
         switch (root.view.kind) {
         case "up-to-date":
-            return root.withdrawnNow ? "info" : "checkmark";
+            return root.withdrawnNow ? "info" : root.onlyOthers ? "arrow-down-circle" : "checkmark";
         case "available":
             return root.hasReleases ? "arrow-down-circle" : "checkmark";
         case "failed":
@@ -390,10 +410,26 @@ SettingsPage {
         return "";
     }
     // Update Now can install what the list holds: the runner is installed, nothing runs, the repository can be used, the list
-    // is not being checked again.
-    readonly property bool canInstall: root.hasReleases && root.updates.canUpdate && !root.running && root.view.kind !== "blocking" && root.view.kind !== "checking"
-    // The one primary action: Turn Off… while blocking, else Update Now when there is something to install, else the fix.
-    readonly property string primary: root.running ? "" : root.fix === "off" ? "off" : root.canInstall ? "update" : root.fix
+    // is not being checked again, and the last check worked (offline, or with servers that do not answer, it could only ask for
+    // a password and fail: Check Now comes first then).
+    readonly property bool canInstall: root.hasReleases && root.updates.canUpdate && !root.running
+        && ["blocking", "checking", "failed"].indexOf(root.view.kind) < 0
+    // U47: only Grassfield's repository fails, and the system's updates were read without it.
+    readonly property bool canInstallWithout: root.view.withoutGrassfield && root.hasReleases && root.updates.canUpdate && !root.running
+    readonly property bool startupBroken: root.updates.restartBlocked && root.updates.canUpdate
+    // The one primary action: the startup files first; while blocking the update without Grassfield's repository, else Turn Off…;
+    // Check Now after a check that failed; else Update Now when there is something to install, else the fix.
+    readonly property string primary: {
+        if (root.running)
+            return "";
+        if (root.startupBroken)
+            return "startup";
+        if (root.fix === "off")
+            return root.canInstallWithout ? "without" : "off";
+        if (root.canInstall)
+            return "update";
+        return root.fix === "" && root.view.kind === "failed" && !root.stalled ? (root.view.error === "clock" ? "date" : "check") : root.fix;
+    }
     // The other action: Cancel while a run prepares (U45), the fix beside Update Now, or the hold's Allow… after a refusal.
     readonly property string secondary: {
         if (root.running)
@@ -402,13 +438,23 @@ SettingsPage {
             return "allow";
         if (root.failure !== null && root.failure.action === "terminal" && root.updates.canUseTerminal)
             return "terminal";
-        return root.primary === "update" ? root.fix : "";
+        if (root.failure !== null && root.failure.action === "without" && root.primary !== "without")
+            return "without";
+        return root.primary === "update" || root.primary === "without" ? root.fix : "";
     }
 
     function label(action: string): string {
         switch (action) {
         case "update":
             return qsTr("Update Now");
+        case "without":
+            return qsTr("Update Without Grassfield");
+        case "startup":
+            return qsTr("Try Again");
+        case "check":
+            return qsTr("Check Now");
+        case "date":
+            return qsTr("Set the Date…");
         case "setup":
             return qsTr("Set Up…");
         case "repair":
@@ -428,7 +474,17 @@ SettingsPage {
     function act(action: string): void {
         switch (action) {
         case "update":
-            root.updates.updateNow();
+            root.updates.updateNow("");
+            break;
+        case "without":
+        case "startup":
+            root.updates.updateNow(action);
+            break;
+        case "check":
+            root.updates.check();
+            break;
+        case "date":
+            root.paneRequested("datetime");
             break;
         case "setup":
             root.updates.setChannel(root.updates.defaultChannel, "setup");
@@ -453,8 +509,10 @@ SettingsPage {
 
     // An action of the status may wait: the polkit dialog of a channel change is up, or (Update Now) an update runs elsewhere.
     function enabledFor(action: string): bool {
-        if (action === "update" || action === "terminal")
+        if (["update", "without", "startup", "terminal"].indexOf(action) >= 0)
             return !root.updates.updateRunning;
+        if (action === "check")
+            return !root.updates.checking;
         if (action === "cancel")
             return root.updates.cancelState === "";
         return !root.waiting;
@@ -493,21 +551,18 @@ SettingsPage {
     }
 
     // U14, U29: after an update, what finishes it. A restart covers a log out. When the update could not prepare the startup
-    // files, the pane says not to restart instead, and offers no restart.
+    // files, the status says not to restart instead (failure above), and no restart is offered.
     SettingsGroup {
-        visible: root.updates.restartBlocked || root.updates.restartNeeded || root.updates.logoutNeeded
+        visible: !root.updates.restartBlocked && (root.updates.restartNeeded || root.updates.logoutNeeded)
 
         SettingsRow {
-            title: root.updates.restartBlocked ? qsTr("Don’t restart this computer yet")
-                : root.updates.restartNeeded ? qsTr("Restart to finish updating")
+            title: root.updates.restartNeeded ? qsTr("Restart to finish updating")
                 : root.updates.grassfieldLogout ? qsTr("Log out to finish updating Grassfield") : qsTr("Log out to finish updating")
-            subtitle: root.updates.restartBlocked ? qsTr("The update could not prepare the computer’s startup files. Get help before restarting.")
-                : root.updates.restartNeeded ? qsTr("Part of the update is used only after the computer restarts.")
+            subtitle: root.updates.restartNeeded ? qsTr("Part of the update is used only after the computer restarts.")
                 : root.updates.grassfieldLogout ? qsTr("The new version of Grassfield starts when you log in again.")
                 : qsTr("Some of the update is used only after you log in again.")
 
             Button {
-                visible: !root.updates.restartBlocked
                 // Not while Update Now's run goes on: the system changes until it ends (its helper also blocks a shutdown).
                 enabled: !root.running
                 push: true
@@ -567,6 +622,8 @@ SettingsPage {
             subtitle: root.view.kind === "failed" && root.view.lastSuccessAt > 0 ? qsTr("Last successful check: %1").arg(root.when(root.view.lastSuccessAt)) : ""
 
             Button {
+                // The status's own button already says it after a check that failed.
+                visible: root.primary !== "check"
                 push: true
                 text: qsTr("Check Now")
                 // Never held back by the stored state alone: a stale update-running is cleared by a check.
@@ -642,7 +699,7 @@ SettingsPage {
             visible: root.view.others > 0
             symbol: "grid"
             title: root.view.others === 1 ? qsTr("1 other update") : qsTr("%n other updates", "", root.view.others)
-            subtitle: qsTr("System packages, installed with the rest.")
+            subtitle: root.onlyOthers ? qsTr("Fixes and improvements for the rest of the system.") : qsTr("System packages, installed with the rest.")
             valueText: root.sizeText(root.othersSize)
 
             Button {

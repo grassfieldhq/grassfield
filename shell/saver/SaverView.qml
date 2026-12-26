@@ -93,7 +93,7 @@ Rectangle {
         ClockText {
             objectName: "saverTime"
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatTime(FixedTime.date(parent.date), SaverModel.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat)))
+            text: Qt.formatTime(FixedTime.date(parent.date), SaverModel.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat), Appearance.clockHours))
             color: Appearance.darkColors.text
             pixelSize: Tokens.saverClockSize
         }

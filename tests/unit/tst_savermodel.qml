@@ -48,6 +48,8 @@ TestCase {
         compare(SaverModel.clockFormat("h:mm AP"), "h:mm");
         compare(SaverModel.clockFormat("HH:mm"), "H:mm");
         compare(SaverModel.clockFormat(""), "H:mm");
+        compare(SaverModel.clockFormat("h:mm AP", "24"), "H:mm", "Settings > Date & Time wins over the region");
+        compare(SaverModel.clockFormat("HH:mm", "12"), "h:mm");
     }
 
     // The clock alone stays inside the screen with its margin, and moves every minute.

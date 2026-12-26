@@ -56,6 +56,17 @@ if [ -r /usr/lib/libreoffice/program/libvclplug_qt6lo.so ]; then
     export SAL_USE_VCLPLUGIN=qt6
 fi
 
+# Typing in Qt windows (the shell's own fields, every Grassfield app, every Qt 6 app): through the compositor (text-input-v3), as GTK,
+# Chromium and the terminal type, not straight to fcitx5 over D-Bus, which Omarchy's QT_IM_MODULE=fcitx asks for. When an app that had
+# a text field open goes away (a browser quit after typing in its address bar), Hyprland 0.57 does not tell the input method: fcitx5
+# keeps the keyboard, writes the letter of every ^, ¨, ´ and Compose sequence for the app that is gone, and a Qt window that speaks to
+# it directly lost those letters until another app took and gave back the text focus (usage audit of 24 December, A12-12). Qt reads
+# this list from 6.7 on, in order: fcitx remains for a window without the Wayland protocol (XWayland). Qt 5 apps read QT_IM_MODULE only,
+# which is left alone. A person's own QT_IM_MODULES wins.
+if [ -z "${QT_IM_MODULES:-}" ]; then
+    export QT_IM_MODULES="wayland;${QT_IM_MODULE:-fcitx}"
+fi
+
 # Qt (the shell, Grassfield Settings/Files/Preview, every other Qt app): QIconLoader reads this variable before the
 # platform theme's hint, so it wins over QT_QPA_PLATFORMTHEME=gtk3 from Omarchy's environment. An empty value is ignored.
 export QT_QPA_SYSTEM_ICON_THEME=grassfield-icons

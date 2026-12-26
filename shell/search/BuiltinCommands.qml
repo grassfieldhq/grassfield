@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Grassfield.Ui
 import qs.lib
 import qs.platform
 import qs.platform.shortcuts
@@ -29,7 +30,7 @@ Scope {
             return "";
         const d = new Date(until);
         const same = d.toDateString() === new Date().toDateString();
-        return same ? Qt.locale().toString(d, Qt.locale().timeFormat(Locale.ShortFormat)) : Qt.locale().toString(d, Qt.locale().dateTimeFormat(Locale.ShortFormat));
+        return same ? Appearance.timeText(d) : Appearance.dateTimeText(d);
     }
 
     // ---- The remembered window (S3) -------------------------------------------------------------------------------------

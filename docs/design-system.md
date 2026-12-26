@@ -753,7 +753,7 @@ Login (greetd, ADR-0071): the same lock face on the default artwork, from the sa
 `LockMist` (Mist of the lock class in two reliefs), `LockClock` (date in the region's order, the clock), `AccountPicture`
 (the picture or the initials), `PasswordField` (the dark inset, radius 26, the return arrow, no ring: U23), `LockMessage`
 (the line under the field, the Caps Lock hint, `lock.messageSize`) and `ShakeCue` (the wrong-password cue, section 8). At
-the foot: the keyboard layout by its XKB name, Restart and Shut Down, capsules in the field's dark inset with the lock
+the foot: the keyboard layout ("Keyboard: French", a keyboard glyph before it, the name in the screen's language), Restart and Shut Down, capsules in the field's dark inset with the lock
 face's white ring (`lock.focusRingOpacity`, 3.48:1 over the Mist; the accent ring would fall to 2.06:1), reached with Tab, a
 click never taking the keyboard from the field. Restart and Shut Down ask twice: the first press arms the button, whose word
 becomes the question ("Restart now?", its new name announced), a second press within `lock.powerConfirmMs` confirms; Escape,

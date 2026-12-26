@@ -2,8 +2,12 @@
 # grassfield-update-run: Software Update's Update Now, without a terminal (ADR-0033 "Step 3", owner decision SU-M1;
 # docs/specs/updates.md U24-U30). OPUS SECURITY REVIEW REQUIRED (it starts the root helper). It runs as the user, never as
 # root, and owns the run, so that closing Settings stops nothing. Started only by Settings, and by Grassfield Store before an
-# install that needs the system updated (ADR-0080 s3), detached, with no argument:
+# install that needs the system updated (ADR-0080 s3), detached:
 #   /usr/lib/grassfield/grassfield-update-run
+#   /usr/lib/grassfield/grassfield-update-run --without-grassfield   Settings' Update Without Grassfield (U47): the helper leaves
+#                                     the [grassfield] repository out of this one run, when Grassfield's own server does not answer
+#   /usr/lib/grassfield/grassfield-update-run --startup-files        Settings' Try Again after an update that could not prepare the
+#                                     startup files (U48): the helper builds them again; no package and no step of Omarchy's
 # It:
 #   1. takes Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, the file omarchy-update-lock locks) on a
 #      descriptor every program it starts gets closed (9>&-): `omarchy update`, Grassfield Store and the shell's checker
@@ -21,7 +25,7 @@
 #   3. lists the Omarchy migrations already pending for this user (omarchy-migrate --pending, at most READ_SECONDS): more
 #      than the helper's 64 names, or no answer, and the update goes to Omarchy's terminal (`terminal`), since the helper
 #      could not scan them all;
-#   4. runs `pkexec /usr/lib/grassfield/grassfield-update-helper run <op-id> [<migration>...]` and reads its outcome from
+#   4. runs `pkexec /usr/lib/grassfield/grassfield-update-helper run|run-without-grassfield <op-id> [<migration>...]` and reads its outcome from
 #      /run/grassfield-update/<op-id>.exit (pkexec alone: 126 dismissed, 127 not allowed, or no authentication agent when
 #      pkexec says so). The password request is bounded (AUTH_SECONDS): while pkexec still runs as this user and the helper
 #      made no file of this operation, nobody has answered; past the bound the runner stops pkexec (`noauth`, nothing
@@ -67,7 +71,10 @@ AUTH_SECONDS=300
 READ_SECONDS=60
 
 ((EUID != 0)) || { echo "grassfield-update-run: runs as the user, never as root" >&2; exit 2; }
-(($# == 0)) || { echo "grassfield-update-run: started by Settings or Grassfield Store, with no argument" >&2; exit 2; }
+verb=run
+[[ $# == 1 && $1 == --without-grassfield ]] && { verb=run-without-grassfield; shift; }
+[[ $# == 1 && $1 == --startup-files ]] && { verb=startup-files; shift; }
+(($# == 0)) || { echo "grassfield-update-run: started by Settings or Grassfield Store, with no argument but --without-grassfield or --startup-files" >&2; exit 2; }
 runtime=${XDG_RUNTIME_DIR:-}
 [[ $runtime == "/run/user/$EUID" && -d $runtime && ! -L $runtime && -O $runtime ]] ||
   { echo "grassfield-update-run: no runtime folder of this user" >&2; exit 2; }
@@ -139,22 +146,24 @@ read_pending() {
 # 3. The migrations already pending (names only; the helper scans them). One the helper could not be given (no answer from
 # Omarchy's reader, more than its 64 names, or a name it refuses) would run unscanned: then the update is Omarchy's
 # terminal's.
-read_pending
-need=pending
-((pending_feed == 0)) || conclude terminal
 pending=()
-while IFS= read -r name; do
-  [[ -z $name ]] && continue
-  [[ $name =~ ^[0-9]{1,20}\.sh$ ]] || conclude terminal
-  pending+=("$name")
-done < <(printf '%s\n' "$pending_out")
-((${#pending[@]} <= 64)) || conclude terminal
-need=""
+if [[ $verb != startup-files ]]; then
+  read_pending
+  need=pending
+  ((pending_feed == 0)) || conclude terminal
+  while IFS= read -r name; do
+    [[ -z $name ]] && continue
+    [[ $name =~ ^[0-9]{1,20}\.sh$ ]] || conclude terminal
+    pending+=("$name")
+  done < <(printf '%s\n' "$pending_out")
+  ((${#pending[@]} <= 64)) || conclude terminal
+  need=""
+fi
 
 # 4. The helper, through pkexec: the shell's polkit agent asks for the password. pkexec's own messages (no agent, not
 # authorized, dismissed) go to a file of this folder, then to the log.
 said=$dir/software-update-run.pkexec
-/usr/bin/pkexec "$HELPER" run "$op" "${pending[@]}" </dev/null >/dev/null 2>|"$said" 9>&- &
+/usr/bin/pkexec "$HELPER" "$verb" "$op" "${pending[@]}" </dev/null >/dev/null 2>|"$said" 9>&- &
 pk=$!
 # pkexec's state: `ended` (it exited: a zombie until waited for), `answered` (its real uid is root's: pkexec switches to
 # root only once polkit said yes, then runs the helper in its place) or `asking`. /proc/<pid>/status is readable by all.
@@ -221,7 +230,7 @@ has() { # token
 if has "snapshot made"; then snapshot=made; elif has "snapshot failed"; then snapshot=failed; elif has snapshot; then snapshot=none; fi
 has synced && synced=true
 # Q-40: the kind of a failure, and what needs Omarchy's terminal, each one token of a fixed list (nothing else is copied).
-for kind in servers dependencies plan download signature keyring space config stopped pacman; do
+for kind in servers grassfield dependencies plan download signature keyring space config stopped pacman; do
   if has "reason $kind"; then reason=$kind; break; fi
 done
 if has "needs keyring"; then need=keyring
@@ -238,7 +247,8 @@ for t in "${tokens[@]:1}"; do
   [[ $t =~ ^stalled\ (download|prepare)$ ]] && step=${BASH_REMATCH[1]}
 done
 case $code in
-  0) has "packages 0" && conclude up-to-date ;;
+  # Startup files an earlier run left unprepared (U48) are said before "nothing to update".
+  0) has "packages 0" && { has "bootimage failed" && conclude bootimage; conclude up-to-date; } ;;
   1) conclude failed-partial ;;
   3) conclude busy ;;
   4) conclude space ;;
@@ -253,6 +263,13 @@ case $code in
   127) if ((noagent)); then conclude noagent; else conclude denied; fi ;;
   *) conclude failed ;;
 esac
+
+# U48: the startup files alone. Ready, the computer restarts to use what the update brought.
+if [[ $verb == startup-files ]]; then
+  has "startup ready" || conclude bootimage
+  restart=restart
+  conclude done
+fi
 
 # 5. Omarchy's steps for the user (ADR-0033 s3.6).
 phase=configuring

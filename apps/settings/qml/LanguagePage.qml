@@ -179,14 +179,14 @@ SettingsPage {
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyBodyLineHeight
                 text: qsTr("%1 at %2").arg(root.formatsLocale.toString(new Date(root.now), root.formatsLocale.dateFormat(Locale.LongFormat)))
-                    .arg(root.formatsLocale.toString(new Date(root.now), root.formatsLocale.timeFormat(Locale.LongFormat)))
+                    .arg(root.formatsLocale.toString(new Date(root.now), ClockHours.pattern(root.formatsLocale.timeFormat(Locale.LongFormat), Appearance.clockHours)))
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
             }
             Row {
                 id: second
-                readonly property string text: [root.formatsLocale.toString(new Date(root.now), root.formatsLocale.dateTimeFormat(Locale.ShortFormat)),
+                readonly property string text: [Appearance.dateTimeText(new Date(root.now), root.formatsLocale),
                     Number(12345.67).toLocaleCurrencyString(root.formatsLocale), root.formatsLocale.toString(4567.89, "f", 2)].join(", ")
                 x: Math.round((parent.width - width) / 2)
                 y: formats.secondBaseline - shortDate.baselineOffset
@@ -195,7 +195,7 @@ SettingsPage {
                 Text {
                     id: shortDate
                     textFormat: Text.PlainText
-                    text: root.formatsLocale.toString(new Date(root.now), root.formatsLocale.dateTimeFormat(Locale.ShortFormat))
+                    text: Appearance.dateTimeText(new Date(root.now), root.formatsLocale)
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize

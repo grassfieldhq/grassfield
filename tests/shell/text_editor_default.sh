@@ -19,8 +19,22 @@ desc="the package installs the list in the folder env-grassfield puts first in X
 check bash -c 'grep -qF "\"\$root/packaging/xdg-config/mimeapps.list\" \"\$pkgdir/usr/share/grassfield/xdg-config/mimeapps.list\"" "$1/packaging/arch/PKGBUILD" && grep -q "XDG_CONFIG_DIRS=\"/usr/share/grassfield/xdg-config:" "$1/packaging/uwsm/env-grassfield"' _ "$root"
 desc="text only: nothing of Notes, of the browser, of a viewer"
 check bash -c '! grep -E "^(text/(markdown|x-markdown|html)|image/|audio/|video/|application/(pdf|xhtml))" "$1"' _ "$list"
-desc="every type once, each to the two editors"
-check bash -c '[[ -z $(grep "=" "$1" | grep -v "^#" | cut -d= -f1 | sort | uniq -d) ]] && ! grep -v "^#" "$1" | grep "=" | grep -vq "=plain.desktop;org.gnome.TextEditor.desktop;$"' _ "$list"
+desc="every type once, text to the two editors, archives to Files"
+check bash -c '[[ -z $(grep "=" "$1" | grep -v "^#" | cut -d= -f1 | sort | uniq -d) ]] && ! grep -v "^#" "$1" | grep "=" | grep -vqE "=plain.desktop;org.gnome.TextEditor.desktop;$|^application/(zip|x-tar|x-7z-compressed|x-(compressed|bzip2?-compressed|xz-compressed|zstd-compressed)-tar)=org.grassfield.Files.desktop;$"' _ "$list"
+# A click on a .zip in the Dock, Search or on the desktop did nothing on a new installation (A13-01): what Files expands opens in it.
+desc="every kind of archive Files expands is Files' (archivelogic.cpp's list, by the types shared-mime-info gives those names)"
+if command -v gio >/dev/null && [[ -r /usr/share/mime/globs2 ]]; then
+  missing=""
+  for ext in $(grep -A3 "kExtensions = {" "$root/apps/files/src/archivelogic.cpp" | grep -oE '"\.[a-z0-9.]+"' | tr -d '"'); do
+    type=$(awk -F: -v g="*$ext" '$3 == g && !d { print $2; d = 1 }' /usr/share/mime/globs2)
+    [[ -n $type ]] && grep -qx "$type=org.grassfield.Files.desktop;" "$list" || missing+=" $ext($type)"
+  done
+  check test -z "$missing" || echo "  missing:$missing"
+else
+  echo "SKIP: $desc (no gio or no shared-mime-info)"
+fi
+desc="the session's own entries carry their associations (mimeinfo.cache), or the applications they stand for lose theirs"
+check grep -qF 'update-desktop-database -q "$pkgdir/usr/share/grassfield/xdg/applications"' "$root/packaging/arch/PKGBUILD"
 
 mkdir -p "$tmp/session" "$tmp/etc" "$tmp/home/.config" "$tmp/share/applications" "$tmp/bin"
 cp "$list" "$tmp/session/mimeapps.list"

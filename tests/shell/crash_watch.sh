@@ -345,7 +345,7 @@ before = sum(x.startswith("notify-send") for x in logged()); pending = len(w.sen
 open(ownerfile, "w").write(":1.7"); drive(w, 4.0)
 print("no-server", before, pending, sum(x.startswith("notify-send") for x in logged()))
 reset("reopen"); w = m.Watcher(uid, env_fr); w.send(jobinfo("Spotify", "spotify.desktop"), time.monotonic()); drive(w); l = logged()
-print("reopen", len(l), "-p -w -A reopen=Rouvrir" in l[0], "« Spotify » a quitt" in l[0], "(SIGSEGV)" in l[0], l[1].startswith("systemd-run --user --collect --quiet -- ") and l[1].endswith("uwsm-app -- spotify.desktop"))
+print("reopen", len(l), "-p -w -A reopen=Rouvrir" in l[0], "« Spotify » a quitt" in l[0], "Le travail non enregistré est peut-être perdu. Vous pouvez rouvrir l’app." in l[0] and "SIG" not in l[0] and "coredumpctl" not in l[0], l[1].startswith("systemd-run --user --collect --quiet -- ") and l[1].endswith("uwsm-app -- spotify.desktop"))
 reset(""); w = m.Watcher(uid, env_en); w.send(jobinfo("Spotify", "spotify.desktop"), time.monotonic()); drive(w); l = logged()
 print("dismissed", len(l), "Spotify quit unexpectedly" in l[0])
 # An application killed for memory: its own title and text (no signal), translated, with the same Reopen.

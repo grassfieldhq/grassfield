@@ -7660,10 +7660,6 @@
         <translation>Le Store ne peut pas désinstaller cette application.</translation>
     </message>
     <message>
-        <source>%1 items were not opened.</source>
-        <translation>%1 éléments n’ont pas été ouverts.</translation>
-    </message>
-    <message>
         <source>“%1” can’t be opened because it isn’t made for this computer.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut pas être ouvert, car il n’est pas conçu pour cet ordinateur.</translation>
     </message>
@@ -7690,6 +7686,13 @@
     <message>
         <source>It changed while you were deciding. Open it again to decide on it as it is now.</source>
         <translation>Il a été modifié pendant que vous décidiez. Ouvrez-le à nouveau pour décider de sa version actuelle.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items were not opened.</source>
+        <translation>
+            <numerusform>%n élément n’a pas été ouvert.</numerusform>
+            <numerusform>%n éléments n’ont pas été ouverts.</numerusform>
+        </translation>
     </message>
     <message>
         <source>“%1” can’t be opened while Files is still expanding or compressing it.</source>
@@ -7912,6 +7915,13 @@
         <source>Tags are available for files on this computer only.</source>
         <translation>Les tags ne sont disponibles que pour les fichiers de cet ordinateur.</translation>
     </message>
+    <message numerus="yes">
+        <source>The tags of %n items couldn’t be changed: %1</source>
+        <translation>
+            <numerusform>Impossible de modifier les tags de&#xa0;%n élément&#xa0;:&#xa0;%1</numerusform>
+            <numerusform>Impossible de modifier les tags de&#xa0;%n éléments&#xa0;:&#xa0;%1</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Nothing is selected.</source>
         <translation>Rien n’est sélectionné.</translation>
@@ -7936,9 +7946,12 @@
         <source>The look of “%1” couldn’t be changed: %2</source>
         <translation>L’apparence de «&#xa0;%1&#xa0;» n’a pas pu être modifiée&#xa0;: %2</translation>
     </message>
-    <message>
-        <source>The look of %1 folders couldn’t be changed: %2</source>
-        <translation>L’apparence de %1 dossiers n’a pas pu être modifiée&#xa0;: %2</translation>
+    <message numerus="yes">
+        <source>The look of %n folders couldn’t be changed: %1</source>
+        <translation>
+            <numerusform>L’apparence de&#xa0;%n dossier n’a pas pu être modifiée&#xa0;:&#xa0;%1</numerusform>
+            <numerusform>L’apparence de&#xa0;%n dossiers n’a pas pu être modifiée&#xa0;:&#xa0;%1</numerusform>
+        </translation>
     </message>
     <message>
         <source>Kind</source>
@@ -8191,10 +8204,6 @@
     <message>
         <source>The tags of “%1” couldn’t be changed: %2</source>
         <translation>Impossible de modifier les tags de «&#xa0;%1&#xa0;»&#xa0;: %2</translation>
-    </message>
-    <message>
-        <source>The tags of %1 items couldn’t be changed: %2</source>
-        <translation>Impossible de modifier les tags de %1 éléments&#xa0;: %2</translation>
     </message>
 </context>
 <context>
@@ -8923,6 +8932,22 @@
     <message>
         <source>Sharing</source>
         <translation>Partage</translation>
+    </message>
+    <message>
+        <source>To come back, choose “Grassfield at the Next Login” among Omarchy’s apps, then log out.</source>
+        <translation>Pour revenir, choisissez «&#xa0;Grassfield à la prochaine connexion&#xa0;» parmi les apps d’Omarchy, puis fermez la session.</translation>
+    </message>
+    <message>
+        <source>At the Next Login</source>
+        <translation>À la prochaine connexion</translation>
+    </message>
+    <message>
+        <source>Omarchy opens once you log out and back in. Grassfield stays installed.</source>
+        <translation>Omarchy s’ouvrira quand vous aurez fermé puis rouvert la session. Grassfield reste installé.</translation>
+    </message>
+    <message>
+        <source>The session that opens when you log in.</source>
+        <translation>La session qui s’ouvre quand vous vous connectez.</translation>
     </message>
 </context>
 <context>
@@ -9830,6 +9855,10 @@
         <translation>Se connecter</translation>
     </message>
     <message>
+        <source>The keyboard is set to %1.</source>
+        <translation>Le clavier est réglé sur&#xa0;%1.</translation>
+    </message>
+    <message>
         <source>Hide Details</source>
         <translation>Masquer les détails</translation>
     </message>
@@ -9844,6 +9873,10 @@
     <message>
         <source>Show the login service’s details</source>
         <translation>Afficher les détails du service de connexion</translation>
+    </message>
+    <message>
+        <source>Keyboard: %1</source>
+        <translation>Clavier&#xa0;:&#xa0;%1</translation>
     </message>
     <message>
         <source>Change User</source>
@@ -14055,9 +14088,12 @@
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
-    <message>
-        <source>%1 notifications</source>
-        <translation>%1 notifications</translation>
+    <message numerus="yes">
+        <source>%n notifications</source>
+        <translation>
+            <numerusform>%n notification</numerusform>
+            <numerusform>%n notifications</numerusform>
+        </translation>
     </message>
     <message>
         <source>Show Less</source>
@@ -14944,6 +14980,13 @@
     <message>
         <source>If you do nothing, the computer will shut down automatically in 1 second.</source>
         <translation>Si vous ne faites rien, l’ordinateur s’éteindra automatiquement dans 1 seconde.</translation>
+    </message>
+</context>
+<context>
+    <name>Popups</name>
+    <message>
+        <source>The last update could not prepare the startup files, so this computer may not start again. Open Settings &gt; General &gt; Updates and choose Try Again first.</source>
+        <translation>La dernière mise à jour n’a pas pu préparer les fichiers de démarrage&#xa0;: cet ordinateur risque de ne plus démarrer. Ouvrez d’abord Réglages &gt; Général &gt; Mises à jour et choisissez Réessayer.</translation>
     </message>
 </context>
 <context>
@@ -18278,7 +18321,7 @@
     </message>
     <message>
         <source>Super with a letter is the command of the app in front: Super+S saves, Super+F finds.</source>
-        <translation>Super suivi d’une lettre commande l’app au premier plan&#xa0;: Super+S enregistre, Super+F recherche.</translation>
+        <translation>Super avec une lettre commande l’app au premier plan&#xa0;: Super+S enregistre, Super+F recherche.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -18440,10 +18483,6 @@
         <translation>Mise à jour des clés de signature…</translation>
     </message>
     <message>
-        <source>%1 of %2 packages, %3%</source>
-        <translation>%1 paquets sur %2, %3&#x202f;%</translation>
-    </message>
-    <message>
         <source>Stopping before anything changes…</source>
         <translation>Arrêt avant toute modification…</translation>
     </message>
@@ -18492,10 +18531,6 @@
         <translation>Certaines mises à jour demandent des paquets que les serveurs ne proposent pas encore. Cela se règle en général dans la journée&#xa0;; réessayez plus tard.</translation>
     </message>
     <message>
-        <source>The package manager could not work out this update. Try again later.</source>
-        <translation>Le gestionnaire de paquets n’a pas pu préparer cette mise à jour. Réessayez plus tard.</translation>
-    </message>
-    <message>
         <source>A package could not be downloaded. Check that this computer is online, then try again.</source>
         <translation>Un paquet n’a pas pu être téléchargé. Vérifiez que cet ordinateur est en ligne, puis réessayez.</translation>
     </message>
@@ -18512,12 +18547,12 @@
         <translation>L’espace libre ne suffit pas pour les paquets. Libérez de l’espace, puis réessayez.</translation>
     </message>
     <message>
-        <source>The system’s package settings could not be read.</source>
-        <translation>Les réglages de paquets du système n’ont pas pu être lus.</translation>
-    </message>
-    <message>
         <source>The update was stopped before it changed anything. You can try again.</source>
         <translation>La mise à jour a été arrêtée avant de modifier quoi que ce soit. Vous pouvez réessayer.</translation>
+    </message>
+    <message>
+        <source>The package manager refused it. Try again later, or update in Omarchy’s terminal, which shows why.</source>
+        <translation>Le gestionnaire de paquets l’a refusée. Réessayez plus tard, ou faites la mise à jour dans le terminal d’Omarchy, qui dit pourquoi.</translation>
     </message>
     <message>
         <source>Omarchy’s signing key has to be added first, and you confirm it there.</source>
@@ -18610,6 +18645,10 @@
     <message>
         <source>Check for updates to see what is left to install.</source>
         <translation>Recherchez les mises à jour pour voir ce qu’il reste à installer.</translation>
+    </message>
+    <message>
+        <source>The updates are installed, but the startup files could not be prepared: this computer may not start again. Try Again prepares them; it asks for an administrator’s password.</source>
+        <translation>Les mises à jour sont installées, mais les fichiers de démarrage n’ont pas pu être préparés&#xa0;: cet ordinateur risque de ne plus démarrer. Réessayer les prépare&#xa0;; le mot de passe d’un administrateur est demandé.</translation>
     </message>
     <message>
         <source>The update stopped before it finished.</source>
@@ -18772,8 +18811,24 @@
         <translation>Fermez la session pour terminer la mise à jour</translation>
     </message>
     <message>
+        <source>Package %1 of %2, %3%</source>
+        <translation>Paquet&#xa0;%1 sur&#xa0;%2,&#xa0;%3&#xa0;%</translation>
+    </message>
+    <message>
         <source>Enter an administrator’s password to start the update.</source>
         <translation>Saisissez le mot de passe d’un administrateur pour lancer la mise à jour.</translation>
+    </message>
+    <message>
+        <source>Only Grassfield’s own server could not be reached. The rest can be installed without it.</source>
+        <translation>Seul le serveur de Grassfield n’a pas répondu. Le reste peut être installé sans lui.</translation>
+    </message>
+    <message>
+        <source>The package manager could not work out this update. Try again later, or update in Omarchy’s terminal.</source>
+        <translation>Le gestionnaire de paquets n’a pas pu préparer cette mise à jour. Réessayez plus tard, ou faites-la dans le terminal d’Omarchy.</translation>
+    </message>
+    <message>
+        <source>The system’s package settings could not be read. Omarchy’s update in its terminal says what is wrong with them.</source>
+        <translation>Les réglages des paquets du système n’ont pas pu être lus. La mise à jour d’Omarchy, dans son terminal, dit ce qui ne va pas.</translation>
     </message>
     <message>
         <source>This update needs a newer version of Grassfield, which isn’t available yet.</source>
@@ -18808,6 +18863,10 @@
         <translation>Une mise à jour est en cours dans le terminal d’Omarchy</translation>
     </message>
     <message>
+        <source>System updates are available</source>
+        <translation>Des mises à jour du système sont disponibles</translation>
+    </message>
+    <message>
         <source>Grassfield’s package repository cannot be used</source>
         <translation>Le dépôt de paquets de Grassfield est inutilisable</translation>
     </message>
@@ -18818,6 +18877,14 @@
     <message>
         <source>Update Now needs Grassfield’s update helper, which this system does not have.</source>
         <translation>«&#xa0;Mettre à jour maintenant&#xa0;» demande l’assistant de mise à jour de Grassfield, absent de ce système.</translation>
+    </message>
+    <message>
+        <source>The date of this computer is wrong. No secure connection works without the right date.</source>
+        <translation>La date de cet ordinateur est fausse. Sans la bonne date, aucune connexion sécurisée ne marche.</translation>
+    </message>
+    <message>
+        <source>The system’s own updates, listed below, can be installed here without it. In a terminal they stop until it works again, or until you turn Grassfield updates off.</source>
+        <translation>Les mises à jour du système, listées plus bas, peuvent être installées ici sans lui. Dans un terminal, elles restent bloquées jusqu’à ce qu’il fonctionne de nouveau, ou jusqu’à ce que vous désactiviez les mises à jour de Grassfield.</translation>
     </message>
     <message>
         <source>Omarchy rewrote the system’s package configuration, or it was changed by hand. Repair puts Grassfield’s repository back; it asks for an administrator’s password.</source>
@@ -18834,6 +18901,18 @@
     <message>
         <source>The system’s package configuration points Grassfield updates elsewhere. Repair puts Grassfield’s repository back; it asks for an administrator’s password.</source>
         <translation>La configuration des paquets du système dirige les mises à jour de Grassfield ailleurs. Réparer remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+    </message>
+    <message>
+        <source>Update Without Grassfield</source>
+        <translation>Mettre à jour sans Grassfield</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Set the Date…</source>
+        <translation>Régler la date…</translation>
     </message>
     <message>
         <source>Cancelling…</source>
@@ -18870,10 +18949,6 @@
     <message>
         <source>Don’t restart this computer yet</source>
         <translation>Ne redémarrez pas encore cet ordinateur</translation>
-    </message>
-    <message>
-        <source>The update could not prepare the computer’s startup files. Get help before restarting.</source>
-        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Demandez de l’aide avant de redémarrer.</translation>
     </message>
     <message>
         <source>Restart…</source>
@@ -18999,6 +19074,10 @@
         <translation>Paquets du système, installés avec le reste.</translation>
     </message>
     <message>
+        <source>Fixes and improvements for the rest of the system.</source>
+        <translation>Corrections et améliorations pour le reste du système.</translation>
+    </message>
+    <message>
         <source>Show All…</source>
         <translation>Tout afficher…</translation>
     </message>
@@ -19090,10 +19169,6 @@
 <context>
     <name>SoftwareUpdateSheet</name>
     <message>
-        <source>Beta Updates</source>
-        <translation>Mises à jour bêta</translation>
-    </message>
-    <message>
         <source>Grassfield %1</source>
         <translation>Grassfield %1</translation>
     </message>
@@ -19106,26 +19181,6 @@
         <translation>Autres mises à jour</translation>
     </message>
     <message>
-        <source>Automatic Updates</source>
-        <translation>Mises à jour automatiques</translation>
-    </message>
-    <message>
-        <source>Grassfield Beta gets the next version of Grassfield before its release. You can turn beta updates off once the release is installed; the version you have is kept until a newer stable version comes out, and an older version is never installed.</source>
-        <translation>Grassfield bêta reçoit la prochaine version de Grassfield avant sa sortie. Vous pourrez désactiver les mises à jour bêta une fois la version finale installée&#xa0;; la version que vous avez est conservée jusqu’à la sortie d’une version stable plus récente, et une version plus ancienne n’est jamais installée.</translation>
-    </message>
-    <message>
-        <source>Omarchy’s update installs these packages too.</source>
-        <translation>La mise à jour d’Omarchy installe aussi ces paquets.</translation>
-    </message>
-    <message>
-        <source>Grassfield checks for updates in the background and tells you when one is found. It never downloads or installs anything by itself: Update Now runs Omarchy’s update, which asks before it starts.</source>
-        <translation>Grassfield recherche les mises à jour en arrière-plan et vous prévient quand il en trouve une. Il ne télécharge ni n’installe jamais rien de lui-même&#xa0;: Mettre à jour maintenant lance la mise à jour d’Omarchy, qui demande confirmation avant de commencer.</translation>
-    </message>
-    <message>
-        <source>Beta updates stay on while a beta version of Grassfield is installed. You can turn them off once the release is installed.</source>
-        <translation>Les mises à jour bêta restent activées tant qu’une version bêta de Grassfield est installée. Vous pourrez les désactiver une fois la version finale installée.</translation>
-    </message>
-    <message>
         <source>Release notes are not available.</source>
         <translation>Les notes de version ne sont pas disponibles.</translation>
     </message>
@@ -19134,40 +19189,8 @@
         <translation>OK</translation>
     </message>
     <message>
-        <source>Check for updates</source>
-        <translation>Rechercher les mises à jour</translation>
-    </message>
-    <message>
-        <source>Turning them off removes Grassfield’s package repository from the system; nothing installed is removed.</source>
-        <translation>Les désactiver retire le dépôt de paquets de Grassfield du système&#xa0;; rien de ce qui est installé n’est supprimé.</translation>
-    </message>
-    <message>
-        <source>Beta updates</source>
-        <translation>Mises à jour bêta</translation>
-    </message>
-    <message>
-        <source>Waiting for permission…</source>
-        <translation>En attente de l’autorisation…</translation>
-    </message>
-    <message>
-        <source>Set up Grassfield updates first.</source>
-        <translation>Configurez d’abord les mises à jour de Grassfield.</translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation>Désactivées</translation>
-    </message>
-    <message>
-        <source>Grassfield Beta</source>
-        <translation>Grassfield bêta</translation>
-    </message>
-    <message>
-        <source>Grassfield updates</source>
-        <translation>Mises à jour de Grassfield</translation>
-    </message>
-    <message>
-        <source>Turn Off Grassfield Updates…</source>
-        <translation>Désactiver les mises à jour de Grassfield…</translation>
+        <source>Update Now installs these packages too.</source>
+        <translation>Mettre à jour maintenant installe aussi ces paquets.</translation>
     </message>
     <message>
         <source>Grassfield %1 (%2)</source>
@@ -19691,14 +19714,6 @@
         <translation>Installation…</translation>
     </message>
     <message>
-        <source>The uninstallation was interrupted: %1 of %2 packages were removed.</source>
-        <translation>La désinstallation a été interrompue&#xa0;: %1 paquets sur %2 ont été supprimés.</translation>
-    </message>
-    <message>
-        <source>The installation was interrupted: %1 of %2 packages were installed.</source>
-        <translation>L’installation a été interrompue&#xa0;: %1 paquets sur %2 ont été installés.</translation>
-    </message>
-    <message>
         <source>The uninstallation did not finish.</source>
         <translation>La désinstallation ne s’est pas terminée.</translation>
     </message>
@@ -20050,6 +20065,28 @@
         <translation>Mise à jour du système d’abord…</translation>
     </message>
     <message>
+        <source>The uninstallation was interrupted: 1 of %1 packages was removed.</source>
+        <translation>La désinstallation a été interrompue&#xa0;: 1 paquet sur&#xa0;%1 a été supprimé.</translation>
+    </message>
+    <message>
+        <source>The installation was interrupted: 1 of %1 packages was installed.</source>
+        <translation>L’installation a été interrompue&#xa0;: 1 paquet sur&#xa0;%1 a été installé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The uninstallation was interrupted: %n of %1 packages were removed.</source>
+        <translation>
+            <numerusform>La désinstallation a été interrompue&#xa0;:&#xa0;%n paquet sur&#xa0;%1 a été supprimé.</numerusform>
+            <numerusform>La désinstallation a été interrompue&#xa0;:&#xa0;%n paquets sur&#xa0;%1 ont été supprimés.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The installation was interrupted: %n of %1 packages were installed.</source>
+        <translation>
+            <numerusform>L’installation a été interrompue&#xa0;:&#xa0;%n paquet sur&#xa0;%1 a été installé.</numerusform>
+            <numerusform>L’installation a été interrompue&#xa0;:&#xa0;%n paquets sur&#xa0;%1 ont été installés.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>This app can’t be uninstalled from the Store.</source>
         <translation>Cette app ne peut pas être désinstallée depuis le Store.</translation>
     </message>
@@ -20184,6 +20221,28 @@
     <message>
         <source>All files on this computer</source>
         <translation>Tous les fichiers de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>1 more permission</source>
+        <translation>1 autre autorisation</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more permissions</source>
+        <translation>
+            <numerusform>%n autre autorisation</numerusform>
+            <numerusform>%n autres autorisations</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 more change</source>
+        <translation>1 autre changement</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more changes</source>
+        <translation>
+            <numerusform>%n autre changement</numerusform>
+            <numerusform>%n autres changements</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%n more</source>
@@ -20368,10 +20427,6 @@
         <translation>Le dossier de mémoire partagée de vos autres programmes (/dev/shm)</translation>
     </message>
     <message>
-        <source>%1 more permissions</source>
-        <translation>%1 autres autorisations</translation>
-    </message>
-    <message>
         <source>A permission the Store can’t describe: %1</source>
         <translation>Une permission que le Store ne sait pas décrire&#xa0;: %1</translation>
     </message>
@@ -20418,10 +20473,6 @@
     <message>
         <source>read and write, created if missing</source>
         <translation>lecture et écriture, créé s’il manque</translation>
-    </message>
-    <message>
-        <source>%1 more changes</source>
-        <translation>%1 autres changements</translation>
     </message>
     <message>
         <source>%1: %2 (was: %3)</source>
@@ -21855,8 +21906,15 @@
         <translation>Rechercher dans le document</translation>
     </message>
     <message>
-        <source>%1 found</source>
-        <translation>%1 trouvés</translation>
+        <source>1 found</source>
+        <translation>1 trouvé</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n found</source>
+        <translation>
+            <numerusform>%n trouvé</numerusform>
+            <numerusform>%n trouvés</numerusform>
+        </translation>
     </message>
     <message>
         <source>Name</source>
@@ -22718,6 +22776,10 @@
     <message>
         <source>New in this version</source>
         <translation>Nouveautés de cette version</translation>
+    </message>
+    <message>
+        <source>Show All</source>
+        <translation>Tout afficher</translation>
     </message>
     <message>
         <source>Continue</source>
@@ -24163,6 +24225,14 @@
     <message>
         <source>Omarchy %1 is available</source>
         <translation>Omarchy %1 est disponible</translation>
+    </message>
+    <message>
+        <source>The date of this computer is wrong</source>
+        <translation>La date de cet ordinateur est fausse</translation>
+    </message>
+    <message>
+        <source>It is set to %1. Websites and updates do not work without the right date. Open Date &amp; Time to set it.</source>
+        <translation>Elle est réglée sur&#xa0;:&#xa0;%1. Sans la bonne date, les sites et les mises à jour ne marchent pas. Ouvrez Date et heure pour la régler.</translation>
     </message>
     <message>
         <source>Restart to finish updating</source>

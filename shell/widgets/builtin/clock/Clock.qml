@@ -12,7 +12,7 @@ WidgetBase {
     readonly property bool analog: !isSmall
     readonly property date now: FixedTime.date(clock.date)
     // qsTranslate with this file's context, not qsTr (see Registry.qml: qsTr stayed English in the first moments of a French session).
-    readonly property string timeText: Qt.locale().toString(now, Qt.locale().timeFormat(Locale.ShortFormat))
+    readonly property string timeText: Appearance.timeText(now)
     readonly property string dateText: Qt.locale().toString(now, qsTranslate("Clock", "dddd, MMMM d"))
 
     WallClock {

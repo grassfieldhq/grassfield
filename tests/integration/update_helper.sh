@@ -572,6 +572,31 @@ before=$(cat "$D/last")
 runuser -u carol -- env -i HOME=/home/carol XDG_RUNTIME_DIR="/run/user/$uid" PATH=/usr/bin LANG=C.UTF-8 "$R" </dev/null >/dev/null 2>&1
 expect "carol then has more than 64 pending -> done terminal, no helper started" test "$(state):$(cat "$D/last")" == "done terminal  :$before"
 
+# Grassfield's packages need each other at exactly one version, as the real ones do, and the
+# helper reads the new desktop alone: pacman refused that download, so no new release could be installed.
+say "a release whose packages need each other at exactly one version"
+now=$(ver grassfield-desktop) next=90
+now=${now%-1}
+mkpkg grassfield-compositor "$now" "depend = grassfield-desktop=$now-1"
+mkpkg grassfield-desktop "$next" "usr/share/grassfield/BUILD-DEPS=$(record "$(ver qt6-base)" "$(ver quickshell)" "$(ver hyprland)" "$(ver aquamarine)" "$(ver kcoreaddons)")"
+mkpkg grassfield-compositor "$next" "depend = grassfield-desktop=$next-1"
+rel=()
+for p in "${seven[@]/omarchy-3/omarchy-7}"; do [[ $p == grassfield-desktop-* ]] || rel+=("$p"); done
+publish "${rel[@]}" "grassfield-desktop-$now" "grassfield-compositor-$now"
+quiet pacman -Syy && quiet pacman -S --noconfirm grassfield-compositor || tail -5 "$W/log"
+expect "the compositor of $now is installed, beside the desktop of $now" test "$(ver grassfield-compositor):$(ver grassfield-desktop)" == "$now-1:$now-1"
+publish "${rel[@]}" "grassfield-desktop-$next" "grassfield-compositor-$next"
+run_helper
+expect "both go to $next in one run -> exit 0" test "$rc:$(ver grassfield-desktop):$(ver grassfield-compositor)" == "0:$next-1:$next-1"
+# A repository of the configuration without its database: every pacman -S fails, and an update that installs nothing repairs it.
+rm -f /var/lib/pacman/sync/gutest.db
+expect "without its database nothing can be installed" bash -c '! pacman -Sp gu-app >/dev/null 2>&1'
+run_helper
+expect "nothing to update -> exit 0, packages 0, and the database is there again" test "$rc:$(grep -c '^packages 0$' "$D/$op.exit"):$(test -f /var/lib/pacman/sync/gutest.db && echo there)" == "0:1:there"
+expect "an app can be installed again" bash -c 'pacman -Sp gu-app >/dev/null 2>&1'
+helper startup-files "$(newop)" 100.sh >/dev/null; rc=$?
+expect "startup-files takes no migration -> exit 2" test "$rc" == 2
+
 echo
 echo "update_helper: $fails failure(s)"
 ((fails == 0))

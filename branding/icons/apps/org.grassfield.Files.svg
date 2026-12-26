@@ -1,16 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="4.571 4.571 118.857 118.857">
-  <!-- Grassfield Files: an original folder in the Grassfield green. CC-BY-SA-4.0, see branding/LICENSES.md. -->
+  <!-- Grassfield Files: an open folder, on forest green.
+       The app tile of cahier des charges R-4.9.1: one 104 px rounded square of radius 23.4 on the 128 grid, a ground of the brand
+       palette, one light from the top, two planes of Mist (the nearer over the farther), a white glyph that holds 3:1 over all of it
+       (R-4.9.3; tests/ci/app_tiles.py). CC-BY-SA-4.0, see branding/LICENSES.md. -->
   <defs>
-    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2F8F4E"/>
-      <stop offset="1" stop-color="#26763F"/>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#27723F"/>
+      <stop offset="1" stop-color="#173C2B"/>
     </linearGradient>
-    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#6CCB86"/>
-      <stop offset="1" stop-color="#4FB36B"/>
+    <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".12"/>
+      <stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
+    <clipPath id="tile"><rect x="12" y="12" width="104" height="104" rx="23.4"/></clipPath>
   </defs>
-  <path d="M14 36a10 10 0 0 1 10-10h24.5a10 10 0 0 1 7.6 3.5L62 36.5h42a10 10 0 0 1 10 10V98a10 10 0 0 1-10 10H24a10 10 0 0 1-10-10z" fill="url(#back)"/>
-  <rect x="14" y="48" width="100" height="60" rx="10" fill="url(#front)"/>
-  <path d="M30 98c10-14 18-14 26 0M52 98c9-18 18-18 28 0M76 98c7-12 14-12 22 0" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>
+  <rect x="12" y="12" width="104" height="104" rx="23.4" fill="url(#ground)"/>
+  <rect x="12" y="12" width="104" height="104" rx="23.4" fill="url(#light)"/>
+  <g clip-path="url(#tile)" fill="#FFFFFF" fill-opacity=".1">
+    <path d="M12 84C30 68 48 70 66 78C84 86 100 78 116 66V116H12Z"/>
+    <path d="M12 102C32 90 52 94 72 98C90 101 104 96 116 90V116H12Z"/>
+  </g>
+  <rect x="12.5" y="12.5" width="103" height="103" rx="22.9" fill="none" stroke="#FFFFFF" stroke-opacity=".35"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 84V44A6 6 0 0 1 41 38H54L61 45.5H87A6 6 0 0 1 93 51.5V56"/>
+    <path d="M35 84L43.2 60.1A6 6 0 0 1 48.9 56H96.4A5 5 0 0 1 101.1 62.7L94 84.9A6 6 0 0 1 88.3 89H39A5 5 0 0 1 35 84Z" fill="#FFFFFF" fill-opacity=".22"/>
+  </g>
 </svg>

@@ -78,8 +78,9 @@ as "up to date". It **never edits the repository order**: it prints the remedy (
 confirmation (`--yes` skips it; `--dry-run` stops there; `--channel stable|beta`, `--session`, `--without-login-themes`,
 `--no-snapshot`, `--help`; English or French from the locale). Omarchy's update lock is then held (released for
 `grassfield-channel-set`, which refuses while it is held). Then:
-1. **Snapshot**: `omarchy-snapshot create` (SU-M1's tool). Exit 127 (no snapper): continue, as Omarchy does; another failure
-   stops, unless `--no-snapshot`.
+1. **Snapshot**: `omarchy-snapshot create` (SU-M1's tool). Exit 127 (no snapper), or snapper with no configuration: continue, as
+   Omarchy does, and say so; another failure asks (in a terminal) whether to go on without one, else stops with the whole command
+   to run (`curl … | bash -s -- --no-snapshot`).
 2. **Key** (root), checked as in c.
 3. **Repository** (root): `/etc/pacman.d/grassfield.conf` (`SigLevel = Required`, `Server = <base>/<channel>/$arch`) written
    when absent, or when the existing one is not exactly one `SigLevel = Required` plus https `Server` lines naming this host (the
@@ -88,9 +89,10 @@ confirmation (`--yes` skips it; `--dry-run` stops there; `--channel stable|beta`
    is no such section, after a copy `pacman.conf.grassfield-install-bak.<date>` taken **by this run** (never an older one);
    `pacman-conf` must still list `grassfield`. File first, Include second (P2).
 4. **Install** (root): `pacman -Sy`; `pacman -S --print` resolves dependencies and conflicts (Hyprland, Qt, quickshell) with
-   nothing installed; then `pacman -S --needed grassfield-desktop grassfield-compositor grassfield-store grassfield-login-themes`.
+   nothing installed; then `pacman -S --needed --noconfirm grassfield-desktop grassfield-compositor grassfield-store grassfield-login-themes`.
    Dependencies (`grassfield-icons`, `-wallpapers`, `-keyring`) come with `grassfield-desktop`.
-5. **Hand over**: `grassfield-channel-set <channel>` (its polkit prompt; the helper then owns the file and links Omarchy's hook).
+5. **Hand over**: `grassfield-channel-set --sudo <channel>` (the helper then owns the file and links Omarchy's hook; a Grassfield
+   from before `--sudo` answers 2, and the plain form with its polkit prompt follows, announced).
 6. **Session**: `grassfield-login set grassfield` (the package's `/etc/sddm.conf.d/grassfield.conf` already makes the "Grassfield
    (uwsm)" entry the one Omarchy's greeter picks; ADR-0042; INST-01).
 7. **Themes** (root, unless `--without-login-themes`): `/etc/sddm.conf.d/zz-grassfield-theme.conf` (`[Theme] Current=grassfield`,
@@ -127,6 +129,15 @@ and `HUP` run the same rollback (status 130). The temporary gpg-agents are stopp
 pacman's keyring is checked to hold F as the primary of exactly one key (a key already there that merely carries F as a
 subkey makes the run stop, nothing signed), and the "already present" test is primary-only. Omarchy's update lock is held from
 the confirmation to the end, released only around `grassfield-channel-set` (which refuses while it is held).
+
+**What the person meets** (usage audit of 24 December: A7-10, A1-24, L-02, L-03). The plan is four plain lines, what does not change,
+how long, and the whole command to go back; `d` shows the step-by-step plan, which the log holds in every case and `--dry-run`
+prints. One question and one password, both at the start: pacman asks nothing (`--noconfirm`, after the accepted plan and the
+resolved `--print`), the hand-over uses sudo's authorization, and sudo's ticket is renewed every 50 s while the script runs, in its
+terminal only. An account sudo does not let run pacman is refused right after the password, by its name. The computer stays awake
+until the end (`omarchy-update-stay-awake`, else `systemd-inhibit --what=idle:sleep`). No signature check changed. The data to read
+text in a picture is installed for the session's language (`tesseract-data-*`, when the repositories have it). In French, `[o/N]`
+and no-break spaces before `: ; ? !`.
 
 Root is used only by the commands above, each through one `as_root` function that logs it. Idempotent: a rerun checks the key
 again, skips what is done, repairs a missing file, never duplicates a line, and updates. Log: `${XDG_STATE_HOME:-~/.local/state}/

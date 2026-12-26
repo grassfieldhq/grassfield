@@ -1,5 +1,6 @@
 #include "apphistory.h"
 
+#include "clockhours.h"
 #include "format.h"
 #include "units.h"
 
@@ -309,7 +310,7 @@ void AppHistory::install(std::vector<Row> rows, bool ok)
     m_caption.clear();
     if (ok) {
         m_caption = tr("Resource use since %1 for %2")
-                        .arg(m_locale.toString(QDateTime::fromMSecsSinceEpoch(m_sinceUs / 1000), QLocale::ShortFormat), m_user);
+                        .arg(grassfield::apps::shortDateTime(QDateTime::fromMSecsSinceEpoch(m_sinceUs / 1000), m_locale), m_user);
         sortRows();
     }
     endResetModel();
@@ -380,7 +381,7 @@ QVariant AppHistory::data(const QModelIndex &index, int role) const
     const auto memory = [&] { return r.usage.memoryPeak > 0 ? formatBytes(static_cast<double>(r.usage.memoryPeak), m_locale) : QStringLiteral("—"); };
     const auto launches = [&] { return formatCount(r.usage.launches, m_locale); };
     const auto lastUsed = [&] {
-        return m_locale.toString(QDateTime::fromMSecsSinceEpoch(r.usage.lastUsedUs / 1000), QLocale::ShortFormat);
+        return grassfield::apps::shortDateTime(QDateTime::fromMSecsSinceEpoch(r.usage.lastUsedUs / 1000), m_locale);
     };
     switch (role) {
     case NameRole:

@@ -16,6 +16,8 @@
 // brings nothing new to present.
 
 var MAX_ITEMS = 3;
+// All of them, once asked for (Show All): far more lines than a release's notes have.
+var MAX_LINES = 40;
 // ADR-0033 g: at most 8000 characters a text (the checker refuses longer ones); a longer stored text is not ours. Characters
 // are counted as the checker counts them, in code points (Python's len()), not in UTF-16 units (an emoji is one).
 var MAX_TEXT = 8000;
@@ -92,8 +94,8 @@ function serialize(state) {
     return JSON.stringify({version: 1, seen: state.seen, pending: state.pending}) + "\n";
 }
 
-// Up to three new things of a release's text: its first lines that say something, without their list mark.
-function items(text) {
+// The new things of a release's text, up to `max` (three): its first lines that say something, without their list mark.
+function items(text, max) {
     if (typeof text !== "string")
         return [];
     const out = [];
@@ -109,7 +111,7 @@ function items(text) {
             line = (cut > head.length / 2 ? head.substring(0, cut) : head) + "…";
         }
         out.push(line);
-        if (out.length === MAX_ITEMS)
+        if (out.length === (max || MAX_ITEMS))
             break;
     }
     return out;
@@ -148,14 +150,14 @@ function capture(state, success, displayVersion) {
 }
 
 // What the window shows now, or null when it does not show: `running` is the version this session runs (SystemInfo).
-// {version: shown version, date, items: [1 to 3 strings]}.
+// {version: shown version, date, items: [1 to 3 strings], all: [every line, those three first]}.
 function due(state, running, language, displayVersion) {
     if (!state || !state.pending || typeof running !== "string" || !SHOWN.test(running) || running === state.seen)
         return null;
     if (displayVersion(state.pending.version) !== running)
         return null;
-    const list = items(textFor(state.pending.notes, language));
-    return list.length > 0 ? {version: running, date: state.pending.date, items: list} : null;
+    const all = items(textFor(state.pending.notes, language), MAX_LINES);
+    return all.length > 0 ? {version: running, date: state.pending.date, items: all.slice(0, MAX_ITEMS), all: all} : null;
 }
 
 // Continue: the version is presented; its notes are not kept.
