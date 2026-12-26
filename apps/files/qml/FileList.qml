@@ -3,7 +3,9 @@ import QtQuick
 import Grassfield.Ui
 import "Nav.js" as Nav
 
-// List view: Name, Date Modified, Size and Kind columns; clicking a header sorts by it (again: reverses).
+// List view: Name, then the folder's columns (files.md F4: tab.listColumns). A click on a header sorts by it (again: reverses), a drag moves
+// its column, the edge between two headers sets their widths, a right-click chooses the columns; the keyboard does the same once the
+// header has it (headerRow).
 FocusScope {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
@@ -16,10 +18,92 @@ FocusScope {
     required property var tab
     required property var model
 
-    readonly property real nameWidth: Math.max(Tokens.filesListNameMinWidth, list.width - Tokens.filesListDateWidth - Tokens.filesListSizeWidth - Tokens.filesListKindWidth)
+    // The columns' names in a string: the rows' cells are made again when the columns change, never for a width.
+    readonly property string columnKey: (root.tab.listColumns ?? Nav.defaultListColumns(false)).map(c => c.id).join(" ")
+    readonly property var columnIds: root.columnKey === "" ? [] : root.columnKey.split(" ")
+    // Their widths; those of the edge being dragged until it is let go, when they are kept for the folder.
+    property var draggedWidths: null
+    readonly property var columnWidths: root.draggedWidths ?? (root.tab.listColumns ?? Nav.defaultListColumns(false)).map(c => c.width > 0 ? c.width : root.defaultWidth(c.id))
+    readonly property real otherWidth: root.columnWidths.reduce((sum, w) => sum + w, 0)
+    // Name takes what the others leave.
+    readonly property real nameWidth: Math.max(Tokens.filesListNameMinWidth, list.width - root.otherWidth)
     // The columns keep their widths: a list narrower than them (a narrow window, the preview pane) scrolls sideways, the
     // header with it.
-    readonly property real columnsWidth: root.nameWidth + Tokens.filesListDateWidth + Tokens.filesListSizeWidth + Tokens.filesListKindWidth
+    readonly property real columnsWidth: root.nameWidth + root.otherWidth
+
+    function defaultWidth(id: string): real {
+        return id === "size" ? Tokens.filesListSizeWidth : id === "kind" || id === "tags" || id === "application" ? Tokens.filesListKindWidth : Tokens.filesListDateWidth;
+    }
+
+    // Where column `index` of columnIds starts.
+    function columnX(index: int): real {
+        let x = root.nameWidth;
+        for (let i = 0; i < index && i < root.columnWidths.length; i++)
+            x += root.columnWidths[i];
+        return x;
+    }
+
+    function columnTitle(id: string): string {
+        switch (id) {
+        case "name":
+            return qsTr("Name");
+        case "size":
+            return qsTr("Size");
+        case "kind":
+            return qsTr("Kind");
+        case "created":
+            return qsTr("Date Created");
+        case "opened":
+            return qsTr("Date Last Opened");
+        case "tags":
+            return qsTr("Tags");
+        case "application":
+            return qsTr("Application");
+        }
+        return qsTr("Date Modified");
+    }
+
+    // Scrolls sideways as little as it takes to show header `current` (0: Name): the keyboard's, or a column just added.
+    function showColumn(current: int): void {
+        const start = current === 0 ? 0 : root.columnX(current - 1);
+        const end = root.columnX(current);
+        const x = list.contentX - list.originX;
+        list.contentX = list.originX + Math.max(0, Math.min(start, Math.max(x, end - list.width)));
+    }
+
+    // The columns with new widths: a width equal to the column's own is not kept, so it follows that one.
+    function keepWidths(widths: var): void {
+        root.tab.setListColumns(root.columnIds.map((id, i) => {
+            const w = Math.round(widths[i]);
+            return w === root.defaultWidth(id) ? {id: id} : {id: id, width: w};
+        }));
+    }
+
+    // The widths beside Name once the edge at the right of header `edge` (0: Name) has moved by `delta` from `widths`, Name first.
+    function edgeWidths(widths: var, edge: int, delta: real): var {
+        const mins = [Tokens.filesListNameMinWidth].concat(root.columnIds.map(() => Tokens.filesListColumnMinWidth));
+        return Nav.moveListEdge(widths, mins, edge, delta).slice(1);
+    }
+
+    // Column `index` made `delta` wider at the expense of Name (the keyboard).
+    function widen(index: int, delta: real): void {
+        const widths = root.columnWidths.slice();
+        widths[index] = Math.max(Tokens.filesListColumnMinWidth, widths[index] + Math.min(delta, root.nameWidth - Tokens.filesListNameMinWidth));
+        root.keepWidths(widths);
+    }
+
+    // A double-click on an edge: the column at its left, or the first one for Name's edge, takes the width of what it shows.
+    function fitColumn(index: int): void {
+        let width = headerCells.itemAt(index + 1)?.fitWidth ?? 0;
+        for (let i = 0; i < list.count; i++) {
+            const row = list.itemAtIndex(i);
+            if (row)
+                width = Math.max(width, row.cellWidth(index));
+        }
+        const widths = root.columnWidths.slice();
+        widths[index] = Math.max(Tokens.filesListColumnMinWidth, Math.ceil(width));
+        root.keepWidths(widths);
+    }
     readonly property int pageRows: Math.max(1, Math.floor(list.height / Tokens.filesListRowHeight))
     // The rows have moved up under the toolbar (the window draws the toolbar's hairline then).
     readonly property bool scrolled: list.contentY > list.originY
@@ -109,35 +193,101 @@ FocusScope {
     }
 
     // Header ------------------------------------------------------------------------------------
-    Row {
+    // One stop of the Tab key. There, the arrows go from header to header, Space or Return sorts, Shift and the arrows set the
+    // column's width, Ctrl and the arrows move it, the Menu key (or Shift+F10) chooses the columns, Down or Escape goes back to the rows.
+    FocusScope {
         id: headerRow
+        objectName: "listHeader"
         x: list.x - (list.contentX - list.originX)
         width: list.contentWidth
         height: Tokens.filesListHeaderHeight
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Grouping
+        Accessible.name: qsTr("List Columns")
+
+        // The header the keyboard is on (0: Name), and the column a drag moves (-1: none) to the gap `gap`.
+        property int current: 0
+        property int moving: -1
+        property int gap: 0
+        readonly property int last: root.columnIds.length
+        onLastChanged: headerRow.current = Math.min(headerRow.current, headerRow.last)
+        onCurrentChanged: {
+            if (headerRow.activeFocus)
+                Qt.callLater(root.showColumn, headerRow.current);
+        }
+        onActiveFocusChanged: {
+            if (headerRow.activeFocus && headerKeyFocus.active)
+                root.showColumn(headerRow.current);
+        }
+
+        function moveCurrent(step: int): void {
+            const from = headerRow.current - 1;
+            const to = from + step;
+            if (from < 0 || to < 0 || to >= headerRow.last)
+                return;
+            root.tab.setListColumns(Nav.moveListColumn(root.tab.listColumns, from, step > 0 ? to + 1 : to));
+            headerRow.current = to + 1;
+        }
+
+        function openMenu(): void {
+            const p = headerRow.mapToItem(null, headerRow.current === 0 ? 0 : root.columnX(headerRow.current - 1), headerRow.height);
+            root.tab.listColumnMenu(p.x, p.y, headerRow, true);
+        }
+
+        Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Space || event.key === Qt.Key_Escape
+        Keys.onPressed: event => {
+            const step = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1 : 0;
+            const modifiers = event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier);
+            event.accepted = true;
+            if (step !== 0 && modifiers === Qt.NoModifier)
+                headerRow.current = Math.max(0, Math.min(headerRow.last, headerRow.current + step));
+            else if (step !== 0 && modifiers === Qt.ShiftModifier && headerRow.current > 0)
+                root.widen(headerRow.current - 1, step * Tokens.spacingSm);
+            else if (step !== 0 && modifiers === Qt.ControlModifier)
+                headerRow.moveCurrent(step);
+            else if ((event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && modifiers === Qt.NoModifier)
+                root.tab.sortBy(headerCells.itemAt(headerRow.current).sortKey, true);
+            else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && modifiers === Qt.ShiftModifier))
+                headerRow.openMenu();
+            else if ((event.key === Qt.Key_Down || event.key === Qt.Key_Escape) && modifiers === Qt.NoModifier)
+                list.forceActiveFocus();
+            else
+                event.accepted = false;
+        }
+
+        KeyFocus {
+            id: headerKeyFocus
+        }
 
         Repeater {
-            model: [
-                {key: 0, title: qsTr("Name")},
-                {key: 2, title: qsTr("Date Modified")},
-                {key: 3, title: qsTr("Size")},
-                {key: 1, title: qsTr("Kind")}
-            ]
+            id: headerCells
+            model: ["name"].concat(root.columnIds)
 
             delegate: Item {
                 id: column
-                required property var modelData
-                readonly property bool active: root.tab.sortKey === column.modelData.key
+                required property string modelData
+                required property int index
+                readonly property int sortKey: column.index === 0 ? 0 : Nav.listColumnKeys[column.modelData]
+                readonly property bool active: root.tab.sortKey === column.sortKey
+                readonly property bool keyed: headerKeyFocus.active && headerRow.current === column.index
+                // What the title and its arrow need (fitColumn).
+                readonly property real fitWidth: title.implicitWidth + arrow.width + 3 * Tokens.spacingSm
 
-                width: column.modelData.key === 0 ? root.nameWidth : column.modelData.key === 2 ? Tokens.filesListDateWidth : column.modelData.key === 3 ? Tokens.filesListSizeWidth : Tokens.filesListKindWidth
+                x: column.index === 0 ? 0 : root.columnX(column.index - 1)
+                width: column.index === 0 ? root.nameWidth : root.columnWidths[column.index - 1] ?? 0
                 height: headerRow.height
-                activeFocusOnTab: false
+                z: column.keyed ? 1 : 0
+                opacity: headerRow.moving === column.index - 1 && column.index > 0 ? Tokens.materialDisabledOpacity : 1
                 Accessible.role: Accessible.ColumnHeader
-                Accessible.name: column.modelData.title
-                Accessible.onPressAction: root.tab.sortBy(column.modelData.key, true)
+                Accessible.name: root.columnTitle(column.modelData)
+                Accessible.description: !column.active ? "" : root.tab.sortDescending ? qsTr("Descending") : qsTr("Ascending")
+                Accessible.focusable: true
+                Accessible.focused: headerRow.activeFocus && headerRow.current === column.index
+                Accessible.onPressAction: root.tab.sortBy(column.sortKey, true)
 
                 Rectangle {
                     anchors.fill: parent
-                    color: headerMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
+                    color: headerMouse.containsMouse && headerRow.moving < 0 ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
                     // Hover shows at once and fades out in motion.fast (owner decision Q-46; UI audit of 2026-12-12, K2).
                     Behavior on color {
                         id: hoverFade
@@ -150,7 +300,7 @@ FocusScope {
                 }
 
                 Rectangle {
-                    visible: column.modelData.key !== 0
+                    visible: column.index > 0
                     width: root.hairline
                     height: parent.height - Tokens.spacingSm
                     anchors.verticalCenter: parent.verticalCenter
@@ -158,12 +308,13 @@ FocusScope {
                 }
 
                 ElidedText {
+                    id: title
                     textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.leftMargin: Tokens.spacingSm
                     anchors.right: arrow.left
                     anchors.verticalCenter: parent.verticalCenter
-                    text: column.modelData.title
+                    text: root.columnTitle(column.modelData)
                     color: column.active ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
@@ -182,13 +333,109 @@ FocusScope {
                     rotation: root.tab.sortDescending ? 0 : 180
                 }
 
+                // Inside the header's own edges: the header ends at the window's.
+                Item {
+                    anchors.fill: parent
+                    anchors.margins: ring.outset
+
+                    FocusRing {
+                        id: ring
+                        visible: column.keyed
+                    }
+                }
+
                 MouseArea {
                     id: headerMouse
                     anchors.fill: parent
                     hoverEnabled: true
-                    onClicked: root.tab.sortBy(column.modelData.key, true)
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    preventStealing: true
+                    property real pressX: 0
+                    property bool moved: false
+
+                    onPressed: mouse => {
+                        headerMouse.pressX = mouse.x;
+                        headerMouse.moved = false;
+                        headerRow.current = column.index;
+                        if (mouse.button === Qt.RightButton) {
+                            const p = headerMouse.mapToItem(null, mouse.x, mouse.y);
+                            root.tab.listColumnMenu(p.x, p.y, list, false);
+                        }
+                    }
+                    onPositionChanged: mouse => {
+                        if (!(mouse.buttons & Qt.LeftButton) || (!headerMouse.moved && Math.abs(mouse.x - headerMouse.pressX) < Tokens.filesDragThreshold))
+                            return;
+                        headerMouse.moved = true;
+                        // Name stays the first column.
+                        if (column.index === 0)
+                            return;
+                        headerRow.moving = column.index - 1;
+                        headerRow.gap = Nav.listColumnGap(headerMouse.mapToItem(headerRow, mouse.x, 0).x, root.nameWidth, root.columnWidths);
+                    }
+                    onReleased: {
+                        const from = headerRow.moving;
+                        headerRow.moving = -1;
+                        if (from >= 0 && headerRow.gap !== from && headerRow.gap !== from + 1)
+                            root.tab.setListColumns(Nav.moveListColumn(root.tab.listColumns, from, headerRow.gap));
+                    }
+                    onCanceled: headerRow.moving = -1
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.LeftButton && !headerMouse.moved)
+                            root.tab.sortBy(column.sortKey, true);
+                    }
                 }
             }
+        }
+
+        // The edges between the headers: a drag sets the widths of the columns on both sides, a double-click fits a column to
+        // what it shows.
+        Repeater {
+            model: root.columnIds.length
+
+            delegate: MouseArea {
+                id: edge
+                required property int index
+                objectName: "columnEdge" + edge.index
+                property real pressX: 0
+                property var startWidths: []
+
+                x: root.columnX(edge.index) - width / 2
+                z: 2
+                width: Tokens.filesListColumnGrip
+                height: headerRow.height
+                cursorShape: Qt.SplitHCursor
+                preventStealing: true
+                Accessible.ignored: true
+
+                onPressed: mouse => {
+                    edge.pressX = edge.mapToItem(root, mouse.x, 0).x;
+                    edge.startWidths = [root.nameWidth].concat(root.columnWidths);
+                }
+                onPositionChanged: mouse => root.draggedWidths = root.edgeWidths(edge.startWidths, edge.index, edge.mapToItem(root, mouse.x, 0).x - edge.pressX)
+                onReleased: edge.finish()
+                onCanceled: edge.finish()
+                onDoubleClicked: root.fitColumn(Math.max(0, edge.index - 1))
+
+                function finish(): void {
+                    const widths = root.draggedWidths;
+                    root.draggedWidths = null;
+                    if (widths !== null)
+                        root.keepWidths(widths);
+                }
+            }
+        }
+
+        // Where a dragged header will go: the insertion line of the sidebar, upright.
+        Rectangle {
+            objectName: "columnGap"
+            z: 3
+            visible: headerRow.moving >= 0
+            x: PixelGrid.snap(root.columnX(headerRow.gap) - width / 2, root.pixelRatio)
+            y: Tokens.spacingXs
+            width: Tokens.filesDropBorder
+            height: headerRow.height - 2 * Tokens.spacingXs
+            radius: width / 2
+            color: Appearance.colors.accent
         }
     }
 
@@ -306,9 +553,8 @@ FocusScope {
             required property url url
             required property string iconName
             required property string emblem
-            required property string modifiedText
-            required property string sizeText
-            required property string kind
+            // The columns' texts: a role is read only for a column that is shown.
+            required property var model
             required property bool selected
             required property bool isDir
             required property string folderColor
@@ -319,6 +565,29 @@ FocusScope {
             // A file the Open or Save panel cannot take (FolderModel.chooser).
             required property bool dimmed
             required property var tagColors
+
+            function cellText(id: string): string {
+                switch (id) {
+                case "size":
+                    return row.model.sizeText ?? "";
+                case "kind":
+                    return row.model.kind ?? "";
+                case "created":
+                    return row.model.createdText ?? "";
+                case "opened":
+                    return row.model.openedText ?? "";
+                case "tags":
+                    return row.model.tagsText ?? "";
+                case "application":
+                    return DisplayName.text(row.model.application ?? "");
+                }
+                return row.model.modifiedText ?? "";
+            }
+
+            // What cell `index` needs to show its text whole (fitColumn).
+            function cellWidth(index: int): real {
+                return (cells.itemAt(index)?.implicitWidth ?? 0) + 2 * Tokens.spacingSm;
+            }
 
             readonly property bool renaming: root.tab.isRenaming(root.model, row.url)
             // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the accent while the
@@ -342,7 +611,7 @@ FocusScope {
             opacity: row.dimmed ? Tokens.materialDisabledOpacity : row.hidden || row.cut ? Tokens.filesHiddenOpacity : 1
             Accessible.role: Accessible.Row
             Accessible.name: DisplayName.text(row.name)
-            Accessible.description: [row.modifiedText, row.sizeText, row.kind].join(", ")
+            Accessible.description: root.columnIds.map(id => row.cellText(id)).filter(t => t !== "").join(", ")
             Accessible.selectable: true
             Accessible.selected: row.selected
             Accessible.onPressAction: root.tab.activate(row.index, root.model, Qt.NoModifier)
@@ -436,40 +705,29 @@ FocusScope {
                 }
             }
 
-            ElidedText {
-                textFormat: Text.PlainText
-                x: root.nameWidth + Tokens.spacingSm
-                width: Tokens.filesListDateWidth - 2 * Tokens.spacingSm
-                anchors.verticalCenter: parent.verticalCenter
-                text: row.modifiedText
-                color: row.secondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
-            }
+            Repeater {
+                id: cells
+                model: root.columnIds
 
-            ElidedText {
-                textFormat: Text.PlainText
-                x: root.nameWidth + Tokens.filesListDateWidth + Tokens.spacingSm
-                width: Tokens.filesListSizeWidth - 2 * Tokens.spacingSm
-                anchors.verticalCenter: parent.verticalCenter
-                horizontalAlignment: Text.AlignRight
-                text: row.sizeText
-                // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
-                font.features: {"tnum": 1}
-                color: row.secondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
-            }
+                delegate: ElidedText {
+                    id: cell
+                    required property string modelData
+                    required property int index
+                    objectName: "cell-" + cell.modelData
+                    readonly property bool isSize: cell.modelData === "size"
 
-            ElidedText {
-                textFormat: Text.PlainText
-                x: root.nameWidth + Tokens.filesListDateWidth + Tokens.filesListSizeWidth + Tokens.spacingSm
-                width: Tokens.filesListKindWidth - 2 * Tokens.spacingSm
-                anchors.verticalCenter: parent.verticalCenter
-                text: row.kind
-                color: row.secondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
+                    textFormat: Text.PlainText
+                    x: root.columnX(cell.index) + Tokens.spacingSm
+                    width: (root.columnWidths[cell.index] ?? 0) - 2 * Tokens.spacingSm
+                    anchors.verticalCenter: row.verticalCenter
+                    horizontalAlignment: cell.isSize ? Text.AlignRight : Text.AlignLeft
+                    text: row.cellText(cell.modelData)
+                    // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
+                    font.features: cell.isSize ? {"tnum": 1} : {}
+                    color: row.secondary
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyBodySize
+                }
             }
 
             DropArea {

@@ -104,6 +104,23 @@ TEST(FolderViews, MergeKeepsFieldsThatAreNotSet)
     EXPECT_EQ(FolderViews::merged(base, entry(QStringLiteral("bogus"), 9, 4)), base);
 }
 
+// The list view's columns (files.md F4): known ones, once each, in their order; a width out of range is the column's own.
+TEST(FolderViews, ColumnsAreReadAndKept)
+{
+    using Column = FolderViews::Column;
+    const auto read = [](const char *json) { return FolderViews::parse(QJsonDocument::fromJson(json).object()); };
+    const auto e = read(R"({"columns":[{"id":"kind"},{"id":"size","width":120},{"id":"kind","width":5},{"id":"comments"},7,{"id":"tags","width":-3},{"id":"created","width":1e9}]})");
+    ASSERT_TRUE(e.columns);
+    EXPECT_EQ(*e.columns, (QList<Column>{{QStringLiteral("kind"), 0}, {QStringLiteral("size"), 120}, {QStringLiteral("tags"), 0}, {QStringLiteral("created"), 0}}));
+    EXPECT_FALSE(read(R"({"columns":"size"})").columns);
+    // None is a choice (Name alone), not a folder without settings.
+    EXPECT_FALSE(read(R"({"columns":[]})").isEmpty());
+    EXPECT_EQ(FolderViews::parse(FolderViews::serialize(QStringLiteral("file:///a"), e)), e);
+    const auto merged = FolderViews::merged(e, entry(QStringLiteral("list"), 2, 1));
+    EXPECT_EQ(merged.columns, e.columns) << "a view chosen later keeps them";
+    EXPECT_EQ(merged.sortKey, 2);
+}
+
 TEST(FolderViews, RoundTripAndMostRecentLast)
 {
     auto dir = sandbox();

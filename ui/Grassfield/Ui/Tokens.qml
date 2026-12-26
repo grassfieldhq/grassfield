@@ -2291,6 +2291,10 @@ QtObject {
     readonly property int filesListSizeWidth: 90
     // Files: the list view's Kind column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListKindWidth: 150
+    // Files: the narrowest a column of the list view beside Name gets, px: a short size ("999 KB") and its two 8 px margins (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
+    readonly property int filesListColumnMinWidth: 60
+    // Files: the zone that holds the edge between two headers of the list view, px, half on each side: the 8 px step of the scale (docs/design-system.md section 3), so a header keeps most of its width for its click [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
+    readonly property int filesListColumnGrip: 8
     // Files: the list view's alternate rows: the fill colour at this opacity, quiet enough that the selection stays the one strong fill [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property real filesStripeOpacity: 0.04
     // Files: a column of the column view, px: a name and its chevron; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]

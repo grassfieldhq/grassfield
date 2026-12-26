@@ -691,6 +691,26 @@ TestCase {
         folder.isApplications = false;
     }
 
+    // files.md F4: the list's columns are chosen from its menus, kept for the folder, and one added out of sight is scrolled to.
+    function test_listColumnsAreTheFoldersOwn() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        verify(!tab.backgroundMenu(tab.folder).some(i => i.id === "listColumns"), "no such choice in another view");
+        tab.setViewMode("list");
+        tryVerify(() => tab.listShown && tab.view !== null);
+        const menu = () => tab.backgroundMenu(tab.folder).find(i => i.id === "listColumns").submenu;
+        compare(menu().filter(i => i.checked).map(i => i.id), ["column:modified", "column:size", "column:kind"]);
+        tab.runAction("column:tags", tab.folder);
+        compare(fakeApp.folderView(tab.url).columns.map(c => c.id), ["modified", "size", "kind", "tags"]);
+        const list = tab.view.children.find(i => i.itemAtIndex !== undefined);
+        tryVerify(() => list.contentX + list.width >= list.contentWidth - 1, 1000, "the added column is in view");
+        tab.runAction("column:size", tab.folder);
+        compare(tab.listColumns.map(c => c.id), ["modified", "kind", "tags"]);
+        tab.runAction("defaultColumns", tab.folder);
+        compare(tab.listColumns.map(c => c.id), ["modified", "size", "kind"]);
+        tab.setViewMode("icons");
+    }
+
     // UI audit 2026-11-05 U11: in a narrow window an open search never covers back and forward; Tags and Action yield first.
     function test_narrowSearchKeepsBackAndForward() {
         const files = test.openFiles(false);

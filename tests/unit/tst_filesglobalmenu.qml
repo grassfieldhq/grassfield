@@ -100,7 +100,10 @@ TestCase {
         property var app: fakeApp
         property var manager: fakeManager
         property bool tabBarVisible: false
-        property var tab: ({canBack: false, canForward: false, segments: [], sortKey: 2, sortDescending: true, groupBy: 8, selection: () => []})
+        property var tab: ({canBack: false, canForward: false, segments: [], sortKey: 2, sortDescending: true, groupBy: 8, selection: () => [],
+            listShown: false, listColumns: [{id: "tags"}], listColumnChoices: [{id: "size", text: "Size"}, {id: "tags", text: "Tags"}],
+            toggleListColumn: id => fakeWin.toggled = id, resetListColumns: () => fakeWin.toggled = "default"})
+        property string toggled: ""
         property var folder: folderItem
         property var tabs: []
         property int currentIndex: 0
@@ -432,6 +435,24 @@ TestCase {
 
     // An item's name in a label (Edit > Copy “name”, File > Compress “name”) goes through the window's menuName, which shortens
     // a long one in its middle: the menu bar draws the label it is sent as it is (owner report 2026-11-07).
+    // View > List Columns (files.md F4): in the list view only, the shown columns checked.
+    function test_listColumns() {
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar !== null);
+        const menu = bar.listColumnsMenu;
+        compare(menu.title, "List Columns");
+        compare(menu.enabled, false, "another view");
+        fakeWin.tab = Object.assign({}, fakeWin.tab, {listShown: true});
+        compare(menu.enabled, true);
+        const items = Array.from(menu.items);
+        compare(items.filter(i => i.checkable).map(i => i.text + ":" + i.checked), ["Size:false", "Tags:true"]);
+        items[0].triggered();
+        compare(fakeWin.toggled, "size");
+        items[items.length - 1].triggered();
+        compare(fakeWin.toggled, "default");
+        fakeWin.tab = Object.assign({}, fakeWin.tab, {listShown: false});
+    }
+
     function test_theNameInALabelIsTheShortenedOne() {
         const bar = createTemporaryObject(menuComponent, test);
         verify(bar);

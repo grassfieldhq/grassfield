@@ -832,6 +832,8 @@ QVariantMap FilesApp::folderView(const QUrl &url) const
         out.insert(QStringLiteral("sortDescending"), e.descending == 1);
     if (e.groupBy >= 0)
         out.insert(QStringLiteral("groupBy"), e.groupBy);
+    if (e.columns)
+        out.insert(QStringLiteral("columns"), FolderViews::columnsTo(*e.columns));
     return out;
 }
 
@@ -846,6 +848,8 @@ void FilesApp::setFolderView(const QUrl &url, const QVariantMap &fields)
         e.descending = fields.value(QStringLiteral("sortDescending")).toBool() ? 1 : 0;
     if (fields.contains(QStringLiteral("groupBy")))
         e.groupBy = fields.value(QStringLiteral("groupBy")).toInt();
+    if (fields.contains(QStringLiteral("columns")))
+        e.columns = FolderViews::columnsFrom(fields.value(QStringLiteral("columns")).toList());
     // Kept now (folderView reads it at once), written a moment later: the JSON and its fsync never land on the frame of the
     // click, and a burst of clicks (View, then Sort By) is one write. The exit flush writes what is still pending.
     m_folderViews.keep(FolderViews::keyFor(url), e);

@@ -12,6 +12,7 @@
 #include <QSaveFile>
 #include <QSet>
 
+#include <algorithm>
 #include <cerrno>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -20,6 +21,10 @@
 namespace
 {
 const QStringList kModes = {QStringLiteral("icons"), QStringLiteral("list"), QStringLiteral("columns"), QStringLiteral("gallery")};
+
+// The list view's columns (Nav.js listColumnIds names the same ones).
+const QStringList kColumns = {QStringLiteral("modified"), QStringLiteral("size"), QStringLiteral("kind"), QStringLiteral("created"),
+                              QStringLiteral("opened"), QStringLiteral("tags"), QStringLiteral("application")};
 
 // A whole number in [0, count).
 bool isIndex(const QJsonValue &value, int count)
@@ -79,6 +84,32 @@ QString FolderViews::keyFor(const QUrl &url)
     return url.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments).toString(QUrl::FullyEncoded);
 }
 
+QList<FolderViews::Column> FolderViews::columnsFrom(const QVariantList &list)
+{
+    QList<Column> columns;
+    for (const QVariant &value : list) {
+        const QVariantMap map = value.toMap();
+        const QString id = map.value(QStringLiteral("id")).toString();
+        if (!kColumns.contains(id) || std::any_of(columns.cbegin(), columns.cend(), [&id](const Column &c) { return c.id == id; }))
+            continue;
+        const int width = map.value(QStringLiteral("width")).toInt();
+        columns.append({id, width > 0 && width <= kMaxColumnWidth ? width : 0});
+    }
+    return columns;
+}
+
+QVariantList FolderViews::columnsTo(const QList<Column> &columns)
+{
+    QVariantList list;
+    for (const Column &c : columns) {
+        QVariantMap map{{QStringLiteral("id"), c.id}};
+        if (c.width > 0)
+            map.insert(QStringLiteral("width"), c.width);
+        list.append(map);
+    }
+    return list;
+}
+
 FolderViews::Entry FolderViews::parse(const QJsonObject &object)
 {
     Entry e;
@@ -94,6 +125,9 @@ FolderViews::Entry FolderViews::parse(const QJsonObject &object)
     const QJsonValue group = object.value(QStringLiteral("groupBy"));
     if (isIndex(group, FileLogic::kGroupByCount))
         e.groupBy = group.toInt();
+    const QJsonValue columns = object.value(QStringLiteral("columns"));
+    if (columns.isArray())
+        e.columns = columnsFrom(columns.toArray().toVariantList());
     return e;
 }
 
@@ -109,6 +143,8 @@ QJsonObject FolderViews::serialize(const QString &key, const Entry &entry)
         o.insert(QStringLiteral("descending"), entry.descending == 1);
     if (entry.groupBy >= 0)
         o.insert(QStringLiteral("groupBy"), entry.groupBy);
+    if (entry.columns)
+        o.insert(QStringLiteral("columns"), QJsonArray::fromVariantList(columnsTo(*entry.columns)));
     return o;
 }
 
@@ -123,6 +159,8 @@ FolderViews::Entry FolderViews::merged(const Entry &base, const Entry &fields)
         e.descending = fields.descending;
     if (fields.groupBy >= 0 && fields.groupBy < FileLogic::kGroupByCount)
         e.groupBy = fields.groupBy;
+    if (fields.columns)
+        e.columns = fields.columns;
     return e;
 }
 

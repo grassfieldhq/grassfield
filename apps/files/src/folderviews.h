@@ -6,6 +6,9 @@
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+#include <QVariantList>
+
+#include <optional>
 
 // Per-folder view settings (docs/specs/files.md FP-14, decision F-3): the view and the arrangement the user chose for a
 // folder, kept in a per-user state file keyed by the folder's URL (`files-views.json` in the Grassfield state directory,
@@ -24,17 +27,27 @@
 class FolderViews
 {
 public:
+    // A column of the list view beside Name, which is always there, first: its name (kColumns) and the width the person gave it
+    // in logical pixels (0: the column's own).
+    struct Column {
+        QString id;
+        int width = 0;
+
+        bool operator==(const Column &o) const { return id == o.id && width == o.width; }
+    };
+
     // A field that was never set for the folder reads as unset: the folder then uses the defaults.
     struct Entry {
         QString mode;        // icons | list | columns | gallery; empty: unset
         int sortKey = -1;    // FileLogic::SortKey (0 name, 1 kind, 2 date modified, 3 size, 4 created, 5 opened, 6 tags, 7 application); -1: unset
         int descending = -1; // 0 or 1; -1: unset
         int groupBy = -1;    // FileLogic::GroupBy (0: no groups); -1: unset
+        std::optional<QList<Column>> columns; // the list view's, in order (none: Name alone); not set: unset
 
-        bool isEmpty() const { return mode.isEmpty() && sortKey < 0 && descending < 0 && groupBy < 0; }
+        bool isEmpty() const { return mode.isEmpty() && sortKey < 0 && descending < 0 && groupBy < 0 && !columns; }
         bool operator==(const Entry &o) const
         {
-            return mode == o.mode && sortKey == o.sortKey && descending == o.descending && groupBy == o.groupBy;
+            return mode == o.mode && sortKey == o.sortKey && descending == o.descending && groupBy == o.groupBy && columns == o.columns;
         }
     };
 
@@ -77,6 +90,8 @@ public:
 
     static constexpr int kVersion = 1;
     static constexpr int kMaxEntries = 2000;
+    // No screen is wider: a stored width past it is damage and reads as the column's own.
+    static constexpr int kMaxColumnWidth = 16384;
     // A larger file is refused as broken (never parsed, never overwritten); a write drops old folders to stay under it.
     static constexpr qint64 kMaxFileSize = 2 * 1024 * 1024;
 
@@ -111,6 +126,9 @@ public:
     // The key of a location: its URL with a trailing slash removed and "." / ".." segments resolved, fully encoded (the
     // query of a search location is kept). Empty for an invalid or empty URL.
     static QString keyFor(const QUrl &url);
+    // The columns of a list of {id, width} (JSON or QML): the known ones, each once.
+    static QList<Column> columnsFrom(const QVariantList &list);
+    static QVariantList columnsTo(const QList<Column> &columns);
     // One stored entry from JSON; invalid fields read as unset.
     static Entry parse(const QJsonObject &object);
     static QJsonObject serialize(const QString &key, const Entry &entry);

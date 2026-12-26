@@ -3441,6 +3441,10 @@
         <source>Rename</source>
         <translation>Renommer</translation>
     </message>
+    <message>
+        <source>Default Columns</source>
+        <translation>Colonnes par défaut</translation>
+    </message>
     <message numerus="yes">
         <source>%n items will be deleted immediately. You can’t undo this action.</source>
         <translation>
@@ -3601,6 +3605,10 @@
     <message>
         <source>Ctrl+Super+0</source>
         <translation>Ctrl+Super+0</translation>
+    </message>
+    <message>
+        <source>List Columns</source>
+        <translation>Colonnes de la liste</translation>
     </message>
     <message>
         <source>Show Hidden Files</source>
@@ -6264,8 +6272,36 @@
         <translation>Nom</translation>
     </message>
     <message>
+        <source>Date Created</source>
+        <translation>Date de création</translation>
+    </message>
+    <message>
+        <source>Date Last Opened</source>
+        <translation>Date de dernière ouverture</translation>
+    </message>
+    <message>
+        <source>Tags</source>
+        <translation>Tags</translation>
+    </message>
+    <message>
+        <source>Application</source>
+        <translation>Application</translation>
+    </message>
+    <message>
         <source>Date Modified</source>
         <translation>Date de modification</translation>
+    </message>
+    <message>
+        <source>List Columns</source>
+        <translation>Colonnes de la liste</translation>
+    </message>
+    <message>
+        <source>Descending</source>
+        <translation>Ordre décroissant</translation>
+    </message>
+    <message>
+        <source>Ascending</source>
+        <translation>Ordre croissant</translation>
     </message>
     <message>
         <source>Size</source>
@@ -8480,6 +8516,14 @@
     <message>
         <source>Keep Folders on Top</source>
         <translation>Garder les dossiers en haut</translation>
+    </message>
+    <message>
+        <source>List Columns</source>
+        <translation>Colonnes de la liste</translation>
+    </message>
+    <message>
+        <source>Default Columns</source>
+        <translation>Colonnes par défaut</translation>
     </message>
     <message>
         <source>Show Hidden Files</source>

@@ -224,7 +224,50 @@ FocusScope {
         const sort = Nav.sortFor(stored, recents ? root.app.recentsSortKey : root.app.sortKey, recents ? root.app.defaultDescending(root.app.recentsSortKey) : root.app.sortDescending, key => root.app.defaultDescending(key));
         root.setArrangement(sort.key, sort.descending);
         root.groupBy = stored.groupBy !== undefined ? stored.groupBy : 0;
+        root.listColumns = Nav.listColumnsFor(stored, recents);
         root.applyGroups();
+    }
+
+    // The list view's columns beside Name, in order (files.md F4): the shown folder's own, kept for it (F-3).
+    property var listColumns: Nav.defaultListColumns(false)
+    readonly property bool listShown: viewLoader.kind === "list"
+
+    function setListColumns(columns: var): void {
+        root.listColumns = columns;
+        root.app.setFolderView(root.url, {columns: columns});
+    }
+
+    function toggleListColumn(id: string): void {
+        const before = root.listColumns.length;
+        root.setListColumns(Nav.toggleListColumn(root.listColumns, id));
+        // An added column is the last one: a window too narrow for it scrolls to it.
+        if (root.listColumns.length > before && root.view && root.view.showColumn)
+            Qt.callLater(root.view.showColumn, root.listColumns.length);
+    }
+
+    function resetListColumns(): void {
+        root.setListColumns(Nav.defaultListColumns(root.app.isRecents(root.url)));
+    }
+
+    function hasListColumn(id: string): bool {
+        return root.listColumns.some(c => c.id === id);
+    }
+
+    // The columns one can show, in the order of their menu, with the words of Sort By.
+    readonly property var listColumnChoices: [
+        {id: "modified", text: qsTr("Date Modified")}, {id: "size", text: qsTr("Size")}, {id: "kind", text: qsTr("Kind")},
+        {id: "created", text: qsTr("Date Created")}, {id: "opened", text: qsTr("Date Last Opened")}, {id: "tags", text: qsTr("Tags")},
+        {id: "application", text: qsTr("Application")}
+    ]
+
+    function listColumnItems(): var {
+        return root.listColumnChoices.map(c => ({id: "column:" + c.id, text: c.text, checked: root.hasListColumn(c.id)}))
+            .concat([{separator: true}, {id: "defaultColumns", text: qsTr("Default Columns")}]);
+    }
+
+    // The menu of the list's header, at window coordinates; the keyboard goes back to `from`.
+    function listColumnMenu(x: real, y: real, from: Item, keyboard: bool): void {
+        root.win.menuLayer.open(root.listColumnItems(), x, y, id => root.runAction(id, root.folder), from, keyboard);
     }
 
     // The listing groups as the tab says, in the views that show groups (never the column view's own listings).
@@ -300,6 +343,7 @@ FocusScope {
         if (leavingColumns) {
             const sort = Nav.sortFor(root.app.folderView(root.url), root.app.sortKey, root.app.sortDescending, key => root.app.defaultDescending(key));
             root.setArrangement(sort.key, sort.descending);
+            root.listColumns = Nav.listColumnsFor(root.app.folderView(root.url), root.app.isRecents(root.url));
         }
         Qt.callLater(root.focusView);
     }
@@ -1219,6 +1263,8 @@ FocusScope {
         items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Ctrl+Super+0"), checked: root.groupBy > 0});
         items.push(root.groupSubmenu());
         items.push(root.sortSubmenu());
+        if (root.listShown)
+            items.push({id: "listColumns", text: qsTr("List Columns"), submenu: root.listColumnItems()});
         items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+Shift+."), checked: root.app.showHidden});
         items.push({id: "preview", text: root.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview"), shortcut: qsTr("Ctrl+Shift+P")});
         return items;
@@ -1330,6 +1376,8 @@ FocusScope {
         items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Ctrl+Super+0"), checked: root.groupBy > 0});
         items.push(root.groupSubmenu());
         items.push(root.sortSubmenu());
+        if (root.listShown)
+            items.push({id: "listColumns", text: qsTr("List Columns"), submenu: root.listColumnItems()});
         items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+Shift+."), checked: root.app.showHidden});
         items.push({id: "preview", text: root.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview"), shortcut: qsTr("Ctrl+Shift+P")});
         return items;
@@ -1356,6 +1404,14 @@ FocusScope {
             const urls = model.selectedUrls();
             if (urls.length > 0)
                 root.app.toggleColorTag(urls, parseInt(id.substring(4)));
+            return;
+        }
+        if (id.startsWith("column:")) {
+            root.toggleListColumn(id.substring(7));
+            return;
+        }
+        if (id === "defaultColumns") {
+            root.resetListColumns();
             return;
         }
         if (id.startsWith("sort:")) {

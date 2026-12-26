@@ -143,6 +143,12 @@ public:
         DimmedRole,
         // Cut and not pasted yet (FilesApp, from the clipboard): the views draw it faded (decision F-18).
         CutRole,
+        // The list view's other columns (files.md F4): dates as ModifiedTextRole writes them, the application that opens the item, and
+        // the tags' names in one line.
+        CreatedTextRole,
+        OpenedTextRole,
+        ApplicationRole,
+        TagsTextRole,
     };
     Q_ENUM(Roles)
 
