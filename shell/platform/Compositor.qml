@@ -1867,7 +1867,7 @@ Singleton {
     }
 
     // Mapped windows of an output on any regular workspace, monitor-relative geometry:
-    // [{address, toplevel, appId, title, x, y, w, h, workspaceId, fullscreen, tags}]. `toplevel` is the
+    // [{address, toplevel, appId, title, x, y, w, h, workspaceId, fullscreen, focusHistory, tags}]. `toplevel` is the
     // foreign-toplevel handle (null until matched), usable as a capture source.
     function windowsAcross(screenName: string): var {
         const out = [];
@@ -1893,6 +1893,8 @@ Singleton {
                 h: data.size[1],
                 workspaceId: data.workspace.id,
                 fullscreen: data.fullscreen === 2,
+                // 0 for the focused window, counting up into the past; -1 when unknown.
+                focusHistory: typeof data.focusHistoryID === "number" ? data.focusHistoryID : -1,
                 // Hyprland's window tags (rule-set ones print with a trailing "*"): Overview reads grassfield-client-chrome.
                 tags: Minimized.listOf(data.tags, [])
             });

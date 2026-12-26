@@ -17,6 +17,9 @@ Item {
     // Device pixels per point of the capture (the capture's own scale, else the screen's): a width or size in points times this.
     required property real unit
 
+    // How long the picture as captured is kept beside the saved one (Editor.qml).
+    property string keptFor: ""
+
     // What the strip styles: the tool, or the selected layer's type for Select.
     readonly property string kind: root.backend.tool !== "select" ? root.backend.tool : root.backend.selectedType
     readonly property bool hasColor: ["arrow", "line", "rectangle", "ellipse", "pen", "highlighter", "text", "counter", "redact", "eyedropper"].indexOf(root.kind) >= 0
@@ -27,7 +30,7 @@ Item {
     readonly property bool hasCounter: root.kind === "counter"
     readonly property bool hasCrop: root.kind === "crop"
     // The region tools (slice B7) say in the strip what they guarantee: Redact is the tool for secrets, Pixelate and Blur are not (ADR-0066 D-9).
-    readonly property string regionNote: root.kind === "redact" ? qsTr("Hides what is under it in the saved picture. Use it for secrets.")
+    readonly property string regionNote: root.kind === "redact" ? qsTr("For secrets: hidden in the saved picture. The original stays on this computer for %1.").arg(root.keptFor)
         : root.kind === "pixelate" ? qsTr("Hides detail, but short text can still be guessed. Use Redact for secrets.")
         : root.kind === "blur" ? qsTr("For looks only. Does not hide text.")
         : root.kind === "spotlight" ? qsTr("Dims everything outside the box.") : ""

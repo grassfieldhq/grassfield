@@ -815,6 +815,11 @@ panel), `tst_folderchooser.cpp`, `tst_fileskiosheets.qml`, `tst_filesglobalmenu.
   system-dialogs.md section 3, "After rc6".
   **Owner, 2026-11-08: the amendment is declined for 1.0.** `followAllowToken` stays false; a browser asking twice for
   one share is an accepted known limitation, listed in the release notes.
+  **Amended 2026-12-26 (audit A11-05; the owner's confirmation is asked for): the limitation is lifted without the box.** The second
+  picker was found to be the cause of the white preview (URR-045, high). The mode, which xdph does not pass on, is read from the
+  session bus (the portal's `SelectSources` to xdph): an app that asks to keep the choice only while it runs (persist_mode 1) gets the
+  token with the answer; one that asks for a lasting one (persist_mode 2) still gets it from the box alone, which opens unticked as
+  Q14 says. Spec system-dialogs.md section 3, SP10. To undo it: `untilItQuits` in `shell/services/SharePicker.js` returns false.
   Windows that hide themselves from capture (`no_screen_share`, `config/hypr/grassfield/privacy.lua`) are listed but greyed
   with "This window can't be shared".
 - The picker cannot name the app that asks: xdph receives the app id but passes the picker only `--allow-token` and the window

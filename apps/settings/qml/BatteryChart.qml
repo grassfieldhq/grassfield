@@ -48,7 +48,7 @@ Item {
         id: scaleMetrics
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.settingsChartLabelSize
-        text: qsTr("%1 %").arg(100)
+        text: qsTr("%1%").arg(100)
     }
 
     // The bands' lines and their values (100 %, 50 %, 0 %).
@@ -73,7 +73,7 @@ Item {
                 visible: band.index % 2 === 0
                 x: Tokens.settingsChartInset + root.plotWidth + root.scaleGap
                 y: band.lineY + 0.5 - height / 2
-                text: qsTr("%1 %").arg(100 - band.index * 25)
+                text: qsTr("%1%").arg(100 - band.index * 25)
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.settingsChartLabelSize

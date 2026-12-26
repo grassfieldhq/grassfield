@@ -5,6 +5,7 @@
 #include "layers.h"
 
 #include <QBuffer>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -404,6 +405,72 @@ TEST(AtomicFile, ALinkAtTheTargetIsReplacedNotFollowed)
 }
 
 // ---- the history store ----
+
+// An original does not stay for ever (audit of 2026-12-26, S1-25): a week after the capture was last edited, or once the capture is
+// gone, or at once when the person asks.
+TEST_F(DocumentTest, TheKeptOriginalsGo)
+{
+    const auto edited = [this](const QString &file) {
+        QFile::remove(file);
+        EXPECT_TRUE(QFile::copy(m_file, file));
+        Document doc(m_history.get());
+        doc.setExporter(markExporter);
+        EXPECT_TRUE(doc.open(file));
+        doc.setLayers(oneLayer());
+        EXPECT_TRUE(doc.done());
+        return doc.entry()->id;
+    };
+    const QString here = edited(m_pics + "/here.png");
+    const QString thrown = edited(m_pics + "/thrown.png");
+    ASSERT_TRUE(QDir().mkpath(m_dir.path() + "/disk"));
+    const QString away = edited(m_dir.path() + "/disk/away.png");
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    EXPECT_EQ(m_history->clean(now), 0) << "all three captures are there, edited just now";
+
+    QFile::remove(m_pics + "/thrown.png");
+    ASSERT_TRUE(QDir(m_dir.path() + "/disk").removeRecursively()); // a disk that is not plugged in
+    EXPECT_EQ(m_history->clean(now), 1);
+    EXPECT_FALSE(QFileInfo::exists(m_history->originalPath(thrown)));
+    EXPECT_FALSE(QFileInfo::exists(m_history->root() + '/' + thrown));
+    EXPECT_FALSE(m_history->readOriginal(here).isEmpty());
+    EXPECT_FALSE(m_history->readOriginal(away).isEmpty()) << "until its time";
+    EXPECT_EQ(m_history->entries().size(), 2);
+
+    // A folder the index does not name (a lost index): once no other editor can be making it.
+    ASSERT_TRUE(QDir(m_history->root()).mkdir("00112233445566aa"));
+    EXPECT_EQ(m_history->clean(now), 0);
+    EXPECT_EQ(m_history->clean(now + 2 * kUnlistedSeconds), 1);
+
+    EXPECT_EQ(m_history->clean(now + kKeepSeconds + 60), 2);
+    EXPECT_TRUE(m_history->entries().isEmpty());
+    EXPECT_TRUE(QDir(m_history->root()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
+    EXPECT_TRUE(QFileInfo::exists(m_pics + "/here.png")) << "never the person's own file";
+}
+
+TEST_F(DocumentTest, TheOriginalIsLetGoOnDemand)
+{
+    Document doc(m_history.get());
+    doc.setExporter(markExporter);
+    ASSERT_TRUE(doc.open(m_file));
+    EXPECT_FALSE(doc.canForget());
+    doc.setLayers(oneLayer());
+    ASSERT_TRUE(doc.done());
+    const QString id = doc.entry()->id;
+    const QByteArray saved = readAll(m_file);
+    doc.setLayers({});
+    EXPECT_FALSE(doc.canForget()) << "changes not saved would be lost";
+    EXPECT_FALSE(doc.forgetOriginal());
+    doc.setLayers(oneLayer());
+    ASSERT_TRUE(doc.canForget());
+    ASSERT_TRUE(doc.forgetOriginal());
+    EXPECT_FALSE(QFileInfo::exists(m_history->root() + '/' + id));
+    EXPECT_TRUE(m_history->entries().isEmpty());
+    EXPECT_EQ(readAll(m_file), saved) << "the saved picture stays";
+    EXPECT_FALSE(doc.canRevert());
+    EXPECT_FALSE(doc.canForget());
+    EXPECT_TRUE(doc.layers().isEmpty());
+    EXPECT_EQ(doc.original().pixelColor(1, 1), QColor(Qt::red)) << "the picture is the saved one now";
+}
 
 TEST(CaptureHistoryStore, ReadsOnlyPrivateRegularFiles)
 {

@@ -865,6 +865,19 @@ apps. Grassfield.Ui's `HorizonProgress` draws it; nothing else draws a progress 
   (the Dock's line under an open app), `horizon.pagerGap` apart; told by the length, never by colour alone. Horizontal under the
   Store's carousels, vertical along the Apps panel's edge (a page is a screenful of rows, as PageUp and PageDown step). Never dots.
 
+### 12.23 A picture and what is done with it
+Capture's editor and the Viewer share one crop (R-4.1.3; audit of 2026-12-26, A11-48): what stays is clear under a frame in the
+accent (`screenshot.cropBorderWidth`), the rest is dimmed by `screenshot.cropScrimOpacity`, eight square handles
+(`screenshot.handleSize`, their hit target `density.minHit`), and the size in pixels in a small label at the frame, above it or inside when there
+is no room. Its two answers are buttons at the foot of the picture. The arrows do all of it.
+
+A picture shown other than as it is says so in one line under it, on a quiet strip (the Viewer's `contentNote`): turned on the screen only, read smaller, damaged, a text's beginning. A thing just done (Copied, saved as "name") is one line in a capsule of the panel class over the foot of the picture, which goes by
+itself. Neither is an alert: nothing waits for an answer.
+
+A recording's card (Capture) has the recording's first picture with a play mark on it, and under it "Recording · 0:07 · Videos": what it is, how
+long, where it went. The countdown before a capture names the keys that cancel it under its number. In a list that sums what it
+leaves out (Activity's Apps), the sum is the last line, apart from the sort, in the secondary colour, without an icon.
+
 ## 13. Words
 
 Interface words are part of the design (cahier R-4.8.5). FR / EN:

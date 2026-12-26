@@ -34,6 +34,12 @@ Column {
     onVisibleChanged: if (!visible)
         root.detailsAddress = ""
 
+    // A device's charge as it is written, "" when it does not say.
+    function battery(charge: real): string {
+        const percent = Model.batteryPercent(charge);
+        return percent >= 0 ? qsTr("%1%").arg(percent) : "";
+    }
+
     function activateRow(row: var): void {
         const address = row.dev ? row.dev.address : "";
         if (!row.connected) {
@@ -92,9 +98,9 @@ Column {
 
             width: list.width
             text: modelData.name
-            trailing: modelData.connected ? (Model.batteryText(modelData.battery) !== "" ? Model.batteryText(modelData.battery) : qsTr("Connected")) : ""
+            trailing: modelData.connected ? (root.battery(modelData.battery) !== "" ? root.battery(modelData.battery) : qsTr("Connected")) : ""
             selected: modelData.connected
-            accessibleName: [modelData.name, modelData.connected ? qsTr("connected") : qsTr("not connected"), Model.batteryText(modelData.battery)].filter(s => s !== "").join(", ")
+            accessibleName: [modelData.name, modelData.connected ? qsTr("connected") : qsTr("not connected"), root.battery(modelData.battery)].filter(s => s !== "").join(", ")
             onActivated: root.activateRow(modelData)
         }
     }
@@ -104,7 +110,7 @@ Column {
         width: parent.width
         visible: root.detailsRow !== null
         name: root.detailsRow !== null ? root.detailsRow.name : ""
-        facts: root.detailsRow === null ? "" : [qsTr("Connected"), root.detailsRow.battery >= 0 ? qsTr("Battery %1").arg(Model.batteryText(root.detailsRow.battery)) : ""].filter(t => t !== "").join(" · ")
+        facts: root.detailsRow === null ? "" : [qsTr("Connected"), root.detailsRow.battery >= 0 ? qsTr("Battery %1").arg(root.battery(root.detailsRow.battery)) : ""].filter(t => t !== "").join(" · ")
         onDisconnectRequested: {
             const row = root.detailsRow;
             root.detailsAddress = "";

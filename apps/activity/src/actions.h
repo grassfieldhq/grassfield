@@ -23,6 +23,8 @@ namespace activity
 constexpr int kShellQuitMs = 10000;
 // How often Quit looks for that outcome meanwhile.
 constexpr int kShellQuitPollMs = 250;
+// AM52: how long a process that was asked to quit has to do it, before the app says that it is still there.
+constexpr int kStillThereMs = 5000;
 
 class ProcessActions : public QObject
 {
@@ -69,6 +71,9 @@ public:
     Q_INVOKABLE QVariantMap send(int signal);
     // The sheet closed: the descriptors go.
     Q_INVOKABLE void release();
+    // After stillThere(): what was asked to quit and is still there becomes the sheet's, as prepare() does for a selection
+    // (`ok` false: it has ended meanwhile), for forceQuit().
+    Q_INVOKABLE QVariantMap prepareStillThere();
 
     // AM55's signals in their order: the number and the pop-up's title.
     static QVariantList signalChoices(bool withStop);
@@ -82,6 +87,8 @@ public:
     void adoptHooks(const ProcessActions &main);
     // Tests: Quit's bound for the shell's outcome (kShellQuitMs by default).
     void setShellQuitBound(int ms) { m_shellQuitBound = ms; }
+    // Tests: kStillThereMs.
+    void setStillThereAfter(int ms) { m_stillThere.setInterval(ms); }
 
     // AM60: the shell's projection, as the app read it last: whether there is one (a live shell wrote it) and the pids that
     // own a window.
@@ -102,6 +109,8 @@ signals:
     void closeWindowRequested();
     // AM52: a Quit that waited for the shell is over; the answer as quit()'s.
     void quitFinished(const QVariantMap &result);
+    // AM52: a process that was asked to quit has not, kStillThereMs later, and shows no window that could be asking something.
+    void stillThere();
 
 private:
     struct Pending {
@@ -126,6 +135,10 @@ private:
     // While Quit waits: a process that ended, or that owns no window in the projection now, was quit.
     void pollOutcome();
     void finishQuit();
+    // Quit was done: what was asked to quit is looked at again kStillThereMs later.
+    void watchAsked();
+    // The ones that ended, or that own a window (the app may be asking to save), are left alone.
+    void dropAnswered();
     static QVariantMap done();
     static QVariantMap failed(const QString &error, bool unsafe = false);
 
@@ -144,6 +157,8 @@ private:
     quint64 m_generation = 0; // the sheet's Quit an answer belongs to
     std::vector<Target> m_targets;
     std::vector<Pending> m_pending;
+    std::vector<Pending> m_asked; // asked to quit; looked at when m_stillThere fires
+    QTimer m_stillThere;
 };
 
 } // namespace activity

@@ -25,6 +25,8 @@ Scope {
 
     // A full-attention surface is open (shell.qml binds the exclusive surfaces): the cards step aside.
     property bool held: false
+    // A capture went to the Trash from its card.
+    signal thrown
 
     readonly property string side: Thumbs.sideOf(Settings.captureThumbnailSide)
     readonly property int seconds: Thumbs.secondsOf(Settings.captureThumbnailSeconds)
@@ -144,8 +146,14 @@ Scope {
     // Makes the card's picture, once its file passed the check. One try per card.
     function makeCopy(id: string): void {
         const card = root.cardById(id);
-        if (card === null || card.kind !== "shot" || root.copies[id] !== undefined)
+        if (card === null || card.kind === "text" || root.copies[id] !== undefined)
             return;
+        // A recording's is its first frame, which the helper left beside its result (never the movie).
+        const source = Thumbs.pictureSource(card, CaptureState.folder);
+        if (source === "") {
+            root.setCopy(id, {state: "no", path: ""});
+            return;
+        }
         const out = Thumbs.copyPath(root.copyFolder, Quickshell.processId, ++root.counter);
         if (out === "") {
             root.setCopy(id, {state: "no", path: ""});
@@ -157,7 +165,7 @@ Scope {
                 root.setCopy(id, {state: "no", path: ""});
                 return;
             }
-            root.job(Thumbs.copyArgv(root.copyHelper, card.path, root.copyCap, out), ({}), ok => {
+            root.job(Thumbs.copyArgv(root.copyHelper, source, root.copyCap, out), ({}), ok => {
                 const still = root.cardById(id) !== null;
                 root.setCopy(id, {state: ok && still ? "ok" : "no", path: out});
                 if (!still)
@@ -255,8 +263,10 @@ Scope {
             root.job(plan.run, environment, ok => {
                 if (!ok)
                     console.warn("grassfield: capture thumbnail " + action + " failed");
-                if (ok && action === "trash")
+                if (ok && action === "trash") {
                     root.dismiss(id);
+                    root.thrown();
+                }
             });
             return;
         }
@@ -325,7 +335,7 @@ Scope {
         command: ["sh", "-c", "for k in DESKTOP DOCUMENTS PICTURES VIDEOS; do xdg-user-dir \"$k\" 2>/dev/null || echo; done"]
         stdout: StdioCollector {
             onStreamFinished: {
-                root.dirs = Thumbs.userDirs(text, Quickshell.env("HOME"));
+                root.dirs = Thumbs.userDirs(text, Quickshell.env("HOME"), Settings.captureFolder);
                 root.takePending();
             }
         }

@@ -41,7 +41,7 @@ Sheet {
 
                 SettingsRow {
                     title: qsTr("Maximum capacity")
-                    valueText: root.power && root.power.capacity > 0 ? qsTr("%1 %").arg(Math.round(root.power.capacity)) : qsTr("Unknown")
+                    valueText: root.power && root.power.capacity > 0 ? qsTr("%1%").arg(Math.round(root.power.capacity)) : qsTr("Unknown")
                 }
                 SettingsRow {
                     visible: root.power !== null && root.power.cycles >= 0
@@ -54,7 +54,7 @@ Sheet {
                 visible: root.topic === "charging" && root.power !== null && root.power.limitSupported
 
                 SettingsRow {
-                    title: root.power && root.power.limitEnd > 0 ? qsTr("Limit charging to %1 %").arg(root.power.limitEnd) : qsTr("Limit charging")
+                    title: root.power && root.power.limitEnd > 0 ? qsTr("Limit charging to %1%").arg(root.power.limitEnd) : qsTr("Limit charging")
                     Toggle {
                         accessibleName: qsTr("Limit charging")
                         checked: root.power ? root.power.limitEnabled : false

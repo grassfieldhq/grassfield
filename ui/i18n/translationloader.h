@@ -71,6 +71,13 @@ inline QLocale uiLocale()
     return QLocale(lang.section(QLatin1Char('.'), 0, 0).section(QLatin1Char('@'), 0, 0));
 }
 
+// The language another program's name is read in (a desktop entry's Name[de]): the session's own, spoken by Grassfield or not, as the
+// Dock and Apps read it (Quickshell's DesktopEntries). One app has one name on the screen (tests/shell/apps_grid_vs_files.sh).
+inline QLocale entryLocale()
+{
+    return qEnvironmentVariableIsEmpty("GRASSFIELD_LANG") ? QLocale(QLocale::system().name()) : uiLocale();
+}
+
 // The context of each English text of a compiled catalog, read from its file (Qt's own format, qtbase's qtranslator.cpp: a magic of
 // 16 bytes, then sections of a tag, a length and data; the messages section 0x69 holds each message as tagged fields, big-endian).
 // Empty for a file that is not one, or that was compiled without its contexts.

@@ -166,6 +166,7 @@
     "mode": "selection",
     "saveTo": "desktop",
     "location": "screenshots",
+    "folder": "",
     "timer": "none",
     "microphone": "none",
     "showPointer": false,

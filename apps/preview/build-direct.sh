@@ -13,6 +13,10 @@ mkdir -p "$out"
 # GCC 16 warns inside Qt headers (-Wsfinae-incomplete); keep our own warnings visible.
 cxxflags=(-std=c++17 -O2 -Wall -Wextra -Wno-sfinae-incomplete -fPIC "-DGRASSFIELD_VERSION=\"$(tr -d "[:space:]" <"$root/VERSION")\"") # VERSION: the one version source
 
+# What the viewer shares with Files: the order of a folder, where Files keeps it, and the lossless turn.
+files=("$here/../files/src/filelogic.cpp" "$here/../files/src/folderviews.cpp" "$here/../files/src/taglogic.cpp" "$here/../files/src/tagstore.cpp"
+  "$here/../files/src/imagerotate.cpp")
+
 if [[ ${1:-} == "--tests" ]]; then
   # tst_previewapp needs the backend (previewapp.cpp, its moc, Qt Quick for the image provider).
   moc=/usr/lib/qt6/moc
@@ -22,7 +26,7 @@ if [[ ${1:-} == "--tests" ]]; then
   g++ "${cxxflags[@]}" -I"$here/src" -I"$here/../files/src" -I"$here/.." $(pkg-config --cflags Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) \
     "$root/tests/unit/preview/tst_previewlogic.cpp" "$root/tests/unit/preview/tst_shortcutstyle.cpp" "$root/tests/unit/preview/tst_previewapp.cpp" \
     "$here/src/previewlogic.cpp" "$here/src/previewapp.cpp" "$out/moc_previewapp_tests.cpp" \
-    "$here/../files/src/filelogic.cpp" \
+    "${files[@]}" \
     $(pkg-config --libs Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lgtest -lgtest_main -pthread \
     -o "$out/preview-unit-tests"
   echo "built $out/preview-unit-tests"
@@ -44,7 +48,7 @@ moc=/usr/lib/qt6/moc
 g++ "${cxxflags[@]}" "${defs[@]}" \
   -I"$here/src" -I"$here/../files/src" -I"$here/.." -I"$root/ui/i18n" -I"$out" \
   $(pkg-config --cflags Qt6Gui Qt6Qml Qt6Quick Qt6DBus) $(pkg-config --cflags wayland-client) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui)/QtGui -I/usr/include/qt6/QtCore/$(pkg-config --modversion Qt6Gui) \
-  "$here/src/main.cpp" "$here/src/previewapp.cpp" "$here/src/previewlogic.cpp" "$here/../files/src/filelogic.cpp" "$out/moc_previewapp.cpp" \
+  "$here/src/main.cpp" "$here/src/previewapp.cpp" "$here/src/previewlogic.cpp" "${files[@]}" "$out/moc_previewapp.cpp" \
   $(pkg-config --libs Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lwayland-client \
   -o "$out/grassfield-preview"
 echo "built $out/grassfield-preview"

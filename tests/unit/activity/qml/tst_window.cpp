@@ -395,9 +395,16 @@ TEST(ActivityWindow, HiddenItSamplesNothingAndItKeepsItsSize)
     ASSERT_TRUE(QTest::qWaitForWindowExposed(w.win));
     ASSERT_TRUE(QTest::qWaitFor([&] { return w.backend->processSamples() > before; }, 3000));
 
-    // AD35: suspended by the compositor (minimized, on a Desktop not shown), visible but not exposed: no sample.
+    // A late frame reads as "not exposed" for a moment (an overloaded computer): the window is still looked at, so the samples
+    // go on and no rate is forgotten (audit of 2026-12-26, A5-56).
     suspend(w.win, true);
-    QTest::qWait(100);
+    const int late = w.backend->processSamples();
+    ASSERT_TRUE(QTest::qWaitFor([&] { return w.backend->processSamples() > late; }, 2500));
+    suspend(w.win, false);
+
+    // AD35: suspended by the compositor (minimized, on a Desktop not shown), visible but not exposed: no sample once that lasts.
+    suspend(w.win, true);
+    QTest::qWait(kAwayMs + 300);
     const int suspended = w.backend->processSamples();
     QTest::qWait(2500);
     EXPECT_EQ(w.backend->processSamples(), suspended);
