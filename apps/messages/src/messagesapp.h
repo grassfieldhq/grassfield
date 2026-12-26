@@ -124,9 +124,13 @@ private:
     void readThreads();
     void readThread();
     void show();
+    // Without a word: who calls it says threadChanged() once it is where it goes.
     void leaveThread();
     void send(int pending);
     void settle();
+    // The date of the last message known of this conversation.
+    qint64 newestIn(const QString &thread) const;
+    QString seen(const QString &thread) const { return m_phone + QLatin1Char('\n') + thread; }
     const Phone *current() const;
 
     QDBusConnection m_bus;
@@ -150,7 +154,9 @@ private:
     bool m_more = false;
     bool m_answers = true;
     bool m_composing = false;
-    // The conversations opened in this window, by the date of their last message then: shown as read here.
+    // The message just written in New Message: its conversation opens once there is one.
+    int m_writing = 0;
+    // The conversations opened in this window (seen()), by the date of their last message then: shown as read here.
     QHash<QString, qint64> m_seen;
     QList<Pending> m_pending;
     int m_lastPending = 0;

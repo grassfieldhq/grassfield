@@ -78,6 +78,11 @@ TEST(MessageLogic, OnePersonWhateverTheWriting)
     EXPECT_FALSE(samePerson(QStringLiteral("ama@example.org"), QStringLiteral("kofi@example.org")));
     EXPECT_FALSE(samePerson(QStringLiteral("ama12345678@example.org"), QStringLiteral("12345678")));
     EXPECT_FALSE(samePerson(QStringLiteral("BANK"), QString()));
+    EXPECT_FALSE(samePerson(QString(), QString()));
+    // A name with a number in it is a name.
+    EXPECT_FALSE(samePerson(QStringLiteral("BANK24"), QStringLiteral("INFO24")));
+    EXPECT_FALSE(samePerson(QStringLiteral("BANK24"), QStringLiteral("24")));
+    EXPECT_TRUE(samePerson(QStringLiteral("Bank24"), QStringLiteral("BANK24")));
 }
 
 TEST(MessageLogic, WhoAConversationIsWith)
@@ -163,12 +168,74 @@ TEST(MessageLogic, AGroupSaysWhoWrites)
 TEST(MessageLogic, ASentMessageComesBack)
 {
     Pending p;
+    p.phone = QStringLiteral("p1");
+    p.thread = 5;
     p.text = QStringLiteral("ok ");
     p.newest = 1000;
-    EXPECT_FALSE(arrived(p, json(R"({"messages": [{"number": 1, "date": 900, "text": "ok", "state": "sent"}]})"))) << "an older one with the same words";
-    EXPECT_FALSE(arrived(p, json(R"({"messages": [{"number": 2, "date": 1100, "text": "ok", "state": "received"}]})")));
-    EXPECT_FALSE(arrived(p, json(R"({"messages": [{"number": 2, "date": 1100, "text": "ko", "state": "sent"}]})")));
-    EXPECT_TRUE(arrived(p, json(R"({"messages": [{"number": 2, "date": 1100, "text": "ok", "state": "sending"}]})")));
+    p.handed = true;
+    const auto arrived = [&p](const char *message, const char *phone = "p1", qint64 thread = 5) {
+        QList<Pending> list{p};
+        settle(list, QLatin1String(phone), thread, json(QByteArray(R"({"messages": [)") + message + "]}").value(QLatin1String("messages")).toArray());
+        return list.isEmpty();
+    };
+    EXPECT_FALSE(arrived(R"({"number": 1, "date": 900, "text": "ok", "state": "sent"})")) << "an older one with the same words";
+    EXPECT_FALSE(arrived(R"({"number": 2, "date": 1100, "text": "ok", "state": "received"})"));
+    EXPECT_FALSE(arrived(R"({"number": 2, "date": 1100, "text": "ko", "state": "sent"})"));
+    const char *own = R"({"number": 2, "date": 1100, "text": "ok", "state": "sending"})";
+    EXPECT_TRUE(arrived(own));
+    EXPECT_FALSE(arrived(own, "p2"));
+    EXPECT_FALSE(arrived(own, "p1", 6));
+    p.state = Pending::State::Unconfirmed;
+    EXPECT_TRUE(arrived(own));
+    p.state = Pending::State::Failed;
+    EXPECT_FALSE(arrived(own)) << "it did not leave: this is another one";
+    p.state = Pending::State::Sending;
+    p.handed = false;
+    EXPECT_FALSE(arrived(own)) << "nor has this one yet";
+}
+
+TEST(MessageLogic, EachMessageGivenBackIsOne)
+{
+    const auto one = [](int key, qint64 newest) {
+        Pending p;
+        p.key = key;
+        p.phone = QStringLiteral("p1");
+        p.thread = 5;
+        p.text = QStringLiteral("ok");
+        p.newest = newest;
+        p.handed = true;
+        return p;
+    };
+    const auto given = [](std::initializer_list<int> dates) {
+        QJsonArray list;
+        for (const int date : dates)
+            list.append(QJsonObject{{QStringLiteral("date"), date}, {QStringLiteral("text"), QStringLiteral("ok")}, {QStringLiteral("state"), QStringLiteral("sent")}});
+        return list;
+    };
+    const auto states = [](const QList<Pending> &list) {
+        QStringList out;
+        for (const Pending &p : list)
+            out.append(QStringLiteral("%1 %2").arg(p.key).arg(p.state == Pending::State::Given ? QStringLiteral("given") : p.state == Pending::State::Failed ? QStringLiteral("failed") : QStringLiteral("waits")));
+        return out;
+    };
+    const QString phone = QStringLiteral("p1");
+    QList<Pending> list{one(1, 1000), one(2, 1000), one(3, 1100)};
+    settle(list, phone, 5, given({1100}));
+    EXPECT_EQ(states(list), (QStringList{QStringLiteral("1 given"), QStringLiteral("2 waits"), QStringLiteral("3 waits")})) << "the oldest first";
+    settle(list, phone, 5, given({1100}));
+    EXPECT_EQ(states(list).at(1), QStringLiteral("2 waits")) << "the same one again";
+    settle(list, phone, 5, given({1101}));
+    EXPECT_EQ(states(list).at(1), QStringLiteral("2 waits")) << "the same one, by the phone's own clock";
+    // The second fails: what comes is the third.
+    list[1].state = Pending::State::Failed;
+    settle(list, phone, 5, given({1100, 1200}));
+    EXPECT_EQ(states(list), (QStringList{QStringLiteral("1 given"), QStringLiteral("2 failed"), QStringLiteral("3 given")}));
+    // It is sent again, and takes neither of the two others.
+    list[1].state = Pending::State::Sending;
+    settle(list, phone, 5, given({1100, 1200}));
+    EXPECT_EQ(states(list).at(1), QStringLiteral("2 waits"));
+    settle(list, phone, 5, given({1100, 1200, 1200}));
+    EXPECT_TRUE(list.isEmpty()) << "all are the phone's now";
 }
 
 TEST(MessageLogic, WhomToWriteTo)

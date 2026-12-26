@@ -9,7 +9,7 @@ import Grassfield.Ui
 Item {
     id: root
 
-    // {mine, from, text, time, day, first, state, pending, parts} (messagelogic.h messageRows).
+    // {mine, from, to, text, time, day, first, state, pending, parts} (messagelogic.h messageRows).
     required property var row
     // Whose thread this is, for a message that names nobody.
     property string title: ""
@@ -23,7 +23,8 @@ Item {
     signal edited(var editor)
 
     readonly property bool mine: root.row.mine === true
-    readonly property string who: root.mine ? qsTr("You") : (root.row.from || root.title)
+    //: Above a new message that is still in New Message: %1 is whom it is for.
+    readonly property string who: !root.mine ? (root.row.from || root.title) : root.row.to ? qsTr("You, to %1").arg(root.row.to) : qsTr("You")
     readonly property real most: Math.round(root.width * Tokens.messagesPlateShare)
     readonly property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     readonly property string stateText: root.row.state === "sending" ? qsTr("Sending…")

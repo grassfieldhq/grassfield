@@ -189,6 +189,52 @@ TestCase {
         compare(composer.text, "for Ana");
     }
 
+    // Conversation 1 of a phone is not conversation 1 of another one, whoever changes the phone.
+    function test_a_draft_stays_with_its_phone(): void {
+        const composer = testCase.win.composer;
+        testCase.win.openThread("1", true);
+        composer.text = "for Ana";
+        testCase.backend.turnTo("p2");
+        compare(composer.text, "", "nothing of it stays in the field");
+        testCase.win.openThread("1", true);
+        compare(composer.text, "", "nor in the same conversation of another phone");
+        composer.text = "for Zoe";
+        testCase.backend.turnTo("p1");
+        testCase.win.openThread("1", true);
+        compare(composer.text, "for Ana", "and it is there again with its phone");
+        testCase.win.compose();
+        composer.text = "to somebody";
+        testCase.backend.turnTo("p2");
+        testCase.win.compose();
+        compare(composer.text, "");
+    }
+
+    // The conversation of a new message opens by itself: what is typed since goes on there.
+    function test_what_is_typed_goes_on_in_the_conversation_found(): void {
+        const composer = testCase.win.composer;
+        testCase.win.compose();
+        composer.text = "and also";
+        testCase.backend.found("2");
+        compare(composer.text, "and also");
+        testCase.win.openThread("1", true);
+        compare(composer.text, "");
+        testCase.win.compose();
+        compare(composer.text, "", "it is no longer a new message's");
+        testCase.win.openThread("2", true);
+        compare(composer.text, "and also");
+    }
+
+    // A new message that did not leave says to whom it was.
+    function test_a_new_message_that_did_not_leave(): void {
+        testCase.win.compose();
+        testCase.backend.messages.set([testCase.message("p1", {mine: true, state: "failed", pending: 7, to: "Bo"})]);
+        const list = testCase.win.messagesList;
+        tryVerify(() => list.itemAtIndex(0) !== null);
+        verify(findChild(list.itemAtIndex(0), "writer").text.includes("Bo"));
+        verify(list.itemAtIndex(0).Accessible.name.includes("Bo"));
+        verify(findChild(list.itemAtIndex(0), "again").visible);
+    }
+
     function test_the_thread(): void {
         testCase.win.openThread("1", false);
         const waiting = testCase.find("threadState");
@@ -220,6 +266,20 @@ TestCase {
         // On its way: the horizon line, and no button.
         testCase.backend.messages.setProperty(0, "row", testCase.message("p1", {mine: true, state: "sending", pending: 7}));
         verify(findChild(list.itemAtIndex(0), "sending").visible && !findChild(list.itemAtIndex(0), "again").visible);
+    }
+
+    // A file's plate has the outline of the words' own.
+    function test_every_plate_has_an_outline_in_increase_contrast(): void {
+        testCase.win.openThread("1", false);
+        testCase.backend.messages.set([testCase.message("m1", {parts: [{part: "10", file: "X", kind: "video", picture: ""}]})]);
+        const list = testCase.win.messagesList;
+        tryVerify(() => list.itemAtIndex(0) !== null);
+        const words = findChild(list.itemAtIndex(0), "plate"), file = findChild(list.itemAtIndex(0), "filePlate");
+        compare([words.border.width, file.border.width], [0, 0]);
+        Appearance.increaseContrast = true;
+        const wide = [words.border.width, file.border.width], same = Qt.colorEqual(words.border.color, file.border.color);
+        Appearance.increaseContrast = false;
+        verify(wide[0] > 0 && wide[1] === wide[0] && same, wide);
     }
 
     function test_a_picture_and_a_file(): void {

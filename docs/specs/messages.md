@@ -19,9 +19,9 @@ they are answered in their notification (CN-11), or on their maker's page for an
 | MS-4 | **Search** finds a name, a number or the last words of a conversation. The phone is not asked to search older messages: it cannot. |
 | MS-5 | **A thread** opens at its end and reads upwards; forty messages at a time are asked, more as its top comes near, a thousand at most. The day, then who and when above each run of messages. A message's words are plain text: selected and copied, never read as markup, and no link opens by itself. |
 | MS-6 | **Pictures**: the small one the phone sent is shown; a click asks for the whole picture, film or sound and opens it in the Viewer. It is kept in the session's runtime folder and goes with the session. Any other file stays on the phone, and says so; an iPhone gives none of them. Sending a file by SMS is not offered: files go to a phone through Files (CN-9). |
-| MS-7 | **Answering**: Return sends, Shift+Return starts a line. The message shows at once with the horizon line under it and “Sending…”, until the phone sends it back among its own: this is the only proof that it left. After 30 s without it: “Not confirmed by the phone”; refused at once: “Not sent”. Both offer Send Again and Remove. **A conversation that cannot be answered from here** (a company's name for a number, a group on an iPhone) has a line that says so where the field is. |
+| MS-7 | **Answering**: Return sends, Shift+Return starts a line. The message shows at once with the horizon line under it and “Sending…”, until the phone sends it back among its own: this is the only proof that it left. After 30 s without it: “Not confirmed by the phone”; refused at once: “Not sent”; the service did not answer: “Not confirmed by the phone” too, since it may have left. Both offer Send Again and Remove. One message that the phone sends back confirms one of ours, the oldest with the same words, and never one it had before. **A message that was not sent is kept** where it was written, a new one in New Message (“You, to Léa”), until it is sent again or removed; when it is not in view a notice says whose it is and where. **A conversation that cannot be answered from here** (a company's name for a number, a group on an iPhone) has a line that says so where the field is. |
 | MS-8 | **New Message** (Ctrl+N): one recipient, a contact found by name or number, or a typed number, or an e-mail address on an iPhone. When there is a conversation with this number already, it opens instead. Several recipients: only in a conversation that exists; a new group is made on the phone. |
-| MS-9 | **Drafts** stay in their conversation while the window is open, and go with it. |
+| MS-9 | **Drafts** stay in their conversation, on their phone, while the window is open, and go with it. Another conversation, another phone or a phone that leaves never shows one that was written elsewhere. |
 | MS-10 | **New messages** arrive as the phone's notifications, answered there (CN-11); the window only follows. |
 
 ## The window
@@ -30,7 +30,7 @@ they are answered in their notification (CN-11), or on their maker's page for an
 `SidebarRow`), the thread on the window's paper, the field under it.
 
 The form is Grassfield's: a thread reads as a journal. A line says who and when, and plates (`radius.group`) carry the words, the others' at
-the start on the group fill, one's own at the end on the selection's neutral. No tail, no colour that tells a person or a kind of message
+the start on the group fill, one's own at the end on the selection's neutral; a file has the same plate, and Increase Contrast outlines them all. No tail, no colour that tells a person or a kind of message
 from another. The horizon line is the only sign of waiting (section 12.22).
 
 Keyboard: Tab goes through the phone, the search, the conversations, the thread and the field; the arrows choose a conversation or

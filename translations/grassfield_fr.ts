@@ -12617,6 +12617,11 @@
         <translation>Vous</translation>
     </message>
     <message>
+        <source>You, to %1</source>
+        <extracomment>Above a new message that is still in New Message: %1 is whom it is for.</extracomment>
+        <translation>Vous, à %1</translation>
+    </message>
+    <message>
         <source>Sending…</source>
         <translation>Envoi…</translation>
     </message>
@@ -23034,6 +23039,14 @@
 </context>
 <context>
     <name>messages::MessagesApp</name>
+    <message>
+        <source>Your message to %1 was not sent. It is in New Message.</source>
+        <translation>Votre message à %1 n’a pas été envoyé. Il est dans Nouveau message.</translation>
+    </message>
+    <message>
+        <source>Your message to %1 was not sent. It is in its conversation.</source>
+        <translation>Votre message à %1 n’a pas été envoyé. Il est dans sa conversation.</translation>
+    </message>
     <message>
         <source>The phone didn’t send this file. Try again while it is on and near.</source>
         <translation>Le téléphone n’a pas envoyé ce fichier. Réessayez quand il est allumé et à proximité.</translation>

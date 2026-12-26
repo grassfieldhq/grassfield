@@ -204,7 +204,7 @@ QVariantList messageRows(const QJsonObject &answer, const QList<Pending> &pendin
     qint64 before = 0;
     const auto append = [&](QVariantMap row, qint64 date) {
         const QDateTime at = QDateTime::fromMSecsSinceEpoch(date, now.timeZone());
-        const QString writer = row.value(QStringLiteral("mine")).toBool() ? QStringLiteral("\n") : row.value(QStringLiteral("from")).toString();
+        const QString writer = row.value(QStringLiteral("mine")).toBool() ? QLatin1Char('\n') + row.value(QStringLiteral("to")).toString() : row.value(QStringLiteral("from")).toString();
         const bool newDay = at.date() != day;
         row.insert(QStringLiteral("time"), locale.toString(at.time(), QLocale::ShortFormat));
         row.insert(QStringLiteral("day"), newDay ? dayTitle(date, now, locale) : QString());
@@ -230,6 +230,7 @@ QVariantList messageRows(const QJsonObject &answer, const QList<Pending> &pendin
         append({{QStringLiteral("key"), QStringLiteral("m%1").arg(one.value(QLatin1String("number")).toInteger())},
                 {QStringLiteral("mine"), state != QLatin1String("received")},
                 {QStringLiteral("from"), plain(one.value(QLatin1String("from")).toString(), 80)},
+                {QStringLiteral("to"), QString()},
                 {QStringLiteral("text"), one.value(QLatin1String("text")).toString()},
                 {QStringLiteral("state"), state},
                 {QStringLiteral("pending"), 0},
@@ -241,6 +242,7 @@ QVariantList messageRows(const QJsonObject &answer, const QList<Pending> &pendin
         append({{QStringLiteral("key"), QStringLiteral("p%1").arg(p.key)},
                 {QStringLiteral("mine"), true},
                 {QStringLiteral("from"), QString()},
+                {QStringLiteral("to"), p.thread < 0 ? p.to : QString()},
                 {QStringLiteral("text"), p.text},
                 {QStringLiteral("state"), states.at(int(p.state))},
                 {QStringLiteral("pending"), p.key},
@@ -250,14 +252,39 @@ QVariantList messageRows(const QJsonObject &answer, const QList<Pending> &pendin
     return out;
 }
 
-bool arrived(const Pending &pending, const QJsonObject &conversation)
+void settle(QList<Pending> &pending, const QString &phone, qint64 thread, const QJsonArray &messages)
 {
-    const QJsonArray list = conversation.value(QLatin1String("messages")).toArray();
-    return std::any_of(list.cbegin(), list.cend(), [&](const QJsonValue &value) {
-        const QJsonObject one = value.toObject();
-        return one.value(QLatin1String("state")).toString() != QLatin1String("received") && one.value(QLatin1String("date")).toInteger() > pending.newest
-            && one.value(QLatin1String("text")).toString().simplified() == pending.text.simplified();
-    });
+    const auto its = [&](const Pending &p, const QString &text) { return p.phone == phone && p.thread == thread && p.text.simplified() == text; };
+    QStringList texts;
+    for (const Pending &p : std::as_const(pending)) {
+        if (its(p, p.text.simplified()) && !texts.contains(p.text.simplified()))
+            texts.append(p.text.simplified());
+    }
+    for (const QString &text : std::as_const(texts)) {
+        QList<qint64> given;
+        for (const QJsonValue &value : messages) {
+            const QJsonObject one = value.toObject();
+            if (one.value(QLatin1String("state")).toString() != QLatin1String("received") && one.value(QLatin1String("text")).toString().simplified() == text)
+                given.append(one.value(QLatin1String("date")).toInteger());
+        }
+        std::sort(given.begin(), given.end());
+        // Those that came back before take theirs first. By their number would not do: the phone's own copy of an iPhone's message has another
+        // one than the first that grassfield-connect shows.
+        for (const bool before : {true, false}) {
+            for (Pending &p : pending) {
+                if (!its(p, text) || (p.state == Pending::State::Given) != before || !p.handed || p.state == Pending::State::Failed)
+                    continue;
+                const auto one = std::upper_bound(given.begin(), given.end(), p.newest);
+                if (one == given.end())
+                    continue;
+                given.erase(one);
+                p.state = Pending::State::Given;
+            }
+        }
+        const bool all = std::all_of(pending.cbegin(), pending.cend(), [&](const Pending &p) { return !its(p, text) || p.state == Pending::State::Given; });
+        if (all)
+            pending.removeIf([&](const Pending &p) { return its(p, text); });
+    }
 }
 
 QVariantList suggestions(const QJsonArray &people, const QString &query, int most)
@@ -279,11 +306,14 @@ QVariantList suggestions(const QJsonArray &people, const QString &query, int mos
 
 bool samePerson(const QString &one, const QString &other)
 {
-    if (one.contains(QLatin1Char('@')) || other.contains(QLatin1Char('@')))
-        return one.compare(other, Qt::CaseInsensitive) == 0;
+    const auto isNumber = [](const QString &text) {
+        static const QRegularExpression form(QRegularExpression::anchoredPattern(QStringLiteral("[0-9\\s\\p{Z}\\p{Pd}+*#().,/]*[0-9][0-9\\s\\p{Z}\\p{Pd}+*#().,/]*")));
+        return form.match(text).hasMatch();
+    };
+    if (!isNumber(one) || !isNumber(other))
+        return !one.trimmed().isEmpty() && one.trimmed().compare(other.trimmed(), Qt::CaseInsensitive) == 0;
     // The end of both: one may have its country before it.
-    const QString end = digits(one).right(8);
-    return !end.isEmpty() && end == digits(other).right(8);
+    return digits(one).right(8) == digits(other).right(8);
 }
 
 QString numberOf(const QJsonArray &people, const QString &typed, bool mail)

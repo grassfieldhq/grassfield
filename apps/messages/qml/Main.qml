@@ -31,8 +31,24 @@ Window {
     readonly property alias composer: messageBox
     readonly property alias searchField: search
     readonly property alias recipientField: recipient
-    // What each conversation's field held when another was opened, by conversation; "new" for a new message. Forgotten with the window.
+    // Whose the words in the field are: a phone and its conversation, or its new message; "" when there is none.
+    readonly property string place: root.backend.composing ? root.backend.phone + "\nnew" : root.backend.thread !== "" ? root.backend.phone + "\n" + root.backend.thread : ""
+    // What each field held when another conversation, or another phone, took its place. Forgotten with the window.
     property var drafts: ({})
+    property string held: ""
+    // The person goes to another conversation; false when the backend goes there by itself (the conversation of a new message, another phone).
+    property bool going: false
+    onPlaceChanged: {
+        const words = messageBox.text, kept = Object.assign({}, root.drafts);
+        // What was typed since the new message left is for the same person.
+        const same = !root.going && root.held === root.backend.phone + "\nnew" && root.place !== "";
+        if (root.held !== "")
+            kept[root.held] = same ? "" : words;
+        root.drafts = kept;
+        root.held = root.place;
+        if (!same)
+            messageBox.text = kept[root.place] || "";
+    }
     // The recipient of the new message, once it is known: {name, number}; null while it is typed.
     property var to: null
     property string notice: ""
@@ -58,22 +74,13 @@ Window {
         search.selectAll();
     }
 
-    function keepDraft(): void {
-        const key = root.backend.composing ? "new" : root.backend.thread;
-        if (key !== "") {
-            const kept = Object.assign({}, root.drafts);
-            kept[key] = messageBox.text;
-            root.drafts = kept;
-        }
-    }
-
     function openThread(id: string, focusField: bool): void {
         if (id === root.backend.thread)
             return;
-        root.keepDraft();
         root.notice = "";
+        root.going = true;
         root.backend.openThread(id);
-        messageBox.text = root.drafts[id] || "";
+        root.going = false;
         if (focusField)
             messageBox.editor.forceActiveFocus();
     }
@@ -82,12 +89,10 @@ Window {
         if (!root.ready)
             return;
         if (!root.backend.composing) {
-            root.keepDraft();
             root.notice = "";
             root.to = null;
             recipient.text = "";
             root.backend.compose();
-            messageBox.text = root.drafts["new"] || "";
         }
         recipient.forceActiveFocus();
     }
@@ -186,12 +191,7 @@ Window {
                 accessibleName: qsTr("Phone")
                 model: root.backend.phones.map(p => ({id: p.id, text: p.name}))
                 value: root.backend.phone
-                onPicked: id => {
-                    root.keepDraft();
-                    root.drafts = {};
-                    messageBox.text = "";
-                    root.backend.phone = id;
-                }
+                onPicked: id => root.backend.phone = id
             }
 
             SearchField {

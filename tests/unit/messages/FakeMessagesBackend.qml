@@ -52,6 +52,17 @@ QtObject {
         root.messages.clear();
         root.composing = true;
     }
+    // The conversation of the new message that was sent: the backend goes there by itself.
+    function found(id: string): void {
+        root.thread = id;
+        root.composing = false;
+    }
+    // Another phone (the backend's own, a second launch with --phone): its conversations are others.
+    function turnTo(id: string): void {
+        root.thread = "";
+        root.composing = false;
+        root.phone = id;
+    }
     function older(): void {
         root.called("older");
     }

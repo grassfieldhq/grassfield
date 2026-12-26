@@ -136,7 +136,9 @@ void MessagesApp::setPhones(const QList<Phone> &phones, bool on)
         leaveThread();
         m_ready = m_refused = false;
         m_list = {};
+        m_people = {};
         m_phone = has(m_wanted) ? m_wanted : giving != m_phones.cend() ? giving->id : m_phones.isEmpty() ? QString() : m_phones.first().id;
+        emit threadChanged();
     }
     updateState();
     emit stateChanged();
@@ -151,6 +153,8 @@ void MessagesApp::setPhone(const QString &id)
     m_phone = id;
     m_ready = m_refused = false;
     m_list = {};
+    m_people = {};
+    emit threadChanged();
     updateState();
     emit stateChanged();
 }
@@ -264,7 +268,7 @@ void MessagesApp::show()
         const QString thread = QString::number(one.value(QLatin1String("thread")).toInteger());
         dates.insert(thread, one.value(QLatin1String("date")).toInteger());
         if (thread == m_thread) {
-            m_seen.insert(thread, dates.value(thread));
+            m_seen.insert(seen(thread), dates.value(thread));
             title = titleOf(one.value(QLatin1String("people")).toArray());
         }
     }
@@ -272,7 +276,7 @@ void MessagesApp::show()
     for (QVariant &value : rows) {
         QVariantMap row = value.toMap();
         const QString thread = row.value(QStringLiteral("thread")).toString();
-        if (m_seen.contains(thread) && dates.value(thread) <= m_seen.value(thread)) {
+        if (m_seen.contains(seen(thread)) && dates.value(thread) <= m_seen.value(seen(thread))) {
             row.insert(QStringLiteral("read"), true);
             value = row;
         }
@@ -281,7 +285,7 @@ void MessagesApp::show()
 
     QList<Pending> mine;
     for (const Pending &p : std::as_const(m_pending)) {
-        if (p.phone == m_phone && (m_composing ? p.thread < 0 : p.thread >= 0 && QString::number(p.thread) == m_thread))
+        if (p.phone == m_phone && p.state != Pending::State::Given && (m_composing ? p.thread < 0 : p.thread >= 0 && QString::number(p.thread) == m_thread))
             mine.append(p);
     }
     m_messages.setRows(messageRows(m_open, mine, now, locale));
@@ -317,10 +321,8 @@ void MessagesApp::leaveThread()
     m_more = false;
     m_answers = true;
     m_composing = false;
-    // What was written to nobody yet known goes with its pane, unless it is still on its way.
-    m_pending.removeIf([](const Pending &p) { return p.thread < 0 && p.state != Pending::State::Sending; });
+    m_writing = 0;
     m_messages.setRows({});
-    emit threadChanged();
 }
 
 void MessagesApp::openThread(const QString &thread)
@@ -361,8 +363,9 @@ void MessagesApp::answer(const QString &text)
     p.key = ++m_lastPending;
     p.phone = m_phone;
     p.thread = m_thread.toLongLong();
+    p.to = m_title;
     p.text = text;
-    p.newest = newestOf(m_open.value(QLatin1String("messages")).toArray());
+    p.newest = newestIn(m_thread);
     m_pending.append(p);
     send(p.key);
 }
@@ -376,8 +379,17 @@ bool MessagesApp::writeTo(const QString &to, const QString &text)
     p.key = ++m_lastPending;
     p.phone = m_phone;
     p.number = number;
+    p.to = number;
+    for (const QJsonValue &value : std::as_const(m_people)) {
+        const QJsonObject person = value.toObject();
+        if (samePerson(person.value(QLatin1String("number")).toString(), number)) {
+            p.to = titleOf(QJsonArray{person});
+            break;
+        }
+    }
     p.text = text;
     p.newest = newestOf(m_list.value(QLatin1String("threads")).toArray());
+    m_writing = p.key;
     m_pending.append(p);
     send(p.key);
     return true;
@@ -391,17 +403,34 @@ void MessagesApp::send(int key)
     if (it == m_pending.end())
         return;
     it->state = Pending::State::Sending;
+    it->handed = false;
     it->date = QDateTime::currentMSecsSinceEpoch();
     const auto becomes = [this, find](Pending::State state) {
         const auto p = find();
         if (p == m_pending.end() || p->state != Pending::State::Sending)
             return;
         p->state = state;
+        // What did not leave is said where the person is now.
+        const bool here = p->phone == m_phone && (p->thread < 0 ? m_composing : QString::number(p->thread) == m_thread);
+        const QString to = p->to;
+        const bool isNew = p->thread < 0;
         show();
+        if (state == Pending::State::Failed && !here)
+            emit failed((isNew ? tr("Your message to %1 was not sent. It is in New Message.") : tr("Your message to %1 was not sent. It is in its conversation.")).arg(to));
     };
-    const auto answered = [this, becomes](const QString &error, const QString &) {
-        if (!error.isEmpty())
-            becomes(Pending::State::Failed);
+    const auto answered = [this, find, becomes](const QString &error, const QString &) {
+        // No answer in time is not a refusal: it may have left.
+        const bool silent = error == QLatin1String("org.freedesktop.DBus.Error.NoReply");
+        if (!error.isEmpty() && !silent)
+            return becomes(Pending::State::Failed);
+        const auto p = find();
+        if (p == m_pending.end())
+            return;
+        p->handed = true;
+        settle();
+        show();
+        if (silent)
+            becomes(Pending::State::Unconfirmed);
         else
             QTimer::singleShot(m_confirmMs, this, [becomes] { becomes(Pending::State::Unconfirmed); });
     };
@@ -412,25 +441,40 @@ void MessagesApp::send(int key)
     show();
 }
 
-// The messages the phone sent back are no longer this app's: they are in the conversation. A new message's conversation opens.
+// The messages the phone gave back are no longer this app's: they are in the conversation. A new message goes to its conversation once
+// there is one, and that one opens when it is what was just written.
 void MessagesApp::settle()
 {
-    m_pending.removeIf([this](const Pending &p) { return p.phone == m_phone && p.thread >= 0 && QString::number(p.thread) == m_thread && arrived(p, m_open); });
+    QString found;
     const QJsonArray list = m_list.value(QLatin1String("threads")).toArray();
     for (const QJsonValue &value : list) {
         const QJsonObject one = value.toObject();
-        const auto its = std::find_if(m_pending.begin(), m_pending.end(), [&](const Pending &p) {
-            return p.phone == m_phone && p.thread < 0 && samePerson(p.number, numberAlone(one)) && one.value(QLatin1String("state")).toString() != QLatin1String("received")
-                && one.value(QLatin1String("date")).toInteger() > p.newest;
-        });
-        if (its == m_pending.end())
-            continue;
-        m_pending.erase(its);
-        if (m_composing) {
-            openThread(QString::number(one.value(QLatin1String("thread")).toInteger()));
-            return;
+        const qint64 thread = one.value(QLatin1String("thread")).toInteger();
+        for (Pending &p : m_pending) {
+            if (p.phone != m_phone || p.thread >= 0 || one.value(QLatin1String("date")).toInteger() <= p.newest || !samePerson(p.number, numberAlone(one)))
+                continue;
+            p.thread = thread;
+            if (p.key == m_writing)
+                found = QString::number(thread);
         }
+        // The last message of a conversation is known without opening it.
+        messages::settle(m_pending, m_phone, thread, QJsonArray{one});
     }
+    if (!m_thread.isEmpty())
+        messages::settle(m_pending, m_phone, m_thread.toLongLong(), m_open.value(QLatin1String("messages")).toArray());
+    if (m_composing && !found.isEmpty())
+        openThread(found);
+}
+
+qint64 MessagesApp::newestIn(const QString &thread) const
+{
+    qint64 newest = newestOf(m_open.value(QLatin1String("messages")).toArray());
+    const QJsonArray list = m_list.value(QLatin1String("threads")).toArray();
+    for (const QJsonValue &value : list) {
+        if (QString::number(value.toObject().value(QLatin1String("thread")).toInteger()) == thread)
+            newest = qMax(newest, value.toObject().value(QLatin1String("date")).toInteger());
+    }
+    return newest;
 }
 
 QString MessagesApp::threadWith(const QString &number) const

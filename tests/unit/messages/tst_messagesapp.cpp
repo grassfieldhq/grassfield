@@ -34,7 +34,7 @@ public:
     bool reachable = true, usable = true, allowed = true, ready = true, more = false;
     // It is an iPhone, reached over Bluetooth.
     bool near = false, refused = false, answers = true;
-    QString error;
+    QString error, errorName;
     // The one conversation, and who it is with.
     QList<QJsonObject> texts{textMessage(1, 1000, "hello", "received")};
     QString number = QStringLiteral("+33612345678");
@@ -44,7 +44,7 @@ public:
     void refuse()
     {
         if (!error.isEmpty())
-            sendErrorReply(QStringLiteral("org.grassfield.Connect1.Error.") + error, QStringLiteral("no"));
+            sendErrorReply(errorName.isEmpty() ? QStringLiteral("org.grassfield.Connect1.Error.") + error : errorName, QStringLiteral("no"));
     }
 
 public slots:
@@ -323,6 +323,116 @@ TEST_F(MessagesAppTest, ANewMessageOpensItsConversation)
     EXPECT_FALSE(app->composing());
     EXPECT_EQ(shown(0, "state").toString(), QStringLiteral("sent"));
     EXPECT_EQ(app->threadWith(QStringLiteral("06 12 34 56 78")), QStringLiteral("5")) << "+33 6 12… is the same person";
+}
+
+// "ok", then "ok" again: the phone gives one back, and the other is still on its way.
+TEST_F(MessagesAppTest, TwoOfTheSameWordsAreTwoMessages)
+{
+    open();
+    app->openThread(QStringLiteral("5"));
+    ASSERT_TRUE(until([&] { return count() == 1; }));
+    app->answer(QStringLiteral("ok"));
+    app->answer(QStringLiteral("ok"));
+    ASSERT_TRUE(until([&] { return connect.asked.count(QStringLiteral("answer 5 ok")) == 2; }));
+    connect.texts.append(textMessage(2, 2000, "ok", "sent"));
+    emit connect.MessagesChanged(QStringLiteral("p1"), 5);
+    ASSERT_TRUE(until([&] { return shown(1, "state").toString() == QLatin1String("sent") || shown(0, "state").toString() == QLatin1String("sent"); }));
+    EXPECT_EQ(count(), 3);
+    // Told again of the same one: nothing more came.
+    emit connect.MessagesChanged(QStringLiteral("p1"), 5);
+    until([] { return false; }, 200);
+    EXPECT_EQ(count(), 3);
+    EXPECT_EQ(shown(0, "state").toString(), QStringLiteral("sending"));
+    connect.texts.append(textMessage(3, 2000, "ok", "sent")); // in the same second
+    emit connect.MessagesChanged(QStringLiteral("p1"), 5);
+    ASSERT_TRUE(until([&] { return shown(0, "state").toString() == QLatin1String("sent"); }));
+    EXPECT_EQ(count(), 3);
+}
+
+// Written to somebody new, refused once another conversation is open: it is said there, and kept in New Message.
+TEST_F(MessagesAppTest, ANewMessageThatFailsLaterIsNotLost)
+{
+    open();
+    QStringList told;
+    QObject::connect(app.get(), &MessagesApp::failed, app.get(), [&](const QString &m) { told.append(m); });
+    app->compose();
+    ASSERT_TRUE(until([&] { return !app->suggestions(QStringLiteral("bo")).isEmpty(); }));
+    connect.error = QStringLiteral("Failed");
+    ASSERT_TRUE(app->writeTo(QStringLiteral("Bo"), QStringLiteral("come at eight")));
+    app->openThread(QStringLiteral("5"));
+    ASSERT_TRUE(until([&] { return !told.isEmpty(); }));
+    EXPECT_TRUE(told.first().contains(QLatin1String("Bo"))) << qPrintable(told.first());
+    ASSERT_TRUE(until([&] { return count() == 1; }));
+    app->compose();
+    ASSERT_EQ(count(), 1);
+    EXPECT_EQ(shown(0, "text").toString(), QStringLiteral("come at eight"));
+    EXPECT_EQ(shown(0, "state").toString(), QStringLiteral("failed"));
+    EXPECT_EQ(shown(0, "to").toString(), QStringLiteral("Bo"));
+    // Left once more and come back to, it is still there; then it goes, in its conversation, and not in place of the one being written.
+    app->openThread(QStringLiteral("5"));
+    app->compose();
+    connect.error.clear();
+    app->again(shown(0, "pending").toInt());
+    ASSERT_TRUE(until([&] { return connect.asked.count(QStringLiteral("write 3631 come at eight")) == 2; }));
+    connect.number = QStringLiteral("3631");
+    connect.texts = {textMessage(9, 3000, "come at eight", "sent")};
+    emit connect.MessagesChanged(QStringLiteral("p1"), 5);
+    ASSERT_TRUE(until([&] { return count() == 0; }));
+    EXPECT_TRUE(app->composing());
+    EXPECT_EQ(told.size(), 1);
+}
+
+// The person answers before the phone gives the message back: its conversation is there all the same.
+TEST_F(MessagesAppTest, AnAnswerCanComeBeforeTheMessageIsGivenBack)
+{
+    connect.known = false;
+    open();
+    app->compose();
+    ASSERT_TRUE(app->writeTo(QStringLiteral("06 12 34 56 78"), QStringLiteral("hi")));
+    ASSERT_TRUE(until([&] { return connect.asked.contains(QStringLiteral("write 06 12 34 56 78 hi")); }));
+    connect.known = true;
+    connect.texts = {textMessage(9, 3000, "hi", "sent"), textMessage(10, 3001, "who is it?", "received")};
+    emit connect.MessagesChanged(QStringLiteral("p1"), 5);
+    ASSERT_TRUE(until([&] { return app->thread() == QLatin1String("5") && count() == 2; }));
+    EXPECT_EQ(shown(1, "state").toString(), QStringLiteral("sent"));
+}
+
+// An answer refused while another conversation is open; and a phone that says nothing in time did not refuse.
+TEST_F(MessagesAppTest, AnAnswerThatFailsElsewhereIsSaid)
+{
+    open();
+    QStringList told;
+    QObject::connect(app.get(), &MessagesApp::failed, app.get(), [&](const QString &m) { told.append(m); });
+    app->openThread(QStringLiteral("5"));
+    ASSERT_TRUE(until([&] { return app->title() == QLatin1String("Ana"); }));
+    connect.error = QStringLiteral("Failed");
+    app->answer(QStringLiteral("no"));
+    ASSERT_TRUE(until([&] { return shown(0, "state").toString() == QLatin1String("failed"); }));
+    EXPECT_TRUE(told.isEmpty()) << "it is there to see";
+    app->discard(shown(0, "pending").toInt());
+    app->answer(QStringLiteral("no"));
+    app->compose();
+    ASSERT_TRUE(until([&] { return told.size() == 1; }));
+    EXPECT_TRUE(told.first().contains(QLatin1String("Ana"))) << qPrintable(told.first());
+    app->openThread(QStringLiteral("5"));
+    EXPECT_EQ(shown(0, "state").toString(), QStringLiteral("failed"));
+    app->discard(shown(0, "pending").toInt());
+    connect.errorName = QStringLiteral("org.freedesktop.DBus.Error.NoReply");
+    app->answer(QStringLiteral("maybe"));
+    ASSERT_TRUE(until([&] { return shown(0, "state").toString() == QLatin1String("unconfirmed"); }));
+}
+
+// A conversation written in before it was read: an old message with the same words is not this one.
+TEST_F(MessagesAppTest, AnOldMessageIsNotTheOneJustSent)
+{
+    connect.texts = {textMessage(1, 1000, "ok", "sent")};
+    open();
+    app->openThread(QStringLiteral("5"));
+    app->answer(QStringLiteral("ok"));
+    ASSERT_TRUE(until([&] { return count() == 2; }));
+    until([] { return false; }, 200);
+    EXPECT_EQ(count(), 2);
+    EXPECT_EQ(shown(0, "state").toString(), QStringLiteral("sending"));
 }
 
 TEST_F(MessagesAppTest, APictureOpensInTheViewer)

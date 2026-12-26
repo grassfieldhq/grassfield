@@ -13,6 +13,7 @@ Item {
 
     signal opened
 
+    readonly property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     readonly property bool openable: root.part.kind !== "other"
     readonly property bool pictured: thumb.status === Image.Ready && thumb.implicitWidth > 0
     readonly property string word: root.part.kind === "image" ? qsTr("Picture") : root.part.kind === "video" ? qsTr("Video")
@@ -57,11 +58,14 @@ Item {
 
     Rectangle {
         id: plate
+        objectName: "filePlate"
         visible: !root.pictured
         implicitWidth: line.implicitWidth + 2 * Tokens.spacingMd
         implicitHeight: line.implicitHeight + 2 * Tokens.spacingSm
         radius: Tokens.radiusGroup
         color: Appearance.colors.groupFill
+        border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
+        border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
         Row {
             id: line
