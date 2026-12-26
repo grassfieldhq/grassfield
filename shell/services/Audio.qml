@@ -61,6 +61,9 @@ Singleton {
         return out;
     }
     readonly property var source: Pipewire.defaultAudioSource
+    // The microphone in use: whether there is one, and whether it is off (the key that carries a crossed microphone).
+    readonly property bool sourceReady: source !== null && source.audio !== null
+    readonly property bool sourceMuted: sourceReady && source.audio.muted
 
     // GRASSFIELD_DEV: a nested session runs on the owner's machine, so NOTHING here may change the real audio
     // (volume, mute, default output or input, key steps). Every write to the backend goes through
@@ -116,11 +119,11 @@ Singleton {
         });
     }
 
-    // Volume keys (volume up|down|mute IPC): wpctl on the output whose level counts, 5 percent steps, never above maxVolume; up
-    // gives a muted output its sound back (Routing.keyCommands).
+    // Volume keys (volume up|down|mute|microphone IPC): wpctl on the output whose level counts, 5 percent steps, never above maxVolume; up
+    // gives a muted output its sound back, `microphone` turns the default source off or on (Routing.keyCommands).
     function keyStep(direction: string): bool {
         const node = root.levelSink !== root.sink ? String(root.levelSink.id) : "@DEFAULT_AUDIO_SINK@";
-        const steps = Routing.keyCommands(direction, node, root.maxVolume, root.muted || keyProcess.waiting.some(a => a[0] === "set-mute"));
+        const steps = Routing.keyCommands(direction, node, root.maxVolume, root.muted || keyProcess.waiting.some(a => a[0] === "set-mute" && a[1] === node));
         if (steps.length === 0) {
             console.warn("audio: unknown volume command", direction);
             return false;

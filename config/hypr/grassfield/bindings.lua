@@ -60,20 +60,57 @@ local function security(target, fn)
   return hl.dsp.exec_cmd(request)
 end
 
+-- The keys of the person's keyboard (grassfield.keys): a shortcut named by a sign follows the sign, one named by a place yields to a
+-- sign on the same key. The layouts are the ones this parse has reached (Omarchy's, Settings' or the person's own input.lua).
+local kb_layout, kb_variant = hl.get_config("input.kb_layout"), hl.get_config("input.kb_variant")
+local keys_of = require("grassfield.keys").setup(kb_layout, kb_variant)
+
 -- The person's own shortcuts (Settings > Keyboard, ADR-0083): shortcuts.lua beside keyboard.lua. Without the module every bind keeps its keys.
 local own_ok, own = pcall(require, "grassfield.shortcuts")
 if not own_ok then own = nil end
+if own then own.setup(keys_of.layouts[1] and keys_of.place or nil) end
 
 local function bind(keys, description, dispatcher, opts)
   opts = opts or {}
   opts.description = description
-  for _, now in ipairs(own and own.keys(keys, description) or { keys }) do hl.bind(now, dispatcher, opts) end
+  keys = keys_of.chord(keys)
+  keys_of.mark(keys)
+  for _, now in ipairs(own and own.keys(keys, description) or { keys }) do hl.bind(now, keys_of.first(now, dispatcher), opts) end
+end
+-- The screenshot keys are bound by system.lua, after this file: nothing else takes their places.
+for _, code in ipairs({ 11, 12, 13 }) do keys_of.mark("SUPER + SHIFT + code:" .. code) end
+
+-- Which of an action's first keys (`firsts`: one chord or a list) the person changed, nil when it has them all still.
+local function changed(firsts, description)
+  for _, keys in ipairs(type(firsts) == "table" and firsts or { firsts }) do
+    if own and not own.untouched(keys_of.chord(keys), description) then return keys end
+  end
+  return nil
+end
+-- Second keys for an action: there while its first ones are.
+local function also(keys, firsts, description, dispatcher, opts)
+  if not changed(firsts, description) then bind(keys, description, dispatcher, opts) end
 end
 
--- Second keys for an action (not in the shortcut sheet, which lists the literal bind() lines): there while its first ones are.
-local function also(keys, first, description, dispatcher)
-  if own and (not own.untouched(first, description) or own.given[own.canonical(keys)]) then return end
-  hl.bind(keys, dispatcher, { description = description })
+-- The chords keys_of chose for one action: { { chord, dispatcher }... }. One is the same shortcut on another layout: all of them go when
+-- the person changes it. Gives the chords, for also().
+local function bind_chords(chords, description, opts)
+  local firsts = {}
+  for i, c in ipairs(chords) do firsts[i] = c[1] end
+  local own_keys = changed(firsts, description)
+  for _, c in ipairs(chords) do
+    local options = {}
+    for k, v in pairs(opts or {}) do options[k] = v end
+    if own_keys == nil or own_keys == c[1] then bind(c[1], description, c[2], options) else keys_of.mark(keys_of.chord(c[1])) end
+  end
+  return firsts
+end
+
+-- An action on a sign, wherever the keyboard has it.
+local function bind_sign(mods, signs, description, dispatcher, opts)
+  local chords = {}
+  for _, c in ipairs(keys_of.sign(mods, signs)) do chords[#chords + 1] = { c.chord, dispatcher } end
+  return bind_chords(chords, description, opts)
 end
 
 -- App switcher (Super+Tab, Super as ⌘; shell/switcher; docs/specs/switcher.md, Key handling). No key map (submap) is used: the
@@ -149,16 +186,13 @@ bind("SUPER + ALT + F", "Zoom (fill the screen)", window_size("maximized"))
 -- (docs/specs/tiling.md TL26). The quarters are bound by key position (code: keycodes 30, 31, 44 and 45: U, I, J and K, in
 -- the same place on QWERTY and AZERTY), the arrangements take the window and the next ones of its output (tiling-arrange),
 -- Super+Ctrl+Alt+Left/Right move it to the next display and Super+Ctrl+L (keycode 46, by position too, T2a) opens its tiling
--- popover with the keyboard (tile-hover).
+-- popover with the keyboard (tile-hover). Where another shortcut's letter is on one of those keys (BÉPO, Dvorak), all five
+-- go by their letters U, I, J, K and L instead (below, after the letters are bound).
 bind("SUPER + CTRL + LEFT", "Tile the window to the left half", shell("windows", "tile left"))
 bind("SUPER + CTRL + RIGHT", "Tile the window to the right half", shell("windows", "tile right"))
 bind("SUPER + CTRL + UP", "Tile the window to the top half", shell("windows", "tile top"))
 bind("SUPER + CTRL + DOWN", "Tile the window to the bottom half", shell("windows", "tile bottom"))
 bind("SUPER + CTRL + R", "Return the window to its previous size", shell("windows", "tile previous"))
-bind("SUPER + CTRL + code:30", "Tile the window to the top-left quarter", shell("windows", "tile top-left"))
-bind("SUPER + CTRL + code:31", "Tile the window to the top-right quarter", shell("windows", "tile top-right"))
-bind("SUPER + CTRL + code:44", "Tile the window to the bottom-left quarter", shell("windows", "tile bottom-left"))
-bind("SUPER + CTRL + code:45", "Tile the window to the bottom-right quarter", shell("windows", "tile bottom-right"))
 bind("SUPER + CTRL + RETURN", "Fill the screen with the window", shell("windows", "tile fill"))
 bind("SUPER + CTRL + C", "Center the window", shell("windows", "tile center"))
 bind("SUPER + CTRL + SHIFT + LEFT", "Arrange the windows left and right", shell("windows", "arrange left-right"))
@@ -171,10 +205,11 @@ bind("SUPER + CTRL + ALT + SHIFT + UP", "Arrange the windows top and in quarters
 bind("SUPER + CTRL + ALT + SHIFT + DOWN", "Arrange the windows bottom and in quarters", shell("windows", "arrange bottom-quarters"))
 bind("SUPER + CTRL + ALT + LEFT", "Move the window to the display on the left", shell("windows", "nextOutput left"))
 bind("SUPER + CTRL + ALT + RIGHT", "Move the window to the display on the right", shell("windows", "nextOutput right"))
-bind("SUPER + CTRL + code:46", "Show the tiling options of the window", shell("windows", "tilePopover"))
 bind("SUPER + CTRL + G", "Toggle floating/tiling", hl.dsp.window.float({ action = "toggle" }))
 bind("SUPER + M", "Minimize window", shell("windows", "minimize"))
 bind("SUPER + H", "Hide app", in_switcher_else("hide", shell("windows", "hide")))
+-- Alt+F4 closes the window too: the key learnt elsewhere, free here (F4 alone is Apps).
+also("ALT + F4", "SUPER + W", "Close window", hl.dsp.window.close())
 bind("SUPER + mouse:272", "Move window", hl.dsp.window.drag(), { mouse = true })
 bind("SUPER + mouse:273", "Resize window", hl.dsp.window.resize(), { mouse = true })
 
@@ -186,8 +221,6 @@ for _, key in ipairs({ "SUPER + Super_L", "SUPER + Super_R", "Super_L", "Super_R
   -- without it the SUPER release would be ignored after SUPER+TAB.
   bind(key, "Activate the selected application", switcher_release, { release = true, non_consuming = true, transparent = true })
 end
--- The key above Tab (grave on a US layout, ² on AZERTY): bound by keycode, so it works on every layout.
-bind("SUPER + code:49", "Next window of the application", shell("windows", "cycleApp"))
 
 -- Alt+Tab goes through the windows of the Desktop (or of the active Stage; docs/specs/stages.md ST10), the most recently used
 -- first: one press goes back to the window used just before, held Alt goes further with each Tab. The order is read once, when
@@ -235,26 +268,56 @@ for _, key in ipairs({ "ALT + Alt_L", "ALT + Alt_R", "Alt_L", "Alt_R" }) do
   bind(key, "End the window cycle", cycle_release, { release = true, non_consuming = true, transparent = true })
 end
 
--- Spaces (Desktops in the interface). Super+Alt+Left/Right goes to the next one, with Shift the window goes along; Super+Ctrl+1..9
--- goes to the n-th, with Shift the window goes there and the view follows it. Ctrl+Left/Right and Ctrl+1..9 stay with the
+-- Desktops. Super+Alt+Left/Right goes to the next one, with Shift the window goes along; Super+Ctrl+1..9 goes to the n-th of the
+-- display in use, with Shift the window goes there and the view follows it. Ctrl+Left/Right and Ctrl+1..9 stay with the
 -- applications, where they move by word and open tabs and views (ADR-0078, which amends ADR-0002); Settings > Keyboard gives
 -- them back to the Desktops (desktop_keys = "control" in keyboard.lua, read by input.lua).
+-- The shell finds the desktop (Compositor.goToDesktop): the number is the one it shows, the place in the display's row, not
+-- Hyprland's own number, which skips (ADR-0070, amendment of 2026-12-25); past the last one it makes one new desktop, never a
+-- second empty one. While the shell is not there (its menu bar is not mapped: it restarts), Hyprland's own numbers do.
 local input = package.loaded["grassfield.input"]
-bind("SUPER + ALT + LEFT", "Previous Space", hl.dsp.focus({ workspace = "r-1" }))
-bind("SUPER + ALT + RIGHT", "Next Space", hl.dsp.focus({ workspace = "r+1" }))
-bind("SUPER + ALT + SHIFT + LEFT", "Move the window to the previous Space", hl.dsp.window.move({ workspace = "r-1", follow = true }))
-bind("SUPER + ALT + SHIFT + RIGHT", "Move the window to the next Space", hl.dsp.window.move({ workspace = "r+1", follow = true }))
-for space = 1, 9 do
-  local code = "code:" .. tostring(space + 9)
-  bind("SUPER + CTRL + " .. code, "Switch to Space " .. space, hl.dsp.focus({ workspace = tostring(space) }))
-  bind("SUPER + CTRL + SHIFT + " .. code, "Move the window to Space " .. space, hl.dsp.window.move({ workspace = tostring(space), follow = true }))
+local function shell_up()
+  local ok, layers = pcall(hl.get_layers, { namespace = "grassfield-menubar" })
+  for _, layer in ipairs(ok and type(layers) == "table" and layers or {}) do
+    if layer.mapped then return true end
+  end
+  return false
 end
-if type(input) == "table" and input.control_changes_desktop and input.control_changes_desktop() then
-  also("CTRL + LEFT", "SUPER + ALT + LEFT", "Previous Space", hl.dsp.focus({ workspace = "r-1" }))
-  also("CTRL + RIGHT", "SUPER + ALT + RIGHT", "Next Space", hl.dsp.focus({ workspace = "r+1" }))
-  for space = 1, 9 do
-    local code = "code:" .. tostring(space + 9)
-    also("CTRL + " .. code, "SUPER + CTRL + " .. code, "Switch to Space " .. space, hl.dsp.focus({ workspace = tostring(space) }))
+-- `where`: "previous", "next" or a number; `with_window`: the window in front goes along.
+local function desktop(where, with_window)
+  local own = where == "previous" and "r-1" or where == "next" and "r+1" or tostring(where)
+  local without = with_window and hl.dsp.window.move({ workspace = own, follow = true }) or hl.dsp.focus({ workspace = own })
+  local asked = with_window and shell("desktops", "send " .. where) or shell("desktops", "go " .. where)
+  return function() hl.dispatch(shell_up() and asked or without) end
+end
+bind("SUPER + ALT + LEFT", "Previous Space", desktop("previous"))
+bind("SUPER + ALT + RIGHT", "Next Space", desktop("next"))
+bind("SUPER + ALT + SHIFT + LEFT", "Move the window to the previous Space", desktop("previous", true))
+bind("SUPER + ALT + SHIFT + RIGHT", "Move the window to the next Space", desktop("next", true))
+
+-- The keys by place come after the letters and signs with the same modifiers, which win over them (grassfield.keys). `finish` runs at the
+-- end of this file.
+local function by_place()
+  local at = keys_of.places("SUPER + CTRL", { 30, 31, 44, 45, 46 }, { "U", "I", "J", "K", "L" })
+  bind("SUPER + CTRL + " .. at[1], "Tile the window to the top-left quarter", shell("windows", "tile top-left"))
+  bind("SUPER + CTRL + " .. at[2], "Tile the window to the top-right quarter", shell("windows", "tile top-right"))
+  bind("SUPER + CTRL + " .. at[3], "Tile the window to the bottom-left quarter", shell("windows", "tile bottom-left"))
+  bind("SUPER + CTRL + " .. at[4], "Tile the window to the bottom-right quarter", shell("windows", "tile bottom-right"))
+  bind("SUPER + CTRL + " .. at[5], "Show the tiling options of the window", shell("windows", "tilePopover"))
+  for n = 1, 9 do
+    bind_chords(keys_of.digit("SUPER + CTRL", n, desktop(n)), "Go to Desktop 1 to 9")
+    bind_chords(keys_of.digit("SUPER + CTRL + SHIFT", n, desktop(n, true)), "Move the window to Desktop 1 to 9")
+  end
+  -- Plateaus (cahier des charges R-4.8.2: the UI name of Stages; the shell's IPC target keeps "stages"; they only do anything
+  -- while Plateaus is on): bring the group of the n-th tier forward (1 = the front tier, the most recent group).
+  for n = 1, 4 do
+    bind_chords(keys_of.digit("SUPER + ALT", n, shell("stages", "activate " .. n)), "Bring plateau 1 to 4 forward")
+  end
+  bind_chords(keys_of.digit("SUPER + ALT", 8, shell("zoom", "toggle")), "Turn screen zoom on or off")
+  if type(input) == "table" and input.control_changes_desktop and input.control_changes_desktop() then
+    also("CTRL + LEFT", "SUPER + ALT + LEFT", "Previous Space", desktop("previous"))
+    also("CTRL + RIGHT", "SUPER + ALT + RIGHT", "Next Space", desktop("next"))
+    for n = 1, 9 do bind_chords(keys_of.digit("CTRL", n, desktop(n)), "Go to Desktop 1 to 9") end
   end
 end
 
@@ -266,15 +329,21 @@ end
 -- has reached, read with hl.get_config: the layout of Omarchy, Settings or the user's own input.lua). They are `locked`: the
 -- password of the lock screen must be typeable in either layout (the old xkb option worked there too).
 -- (Omarchy binds no CTRL+SPACE nor CTRL+ALT+SPACE; its SPACE binds all hold SUPER.)
-local kb_layout = hl.get_config("input.kb_layout")
-local layouts = 0
+local layouts, all_latin = 0, true
 if type(kb_layout) == "string" and kb_layout ~= "" then
-  for _ in (kb_layout .. ","):gmatch("([^,]*),") do layouts = layouts + 1 end
+  for layout in (kb_layout .. ","):gmatch("([^,]*),") do
+    layouts = layouts + 1
+    all_latin = all_latin and not (type(input) == "table" and input.latin and not input.latin(layout))
+  end
 end
 -- An input method (Japanese, Chinese, Korean: fcitx5's, ADR-0083) counts as a source: with one, the shell steps through the layouts and
 -- the methods (InputSource.stepSource), since Hyprland knows only the layouts. The shell has this file read again when the first one comes.
 local methods = (not dev_session and type(input) == "table" and input.input_methods) and input.input_methods() or 0
 if layouts + methods >= 2 then
+  -- The shortcuts follow the layout in use (the one the menu bar names): with French then US, Super+A pressed on the US layout
+  -- closed the application, that key being Q on the first one. Only while every layout types Latin letters: on a Cyrillic one no
+  -- letter would be found, and the first layout (always a Latin one, input.lua) goes on deciding.
+  if layouts >= 2 and all_latin then hl.config({ input = { resolve_binds_by_sym = true } }) end
   local previous, following = hl.dsp.exec_cmd("hyprctl switchxkblayout all prev"), hl.dsp.exec_cmd("hyprctl switchxkblayout all next")
   if methods > 0 then previous, following = shell("input", "previous"), shell("input", "next") end
   bind("CTRL + SPACE", "Previous input source", previous, { locked = true })
@@ -345,10 +414,13 @@ bind("SUPER + SHIFT + code:14", "Screenshot and recording options", shell("captu
 -- both states). hl.bind, not bind(): Settings > Keyboard lists the literal bind() lines, and this is the same shortcut.
 also("SUPER + SHIFT + code:84", "SUPER + SHIFT + code:14", "Screenshot and recording options", shell("capture", "toggle"))
 bind("SUPER + ALT + ESCAPE", "Force Quit Applications", shell("menubar", "panel forcequit ''"))
--- The keyboard shortcuts sheet: Super+/ (the key that carries the slash: with Shift on a layout such as AZERTY).
-bind("SUPER + slash", "Keyboard shortcuts", shell("menubar", "panel shortcuts ''"))
-also("SUPER + SHIFT + slash", "SUPER + slash", "Keyboard shortcuts", shell("menubar", "panel shortcuts ''"))
-also("SUPER + SHIFT + colon", "SUPER + slash", "Keyboard shortcuts", shell("menubar", "panel shortcuts ''"))
+bind("CTRL + ALT + DELETE", "Force Quit Applications", shell("menubar", "panel forcequit ''"))
+-- The keyboard shortcuts sheet: Super+/ (with Shift where the keyboard wants it) and Super+F1, which is on every keyboard. F1 alone
+-- shows it too, on the desktop and in Grassfield's own windows, which have no other help; everywhere else F1 is the application's help
+-- (forwarding.lua).
+local shortcuts_sheet = shell("menubar", "panel shortcuts ''")
+local sheet_keys = bind_sign("SUPER", { "slash" }, "Keyboard shortcuts", shortcuts_sheet)
+also("SUPER + F1", sheet_keys, "Keyboard shortcuts", shortcuts_sheet)
 
 -- Keyboard access to the menu bar, its status menus and the Dock (gate A1): Ctrl+F2, Ctrl+F8 and Ctrl+F3.
 bind("CTRL + F2", "Focus the menu bar", shell("menubar", "open system ''"))
@@ -359,19 +431,16 @@ bind("CTRL + F3", "Focus the Dock", shell("dock", "keyboard"))
 bind("SUPER + F3", "Show Desktop", shell("windows", "showDesktop"))
 -- The screen reader (Super+F5, Super as ⌘; cahier des charges R-8.2): Orca reads the screen aloud, or stops.
 bind("SUPER + F5", "Turn the screen reader on or off", shell("screenreader", "toggle"))
--- Screen zoom (Super+Alt+8, = and -; GF-064). Bound by keycode (8, =, - keys) so it works on every layout.
-bind("SUPER + ALT + code:17", "Turn screen zoom on or off", shell("zoom", "toggle"))
-bind("SUPER + ALT + code:21", "Zoom in", shell("zoom", "zoomIn"), { repeating = true })
-bind("SUPER + ALT + code:20", "Zoom out", shell("zoom", "zoomOut"), { repeating = true })
+-- Screen zoom (Super+Alt+8, = or + and -; GF-064). By the signs, as they are printed: by place, "-" was the key ")" of a French
+-- keyboard, so a person could enlarge the screen and not reduce it. The keypad's + and - do the same.
+local zoom_in = bind_sign("SUPER + ALT", { "plus", "equal" }, "Zoom in", shell("zoom", "zoomIn"), { repeating = true })
+local zoom_out = bind_sign("SUPER + ALT", { "minus" }, "Zoom out", shell("zoom", "zoomOut"), { repeating = true })
+also("SUPER + ALT + KP_Add", zoom_in, "Zoom in", shell("zoom", "zoomIn"), { repeating = true })
+also("SUPER + ALT + KP_Subtract", zoom_out, "Zoom out", shell("zoom", "zoomOut"), { repeating = true })
 -- Turn Dock hiding on or off (Super+Alt+D).
 bind("SUPER + ALT + D", "Turn Dock hiding on or off", shell("dock", "toggleAutohide"))
--- Plateaus (cahier des charges R-4.8.2: the UI name of Stages; the shell's IPC target keeps "stages"; they only do anything
--- while Plateaus is on): bring the group of the n-th tier forward (1 = the front tier, the most recent group), make the focused
--- window a group of its own, give the plateaus of the focused display the keyboard (R-8.3: Up and Down between the tiers,
--- Return brings a group forward, Escape gives the keyboard back).
-for n = 1, 4 do
-  bind("SUPER + ALT + " .. tostring(n), "Bring Plateau " .. n .. " forward", shell("stages", "activate " .. tostring(n)))
-end
+-- Plateaus (by_place above brings the n-th forward): make the focused window a group of its own, give the plateaus of the focused
+-- display the keyboard (R-8.3: Up and Down between the tiers, Return brings a group forward, Escape gives the keyboard back).
 bind("SUPER + ALT + S", "Move the window to a plateau of its own", shell("stages", "newStage"))
 bind("SUPER + ALT + P", "Focus the plateaus", shell("stages", "keyboard"))
 
@@ -404,6 +473,80 @@ bind("XF86MonBrightnessUp", "Brightness up", shell("brightness", "up"), { repeat
 bind("XF86MonBrightnessDown", "Brightness down", shell("brightness", "down"), { repeating = true, locked = true })
 bind("XF86KbdBrightnessUp", "Keyboard brightness up", shell("keyboard", "up"), { repeating = true, locked = true })
 bind("XF86KbdBrightnessDown", "Keyboard brightness down", shell("keyboard", "down"), { repeating = true, locked = true })
+bind("XF86AudioMicMute", "Mute the microphone", shell("volume", "microphone"), { locked = true })
+-- The player in the bar (shell/services/Media.qml), under the lock too, as the volume. A keyboard's one key sends Play or Pause.
+bind("XF86AudioPlay", "Play or pause", shell("media", "toggle"), { locked = true })
+bind("XF86AudioPause", "Play or pause", shell("media", "toggle"), { locked = true })
+bind("XF86AudioNext", "Next track", shell("media", "next"), { locked = true })
+bind("XF86AudioPrev", "Previous track", shell("media", "previous"), { locked = true })
+-- Keys that act on the computer itself, by Omarchy's own commands (a real session only: they would act on the developer's keyboard).
+if not dev_session then
+  local function omarchy(command)
+    return hl.dsp.exec_cmd("command -v " .. command:match("^%S+") .. " >/dev/null && exec " .. command)
+  end
+  bind("XF86KbdLightOnOff", "Keyboard light", omarchy("omarchy-brightness-keyboard cycle"), { locked = true })
+  bind("XF86TouchpadToggle", "Turn the trackpad on or off", omarchy("omarchy-device-touchpad"), { locked = true })
+  bind("XF86TouchpadOn", "Turn the trackpad on or off", omarchy("omarchy-device-touchpad on"), { locked = true })
+  bind("XF86TouchpadOff", "Turn the trackpad on or off", omarchy("omarchy-device-touchpad off"), { locked = true })
+end
+-- The computer's power button asks what to do (Omarchy tells logind to leave it to the session); under the lock it puts the computer to
+-- sleep (shell.qml, the "power" target).
+bind("XF86PowerOff", "Power button", shell("power", "button"), { locked = true })
+
+-- Super alone, pressed and let go, opens Apps: the key that opens the menu of the applications on most other systems. Only a clean
+-- tap: no other key down before or during it, no click, less than half a second, and never over a full-screen window (a game). Settings >
+-- Keyboard turns it off (super_alone = "off" in keyboard.lua).
+local tap = { down = {}, count = 0 }
+if not (type(input) == "table" and input.super_alone and not input.super_alone()) then
+  -- Sees every key before the binds do; keeps only whether one key went down and up alone, never which.
+  local watching = pcall(hl.on, "input.keyboard.key", function(code, time, state)
+    if state == 0 then
+      tap.clean = tap.only == code and type(time) == "number" and time - tap.since <= 500
+      tap.only = nil
+      if tap.down[code] then tap.down[code], tap.count = nil, tap.count - 1 end
+    elseif not tap.down[code] then
+      tap.down[code], tap.count = true, tap.count + 1
+      tap.only, tap.since, tap.clean = tap.count == 1 and code or nil, time or 0, false
+    end
+  end)
+  if watching then
+    local open = shell("apps", "toggle")
+    local function tapped()
+      if not tap.clean then return end
+      tap.clean = false
+      local window = hl.get_active_window()
+      if window and (window.fullscreen or 0) >= 2 then return end
+      hl.dispatch(open)
+    end
+    -- Not `transparent`, unlike the switcher's: Hyprland drops it when another bind ran while Super was down, a click with Super too.
+    for _, key in ipairs({ "SUPER + Super_L", "SUPER + Super_R", "Super_L", "Super_R" }) do
+      hl.bind(key, tapped, { release = true, non_consuming = true, description = "Apps" })
+    end
+  end
+end
+
+-- The keys learnt on Windows (Settings > Keyboard, windows_keys = true in keyboard.lua; off as shipped): they take the place of
+-- Super's command in the application, which Ctrl keeps. forwarding.lua leaves these chords alone.
+local windows_keys = {}
+if type(input) == "table" and input.windows_keys and input.windows_keys() then
+  local function windows(keys, description, dispatcher)
+    windows_keys[keys] = true
+    bind(keys, description, dispatcher)
+  end
+  windows("SUPER + L", "Lock screen", security("lock", "lock"))
+  windows("SUPER + D", "Show Desktop", shell("windows", "showDesktop"))
+  windows("SUPER + E", "Files", launch("files"))
+  windows("SUPER + I", "Grassfield Settings", launch("settings"))
+  windows("SUPER + P", "Displays", launch("displays"))
+  windows("SUPER + V", "Clipboard history", shell("search", "clipboard"))
+  windows("SUPER + SHIFT + S", "Screenshot and recording options", shell("capture", "toggle"))
+  windows("SUPER + LEFT", "Tile the window to the left half", shell("windows", "tile left"))
+  windows("SUPER + RIGHT", "Tile the window to the right half", shell("windows", "tile right"))
+  windows("SUPER + UP", "Fill the screen with the window", shell("windows", "tile fill"))
+  windows("SUPER + DOWN", "Return the window to its previous size", shell("windows", "tile previous"))
+end
+
+by_place()
 
 -- Trackpad gestures (L2: verified by the owner on real hardware; nested sessions have no touchpad). Settings > Trackpad > More
 -- Gestures turns each off (mouse-trackpad.lua, read by grassfield.input, which the session loads first; without it, all on).
@@ -504,5 +647,7 @@ if gestures.gesture_apps then
   end
 end
 
--- The module's value (require("grassfield.bindings")): what tests/shell/bindings_inprocess.sh checks.
-return { tracked = tracked, shell_event = shell_event, in_process = in_process }
+-- The module's value (require("grassfield.bindings")): what forwarding.lua leaves alone and shows, and what
+-- tests/shell/bindings_inprocess.sh checks.
+return { tracked = tracked, shell_event = shell_event, in_process = in_process, windows_keys = windows_keys, shortcuts_sheet = not changed(sheet_keys, "Keyboard shortcuts") and shortcuts_sheet or nil,
+  next_window = shell("windows", "cycleApp") }

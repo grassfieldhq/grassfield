@@ -1173,6 +1173,8 @@ QtObject {
     readonly property int osdGap: notificationBannerGap
     // estimate: the card stays this long after the last change, long enough to read the level once the key is let go, short enough to be gone before the next glance (docs/specs/osd.md O3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
     readonly property int osdHideDelay: 1600
+    // twice osd.hideDelay: a card that says a sentence (a place too small for a window, docs/specs/osd.md O12) stays the time to read it, not only to see a level [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/osd.md]
+    readonly property int osdSentenceDelay: 3200
     // Q-27, cahier des charges section 11: the visual alert's band of Highland Mist along each edge of the active display, one step of the spacing scale, wide enough to be seen at the edge of vision [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/osd.md]
     readonly property int osdAlertEdge: spacingLg
     // Q-27, R-4.1.8: the horizon line drawn along the inner side of the visual alert's band, as thick as the active window's [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/osd.md]
@@ -3502,16 +3504,6 @@ QtObject {
     readonly property real titlebarPreviewRimOpacity: 0.22
     // the tiling preview's edge, logical px (grassfield-compositor kTilePreviewRim before D-8): the selection ring's family, a 2 px line [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/tiling.md § Appearance]
     readonly property int titlebarPreviewRimWidth: 2
-    // the hairline under the bar, light appearance: the apps' toolbar rule (color.light.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property string titlebarRuleLight: "#000000"
-    // its opacity: the apps' separator opacity in the light appearance (material.separatorOpacityLight) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property real titlebarRuleOpacityLight: 0.08
-    // the hairline under the bar, dark appearance (color.dark.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property string titlebarRuleDark: "#FFFFFF"
-    // its opacity: the apps' separator opacity in the dark appearance (material.separatorOpacity) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property real titlebarRuleOpacityDark: 0.16
-    // its width, one point, as every separator (ADR-0039 D5) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property int titlebarRuleWidth: 1
 
     // the Store: the default window width, px: the sidebar and two cards per row (store.contentReferenceWidth) at 1440 x 900; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/store.md § Functional requirements]
     readonly property int storeWindowWidth: 1180

@@ -663,6 +663,14 @@ namespace gf::ipc {
             return 1;
         }
 
+        // hl.plugin.grassfield.typing(): read only.
+        int luaTyping(lua_State* L) {
+            bool typing = false;
+            guarded("hl.plugin.grassfield.typing", [&] { typing = state().typing.active(monotonicMs()); });
+            lua_pushboolean(L, typing ? 1 : 0);
+            return 1;
+        }
+
         // The file probes (CIO-03, CIO-10): the config's Lua asks them instead of forking a shell on Hyprland's main thread.
         // Arguments are copied out of Lua with fixed limits; the result is built into a static scratch (no non-trivial value
         // in the frame of a function that pushes onto the Lua stack, which reports errors with longjmp), then pushed.
@@ -1002,6 +1010,7 @@ namespace gf::ipc {
         s.luaUnsplitRegistered       = tiler::ready() && addLua(gfc::kLuaUnsplit, luaUnsplit);
         s.luaWindowSizeRegistered    = addLua(gfc::kLuaWindowSize, luaWindowSize); // without it bindings.lua uses Hyprland's own
         s.luaKeyboardHolderRegistered = addLua(gfc::kLuaKeyboardHolder, luaKeyboardHolder); // without it forwarding.lua guesses from the layers
+        s.luaTypingRegistered         = addLua(gfc::kLuaTyping, luaTyping); // without it every request takes the front, as before
         // Without them the config's Lua forks a shell as before (the first parse of a login always does: no plugin yet).
         s.luaFileIdentityRegistered = addLua(gfc::kLuaFileIdentity, luaFileIdentity);
         s.luaReadFileRegistered     = addLua(gfc::kLuaReadFile, luaReadFile);
@@ -1070,6 +1079,7 @@ namespace gf::ipc {
         removeLua(s.luaUnsplitRegistered, gfc::kLuaUnsplit);
         removeLua(s.luaWindowSizeRegistered, gfc::kLuaWindowSize);
         removeLua(s.luaKeyboardHolderRegistered, gfc::kLuaKeyboardHolder);
+        removeLua(s.luaTypingRegistered, gfc::kLuaTyping);
         removeLua(s.luaFileIdentityRegistered, gfc::kLuaFileIdentity);
         removeLua(s.luaReadFileRegistered, gfc::kLuaReadFile);
         removeLua(s.luaListFilesRegistered, gfc::kLuaListFiles);

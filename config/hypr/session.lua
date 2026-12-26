@@ -25,6 +25,9 @@ for module in pairs(package.loaded) do
   end
 end
 
+-- First: it reads the configuration again when Hyprland did not let it end.
+pcall(require, "grassfield.whole")
+
 -- Hardware/env from Omarchy (read-only). Grassfield defaults apply if it fails.
 local omarchy = require("grassfield.omarchy")
 if not omarchy.ok then

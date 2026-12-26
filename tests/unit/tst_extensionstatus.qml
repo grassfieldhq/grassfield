@@ -47,6 +47,26 @@ TestCase {
         compare(ExtensionStatus.degradedNotice(ExtensionStatus.parse(""), true, false), "absent");
     }
 
+    // Audit of 2026-12-25, A3-33: Hyprland updated while the session goes on is said before the log out, once per Hyprland.
+    function test_anUpdateOfHyprlandIsSaidBeforeTheLogOut() {
+        const next = ExtensionStatus.parse("state=mismatch\nversion=v0.57.3\nabi=abc_aq_0.15\n");
+        compare(ExtensionStatus.early(next, false, ""), "ask");
+        compare(ExtensionStatus.early(next, true, ""), "rebuild", "the setting builds it at once");
+        compare(ExtensionStatus.early(next, false, "v0.57.3"), "", "said already");
+        compare(ExtensionStatus.early(next, false, "v0.57.2"), "ask", "another Hyprland");
+        compare(ExtensionStatus.early(ExtensionStatus.parse("state=match\nversion=v0.57.3\n"), false, ""), "", "the update brought a matching one");
+        compare(ExtensionStatus.early(ExtensionStatus.parse(""), true, ""), "", "no answer");
+    }
+
+    // The tool can take longer than the 3 s the shell waits (a login under load): its answer replaces the plain notice, which offers nothing.
+    function test_aLateAnswerReplacesThePlainNotice() {
+        const mismatch = ExtensionStatus.parse("state=mismatch\nversion=v0.57.3\n");
+        verify(ExtensionStatus.replaces(true, mismatch));
+        verify(!ExtensionStatus.replaces(false, mismatch), "a full notice stays");
+        verify(!ExtensionStatus.replaces(true, ExtensionStatus.parse("state=match\n")), "nothing more to say");
+        verify(!ExtensionStatus.replaces(true, ExtensionStatus.parse("")));
+    }
+
     // ADR-0041 step 2d (SP-6): the two notices shown without the opt-in setting carry the rebuild as their click, the
     // ones shown while the rebuild runs and the plain notice do not.
     function test_theManualNoticesCarryTheRebuildAsTheirClick() {

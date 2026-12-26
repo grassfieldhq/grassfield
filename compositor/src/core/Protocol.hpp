@@ -62,6 +62,9 @@ namespace gf::gfc {
     // panel such as Search, or the desktop's icons, "layer:grassfield-desktop-icons"), "none" (nothing, the lock screen, a surface of no window or layer)
     inline constexpr std::string_view kLuaKeyboardHolder = "keyboard_holder";
     inline constexpr size_t           kMaxHolderClass    = 128;
+    // hl.plugin.grassfield.typing(): true while the person types (core/Typing.hpp), for attention.lua: an application that asks for the
+    // front meanwhile is marked in the Dock instead (A11-09)
+    inline constexpr std::string_view kLuaTyping = "typing";
     // File probes for the session's Lua configuration, without a fork on Hyprland's main thread (CIO-03, CIO-10;
     // core/FileProbe.hpp): file_identity(path) -> string|nil (lstat), read_file(path, max) -> string|nil (a regular file only,
     // never blocking, bounded), list_files(dir, suffix) -> {names} (plain regular files, sorted).

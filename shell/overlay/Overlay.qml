@@ -633,6 +633,8 @@ Variants {
                     return sharePicker;
                 case "confirm":
                     return confirmDialog;
+                case "power":
+                    return powerDialog;
                 case "appabout":
                     return appAbout;
                 case "notice":
@@ -797,6 +799,12 @@ Variants {
         Component {
             id: confirmDialog
             ConfirmDialog {}
+        }
+
+        // The computer's power button.
+        Component {
+            id: powerDialog
+            PowerDialog {}
         }
 
         Component {

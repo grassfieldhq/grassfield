@@ -440,10 +440,27 @@ function shortcutText(shortcut) {
     return shortcut[0].map(keyName).join("+");
 }
 
+// The action of the session ("Back", "Forward") that an application's shortcut is reached by, "" for any other: Ctrl+[ takes AltGr on many
+// keyboards, and the session makes Alt+Left the word before (forwarding.lua). Super with the session's own two keys sends either.
+const SESSION_ACTIONS = {"ctrl+[": "Back", "ctrl+]": "Forward", "alt+left": "Back", "alt+right": "Forward"};
+const PLAIN_NAMES = {"control": "ctrl", "bracketleft": "[", "bracketright": "]"};
+function sessionAction(shortcut) {
+    if (!Array.isArray(shortcut) || shortcut.length === 0)
+        return "";
+    const text = shortcut[0].map(k => PLAIN_NAMES[String(k).toLowerCase()] ?? String(k).toLowerCase()).join("+");
+    return SESSION_ACTIONS[text] ?? "";
+}
+
+// Whether a menu (its children, submenus too) holds a shortcut that the session has its own keys for.
+function needsSessionKeys(children) {
+    return Array.isArray(children) && children.some(it => sessionAction(it.shortcut) !== "" || needsSessionKeys(it.children));
+}
+
 // PopupMenu model of a menu's children: [{id: "bridge", dbusId, text, shortcut, enabled, checked, separator?,
 // submenu?}]. Hidden items are left out (the application hid them); separators never lead, trail or repeat. A submenu
-// the application has not filled (yet) stays visible but disabled.
-function popupModel(children) {
+// the application has not filled (yet) stays visible but disabled. `keys`: the session's keys for Back and Forward ({Back: "Super+["}),
+// shown in place of the application's (one the session has no key for shows none); null leaves the application's.
+function popupModel(children, keys) {
     const out = [];
     if (!Array.isArray(children))
         return out;
@@ -456,16 +473,17 @@ function popupModel(children) {
                 out.push({separator: true});
             continue;
         }
+        const action = sessionAction(it.shortcut);
         const entry = {
             id: "bridge",
             dbusId: it.id,
             text: it.label,
-            shortcut: shortcutText(it.shortcut),
+            shortcut: action !== "" && keys ? keys[action] ?? "" : shortcutText(it.shortcut),
             enabled: it.enabled,
             checked: it.toggleType !== "" && it.toggleState === 1
         };
         if (it.submenu) {
-            const sub = popupModel(it.children);
+            const sub = popupModel(it.children, keys);
             if (sub.length > 0)
                 entry.submenu = sub;
             else

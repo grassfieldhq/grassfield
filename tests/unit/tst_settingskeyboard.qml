@@ -54,13 +54,29 @@ TestCase {
         compare(Keyboard.serialize({rate: 500, delay: 7, sources: [{layout: "US", variant: ""}]}).indexOf("="), -1);
     }
 
+    // Hyprland takes at most 2000 ms: a longer delay in the file is no delay at all, never an error across the screen (A12-05).
+    function test_delayWithinTheCompositorsLimit() {
+        compare(Keyboard.parse("return {\n  repeat_delay = 3000,\n}\n"), {});
+        compare(Keyboard.parse("return {\n  repeat_delay = 2000,\n}\n"), {delay: 2000});
+        verify(Keyboard.DELAYS.every(d => d <= Keyboard.MAX_DELAY));
+        compare(Keyboard.serialize({delay: 2500}).indexOf("repeat_delay"), -1);
+    }
+
+    function test_superAloneAndWindowsKeys() {
+        const text = Keyboard.serialize({superAlone: "off", windowsKeys: true});
+        verify(text.indexOf('super_alone = "off",') > 0 && text.indexOf("windows_keys = true,") > 0, text);
+        compare(Keyboard.parse(text), {superAlone: "off", windowsKeys: true});
+        compare(Keyboard.parse('return {\n  super_alone = "on",\n  windows_keys = "yes",\n}\n'), {});
+    }
+
     function test_sessionAndStops() {
         compare(Keyboard.sessionSources("KEYMAP=fr\nXKBLAYOUT=fr\nXKBVARIANT=bepo\n"), [{layout: "fr", variant: "bepo"}]);
         compare(Keyboard.sessionSources('XKBLAYOUT="us,de"\nXKBVARIANT=",nodeadkeys"\n'), [{layout: "us", variant: ""}, {layout: "de", variant: "nodeadkeys"}]);
         compare(Keyboard.sessionSources(""), [{layout: "us", variant: ""}]);
-        // Omarchy's 40 and 250 are stops: the session's values sit on a stop.
+        // The session's 40 a second and half a second are stops, and so is Omarchy's 250 ms.
         compare(Keyboard.RATES[Keyboard.nearestIndex(Keyboard.RATES, Keyboard.SESSION_RATE)], 40);
-        compare(Keyboard.DELAYS[Keyboard.nearestIndex(Keyboard.DELAYS, Keyboard.SESSION_DELAY)], 250);
+        compare(Keyboard.DELAYS[Keyboard.nearestIndex(Keyboard.DELAYS, Keyboard.SESSION_DELAY)], 500);
+        verify(Keyboard.DELAYS.indexOf(250) >= 0);
         compare(Keyboard.RATES.length, 8);
         compare(Keyboard.DELAYS.length, 6);
         compare(Keyboard.RATES[0], 0);
@@ -96,6 +112,11 @@ TestCase {
             property string bindingsFile: "/nowhere/bindings.lua"
             property var files: ({})
             property var writes: []
+            property var asked: []
+            signal finished(string tag, bool ok, string output)
+            function query(argv: var, tag: string): void {
+                asked.push(argv.join(" ") + " " + tag);
+            }
             // ADR-0045: a command on PATH (none here) and Omarchy's read-only checks (recorded nowhere: no answer comes).
             function hasCommand(name: string): bool {
                 return false;
@@ -133,7 +154,7 @@ TestCase {
         const page = createTemporaryObject(comp, testCase, {backend: backend, store: store, width: 700, height: 900});
         // Nothing chosen: the session's values and layout.
         compare(page.rateIndex, 6);
-        compare(page.delayIndex, 5);
+        compare(page.delayIndex, Keyboard.DELAYS.indexOf(500));
         compare(page.sources, [{layout: "fr", variant: ""}]);
         page.change("rate", 15);
         compare(backend.writes.length, 1);
@@ -142,6 +163,27 @@ TestCase {
         page.setSources([{layout: "fr", variant: ""}, {layout: "us", variant: "intl"}]);
         compare(Keyboard.parse(backend.writes[1].text), {rate: 15, sources: [{layout: "fr", variant: ""}, {layout: "us", variant: "intl"}]});
         compare(page.sources.length, 2);
+    }
+
+    // The list is what the compositor answers when the button is pressed (A3-06), an empty one when it does not.
+    function test_shortcutsAreAskedToTheCompositor() {
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/KeyboardPage.qml"));
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: createTemporaryObject(fakeStore, testCase), width: 700, height: 900});
+        shortcutsSpy.target = page;
+        const answer = JSON.stringify([{modmask: 64, key: "", keycode: 11, description: "Go", release: false, submap: ""}]);
+        backend.finished("keyboard.binds", true, answer);
+        compare(shortcutsSpy.signalArguments[0][0], answer);
+        compare(shortcutsSpy.signalArguments[0][1], null, "no table of the keyboards there");
+        backend.finished("keyboard.binds", false, "");
+        compare(shortcutsSpy.signalArguments[1][0], "");
+        backend.finished("other", true, "");
+        compare(shortcutsSpy.count, 2);
+    }
+
+    SignalSpy {
+        id: shortcutsSpy
+        signalName: "shortcutsRequested"
     }
 
     SignalSpy {

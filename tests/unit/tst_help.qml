@@ -35,9 +35,16 @@ TestCase {
             verify(ids.indexOf(id) >= 0, id);
     }
 
-    // A page names an action by its description in the bindings file: one that is renamed or removed there fails here.
-    function test_theKeysAreTheSessions() {
-        const actions = Bindings.actions(source("config/hypr/grassfield/bindings.lua"), t => t, k => k);
+    // A page names an action by its description in the session's binds (tests/shell/key_layouts.py keeps the file): one that is renamed
+    // or removed there, or has no key on a French keyboard, fails here.
+    function test_theKeysAreTheSessions_data() {
+        return [{tag: "us"}, {tag: "fr"}];
+    }
+
+    function test_theKeysAreTheSessions(row) {
+        const binds = JSON.parse(source("tests/unit/data/binds.json"))[row.tag];
+        const signs = Bindings.signs(source("config/hypr/grassfield/keysigns.lua"), [row.tag])[row.tag];
+        const actions = Bindings.actions(Bindings.fromBinds(JSON.stringify(binds), signs), t => t, k => k);
         for (const page of guide.pages) {
             for (const key of page.keys) {
                 verify(actions[key] !== undefined, page.id + ": " + key);

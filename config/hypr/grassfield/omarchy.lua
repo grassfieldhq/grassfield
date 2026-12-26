@@ -146,5 +146,10 @@ if exists(home .. "/.config/hypr/input.lua") then
   local uok, uerr = pcall(require, "hypr.input")
   if not uok then problem("input.lua: " .. tostring(uerr)) end
 end
+-- What the person chose in Settings, when they said that it comes after that file (input.lua, apply_last).
+if gi_ok then
+  local lok, lerr = pcall(gi_err.apply_last)
+  if not lok then problem("input choices: " .. tostring(lerr)) end
+end
 
 return M

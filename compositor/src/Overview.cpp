@@ -101,16 +101,24 @@ namespace {
         return nullptr;
     }
 
-    // The workspace shows a full-screen window (FSMODE_FULLSCREEN; maximized does not count). A full-screen app
-    // is a Desktop of its own, and Hyprland draws only the full-screen window there: such a workspace is not overviewed.
+    // The workspace shows a window maximized or full screen. Hyprland then draws only that window there (its floating
+    // windows are skipped), so the workspace is not overviewed (ov::transformsWorkspace): the shell shows its thumbnails.
     bool showsFullscreen(const PHLWORKSPACE& ws) {
         const auto& fullscreen = Fullscreen::controller();
-        return !fullscreen || (ws && fullscreen->getFullscreenModes(ws).internal == Fullscreen::FSMODE_FULLSCREEN);
+        if (!fullscreen)
+            return true;
+        if (!ws)
+            return false;
+        const auto mode      = fullscreen->getFullscreenModes(ws).internal;
+        const auto presented = (mode & Fullscreen::FSMODE_FULLSCREEN) ? ov::WorkspaceFullscreen::Fullscreen
+            : (mode & Fullscreen::FSMODE_MAXIMIZED)                   ? ov::WorkspaceFullscreen::Maximized
+                                                                      : ov::WorkspaceFullscreen::None;
+        return !ov::transformsWorkspace(presented);
     }
 
     // Windows of the current workspace of their monitor, drawn by Hyprland's normal window pass: mapped, visible, not
     // pinned (pinned windows are drawn on every workspace), not on a special workspace (minimized windows live on
-    // special:minimized), not full screen and not on a workspace that shows a full-screen window (maximized is fine).
+    // special:minimized), not full screen and not on a workspace that shows a window maximized or full screen.
     bool eligible(const PHLWINDOW& w) {
         if (!w || !gf::compat::mapped(w) || w->isHidden() || gf::compat::pinned(w))
             return false;
@@ -120,6 +128,14 @@ namespace {
             return false;
         const auto& fullscreen = Fullscreen::controller();
         return fullscreen && fullscreen->getFullscreenModes(w).internal != Fullscreen::FSMODE_FULLSCREEN && !showsFullscreen(ws);
+    }
+
+    // A window the request may ask for, on a workspace that shows another one (or itself) maximized or full screen: Hyprland does not draw it.
+    bool behindPresented(const PHLWINDOW& w) {
+        const auto& fullscreen = Fullscreen::controller();
+        const auto  mon        = w ? w->m_monitor.lock() : nullptr;
+        return fullscreen && mon && gf::compat::mapped(w) && !w->isHidden() && w->m_workspace && mon->m_activeWorkspace == w->m_workspace &&
+            fullscreen->getFullscreenModes(w).internal != Fullscreen::FSMODE_FULLSCREEN && showsFullscreen(w->m_workspace);
     }
 
     bool isChrome(const PHLLS& ls) {
@@ -589,12 +605,14 @@ namespace gf::overviewer {
         }
 
         std::vector<SEntry> next;
-        const double        now = nowMs();
+        bool                presented = false;
+        const double        now       = nowMs();
         for (auto& old : s.entries)
             old.kept = false;
         for (const auto& target : r.windows) {
             const auto w = windowByAddress(target.address);
             if (!eligible(w)) {
+                presented = presented || behindPresented(w);
                 gf::logRequest(Log::INFO, "overview: window {:x} skipped (unknown, unmapped, hidden, pinned, full screen or not on its monitor's workspace)",
                                target.address);
                 continue;
@@ -630,9 +648,10 @@ namespace gf::overviewer {
             }
             next.push_back(e);
         }
-        if (!r.windows.empty() && next.empty()) {
-            gf::logRequest(Log::WARN, "overview: rejected: none of the {} listed window(s) can be transformed", r.windows.size());
-            refuse(ov::Reason::NoWindows);
+        if (const auto why = ov::refusal(r.windows.size(), next.size(), presented); why != ov::Reason::None) {
+            gf::logRequest(Log::WARN, "overview: rejected: {} of the {} listed window(s) can be transformed{}", next.size(), r.windows.size(),
+                           presented ? ", a desktop shows a window maximized or full screen" : "");
+            refuse(why);
             return;
         }
         // Input safety does not depend on the shell's good behaviour: windows are drawn away from their real places only

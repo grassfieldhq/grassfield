@@ -65,6 +65,11 @@
             "light"
           ],
           "default": "mist"
+        },
+        "lowered": {
+          "type": "boolean",
+          "description": "Set by the shell, never by a person: this computer draws without a graphics card (a virtual machine, a missing driver), so the shell chose the Opaque level and reduced motion once, in place of the defaults (cahier des charges 5.2). Settings > Appearance says so. When a graphics card draws again, the shell puts the two defaults back. Default false.",
+          "default": false
         }
       }
     },

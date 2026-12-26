@@ -117,7 +117,7 @@ Singleton {
         target: Compositor
 
         function onTilingNotice(notice: var): void {
-            if (notice.reason === "invalid" || notice.reason === "locked")
+            if (WindowTiling.refused(notice.reason))
                 return; // a refused request changed nothing: what is shown stays
             const asked = Compositor.suggestionAsked;
             if (notice.reason === "placed" && asked !== null && Date.now() <= asked.until && Compositor.canLayouts) {

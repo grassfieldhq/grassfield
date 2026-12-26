@@ -712,7 +712,8 @@ schedule and its allowed apps in Settings › Calm): its switch is on the head (
 All); a collapsed group shows its newest card and "N more"; a card's first line ends with its sender's name and the time (a line of their own above the title where it has no room for them); Undo stands beside the
 name of the Feed for a while after a clear; a bell before the menu bar's clock says that something came and went unseen. The OSD
 is the first card of the Feed's column (UI audit 5.8; owner decision Q-35): a banner's width, the panel class, its glyph and
-name, the level in words and the level drawn as the horizon line (the Dock's 2 px line thickening to 4 px over the level).
+name, the level in words and the level drawn as the horizon line (the Dock's 2 px line thickening to 4 px over the level). It can say a
+sentence in place of a name and a level (a place too small for a window): then twice as long, `osd.sentenceDelay`.
 
 ### 12.12 Quick Settings
 Cells of 63, gap 13, Mist panel class; tiles and the levels are cards (radius 12, section 6.1); details open in place. One panel (radius 18)
@@ -729,7 +730,9 @@ the same ring round the chosen app, its name under the row in Inter 13/600 (UI a
 Overview's desktops, their names, windows and minimized strip, the Switcher's app, Search's selected row, the share picker's
 tile): `selection.ringWidth` 3 (the focus ring's width) in `colors.accentLine` where it holds `control.focusRingMinContrast`
 on the surface under it, else the text colour; outside the item by `selection.ringGap` 1, concentric with its corner, so the
-item keeps its size; or `inside`, on a row's own edge, so it never covers a neighbour. `DropRing` (12.19) is the same ring
+item keeps its size; or `inside`, on a row's own edge, so it never covers a neighbour. Over a picture no single colour shows on
+(a window of the Overview on a wallpaper that goes from the sun to the night hills) it is two lines of that width: the light
+ground's colour, and the deep one round it (`edgeColor`), so one of them holds 3:1 on anything (audit of 2026-12-25, A3-34). `DropRing` (12.19) is the same ring
 for a drop target, `FocusRing` (section 11) the keyboard focus. No surface draws a ring by hand: `tests/ci/rings.py` (in
 `just check-literals`) fails on a `border.width` taken from a ring width outside the three components (the security process
 and the login screens excepted, R12).

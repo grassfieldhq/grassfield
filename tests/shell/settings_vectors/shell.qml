@@ -26,6 +26,7 @@ ShellRoot {
             "material.transparency": "transparency",
             "material.profile": "materialProfile",
             "material.level": "mistLevel",
+            "material.lowered": "materialLowered",
             "accessibility.reduceTransparency": "reduceTransparency",
             "accessibility.reduceMotion": "reduceMotion",
             "accessibility.increaseContrast": "increaseContrast",

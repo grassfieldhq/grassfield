@@ -19,6 +19,8 @@ keyboard has Command (ADR-0002). The form is Grassfield's own (UI audit of 2026-
 - **SW4** **Quick switch**: a press and release of SUPER+TAB shorter than `switcher.showDelayMs` (150 ms) activates the
   previous app without drawing the panel. The panel is shown after that delay with the modifier still held, or at a second
   Tab/arrow.
+  The focus is the chosen app's also when the switcher's window was not built yet (it is destroyed 30 s after its last use):
+  `Switcher.committed` tells FocusReturn that an app was chosen (`tests/shell/switcher_first_use`).
 - **SW5** Releasing SUPER activates the selection: the app's most recent window not minimized (else the most recent one)
   goes through `Compositor.activate` (un-minimizes, brings a hidden window back, then the foreign-toplevel activate), and
   the app's other hidden windows come back with it (activating a hidden app brings the whole app back). That is

@@ -96,10 +96,12 @@ if case == "omarchy-input" then
   local before = #log.config
   dofile(repo .. "/config/hypr/grassfield/input.lua")
   local bad = {}
-  for k in pairs(log.config[#log.config].input) do
-    if k:match("^kb_") or k:match("^repeat_") or k:match("numlock") then bad[#bad + 1] = k end
+  for i = before + 1, #log.config do
+    for k in pairs(log.config[i].input) do
+      if k:match("^kb_") or k == "repeat_rate" or k:match("numlock") then bad[#bad + 1] = k end
+    end
   end
-  say("grassfield-input-keyboard-keys", #bad, "added-configs", #log.config - before)
+  say("grassfield-input-keyboard-keys", #bad, "delay", tostring(flat("repeat_delay")))
   say("layout-after", tostring(flat("kb_layout")), "order", tostring(flat("kb_variant")))
 elseif case == "sticky" then
   -- A8-18: the option joins Omarchy's own, only when chosen and only when its definition is installed.
@@ -111,6 +113,11 @@ elseif case == "sticky" then
   say("sticky-on", tostring(m.sticky_options(put("return {\n  sticky_keys = true,\n}\n"), def)))
   m.apply(d .. "/none.lua", d .. "/keyboard.lua", def)
   say("sticky-applied", tostring(flat("kb_options")))
+  -- "Use This Page" (wins): once more after the person's own input.lua, Sticky Keys with the rest.
+  log.config = {}
+  m.apply_last(d .. "/none.lua", put("return {\n  repeat_rate = 15,\n  sticky_keys = true,\n  wins = true,\n}\n"), def)
+  say("sticky-wins", tostring(flat("repeat_rate")), tostring((flat("kb_options") or ""):find("grassfield:sticky_keys", 1, true) ~= nil))
+  put("return {\n  sticky_keys = true,\n}\n")
   say("sticky-undefined", tostring(m.sticky_options(d .. "/keyboard.lua", d .. "/missing")))
   say("sticky-off", tostring(m.sticky_options(put("return {\n  sticky_keys = false,\n}\n"), def)))
 elseif case == "pointer-order" then
@@ -133,6 +140,22 @@ elseif case == "pointer-order" then
     if c.input and c.input.sensitivity == 0.9 then idx.user = i end
   end
   say("order grassfield-before-user", tostring(idx.gf ~= nil and idx.user ~= nil and idx.gf < idx.user))
+elseif case == "choices-win" then
+  -- A11-60: "Use This Page" in Settings: the choices come once more after the user's input.lua; each file speaks for itself.
+  local d = os.getenv("TMPCASE")
+  fixture(d .. "/omarchy", 'hl.config({ input = { kb_layout = "fr" } })\n')
+  os.execute("mkdir -p " .. d .. "/home/.config/hypr " .. d .. "/cfg")
+  local function put(path, body) local f = io.open(d .. path, "w"); f:write(body); f:close() end
+  put("/home/.config/hypr/input.lua", 'hl.config({ input = { kb_layout = "de", repeat_rate = 60, follow_mouse = 1, sensitivity = 0.9, touchpad = { natural_scroll = true } } })\n')
+  put("/cfg/keyboard.lua", 'return { repeat_rate = 15, kb_layout = "us,fr", wins = true }\n')
+  put("/cfg/mouse-trackpad.lua", 'return { sensitivity = 0.4, natural_scroll = false }\n')
+  local function touch(key) local v; for _, c in ipairs(log.config) do if c.input and c.input.touchpad and c.input.touchpad[key] ~= nil then v = c.input.touchpad[key] end end return v end
+  local m = dofile(repo .. "/config/hypr/grassfield/omarchy.lua")
+  say("keyboard-wins", tostring(flat("kb_layout")), tostring(flat("repeat_rate")), "pointer-theirs", tostring(flat("sensitivity")), tostring(touch("natural_scroll")), "problems", #m.problems)
+  put("/cfg/mouse-trackpad.lua", 'return { sensitivity = 0.4, natural_scroll = false, wins = true }\n')
+  package.loaded["grassfield.input"], package.loaded["hypr.input"], log.config = nil, nil, {}
+  dofile(repo .. "/config/hypr/grassfield/omarchy.lua")
+  say("pointer-wins", tostring(flat("sensitivity")), tostring(touch("natural_scroll")), "follow_mouse", tostring(flat("follow_mouse")))
 elseif case == "pointer-file" then
   -- The Settings file alone (no user input.lua), and invalid files: defaults stay for the bad entries.
   local d = os.getenv("TMPCASE")
@@ -205,8 +228,10 @@ elseif case == "gestures" then
   hl.bind = function() end
   local function run(flags)
     count = {}
+    package.loaded["grassfield.bindings"] = nil
     package.loaded["grassfield.input"] = flags and { settings = function() return flags end } or nil
-    dofile(repo .. "/config/hypr/grassfield/bindings.lua")
+    package.path = repo .. "/config/hypr/?.lua;" .. package.path
+    require("grassfield.bindings")
     local keys = {}
     for k in pairs(count) do keys[#keys + 1] = k end
     table.sort(keys)
@@ -324,8 +349,8 @@ desc="Omarchy's input defaults are loaded (include ok, input=omarchy, no problem
 check grep -q "^ok true input omarchy problems 0$" <<<"$out"
 desc="the layout comes from Omarchy's module and the user's own input.lua is applied after it"
 check grep -q "^layout fr variant user-variant options compose:caps$" <<<"$out"
-desc="Grassfield's input.lua sets no keyboard key (layout, options, repeat, numlock stay the system's)"
-check grep -q "^grassfield-input-keyboard-keys 0 added-configs 1$" <<<"$out"
+desc="Grassfield's input.lua leaves the layout, the options, the rate and numlock to the system, and has a held key wait half a second before it repeats (A8-23)"
+check grep -q "^grassfield-input-keyboard-keys 0 delay 500$" <<<"$out"
 check grep -q "^layout-after fr " <<<"$out"
 
 out=$(run sticky)
@@ -335,6 +360,8 @@ check grep -q "^sticky-applied compose:caps,grassfield:sticky_keys$" <<<"$out"
 desc="Sticky Keys: nothing without its definition, nothing when it is off"
 check grep -q "^sticky-undefined nil$" <<<"$out"
 check grep -q "^sticky-off nil$" <<<"$out"
+desc="Sticky Keys stays with a page that has the last word over the person's own input.lua"
+check grep -q "^sticky-wins 15 true$" <<<"$out"
 
 out=$(run pointer-order OMARCHY_PATH="$tmp/pointer-order/omarchy" GRASSFIELD_CONFIG_HOME="$tmp/pointer-order/cfg")
 desc="GF-066: Grassfield's pointer defaults were applied by the include, before the user's input.lua"
@@ -344,6 +371,11 @@ desc="GF-066: the user's input.lua wins over Grassfield's defaults and over the 
 check grep -q "^user-wins sensitivity 0.9 natural_scroll true$" <<<"$out"
 desc="GF-066: Settings' Mouse & Trackpad file is applied (tap to click off, corner secondary click), invalid keys ignored"
 check grep -q "^settings-file tap false clickfinger false follow_mouse 2 left_handed true$" <<<"$out"
+out=$(run choices-win OMARCHY_PATH="$tmp/choices-win/omarchy" GRASSFIELD_CONFIG_HOME="$tmp/choices-win/cfg")
+desc="A11-60: with wins, the keyboard's choices come after the user's input.lua; the pointer's, without it, stay theirs"
+check grep -q "^keyboard-wins us,fr 15 pointer-theirs 0.9 true problems 0$" <<<"$out"
+desc="A11-60: the pointer's choices win too, and nothing Settings does not show is taken from the user's file"
+check grep -q "^pointer-wins 0.4 false follow_mouse 1$" <<<"$out"
 out=$(run pointer-file)
 desc="GF-066: out-of-range, mistyped and unknown entries of the Settings file keep the defaults"
 check grep -q "^invalid 0 true false two_finger$" <<<"$out"
@@ -384,9 +416,9 @@ check grep -q "^all 3:down 3:horizontal 3:up 4:pinchin 4:pinchout$" <<<"$out"
 check grep -q "^spaces-off apps-off 3:down 3:up$" <<<"$out"
 check grep -q "^none \[\]$" <<<"$out"
 out=$(run fallback OMARCHY_PATH="$tmp/fallback/omarchy")
-desc="when Omarchy's input module cannot load, the same defaults are applied (compose:caps, 40/250, numlock) and logged"
+desc="when Omarchy's input module cannot load, the same defaults are applied (compose:caps, 40 a second, numlock; Grassfield's delay) and logged"
 check grep -q "^ok true input fallback problems 1$" <<<"$out"
-check grep -q "^options compose:caps,shift:both_capslock_cancel rate 40 delay 250 numlock true layout-set true$" <<<"$out"
+check grep -q "^options compose:caps,shift:both_capslock_cancel rate 40 delay 500 numlock true layout-set true$" <<<"$out"
 
 out=$(run fallback-xkb45 OMARCHY_PATH="$tmp/fallback-xkb45/omarchy" XKB45=1)
 desc="the fallback follows Omarchy 4.5.0 (Caps Lock stays Caps Lock, Shift + Caps Lock is Compose) when its XKB option is installed in /etc/xkb"

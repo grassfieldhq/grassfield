@@ -315,6 +315,20 @@ TestCase {
         compare(model[5].submenu, undefined);
     }
 
+    // Back and Forward are named by the session's keys for them (KS12): the application's own need AltGr or mean another thing here.
+    function test_theSessionsKeysForBackAndForward() {
+        const it = (id, label, shortcut) => ({id: id, label: label, visible: true, enabled: true, type: "standard", toggleType: "", toggleState: -1, shortcut: shortcut, submenu: false, children: []});
+        const menu = [it(1, "Back", [["Control", "bracketleft"]]), it(2, "Forward", [["Alt", "Right"]]), it(3, "Find", [["Control", "f"]])];
+        verify(Bridge.needsSessionKeys(menu));
+        verify(Bridge.needsSessionKeys([Object.assign(it(4, "Go", []), {submenu: true, children: menu})]), "in a submenu");
+        verify(!Bridge.needsSessionKeys([menu[2]]));
+        compare(Bridge.popupModel(menu, {Back: "Super+^", Forward: "Super+$"}).map(r => r.shortcut), ["Super+^", "Super+$", "Ctrl+F"]);
+        compare(Bridge.popupModel(menu, {}).map(r => r.shortcut), ["", "", "Ctrl+F"], "asked, not answered yet");
+        compare(Bridge.popupModel(menu, null).map(r => r.shortcut), ["Ctrl+bracketleft", "Alt+Right", "Ctrl+F"], "no compositor");
+        compare(Bridge.sessionAction([["Control", "["]]), "Back", "Qt names the sign");
+        compare(Bridge.sessionAction([["Control", "Shift", "["]]), "", "another command");
+    }
+
     function test_shortcutText() {
         compare(Bridge.shortcutText([["Control", "plus"]]), "Ctrl++");
         compare(Bridge.shortcutText([["Super", "Shift", "Delete"]]), "Super+Shift+Del");

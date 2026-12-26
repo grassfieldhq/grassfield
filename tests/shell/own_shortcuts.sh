@@ -82,6 +82,28 @@ check has "SUPER + SPACE = Search"
 check hasnt "K = Mail"
 check hasnt "CTRL + C = Mail"
 
+# The keys chosen for the keyboard in use (keys.lua) are the first ones of an action: on a French one / is Shift+:, U the same place, and with
+# a US layout after it the action has a key on each, which go together.
+sed -i 's/get_config = function() return nil end/get_config = function(name) return name == "input.kb_layout" and os.getenv("LAYOUT") or nil end/' "$tmp/run.lua"
+on() { env -i PATH="$PATH" HOME="$tmp/home" GRASSFIELD_CONFIG_HOME="$tmp/cfg" LAYOUT="$1" lua "$tmp/run.lua" "$root"; }
+write '  { "Keyboard shortcuts", "SUPER + SHIFT + code:60", "SUPER + CTRL + H" },
+  { "Next window of the application", "SUPER + code:49", "SUPER + CTRL + U" },
+  { "Close window", "SUPER + W", "" },'
+out=$(on fr)
+desc="on a French keyboard a changed shortcut leaves the key it had there, its second keys with it"
+check test "$(grep '= Keyboard shortcuts$' <<<"$out")" = "SUPER + CTRL + H = Keyboard shortcuts"
+check hasnt "= Close window"
+desc="  a shortcut that forwarding.lua binds changes too, and the one that had the keys is left without"
+check test "$(grep '= Next window of the application$' <<<"$out")" = "SUPER + CTRL + U = Next window of the application"
+check hasnt "Tile the window to the top-left quarter"
+out=$(on fr,us)
+desc="  with a second layout, its key for the same action goes too"
+check test "$(grep '= Keyboard shortcuts$' <<<"$out")" = "SUPER + CTRL + H = Keyboard shortcuts"
+desc="a line written for another keyboard changes nothing"
+out=$(on de)
+check has "SUPER + SHIFT + code:16 = Keyboard shortcuts"
+check has "SUPER + F1 = Keyboard shortcuts"
+
 cat >"$tmp/place.lua" <<'LUA'
 package.path = arg[1] .. "/config/hypr/?.lua;" .. package.path
 local own = require("grassfield.shortcuts")

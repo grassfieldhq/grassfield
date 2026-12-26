@@ -1,8 +1,8 @@
 import QtQuick
 import QtTest
-import "../../shell/search/PointerGate.js" as PointerGate
+import "../../shell/lib/PointerGate.js" as PointerGate
 
-// Search selects with the pointer only when it moves (shell/search/PointerGate.js): a row that appears under a pointer at
+// Search selects with the pointer only when it moves (shell/lib/PointerGate.js): a row that appears under a pointer at
 // rest must not take the selection, so Return opens the best result.
 TestCase {
     name: "SearchPointer"

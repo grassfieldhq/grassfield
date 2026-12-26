@@ -2177,6 +2177,10 @@
         <translation>Matériau</translation>
     </message>
     <message>
+        <source>This computer draws without a graphics card. Opaque and reduced motion keep it smooth.</source>
+        <translation>Cet ordinateur affiche sans carte graphique. Opaque et les animations réduites le gardent fluide.</translation>
+    </message>
+    <message>
         <source>Opaque</source>
         <translation>Opaque</translation>
     </message>
@@ -3035,10 +3039,6 @@
         <translation>/</translation>
     </message>
     <message>
-        <source>0</source>
-        <translation>0</translation>
-    </message>
-    <message>
         <source>[</source>
         <translation>[</translation>
     </message>
@@ -3051,40 +3051,12 @@
         <translation>Touche au-dessus de Tab</translation>
     </message>
     <message>
-        <source>8</source>
-        <translation>8</translation>
-    </message>
-    <message>
         <source>=</source>
         <translation>=</translation>
     </message>
     <message>
         <source>-</source>
         <translation>-</translation>
-    </message>
-    <message>
-        <source>U</source>
-        <translation>U</translation>
-    </message>
-    <message>
-        <source>I</source>
-        <translation>I</translation>
-    </message>
-    <message>
-        <source>J</source>
-        <translation>J</translation>
-    </message>
-    <message>
-        <source>K</source>
-        <translation>K</translation>
-    </message>
-    <message>
-        <source>L</source>
-        <translation>L</translation>
-    </message>
-    <message>
-        <source>5</source>
-        <translation>5</translation>
     </message>
     <message>
         <source>Left Mouse Button</source>
@@ -3137,6 +3109,10 @@
     <message>
         <source>Tile the window to the top-left quarter</source>
         <translation>Placer la fenêtre sur le quart supérieur gauche</translation>
+    </message>
+    <message>
+        <source>Print Screen</source>
+        <translation>Impr. écran</translation>
     </message>
     <message>
         <source>Home</source>
@@ -3211,12 +3187,28 @@
         <translation>Taille réelle dans l’app</translation>
     </message>
     <message>
+        <source>Tab or view 1 to 9 in the application</source>
+        <translation>Onglet ou vue 1 à 9 dans l’app</translation>
+    </message>
+    <message>
         <source>Windows</source>
         <translation>Fenêtres</translation>
     </message>
     <message>
         <source>Desktops</source>
         <translation>Bureaux</translation>
+    </message>
+    <message>
+        <source>Go to Desktop 1 to 9</source>
+        <translation>Aller au Bureau 1 à 9</translation>
+    </message>
+    <message>
+        <source>Move the window to Desktop 1 to 9</source>
+        <translation>Envoyer la fenêtre au Bureau 1 à 9</translation>
+    </message>
+    <message>
+        <source>Bring plateau 1 to 4 forward</source>
+        <translation>Amener le plateau 1 à 4 devant</translation>
     </message>
     <message>
         <source>Tiling</source>
@@ -3519,8 +3511,56 @@
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
+        <source>Screenshot of the screen</source>
+        <translation>Capture de tout l’écran</translation>
+    </message>
+    <message>
+        <source>Screenshot of a selection</source>
+        <translation>Capture d’une partie de l’écran</translation>
+    </message>
+    <message>
+        <source>Capture text from the screen</source>
+        <translation>Copier le texte affiché à l’écran</translation>
+    </message>
+    <message>
+        <source>Stop the screen recording</source>
+        <translation>Arrêter l’enregistrement de l’écran</translation>
+    </message>
+    <message>
         <source>Turn the screen reader on or off</source>
         <translation>Allumer ou éteindre le lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>Displays</source>
+        <translation>Écrans</translation>
+    </message>
+    <message>
+        <source>Mute the microphone</source>
+        <translation>Couper le micro</translation>
+    </message>
+    <message>
+        <source>Play or pause</source>
+        <translation>Lecture ou pause</translation>
+    </message>
+    <message>
+        <source>Next track</source>
+        <translation>Piste suivante</translation>
+    </message>
+    <message>
+        <source>Previous track</source>
+        <translation>Piste précédente</translation>
+    </message>
+    <message>
+        <source>Keyboard light</source>
+        <translation>Éclairage du clavier</translation>
+    </message>
+    <message>
+        <source>Turn the trackpad on or off</source>
+        <translation>Activer ou couper le pavé tactile</translation>
+    </message>
+    <message>
+        <source>Power button</source>
+        <translation>Bouton d’alimentation</translation>
     </message>
     <message>
         <source>Next Desktop</source>
@@ -3557,22 +3597,6 @@
     <message>
         <source>Focus the Dock</source>
         <translation>Activer le Dock</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 1 forward</source>
-        <translation>Mettre le plateau 1 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 2 forward</source>
-        <translation>Mettre le plateau 2 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 3 forward</source>
-        <translation>Mettre le plateau 3 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 4 forward</source>
-        <translation>Mettre le plateau 4 au premier plan</translation>
     </message>
     <message>
         <source>Move the window to a plateau of its own</source>
@@ -6185,7 +6209,7 @@
     </message>
     <message>
         <source>Mirror of %1</source>
-        <translation>Recopie de %1</translation>
+        <translation>Miroir de&#xa0;:&#xa0;%1</translation>
     </message>
     <message>
         <source>Off</source>
@@ -6507,6 +6531,10 @@
     <message>
         <source>Recent Documents</source>
         <translation>Documents récents</translation>
+    </message>
+    <message>
+        <source>Window Layout…</source>
+        <translation>Disposition de la fenêtre…</translation>
     </message>
     <message>
         <source>End Task</source>
@@ -6849,7 +6877,7 @@
     </message>
     <message>
         <source>Prevent automatic sleeping when the display is off</source>
-        <translation>Empêcher la suspension d’activité automatique lorsque l’écran est éteint</translation>
+        <translation>Empêcher la mise en veille automatique quand l’écran est éteint</translation>
     </message>
     <message>
         <source>The energy mode could not be changed</source>
@@ -11235,6 +11263,22 @@
         <translation>Symboles</translation>
     </message>
     <message>
+        <source>Open Apps with the Super key</source>
+        <translation>Ouvrir Apps avec la touche Super</translation>
+    </message>
+    <message>
+        <source>Press Super alone and let go.</source>
+        <translation>Appuyez sur Super seule, puis relâchez.</translation>
+    </message>
+    <message>
+        <source>Shortcuts as on Windows</source>
+        <translation>Raccourcis comme sous Windows</translation>
+    </message>
+    <message>
+        <source>Super+L locks the screen, Super+D shows the desktop, Super+E opens Files, Super+V shows what you copied, and Super with an arrow places the window. In the apps, use Ctrl instead of Super.</source>
+        <translation>Super+L verrouille l’écran, Super+D montre le bureau, Super+E ouvre Fichiers, Super+V montre ce que vous avez copié, et Super avec une flèche place la fenêtre. Dans les apps, utilisez Ctrl au lieu de Super.</translation>
+    </message>
+    <message>
         <source>Change Desktop with Ctrl</source>
         <translation>Changer de bureau avec Ctrl</translation>
     </message>
@@ -12020,11 +12064,11 @@
     </message>
     <message>
         <source>For 1 hour</source>
-        <translation>Pendant 1 heure</translation>
+        <translation>Après 1 heure</translation>
     </message>
     <message>
         <source>For 1 minute</source>
-        <translation>Pendant 1 minute</translation>
+        <translation>Après 1 minute</translation>
     </message>
     <message>
         <source>After 1 hour</source>
@@ -12037,15 +12081,15 @@
     <message numerus="yes">
         <source>For %n hours</source>
         <translation>
-            <numerusform>Pendant %n heure</numerusform>
-            <numerusform>Pendant %n heures</numerusform>
+            <numerusform>Après&#xa0;%n heure</numerusform>
+            <numerusform>Après&#xa0;%n heures</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>For %n minutes</source>
         <translation>
-            <numerusform>Pendant %n minute</numerusform>
-            <numerusform>Pendant %n minutes</numerusform>
+            <numerusform>Après&#xa0;%n minute</numerusform>
+            <numerusform>Après&#xa0;%n minutes</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -14729,6 +14773,14 @@
         <translation>Source de saisie&#xa0;: %1</translation>
     </message>
     <message>
+        <source>Microphone off</source>
+        <translation>Micro coupé</translation>
+    </message>
+    <message>
+        <source>Microphone on</source>
+        <translation>Micro activé</translation>
+    </message>
+    <message>
         <source>Keyboard Brightness</source>
         <translation>Luminosité du clavier</translation>
     </message>
@@ -14741,8 +14793,51 @@
         <translation>Volume</translation>
     </message>
     <message>
+        <source>%1 is too large for that place</source>
+        <translation>%1 est trop grand pour cette place</translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <translation>Micro</translation>
+    </message>
+    <message>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Coupé</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+</context>
+<context>
+    <name>OverrideNote</name>
+    <message>
+        <source>The choices of this page come first</source>
+        <translation>Les choix de cette page passent d’abord</translation>
+    </message>
+    <message>
+        <source>Your Omarchy file decides</source>
+        <translation>Votre fichier Omarchy décide</translation>
+    </message>
+    <message>
+        <source>Those of your file ~/.config/hypr/input.lua are not used here.</source>
+        <translation>Ceux de votre fichier ~/.config/hypr/input.lua ne servent pas ici.</translation>
+    </message>
+    <message>
+        <source>Your file ~/.config/hypr/input.lua sets other values, so some choices of this page do nothing.</source>
+        <translation>Votre fichier ~/.config/hypr/input.lua donne d’autres valeurs&#xa0;: certains choix de cette page ne font donc rien.</translation>
+    </message>
+    <message>
+        <source>Use My File</source>
+        <translation>Suivre mon fichier</translation>
+    </message>
+    <message>
+        <source>Use This Page</source>
+        <translation>Suivre cette page</translation>
     </message>
 </context>
 <context>
@@ -14986,6 +15081,17 @@
             <numerusform>%n fenêtres</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Shows every window in the Overview</source>
+        <translation>Montre toutes les fenêtres dans la Vue d’ensemble</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>et&#xa0;%n autre</numerusform>
+            <numerusform>et&#xa0;%n autres</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>PlateausToggle</name>
@@ -15064,11 +15170,11 @@
     <name>Power</name>
     <message>
         <source>Sleep</source>
-        <translation>Suspendre l’activité</translation>
+        <translation>Mettre en veille</translation>
     </message>
     <message>
         <source>Development session: Sleep is disabled here so it cannot suspend your real computer.</source>
-        <translation>Session de développement&#xa0;: la suspension est désactivée ici pour ne pas mettre en veille votre vrai ordinateur.</translation>
+        <translation>Session de développement&#xa0;: la mise en veille est désactivée ici pour ne pas toucher à votre vrai ordinateur.</translation>
     </message>
     <message>
         <source>Restart</source>
@@ -15093,6 +15199,17 @@
     <message>
         <source>The application had already quit.</source>
         <translation>L’application s’était déjà fermée.</translation>
+    </message>
+</context>
+<context>
+    <name>PowerDialog</name>
+    <message>
+        <source>What should the computer do?</source>
+        <translation>Que doit faire l’ordinateur&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
     </message>
 </context>
 <context>
@@ -16813,24 +16930,24 @@
     </message>
     <message>
         <source>For 1 hour</source>
-        <translation>Pendant 1 heure</translation>
+        <translation>Après 1 heure</translation>
     </message>
     <message>
         <source>For 1 minute</source>
-        <translation>Pendant 1 minute</translation>
+        <translation>Après 1 minute</translation>
     </message>
     <message numerus="yes">
         <source>For %n hours</source>
         <translation>
-            <numerusform>Pendant %n heure</numerusform>
-            <numerusform>Pendant %n heures</numerusform>
+            <numerusform>Après&#xa0;%n heure</numerusform>
+            <numerusform>Après&#xa0;%n heures</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>For %n minutes</source>
         <translation>
-            <numerusform>Pendant %n minute</numerusform>
-            <numerusform>Pendant %n minutes</numerusform>
+            <numerusform>Après&#xa0;%n minute</numerusform>
+            <numerusform>Après&#xa0;%n minutes</numerusform>
         </translation>
     </message>
     <message>
@@ -16967,7 +17084,7 @@
     </message>
     <message>
         <source>Sleep</source>
-        <translation>Suspendre l’activité</translation>
+        <translation>Mettre en veille</translation>
     </message>
     <message>
         <source>suspend</source>
@@ -20243,7 +20360,7 @@
     </message>
     <message>
         <source>Sessions, sleep and shutdown</source>
-        <translation>Sessions, suspension d’activité et extinction</translation>
+        <translation>Sessions, mise en veille et extinction</translation>
     </message>
     <message>
         <source>Battery</source>
@@ -21198,7 +21315,7 @@
     </message>
     <message>
         <source>Sleep</source>
-        <translation>Suspendre l’activité</translation>
+        <translation>Mettre en veille</translation>
     </message>
     <message>
         <source>Restart…</source>
@@ -24198,18 +24315,6 @@
 <context>
     <name>shell</name>
     <message>
-        <source>Grassfield was updated, and its compositor extension is being updated in the background. Window titlebars and minimize come back once it is done, or after the next login.</source>
-        <translation>Grassfield a été mis à jour et son extension du compositeur est en cours de mise à jour en arrière-plan. Les barres de titre et la réduction des fenêtres reviennent dès qu’elle est terminée, ou après la prochaine ouverture de session.</translation>
-    </message>
-    <message>
-        <source>It is not built for %1 yet. Window titlebars and minimize are unavailable while it is built in the background.</source>
-        <translation>Elle n’est pas encore compilée pour %1. Les barres de titre et la réduction des fenêtres sont indisponibles pendant sa compilation en arrière-plan.</translation>
-    </message>
-    <message>
-        <source>It is not built for %1 yet, so window titlebars and minimize are unavailable. Click to build it, then log out and back in.</source>
-        <translation>Elle n’est pas encore compilée pour %1&#xa0;: les barres de titre et la réduction des fenêtres sont indisponibles. Cliquez pour la compiler, puis fermez la session et rouvrez-la.</translation>
-    </message>
-    <message>
         <source>Compositor extension needs a rebuild</source>
         <translation>L’extension du compositeur doit être recompilée</translation>
     </message>
@@ -24242,14 +24347,6 @@
         <translation>Extension du compositeur non recompilée</translation>
     </message>
     <message>
-        <source>The build tools are missing or another build is running. Run grassfield-compositor-rebuild in a terminal to see why.</source>
-        <translation>Les outils de compilation manquent ou une autre compilation est en cours. Lancez grassfield-compositor-rebuild dans un terminal pour en savoir plus.</translation>
-    </message>
-    <message>
-        <source>The build failed. Run grassfield-compositor-rebuild in a terminal to see why.</source>
-        <translation>La compilation a échoué. Lancez grassfield-compositor-rebuild dans un terminal pour en savoir plus.</translation>
-    </message>
-    <message>
         <source>Grassfield %1 includes important security fixes. Install it in Updates.</source>
         <translation>Grassfield %1 contient des correctifs de sécurité importants. Installez-la dans Mises à jour.</translation>
     </message>
@@ -24264,10 +24361,6 @@
     <message>
         <source>Updating the compositor extension</source>
         <translation>Mise à jour de l’extension du compositeur</translation>
-    </message>
-    <message>
-        <source>Grassfield was updated. Click to update its compositor extension, then log out and back in. Window titlebars and minimize are unavailable until then.</source>
-        <translation>Grassfield a été mis à jour. Cliquez pour mettre à jour son extension du compositeur, puis fermez la session et rouvrez-la. Les barres de titre et la réduction des fenêtres sont indisponibles d’ici là.</translation>
     </message>
     <message>
         <source>Grassfield was updated. Log out and back in to use the new version.</source>
@@ -24373,6 +24466,42 @@
         <translation>Certaines mises à jour se terminent à la fermeture de session. Fermez la session, puis rouvrez-la pour les utiliser.</translation>
     </message>
     <message>
+        <source>Keep your window title bars</source>
+        <translation>Gardez les barres de titre des fenêtres</translation>
+    </message>
+    <message>
+        <source>%1 was installed, and Grassfield’s extension is not built for it yet. Click to build it now: a few minutes, in the background. Otherwise windows have no title bar after you log out.</source>
+        <translation>%1 vient d’être installé, et l’extension de Grassfield n’est pas encore construite pour lui. Cliquez pour la construire maintenant&#xa0;: quelques minutes, en arrière-plan. Sinon, les fenêtres n’auront plus de barre de titre une fois la session fermée.</translation>
+    </message>
+    <message>
+        <source>Grassfield was updated, and its compositor extension is being updated in the background. The title bars of windows come back once it is done, or after the next login. Meanwhile, Super+W closes a window.</source>
+        <translation>Grassfield a été mis à jour, et son extension du compositeur se met à jour en arrière-plan. Les barres de titre des fenêtres reviennent dès que c’est fait, ou à la prochaine connexion. En attendant, Super+W ferme une fenêtre.</translation>
+    </message>
+    <message>
+        <source>Grassfield was updated. Click to update its compositor extension, then log out and back in. Until then windows have no title bar: Super+W closes one.</source>
+        <translation>Grassfield a été mis à jour. Cliquez pour mettre à jour son extension du compositeur, puis fermez la session et rouvrez-la. D’ici là, les fenêtres n’ont pas de barre de titre&#xa0;: Super+W en ferme une.</translation>
+    </message>
+    <message>
+        <source>It is not built for %1 yet. Windows have no title bar while it is built in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.</source>
+        <translation>Elle n’est pas encore construite pour&#xa0;%1. Les fenêtres n’ont pas de barre de titre pendant qu’elle se construit en arrière-plan. En attendant, Super+W ferme une fenêtre et Super+M la réduit.</translation>
+    </message>
+    <message>
+        <source>It is not built for %1 yet, so windows have no title bar. Click to build it: a few minutes, in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.</source>
+        <translation>Elle n’est pas encore construite pour&#xa0;%1&#xa0;: les fenêtres n’ont donc pas de barre de titre. Cliquez pour la construire&#xa0;: quelques minutes, en arrière-plan. En attendant, Super+W ferme une fenêtre et Super+M la réduit.</translation>
+    </message>
+    <message>
+        <source>Windows have no title bar. Super+W closes a window and Super+M minimizes it.</source>
+        <translation>Les fenêtres n’ont pas de barre de titre. Super+W ferme une fenêtre et Super+M la réduit.</translation>
+    </message>
+    <message>
+        <source>Its build tools are missing, or another build is running. Click to open Windows in Settings, which installs them and tries again.</source>
+        <translation>Ses outils de construction manquent, ou une autre construction est en cours. Cliquez pour ouvrir Fenêtres dans Réglages, qui les installe et réessaie.</translation>
+    </message>
+    <message>
+        <source>The build failed. Click to open Windows in Settings and try again. A new version of Grassfield brings the extension ready made.</source>
+        <translation>La construction a échoué. Cliquez pour ouvrir Fenêtres dans Réglages et réessayer. Une nouvelle version de Grassfield apporte l’extension toute prête.</translation>
+    </message>
+    <message>
         <source>The updates are installed. Restart when you’re ready.</source>
         <translation>Les mises à jour sont installées. Redémarrez quand vous le souhaitez.</translation>
     </message>
@@ -24427,10 +24556,6 @@
     <message>
         <source>this version of Hyprland</source>
         <translation>cette version de Hyprland</translation>
-    </message>
-    <message>
-        <source>Window titlebars and minimize are unavailable (compositor extension not loaded).</source>
-        <translation>Les barres de titre et la réduction des fenêtres sont indisponibles (extension du compositeur non chargée).</translation>
     </message>
 </context>
 </TS>
