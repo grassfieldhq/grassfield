@@ -261,42 +261,6 @@ TestCase {
         tryVerify(() => listing.largeLive[delta] !== undefined);
     }
 
-    // A folder of a server that loads: nothing is known of the item yet, nothing is said (A5-55: "undefined – undefined").
-    function test_anItemNotKnownYetIsNotDescribed() {
-        const pane = test.paneIn(gallery);
-        verify(pane !== null);
-        listing.said = {};
-        compare(pane.info, null);
-        listing.said = {name: "photo.jpg", url: "file:///sandbox/photo.jpg", kind: "JPEG image", sizeText: "2 MB", isDir: false, size: 2000000, tags: ["Red", "Work"], tagKeys: ["Red", "Work"], tagColors: [0]};
-        compare(pane.info.name, "photo.jpg");
-        // Its tags show in the field, though the pane was made with none (S2-17).
-        const input = findChild(gallery, "previewTagInput");
-        tryVerify(() => test.textIn(input, "Red, Work"), 1000);
-        compare(input.placeholderText, "");
-        listing.said = null;
-    }
-
-    function paneIn(item: var): var {
-        if (item.showMore !== undefined && item.info !== undefined)
-            return item;
-        for (let i = 0; i < item.children.length; i++) {
-            const found = test.paneIn(item.children[i]);
-            if (found)
-                return found;
-        }
-        return null;
-    }
-
-    function textIn(item: var, text: string): bool {
-        if (item.text === text && item.visible)
-            return true;
-        for (let i = 0; i < item.children.length; i++) {
-            if (test.textIn(item.children[i], text))
-                return true;
-        }
-        return false;
-    }
-
     function test_tagsFieldAddsWhatWasTyped() {
         const input = findChild(gallery, "previewTagInput");
         verify(input !== null);
@@ -332,6 +296,42 @@ TestCase {
             incoming.Drag.active = false;
         }
         listing.url = "file:///sandbox";
+    }
+
+    // A folder of a server that loads: nothing is known of the item yet, nothing is said (A5-55: "undefined – undefined").
+    function test_anItemNotKnownYetIsNotDescribed() {
+        const pane = test.paneIn(gallery);
+        verify(pane !== null);
+        listing.said = {};
+        compare(pane.info, null);
+        listing.said = {name: "photo.jpg", url: "file:///sandbox/photo.jpg", kind: "JPEG image", sizeText: "2 MB", isDir: false, size: 2000000, tags: ["Red", "Work"], tagKeys: ["Red", "Work"], tagColors: [0]};
+        compare(pane.info.name, "photo.jpg");
+        // Its tags show in the field, though the pane was made with none (S2-17).
+        const input = findChild(gallery, "previewTagInput");
+        tryVerify(() => test.textIn(input, "Red, Work"), 1000);
+        compare(input.placeholderText, "");
+        listing.said = null;
+    }
+
+    function paneIn(item: var): var {
+        if (item.showMore !== undefined && item.info !== undefined)
+            return item;
+        for (let i = 0; i < item.children.length; i++) {
+            const found = test.paneIn(item.children[i]);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    function textIn(item: var, text: string): bool {
+        if (item.text === text && item.visible)
+            return true;
+        for (let i = 0; i < item.children.length; i++) {
+            if (test.textIn(item.children[i], text))
+                return true;
+        }
+        return false;
     }
 
     // A drag from the strip brackets the system drag with the tab's dragStarted and dragFinished (BrowserTab keeps the

@@ -22,7 +22,6 @@ QPair<QString, QString> split(const QString &name, bool isDir)
     const int stem = FileLogic::baseNameLength(name, isDir);
     return {name.left(stem), name.mid(stem)};
 }
-
 } // namespace
 
 QStringList newNames(const QStringList &names, const QList<bool> &isDir, const Options &options, const QDateTime &now)

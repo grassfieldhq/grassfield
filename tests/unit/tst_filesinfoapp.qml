@@ -242,23 +242,6 @@ TestCase {
         compare(win.isApplication, false);
     }
 
-    // Owner report 2026-11-22: Get Info's Open with is shown for every document, also one no application lists, and ends with
-    // Other…: the app picked there (a web app whose desktop file lists no type) is chosen, and Change All… makes it the
-    // type's default.
-    function test_openWithOtherChoosesAnyApplication() {
-        const w = createTemporaryObject(fileComponent, test);
-        verify(w);
-        verify(w.openWithShown, "shown although no application lists text/plain here");
-        fakeApp.otherAnswer = {id: "webapp-docs.desktop", name: "Docs Web App"};
-        fakeApp.defaultsSet = [];
-        w.pickOpenWith(w.otherId);
-        compare(w.chosenApp, "webapp-docs.desktop");
-        verify(w.openWithApps.some(a => a.id === "webapp-docs.desktop" && a.name === "Docs Web App"), "listed in the popup");
-        verify(fakeApp.setDefaultApplication(w.mimeType, w.chosenApp));
-        compare(fakeApp.defaultsSet[0].id, "webapp-docs.desktop");
-        fakeApp.otherAnswer = null;
-    }
-
     // The card's sections in the order they are read: Open with, then Sharing & Permissions with all its rows under it (A5-36); a
     // small file's size once; the name on the disk of a folder shown under another one (A5-41).
     function test_sectionsAndSize() {
@@ -280,5 +263,22 @@ TestCase {
         compare(win.firstRows.find(r => r.label === "Size:").value, "120 KB (120,000 bytes)");
         compare(win.rows.find(r => r.label === "Name on disk:").value, "Downloads");
         fakeApp.permissionsResult = {valid: false};
+    }
+
+    // Owner report 2026-11-22: Get Info's Open with is shown for every document, also one no application lists, and ends with
+    // Other…: the app picked there (a web app whose desktop file lists no type) is chosen, and Change All… makes it the
+    // type's default.
+    function test_openWithOtherChoosesAnyApplication() {
+        const w = createTemporaryObject(fileComponent, test);
+        verify(w);
+        verify(w.openWithShown, "shown although no application lists text/plain here");
+        fakeApp.otherAnswer = {id: "webapp-docs.desktop", name: "Docs Web App"};
+        fakeApp.defaultsSet = [];
+        w.pickOpenWith(w.otherId);
+        compare(w.chosenApp, "webapp-docs.desktop");
+        verify(w.openWithApps.some(a => a.id === "webapp-docs.desktop" && a.name === "Docs Web App"), "listed in the popup");
+        verify(fakeApp.setDefaultApplication(w.mimeType, w.chosenApp));
+        compare(fakeApp.defaultsSet[0].id, "webapp-docs.desktop");
+        fakeApp.otherAnswer = null;
     }
 }
