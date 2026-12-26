@@ -16,7 +16,7 @@ trap cleanup EXIT
 fails=0
 check() { if [[ $2 == "$3" ]]; then echo "PASS: greeter conversation: $1"; else echo "FAIL: greeter conversation: $1: got '$2', want '$3'"; fails=1; fi; }
 mkdir -m 700 "$tmp/rt" "$tmp/shell"
-sed 's#"GREETER_UI"#"ui"#' "$root/tests/shell/greeter_conversation.d/probe.qml" >"$tmp/shell/shell.qml"
+sed 's#"GREETER_UI"#"ui"#' "$root/tests/shell/greeter_conversation.d/probe.qml.in" >"$tmp/shell/shell.qml"
 ln -s "$root/packaging/greetd/ui" "$tmp/shell/ui"
 run() { # fake greetd's options...: the screen's lines
   python3 -I "$root/tests/shell/fake_greetd.py" --socket "$tmp/g.sock" --log "$tmp/g.log" --password correct-horse-7 "$@" >"$tmp/fake.out" 2>&1 &

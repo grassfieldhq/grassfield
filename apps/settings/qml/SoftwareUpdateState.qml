@@ -418,10 +418,10 @@ QtObject {
 
     // Omarchy's terminal closed and the person came back to this window: what it was opened for may be done.
     readonly property Connections front: Connections {
-        target: Qt.application
+        target: Application
 
-        function onStateChanged(): void {
-            if (Qt.application.state === Qt.ApplicationActive)
+        function onActiveChanged(): void {
+            if (Application.active)
                 root.readPending();
         }
     }
