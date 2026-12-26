@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Grassfield.Ui
 import qs.lib
 import qs.notifications
 import qs.platform
@@ -142,5 +143,180 @@ Singleton {
             break;
         }
         return true;
+    }
+
+    // ---- A list of steps, in order, and its undo ----
+
+    // The records (Steps.js) of the steps of the last list that ran and can be put back. In memory only.
+    property var undoable: []
+    // While a list runs or is put back: the steps left, the records so far, and what goes on after a wait.
+    property var left: []
+    property var records: []
+    property var goOn: null
+
+    // What each step of the list did, in its order: [{step, done}].
+    signal ended(var results)
+
+    // Runs `steps`; false and nothing at all when one of them is not in the list, or while the session is locked. A list that still waits
+    // for a window ends there: the last one asked for wins.
+    function run(steps: var): bool {
+        if (!Array.isArray(steps) || steps.length === 0 || !steps.every(s => StepsJs.valid(s)) || SessionState.refuses("search"))
+            return false;
+        if (root.goOn !== null)
+            root.finish();
+        root.undoable = [];
+        root.left = steps.slice();
+        root.next();
+        return true;
+    }
+
+    function next(): void {
+        root.goOn = null;
+        if (root.left.length === 0) {
+            root.finish();
+            return;
+        }
+        const step = root.left[0];
+        const opened = root.records.some(r => r.done && r.step.action === "open" && r.step.value === step.app);
+        if (opened && root.addressOf(step) === "") {
+            root.waitWindow(step);
+            return;
+        }
+        // Where the windows are is read just before, so that a window moved since the last reply goes back to the right place.
+        if ((step.action === "place" || step.action === "arrange") && root.available(step.action))
+            root.readPlaces(() => root.take(step));
+        else
+            root.take(step);
+    }
+
+    function take(step: var): void {
+        const window = StepsJs.ACTIONS[step.action].window === true;
+        const spot = step.action === "place" || step.action === "arrange";
+        const address = window ? root.addressOf(step) : "";
+        const before = spot ? root.tiling.places : window && address === "" ? null : root.state(step);
+        const done = root.apply(step);
+        root.records.push({
+            step: step,
+            address: address,
+            before: before,
+            after: spot || !done ? null : root.state(step),
+            done: done
+        });
+        root.left = root.left.slice(1);
+        root.next();
+    }
+
+    function finish(): void {
+        const all = root.records.concat(root.left.map(s => ({step: s, done: false})));
+        waiting.stop();
+        root.goOn = null;
+        root.left = [];
+        root.records = [];
+        if (all.length === 0)
+            return;
+        root.undoable = all.filter(r => r.done && StepsJs.leavesUndo(r));
+        root.ended(all.map(r => ({step: r.step, done: r.done})));
+    }
+
+    // Puts back what was there before the last list, last step first; what the person changed since stays. Once only.
+    function undo(): bool {
+        if (root.goOn !== null)
+            root.finish();
+        if (root.undoable.length === 0 || SessionState.refuses("search"))
+            return false;
+        const back = root.undoable;
+        root.undoable = [];
+        if (back.some(r => r.step.action === "place" || r.step.action === "arrange"))
+            root.readPlaces(() => root.putBack(back));
+        else
+            root.putBack(back);
+        return true;
+    }
+
+    function putBack(back: var): void {
+        root.goOn = null;
+        if (SessionState.refuses("search"))
+            return;
+        for (const b of StepsJs.statesBack(back)) {
+            const step = b.record.step;
+            if (step.action === "minimize") {
+                const top = root.windows.toplevelByAddress(b.record.address);
+                if (top !== null && root.windows.isMinimized(top))
+                    root.windows.unminimize(top);
+            } else if (StepsJs.kept(b.record, root.state(step))) {
+                // Calm goes back to its end, unless that time has passed.
+                if (step.action === "calm" && b.before.on && b.before.until > Date.now())
+                    Notifications.setCalmUntil(b.before.until);
+                else
+                    root.apply({
+                        action: step.action,
+                        value: step.action === "calm" ? (b.before.on && b.before.until === 0 ? "on" : "off") : StepsJs.valueOf(step.action, b.before)
+                    });
+            }
+        }
+        for (const w of StepsJs.placesBack(back, root.tiling.places ?? {})) {
+            const top = root.windows.toplevelByAddress(w.address);
+            if (top === null)
+                continue;
+            if (w.to !== null && w.to.layout !== "" && w.to.zone >= 0)
+                root.windows.placeInZone(top, w.to.layout, w.to.zone);
+            else
+                root.windows.tile(top, w.to !== null && w.to.place !== "" ? w.to.place : "previous");
+        }
+    }
+
+    function addressOf(step: var): string {
+        const top = StepsJs.ACTIONS[step.action].window ? root.windowOf(step) : null;
+        return top !== null ? root.windows.addressOf(top) : "";
+    }
+
+    // Test hook, as `windows`: a stand-in for the reader of the plugin's reply.
+    property var tiling: TilingLink
+
+    // One wait at a time: a reply about the windows' places, or a window that opens.
+    function readPlaces(then: var): void {
+        if (!root.windows.canTile) {
+            then();
+            return;
+        }
+        root.goOn = then;
+        root.tiling.refresh();
+    }
+
+    Connections {
+        target: root.tiling
+
+        function onPlacesRead(): void {
+            if (root.goOn !== null && !waiting.running)
+                root.goOn();
+        }
+    }
+
+    function waitWindow(step: var): void {
+        waiting.ends = Date.now() + Tokens.searchStepWindowWaitMs;
+        waiting.step = step;
+        root.goOn = () => root.next();
+        waiting.start();
+    }
+
+    Timer {
+        id: waiting
+
+        property double ends: 0
+        property var step: null
+
+        interval: Tokens.searchStepWindowPollMs
+        repeat: true
+        onTriggered: {
+            const there = root.addressOf(step) !== "";
+            if (!there && Date.now() < ends)
+                return;
+            stop();
+            // Too late: this step is refused as any step without its window, and the list goes on.
+            if (there)
+                root.next();
+            else
+                root.take(step);
+        }
     }
 }

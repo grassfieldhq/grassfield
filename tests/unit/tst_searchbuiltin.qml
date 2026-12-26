@@ -24,7 +24,7 @@ TestCase {
     function words(extra) {
         const t = {subtitleSystem: "System command", subtitleWindow: "Window", appearance: "Toggle Appearance", appearanceWords: ["theme"],
             appearanceDark: "Dark", appearanceLight: "Light", darkAppearance: "Dark Appearance", darkWords: ["dark"], lightAppearance: "Light Appearance", lightWords: ["light"],
-            autoAppearance: "Automatic Appearance", autoWords: ["theme"], volumeSetFmt: "Set Volume to %1%", tileNamedFmt: "Move %1: %2", minimizeNamedFmt: "Minimize %1", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
+            autoAppearance: "Automatic Appearance", autoWords: ["theme"], undo: "Undo", undoAll: "Undo All", undoWords: ["undo"], volumeSetFmt: "Set Volume to %1%", tileNamedFmt: "Move %1: %2", minimizeNamedFmt: "Minimize %1", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
             showDesktop: "Show Desktop", showDesktopWords: [], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
@@ -41,11 +41,11 @@ TestCase {
     }
 
     function sysState(extra) {
-        return Object.assign({dark: true, appearance: "dark", trashEmpty: false, audioReady: true, muted: false, mediaAvailable: true, playing: false}, extra || {});
+        return Object.assign({dark: true, appearance: "dark", trashEmpty: false, audioReady: true, muted: false, mediaAvailable: true, playing: false, undo: []}, extra || {});
     }
 
     function sysAct() {
-        return {set: rec("set"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"),
+        return {set: rec("set"), undo: rec("undo"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"),
             volumeKey: rec("volume")};
     }
 
@@ -117,6 +117,33 @@ TestCase {
         runId(r, "sys.volume.mute");
         runId(r, "sys.media.toggle");
         compare(calls, ["set:mute:off", "set:media:pause"]);
+    }
+
+    // Undo says what it puts back, and is there only when something can be.
+    function test_undo() {
+        const at = undo => Commands.find(reg(Builtin.systemCommands(words(), sysState({undo: undo}), sysAct(), refuses)), "sys.undo");
+        verify(!Commands.isAvailable(at([])));
+        compare([at(["Mute"]).title, at(["Mute"]).subtitle], ["Undo", "Mute"]);
+        const all = at(["Dark Appearance", "Set Volume to 40%"]);
+        verify(Commands.isAvailable(all));
+        compare([all.title, all.subtitle], ["Undo All", "Dark Appearance, Set Volume to 40%"]);
+        all.run([], "row");
+        compare(calls, ["undo"]);
+    }
+
+    function test_stepTitle_data() {
+        const is = (action, value, want, name) => ({tag: action + " " + value + " " + (name ?? ""), step: {action: action, value: value}, name: name ?? "", want: want});
+        return [
+            is("appearance", "dark", "Dark Appearance"), is("appearance", "auto", "Automatic Appearance"), is("volume", 0, "Set Volume to 0%"), is("mute", "on", "Mute"),
+            is("mute", "off", "Unmute"), is("media", "play", "Play"), is("media", "next", "Next Track"), is("calm", "hour", "Do Not Disturb for 1 Hour"),
+            is("calm", "off", "Turn Do Not Disturb Off"), is("nightlight", "on", "Turn Night Light On"), is("place", "left", "Move Window: Left"),
+            is("place", "left", "Move Files: Left", "Files"), is("place", "previous", "Return to Previous Size"), is("arrange", "left-right", "Arrange Windows: Left & Right"),
+            is("minimize", "on", "Minimize Window"), is("minimize", "on", "Minimize Files", "Files")
+        ];
+    }
+
+    function test_stepTitle(data) {
+        compare(Builtin.stepTitle(words(), data.step, data.name), data.want);
     }
 
     function test_windowOfTheQuery() {

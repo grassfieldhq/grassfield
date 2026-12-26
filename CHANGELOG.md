@@ -27,7 +27,7 @@ Format: one section per version, newest first.
 
 - New: Search sets what you name. "Dark Appearance", "Light Appearance" and "Automatic Appearance" are commands of their own, and
   "volume 40" sets the volume to 40%. "files left" puts the window of Files on the left, and "minimize files" minimizes it, whatever
-  window is in front.
+  window is in front. "undo" puts back what the last command changed, and leaves alone what you changed since.
 
 ## 1.0.0-rc14 (release candidate, 2026-12-13)
 

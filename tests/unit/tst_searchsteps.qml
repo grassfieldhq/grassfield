@@ -68,6 +68,78 @@ TestCase {
         verify(!holds("place", "left", "left") && !holds("open", "a", "a"), "placed and opened again");
     }
 
+    function rec(action, value, before, address, after) {
+        return {step: {action: action, value: value}, address: address ?? "", before: before, after: after ?? null, done: true};
+    }
+
+    function test_leavesUndo() {
+        verify(Steps.leavesUndo(rec("volume", 40, 10)));
+        verify(!Steps.leavesUndo(rec("volume", 40, 40)), "it was there already");
+        verify(!Steps.leavesUndo(rec("open", "x", undefined)) && !Steps.leavesUndo(rec("settings", "sound", undefined)));
+        verify(!Steps.leavesUndo(rec("media", "next", true)) && Steps.leavesUndo(rec("media", "pause", true)));
+        verify(!Steps.leavesUndo(rec("place", "left", null, "a")), "its place was not known");
+        verify(Steps.leavesUndo(rec("place", "left", {}, "a")));
+        verify(Steps.leavesUndo(rec("minimize", "on", false, "a")) && !Steps.leavesUndo(rec("minimize", "on", true, "a")));
+    }
+
+    function back(records) {
+        return Steps.statesBack(records).map(b => b.record.step.action + (b.record.address === "" ? "" : " " + b.record.address) + " " + JSON.stringify(b.before));
+    }
+
+    function test_statesBack() {
+        compare(back([rec("appearance", "dark", "auto"), rec("volume", 40, 80), rec("mute", "on", false)]), ["mute false", "volume 80", 'appearance "auto"'], "last first");
+        compare(back([rec("volume", 40, 80), rec("mute", "on", false), rec("volume", 10, 40)]), ["volume 80", "mute false"], "set twice: what was there ahead of the first");
+        compare(back([rec("minimize", "on", false, "a"), rec("minimize", "on", false, "b"), rec("place", "left", {}, "c"), rec("open", "x", undefined)]), ["minimize b false", "minimize a false"]);
+        compare(back([]), []);
+    }
+
+    function test_kept() {
+        verify(Steps.kept(rec("volume", 40, 80), 40) && !Steps.kept(rec("volume", 40, 80), 41), "the person moved the volume since");
+        const hour = rec("calm", "hour", {on: false, until: 0}, "", {on: true, until: 500});
+        verify(Steps.kept(hour, {on: true, until: 500}));
+        verify(!Steps.kept(hour, {on: true, until: 900}), "for longer since");
+        verify(!Steps.kept(hour, {on: false, until: 0}), "it ended");
+        verify(Steps.kept(rec("calm", "off", {on: true, until: 0}), {on: false, until: 0}));
+    }
+
+    function test_valueOf() {
+        compare([Steps.valueOf("mute", true), Steps.valueOf("nightlight", false), Steps.valueOf("media", true), Steps.valueOf("volume", 12), Steps.valueOf("appearance", "auto")],
+            ["on", "off", "play", 12, "auto"]);
+    }
+
+    function at(place) {
+        return {place: place, layout: "", zone: -1, group: 0};
+    }
+
+    function zone(layout, index, group) {
+        return {place: "", layout: layout, zone: index, group: group};
+    }
+
+    function places(records, now) {
+        return Steps.placesBack(records, now).map(w => w.address + " " + (w.to === null ? "free" : w.to.place || w.to.layout + " " + w.to.zone));
+    }
+
+    function test_placesBack() {
+        compare(places([rec("place", "left", {}, "a")], {a: at("left")}), ["a free"]);
+        compare(places([rec("place", "left", {a: at("right")}, "a")], {a: at("left")}), ["a right"]);
+        compare(places([rec("place", "left", {a: zone("thirds", 2, 1)}, "a")], {a: at("left")}), ["a thirds 2"]);
+        compare(places([rec("place", "left", {a: at("left")}, "a")], {a: at("left")}), [], "it was there already");
+        compare(places([rec("place", "left", {}, "a")], {a: at("top")}), [], "the person moved it since");
+        compare(places([rec("place", "left", {}, "a")], {}), [], "moved by hand since");
+        compare(places([rec("place", "previous", {a: at("fill")}, "a")], {}), ["a fill"]);
+        compare(places([rec("place", "left", {}, "a"), rec("place", "right", {a: at("left")}, "a")], {a: at("right")}), ["a free"], "placed twice: ahead of the first");
+        compare(places([rec("place", "left", {}, "a"), rec("place", "right", {a: at("left")}, "b")], {a: at("left"), b: at("right")}), ["b free", "a free"], "last first");
+    }
+
+    function test_placesBackAfterAnArrangement() {
+        const before = {b: at("top"), z: at("fill")};
+        const now = {a: zone("left-right", 0, 7), b: zone("left-right", 1, 7), z: at("fill"), y: zone("left-right", 0, 3)};
+        compare(places([rec("arrange", "left-right", before, "a")], now), ["b top", "a free"], "the group it made, no other window");
+        compare(places([rec("arrange", "left-right", before, "a")], {a: at("fill"), b: zone("left-right", 1, 7)}), [], "the person placed it elsewhere since");
+        compare(places([rec("arrange", "left-right", before, "a")], {a: zone("left-right", 0, 0), b: zone("left-right", 1, 0)}), ["a free"], "without a group, that window alone");
+        compare(places([rec("place", "left", {}, "a"), rec("arrange", "left-right", {a: at("left"), b: at("top")}, "a")], now), ["b top", "a free"]);
+    }
+
     readonly property var apps: [
         {id: "org.grassfield.Files", name: "Files", genericName: "File Manager", comment: "", keywords: ["folder"]},
         {id: "org.gnome.Nautilus", name: "Files (GNOME)", genericName: "", comment: "", keywords: ["folder"]},

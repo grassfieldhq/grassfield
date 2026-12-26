@@ -256,7 +256,7 @@ One pull request each. "R12" is the dedicated security review.
 | 1.4 | Ask when Search finds nothing (P14, A3) | 1.2 |
 | 2.1 | **Built.** Commands that set a state: appearance, volume, mute, media, Calm, Night Light (D-10) | |
 | 2.2 | **Built.** Open an app or a Settings page; place, arrange, minimize windows (D-10) | 2.1 |
-| 2.3 | Undo All (D-10) | 2.1 |
+| 2.3 | **Built.** Undo All (D-10) | 2.1 |
 | 2.4 | The 100 sentences and the tool that scores a model (D-10) | 2.2; the measure on the owner's machine |
 | 2.5 | Say (D-10) | 1.1, 2.3, 2.4 passed, R12 |
 | 2.6 | Dictation in the field of Search | |

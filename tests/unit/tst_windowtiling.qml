@@ -611,6 +611,21 @@ TestCase {
         verify(!WindowTiling.isFilled(null, "a1"), "not known: not");
     }
 
+    // ADR-0094 D-10: where each window is, for Search's Undo.
+    function test_parsePlaces() {
+        const reply = '{"v":"gfc/1","type":"tiling","gen":3,"outputs":[{"name":"GF-REF","windows":['
+            + '{"address":"A1","state":"tiled","place":"left","layout":"","zone":-1,"sides":"","group":0},'
+            + '{"address":"b2","state":"suspended","place":"","layout":"left-right","zone":1,"sides":"","group":4},'
+            + '{"address":"xyz","state":"tiled","place":"fill","layout":""},{"address":"c3","place":3,"layout":""},null]}],"suggestion":null}';
+        const places = WindowTiling.parsePlaces(reply);
+        compare(Object.keys(places), ["a1", "b2"], "a malformed window left out");
+        compare(places.a1, {place: "left", layout: "", zone: -1, group: 0});
+        compare(places.b2, {place: "", layout: "left-right", zone: 1, group: 4});
+        compare(WindowTiling.parsePlaces('{"v":"gfc/1","type":"tiling","gen":1,"outputs":[],"suggestion":null}'), {});
+        for (const bad of ["", "not json", "null", '{"v":"gfc/2","type":"tiling","outputs":[]}', '{"v":"gfc/1","type":"tiling"}'])
+            compare(WindowTiling.parsePlaces(bad), null, bad);
+    }
+
     // #48 nested pass, MINOR D: the first window is selected as the picker opens, and a first Return takes it.
     function test_keptSelectionStartsOnTheFirstTile() {
         const three = ["a", "b", "c"];

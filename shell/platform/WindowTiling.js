@@ -481,6 +481,29 @@ function parseFilled(text) {
     return out;
 }
 
+// gfc1-reply: grassfield-tiling
+// Where the reply of `hyprctl grassfield-tiling` says each tiled window is: address (lower-case hex without 0x) -> {place, layout,
+// zone, group}, a window that is not there is free; null when the reply is malformed.
+function parsePlaces(text) {
+    let msg = null;
+    try {
+        msg = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    if (!msg || msg.v !== "gfc/1" || msg.type !== "tiling" || !Array.isArray(msg.outputs))
+        return null;
+    const out = {};
+    for (const o of msg.outputs) {
+        for (const w of (o && Array.isArray(o.windows) ? o.windows : [])) {
+            const address = w ? hexAddress(w.address) : "";
+            if (address !== "" && typeof w.place === "string" && typeof w.layout === "string")
+                out[address] = {place: w.place, layout: w.layout, zone: finite(w.zone) ? w.zone : -1, group: finite(w.group) ? w.group : 0};
+        }
+    }
+    return out;
+}
+
 // Window `address` (any address form) is filled: it is among `filled` (parseFilled; null or [] when not known: it is not).
 function isFilled(filled, address) {
     const a = hexAddress(address);

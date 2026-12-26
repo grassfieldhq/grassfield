@@ -35,23 +35,30 @@ Scope {
 
     // The states that rows set (ADR-0094 D-10).
     function set(action: string, value: var): void {
-        Steps.apply({
-            action: action,
-            value: value
-        });
+        Steps.run([
+            {
+                action: action,
+                value: value
+            }
+        ]);
     }
 
     // The same for the window `address`, or for the window of an app (`app`: a desktop entry's id).
     function setWindow(action: string, value: string, target: var): void {
-        Steps.apply(Object.assign({
-            action: action,
-            value: value
-        }, target));
+        Steps.run([Object.assign({
+                action: action,
+                value: value
+            }, target)]);
     }
 
     // The entry a query asks for by a value or a window of its own ("volume 40", "files left"), null for none.
     function typed(query: string): var {
         return root.typedVolume(query) ?? root.typedWindow(query);
+    }
+
+    // What a step does, in the words of its row.
+    function describe(step: var): string {
+        return Builtin.stepTitle(root.words, step, step.app !== undefined ? Apps.displayName(Apps.lookup(step.app)) || step.app : "");
     }
 
     // Search's own records of the apps (names in the shell's language).
@@ -81,12 +88,7 @@ Scope {
         const window = Steps.windowOf(target);
         if (window === null || Steps.windows.isMinimized(window))
             return null;
-        return Builtin.namedWindowCommand({
-            tileNamedFmt: qsTr("Move %1: %2", "an app's name, then a place on the screen"),
-            minimizeNamedFmt: qsTr("Minimize %1", "an app's name"),
-            subtitleWindow: qsTr("Window"),
-            places: root.places
-        }, ask, Steps.windows.addressOf(window), {
+        return Builtin.namedWindowCommand(root.words, ask, Steps.windows.addressOf(window), {
             set: (action, value) => root.setWindow(action, value, target)
         }, () => SessionState.refuses("search"));
     }
@@ -98,10 +100,7 @@ Scope {
             qsTr("set the to at", "the words allowed around them, as in \"set the volume to 40\", one space between them").split(" "));
         if (level < 0)
             return null;
-        return Builtin.volumeCommand({
-            volumeSetFmt: qsTr("Set Volume to %1%"),
-            subtitleSystem: qsTr("System command")
-        }, level, {
+        return Builtin.volumeCommand(root.words, level, {
             set: root.set
         }, () => SessionState.refuses("search"));
     }
@@ -119,10 +118,10 @@ Scope {
             fn(top);
     }
 
-    readonly property var entries: {
-        const t = {
+    readonly property var words: ({
             subtitleSystem: qsTr("System command"),
             subtitleWindow: qsTr("Window"),
+            undo: qsTr("Undo"), undoAll: qsTr("Undo All"), undoWords: [qsTr("undo"), qsTr("put back")],
             appearance: qsTr("Toggle Appearance"), appearanceWords: [qsTr("appearance"), qsTr("theme")],
             appearanceDark: qsTr("Dark"), appearanceLight: qsTr("Light"),
             darkAppearance: qsTr("Dark Appearance"), darkWords: [qsTr("dark mode"), qsTr("dark")],
@@ -134,6 +133,7 @@ Scope {
             showDesktop: qsTr("Show Desktop"), showDesktopWords: [qsTr("desktop"), qsTr("hide all windows")],
             volumeUp: qsTr("Volume Up"), volumeUpWords: [qsTr("louder"), qsTr("sound")],
             volumeDown: qsTr("Volume Down"), volumeDownWords: [qsTr("quieter"), qsTr("sound")],
+            volumeSetFmt: qsTr("Set Volume to %1%"),
             mute: qsTr("Mute"), unmute: qsTr("Unmute"), muteWords: [qsTr("silence"), qsTr("sound")],
             stateMuted: qsTr("Muted"), stateNotMuted: qsTr("Sound on"),
             play: qsTr("Play"), pause: qsTr("Pause"), playWords: [qsTr("music"), qsTr("media")],
@@ -151,6 +151,7 @@ Scope {
             },
             nextDisplay: qsTr("Move Window to Next Display"), previousDisplay: qsTr("Move Window to Previous Display"),
             displayWords: [qsTr("monitor"), qsTr("screen")],
+            tileNamedFmt: qsTr("Move %1: %2", "an app's name, then a place on the screen"), minimizeNamedFmt: qsTr("Minimize %1", "an app's name"),
             minimize: qsTr("Minimize Window"), minimizeWords: [qsTr("minimize"), qsTr("hide")],
             enterFullscreen: qsTr("Enter Full Screen"), exitFullscreen: qsTr("Exit Full Screen"), fullscreenWords: [qsTr("full screen"), qsTr("fullscreen")],
             stateOn: qsTr("On"), stateOff: qsTr("Off"), stateOnUntil: qsTr("On until %1"),
@@ -163,7 +164,10 @@ Scope {
             calmHour: qsTr("Calm for 1 Hour"), calmTomorrow: qsTr("Calm Until Tomorrow"),
             calmName: qsTr("calm"), calmWords: [qsTr("quiet"), qsTr("do not disturb"), qsTr("focus"), qsTr("silence"), qsTr("notifications")],
             nightLightTurnOn: qsTr("Turn Night Light On"), nightLightTurnOff: qsTr("Turn Night Light Off"), nightLightWords: [qsTr("warm colors"), qsTr("blue light")]
-        };
+        })
+
+    readonly property var entries: {
+        const t = root.words;
         const refuses = () => SessionState.refuses("search");
         const top = root.windowTop;
         const hyprTop = top ? Compositor.hyprlandToplevel(top) : null;
@@ -175,10 +179,12 @@ Scope {
             audioReady: Audio.deviceReady,
             muted: Audio.muted,
             mediaAvailable: Media.available,
-            playing: Media.playing
+            playing: Media.playing,
+            undo: Steps.undoable.map(r => root.describe(r.step))
         };
         const actSystem = {
             set: root.set,
+            undo: () => Steps.undo(),
             // The Dock menu's question; Power.run("emptytrash") deletes only after it is confirmed.
             emptyTrash: () => Popups.confirm(qsTr("Are you sure you want to permanently erase the items in the Trash?"), qsTr("You can’t undo this action."), qsTr("Empty Trash"), "emptytrash", {}, true, root.screenName),
             openTrash: () => Trash.open(),
