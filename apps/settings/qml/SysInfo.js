@@ -12,9 +12,29 @@ function osReleaseValue(text, key) {
     return "";
 }
 
+// The os-release text through `read` (a backend's readText): /etc/os-release, else /usr/lib/os-release, the fallback
+// os-release(5) names when the first is missing; "" when neither exists.
+function osReleaseText(read) {
+    for (const path of ["/etc/os-release", "/usr/lib/os-release"]) {
+        const file = read(path);
+        if (file && file.exists)
+            return file.text ?? "";
+    }
+    return "";
+}
+
 // "Omarchy 4.0.4" from os-release (NAME + VERSION_ID), "" when neither is present.
 function osLabel(text) {
     return (osReleaseValue(text, "NAME") + " " + osReleaseValue(text, "VERSION_ID")).trim();
+}
+
+// The distribution Grassfield runs on, for "based on …": Arch Linux for Omarchy and anything Arch-like, else os-release's
+// NAME ("Ubuntu"), "Linux" when the file says nothing.
+function baseSystem(text) {
+    const ids = (osReleaseValue(text, "ID") + " " + osReleaseValue(text, "ID_LIKE")).split(/\s+/);
+    if (ids.includes("arch") || ids.includes("omarchy"))
+        return "Arch Linux";
+    return osReleaseValue(text, "NAME") || "Linux";
 }
 
 // First "model name" of /proc/cpuinfo and the logical CPU count: {model, threads} ("" and 0 when absent). The page
