@@ -410,6 +410,15 @@ TestCase {
         }
         // Applications that open the selection (Open With's list).
         property var openWithApps: []
+        // The pictures of the selection Files can turn, and what was turned.
+        property var rotatable: []
+        property var turned: []
+        function rotatableImages(urls: var): var {
+            return urls.filter(url => fakeApp.rotatable.includes(String(url)));
+        }
+        function rotateImages(urls: var, clockwise: bool): void {
+            fakeApp.turned = fakeApp.turned.concat([[urls.map(String), clockwise]]);
+        }
         function applicationsFor(urls: var): var {
             return fakeApp.openWithApps;
         }
@@ -1238,6 +1247,56 @@ TestCase {
         folder.freeSpace = -1;
         compare(status.text, "3 items");
         folder.clear();
+    }
+
+    // The Menu key is about the selection (R-6.13.9): after Select All in a folder just opened, or with the current item taken out of the
+    // selection, it opened the folder's menu, or another item's, and the selection was lost.
+    function test_theMenuKeyIsAboutTheSelection() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const folder = tab.folder;
+        const about = () => {
+            tab.contextMenuForKeyboard(folder);
+            verify(browser.menuLayer.visible);
+            const ids = Array.from(browser.menuLayer.children).find(c => c.model !== undefined && c.currentIndex !== undefined).model.map(i => i.id ?? "-");
+            browser.menuLayer.close();
+            return ids.includes("trash") ? "items" : "folder";
+        };
+        folder.isApplications = false;
+        folder.currentRow = -1;
+        compare(about(), "folder");
+        folder.selected = [0, 1];
+        folder.selectedCount = 2;
+        compare(about(), "items");
+        folder.selected = [];
+        folder.selectedCount = 0;
+        compare(about(), "folder");
+    }
+
+    // Quick Actions, in the item menu of pictures Files can turn: all of the selection, or none.
+    function test_quickActionsOfPictures() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.isApplications = false;
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        const quick = () => tab.itemMenu(folder).find(i => i.id === "quickActions");
+        verify(quick() === undefined, "not a picture");
+        fakeApp.rotatable = folder.selectedUrls().map(String);
+        compare(quick().submenu.map(i => i.text), ["Rotate Left", "Rotate Right"]);
+        fakeApp.turned = [];
+        tab.runAction("rotateLeft", folder);
+        tab.runAction("rotateRight", folder);
+        compare(fakeApp.turned, [[fakeApp.rotatable, false], [fakeApp.rotatable, true]]);
+        folder.isTrash = true;
+        compare(tab.quickActions(folder), [], "not in the Trash");
+        folder.isTrash = false;
+        folder.selected = [];
+        folder.selectedCount = 0;
+        compare(tab.quickActions(folder), []);
+        fakeApp.rotatable = [];
     }
 
     // Open With (ADR-0035 5c-1): Finder's submenu, the type's applications then Other…, which asks for the Choose Application

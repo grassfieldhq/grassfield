@@ -98,14 +98,20 @@ TestCase {
         property int renamed: -1
         property int glances: 0
         property var win: null
+        // The quick actions of the selection (BrowserTab.quickActions), and the ones asked for.
+        property var quick: []
+        property var ran: []
+        function quickActions(model: var): var {
+            return tabItem.quick;
+        }
+        function runAction(id: string, model: var): void {
+            tabItem.ran = tabItem.ran.concat([id]);
+        }
         property var app: QtObject {
             property bool galleryInfo: true
             property var typedTags: []
             property var removedTags: []
 
-            function rotatableImages(urls: var): var {
-                return [];
-            }
             property int factsRevision: 0
             property var facts: []
             property var factsAsked: []
@@ -289,6 +295,44 @@ TestCase {
         tabItem.app.facts = [];
         tabItem.app.factsRevision++;
         tryVerify(() => !labels().includes("Taken 14/07/2026"));
+    }
+
+    // The strip under the pane: the first quick action, and More… for the others. No strip for an item that has none.
+    function test_theQuickActionsOfThePane() {
+        const named = name => {
+            const walk = item => {
+                if (item.visible && item.Accessible.role === Accessible.Button && item.Accessible.name === name)
+                    return item;
+                for (let i = 0; i < item.children.length; i++) {
+                    const found = walk(item.children[i]);
+                    if (found)
+                        return found;
+                }
+                return null;
+            };
+            return walk(gallery);
+        };
+        verify(!named("Rotate Left") && !named("More…"));
+        const opened = [];
+        tabItem.win = {previewExtension: 0, menuLayer: {open: (items, x, y, chosen) => opened.push({items: items, chosen: chosen})}};
+        tabItem.quick = [{id: "rotateLeft", icon: "rotate-left", text: "Rotate Left"}, {id: "rotateRight", text: "Rotate Right"}];
+        keyClick(Qt.Key_Home);
+        keyClick(Qt.Key_Right);
+        tryVerify(() => named("Rotate Left") !== null);
+        verify(!named("Rotate Right"), "under More…");
+        named("Rotate Left").Accessible.pressAction();
+        compare(tabItem.ran, ["rotateLeft"]);
+        const more = named("More…");
+        more.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Space);
+        compare(opened.length, 1);
+        compare(opened[0].items.map(i => i.text), ["Rotate Right"]);
+        opened[0].chosen("rotateRight");
+        compare(tabItem.ran, ["rotateLeft", "rotateRight"]);
+        tabItem.quick = [];
+        keyClick(Qt.Key_Home);
+        tryVerify(() => !named("More…"));
+        tabItem.win = null;
     }
 
     function test_tagsFieldAddsWhatWasTyped() {

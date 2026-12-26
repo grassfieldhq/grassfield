@@ -16,6 +16,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
+#include <QImageReader>
 #include <QJSEngine>
 #include <QSettings>
 #include <QStandardPaths>
@@ -590,6 +592,63 @@ TEST_F(FileOps, AMeasureThatIsStoppedAnswersNothing)
     // One that has answered, one there never was: nothing to stop.
     app.stopMeasuring(other);
     app.stopMeasuring(0);
+}
+
+// A quarter turn is a command like the others (R-6.13.7): undone by the other quarter, on its own thread.
+TEST_F(FileOps, ATurnIsUndoneAndRedone)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    QImage picture(40, 20, QImage::Format_RGB32);
+    picture.fill(Qt::blue);
+    for (int y = 0; y < 20; ++y)
+        for (int x = 0; x < 20; ++x)
+            picture.setPixelColor(x, y, Qt::red);
+    ASSERT_TRUE(picture.save(d("a.png")));
+    ASSERT_TRUE(picture.save(d("b.jpg"), "JPEG", 95));
+    write(d("notes.txt"), "n");
+    const auto size = [&](const char *name) { QImageReader reader(d(name)); reader.setAutoTransform(true); return reader.read().size(); };
+    app.rotateImages({url(d("a.png")), url(d("b.jpg"))}, true);
+    EXPECT_FALSE(app.canUndo()) << "not before the pictures are written";
+    app.undo(); // and pressed all the same, it takes back nothing else
+    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Rotate Right") && app.canUndo(); }));
+    EXPECT_EQ(size("a.png"), QSize(20, 40));
+    EXPECT_EQ(size("b.jpg"), QSize(20, 40));
+    const QByteArray turnedJpeg = read(d("b.jpg"));
+
+    app.undo();
+    EXPECT_FALSE(app.canUndo() || app.canRedo()) << "waits for its pictures";
+    ASSERT_TRUE(waitFor([&] { return app.canRedo(); }));
+    EXPECT_EQ(QImage(d("a.png")).convertToFormat(QImage::Format_RGB32), picture) << "every pixel as before";
+    EXPECT_EQ(size("b.jpg"), QSize(40, 20));
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore) << "one step for both";
+    EXPECT_EQ(app.redoText(), QStringLiteral("Redo Rotate Right"));
+    app.redo();
+    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Rotate Right") && app.canUndo(); }));
+    EXPECT_EQ(size("a.png"), QSize(20, 40));
+    EXPECT_EQ(read(d("b.jpg")), turnedJpeg);
+    EXPECT_FALSE(app.canRedo());
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
+
+    // One of them is gone: it is said, the other one turns back, and Redo is about that one only.
+    ASSERT_TRUE(QFile::remove(d("a.png")));
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return app.canRedo(); }));
+    EXPECT_EQ(size("b.jpg"), QSize(40, 20));
+    ASSERT_EQ(told.messages.size(), 1);
+    EXPECT_TRUE(told.messages.constFirst().contains(QStringLiteral("a.png")));
+    app.redo();
+    ASSERT_TRUE(waitFor([&] { return app.undoText() == QLatin1String("Undo Rotate Right") && app.canUndo(); }));
+    EXPECT_EQ(told.messages.size(), 1);
+    // None left: the command goes, and does not stand before the ones made earlier.
+    ASSERT_TRUE(QFile::remove(d("b.jpg")));
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return told.messages.size() == 2; }));
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore);
+    EXPECT_FALSE(app.canRedo());
+    // Nothing to turn: no command.
+    app.rotateImages({url(d("notes.txt"))}, false);
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore);
 }
 
 TEST_F(FileOps, UndoFollowsTheOrderOfTheCommandsWhoeverRecordedThem)

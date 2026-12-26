@@ -71,6 +71,13 @@ Platform.MenuBar {
         return bar.app.applicationsFor(f.selectedUrls(), true);
     }
 
+    // File > Quick Actions: what can be done to the selected pictures (BrowserTab.quickActions), read again on every selection.
+    readonly property var quickActions: {
+        const f = bar.folder;
+        void (f ? f.selectedCount : 0);
+        return bar.tab && bar.tab.quickActions ? bar.tab.quickActions(f) : [];
+    }
+
     // What Add to Sidebar would add (BrowserTab.sidebarCandidates), read again on every selection and Favorites change.
     readonly property var sidebarCandidates: {
         void bar.app.places.pinnedCount;
@@ -285,6 +292,25 @@ Platform.MenuBar {
             shortcut: "Ctrl+Y"
             enabled: bar.selectionKeysHere && bar.count > 0 && !bar.inTrash && !bar.inApplications
             onTriggered: bar.tab.glance()
+        }
+        Platform.Menu {
+            id: quickMenu
+            title: qsTr("Quick Actions")
+            enabled: bar.keysHere && bar.quickActions.length > 0
+
+            Instantiator {
+                model: bar.quickActions
+
+                delegate: Platform.MenuItem {
+                    required property var modelData
+
+                    text: modelData.text
+                    onTriggered: bar.tab.runAction(modelData.id, bar.folder)
+                }
+
+                onObjectAdded: (index, object) => quickMenu.insertItem(index, object as Platform.MenuItem)
+                onObjectRemoved: (index, object) => quickMenu.removeItem(object as Platform.MenuItem)
+            }
         }
         // The colour tags of the selection (the window's item menu shows them as a row of colour dots).
         Platform.Menu {

@@ -103,11 +103,11 @@ TestCase {
         property var segments: [{url: "file:///sandbox"}]
         property var activated: []
         property var chooser: null
+        function quickActions(model: var): var {
+            return [];
+        }
         property var app: QtObject {
             property bool columnPreview: false
-            function rotatableImages(urls: var): var {
-                return [];
-            }
             property int factsRevision: 0
             function factsOf(target: url, stamp: string): var {
                 return [];

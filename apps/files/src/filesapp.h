@@ -818,8 +818,19 @@ private:
         quint64 serial = 0;
         QString text;
         BatchOps::Steps steps;
+        // Pictures turned a quarter: the way back is the other quarter, done on their own thread and not as steps.
+        QStringList turned = {};
+        bool clockwise = false;
     };
     void recordCustom(const QString &text, const BatchOps::Steps &steps);
+    void recordCustom(CustomCommand command);
+    // Turns the pictures on m_rotations' thread, then tells `done` which of them were. Undo and Redo wait meanwhile: what they
+    // would take next is not known yet, or is about a picture that is being written.
+    void turn(const QStringList &paths, bool clockwise, const std::function<void(const QStringList &)> &done);
+    // The pictures an undo or a redo did turn stay in its command, wherever it is now; one that could not be turned leaves it (the
+    // person was told), so that it never stands in the way of the commands before it.
+    void keepTurned(quint64 serial, const QStringList &paths);
+    int m_turning = 0;
     // The tags and comments `steps` wrote are read again everywhere.
     void attributesWritten(const BatchOps::Steps &steps);
     bool customUndoIsNext() const;

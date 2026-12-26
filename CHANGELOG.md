@@ -6,6 +6,10 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: Undo and Redo work for a picture's rotation, one step for all the pictures turned at once.
+- Fixed, Files: the Menu key after Select All opens the menu of the selected items. In a folder just opened it opened the folder's menu, and
+  the selection was lost.
+- New, Files: Quick Actions in the item menu and in the File menu turn the selected pictures, with the preview pane hidden too.
 - New, Files: change a file's name in its card. A name that can't be used is refused there, with the reason.
 - New, Files: a card that shows whatever you select, beside the list (View > Show Selection Card, Ctrl+Alt+I). It turns with the arrows,
   shows what several items have in common, and closes with its window.

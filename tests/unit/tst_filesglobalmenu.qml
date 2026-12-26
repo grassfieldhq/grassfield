@@ -181,6 +181,33 @@ TestCase {
 
     // Open With > Other… (ADR-0035 5c-1): for files, whatever the applications for them; it asks the tab for the Choose
     // Application panel. Not for a folder, not in Applications.
+    // File > Quick Actions: the selected pictures', as in the item menu (BrowserTab.quickActions).
+    function test_quickActions() {
+        const tab = fakeWin.tab;
+        const ran = [];
+        fakeWin.tab = Object.assign({}, tab, {
+            quickActions: f => f.selectedUrls().includes("file:///sandbox/item3") ? [{id: "rotateLeft", text: "Rotate Left"}, {id: "rotateRight", text: "Rotate Right"}] : [],
+            runAction: (id, f) => ran.push(id)
+        });
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar);
+        const menu = findMenu(bar, "Quick Actions");
+        verify(menu !== null);
+        select([0], {0: false});
+        verify(!menu.enabled);
+        // One item to one item: the count stays 1.
+        folderItem.rows = [3];
+        folderItem.selectedCount = 0;
+        folderItem.selectedCount = 1;
+        verify(menu.enabled);
+        compare(Array.from(menu.items).map(i => i.text), ["Rotate Left", "Rotate Right"]);
+        findAny(bar, "Rotate Right").triggered();
+        compare(ran, ["rotateRight"]);
+        select([], {});
+        verify(!menu.enabled);
+        fakeWin.tab = tab;
+    }
+
     function test_openWithOther() {
         const bar = createTemporaryObject(menuComponent, test);
         verify(bar);
