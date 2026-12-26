@@ -64,8 +64,8 @@ single instance.
    picture (`.svg`, `.svgz`) over 8 MiB is refused from its size ("This file is too large to preview."), never parsed.
    A picture that cannot be shown as it is says so, or shows what there is of it (audit of 2026-12-26, A5-50): a JPEG over the P9 caps
    is read smaller, by halves (`reducedSize`), with a line under the picture that says it and its true size in Info; a file cut
-   before its end (a copy that stopped) shows its beginning with "This picture is damaged: a part of it is missing."
-   (`jpegIsCut`); an empty file says "This file is empty.". The line is `Content.qml`'s `contentNote`, on the panel class of the Mist.
+   before its end (a copy that stopped) shows its beginning with "This picture is damaged: the end of the file is missing."
+   (`jpegIsCut`); an empty file says "This file is empty.". The line is a quiet strip under the view (`Content.qml`, `contentNote`).
    Every file shown is inspected (type sniffing, size, frames, text) on a worker thread (`PreviewApp.requestInspect`,
    `inspected`; the newest request counts): the window shows the file's name meanwhile, no message and no viewer, and a
    sidebar text plate's first lines are read on a worker too (`snippetFor`).
@@ -74,8 +74,7 @@ single instance.
    A11-48), thumbnails, text search (Ctrl+F, Enter next, Shift+Enter previous, Esc closes). The match shown is said ("2 of 3"),
    counted from the first; the marks are the accent colour, not Qt's own cyan and yellow, and the page is scrolled so that a third of
    the window stands above and below the match (A5-45; at once under Reduce Motion).
-   A document protected by a password asks for it in the window (A5-47): a password field and Open, "That password isn’t the right
-   one." and the field again after a wrong one. The password is held by QtPdf for the document shown and is written nowhere; the
+   A document protected by a password asks for it in the window (A5-47): a password field and Open, "This password does not open it. Try again." after a wrong one. The password is held by QtPdf for the document shown and is written nowhere; the
    document's thumbnails and pages follow. It is not printed from the Viewer: the print sheet has no password to open it with.
 5. P5 Text and code (`TextView.qml`): read only, monospace, always `PlainText` (never markup), selectable; zoom
    scales the font. A text over 64 K characters comes in pieces of whole lines (`inspect` `chunks`) laid out by a list,
@@ -252,7 +251,7 @@ single instance.
       picture is selected (P13), Copy takes the text.
     - **Crop…** (Ctrl+K, Tools, the picture's menu; `CropLayer.qml`, `Crop.js`): what stays is clear, the rest is dimmed. The frame
       is pulled by its corners and sides, moved by its inside, drawn again outside it; the arrows move it by one pixel (Ctrl by ten,
-      Shift changes its size); Enter or Save a Copy…, Esc or Cancel in the bar at the bottom.
+      Shift changes its size); Enter or Save This Part…, Esc or Cancel in the bar at the bottom.
     - **Save a Copy…** (Ctrl+Shift+E, File; `SaveCopySheet.qml`): the width in pixels (never more than there are; the height follows)
       and the format (those Qt writes among JPEG, PNG, WebP and TIFF). The copy is a new file beside the picture, "name 2.ext", the
       first free number: no file is ever written over, the picture itself is only read, and a copy that fails (a full disk, a

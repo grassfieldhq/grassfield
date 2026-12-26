@@ -834,10 +834,9 @@ apps. Grassfield.Ui's `HorizonProgress` draws it; nothing else draws a progress 
 Capture's editor and the Viewer share one crop (R-4.1.3; audit of 2026-12-26, A11-48): what stays is clear under a frame in the
 accent (`screenshot.cropBorderWidth`), the rest is dimmed by `screenshot.cropScrimOpacity`, eight square handles
 (`screenshot.handleSize`, their hit target `density.minHit`), and the size in pixels in a small label at the frame, above it or inside when there
-is no room. Its two answers stand in a bar at the bottom of the picture, on the panel class of the Mist. The arrows do all of it.
+is no room. Its two answers are buttons at the foot of the picture. The arrows do all of it.
 
-A picture shown other than as it is says so in one line under it, on the same class (the Viewer's `contentNote`): turned on the screen
-only, read smaller, damaged, a text's beginning. A thing just done (Copied, saved as "name") is one line at the same place that goes by
+A picture shown other than as it is says so in one line under it, on a quiet strip (the Viewer's `contentNote`): turned on the screen only, read smaller, damaged, a text's beginning. A thing just done (Copied, saved as "name") is one line in a capsule of the panel class over the foot of the picture, which goes by
 itself. Neither is an alert: nothing waits for an answer.
 
 A recording's card (Capture) has the recording's first picture with a play mark on it, and under it "Recording · 0:07 · Videos": what it is, how

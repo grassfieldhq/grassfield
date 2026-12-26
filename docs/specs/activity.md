@@ -332,7 +332,7 @@ items (Settings does it); a background collector; any network access.
   AM51's descriptor; `refused`, none of these within 10 s (`qs` starting included; ADR-0038 AD49 as amended), or no
   projection for a process of an app unit → the sheet stays with "The process couldn't be quit safely." and only Cancel
   and Force Quit. A process without windows → `SIGTERM` through AM51's descriptor; one that is still there 5 s later
-  (`ProcessActions::kStillThereMs`) is said: "“%1” hasn’t quit. Stop it?", Cancel and Stop (audit of 2026-12-26, A5-57: Quit did
+  (`ProcessActions::kStillThereMs`) is said: "“%1” did not quit. Stop it?", Cancel and Stop (audit of 2026-12-26, A5-57: Quit did
   nothing and said nothing; a command run in a terminal too). A command run in a terminal (a controlling
   terminal, and a parent in the same app unit: not the process that started the unit) → `SIGTERM` (ADR-0038 AD43, the
   integrator's decision on the review of 1153365).

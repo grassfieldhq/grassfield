@@ -1182,7 +1182,7 @@ void ProcessTable::rebuild()
         emit dataChanged(index(first), index(i - 1));
     }
     m_sortKeys.clear();
-    setOthers(others);
+    setOthers(m_search.isEmpty() ? others : TableRow()); // a search looks for one thing: the rest is not it
     pruneSelection();
     if (count() != before)
         emit countChanged();

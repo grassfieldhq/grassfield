@@ -1132,39 +1132,15 @@ Window {
         }
     }
 
-    // What was just done, for a moment, over the foot of the view.
-    Item {
+    SaidCapsule {
         objectName: "said"
         z: 3
-        visible: viewerWin.said !== ""
+        text: viewerWin.said
+        maximumWidth: content.width - 2 * Tokens.spacingLg
         anchors {
             horizontalCenter: content.horizontalCenter
             bottom: content.bottom
             bottomMargin: Tokens.spacingLg
-        }
-        width: Math.min(saidText.implicitWidth + 2 * Tokens.spacingLg, content.width - 2 * Tokens.spacingLg)
-        height: Tokens.toolbarCapsule
-
-        Material {
-            mistClass: "panel"
-            anchors.fill: parent
-            radius: height / 2
-        }
-        ElidedText {
-            id: saidText
-            anchors.fill: parent
-            anchors.leftMargin: Tokens.spacingLg
-            anchors.rightMargin: Tokens.spacingLg
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideMiddle
-            textFormat: Text.PlainText
-            text: viewerWin.said
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
-            Accessible.role: Accessible.AlertMessage
-            Accessible.name: text
         }
     }
 

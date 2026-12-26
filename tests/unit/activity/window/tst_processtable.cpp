@@ -455,6 +455,10 @@ TEST(ProcessTable, AppsFoldsTheHelpersIntoTheirApp)
     // What belongs to no app is one line, the system's and the kernel's work included (audit of 2026-12-26, A13-07); a column
     // that says nothing of a group is empty.
     EXPECT_EQ(f.table.others(), (QStringList{"Other programs", "12.0", "101 MB", ""}));
+    f.table.setSearch(QStringLiteral("kate"));
+    EXPECT_TRUE(f.table.others().isEmpty()) << "a search looks for one thing";
+    f.table.setSearch(QString());
+    EXPECT_FALSE(f.table.others().isEmpty());
 
     // The selection follows the app across samples; what is acted on is its own process.
     f.table.click(1, Qt::NoModifier);
