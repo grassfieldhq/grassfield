@@ -21,13 +21,13 @@ function languageOf(locale) {
 }
 
 // What a person typed, with the numbers in one plain form ("1000.5"): the grouping separators gone (spaces, no-break and
-// narrow no-break spaces between groups of three digits; commas between groups of three where the comma is not the decimal
+// narrow no-break spaces, and the apostrophes of Switzerland, straight or curly, between groups of three digits; commas between groups of three where the comma is not the decimal
 // point), a decimal comma read as the point. Text without digits is returned unchanged.
 function normalizeInput(text, locale) {
     let s = String(text);
     if (!/\d/.test(s))
         return s;
-    s = s.replace(/(\d)[   ](?=\d{3}(?!\d))/g, "$1");
+    s = s.replace(/(\d)[ \u00a0\u202f'\u2019](?=\d{3}(?!\d))/g, "$1");
     if (decimalPointOf(locale) !== ",")
         s = s.replace(/\d{1,3}(?:,\d{3})+(?!\d)/g, group => group.replace(/,/g, ""));
     return s.replace(/(\d),(\d)/g, "$1.$2");

@@ -7,7 +7,8 @@
 //
 // Grammar: expr = term (("+"|"-") term)* ; term = unary (("*"|"/"|"%") unary)* ;
 //          unary = "-" unary | "+" unary | power ; power = atom ("^" unary)? ;
-//          atom = number | const | func "(" expr ")" | "(" expr ")" ; postfix "%" after an atom = /100.
+//          atom = number | const | func "(" expr ")" | "(" expr ")" | "√" atom ; postfix "%" after an atom = /100.
+// Written as people write them (desugar, implied): "2+2=", "5 x 3" (the letter between two numbers), "2**8", "2(3+4)", "2√9".
 
 const MAX_LENGTH = 200;
 const MAX_DEPTH = 250;
@@ -44,7 +45,37 @@ function isFunctionName(name) {
     return ["sqrt", "sin", "cos", "tan", "ln", "log"].indexOf(name) !== -1;
 }
 
+// What is typed by hand, in the signs of the grammar: a final "=" says nothing more, an "x" between two numbers or parentheses is
+// a multiplication ("0x1f" stays a number of base 16), "**" is a power.
+function desugar(text) {
+    return text.replace(/\s*=\s*$/, "")
+        .replace(/([\d.)%])\s*x\s*(?=[\d.(√+-])/gi, (whole, before, at, all) => /(^|[^\d.])0$/.test(all.slice(0, at + 1)) && /^0x/i.test(all.slice(at)) ? whole : before + "*")
+        .replace(/\*\*/g, "^");
+}
+
+// Where the multiplication is not written ("2(3+4)", "(1+2)(3+4)", "2√9", "2pi"): true between these two tokens. A number then "e"
+// is not one: "2e" is an ordinal in French.
+function implied(before, after) {
+    if (before.t !== "num" && before.t !== ")" && !(before.t === "id" && before.v === "pi"))
+        return false;
+    if (after.t === "num")
+        return before.t === ")";
+    return after.t === "(" || after.t === "√" || after.t === "id" && (after.v === "pi" || isFunctionName(after.v));
+}
+
 function tokenize(text) {
+    const tokens = [];
+    for (const token of rawTokens(text) || [null]) {
+        if (!token)
+            return null;
+        if (tokens.length > 0 && implied(tokens[tokens.length - 1], token))
+            tokens.push({t: "*"});
+        tokens.push(token);
+    }
+    return tokens;
+}
+
+function rawTokens(text) {
     const tokens = [];
     let i = 0;
     while (i < text.length) {
@@ -63,7 +94,7 @@ function tokenize(text) {
                 j++;
             tokens.push({t: "id", v: text.slice(i, j)});
             i = j;
-        } else if ("+-*/%^()".indexOf(c) !== -1) {
+        } else if ("+-*/%^()√".indexOf(c) !== -1) {
             tokens.push({t: c});
             i++;
         } else if (c === "×") {
@@ -83,7 +114,7 @@ function tokenize(text) {
 function evaluate(input) {
     if (typeof input !== "string" || input.length === 0 || input.length > MAX_LENGTH)
         return {ok: false};
-    const tokens = tokenize(input.toLowerCase());
+    const tokens = tokenize(desugar(input.toLowerCase()));
     if (!tokens || tokens.length === 0)
         return {ok: false};
     let pos = 0;
@@ -163,6 +194,8 @@ function evaluate(input) {
             if (failed || peek() !== ")")
                 return fail();
             pos++;
+        } else if (tok.t === "√") {
+            v = Math.sqrt(atom(depth + 1));
         } else if (tok.t === "id") {
             if (isFunctionName(tok.v)) {
                 if (peek() !== "(")
@@ -202,7 +235,7 @@ function isExpression(input) {
         return false;
     if (/^\s*[a-z]+\s*$/i.test(input))
         return false;
-    return /[a-z+\-*/%^()×÷]/i.test(input);
+    return /[a-z+\-*/%^()×÷√]/i.test(input);
 }
 
 // Display text: 12 significant digits, no trailing zeros, written in the locale (a decimal comma and grouping in French,
@@ -270,7 +303,7 @@ function percentPhrase(input, locale) {
 function answer(input, locale) {
     if (typeof input !== "string")
         return null;
-    const text = Numbers.normalizeInput(input, locale);
+    const text = desugar(Numbers.normalizeInput(input, locale));
     const phrased = percentPhrase(text, locale);
     if (phrased !== null && isFinite(phrased))
         return {value: phrased, text: format(phrased, locale)};

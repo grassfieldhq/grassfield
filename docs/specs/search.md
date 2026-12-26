@@ -22,7 +22,7 @@ The clipboard history (⌘4, the Clipboard view) has its own spec: `docs/specs/c
 ## Functional requirements
 1. S1 Open/close via IPC `search toggle` (bound to SUPER+SPACE) within 100 ms warm (P4).
 2. S2 App results ≤ 50 ms per keystroke on 300 desktop entries; fuzzy + prefix ranking, usage boost.
-3. S3 Calculator: arithmetic, parentheses, %, ^, constants; result copyable with Return (clipboard via wl-copy, in a transient scope of its own in a real session so that the copied text outlives a restart of the shell: `Apps.helperScoped`, ADR-0011 amendment 2026-11-30).
+3. S3 Calculator: arithmetic, parentheses, %, ^, √, constants, written by hand ("12*3=", "5 x 3", "2(3+4)"); result copyable with Return (clipboard via wl-copy, in a transient scope of its own in a real session so that the copied text outlives a restart of the shell: `Apps.helperScoped`, ADR-0011 amendment 2026-11-30).
 4. S4 Units: length, mass, temperature, data sizes; currency excluded (needs network).
 5. S5 Files: query localsearch asynchronously (max 20 results, ≤ 300 ms on 100k files), cancel stale queries.
 6. S6 Keyboard: ↑/↓, Page Down/Page Up (Ctrl+↓/Ctrl+↑) between groups, Tab opens the Actions of the selected row (command-palette.md §3.3, ADR-0067 D-11; Tab moved between groups before palette P3c), Shift+Tab to the last filter chip, Return open (an open app comes forward), Ctrl+Return reveal in Files (an app: a new window), Esc closes Actions, else clears, else closes.
@@ -38,11 +38,14 @@ The clipboard history (⌘4, the Clipboard view) has its own spec: `docs/specs/c
 
 ## Calculator and conversions in the session's language
 `Calc.js` and `Units.js` take the session's `Qt.locale()` (`Numbers.js` holds the shared reading and writing): a decimal comma
-and grouping spaces are read ("2,5 km en m", "1 000 + 5"; in English a comma between groups of three is grouping), the answer is
+and grouping spaces are read ("2,5 km en m", "1 000 + 5"; in English a comma between groups of three is grouping; the
+apostrophes of Switzerland, "1’234", everywhere), the answer is
 written with the language's decimal point and grouping ("19 560", "15,5343 mi"), conversions round by one rule (4 decimals
 from 1 up, the integer part never rounded, 4 significant digits below 1; exponent form beyond 1e15 and under 1e-6), the
 connectors are in, to, as, -> everywhere and also en, vers in French, and French unit names (kilomètres, pouces, pieds, livres,
-onces, grammes, octets, Ko, Mo, Go, Kio…) are understood. A command and a Settings page of the same title are one row (the
+onces, grammes, octets, Ko, Mo, Go, To, Kio…) are understood; in French the answer's unit is French too (`Units.label`: "5 000 Mo",
+"21 jours", "6,5617 pieds"; the international symbols stay, and a temperature always has its degree sign, "68 °F"). A calculation
+is read as people write it: a final "=", an "x" between two numbers, "**", "√", no sign before a parenthesis ("2(3+4)"). A command and a Settings page of the same title are one row (the
 command); in French the Settings page reads "Écran verrouillé" and the command "Verrouiller l’écran". Tests: `tst_searchunits`,
 `tst_searchcalc`, `tests/shell/search_locale`.
 
