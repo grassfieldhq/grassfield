@@ -174,7 +174,10 @@ bool isReadOnlyQuery(const QStringList &argv)
     // session). nmcli and bluetoothctl are therefore neither queries nor actions here.
     // Sound pane: the devices, and their PipeWire node names (the Type column).
     if (program == QLatin1String("wpctl"))
-        return args == QStringList{"status"} || args == QStringList{QStringLiteral("status"), QStringLiteral("-n")};
+        return args == QStringList{"status"} || args == QStringList{QStringLiteral("status"), QStringLiteral("-n")}
+            // The level of one app that plays, by its node's number.
+            || (args.size() == 2 && args.at(0) == QLatin1String("get-volume")
+                && QRegularExpression(QRegularExpression::anchoredPattern(QStringLiteral("[0-9]{1,9}"))).match(args.at(1)).hasMatch());
     // The output a processing one feeds (Omarchy 4.6's tool, read in full: pactl and pw-link lists, EasyEffects' own setting; it
     // writes nothing).
     if (program == QLatin1String("omarchy-audio-output-sink"))
@@ -497,7 +500,7 @@ bool isActionProgram(const QString &program)
         || program == QLatin1String("lp") || program == QLatin1String("cancel") || program == QLatin1String("timeout") || program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set")
         || program == QLatin1String("/usr/lib/grassfield/grassfield-report") || program == QLatin1String("/usr/lib/grassfield/grassfield-login")
         || program == QLatin1String("pw-play") || program == QLatin1String("grassfield-nightshift") || program == QLatin1String("gio")
-        || program == QLatin1String("busctl");
+        || program == QLatin1String("busctl") || program == QLatin1String("omarchy-device-touchpad");
 }
 
 bool isSoundPreview(const QStringList &argv)
@@ -723,6 +726,9 @@ bool isAllowedAction(const QStringList &argv)
     // Keyboard > Input Sources: an input method taken out of fcitx5's group, then the group kept (ui/Grassfield/Ui/InputMethods.js).
     if (argv.first() == QLatin1String("busctl"))
         return isInputMethodCall(argv);
+    // Trackpad: Omarchy's own switch of it, on or off (never its toggle: the page says which).
+    if (argv.first() == QLatin1String("omarchy-device-touchpad"))
+        return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));
     // Displays > Night Light: on or off, what Quick Settings' tile runs.
     if (argv.first() == QLatin1String("grassfield-nightshift"))
         return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));

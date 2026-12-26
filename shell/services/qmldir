@@ -13,6 +13,7 @@ singleton Entrance 1.0 Entrance.qml
 singleton Trash 1.0 Trash.qml
 singleton Failures 1.0 Failures.qml
 singleton Audio 1.0 Audio.qml
+singleton AppVolumes 1.0 AppVolumes.qml
 singleton Sounds 1.0 Sounds.qml
 singleton Apps 1.0 Apps.qml
 singleton Connectivity 1.0 Connectivity.qml
@@ -44,6 +45,7 @@ WallClock 1.0 WallClock.qml
 singleton WallTicker 1.0 WallTicker.qml
 DisplayArrival 1.0 DisplayArrival.qml
 singleton Clipboard 1.0 Clipboard.qml
+singleton Touchpad 1.0 Touchpad.qml
 singleton TilingHover 1.0 TilingHover.qml
 singleton TilingSuggest 1.0 TilingSuggest.qml
 singleton NotResponding 1.0 NotResponding.qml
