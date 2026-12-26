@@ -320,7 +320,7 @@ visual tests open it over the fixtures' IPC `search detail`.
   dropped, so a late answer never comes back on the screen.
 - **Keys** (the field keeps the text focus). Esc, or Backspace in the empty field: one level back; on a button, Esc goes back to the field
   first. Return: the level's first action, and nothing while an answer is awaited (a second Return, or one held down, would stop the
-  question it has just asked). Tab and Shift+Tab walk the buttons. Ctrl+C copies the text when nothing is selected in
+  question it has just asked). Tab and Shift+Tab walk the buttons (on two lines in a narrow view). Ctrl+C copies the text when nothing is selected in
   the field. ↑ ↓, Page Up/Down, Ctrl+Home/End scroll the text. Any other key types, and a new query closes every level.
 - **Closing.** The Clipboard view and a lock close it at once; when Search closes, it stays through the panel's fade, then it is dropped.
 - **Copy** gives the text to `wl-copy` on its standard input (a process's arguments can be read by others) and keeps Search open; the
