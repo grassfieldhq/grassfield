@@ -248,7 +248,8 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   changes anything ends the run (exit 1), after that it goes on to its end. The Store follows the unit by its status files
   (`<op>.started`, `<op>.exit`) when pkexec ends first, as after a restart. The running one shows progress: what came of
   the download ("Downloading: 45 MB of 312 MB", « Téléchargement : 45 Mo sur 312 Mo »; the helper says how much, `<op>.received`,
-  since pacman's download folder is closed to users), then "n of N" from pacman's log; one ring for both, the download being its
+  since pacman's download folder is closed to users; before it "Preparing the installation…", after it "Checking what was
+  downloaded…"), then "n of N" from pacman's log; one ring for both, the download being its
   first 70 %. On the app's page the words stand beside the ring, in the source badge's place (audit 2, A6-09); in Omarchy's terminal it also says so ("Opening Terminal…" « Ouverture du
   Terminal… » until the script started, then "Installing in Terminal…" « Installation dans le Terminal… » or "Uninstalling
   in Terminal…" until pacman's log counts). While an operation runs, Omarchy's update lock is held, by the Store for the

@@ -18801,8 +18801,16 @@
         <translation>Trop tard pour arrêter&#xa0;: l’installation se termine…</translation>
     </message>
     <message>
+        <source>Checking what was downloaded…</source>
+        <translation>Vérification du téléchargement…</translation>
+    </message>
+    <message>
         <source>Downloading: %1 of %2</source>
         <translation>Téléchargement&#xa0;:&#xa0;%1 sur&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Preparing the installation…</source>
+        <translation>Préparation de l’installation…</translation>
     </message>
     <message>
         <source>There is no room left on the disk for this update.</source>
