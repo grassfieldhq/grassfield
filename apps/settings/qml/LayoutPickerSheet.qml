@@ -53,8 +53,10 @@ Sheet {
         const l = root.chosen >= 0 ? root.matches[root.chosen] : (root.matches.length === 1 ? root.matches[0] : null);
         if (!l)
             return qsTr("Choose a keyboard layout.");
+        // Closed first: an input method opens Omarchy's sheet, which keeps the keyboard only if nothing closes after it.
+        root.close();
         root.picked(l.method !== undefined ? {method: l.method} : {layout: l.layout, variant: l.variant});
-        return "";
+        return false;
     }
 
     // Built the first time the sheet opens, and kept (Sheet.bodyComponent).

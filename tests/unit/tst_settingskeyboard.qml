@@ -330,8 +330,12 @@ TestCase {
         compare(picker.matches.map(m => m.method ?? m.layout + m.variant), ["mozc", "jp", "jpkana"]);
         picker.setField("日本");
         compare(picker.matches.map(m => m.method), ["mozc"]);
-        compare(picker.confirmHandler(""), "");
+        // The picker is closed by then: the sheet that follows keeps the keyboard.
+        const open = [];
+        picker.picked.connect(() => open.push(picker.shown));
+        picker.confirm();
         compare(picked, [{method: "mozc"}]);
+        compare(open, [false]);
         sheet.add(picked[0]);
         compare(setups, ["input-mozc"]);
         verify(!sheet.shown, "Omarchy's sheet follows");
