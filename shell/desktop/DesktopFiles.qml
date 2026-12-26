@@ -391,8 +391,8 @@ Scope {
     }
 
     // Open a file with its default application, a drive in Files. A launcher (.desktop) that runs what an installed app runs starts that
-    // app; any other is shown to the person with the command it runs before its first start, and again when its text changed
-    // (IconsLogic.launcherVerdict); one that names no command opens as text.
+    // app; any other is shown to the person with the command it runs before its first start, and again when it changed
+    // (IconsLogic.launcherVerdict); one that starts nothing opens as text.
     function open(name: string): void {
         if (Logic.isVolume(name)) {
             Apps.whenScopeKnown(() => root.run(Apps.scoped(Apps.folderAware(["gio", "open", name])), "open", null, Apps.openEnvironment()));
@@ -411,12 +411,35 @@ Scope {
     }
 
     // ---- launchers (.desktop files on the desktop) ----
-    // The fingerprints (SHA-256 of the whole file) of the launchers the person allowed, in desktop-launchers.json beside the slots, at
-    // most launcherMax: a launcher whose text changed is another one, and is asked about again.
+    // One reading of the file (IconsLogic.parseLauncher) gives what is drawn, what the question shows and what is started: the words of the
+    // command, started as they were shown, never the file handed to another program that would read it again.
+    // What the person allowed (IconsLogic.launcherKey), in desktop-launchers.json beside the slots, at most launcherMax.
     readonly property int launcherMax: 200
     property var allowedLaunchers: []
-    // The launcher being asked about: {path, sum}.
+    // That file was read, or there is none: the desktop draws its launchers after it (DesktopIcon).
+    property bool launchersRead: false
+    // The launcher being asked about: {name, launcher}.
     property var askedLauncher: null
+
+    function parsedLauncher(name: string, text: string): var {
+        return Logic.parseLauncher(text, {locale: Qt.locale().name, path: path(name), home: home});
+    }
+
+    // How a launcher is drawn, {label, icon}: as the installed app it stands for, or as it says when the person allowed it. Any other is a
+    // file like the others: its own name, and the icon of a program (`icon` "" for one that starts nothing: its type's).
+    function launcherLook(name: string, text: string): var {
+        const launcher = parsedLauncher(name, text);
+        const entry = Apps.lookup(Logic.splitExt(name).base);
+        switch (Logic.launcherVerdict(launcher, entry ? entry.execString : "", allowedLaunchers)) {
+        case "app":
+            return {label: entry.name !== "" ? entry.name : name, icon: entry.icon !== "" ? entry.icon : Logic.PROGRAM_ICON};
+        case "start":
+            return {label: launcher.name !== "" ? launcher.name : name, icon: launcher.icon !== "" ? launcher.icon : Logic.PROGRAM_ICON};
+        case "ask":
+            return {label: name, icon: Logic.PROGRAM_ICON};
+        }
+        return {label: name, icon: ""};
+    }
 
     Component {
         id: launcherRead
@@ -424,8 +447,7 @@ Scope {
         Process {
             id: reader
             property string name: ""
-            // Its size first: a file past 256 KiB is no launcher. One line of hash, then the text.
-            command: ["sh", "-c", "[ -f \"$1\" ] && [ \"$(stat -Lc %s -- \"$1\")\" -le 262144 ] || exit 1; sha256sum < \"$1\" && cat -- \"$1\"", "sh", root.path(reader.name)]
+            command: ["python3", "-I", Quickshell.shellPath("desktop/read-launcher.py"), root.path(reader.name)]
             stdout: StdioCollector {
                 onStreamFinished: {
                     const name = reader.name;
@@ -436,57 +458,63 @@ Scope {
         }
     }
 
-    function openLauncher(name: string, text: string): void {
-        const p = path(name);
-        const at = text.indexOf("\n");
-        const sum = text.slice(0, 64);
-        if (at < 0 || !/^[0-9a-f]{64}$/.test(sum)) {
-            openAsText(p);
+    // `read`: the answer of read-launcher.py, {text, downloaded, site}; "" for a file it does not read (too long, not a regular file).
+    function openLauncher(name: string, read: string): void {
+        if (read === "") {
+            openAsText(path(name));
             return;
         }
-        const launcher = Logic.parseLauncher(text.slice(at + 1), Qt.locale().name);
+        const file = JSON.parse(read);
+        const launcher = parsedLauncher(name, file.text);
         const entry = Apps.lookup(Logic.splitExt(name).base);
-        switch (Logic.launcherVerdict(launcher, entry ? entry.execString : "", allowedLaunchers.indexOf(sum) >= 0)) {
+        switch (Logic.launcherVerdict(launcher, entry ? entry.execString : "", allowedLaunchers)) {
         case "app":
             Apps.launch(entry);
             break;
         case "start":
-            startLauncher(p);
+            startLauncher(name, launcher);
             break;
         case "ask":
-            askedLauncher = {path: p, sum: sum};
-            Popups.confirm(qsTr("Open “%1”?").arg(launcher.name !== "" ? launcher.name : name),
-                qsTr("This shortcut starts a program: %1").arg(launcher.exec.length > 120 ? launcher.exec.slice(0, 119) + "…" : launcher.exec) + "\n"
-                    + qsTr("Open it only if you know where it comes from. You are asked once."),
-                qsTr("Open"), "desktoplauncher", {}, true);
+            askedLauncher = {name: name, launcher: launcher};
+            Popups.confirm(qsTr("Open “%1”?").arg(DisplayName.text(name)), launcherQuestion(launcher, file).join("\n\n"), qsTr("Open"), "desktoplauncher", {}, true);
             break;
         default:
-            openAsText(p);
+            openAsText(path(name));
         }
     }
 
-    // The person said yes: remembered, and started if the file still is the one they were shown.
+    function launcherQuestion(launcher: var, file: var): var {
+        const command = Logic.commandText(launcher.command, DisplayName.text);
+        const lines = [launcher.terminal ? qsTr("This shortcut starts a program in the Terminal: %1").arg(command) : qsTr("This shortcut starts a program: %1").arg(command)];
+        if (launcher.folder !== "")
+            lines.push(qsTr("The program works in the folder “%1”.").arg(DisplayName.text(launcher.folder)));
+        // The browsers' mark on what they download, which Files keeps on what an archive held: said as Files says it.
+        if (file.site !== "")
+            lines.push(qsTr("This file was downloaded from %1.").arg(file.site));
+        else if (file.downloaded)
+            lines.push(qsTr("This file was downloaded from the Internet."));
+        return lines.concat([qsTr("Open it only if you know where it comes from. You are asked once.")]);
+    }
+
+    // The person said yes: remembered, and what they were shown is started, whatever became of the file meanwhile.
     function startAsked(): void {
         const asked = askedLauncher;
         askedLauncher = null;
         if (asked === null)
             return;
-        run(["sh", "-c", "[ \"$(sha256sum < \"$1\" | cut -c1-64)\" = \"$2\" ]", "sh", asked.path, asked.sum], "check a launcher", same => {
-            if (!same) {
-                Failures.report("desktopOpen", Logic.baseName(asked.path), "the launcher changed while it was asked about");
-                return;
-            }
-            allowedLaunchers = allowedLaunchers.filter(s => s !== asked.sum).concat([asked.sum]).slice(-launcherMax);
-            launcherFile.setText(JSON.stringify({version: 1, allowed: allowedLaunchers}, null, 2) + "\n");
-            startLauncher(asked.path);
-        });
+        const key = Logic.launcherKey(asked.launcher);
+        allowedLaunchers = allowedLaunchers.filter(k => k !== key).concat([key]).slice(-launcherMax);
+        launcherFile.setText(JSON.stringify({version: 2, allowed: allowedLaunchers}, null, 2) + "\n");
+        startLauncher(asked.name, asked.launcher);
     }
 
-    function startLauncher(p: string): void {
-        Apps.whenScopeKnown(() => root.run(Apps.scoped(["gio", "launch", p]), "launch", ok => {
-                if (!ok)
-                    Failures.report("desktopOpen", Logic.baseName(p), "gio launch failed");
-            }, Apps.openEnvironment()));
+    function startLauncher(name: string, launcher: var): void {
+        run(["sh", "-c", "command -v -- \"$1\" > /dev/null", "sh", launcher.command[0]], "find a launcher's program", found => {
+            if (found)
+                Apps.startDetached((launcher.terminal ? ["xdg-terminal-exec"] : []).concat(launcher.command), launcher.folder !== "" ? launcher.folder : home);
+            else
+                Failures.report("desktopOpen", name, "the program the launcher names is not there");
+        });
     }
 
     FileView {
@@ -496,12 +524,14 @@ Scope {
         onLoaded: {
             try {
                 const doc = JSON.parse(launcherFile.text());
-                if (doc.version === 1 && Array.isArray(doc.allowed))
-                    root.allowedLaunchers = doc.allowed.filter(s => /^[0-9a-f]{64}$/.test(s)).slice(-root.launcherMax);
+                if (doc.version === 2 && Array.isArray(doc.allowed))
+                    root.allowedLaunchers = doc.allowed.filter(k => typeof k === "string").slice(-root.launcherMax);
             } catch (e) {
                 root.allowedLaunchers = [];
             }
+            root.launchersRead = true;
         }
+        onLoadFailed: root.launchersRead = true
     }
 
     // The window that is already open and shows the file comes forward with the keyboard (IconsLogic.followStep). A new window needs

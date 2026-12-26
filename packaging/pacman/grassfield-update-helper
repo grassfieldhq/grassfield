@@ -14,9 +14,9 @@
 #                                 fixes included, do not wait for it. No other repository, option or check changes; Grassfield's
 #                                 packages stay as installed, and the compatibility check compares with their record.
 #   startup-files <op-id>         Prepares the boot images again after an update that could not (`bootimage failed`; U48, Settings'
-#                                 Try Again): Omarchy's omarchy-boot-rebuild (every boot loader it manages), else limine-mkinitcpio,
+#                                 Try Again): Omarchy's omarchy-boot-rebuild when Omarchy manages the boot loader, else limine-mkinitcpio,
 #                                 else `mkinitcpio -P`: what the packages' own hooks run as root at every kernel update. No package
-#                                 changes. Exit 0 with `startup ready` or, again, `bootimage failed`.
+#                                 changes. Exit 0 with `startup ready` (an image was built, none failed) or, again, `bootimage failed`.
 # The operation id is 32 lowercase hexadecimal digits the runner made; it is used once.
 # It runs no Omarchy script as root (startup-files aside, and only when the script is root's alone): each root step is the system program an Omarchy update script calls with sudo, with
 # its arguments (omarchy-update-requires-free-space, omarchy-update-pkg-prune, omarchy-snapshot, omarchy-update-stay-awake,
@@ -576,14 +576,19 @@ if [[ $verb == startup-files ]]; then
   inhibitor=$!
   builder=(/usr/bin/mkinitcpio -P)
   [[ -x /usr/bin/limine-mkinitcpio ]] && builder=(/usr/bin/limine-mkinitcpio)
-  rebuild=/usr/share/omarchy/bin/omarchy-boot-rebuild
-  [[ -x $rebuild ]] && root_alone "$rebuild" && builder=("$rebuild")
+  # Omarchy's rebuild builds for the boot loaders Omarchy manages, and builds nothing, with success, when it manages none.
+  rebuild=/usr/share/omarchy/bin/omarchy-boot-rebuild backend=/usr/share/omarchy/bin/omarchy-boot-backend
+  if [[ -x $rebuild && -x $backend ]] && root_alone "$rebuild" && root_alone "$backend"; then
+    managed=$(PATH=/usr/bin:/usr/share/omarchy/bin OMARCHY_PATH=/usr/share/omarchy "$backend" --managed 2>/dev/null 9<&-) || managed=""
+    grep -qxE 'limine|systemd-boot' <<<"$managed" && builder=("$rebuild")
+  fi
   say "preparing the startup files: ${builder[*]}"
   # Its commands by name (omarchy-boot-backend): Omarchy's folder is root's alone, as checked above.
   PATH=/usr/bin:/usr/share/omarchy/bin OMARCHY_PATH=/usr/share/omarchy "${builder[@]}" 9<&-
   built=$?
-  # limine-mkinitcpio exits 0 even when a kernel's image could not be built, and says so in its output.
-  if ((built == 0)) && ! grep -q 'mkinitcpio failed for kernel' -- "$log"; then
+  # Ready only with an image built and none that failed: limine-mkinitcpio exits 0 even when a kernel's image could not be built,
+  # and says so in its output; a builder that finds no kernel exits 0 too. mkinitcpio itself says when an image is made.
+  if ((built == 0)) && grep -q 'Initcpio image generation successful' -- "$log" && ! grep -q 'mkinitcpio failed for kernel' -- "$log"; then
     outcome+=("startup ready")
     finish 0 "the startup files are ready"
   fi

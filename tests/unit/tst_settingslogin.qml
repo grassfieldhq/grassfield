@@ -48,6 +48,20 @@ TestCase {
     }
 
     Component {
+        id: fakeStore
+        QtObject {
+            property var values: ({"session.reopenApps": false})
+            function value(key: string): var {
+                return values[key];
+            }
+            function set(key: string, v: var): bool {
+                values = Object.assign({}, values, {[key]: v});
+                return true;
+            }
+        }
+    }
+
+    Component {
         id: pageComp
         SettingsQml.LoginItemsPage {
             anchors.fill: parent
@@ -69,10 +83,21 @@ TestCase {
         return find(page, i => i.visible && i.text === text) !== null;
     }
 
+    // The apps of last time (audit 2, A11-41): off until the person asks.
+    function test_reopenTheApps() {
+        const store = createTemporaryObject(fakeStore, testCase);
+        const page = createTemporaryObject(pageComp, testCase, {backend: createTemporaryObject(fakeBackend, testCase), system: createTemporaryObject(fakeSystem, testCase), store: store});
+        const toggle = find(page, i => i.accessibleName === "Reopen the apps that were open");
+        verify(toggle && !toggle.checked);
+        toggle.toggled(true);
+        compare(store.values["session.reopenApps"], true);
+        verify(toggle.checked);
+    }
+
     function test_theServices() {
         const backend = createTemporaryObject(fakeBackend, testCase);
         const system = createTemporaryObject(fakeSystem, testCase);
-        const page = createTemporaryObject(pageComp, testCase, {backend: backend, system: system});
+        const page = createTemporaryObject(pageComp, testCase, {backend: backend, system: system, store: createTemporaryObject(fakeStore, testCase)});
         compare(system.reads, 1);
         verify(!shows(page, "No background items") && !shows(page, "The list could not be read."), "nothing is said before the answer");
         backend.finished("user.units", false, "");

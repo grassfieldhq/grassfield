@@ -41,7 +41,8 @@ Arguments resolveArguments(const QStringList &args, const QString &cwd);
 
 // The clipboard after a redacted export (ADR-0066 D-9): the arguments of the command that puts the exported PNG (on its stdin) on the clipboard,
 // the automatic copy's own (type image/png, --sensitive: clipboard history does not record it), and the one that empties it when that fails.
-QStringList clipboardArguments();
+// `automatic`: not a copy the person asked for, so clipboard history does not record it.
+QStringList clipboardArguments(bool automatic = true);
 QStringList clipboardClearArguments();
 
 // A command run with a bound, blocking the calling thread (no event loop runs meanwhile): its input goes to its stdin, its stdout and stderr

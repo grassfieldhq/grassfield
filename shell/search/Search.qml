@@ -7,6 +7,7 @@ import Grassfield.Ui
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
+import qs.overlay
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "Actions.js" as Actions
 import "Calc.js" as Calc
@@ -371,6 +372,15 @@ Scope {
             picture: !dir && Files.isPicture(path) ? path : "", stamp: stamp, path: path};
     }
 
+    // The pages of the Help (its sheet opens on the one chosen).
+    HelpPages {
+        id: guide
+    }
+
+    function mkHelp(h: var): var {
+        return {kind: "help", key: "help:" + h.page, title: h.title, subtitle: h.subtitle, glyph: h.icon, page: h.page, ordered: h.asked};
+    }
+
     // The ways on for words nothing answers: the Store (when it is installed), the web.
     function elsewhere(words: string): var {
         const store = {kind: "elsewhere", key: "elsewhere:store", title: qsTr("Search the Store"), subtitle: qsTr("Apps to install"), iconSource: "", appIcon: "org.grassfield.Store", place: "store", ordered: false};
@@ -397,8 +407,13 @@ Scope {
         let apps = showApps && q !== "" ? Ranking.rank(appRecords, q, usage, 8) : [];
         let cmds = showCommands && q !== "" ? Commands.match(commandRegistry, q) : [];
         let pages = showSettings && q !== "" ? SearchIndex.matchPages(settingsPageList, q) : [];
+        // The Help answers a query that asks for it, and the words nothing else here answers.
+        let help = showCommands && q !== "" ? Commands.helpPages(guide.pages, q, {help: qsTr("Help")}) : [];
         // A forgiven typo answers only when nothing answers as typed: never next to a real match of another kind.
-        const real = apps.length > 0 && apps[0].score >= Commands.MIN_SCORE || cmds.some(c => !c.typo) || pages.some(p => !p.typo);
+        const named = apps.length > 0 && apps[0].score >= Commands.MIN_SCORE || cmds.some(c => !c.typo) || pages.some(p => !p.typo);
+        if (named && help.length > 0 && !help[0].asked)
+            help = [];
+        const real = named || help.length > 0;
         if (real) {
             cmds = cmds.filter(c => !c.typo);
             pages = pages.filter(p => !p.typo);
@@ -441,7 +456,11 @@ Scope {
             const appScore = apps.length > 0 ? apps[0].score : 0;
             const cmdScore = cmds.length > 0 && ordered(cmds[0]) ? cmds[0].score : 0;
             const pageScore = pages.length > 0 ? pages[0].score : 0;
-            if (appScore > 0 && appScore >= cmdScore && appScore >= pageScore) {
+            const helpScore = help.length > 0 && help[0].asked ? help[0].score : 0;
+            if (helpScore > Math.max(appScore, cmdScore, pageScore)) {
+                top = mkHelp(help[0]);
+                help = help.slice(1);
+            } else if (appScore > 0 && appScore >= cmdScore && appScore >= pageScore) {
                 top = mkApp(apps[0]);
                 apps = apps.slice(1);
             } else if (cmdScore > 0 && (asked || cmdScore >= pageScore)) {
@@ -473,6 +492,8 @@ Scope {
             g.push({id: "commands", title: qsTr("Commands"), items: cmds.map(c => mkCommand(c.cmd))});
         if (pages.length > 0)
             g.push({id: "settings", title: qsTr("Settings"), items: pages.map(h => mkSetting(h))});
+        if (help.length > 0)
+            g.push({id: "help", title: qsTr("Help"), items: help.map(h => mkHelp(h))});
         if (docs.length > 0)
             g.push({id: "files", title: qsTr("Documents"), items: docs});
         if (recents.length > 0)
@@ -629,6 +650,10 @@ Scope {
             hide();
             if (SearchIndex.known(item.page))
                 SettingsApp.openSection(item.page);
+            return;
+        case "help":
+            hide();
+            Popups.openCentered("help", {page: item.page}, screenName);
             return;
         case "file":
         case "recent":

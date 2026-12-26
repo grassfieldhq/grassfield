@@ -16,6 +16,7 @@
 #include "iconprovider.h"
 #include "settingsinstance.h"
 #include "inputcolors.h"
+#include "inputsecrets.h"
 #include "keywindow.h"
 #include "windowchrome.h"
 #include "textrender.h"
@@ -51,6 +52,7 @@ int main(int argc, char *argv[])
     const QCommandLineOption version = parser.addVersionOption();
     parser.addOption({QStringLiteral("section"), QCoreApplication::translate("main", "Open this page first, for example wifi or appearance."), QStringLiteral("page")});
     parser.addOption({QStringLiteral("display"), QCoreApplication::translate("main", "With --section=wallpaper: the display whose background to change."), QStringLiteral("name")});
+    parser.addOption({QStringLiteral("font"), QCoreApplication::translate("main", "Show this font file and offer to install it."), QStringLiteral("file")});
     parser.addOption({QStringLiteral("about"), QCoreApplication::translate("main", "Open About Grassfield.")});
     parser.parse(app.arguments());
     if (parser.isSet(help))
@@ -64,6 +66,11 @@ int main(int argc, char *argv[])
     QString startSection;
     QString startDisplay;
     bool about = false;
+    // --font <file>: General > Fonts, with the sheet that shows the font and installs it (org.grassfield.Settings.Fonts.desktop: a
+    // font opened from Files).
+    const QString font = parser.value(QStringLiteral("font")).isEmpty() ? QString() : QFileInfo(parser.value(QStringLiteral("font"))).absoluteFilePath();
+    if (!font.isEmpty())
+        startSection = QStringLiteral("fonts"); // i18n-ignore: a pane's id
     for (const QString &arg : app.arguments().mid(1)) {
         if (arg.startsWith(QLatin1String("--section=")))
             startSection = arg.mid(10);
@@ -81,8 +88,8 @@ int main(int argc, char *argv[])
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (bus.isConnected()) {
         const QString token = qEnvironmentVariable("XDG_ACTIVATION_TOKEN");
-        const QString method = about ? QStringLiteral("About") : QStringLiteral("Open"); // i18n-ignore: D-Bus methods
-        const QVariantList arguments = about ? QVariantList{token} : QVariantList{startSection, token};
+        const QString method = about ? QStringLiteral("About") : font.isEmpty() ? QStringLiteral("Open") : QStringLiteral("Font"); // i18n-ignore: D-Bus methods
+        const QVariantList arguments = about ? QVariantList{token} : QVariantList{font.isEmpty() ? startSection : font, token};
         if (grassfield::settings::claimOrHandOver(bus, &instance, method, arguments) == grassfield::settings::Launch::Leave)
             return 0;
     }
@@ -94,6 +101,7 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
     new grassfield::apps::KeyWindow(&engine);
+    GrassfieldInput::keepSecrets();
     GrassfieldInput::followColors(&engine);
     // The language of the words, for the QML that names a language or picks a translated name (Qt.uiLanguage): the default locale
     // follows the region chosen (Backend::applyRegion).
@@ -162,11 +170,19 @@ int main(int argc, char *argv[])
         if (aboutWindow->property("ready").toBool())
             grassfield::settings::activateWindow(aboutWindow, token);
     };
+    const auto showFont = [&](const QString &path, const QString &token) {
+        showSettings(QStringLiteral("fonts"), token); // i18n-ignore: a pane's id
+        if (settingsWindow)
+            QMetaObject::invokeMethod(settingsWindow.data(), "offerFont", Q_ARG(QString, path));
+    };
+    QObject::connect(&instance, &SettingsInstance::fontRequested, &app, showFont);
     QObject::connect(&instance, &SettingsInstance::settingsRequested, &app, showSettings);
     QObject::connect(&instance, &SettingsInstance::aboutRequested, &app, showAbout);
 
     if (about)
         showAbout(QString());
+    else if (!font.isEmpty())
+        showFont(font, QString());
     else
         showSettings(startSection, QString());
     if (engine.rootObjects().isEmpty()) {

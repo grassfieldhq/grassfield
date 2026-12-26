@@ -220,4 +220,38 @@ TestCase {
         verify(!Commands.runAction(r, "a.acts", "edit", "row"), "the entry became unavailable");
         compare(seen, ["edit:row"], "nothing ran");
     }
+
+    // The Help's pages in Search: what asks for one, what only holds its words.
+    readonly property var guide: [
+        {id: "start", icon: "book", title: "Premiers pas", words: "aide, guide, débuter, Dock"},
+        {id: "windows", icon: "capture-window", title: "Fenêtres", words: "fenêtre, moitié, partager l’écran, fermer, plein écran"},
+        {id: "overview", icon: "overview", title: "Vue d’ensemble et bureaux", words: "bureau, geste, trois doigts"},
+        {id: "problem", icon: "book", title: "Signaler un problème", words: "problème, plantage, arrêter une app"}
+    ]
+
+    function test_helpPages_data() {
+        return [
+            {tag: "aide", pages: ["start"], asked: true},
+            {tag: "Help", pages: ["start"], asked: true},
+            {tag: "aid", pages: ["start"], asked: false},
+            {tag: "aide fenêtres", pages: ["windows"], asked: true},
+            {tag: "comment partager l'écran", pages: ["windows"], asked: true},
+            {tag: "comment faire pour arrêter une app", pages: ["problem"], asked: true},
+            {tag: "trois doigts", pages: ["overview"], asked: false},
+            {tag: "fenetre", pages: ["windows"], asked: false},
+            {tag: "comment", pages: []},
+            {tag: "guide utilisateur", pages: []},
+            {tag: "trois doigst", pages: []},
+            {tag: "", pages: []}
+        ];
+    }
+    function test_helpPages(d) {
+        const hits = Commands.helpPages(guide, d.tag, {help: "Aide"});
+        compare(hits.map(h => h.page), d.pages);
+        for (const h of hits) {
+            compare(h.asked, d.asked);
+            verify(h.score > 0 && h.icon !== "" && h.title !== "" && h.subtitle !== "" && h.title !== h.subtitle);
+        }
+        compare(Commands.helpPages([], d.tag, {help: "Aide"}), []);
+    }
 }

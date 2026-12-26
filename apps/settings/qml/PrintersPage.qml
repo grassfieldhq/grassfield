@@ -326,6 +326,21 @@ SettingsPage {
         advice: qsTr("Check that the printer is on and connected, then try again.")
     }
 
+    SettingsGroup {
+        caption: qsTr("Scanners")
+
+        HelperAppRow {
+            place: "scan"
+            backend: root.backend
+            system: root.system
+            app: "scan"
+            appName: "Document Scanner"
+            title: qsTr("Scan a document")
+            installedText: qsTr("Document Scanner finds the scanners and the printers that scan, and saves a PDF or a picture.")
+            missingText: qsTr("Document Scanner, a free app, does it with a scanner or a printer that scans, and saves a PDF or a picture.")
+        }
+    }
+
     DevNote {
         system: root.system
     }

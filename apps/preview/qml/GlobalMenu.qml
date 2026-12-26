@@ -35,13 +35,43 @@ Platform.MenuBar {
             enabled: bar.win.canPrint
             onTriggered: bar.win.printDocument()
         }
-        Platform.MenuSeparator {
-            visible: bar.win.onImage
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Open With…")
+            enabled: bar.win.canAct
+            onTriggered: bar.win.backend.openWith(bar.win.current)
+        }
+        Platform.MenuItem {
+            text: qsTr("Show in Files")
+            enabled: bar.win.canAct
+            onTriggered: bar.win.backend.showInFiles(bar.win.current)
+        }
+        // As Files' Share: there while LocalSend is installed.
+        Platform.MenuItem {
+            text: qsTr("Send with LocalSend…")
+            visible: bar.win.canSend
+            enabled: bar.win.canAct
+            onTriggered: bar.win.backend.sendWithLocalSend(bar.win.current)
+        }
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Save a Copy…")
+            shortcut: "Ctrl+Shift+E"
+            enabled: bar.win.canEdit
+            onTriggered: bar.win.saveCopy()
         }
         Platform.MenuItem {
             text: qsTr("Use as Wallpaper")
             visible: bar.win.onImage
+            enabled: !bar.win.slideshow
             onTriggered: bar.win.useAsWallpaper()
+        }
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Move to Trash")
+            shortcut: "Ctrl+Backspace"
+            enabled: bar.win.canAct
+            onTriggered: bar.win.trashCurrent()
         }
     }
 
@@ -187,6 +217,13 @@ Platform.MenuBar {
             shortcut: "Ctrl+R"
             enabled: bar.view?.canRotate ?? false
             onTriggered: bar.view.rotate(1)
+        }
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Crop…")
+            shortcut: "Ctrl+K"
+            enabled: bar.win.canEdit
+            onTriggered: bar.win.crop()
         }
     }
 }

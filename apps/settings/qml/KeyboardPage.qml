@@ -149,11 +149,13 @@ SettingsPage {
 
         SettingsRow {
             title: qsTr("Open Apps with the Super key")
-            subtitle: qsTr("Press Super alone and let go.")
+            // With Sticky Keys, Super let go holds for the next key (input.lua, super_alone).
+            subtitle: root.choices.stickyKeys === true ? qsTr("Not while Sticky Keys is on: Super then waits for the next key.") : qsTr("Press Super alone and let go.")
 
             Toggle {
                 accessibleName: qsTr("Open Apps with the Super key")
-                checked: root.choices.superAlone !== "off"
+                enabled: root.choices.stickyKeys !== true
+                checked: root.choices.superAlone !== "off" && root.choices.stickyKeys !== true
                 onToggled: c => root.change("superAlone", c ? undefined : "off")
             }
         }

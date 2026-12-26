@@ -39,6 +39,8 @@ PanelWindow {
     // A text card from a QR code says so (the data is never shown).
     readonly property bool isQr: win.isText && win.card.qr === true
     readonly property string textTitle: win.isQr ? qsTr("QR code copied to the clipboard") : qsTr("Text copied to the clipboard")
+    // What a recording's card says: how long it is, and the folder it is in.
+    readonly property var recordingLabel: Thumbs.recordingLabel(win.recording ? win.card : null)
     // On its way out (the controller marks it) and the slide-out's progress.
     readonly property bool leaving: win.controller.leaving[win.cardId] === true
     property real departure: 0
@@ -54,7 +56,7 @@ PanelWindow {
     // The file was confirmed again when the pointer reached the card: a drag out starts only on a confirmed file.
     property bool dragOk: false
     // The picture is made, or refused (the glyph shows instead): a card with none to make is ready at once.
-    readonly property bool pictureReady: (win.isText && win.controller.textLines[win.cardId] !== undefined) || win.recording || ["ok", "no"].indexOf(win.controller.copyState(win.cardId)) >= 0
+    readonly property bool pictureReady: (win.isText && win.controller.textLines[win.cardId] !== undefined) || ["ok", "no"].indexOf(win.controller.copyState(win.cardId)) >= 0
     // Whether the card is mapped. The screen is read from the model (card.screen), not from `win.screen`: the window's own screen
     // is bound to the card and is set again when the window is created, which made this binding depend on its own change.
     readonly property bool shown: win.controller.mapped && win.verified && win.pictureReady && win.card !== null && win.entry !== null && win.onScreen
@@ -209,7 +211,7 @@ PanelWindow {
         y: plate.snapped(win.height - win.edge - plate.height)
         opacity: win.arrival * (1 - win.departure) * (1 - Math.min(1, Math.abs(plate.swipeOffset) / (2 * Tokens.captureThumbnailDismissDistance)))
         Accessible.role: win.isText ? Accessible.StaticText : Accessible.Button  // button-ok: the floating thumbnail card itself
-        Accessible.name: win.isText ? win.textTitle + (win.card !== null && win.card.text !== "" ? ", " + win.card.text : "") : win.recording ? qsTr("Screen recording") : (win.card !== null && win.card.pixels !== null ? qsTr("Screenshot, %1 × %2").arg(win.card.pixels.w).arg(win.card.pixels.h) : qsTr("Screenshot"))
+        Accessible.name: win.isText ? win.textTitle + (win.card !== null && win.card.text !== "" ? ", " + win.card.text : "") : win.recording ? [qsTr("Screen recording"), win.recordingLabel.time, win.recordingLabel.folder].filter(t => t !== "").join(", ") : (win.card !== null && win.card.pixels !== null ? qsTr("Screenshot, %1 × %2").arg(win.card.pixels.w).arg(win.card.pixels.h) : qsTr("Screenshot"))
         Accessible.description: win.isText ? "" : (win.recording ? qsTr("Opens it in Viewer") : qsTr("Opens it for editing"))
         Accessible.onPressAction: {
             if (!win.isText)
@@ -240,9 +242,9 @@ PanelWindow {
                 id: image
 
                 anchors.fill: parent
-                visible: !win.recording && !win.isText && status === Image.Ready
+                visible: !win.isText && status === Image.Ready
                 // The PNG the shell made, never the capture file: no decoder of the shell touches that.
-                source: win.verified && !win.recording && !win.isText ? win.controller.copyUrl(win.cardId) : ""
+                source: win.verified && !win.isText ? win.controller.copyUrl(win.cardId) : ""
                 sourceSize: Qt.size(PixelGrid.devicePixels(picture.width, plate.pixelRatio), PixelGrid.devicePixels(picture.height, plate.pixelRatio))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -251,7 +253,7 @@ PanelWindow {
                 autoTransform: false
             }
 
-            // A recording (its first frame comes with slice A9) and a picture still loading: the glyph of the kind.
+            // A picture still loading, or that could not be made: the glyph of the kind.
             Rectangle {
                 anchors.fill: parent
                 visible: !image.visible
@@ -271,6 +273,39 @@ PanelWindow {
                 maskSource: pictureMask
                 maskThresholdMin: 0.5
                 maskSpreadAtMin: 1.0
+            }
+        }
+
+        // A recording says what it is, how long and where: a blank card with a film told nobody that it was saved (audit of
+        // 2026-12-26, A4-38).
+        Item {
+            visible: win.recording
+            x: Tokens.captureThumbnailInset
+            y: plate.height - height - Tokens.captureThumbnailInset
+            width: Math.min(recordingText.implicitWidth + 2 * Tokens.spacingSm, plate.width - 2 * Tokens.captureThumbnailInset)
+            height: Tokens.captureThumbnailButtonSize
+
+            Material {
+                mistClass: "panel"
+                anchors.fill: parent
+                radius: height / 2
+            }
+
+            ElidedText {
+                id: recordingText
+                objectName: "recordingText"
+                anchors.fill: parent
+                anchors.leftMargin: Tokens.spacingSm
+                anchors.rightMargin: Tokens.spacingSm
+                verticalAlignment: Text.AlignVCenter
+                textFormat: Text.PlainText
+                text: [qsTr("Recording"), win.recordingLabel.time, win.recordingLabel.folder].filter(t => t !== "").join(" · ")
+                color: Appearance.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
+                font.weight: Tokens.typographyTitleWeight
+                font.features: {"tnum": 1}
+                Accessible.ignored: true
             }
         }
 
@@ -488,6 +523,8 @@ PanelWindow {
                 height: Tokens.captureThumbnailButtonSize
                 capsule: true
                 compact: true
+                // The card is never the active window: its buttons are drawn alive all the same (as a banner's).
+                dimsWithWindow: false
                 iconName: "close-glyph"
                 accessibleName: qsTr("Close")
                 onClicked: win.controller.dismiss(win.cardId)
@@ -521,6 +558,7 @@ PanelWindow {
                     height: Tokens.captureThumbnailButtonSize
                     capsule: true
                     compact: true
+                    dimsWithWindow: false
                     iconName: "copy"
                     accessibleName: qsTr("Copy")
                     onClicked: win.controller.act("copy", win.cardId)
@@ -531,6 +569,7 @@ PanelWindow {
                     height: Tokens.captureThumbnailButtonSize
                     capsule: true
                     compact: true
+                    dimsWithWindow: false
                     iconName: "folder"
                     accessibleName: qsTr("Show in Files")
                     onClicked: win.controller.act("reveal", win.cardId)
@@ -541,6 +580,7 @@ PanelWindow {
                     height: Tokens.captureThumbnailButtonSize
                     capsule: true
                     compact: true
+                    dimsWithWindow: false
                     iconName: "trash"
                     accessibleName: qsTr("Move to Trash")
                     onClicked: win.controller.act("trash", win.cardId)

@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Dialogs
 import Grassfield.Ui
 import "Displays.js" as Displays
 import "System.js" as System
@@ -24,7 +25,14 @@ SettingsPage {
     signal trialEnded
     signal arrangeRequested(var monitors)
 
+    signal setupRequested(string id)
+
     title: qsTr("Displays")
+
+    // The built-in panel of a computer with an accelerometer (the kernel's name for its reading; its number changes from one to another).
+    readonly property bool canTurn: root.builtIn && root.hasSensor
+    property bool hasSensor: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].some(n => root.backend.readText("/sys/bus/iio/devices/iio:device" + n + "/in_accel_x_raw").exists === true)
+    readonly property bool turnsAlone: root.store.value("displays.autoRotate") === true
 
     property bool answered: false
     // Displays.parseState of the shell's state file, or null.
@@ -130,6 +138,8 @@ SettingsPage {
 
     // The displays that are off or mirrors: no state describes them, the kept lines do (or the trial's, while it runs).
     property var unused: []
+    // The kept lines, or the trial's while one runs (the colour profile of each display is read there).
+    property var kept: []
 
     function nameOf(m: var): string {
         return Displays.nameFor(m, root.monitors, qsTr("Built-in Display"), qsTr("%1 (%2)", "a display's model (its connector)"));
@@ -148,7 +158,8 @@ SettingsPage {
     }
 
     function refresh(): void {
-        const unused = Displays.unusedOf(root.trialId !== "" ? root.trialLines : root.backend.displaysConf());
+        root.kept = root.trialId !== "" ? root.trialLines : root.backend.displaysConf();
+        const unused = Displays.unusedOf(root.kept);
         if (JSON.stringify(unused) !== JSON.stringify(root.unused))
             root.unused = unused;
         const path = root.backend.displaysStateFile;
@@ -275,6 +286,27 @@ SettingsPage {
         root.backend.markDisplayTrial("revert", root.trialId);
         root.endTrial();
         root.refresh();
+    }
+
+    // The display's colour profile: a copy of the file chosen, then a trial as any other change.
+    readonly property string profile: root.trialChange && root.trialChange.icc !== undefined ? root.trialChange.icc
+        : root.monitor && root.kept ? Displays.iccOf(root.monitor, root.kept, root.monitors) : ""
+
+    function setProfile(file: string): void {
+        if (!root.settable || root.trialId !== "")
+            return;
+        const copy = root.backend.installColorProfile(file);
+        if (copy.path === "") {
+            root.notice = qsTr("“%1” was not used: %2.").arg(file.split("/").pop()).arg(copy.error);
+            return;
+        }
+        root.tryLines(root.linesFor([]).concat([Displays.iccLine(root.monitor, copy.path, root.monitors)]), {icc: copy.path});
+    }
+
+    function removeProfile(): void {
+        if (!root.settable || root.trialId !== "")
+            return;
+        root.tryAll(Displays.withoutIcc(root.monitor, Displays.mergeLines(root.backend.displaysConf(), root.linesFor([]), root.monitors), root.monitors), {icc: ""});
     }
 
     // ArrangeSheet's answer: [{name, x, y}] for the displays that moved.
@@ -496,17 +528,72 @@ SettingsPage {
         }
 
         SettingsRow {
+            place: "rotation"
             title: qsTr("Rotation")
 
             ComboBox {
                 inline: true
-                enabled: root.settable
+                enabled: root.settable && !(root.canTurn && root.turnsAlone)
                 accessibleName: qsTr("Rotation")
                 model: [{id: "0", text: qsTr("Standard")}, {id: "1", text: qsTr("90°")}, {id: "2", text: qsTr("180°")}, {id: "3", text: qsTr("270°")}]
                 value: String(root.trialChange && root.trialChange.transform !== undefined ? root.trialChange.transform : root.monitor ? root.monitor.transform : 0)
                 onPicked: id => root.tryChange({transform: parseInt(id, 10)})
             }
         }
+
+        // Only where a sensor says how the computer is held (a 2-in-1): the shell turns the picture (shell/platform/PanelRotation.qml).
+        SettingsRow {
+            visible: root.canTurn
+            title: qsTr("Turn the picture with the computer")
+            subtitle: root.turnsAlone ? qsTr("Quick Settings has Rotation Lock, which keeps the picture as it is.")
+                : qsTr("For a computer that is also held as a tablet. Nothing turns while another display is connected.")
+
+            Toggle {
+                accessibleName: qsTr("Turn the picture with the computer")
+                checked: root.turnsAlone
+                onToggled: c => {
+                    if (c && !root.backend.hasCommand("monitor-sensor"))
+                        root.setupRequested("rotation-setup");
+                    else
+                        root.store.set("displays.autoRotate", c);
+                }
+            }
+        }
+    }
+
+    // The colours a display really has, measured by its maker or by a probe (Hyprland applies the profile to all that is drawn).
+    SettingsGroup {
+        visible: root.monitor !== null && root.nameable
+        footnote: qsTr("For exact colours, with the file the maker of the display or a measuring probe gave you. HDR has no setting here yet.")
+
+        SettingsRow {
+            place: "color-profile"
+            title: qsTr("Colour profile")
+            subtitle: root.profile === "" ? qsTr("None: the display’s own colours") : root.profile.split("/").pop()
+
+            Button {
+                visible: root.profile !== ""
+                push: true
+                enabled: root.settable
+                text: qsTr("Remove")
+                Accessible.name: qsTr("Remove the colour profile")
+                onClicked: root.removeProfile()
+            }
+            Button {
+                push: true
+                enabled: root.settable
+                text: qsTr("Choose a File…")
+                Accessible.name: qsTr("Choose a colour profile")
+                onClicked: profiles.open()
+            }
+        }
+    }
+
+    FileDialog {
+        id: profiles
+        title: qsTr("Choose a colour profile")
+        nameFilters: [qsTr("Colour profiles (*.icc *.icm)")]
+        onAccepted: root.setProfile(System.localPath(profiles.selectedFile))
     }
 
     // Night Light, Quick Settings' switch (packaging/bin/grassfield-nightshift, hyprsunset behind it): only when both are installed.

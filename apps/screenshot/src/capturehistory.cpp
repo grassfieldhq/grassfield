@@ -12,8 +12,11 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLockFile>
 #include <QRandomGenerator>
 #include <QRegularExpression>
+
+#include <algorithm>
 
 namespace screenshot {
 
@@ -70,6 +73,21 @@ bool fromJson(const QJsonObject &o, HistoryEntry *e)
     *e = r;
     return true;
 }
+
+// The index is read, changed and written whole by an editor and by a cleaning that may run at the same time: one at a time. A lock
+// that cannot be had (a full disk) stops nobody.
+class IndexLock
+{
+public:
+    explicit IndexLock(const QString &root)
+        : m_file(root + QStringLiteral("/index.lock"))
+    {
+        m_file.tryLock(2000);
+    }
+
+private:
+    QLockFile m_file;
+};
 
 QString newId()
 {
@@ -182,6 +200,7 @@ bool CaptureHistory::add(const QString &path, const QByteArray &originalBytes, c
         return false;
     }
     // Older entries of the same path name a file that is gone: they go, folders included, once this one is in the index.
+    const IndexLock lock(m_root);
     QList<HistoryEntry> all = entries();
     QList<HistoryEntry> stale;
     QList<HistoryEntry> kept;
@@ -218,6 +237,7 @@ bool CaptureHistory::writeLayers(const QString &id, const QByteArray &layers, QS
 
 bool CaptureHistory::setCurrent(const QString &id, const QString &digest, QString *error)
 {
+    const IndexLock lock(m_root);
     QList<HistoryEntry> all = entries();
     for (HistoryEntry &e : all) {
         if (e.id == id) {
@@ -228,6 +248,58 @@ bool CaptureHistory::setCurrent(const QString &id, const QString &digest, QStrin
     if (error)
         *error = QStringLiteral("no such history entry");
     return false;
+}
+
+int CaptureHistory::clean(qint64 now)
+{
+    if (!QFileInfo(m_root).isDir())
+        return 0;
+    const IndexLock lock(m_root);
+    QList<HistoryEntry> kept;
+    QStringList listed;
+    const QList<HistoryEntry> all = entries();
+    for (const HistoryEntry &e : all) {
+        const QFileInfo picture(e.path);
+        // Gone, not only out of reach (a disk that is not plugged in keeps its entries until their time).
+        const bool gone = !picture.exists() && QFileInfo(picture.absolutePath()).isDir();
+        const qint64 used = qMax(e.time, QFileInfo(layersPath(e.id)).lastModified().toSecsSinceEpoch());
+        if (gone || now - used > kKeepSeconds)
+            continue;
+        kept.append(e);
+        listed.append(e.id);
+    }
+    int removed = 0;
+    const QFileInfoList folders = QDir(m_root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden | QDir::NoSymLinks);
+    for (const QFileInfo &folder : folders) {
+        const QString id = folder.fileName();
+        if (!validId(id) || listed.contains(id))
+            continue;
+        const bool known = std::any_of(all.cbegin(), all.cend(), [&id](const HistoryEntry &e) { return e.id == id; });
+        if ((known || now - folder.lastModified().toSecsSinceEpoch() > kUnlistedSeconds) && QDir(folder.absoluteFilePath()).removeRecursively())
+            ++removed;
+    }
+    // The pictures first: whatever happens to the index, they are gone.
+    if (kept.size() != all.size())
+        writeIndex(kept, nullptr);
+    return removed;
+}
+
+bool CaptureHistory::forget(const QString &id, QString *error)
+{
+    if (!validId(id)) {
+        if (error)
+            *error = QStringLiteral("not an entry id");
+        return false;
+    }
+    const IndexLock lock(m_root);
+    if (!QDir(m_root + QLatin1Char('/') + id).removeRecursively()) {
+        if (error)
+            *error = QStringLiteral("cannot remove the kept original");
+        return false;
+    }
+    QList<HistoryEntry> kept = entries();
+    kept.removeIf([&id](const HistoryEntry &e) { return e.id == id; });
+    return writeIndex(kept, error);
 }
 
 QByteArray CaptureHistory::readOriginal(const QString &id) const

@@ -41,10 +41,14 @@ TestCase {
             signal failed(string tag, string reason)
             signal fileChanged(string path)
             function readText(path: string): var {
-                return {exists: stateText !== "", ok: path === displaysStateFile && stateText !== "", text: stateText};
+                return {exists: path === displaysStateFile && stateText !== "", ok: path === displaysStateFile && stateText !== "", text: path === displaysStateFile ? stateText : ""};
             }
             function watch(path: string): bool {
                 return true;
+            }
+            property var profile: ({path: "", error: ""})
+            function installColorProfile(path: string): var {
+                return profile;
             }
             function displaysConf(): list<string> {
                 return conf;
@@ -459,6 +463,55 @@ TestCase {
         verify(dev.service.dev);
         compare(dev.service.act("brightness", System.setBrightness("intel_backlight", 0.3), "display.brightness"), false);
         compare(dev.backend.actions.length, 0);
+    }
+
+    // The picture turns with the computer (audit 2, A11-41): a row only where a sensor is; what reads the sensor is installed first; the
+    // rotation chosen by hand rests while the picture turns by itself.
+    function test_page_turnsWithTheComputer() {
+        const row = p => find(p.contentItem, i => i.accessibleName === "Turn the picture with the computer" && i.visible);
+        const none = makePage(false, [panelIpc]);
+        verify(row(none.page) === null, "no sensor, no row");
+        const t = makePage(false, [panelIpc]);
+        const asked = [];
+        t.page.setupRequested.connect(id => asked.push(id));
+        t.page.hasSensor = true;
+        const toggle = row(t.page);
+        verify(toggle);
+        toggle.toggled(true);
+        compare(asked, ["rotation-setup"]);
+        compare(t.store.sets.length, 0);
+        t.backend.commands = ["monitor-sensor"];
+        toggle.toggled(true);
+        compare(t.store.sets, [{key: "displays.autoRotate", value: true}]);
+        compare(find(t.page.contentItem, i => i.accessibleName === "Rotation").enabled, false);
+        const outside = makePage(false, [externalIpc]);
+        outside.page.hasSensor = true;
+        verify(row(outside.page) === null, "an external display does not turn");
+    }
+
+    // The colour profile (audit 2, A11-41): copied, tried as any change, kept beside the display's own line, and taken out alone.
+    function test_page_colourProfile() {
+        const t = makePage(false, [panelIpc]);
+        const own = "#icc\tdesc:BOE 0x0BCA\t/h/icc/panel.icc";
+        t.backend.profile = {path: "", error: "it is not the colour profile of a display"};
+        t.page.setProfile("/h/Downloads/printer.icc");
+        compare(t.backend.calls.length, 0);
+        verify(t.page.notice.indexOf("“printer.icc” was not used: it is not the colour profile") === 0);
+        t.backend.profile = {path: "/h/icc/panel.icc", error: ""};
+        t.page.setProfile("/h/Downloads/panel.icc");
+        compare(t.backend.calls[0].lines, ["v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2\t0", own]);
+        compare(t.page.profile, "/h/icc/panel.icc");
+        t.page.revert();
+        compare(t.page.profile, "");
+        // Kept: another change carries it, Remove takes it out and nothing else.
+        t.backend.conf = ["v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2\t0", own, "#icc\tdesc:Other\t/h/icc/other.icc"];
+        t.page.refresh();
+        compare(t.page.profile, "/h/icc/panel.icc");
+        t.page.tryChange({transform: 1});
+        verify(t.backend.calls[t.backend.calls.length - 1].lines.indexOf(own) >= 0);
+        t.page.revert();
+        t.page.removeProfile();
+        compare(t.backend.calls[t.backend.calls.length - 1].lines, ["#icc\tdesc:Other\t/h/icc/other.icc", "v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2\t0"]);
     }
 
     // ADR-0044: with two displays the page knows the main one (the built-in panel by default), and making the other main writes

@@ -470,7 +470,8 @@ function inheritedIdleLockMs(idleSince, now, lockSeconds, enabled) {
 
 // ---- logind's session (SS-02) ----
 // `loginctl lock-session`, `lock-sessions` and logind.conf's HandleLidSwitch=lock or HandlePowerKey=lock make logind emit
-// org.freedesktop.login1.Session.Lock on the session's object; the security process locks on it. The session is found by
+// org.freedesktop.login1.Session.Lock on the session's object; the security process locks on it, and when the session leaves the
+// screen for another console (ADR-0082). The session is found by
 // `busctl` (sessionPathFrom reads its answer): GetSession(XDG_SESSION_ID), the user's Display session, then
 // GetSessionByPID(the compositor's pid). Unlock is never followed: only a PAM success opens the lock.
 
@@ -493,15 +494,27 @@ function compositorPid(text) {
     return m ? Number(m[1]) : 0;
 }
 
-// One line of `gdbus monitor --system --dest org.freedesktop.login1 --object-path <path>`: "lock", "unlock" or null. Only a
+// One line of `gdbus monitor --system --dest org.freedesktop.login1 --object-path <path>`: "lock", "unlock", "away" (the session
+// left the screen: its Active property became false, another console is shown), "here" (it is on the screen again) or null. Only a
 // signal of that path counts.
 function sessionSignal(line, path) {
     if (typeof path !== "string" || path === "")
         return null;
-    var m = String(line || "").match(/^(\/[A-Za-z0-9_\/]+): org\.freedesktop\.login1\.Session\.(Lock|Unlock) \(\)\s*$/);
+    var text = String(line || "");
+    var m = text.match(/^(\/[A-Za-z0-9_\/]+): org\.freedesktop\.login1\.Session\.(Lock|Unlock) \(\)\s*$/);
+    if (m)
+        return m[1] !== path ? null : m[2] === "Lock" ? "lock" : "unlock";
+    m = text.match(/^(\/[A-Za-z0-9_\/]+): org\.freedesktop\.DBus\.Properties\.PropertiesChanged \('org\.freedesktop\.login1\.Session', \{(.*)\}, /);
     if (!m || m[1] !== path)
         return null;
-    return m[2] === "Lock" ? "lock" : "unlock";
+    var active = m[2].match(/(?:^|, )'Active': <(true|false)>(?:,|$)/);
+    return !active ? null : active[1] === "false" ? "away" : "here";
+}
+
+// The same of busctl's answer to the session's Active property ("b false", "b true"), null for anything else.
+function sessionPresence(busctlOutput) {
+    var m = String(busctlOutput || "").match(/^\s*b (true|false)\s*$/);
+    return !m ? null : m[1] === "false" ? "away" : "here";
 }
 
 // LockedHint follows the lock: true once it holds (the compositor confirmed it), false only once the session is unlocked;

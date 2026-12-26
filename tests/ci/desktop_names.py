@@ -22,6 +22,7 @@ LOCALIZED = ("Name", "GenericName", "Comment", "Keywords")
 WORDS = {
     "org.grassfield.Settings.desktop": (["settings", "preferences", "configuration", "control panel"],
                                         ["paramètres", "préférences", "configuration", "panneau de configuration", "settings", "preferences"]),
+    "org.grassfield.Settings.Fonts.desktop": (["font", "typeface"], ["police", "typographie", "font"]),
     "org.grassfield.Screenshot.desktop": (["screenshot", "print screen"], ["capture d’écran", "copie d’écran", "imprim écran", "screenshot"]),
     "org.grassfield.Activity.desktop": (["task manager", "system monitor"], ["gestionnaire des tâches", "gestionnaire de tâches", "task manager"]),
 }

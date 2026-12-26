@@ -2,8 +2,9 @@
 // password.
 //
 // Whoever sits at this computer (an active session of its own seat) may start grassfield-switch-user.service, and only start it. The unit
-// takes nothing from who starts it and shows a login screen on another console, where every password is asked as at start: no more than
-// Ctrl+Alt+F2 shows. Every other unit and verb is left to the rules after this one.
+// takes nothing from who starts it and shows a login screen on another console, where every password is asked as at start, and from which
+// the computer cannot be switched off while a session is open (49-grassfield-login-screen.rules). Every other unit and verb is left to
+// the rules after this one.
 polkit.addRule(function (action, subject) {
     if (action.id === "org.freedesktop.systemd1.manage-units" && action.lookup("unit") === "grassfield-switch-user.service"
         && action.lookup("verb") === "start" && subject.local && subject.active)

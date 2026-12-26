@@ -992,6 +992,25 @@ TEST_F(RegionAppTest, ADoneWithoutChangesTouchesNothing)
     EXPECT_EQ(m_calls.size(), 1);
 }
 
+// Ctrl+C (audit of 2026-12-26, A5-58): the picture as Done would write it, hidden areas hidden, the file untouched; a copy the
+// person asked for, so clipboard history may record it.
+TEST_F(RegionAppTest, CopyPutsTheDrawnPictureOnTheClipboardAndLeavesTheFile)
+{
+    const QImage before = fileImage();
+    drag("redact", QPointF(25, 15), QPointF(75, 45));
+    ASSERT_TRUE(m_app->copyPicture());
+    ASSERT_EQ(m_calls.size(), 1);
+    EXPECT_EQ(m_calls[0].argv, (QStringList{"wl-copy", "--type", "image/png"}));
+    const QImage copied = QImage::fromData(m_calls[0].png, "PNG");
+    ASSERT_FALSE(copied.isNull());
+    EXPECT_FALSE(hasSecret(copied));
+    EXPECT_EQ(fileImage(), before);
+    EXPECT_TRUE(m_app->dirty()) << "nothing was saved";
+    m_clipboardWorks = false;
+    EXPECT_FALSE(m_app->copyPicture());
+    EXPECT_FALSE(m_app->lastError().isEmpty());
+}
+
 TEST_F(RegionAppTest, AFailedCopyClearsTheClipboardKeepsTheWindowAndIsRetried)
 {
     m_clipboardWorks = false;

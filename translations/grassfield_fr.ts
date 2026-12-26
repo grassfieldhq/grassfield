@@ -435,6 +435,62 @@
         <translation>Surfaces opaques au lieu de translucides.</translation>
     </message>
     <message>
+        <source>Colour Filters</source>
+        <translation>Filtres de couleur</translation>
+    </message>
+    <message>
+        <source>Super + Alt + 9 turns the filter off and on from anywhere. Black, white and greys never change. Screenshots and shared screens keep the true colours.</source>
+        <translation>Super + Alt + 9 coupe et remet le filtre, où que vous soyez. Le noir, le blanc et les gris ne changent jamais. Les captures et les écrans partagés gardent les vraies couleurs.</translation>
+    </message>
+    <message>
+        <source>Colour filter</source>
+        <translation>Filtre de couleur</translation>
+    </message>
+    <message>
+        <source>Changes the colours of the whole screen, so that those you confuse look different.</source>
+        <translation>Change les couleurs de tout l’écran, pour que celles que vous confondez se distinguent.</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Filtre</translation>
+    </message>
+    <message>
+        <source>Green and red (deuteranopia)</source>
+        <translation>Vert et rouge (deutéranopie)</translation>
+    </message>
+    <message>
+        <source>Red and green (protanopia)</source>
+        <translation>Rouge et vert (protanopie)</translation>
+    </message>
+    <message>
+        <source>Blue and yellow (tritanopia)</source>
+        <translation>Bleu et jaune (tritanopie)</translation>
+    </message>
+    <message>
+        <source>Greyscale</source>
+        <translation>Niveaux de gris</translation>
+    </message>
+    <message>
+        <source>Strength</source>
+        <translation>Intensité</translation>
+    </message>
+    <message>
+        <source>Strength of the filter</source>
+        <translation>Intensité du filtre</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Légère</translation>
+    </message>
+    <message>
+        <source>Full</source>
+        <translation>Complète</translation>
+    </message>
+    <message>
+        <source>Colours to compare</source>
+        <translation>Couleurs à comparer</translation>
+    </message>
+    <message>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
@@ -530,6 +586,30 @@
         <translation>Appuyez d’abord sur Maj, Ctrl, Alt, AltGr ou Super, puis sur l’autre touche, au lieu de les tenir ensemble.</translation>
     </message>
     <message>
+        <source>Without a keyboard</source>
+        <translation>Sans clavier</translation>
+    </message>
+    <message>
+        <source>Quick Settings shows it and puts it away too. It does not come up by itself, and it is not on the lock and login screens: keep a keyboard at hand for your password.</source>
+        <translation>Les Réglages rapides le montrent et le rangent aussi. Il ne vient pas tout seul, et il n’est pas sur les écrans de verrouillage et de connexion&#xa0;: gardez un clavier sous la main pour votre mot de passe.</translation>
+    </message>
+    <message>
+        <source>On-screen keyboard</source>
+        <translation>Clavier à l’écran</translation>
+    </message>
+    <message>
+        <source>A keyboard at the foot of the screen, to type with the pointer or a finger, in your own layout.</source>
+        <translation>Un clavier en bas de l’écran, pour écrire avec le pointeur ou un doigt, dans votre disposition.</translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Install the on-screen keyboard</source>
+        <translation>Installer le clavier à l’écran</translation>
+    </message>
+    <message>
         <source>Typing</source>
         <translation>Saisie</translation>
     </message>
@@ -596,6 +676,10 @@
         <translation>Lecteur d’écran</translation>
     </message>
     <message>
+        <source>Contrast, colour filters, text and pointer</source>
+        <translation>Contraste, filtres de couleur, texte et pointeur</translation>
+    </message>
+    <message>
         <source>Motion</source>
         <translation>Mouvement</translation>
     </message>
@@ -604,32 +688,20 @@
         <translation>Physique et motricité</translation>
     </message>
     <message>
+        <source>Sticky keys, on-screen keyboard</source>
+        <translation>Touches rémanentes, clavier à l’écran</translation>
+    </message>
+    <message>
         <source>Not Available Yet</source>
         <translation>Pas encore disponible</translation>
     </message>
     <message>
-        <source>On-screen keyboard</source>
-        <translation>Clavier à l’écran</translation>
-    </message>
-    <message>
-        <source>Typing with the pointer or by touch alone is not possible yet.</source>
-        <translation>Il n’est pas encore possible d’écrire avec le pointeur ou en touchant l’écran.</translation>
+        <source>Nothing here writes down what is said, as it is said. A video’s own captions work in its app.</source>
+        <translation>Rien ici n’écrit ce qui se dit pendant que cela se dit. Les sous-titres d’une vidéo marchent dans son app.</translation>
     </message>
     <message>
         <source>Live captions</source>
         <translation>Sous-titres en direct</translation>
-    </message>
-    <message>
-        <source>Grassfield does not write down what is said. A video’s own captions work in its app.</source>
-        <translation>Grassfield n’écrit pas ce qui est dit. Les sous-titres d’une vidéo s’affichent dans son app.</translation>
-    </message>
-    <message>
-        <source>Colour filters</source>
-        <translation>Filtres de couleur</translation>
-    </message>
-    <message>
-        <source>There is no filter for colour blindness yet. Nothing in Grassfield is told by colour alone.</source>
-        <translation>Il n’y a pas encore de filtre pour le daltonisme. Grassfield ne dit jamais rien par la couleur seule.</translation>
     </message>
     <message>
         <source>Display</source>
@@ -1124,6 +1196,17 @@
         <translation>Quitter</translation>
     </message>
     <message>
+        <source>“%1” did not quit. Stop it?</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas quitté. L’arrêter&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n programs did not quit. Stop them?</source>
+        <translation>
+            <numerusform>%n programme n’a pas quitté. L’arrêter&#xa0;?</numerusform>
+            <numerusform>%n programmes n’ont pas quitté. Les arrêter&#xa0;?</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Turn on Efficiency Mode for “%1”?</source>
         <translation>Activer le mode efficacité pour «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
@@ -1406,6 +1489,10 @@
     <message>
         <source>No</source>
         <translation>Non</translation>
+    </message>
+    <message>
+        <source>Other programs</source>
+        <translation>Autres programmes</translation>
     </message>
 </context>
 <context>
@@ -2814,7 +2901,7 @@
 <context>
     <name>BatteryChart</name>
     <message>
-        <source>%1 %</source>
+        <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
 </context>
@@ -2849,20 +2936,20 @@
         <translation>Capacité maximale</translation>
     </message>
     <message>
-        <source>%1 %</source>
-        <translation>%1&#xa0;%</translation>
+        <source>Limit charging to %1%</source>
+        <translation>Limiter la charge à %1&#xa0;%</translation>
     </message>
     <message>
         <source>Unknown</source>
         <translation>Inconnue</translation>
     </message>
     <message>
-        <source>Cycle count</source>
-        <translation>Nombre de cycles</translation>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
     </message>
     <message>
-        <source>Limit charging to %1 %</source>
-        <translation>Limiter la charge à %1&#xa0;%</translation>
+        <source>Cycle count</source>
+        <translation>Nombre de cycles</translation>
     </message>
     <message>
         <source>Limit charging</source>
@@ -3642,6 +3729,10 @@
         <translation>Allumer ou éteindre le lecteur d’écran</translation>
     </message>
     <message>
+        <source>Turn the colour filter on or off</source>
+        <translation>Couper ou remettre le filtre de couleur</translation>
+    </message>
+    <message>
         <source>Displays</source>
         <translation>Écrans</translation>
     </message>
@@ -3741,7 +3832,7 @@
 <context>
     <name>BluetoothDeviceRow</name>
     <message>
-        <source>Battery %1 %</source>
+        <source>Battery %1%</source>
         <translation>Batterie %1&#xa0;%</translation>
     </message>
     <message>
@@ -3776,7 +3867,7 @@
         <translation>Batterie</translation>
     </message>
     <message>
-        <source>%1 %</source>
+        <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
     <message>
@@ -3806,6 +3897,10 @@
 </context>
 <context>
     <name>BluetoothList</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
     <message>
         <source>Bluetooth is not available</source>
         <translation>Le Bluetooth n’est pas disponible</translation>
@@ -5061,6 +5156,17 @@
     </message>
 </context>
 <context>
+    <name>CaptureCountdown</name>
+    <message>
+        <source>%1 to cancel</source>
+        <translation>%1 pour annuler</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+Esc</source>
+        <translation>Super+Ctrl+Échap</translation>
+    </message>
+</context>
+<context>
     <name>CaptureThumbnailCard</name>
     <message>
         <source>Screen recording</source>
@@ -5089,6 +5195,10 @@
     <message>
         <source>Opens it in Viewer</source>
         <translation>L’ouvre dans la Visionneuse</translation>
+    </message>
+    <message>
+        <source>Recording</source>
+        <translation>Enregistrement</translation>
     </message>
     <message>
         <source>Close</source>
@@ -5138,6 +5248,10 @@
         <translation>Destination</translation>
     </message>
     <message>
+        <source>Other Folder…</source>
+        <translation>Autre dossier…</translation>
+    </message>
+    <message>
         <source>Delay</source>
         <translation>Délai</translation>
     </message>
@@ -5164,6 +5278,10 @@
     <message>
         <source>Default Input</source>
         <translation>Entrée par défaut</translation>
+    </message>
+    <message>
+        <source>Default Input (%1)</source>
+        <translation>Entrée par défaut (%1)</translation>
     </message>
     <message>
         <source>Options</source>
@@ -5265,6 +5383,13 @@
     <message>
         <source>No apps from this source in this category.</source>
         <translation>Aucune app de cette source dans cette catégorie.</translation>
+    </message>
+</context>
+<context>
+    <name>ChooseFolder</name>
+    <message>
+        <source>Choose a folder for your captures</source>
+        <translation>Choisissez un dossier pour vos captures</translation>
     </message>
 </context>
 <context>
@@ -5666,6 +5791,21 @@
     </message>
 </context>
 <context>
+    <name>CropLayer</name>
+    <message>
+        <source>Part to keep, %1 by %2 pixels</source>
+        <translation>Partie à garder, %1 sur %2 pixels</translation>
+    </message>
+    <message>
+        <source>The arrow keys move it, with Shift they change its size. Return keeps it, Escape gives it up.</source>
+        <translation>Les flèches la déplacent&#xa0;; avec Maj, elles changent sa taille. Entrée la garde, Échap abandonne.</translation>
+    </message>
+    <message>
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+</context>
+<context>
     <name>CurrentNetworkRow</name>
     <message>
         <source>Secured</source>
@@ -5676,7 +5816,7 @@
         <translation>Ouvert</translation>
     </message>
     <message>
-        <source>Signal %1 %</source>
+        <source>Signal %1%</source>
         <translation>Signal %1&#xa0;%</translation>
     </message>
     <message>
@@ -5945,6 +6085,22 @@
     <message>
         <source>This shortcut starts a program: %1</source>
         <translation>Ce raccourci lance un programme&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>This shortcut starts a program in the Terminal: %1</source>
+        <translation>Ce raccourci lance un programme dans le Terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The program works in the folder “%1”.</source>
+        <translation>Ce programme travaille dans le dossier «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>This file was downloaded from %1.</source>
+        <translation>Ce fichier a été téléchargé depuis %1.</translation>
+    </message>
+    <message>
+        <source>This file was downloaded from the Internet.</source>
+        <translation>Ce fichier a été téléchargé sur Internet.</translation>
     </message>
     <message>
         <source>Open it only if you know where it comes from. You are asked once.</source>
@@ -6343,6 +6499,18 @@
         <source>%1 Hz</source>
         <translation>%1&#xa0;Hz</translation>
     </message>
+    <message>
+        <source>the file cannot be read</source>
+        <translation>le fichier ne peut pas être lu</translation>
+    </message>
+    <message>
+        <source>it is not the colour profile of a display</source>
+        <translation>ce n’est pas le profil de couleur d’un écran</translation>
+    </message>
+    <message>
+        <source>your colour profiles folder cannot be written</source>
+        <translation>votre dossier de profils de couleur ne peut pas être modifié</translation>
+    </message>
 </context>
 <context>
     <name>DisplaysPage</name>
@@ -6375,6 +6543,10 @@
         <translation>Les réglages d’affichage ont été rétablis avant d’être conservés.</translation>
     </message>
     <message>
+        <source>“%1” was not used: %2.</source>
+        <translation>«00A0%100A0» n’a pas été utilisé00A0:&#xa0;%2.</translation>
+    </message>
+    <message>
         <source>The change was not applied: the Grassfield shell did not answer.</source>
         <translation>Le changement n’a pas été appliqué&#xa0;: le shell Grassfield n’a pas répondu.</translation>
     </message>
@@ -6405,6 +6577,50 @@
     <message>
         <source>This display has no name Grassfield can keep its settings under.</source>
         <translation>Cet écran n’a pas de nom sous lequel Grassfield puisse conserver ses réglages.</translation>
+    </message>
+    <message>
+        <source>Turn the picture with the computer</source>
+        <translation>Tourner l’image avec l’ordinateur</translation>
+    </message>
+    <message>
+        <source>Quick Settings has Rotation Lock, which keeps the picture as it is.</source>
+        <translation>Les Réglages rapides ont le Verrou de rotation, qui garde l’image comme elle est.</translation>
+    </message>
+    <message>
+        <source>For a computer that is also held as a tablet. Nothing turns while another display is connected.</source>
+        <translation>Pour un ordinateur que l’on tient aussi comme une tablette. Rien ne tourne tant qu’un autre écran est branché.</translation>
+    </message>
+    <message>
+        <source>For exact colours, with the file the maker of the display or a measuring probe gave you. HDR has no setting here yet.</source>
+        <translation>Pour des couleurs exactes, avec le fichier donné par le fabricant de l’écran ou par une sonde de mesure. Le HDR n’a pas encore de réglage ici.</translation>
+    </message>
+    <message>
+        <source>Colour profile</source>
+        <translation>Profil de couleur</translation>
+    </message>
+    <message>
+        <source>None: the display’s own colours</source>
+        <translation>Aucun00A0: les couleurs propres à l’écran</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Remove the colour profile</source>
+        <translation>Retirer le profil de couleur</translation>
+    </message>
+    <message>
+        <source>Choose a File…</source>
+        <translation>Choisir un fichier…</translation>
+    </message>
+    <message>
+        <source>Choose a colour profile</source>
+        <translation>Choisir un profil de couleur</translation>
+    </message>
+    <message>
+        <source>Colour profiles (*.icc *.icm)</source>
+        <translation>Profils de couleur (*.icc *.icm)</translation>
     </message>
     <message>
         <source>The brightness could not be changed</source>
@@ -6487,6 +6703,11 @@
         <translation>Apps</translation>
     </message>
     <message>
+        <source>%1% done</source>
+        <comment>a Dock item&apos;s progress; %1 is a whole percentage</comment>
+        <translation>terminé à %1&#xa0;%</translation>
+    </message>
+    <message>
         <source>Trash, empty</source>
         <translation>Corbeille, vide</translation>
     </message>
@@ -6509,11 +6730,6 @@
     <message>
         <source>%1, folder</source>
         <translation>%1, dossier</translation>
-    </message>
-    <message>
-        <source>%1 % done</source>
-        <comment>a Dock item&apos;s progress; %1 is a whole percentage</comment>
-        <translation>terminé à %1&#xa0;%</translation>
     </message>
     <message>
         <source>%1, minimized windows only</source>
@@ -6881,8 +7097,48 @@
         <translation>Ctrl+Maj+Z</translation>
     </message>
     <message>
+        <source>Put the picture back as it was captured. Undo brings your drawings back.</source>
+        <translation>Remettre l’image comme elle a été capturée. «&#xa0;Annuler&#xa0;» ramène vos dessins.</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy the picture (%1)</source>
+        <translation>Copier l’image (%1)</translation>
+    </message>
+    <message>
+        <source>Ctrl+C</source>
+        <translation>Ctrl+C</translation>
+    </message>
+    <message>
+        <source>Delete the original of “%1”?</source>
+        <translation>Supprimer l’original de «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The picture as it was captured, without your drawings, is removed from this computer. The saved picture stays as it is and can no longer be changed back.</source>
+        <translation>L’image telle qu’elle a été capturée, sans vos dessins, est enlevée de cet ordinateur. L’image enregistrée reste comme elle est&#xa0;; on ne pourra plus revenir en arrière.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
         <source>The capture was saved, but the clipboard could not be updated, so it was emptied. Choose Done again to try once more.</source>
         <translation>La capture a été enregistrée, mais le presse-papiers n’a pas pu être mis à jour&#xa0;: il a été vidé. Choisissez de nouveau Terminé pour réessayer.</translation>
+    </message>
+    <message>
+        <source>The picture could not be copied. Try once more.</source>
+        <translation>L’image n’a pas pu être copiée. Réessayez.</translation>
+    </message>
+    <message>
+        <source>The original could not be deleted. It is still on this computer.</source>
+        <translation>L’original n’a pas pu être supprimé. Il est toujours sur cet ordinateur.</translation>
     </message>
     <message>
         <source>The picture file was changed by another app after it was opened. Your edits are still here.</source>
@@ -6895,6 +7151,13 @@
     <message>
         <source>Redo</source>
         <translation>Refaire</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n days</source>
+        <translation>
+            <numerusform>%n jour</numerusform>
+            <numerusform>%n jours</numerusform>
+        </translation>
     </message>
     <message>
         <source>Capture</source>
@@ -6915,10 +7178,6 @@
     <message>
         <source>Revert to the original</source>
         <translation>Revenir à l’original</translation>
-    </message>
-    <message>
-        <source>Put the picture back as it was captured</source>
-        <translation>Remettre l’image telle qu’elle a été capturée</translation>
     </message>
     <message>
         <source>Done</source>
@@ -8891,6 +9150,76 @@
     </message>
 </context>
 <context>
+    <name>FirmwareGroup</name>
+    <message>
+        <source>Firmware</source>
+        <translation>Micrologiciels</translation>
+    </message>
+    <message>
+        <source>Firmware is the small program inside a part of the computer: what starts it, its battery, a dock, a mouse. Not every maker offers it here.</source>
+        <translation>Un micrologiciel est le petit programme placé dans une pièce de l’ordinateur&#xa0;: ce qui le démarre, sa batterie, une station d’accueil, une souris. Tous les fabricants ne le proposent pas ici.</translation>
+    </message>
+    <message>
+        <source>Firmware updates</source>
+        <translation>Mises à jour des micrologiciels</translation>
+    </message>
+    <message>
+        <source>Looking for firmware updates…</source>
+        <translation>Recherche des mises à jour des micrologiciels…</translation>
+    </message>
+    <message>
+        <source>Firmware updates could not be read</source>
+        <translation>Les mises à jour des micrologiciels n’ont pas pu être lues</translation>
+    </message>
+    <message>
+        <source>No firmware update is waiting</source>
+        <translation>Aucune mise à jour de micrologiciel n’attend</translation>
+    </message>
+    <message>
+        <source>1 firmware update is waiting</source>
+        <translation>1 mise à jour de micrologiciel attend</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n firmware updates are waiting</source>
+        <translation>
+            <numerusform>%n mise à jour de micrologiciel attend</numerusform>
+            <numerusform>%n mises à jour de micrologiciels attendent</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The first check installs one piece of software, then looks for updates.</source>
+        <translation>La première vérification installe un logiciel, puis cherche les mises à jour.</translation>
+    </message>
+    <message>
+        <source>Check again. If it goes on, restart the computer.</source>
+        <translation>Vérifiez de nouveau. Si cela continue, redémarrez l’ordinateur.</translation>
+    </message>
+    <message>
+        <source>Check Now</source>
+        <translation>Vérifier maintenant</translation>
+    </message>
+    <message>
+        <source>Check…</source>
+        <translation>Vérifier…</translation>
+    </message>
+    <message>
+        <source>Check for firmware updates</source>
+        <translation>Chercher les mises à jour des micrologiciels</translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Install the firmware updates</source>
+        <translation>Installer les mises à jour des micrologiciels</translation>
+    </message>
+    <message>
+        <source>%1 → %2</source>
+        <translation>%1 →&#xa0;%2</translation>
+    </message>
+</context>
+<context>
     <name>FocusPage</name>
     <message>
         <source>Calm</source>
@@ -9205,6 +9534,181 @@
     </message>
 </context>
 <context>
+    <name>FontListSheet</name>
+    <message>
+        <source>All Fonts</source>
+        <translation>Toutes les polices</translation>
+    </message>
+    <message>
+        <source>1 font family is installed.</source>
+        <translation>1 famille de polices est installée.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n font families are installed.</source>
+        <translation>
+            <numerusform>%n famille de polices est installée.</numerusform>
+            <numerusform>%n familles de polices sont installées.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Rechercher</translation>
+    </message>
+    <message>
+        <source>Font families</source>
+        <translation>Familles de polices</translation>
+    </message>
+    <message>
+        <source>No font has this name</source>
+        <translation>Aucune police ne porte ce nom</translation>
+    </message>
+</context>
+<context>
+    <name>FontSheet</name>
+    <message>
+        <source>Not a Font</source>
+        <translation>Pas une police</translation>
+    </message>
+    <message>
+        <source>Install “%1”?</source>
+        <translation>Installer «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Install this font?</source>
+        <translation>Installer cette police&#xa0;?</translation>
+    </message>
+    <message>
+        <source>It is added for your account only. Apps that are open can use it once you open them again.</source>
+        <translation>Elle est ajoutée pour votre compte seulement. Les apps déjà ouvertes l’auront quand vous les rouvrirez.</translation>
+    </message>
+    <message>
+        <source>“%1” is not a font that can be installed. Fonts are .ttf and .otf files.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas une police que l’on peut installer. Les polices sont des fichiers .ttf et .otf.</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installer</translation>
+    </message>
+    <message>
+        <source>The font was not installed: %1.</source>
+        <translation>La police n’a pas été installée&#xa0;:&#xa0;%1.</translation>
+    </message>
+    <message>
+        <source>The quick brown fox jumps over the lazy dog.</source>
+        <translation>Voix ambiguë d’un cœur qui préfère les jattes de kiwis.</translation>
+    </message>
+    <message>
+        <source>A sentence written with this font</source>
+        <translation>Une phrase écrite avec cette police</translation>
+    </message>
+</context>
+<context>
+    <name>Fonts</name>
+    <message>
+        <source>the file cannot be read</source>
+        <translation>le fichier ne peut pas être lu</translation>
+    </message>
+    <message>
+        <source>it is not a TrueType or OpenType font</source>
+        <translation>ce n’est pas une police TrueType ou OpenType</translation>
+    </message>
+    <message>
+        <source>your fonts folder cannot be written</source>
+        <translation>votre dossier de polices ne peut pas être modifié</translation>
+    </message>
+    <message>
+        <source>it is not one of your own fonts</source>
+        <translation>ce n’est pas une de vos polices</translation>
+    </message>
+    <message>
+        <source>the Trash did not take it</source>
+        <translation>la Corbeille ne l’a pas acceptée</translation>
+    </message>
+</context>
+<context>
+    <name>FontsPage</name>
+    <message>
+        <source>Fonts</source>
+        <translation>Polices</translation>
+    </message>
+    <message>
+        <source>“%1” is in the Trash. Apps that are open keep it until you open them again.</source>
+        <translation>«&#xa0;%1&#xa0;» est dans la Corbeille. Les apps déjà ouvertes la gardent jusqu’à ce que vous les rouvriez.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be removed: %2.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être retirée&#xa0;:&#xa0;%2.</translation>
+    </message>
+    <message>
+        <source>Every letter of these fonts has the same width. Windows of the terminal that are open change once you open them again.</source>
+        <translation>Toutes les lettres de ces polices ont la même largeur. Les fenêtres du terminal déjà ouvertes changent quand vous les rouvrez.</translation>
+    </message>
+    <message>
+        <source>Terminal and code</source>
+        <translation>Terminal et code</translation>
+    </message>
+    <message>
+        <source>Font of the terminal and of code</source>
+        <translation>Police du terminal et du code</translation>
+    </message>
+    <message>
+        <source>The font could not be changed</source>
+        <translation>La police n’a pas pu être changée</translation>
+    </message>
+    <message>
+        <source>Your fonts</source>
+        <translation>Vos polices</translation>
+    </message>
+    <message>
+        <source>A font you add is for your account only. A font that belongs to an app or to the system is not in this list.</source>
+        <translation>Une police que vous ajoutez est pour votre compte seulement. Les polices d’une app ou du système ne sont pas dans cette liste.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Retirer&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>You have not added any font</source>
+        <translation>Vous n’avez ajouté aucune police</translation>
+    </message>
+    <message>
+        <source>Reading your fonts…</source>
+        <translation>Lecture de vos polices…</translation>
+    </message>
+    <message>
+        <source>Add a font</source>
+        <translation>Ajouter une police</translation>
+    </message>
+    <message>
+        <source>A .ttf or .otf file. You see it before it is installed.</source>
+        <translation>Un fichier .ttf ou .otf. Vous la voyez avant de l’installer.</translation>
+    </message>
+    <message>
+        <source>Choose a File…</source>
+        <translation>Choisir un fichier…</translation>
+    </message>
+    <message>
+        <source>Choose a font file</source>
+        <translation>Choisir un fichier de police</translation>
+    </message>
+    <message>
+        <source>All fonts on this computer</source>
+        <translation>Toutes les polices de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Fonts (*.ttf *.otf *.ttc *.otc)</source>
+        <translation>Polices (*.ttf *.otf *.ttc *.otc)</translation>
+    </message>
+</context>
+<context>
     <name>ForceQuitPanel</name>
     <message>
         <source>Unsaved changes in this application will be lost.</source>
@@ -9335,6 +9839,10 @@
     <message>
         <source>Default Apps</source>
         <translation>Apps par défaut</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation>Polices</translation>
     </message>
     <message>
         <source>Sharing</source>
@@ -9916,6 +10424,22 @@
         <translation>Aller</translation>
     </message>
     <message>
+        <source>Open With…</source>
+        <translation>Ouvrir avec…</translation>
+    </message>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Send with LocalSend…</source>
+        <translation>Envoyer avec LocalSend…</translation>
+    </message>
+    <message>
+        <source>Save a Copy…</source>
+        <translation>Enregistrer une copie…</translation>
+    </message>
+    <message>
         <source>Use as Wallpaper</source>
         <translation>Utiliser comme fond d’écran</translation>
     </message>
@@ -9988,6 +10512,10 @@
         <translation>Pivoter à droite</translation>
     </message>
     <message>
+        <source>Crop…</source>
+        <translation>Recadrer…</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
@@ -10000,6 +10528,10 @@
         <translation>Nouveau mémo</translation>
     </message>
     <message>
+        <source>Show All Memos</source>
+        <translation>Afficher tous les mémos</translation>
+    </message>
+    <message>
         <source>Print…</source>
         <translation>Imprimer…</translation>
     </message>
@@ -10010,6 +10542,10 @@
     <message>
         <source>Cut</source>
         <translation>Couper</translation>
+    </message>
+    <message>
+        <source>Delete Memo…</source>
+        <translation>Supprimer le mémo…</translation>
     </message>
     <message>
         <source>Emoji &amp; Characters…</source>
@@ -10110,6 +10646,10 @@
     <message>
         <source>Revert to Original</source>
         <translation>Revenir à l’original</translation>
+    </message>
+    <message>
+        <source>Delete the Kept Original…</source>
+        <translation>Supprimer l’original gardé…</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -10336,6 +10876,10 @@
     <message>
         <source>Shut down now? Press again to shut down the computer.</source>
         <translation>Éteindre maintenant&#xa0;? Appuyez de nouveau pour éteindre l’ordinateur.</translation>
+    </message>
+    <message>
+        <source>A session is open: the computer cannot be shut down from here.</source>
+        <translation>Une session est ouverte&#xa0;: l’ordinateur ne peut pas être éteint d’ici.</translation>
     </message>
     <message>
         <source>Keyboard layout: %1. Press to switch.</source>
@@ -10605,6 +11149,25 @@
     </message>
 </context>
 <context>
+    <name>HelperAppRow</name>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>See in the Store</source>
+        <translation>Voir dans le Store</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Ouvrir&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>See %1 in the Store</source>
+        <translation>Voir&#xa0;%1 dans le Store</translation>
+    </message>
+</context>
+<context>
     <name>HeroCarousel</name>
     <message>
         <source>Featured</source>
@@ -10651,6 +11214,131 @@
     <message>
         <source>%1 %2 of %3</source>
         <translation>%1 %2 sur %3</translation>
+    </message>
+</context>
+<context>
+    <name>HotspotGroup</name>
+    <message>
+        <source>The network service does not answer.</source>
+        <translation>Le service réseau ne répond pas.</translation>
+    </message>
+    <message>
+        <source>This computer has no Wi-Fi card that can share its connection.</source>
+        <translation>Cet ordinateur n’a pas de carte Wi-Fi qui puisse partager sa connexion.</translation>
+    </message>
+    <message>
+        <source>Changing…</source>
+        <translation>Changement…</translation>
+    </message>
+    <message>
+        <source>On, but this computer has no internet to share now.</source>
+        <translation>Activé, mais cet ordinateur n’a pas d’internet à partager pour l’instant.</translation>
+    </message>
+    <message numerus="yes">
+        <source>On. %n devices are joined.</source>
+        <translation>
+            <numerusform>Activé.&#xa0;%n appareil est connecté.</numerusform>
+            <numerusform>Activé.&#xa0;%n appareils sont connectés.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On. 1 device is joined.</source>
+        <translation>Activé. 1 appareil est connecté.</translation>
+    </message>
+    <message>
+        <source>On. Choose “%1” on the other device.</source>
+        <translation>Activé. Choisissez «&#xa0;%1&#xa0;» sur l’autre appareil.</translation>
+    </message>
+    <message>
+        <source>This computer reaches the internet by Wi-Fi and leaves “%1” when it shares. Plug in a cable or a phone first.</source>
+        <translation>Cet ordinateur va sur internet par le Wi-Fi et quitte «&#xa0;%1&#xa0;» quand il partage. Branchez d’abord un câble ou un téléphone.</translation>
+    </message>
+    <message>
+        <source>Other devices use the internet of this computer by Wi-Fi.</source>
+        <translation>D’autres appareils utilisent l’internet de cet ordinateur par le Wi-Fi.</translation>
+    </message>
+    <message>
+        <source>Share the Connection</source>
+        <translation>Partage de connexion</translation>
+    </message>
+    <message>
+        <source>Wi-Fi access point</source>
+        <translation>Point d’accès Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Share the connection</source>
+        <translation>Partager la connexion</translation>
+    </message>
+    <message>
+        <source>Name and password</source>
+        <translation>Nom et mot de passe</translation>
+    </message>
+    <message>
+        <source>Show or Change…</source>
+        <translation>Voir ou changer…</translation>
+    </message>
+    <message>
+        <source>Show or change the name and the password</source>
+        <translation>Voir ou changer le nom et le mot de passe</translation>
+    </message>
+    <message>
+        <source>The devices join but have no internet?</source>
+        <translation>Les appareils se connectent mais n’ont pas internet&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The firewall stops them. Let them through once, and it stays so.</source>
+        <translation>Le pare-feu les arrête. Laissez-les passer une fois&#xa0;: c’est gardé.</translation>
+    </message>
+    <message>
+        <source>Let Them Through…</source>
+        <translation>Laisser passer…</translation>
+    </message>
+</context>
+<context>
+    <name>HotspotSheet</name>
+    <message>
+        <source>Share the Connection</source>
+        <translation>Partage de connexion</translation>
+    </message>
+    <message>
+        <source>Name and Password</source>
+        <translation>Nom et mot de passe</translation>
+    </message>
+    <message>
+        <source>The other devices see this name in their list of Wi-Fi networks, and ask for this password.</source>
+        <translation>Les autres appareils voient ce nom dans leur liste de réseaux Wi-Fi et demandent ce mot de passe.</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Partager</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Give a name of 1 to 32 characters.</source>
+        <translation>Donnez un nom de 1 à 32 caractères.</translation>
+    </message>
+    <message>
+        <source>The password needs 8 to 63 letters, figures or signs, without accents.</source>
+        <translation>Il faut 8 à 63 lettres, chiffres ou signes, sans accents.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Name of the network</source>
+        <translation>Nom du réseau</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Password of the network</source>
+        <translation>Mot de passe du réseau</translation>
     </message>
 </context>
 <context>
@@ -11022,6 +11710,14 @@
         <translation>Image %1</translation>
     </message>
     <message>
+        <source>Crop…</source>
+        <translation>Recadrer…</translation>
+    </message>
+    <message>
+        <source>Save a Copy…</source>
+        <translation>Enregistrer une copie…</translation>
+    </message>
+    <message>
         <source>Use as Wallpaper</source>
         <translation>Utiliser comme fond d’écran</translation>
     </message>
@@ -11030,12 +11726,24 @@
         <translation>Copier le texte</translation>
     </message>
     <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Turned on the screen only: this file can’t be changed.</source>
+        <translation>Tournée à l’écran seulement&#xa0;: ce fichier ne peut pas être modifié.</translation>
+    </message>
+    <message>
+        <source>Copy Picture</source>
+        <translation>Copier l’image</translation>
+    </message>
+    <message>
         <source>Select All Text</source>
         <translation>Sélectionner tout le texte</translation>
     </message>
     <message>
-        <source>Text in image</source>
-        <translation>Texte de l’image</translation>
+        <source>Picture</source>
+        <translation>Image</translation>
     </message>
     <message>
         <source>Pause</source>
@@ -11650,6 +12358,10 @@
         <translation>Appuyez sur Super seule, puis relâchez.</translation>
     </message>
     <message>
+        <source>Not while Sticky Keys is on: Super then waits for the next key.</source>
+        <translation>Sans effet avec les touches rémanentes&#xa0;: Super attend alors la touche suivante.</translation>
+    </message>
+    <message>
         <source>Shortcuts as on Windows</source>
         <translation>Raccourcis comme sous Windows</translation>
     </message>
@@ -11745,12 +12457,12 @@
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
-        <source>Super+/ shows this list from anywhere.</source>
-        <translation>Super+/ affiche cette liste à tout moment.</translation>
-    </message>
-    <message>
         <source>The list of shortcuts could not be read.</source>
         <translation>La liste des raccourcis n’a pas pu être lue.</translation>
+    </message>
+    <message>
+        <source>%1 shows this list from anywhere.</source>
+        <translation>%1 affiche cette liste à tout moment.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -12631,6 +13343,14 @@
         <translation>Ouverture de session</translation>
     </message>
     <message>
+        <source>Reopen the apps that were open</source>
+        <translation>Rouvrir les apps qui étaient ouvertes</translation>
+    </message>
+    <message>
+        <source>The apps you leave open when you log out, restart or shut down start again at your next login. Each app chooses what it shows: save your documents before you leave.</source>
+        <translation>Les apps laissées ouvertes quand vous fermez la session, redémarrez ou éteignez se rouvrent à votre prochaine connexion. Chaque app choisit ce qu’elle montre&#xa0;: enregistrez vos documents avant de partir.</translation>
+    </message>
+    <message>
         <source>Open at Login</source>
         <translation>Apps ouvertes à la connexion</translation>
     </message>
@@ -12942,6 +13662,14 @@
         <translation>apps par défaut navigateur web e-mail courrier lecteur terminal ouvrir documents avec tableurs présentations pdf images musique vidéos archives texte code</translation>
     </message>
     <message>
+        <source>Fonts</source>
+        <translation>Polices</translation>
+    </message>
+    <message>
+        <source>fonts font typeface install remove terminal monospace letters</source>
+        <translation>polices police caractères typographie installer supprimer terminal lettres</translation>
+    </message>
+    <message>
         <source>Sharing</source>
         <translation>Partage</translation>
     </message>
@@ -13088,6 +13816,126 @@
     <message>
         <source>add account new user person</source>
         <translation>ajouter compte nouvel utilisateur personne</translation>
+    </message>
+    <message>
+        <source>Scan a Document</source>
+        <translation>Numériser un document</translation>
+    </message>
+    <message>
+        <source>scan scanner document paper pdf</source>
+        <translation>numériser scanner document papier pdf</translation>
+    </message>
+    <message>
+        <source>Mail and Calendars</source>
+        <translation>Courrier et calendriers</translation>
+    </message>
+    <message>
+        <source>internet accounts google microsoft nextcloud mail calendar</source>
+        <translation>comptes internet google microsoft nextcloud courrier calendrier</translation>
+    </message>
+    <message>
+        <source>Remote Screen</source>
+        <translation>Bureau à distance</translation>
+    </message>
+    <message>
+        <source>remote desktop screen control another computer vnc rdp</source>
+        <translation>bureau à distance écran contrôler autre ordinateur vnc rdp</translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation>Téléphone</translation>
+    </message>
+    <message>
+        <source>phone messages sms notices files</source>
+        <translation>téléphone messages sms notifications fichiers</translation>
+    </message>
+    <message>
+        <source>Pen Tablet</source>
+        <translation>Tablette graphique</translation>
+    </message>
+    <message>
+        <source>pen tablet drawing stylus pressure</source>
+        <translation>tablette graphique dessin stylet pression</translation>
+    </message>
+    <message>
+        <source>Backup</source>
+        <translation>Sauvegarde</translation>
+    </message>
+    <message>
+        <source>backup copy documents save elsewhere restore file</source>
+        <translation>sauvegarde copier documents enregistrer ailleurs retrouver fichier</translation>
+    </message>
+    <message>
+        <source>Reopen My Apps</source>
+        <translation>Rouvrir mes apps</translation>
+    </message>
+    <message>
+        <source>reopen apps windows last session at login</source>
+        <translation>rouvrir apps fenêtres dernière session à la connexion</translation>
+    </message>
+    <message>
+        <source>Colour Profile</source>
+        <translation>Profil de couleur</translation>
+    </message>
+    <message>
+        <source>colour profile icc calibration exact colours display</source>
+        <translation>profil de couleur icc étalonnage couleurs exactes écran</translation>
+    </message>
+    <message>
+        <source>Screen Rotation</source>
+        <translation>Rotation de l’écran</translation>
+    </message>
+    <message>
+        <source>screen rotation rotate turn portrait landscape tablet</source>
+        <translation>rotation écran tourner pivoter portrait paysage tablette</translation>
+    </message>
+    <message>
+        <source>Share the Connection</source>
+        <translation>Partage de connexion</translation>
+    </message>
+    <message>
+        <source>share internet connection wi-fi hotspot access point other devices</source>
+        <translation>partager internet connexion wi-fi point d’accès autres appareils</translation>
+    </message>
+    <message>
+        <source>Firmware</source>
+        <translation>Micrologiciels</translation>
+    </message>
+    <message>
+        <source>firmware update bios uefi fwupd</source>
+        <translation>micrologiciel firmware mise à jour bios uefi fwupd</translation>
+    </message>
+    <message>
+        <source>System Snapshots</source>
+        <translation>Instantanés du système</translation>
+    </message>
+    <message>
+        <source>system snapshot restore go back before an update</source>
+        <translation>système instantané restaurer revenir en arrière avant une mise à jour</translation>
+    </message>
+    <message>
+        <source>On-Screen Keyboard</source>
+        <translation>Clavier à l’écran</translation>
+    </message>
+    <message>
+        <source>on-screen keyboard virtual touch type with the pointer</source>
+        <translation>clavier écran virtuel tactile écrire avec le pointeur</translation>
+    </message>
+    <message>
+        <source>Live Captions</source>
+        <translation>Sous-titres en direct</translation>
+    </message>
+    <message>
+        <source>live captions subtitles speech deaf</source>
+        <translation>sous-titres direct parole sourd malentendant</translation>
+    </message>
+    <message>
+        <source>Colour Filters</source>
+        <translation>Filtres de couleur</translation>
+    </message>
+    <message>
+        <source>colour filters color blind blindness greyscale red green blue yellow</source>
+        <translation>filtres de couleur daltonien daltonisme niveaux de gris rouge vert bleu jaune</translation>
     </message>
     <message>
         <source>Text Size</source>
@@ -14134,6 +14982,14 @@
     <message>
         <source>Content tracks finger movement</source>
         <translation>Le contenu suit le mouvement des doigts</translation>
+    </message>
+    <message>
+        <source>Pen tablets</source>
+        <translation>Tablettes graphiques</translation>
+    </message>
+    <message>
+        <source>A pen tablet works as soon as it is plugged in, with the pressure of the pen, over all the displays. Its buttons and the part of the screen it covers have no setting yet.</source>
+        <translation>Une tablette graphique marche dès qu’elle est branchée, avec la pression du stylet, sur tous les écrans. Ses boutons et la partie de l’écran qu’elle couvre n’ont pas encore de réglage.</translation>
     </message>
     <message>
         <source>Set Up Bluetooth Mouse…</source>
@@ -15327,20 +16183,32 @@
         <translation>Document PDF %1</translation>
     </message>
     <message>
-        <source>Password protected</source>
-        <translation>Protégé par mot de passe</translation>
-    </message>
-    <message>
         <source>This PDF cannot be opened.</source>
         <translation>Ce PDF ne peut pas être ouvert.</translation>
     </message>
     <message>
-        <source>Encrypted documents are not supported yet.</source>
-        <translation>Les documents chiffrés ne sont pas encore pris en charge.</translation>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
     </message>
     <message>
         <source>The file is damaged or not a PDF document.</source>
         <translation>Le fichier est endommagé ou n’est pas un document PDF.</translation>
+    </message>
+    <message>
+        <source>This document is protected by a password</source>
+        <translation>Ce document est protégé par un mot de passe</translation>
+    </message>
+    <message>
+        <source>This password does not open it. Try again.</source>
+        <translation>Ce mot de passe ne l’ouvre pas. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Password of the document</source>
+        <translation>Mot de passe du document</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
     </message>
     <message>
         <source>Loading…</source>
@@ -15699,20 +16567,32 @@
         <translation>Ce fichier ne peut pas être lu.</translation>
     </message>
     <message>
-        <source>This image cannot be decoded.</source>
-        <translation>Cette image ne peut pas être décodée.</translation>
-    </message>
-    <message>
         <source>This image is too large to preview (%1 × %2 pixels; limit %3 per side and %4 MB in memory).</source>
         <translation>Cette image est trop grande pour l’aperçu (%1 × %2 pixels&#xa0;; limite de %3 par côté et de %4 Mo en mémoire).</translation>
     </message>
     <message>
-        <source>This file is too large to preview (%1; limit %2).</source>
-        <translation>Ce fichier est trop volumineux pour l’aperçu (%1&#xa0;; limite de %2).</translation>
+        <source>This file can’t be found. It may have been moved or deleted.</source>
+        <translation>Ce fichier est introuvable. Il a peut-être été déplacé ou supprimé.</translation>
+    </message>
+    <message>
+        <source>This file is empty.</source>
+        <translation>Ce fichier est vide.</translation>
     </message>
     <message>
         <source>This file is too large to preview.</source>
         <translation>Ce fichier est trop volumineux pour l’aperçu.</translation>
+    </message>
+    <message>
+        <source>This picture can’t be read. The file may be damaged.</source>
+        <translation>Cette image ne peut pas être lue. Le fichier est peut-être abîmé.</translation>
+    </message>
+    <message>
+        <source>This picture is damaged: the end of the file is missing.</source>
+        <translation>Cette image est abîmée&#xa0;: il manque la fin du fichier.</translation>
+    </message>
+    <message>
+        <source>Only the beginning is shown: %1 of %2.</source>
+        <translation>Seul le début est affiché&#xa0;: %1 sur %2.</translation>
     </message>
     <message>
         <source>This file is not text.</source>
@@ -15721,6 +16601,18 @@
     <message>
         <source>There is no preview for this kind of file.</source>
         <translation>Aucun aperçu n’est disponible pour ce type de fichier.</translation>
+    </message>
+    <message>
+        <source>Only the files of this computer can be shown here.</source>
+        <translation>Seuls les fichiers de cet ordinateur peuvent être affichés ici.</translation>
+    </message>
+    <message>
+        <source>This is not a file that can be shown.</source>
+        <translation>Ce n’est pas un fichier que l’on peut afficher.</translation>
+    </message>
+    <message>
+        <source>A film or a slideshow is playing</source>
+        <translation>Un film ou un diaporama est en cours</translation>
     </message>
 </context>
 <context>
@@ -16548,6 +17440,22 @@
         <source>Check that the printer is on and connected, then try again.</source>
         <translation>Vérifiez que l’imprimante est allumée et connectée, puis réessayez.</translation>
     </message>
+    <message>
+        <source>Scanners</source>
+        <translation>Numérisation</translation>
+    </message>
+    <message>
+        <source>Scan a document</source>
+        <translation>Numériser un document</translation>
+    </message>
+    <message>
+        <source>Document Scanner finds the scanners and the printers that scan, and saves a PDF or a picture.</source>
+        <translation>Numériseur de documents trouve les scanners et les imprimantes qui numérisent, et enregistre un PDF ou une image.</translation>
+    </message>
+    <message>
+        <source>Document Scanner, a free app, does it with a scanner or a printer that scans, and saves a PDF or a picture.</source>
+        <translation>Numériseur de documents, une app gratuite, le fait avec un scanner ou une imprimante qui numérise, et enregistre un PDF ou une image.</translation>
+    </message>
 </context>
 <context>
     <name>PrivacyCategoryPage</name>
@@ -16761,6 +17669,10 @@
     <message>
         <source>Processes</source>
         <translation>Processus</translation>
+    </message>
+    <message>
+        <source>Shows all the processes</source>
+        <translation>Affiche tous les processus</translation>
     </message>
 </context>
 <context>
@@ -17117,6 +18029,10 @@
         <translation>Modifier et annoter une capture d’écran</translation>
     </message>
     <message>
+        <source>Ask for the folder captures go to, and print it.</source>
+        <translation>Demander le dossier où vont les captures, et l’écrire.</translation>
+    </message>
+    <message>
         <source>A local PNG file or a file: URL.</source>
         <translation>Un fichier PNG local ou une URL file:.</translation>
     </message>
@@ -17194,6 +18110,14 @@
     <message>
         <source>Night Light</source>
         <translation>Éclairage nocturne</translation>
+    </message>
+    <message>
+        <source>On-Screen Keyboard</source>
+        <translation>Clavier à l’écran</translation>
+    </message>
+    <message>
+        <source>Rotation Lock</source>
+        <translation>Verrou de rotation</translation>
     </message>
     <message>
         <source>Low Power Mode</source>
@@ -17458,6 +18382,53 @@
     <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
+    </message>
+</context>
+<context>
+    <name>SaveCopySheet</name>
+    <message>
+        <source>Save this part of “%1” as a copy</source>
+        <translation>Enregistrer cette partie de «&#xa0;%1&#xa0;» dans une copie</translation>
+    </message>
+    <message>
+        <source>Save a copy of “%1”</source>
+        <translation>Enregistrer une copie de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The copy is put beside it. The picture itself stays as it is.</source>
+        <translation>La copie est placée à côté. L’image elle-même reste comme elle est.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Largeur</translation>
+    </message>
+    <message>
+        <source>Width in pixels</source>
+        <translation>Largeur en pixels</translation>
+    </message>
+    <message>
+        <source>× %1 pixels</source>
+        <translation>× %1 pixels</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>JPEG (small, for photos)</source>
+        <translation>JPEG (léger, pour les photos)</translation>
+    </message>
+    <message>
+        <source>PNG (exact)</source>
+        <translation>PNG (exact)</translation>
+    </message>
+    <message>
+        <source>WebP (smallest)</source>
+        <translation>WebP (le plus léger)</translation>
     </message>
 </context>
 <context>
@@ -17898,6 +18869,10 @@
     <message>
         <source>Settings › %1</source>
         <translation>Réglages › %1</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation>Aide</translation>
     </message>
     <message>
         <source>Best Result</source>
@@ -19154,6 +20129,30 @@
         <source>Remote Login could not be switched</source>
         <translation>La session à distance n’a pas pu être activée ou désactivée</translation>
     </message>
+    <message>
+        <source>The connection could not be shared</source>
+        <translation>La connexion n’a pas pu être partagée</translation>
+    </message>
+    <message>
+        <source>Not Available Yet</source>
+        <translation>Pas encore disponible</translation>
+    </message>
+    <message>
+        <source>This computer’s screen from another one</source>
+        <translation>L’écran de cet ordinateur depuis un autre</translation>
+    </message>
+    <message>
+        <source>Nobody can see or use this screen from elsewhere yet. The other way round, Remmina, a free app, shows the screen of a Windows computer or of a server here.</source>
+        <translation>Personne ne peut encore voir ou utiliser cet écran à distance. Dans l’autre sens, Remmina, une app gratuite, montre ici l’écran d’un ordinateur Windows ou d’un serveur.</translation>
+    </message>
+    <message>
+        <source>Your phone’s messages and notices</source>
+        <translation>Les messages et les notifications de votre téléphone</translation>
+    </message>
+    <message>
+        <source>Grassfield does not show them yet. For files, LocalSend sends them between a phone and this computer.</source>
+        <translation>Grassfield ne les montre pas encore. Pour les fichiers, LocalSend les envoie entre un téléphone et cet ordinateur.</translation>
+    </message>
 </context>
 <context>
     <name>Sheet</name>
@@ -19335,6 +20334,57 @@
     <message>
         <source>Lock the screen before sleep</source>
         <translation>Verrouiller l’écran avant la mise en veille</translation>
+    </message>
+</context>
+<context>
+    <name>SnapshotGroup</name>
+    <message>
+        <source>System Snapshots</source>
+        <translation>Instantanés du système</translation>
+    </message>
+    <message>
+        <source>Snapshots of the system</source>
+        <translation>Instantanés du système</translation>
+    </message>
+    <message>
+        <source>A picture of the system and its apps, saved before each update; the last five are kept. Your documents are not in it.</source>
+        <translation>Une image du système et de ses apps, enregistrée avant chaque mise à jour&#xa0;; les cinq dernières sont gardées. Vos documents n’y sont pas.</translation>
+    </message>
+    <message>
+        <source>This computer saves no snapshots: its start-up disk was not prepared for them when Omarchy was installed.</source>
+        <translation>Cet ordinateur n’enregistre pas d’instantanés&#xa0;: son disque de démarrage n’a pas été préparé pour cela à l’installation d’Omarchy.</translation>
+    </message>
+    <message>
+        <source>Show…</source>
+        <translation>Voir…</translation>
+    </message>
+    <message>
+        <source>Show the snapshots</source>
+        <translation>Voir les instantanés</translation>
+    </message>
+    <message>
+        <source>Make One…</source>
+        <translation>En faire un…</translation>
+    </message>
+    <message>
+        <source>Make a snapshot now</source>
+        <translation>Faire un instantané maintenant</translation>
+    </message>
+    <message>
+        <source>Go back after a bad update</source>
+        <translation>Revenir en arrière après une mauvaise mise à jour</translation>
+    </message>
+    <message>
+        <source>Restart, and choose a snapshot in the start-up menu. When everything works again, come back here to keep it for good.</source>
+        <translation>Redémarrez et choisissez un instantané dans le menu de démarrage. Quand tout remarche, revenez ici pour le garder pour de bon.</translation>
+    </message>
+    <message>
+        <source>Restore…</source>
+        <translation>Restaurer…</translation>
+    </message>
+    <message>
+        <source>Restore a snapshot</source>
+        <translation>Restaurer un instantané</translation>
     </message>
 </context>
 <context>
@@ -19640,6 +20690,10 @@
     <message>
         <source>Checking for updates…</source>
         <translation>Recherche de mises à jour…</translation>
+    </message>
+    <message>
+        <source>The firmware updates could not be looked for</source>
+        <translation>Les mises à jour des micrologiciels n’ont pas pu être cherchées</translation>
     </message>
     <message>
         <source>This computer is up to date</source>
@@ -20520,6 +21574,22 @@
     <message>
         <source>Empty the Trash…</source>
         <translation>Vider la corbeille…</translation>
+    </message>
+    <message>
+        <source>Backup</source>
+        <translation>Sauvegarde</translation>
+    </message>
+    <message>
+        <source>A copy of your documents</source>
+        <translation>Une copie de vos documents</translation>
+    </message>
+    <message>
+        <source>Déjà Dup keeps it: open it to see when the last copy was made, or to get a file back.</source>
+        <translation>Déjà Dup la garde00A0: ouvrez-la pour voir la date de la dernière copie, ou pour retrouver un fichier.</translation>
+    </message>
+    <message>
+        <source>Nothing copies your documents elsewhere by itself: system snapshots keep the system only. Déjà Dup, a free app, can do it each day or each week, onto a disk you plug in or another computer.</source>
+        <translation>Rien ne copie vos documents ailleurs tout seul00A0: les instantanés ne gardent que le système. Déjà Dup, une app gratuite, peut le faire chaque jour ou chaque semaine, sur un disque que vous branchez ou un autre ordinateur.</translation>
     </message>
 </context>
 <context>
@@ -21641,8 +22711,8 @@
 <context>
     <name>StyleBar</name>
     <message>
-        <source>Hides what is under it in the saved picture. Use it for secrets.</source>
-        <translation>Masque ce qui se trouve dessous dans l’image enregistrée. À utiliser pour les secrets.</translation>
+        <source>For secrets: hidden in the saved picture. The original stays on this computer for %1.</source>
+        <translation>Pour les secrets&#xa0;: masqué dans l’image enregistrée. L’original reste %1 sur cet ordinateur.</translation>
     </message>
     <message>
         <source>Hides detail, but short text can still be guessed. Use Redact for secrets.</source>
@@ -22089,8 +23159,16 @@
         <translation>ce VPN n’est plus enregistré</translation>
     </message>
     <message>
+        <source>nothing is shared yet</source>
+        <translation>rien n’est encore partagé</translation>
+    </message>
+    <message>
         <source>the network’s server could not be verified, or it refused the account</source>
         <translation>le serveur du réseau n’a pas pu être vérifié, ou il a refusé le compte</translation>
+    </message>
+    <message>
+        <source>no Wi-Fi card that can share the connection</source>
+        <translation>aucune carte Wi-Fi ne peut partager la connexion</translation>
     </message>
     <message>
         <source>no Bluetooth adapter</source>
@@ -22372,6 +23450,70 @@
         <translation>Écrire en coréen</translation>
     </message>
     <message>
+        <source>Share the Connection</source>
+        <translation>Partage de connexion</translation>
+    </message>
+    <message>
+        <source>Sharing needs one more piece of software, the one that gives the other devices their addresses. Omarchy installs it in a Terminal window and asks for your password there. Then turn sharing on here.</source>
+        <translation>Le partage a besoin d’un logiciel de plus, celui qui donne leurs adresses aux autres appareils. Omarchy l’installe dans une fenêtre du Terminal où il demande votre mot de passe. Activez ensuite le partage ici.</translation>
+    </message>
+    <message>
+        <source>Let the Devices Through the Firewall</source>
+        <translation>Laisser passer les appareils à travers le pare-feu</translation>
+    </message>
+    <message>
+        <source>The firewall then lets the devices that join your shared connection reach the internet through this computer. It still refuses the other networks. Only an administrator can change it, so a Terminal window opens and asks for your password.</source>
+        <translation>Le pare-feu laisse alors les appareils qui rejoignent votre partage de connexion aller sur internet par cet ordinateur. Il refuse toujours les autres réseaux. Seul un administrateur peut le changer&#xa0;: une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
+    </message>
+    <message>
+        <source>Turn the Picture with the Computer</source>
+        <translation>Tourner l’image avec l’ordinateur</translation>
+    </message>
+    <message>
+        <source>One more piece of software reads the sensor that knows how the computer is held. Omarchy installs it in a Terminal window and asks for your password there. Then turn the setting on here.</source>
+        <translation>Un logiciel de plus lit le capteur qui sait comment l’ordinateur est tenu. Omarchy l’installe dans une fenêtre du Terminal où il demande votre mot de passe. Activez ensuite le réglage ici.</translation>
+    </message>
+    <message>
+        <source>Install the On-Screen Keyboard</source>
+        <translation>Installer le clavier à l’écran</translation>
+    </message>
+    <message>
+        <source>Omarchy installs Squeekboard, a free keyboard for the screen, in a Terminal window and asks for your password there. Then turn it on here.</source>
+        <translation>Omarchy installe Squeekboard, un clavier libre pour l’écran, dans une fenêtre du Terminal où il demande votre mot de passe. Activez-le ensuite ici.</translation>
+    </message>
+    <message>
+        <source>Update the Firmware</source>
+        <translation>Mettre à jour les micrologiciels</translation>
+    </message>
+    <message>
+        <source>Omarchy looks for the updates that the makers of this computer’s parts offer, and asks before it installs them, in a Terminal window. Keep the computer plugged in and do not turn it off meanwhile. Some updates end with a restart.</source>
+        <translation>Omarchy cherche les mises à jour proposées par les fabricants des pièces de cet ordinateur et demande avant de les installer, dans une fenêtre du Terminal. Laissez l’ordinateur branché et ne l’éteignez pas pendant ce temps. Certaines mises à jour finissent par un redémarrage.</translation>
+    </message>
+    <message>
+        <source>Make a Snapshot</source>
+        <translation>Faire un instantané</translation>
+    </message>
+    <message>
+        <source>Omarchy saves a picture of the system and its apps as they are now, in a Terminal window, and asks for your password there. The oldest one goes when there are more than five.</source>
+        <translation>Omarchy enregistre une image du système et de ses apps tels qu’ils sont maintenant, dans une fenêtre du Terminal où il demande votre mot de passe. Au-delà de cinq, la plus ancienne disparaît.</translation>
+    </message>
+    <message>
+        <source>Show the Snapshots</source>
+        <translation>Voir les instantanés</translation>
+    </message>
+    <message>
+        <source>Only an administrator may read the snapshots, so a Terminal window opens, asks for your password and lists them with their dates.</source>
+        <translation>Seul un administrateur peut lire les instantanés&#xa0;: une fenêtre du Terminal s’ouvre, demande votre mot de passe et les liste avec leurs dates.</translation>
+    </message>
+    <message>
+        <source>Restore a Snapshot</source>
+        <translation>Restaurer un instantané</translation>
+    </message>
+    <message>
+        <source>The system and its apps go back to the snapshot you started from, and what was installed or updated since is lost. Your documents stay. It runs in a Terminal window, which asks for your password.</source>
+        <translation>Le système et ses apps reviennent à l’instantané choisi au démarrage&#xa0;: ce qui a été installé ou mis à jour depuis est perdu. Vos documents restent. Cela se fait dans une fenêtre du Terminal, qui demande votre mot de passe.</translation>
+    </message>
+    <message>
         <source>Turn the Firewall On</source>
         <translation>Activer le pare-feu</translation>
     </message>
@@ -22459,6 +23601,10 @@
 </context>
 <context>
     <name>TextView</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
     <message>
         <source>Text %1</source>
         <translation>Texte %1</translation>
@@ -22858,6 +24004,22 @@
         <source>Your password was changed, but the Vault could not be changed: it still opens with your old password.</source>
         <translation>Votre mot de passe a été modifié, mais le Coffre n’a pas pu l’être&#xa0;: il s’ouvre toujours avec votre ancien mot de passe.</translation>
     </message>
+    <message>
+        <source>Internet accounts</source>
+        <translation>Comptes internet</translation>
+    </message>
+    <message>
+        <source>Mail and calendars</source>
+        <translation>Courrier et calendriers</translation>
+    </message>
+    <message>
+        <source>Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Add it in Thunderbird for its mail and its calendars.</source>
+        <translation>Grassfield ne se connecte pas lui-même à votre compte Google, Microsoft ou Nextcloud. Ajoutez-le dans Thunderbird pour son courrier et ses calendriers.</translation>
+    </message>
+    <message>
+        <source>Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Thunderbird, a free app, has their mail and their calendars.</source>
+        <translation>Grassfield ne se connecte pas lui-même à votre compte Google, Microsoft ou Nextcloud. Thunderbird, une app gratuite, a leur courrier et leurs calendriers.</translation>
+    </message>
 </context>
 <context>
     <name>ViewSwitcher</name>
@@ -22901,6 +24063,46 @@
         <translation>Page %1 sur %2</translation>
     </message>
     <message>
+        <source>In the Trash</source>
+        <translation>Dans la corbeille</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Saved as “%1”</source>
+        <translation>Enregistré sous «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be moved to the Trash.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être mis à la corbeille.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be turned.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être tourné.</translation>
+    </message>
+    <message>
+        <source>The copy of “%1” couldn’t be saved.</source>
+        <translation>La copie de «&#xa0;%1&#xa0;» n’a pas pu être enregistrée.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be copied.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être copié.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be opened.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être ouvert.</translation>
+    </message>
+    <message>
+        <source>The picture itself is unchanged. The disk may be full, or this folder can’t be written to.</source>
+        <translation>L’image elle-même n’a pas changé. Le disque est peut-être plein, ou ce dossier est protégé.</translation>
+    </message>
+    <message>
+        <source>The file is unchanged.</source>
+        <translation>Le fichier n’a pas changé.</translation>
+    </message>
+    <message>
         <source>%1 of %2</source>
         <translation>%1 sur %2</translation>
     </message>
@@ -22941,6 +24143,10 @@
         <translation>Pivoter à gauche</translation>
     </message>
     <message>
+        <source>Crop</source>
+        <translation>Recadrer</translation>
+    </message>
+    <message>
         <source>Show Markdown Source</source>
         <translation>Afficher la source Markdown</translation>
     </message>
@@ -22957,14 +24163,18 @@
         <translation>Rechercher dans le document</translation>
     </message>
     <message>
-        <source>1 found</source>
-        <translation>1 trouvé</translation>
+        <source>No results</source>
+        <translation>Aucun résultat</translation>
+    </message>
+    <message>
+        <source>1 result</source>
+        <translation>1 résultat</translation>
     </message>
     <message numerus="yes">
-        <source>%n found</source>
+        <source>%n results</source>
         <translation>
-            <numerusform>%n trouvé</numerusform>
-            <numerusform>%n trouvés</numerusform>
+            <numerusform>%n résultat</numerusform>
+            <numerusform>%n résultats</numerusform>
         </translation>
     </message>
     <message>
@@ -23002,6 +24212,14 @@
     <message>
         <source>Files</source>
         <translation>Fichiers</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Save This Part…</source>
+        <translation>Enregistrer cette partie…</translation>
     </message>
     <message>
         <source>Can’t print</source>
@@ -24404,6 +25622,10 @@
 <context>
     <name>ZoomView</name>
     <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
         <source>Picture %1, %2</source>
         <translation>Image %1, %2</translation>
     </message>
@@ -24634,6 +25856,10 @@
 </context>
 <context>
     <name>activity::Performance</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
     <message>
         <source>%1/s</source>
         <translation>%1/s</translation>
@@ -25142,6 +26368,10 @@
     <message>
         <source>With --section=wallpaper: the display whose background to change.</source>
         <translation>Avec --section=wallpaper&#xa0;: l’écran dont changer le fond.</translation>
+    </message>
+    <message>
+        <source>Show this font file and offer to install it.</source>
+        <translation>Montrer ce fichier de police et proposer de l’installer.</translation>
     </message>
     <message>
         <source>Open About Grassfield.</source>

@@ -386,8 +386,9 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
 - U48. Startup files the update could not prepare are the gravest end of all: the computer may not start again.
   - The status itself says it: "Don't restart this computer yet" with the warning symbol, Show Details, and "Try Again", which
     runs `grassfield-update-run --startup-files` (the helper's `startup-files`: Omarchy's `omarchy-boot-rebuild` when it is
-    root's alone, else `limine-mkinitcpio`, else `mkinitcpio -P`; no package changes). It ends in "Restart to finish updating"
-    or in the same sentence.
+    root's alone and Omarchy manages the boot loader (`omarchy-boot-backend --managed`), else `limine-mkinitcpio`, else
+    `mkinitcpio -P`; no package changes). It ends in "Restart to finish updating", only when mkinitcpio said that it made an image
+    and none failed, or in the same sentence.
   - It is said until the files are ready or the computer restarts, through a log out and through a later run that installs
     nothing (the helper's end of the newest run, `/run/grassfield-update/last`).
   - Meanwhile the shell's confirmations of Restart and Shut Down say so and do not count down (`Popups.confirm`).

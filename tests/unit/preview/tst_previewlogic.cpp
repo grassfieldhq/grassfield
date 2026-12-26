@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
+#include <QBuffer>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -15,6 +17,7 @@
 
 #include <sys/stat.h>
 
+#include "folderviews.h"
 #include "previewlogic.h"
 
 using namespace preview;
@@ -91,6 +94,66 @@ TEST(PreviewLogic, ResolveArgumentsKeepsRegularFilesOnly)
                                           QStringLiteral("http://x/y.png"), QStringLiteral("/dev/zero")}, dir.path());
     EXPECT_EQ(r.paths, QStringList{a});
     EXPECT_EQ(r.errors.size(), 4);
+}
+
+// The window says why in the session's language, from a kind and a name, never the terminal's words (audit of 2026-12-26, A7-06).
+TEST(PreviewLogic, ARefusalHasAKindAndAName)
+{
+    QTemporaryDir dir;
+    const Arguments missing = resolveArguments({dir.filePath(QStringLiteral("absent.pdf"))}, dir.path());
+    EXPECT_EQ(missing.refusal, QStringLiteral("missing"));
+    EXPECT_EQ(missing.refused, QStringLiteral("absent.pdf"));
+    EXPECT_EQ(resolveArguments({dir.path()}, dir.path()).refusal, QStringLiteral("notFile"));
+    EXPECT_EQ(resolveArguments({QStringLiteral("https://example.org/a.png")}, dir.path()).refusal, QStringLiteral("remote"));
+    EXPECT_TRUE(resolveArguments({touch(dir, QStringLiteral("a.txt"))}, dir.path()).refusal.isEmpty());
+}
+
+// A text as it was written (audit of 2026-12-26, S2-12): UTF-8, else what Windows writes in western languages; a mark says UTF-16.
+TEST(PreviewLogic, DecodesTheTextsOfWindows)
+{
+    const QString text = QStringLiteral("Café à Yaoundé, 12 €\n");
+    EXPECT_EQ(decodeText(text.toUtf8()), text);
+    EXPECT_EQ(decodeText("Caf\xE9 \xE0 Yaound\xE9, 12 \x80\n"), text);
+    EXPECT_EQ(decodeText(QByteArray("\xEF\xBB\xBF") + text.toUtf8()), text) << "the mark is no character of the text";
+    QByteArray wide("\xFF\xFE", 2);
+    wide += QByteArray(reinterpret_cast<const char *>(text.utf16()), text.size() * 2);
+    EXPECT_EQ(decodeText(wide), text);
+    EXPECT_FALSE(looksBinary(wide)) << "its zeros are half of its letters";
+    EXPECT_TRUE(looksBinary(QByteArray("ab\0cd", 5)));
+    // Cut in the middle of a character (the first part of a long text): still UTF-8, without that character.
+    const QByteArray cut = QByteArray("déjà vu é").chopped(1);
+    EXPECT_EQ(decodeText(cut).left(8), QStringLiteral("déjà vu "));
+}
+
+// A JPEG over the limits is read smaller, by halves; another format is refused (audit of 2026-12-26, A5-50).
+TEST(PreviewLogic, ALargeJpegIsReadSmaller)
+{
+    EXPECT_EQ(reducedSize("jpeg", QSize(4000, 3000)), QSize(4000, 3000));
+    EXPECT_EQ(reducedSize("jpeg", QSize(12000, 9000)), QSize(6000, 4500));
+    EXPECT_TRUE(imageSizeAllowed(reducedSize("jpeg", QSize(24000, 12000))));
+    EXPECT_FALSE(reducedSize("png", QSize(12000, 9000)).isValid());
+    EXPECT_FALSE(reducedSize("jpeg", QSize(60000, 60000)).isValid());
+    EXPECT_FALSE(reducedSize("jpeg", QSize()).isValid());
+}
+
+TEST(PreviewLogic, ACutJpegIsSeen)
+{
+    QImage image(400, 300, QImage::Format_RGB32);
+    for (int y = 0; y < image.height(); ++y)
+        for (int x = 0; x < image.width(); ++x)
+            image.setPixel(x, y, qRgb(x % 256, y % 256, (x * y) % 256));
+    QByteArray whole;
+    QBuffer buffer(&whole);
+    ASSERT_TRUE(buffer.open(QIODevice::WriteOnly) && image.save(&buffer, "JPEG"));
+    EXPECT_FALSE(jpegIsCut(whole));
+    EXPECT_FALSE(jpegIsCut(whole + "a film after it, as telephones do"));
+    EXPECT_TRUE(jpegIsCut(whole.left(whole.size() / 2)));
+    // The thumbnail in its EXIF data has an end of its own: it does not stand for the picture's.
+    const QByteArray thumb = QByteArray("Exif\0\0", 6) + whole;
+    QByteArray with = whole.left(2) + QByteArray("\xFF\xE1", 2) + char((thumb.size() + 2) >> 8) + char((thumb.size() + 2) & 0xFF) + thumb + whole.mid(2);
+    EXPECT_FALSE(jpegIsCut(with));
+    EXPECT_TRUE(jpegIsCut(with.left(with.size() - 100)));
+    EXPECT_FALSE(jpegIsCut("not a jpeg"));
 }
 
 TEST(PreviewLogic, ResolveArgumentsCapsTheCount)
@@ -324,20 +387,54 @@ TEST(PreviewLogic, BrowseFolderKeepsTheOpenedFileEvenIfAlone)
     EXPECT_TRUE(h.paths.contains(hidden));
 }
 
-TEST(PreviewLogic, BrowseFolderIsAWindowOfAtMostMaxFiles)
+// The whole folder, not a window of it (audit of 2026-12-26, S2-10): the arrows and the slideshow reach its last picture, and the
+// count is the folder's.
+TEST(PreviewLogic, BrowseFolderHoldsTheWholeFolder)
 {
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());
-    for (int i = 0; i < kMaxFiles + 60; ++i)
-        touch(dir, QStringLiteral("p%1.png").arg(i, 4, 10, QLatin1Char('0')));
-    const QString opened = dir.filePath(QStringLiteral("p0100.png"));
+    for (int i = 1; i <= 1000; ++i)
+        touch(dir, QStringLiteral("photo %1.jpg").arg(i));
+    const QString opened = dir.filePath(QStringLiteral("photo 500.jpg"));
     const Browse b = browseFolder(opened, BrowseKinds::ImagesOnly, SortSpec{});
-    EXPECT_EQ(b.paths.size(), kMaxFiles);
+    EXPECT_EQ(b.paths.size(), 1000);
+    EXPECT_EQ(b.index, 499);
     EXPECT_EQ(b.paths.at(b.index), opened);
-    const Browse first = browseFolder(dir.filePath(QStringLiteral("p0000.png")), BrowseKinds::ImagesOnly, SortSpec{});
-    EXPECT_EQ(first.index, 0);
-    const Browse last = browseFolder(dir.filePath(QStringLiteral("p0259.png")), BrowseKinds::ImagesOnly, SortSpec{});
-    EXPECT_EQ(last.index, kMaxFiles - 1);
+    EXPECT_EQ(b.paths.last(), dir.filePath(QStringLiteral("photo 1000.jpg")));
+}
+
+// Each folder's own arrangement in Files is the order of the arrows (audit of 2026-12-26, S2-11): its key, its direction, its groups.
+TEST(PreviewLogic, BrowseFolderFollowsTheFoldersOwnOrder)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QStringList files{QStringLiteral("a.png"), QStringLiteral("b.png"), QStringLiteral("c.png")};
+    const QDateTime now = QDateTime::currentDateTime();
+    for (int i = 0; i < files.size(); ++i) {
+        const QString path = touch(dir, files.at(i));
+        QFile f(path);
+        ASSERT_TRUE(f.open(QIODevice::ReadWrite));
+        // b is the newest, then a, then c.
+        ASSERT_TRUE(f.setFileTime(now.addSecs(i == 1 ? 0 : i == 0 ? -3600 : -7200), QFileDevice::FileModificationTime));
+    }
+    QTemporaryDir state;
+    const QString views = state.filePath(QStringLiteral("files-views.json"));
+    EXPECT_EQ(filesSortSpec(dir.path(), views).key, 0) << "nothing chosen for this folder";
+    FolderViews store(views);
+    FolderViews::Entry entry;
+    entry.sortKey = 2;
+    entry.descending = 1;
+    ASSERT_EQ(store.set(FolderViews::keyFor(QUrl::fromLocalFile(dir.path())), entry), FolderViews::WriteResult::Written);
+    const SortSpec spec = filesSortSpec(dir.path(), views);
+    EXPECT_EQ(spec.key, 2);
+    EXPECT_TRUE(spec.descending);
+    EXPECT_EQ(filesSortSpec(state.path(), views).key, 0) << "another folder keeps its own";
+    EXPECT_EQ(names(browseFolder(dir.filePath(files.at(0)), BrowseKinds::ImagesOnly, spec).paths), (QStringList{files.at(1), files.at(0), files.at(2)}));
+    // In groups by size: the larger ones first, by name in each.
+    touch(dir, files.at(2), QByteArray(200 * 1000, 'x'));
+    SortSpec grouped;
+    grouped.groupBy = 7;
+    EXPECT_EQ(names(browseFolder(dir.filePath(files.at(0)), BrowseKinds::ImagesOnly, grouped).paths), (QStringList{files.at(2), files.at(0), files.at(1)}));
 }
 
 namespace {

@@ -659,17 +659,17 @@ Singleton {
         devOpen(argv);
     }
 
-    // An argv that starts applications, in a scope of its own, with the environment every launch gets.
-    function startDetached(argv: var): void {
+    // An argv that starts applications, in a scope of its own, with the environment every launch gets, in `folder` when there is one (else
+    // the shell's own working folder).
+    function startDetached(argv: var, folder): void {
         const environment = launchEnvironment();
         whenScopeKnown(() => {
-            if (Object.keys(environment).length === 0)
-                Quickshell.execDetached(root.scoped(argv));
-            else
-                Quickshell.execDetached({
-                    "command": root.scoped(argv),
-                    "environment": environment
-                });
+            const context = {"command": root.scoped(argv)};
+            if (Object.keys(environment).length > 0)
+                context.environment = environment;
+            if (folder)
+                context.workingDirectory = folder;
+            Quickshell.execDetached(context);
         });
     }
 

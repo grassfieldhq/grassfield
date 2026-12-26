@@ -17,8 +17,13 @@ add_executable(grassfield-preview
     src/main.cpp
     src/previewapp.cpp src/previewapp.h
     src/previewlogic.cpp src/previewlogic.h
-    # Same sort order as Grassfield Files for the files of a folder (pure Qt Core logic, shared source).
-    ../files/src/filelogic.cpp ../files/src/filelogic.h)
+    # Same sort order as Grassfield Files for the files of a folder, read where Files keeps it, and the same lossless turn (pure Qt
+    # logic, shared source).
+    ../files/src/filelogic.cpp ../files/src/filelogic.h
+    ../files/src/folderviews.cpp ../files/src/folderviews.h
+    ../files/src/taglogic.cpp ../files/src/taglogic.h
+    ../files/src/tagstore.cpp ../files/src/tagstore.h
+    ../files/src/imagerotate.cpp ../files/src/imagerotate.h)
 target_include_directories(grassfield-preview PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../ui/i18n ${CMAKE_CURRENT_SOURCE_DIR}/.. ${CMAKE_CURRENT_SOURCE_DIR}/../files/src)
 # windowchrome.h (ADR-0015): one Qt private header and the three xdg-toplevel-tag requests on libwayland-client.
 find_package(PkgConfig REQUIRED)
@@ -40,7 +45,8 @@ if(GTest_FOUND)
     # tst_previewapp: the backend's worker-thread inspections, snippets and recognitions (offscreen QGuiApplication).
     add_executable(preview-unit-tests ../../tests/unit/preview/tst_previewlogic.cpp ../../tests/unit/preview/tst_shortcutstyle.cpp
                    ../../tests/unit/preview/tst_previewapp.cpp src/previewlogic.cpp src/previewapp.cpp src/previewapp.h
-                   ../files/src/filelogic.cpp)
+                   ../files/src/filelogic.cpp ../files/src/folderviews.cpp ../files/src/taglogic.cpp ../files/src/tagstore.cpp
+                   ../files/src/imagerotate.cpp)
     target_include_directories(preview-unit-tests PRIVATE src ../files/src ..)
     target_link_libraries(preview-unit-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus GTest::gtest GTest::gtest_main)
     add_test(NAME preview-unit-tests COMMAND preview-unit-tests)

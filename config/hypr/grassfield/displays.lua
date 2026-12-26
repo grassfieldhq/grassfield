@@ -11,7 +11,9 @@
 -- desc: rule would give both the same mode and place). The mode is <W>x<H>@<Hz>, or "preferred" when the person did not choose
 -- one (stability audit 2.4: a pinned mode is tried as a custom one when the EDID is read incompletely at a wake).
 
-local M = { applied = 0, trial = nil, problems = {} }
+-- And, for a display with a colour profile, #icc <TAB> <key> <TAB> <path of the .icc file>: given to Hyprland with the display's own line.
+
+local M = { applied = 0, trial = nil, problems = {}, icc = {} }
 
 local function problem(msg)
   M.problems[#M.problems + 1] = msg
@@ -46,27 +48,52 @@ local function int_in(s, lo, hi)
   return n ~= nil and n == math.floor(n) and n >= lo and n <= hi
 end
 
--- One line to an hl.monitor rule, or nil and why.
-function M.parse_line(line)
+local function fields_of(line)
   local fields = {}
   for f in (line .. "\t"):gmatch("([^\t]*)\t") do
     fields[#fields + 1] = f
   end
+  return fields
+end
+
+-- What Hyprland calls the display a key names ("desc:<description>", "output:<connector>"), nil for a key that is none.
+local function output_of(key)
+  local desc = key:match("^desc:(.+)$")
+  -- A connector name as the kernel names it (systemguard.h isConnectorName): a letter, letters and hyphens, "-", 1 to 4 digits.
+  local head, digits = key:match("^output:(%a[%a%-]*)%-(%d+)$")
+  if desc then
+    return #desc <= 160 and not desc:find("[%c\127]") and "desc:" .. desc or nil
+  elseif head and #head <= 24 and #digits <= 4 then
+    return head .. "-" .. digits
+  end
+  return nil
+end
+
+-- A colour profile's line: the display and the file, nil for anything else (as systemguard.cpp isDisplayLine). A file that is gone is
+-- left out: the display keeps its own colours, and nothing complains on the screen.
+function M.parse_icc(line)
+  local fields = fields_of(line)
+  local output = #fields == 3 and fields[1] == "#icc" and output_of(fields[2])
+  local path = fields[3]
+  if not output or #path > 1024 or not path:match("^/") or path:find("[%c\127]") or not path:lower():match("%.ic[cm]$") then
+    return nil
+  end
+  local f = io.open(path, "r")
+  if not f then
+    return nil
+  end
+  f:close()
+  return output, path
+end
+
+-- One line to an hl.monitor rule, or nil and why.
+function M.parse_line(line)
+  local fields = fields_of(line)
   if #fields ~= 6 or fields[1] ~= "v1" then
     return nil, "not six fields of version v1"
   end
-  local output
-  local desc = fields[2]:match("^desc:(.+)$")
-  -- A connector name as the kernel names it (systemguard.h isConnectorName): a letter, letters and hyphens, "-", 1 to 4 digits.
-  local head, digits = fields[2]:match("^output:(%a[%a%-]*)%-(%d+)$")
-  if desc then
-    if #desc > 160 or desc:find("[%c\127]") then
-      return nil, "bad description"
-    end
-    output = "desc:" .. desc
-  elseif head and #head <= 24 and #digits <= 4 then
-    output = head .. "-" .. digits
-  else
+  local output = output_of(fields[2])
+  if not output then
     return nil, "bad description"
   end
   if fields[3] ~= "preferred" then
@@ -119,6 +146,13 @@ end
 -- The rules of a list of lines (at most M.MAX_DISPLAYS); `first` is the line number of lines[1] in its file (for the journal).
 local function rules_of(lines, first, name)
   local rules = {}
+  M.icc = {}
+  for _, line in ipairs(lines) do
+    local output, path = M.parse_icc(line)
+    if output then
+      M.icc[output] = path
+    end
+  end
   for i, line in ipairs(lines) do
     if line ~= "" and line:sub(1, 1) ~= "#" then
       if #rules == M.MAX_DISPLAYS then
@@ -171,6 +205,7 @@ function M.apply(dev, now)
     rules = lines and rules_of(lines, 1, "displays.conf") or {}
   end
   for _, rule in ipairs(rules) do
+    rule.icc = M.icc[rule.output]
     local ok, err = pcall(hl.monitor, rule)
     if ok then
       M.applied = M.applied + 1

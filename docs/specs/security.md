@@ -222,7 +222,7 @@ does not check its gate.
 | anr | report | action | `packaging/session-bin/hyprland-dialog`, the stand-in Hyprland runs as its "not responding" dialog (ADR-0035 D-3). Only marks an app in Force Quit and its Dock menu ("(Not Responding)"); kills nothing, answers `ok` or `refused` (the reason goes to the journal only); refuses another compositor's report, a pid of 1 or below, and a window two processes share |
 | anr | status | dev | returns the marked apps' window titles |
 | activity | quit | action | Activity Monitor's Quit of a process that owns windows (`apps/activity/src/actions.cpp`, through `shellIpcArgs()`; ADR-0038 AM52, AM61): closes the windows whose client is that pid, as the Dock's Quit (an xdg close: the app may ask to save); answers `ok`, `no-windows` (the app then sends SIGTERM itself) or `refused` (a pid of 1 or below); never kills, reads no title; a shell reaches its own compositor's windows only (a nested session's, the nested ones) |
-| picker | request | action | `packaging/session-bin/hyprland-share-picker`, the stand-in xdph runs as its screen-sharing picker (ADR-0035 D-6). Answers `accepted`, `busy` (one picker at a time), `locked` (refused while the session is locked, owner decision Q15) or `refused` (an id or socket not of the stand-in's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/picker/`); accepted, the shell connects to that socket only, shows the panel once the stand-in's window list has come, and answers one choice or a cancel there. The stand-in checks the answer again before xdph reads it (a listed window, a display Hyprland lists) |
+| picker | request | action | `packaging/session-bin/hyprland-share-picker`, the stand-in xdph runs as its screen-sharing picker (ADR-0035 D-6). Answers `accepted`, `busy` (one picker at a time), `locked` (refused while the session is locked, owner decision Q15) or `refused` (an id or socket not of the stand-in's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/picker/`); accepted, the shell connects to that socket only, shows the panel once the stand-in's window list has come, and answers one choice or a cancel there. The stand-in checks the answer again before xdph reads it (a listed window, a display Hyprland lists). The answer gives the app a token for its choice when Remember this choice is ticked, or when the app asked to keep it only while it runs (read from the portal's own call on the session bus; the token then goes with the app and is never written: system-dialogs.md SP10) |
 | picker | status, choose | dev | `status` returns the open request and xdph's window titles; `choose` answers the open panel as the user would (`tests/shell/share_picker_ipc.sh`) |
 | update | check | action | `packaging/shims/omarchy-shell` (Omarchy's update status from inside `omarchy update`, ADR-0033 U9: origin `omarchy`); Grassfield Settings and Grassfield Store (origin `user`: "Check Now", opening the pane); `packaging/bin/grassfield-pacman-watch` from `grassfield-pacman-watch.service`, started by its path unit when pacman's local database changed (ADR-0041 U31: origin `system`, announced as a scheduled check is). Runs Grassfield's own checker once (a running check is joined, never a second one), answers `ok`, or `refused` for another origin; returns nothing it found (the result goes to `software-update.json`, ADR-0020) |
 | network | airplane | action | Grassfield Settings' Network page (`apps/settings/src/backend.cpp` `askShellAirplane`, through `shellIpcArgs()`): Airplane Mode on or off, as Quick Settings' tile does (REQ-QS-CC3; a soft block of the radios, which any process of the user can set itself). Answers `ok`, `unavailable` or `invalid`; returns no state |
@@ -241,6 +241,7 @@ does not check its gate.
 | windows | minimize, tile, arrange, tilePopover, nextOutput, hide, quit, cycleApp, showDesktop | action | SUPER+M, SUPER+CTRL+arrows/R/U/I/J/K/RETURN/C, SUPER+CTRL+SHIFT+arrows and SUPER+CTRL+ALT+SHIFT+arrows (`arrange`: a layout of the catalogue), SUPER+CTRL+L (`tilePopover`: the tiling popover of the focused window), SUPER+CTRL+ALT+LEFT/RIGHT (`nextOutput`: the focused window onto the next output), SUPER+H, SUPER+Q (`quit`: every window of the app in front is asked to close, as a click on its x does; nothing is killed, and an app may ask first; refused while the session is locked), SUPER+`, SUPER+F3 (Show Desktop: moves windows aside and back, never launches or reads anything); the tiling functions move only the focused window and the next ones of its output, through the plugin's validated verbs (docs/specs/tiling.md TL26) |
 | screenreader | toggle | action | SUPER+F5 (`config/hypr/grassfield/bindings.lua`); changes `accessibility.screenReader` only, which starts or stops Orca's own user service; without Orca it opens Settings on the page that installs it |
 | zoom | toggle, zoomIn, zoomOut | action | SUPER+ALT+8, SUPER+ALT+= and SUPER+ALT+- (`config/hypr/grassfield/bindings.lua`); change `accessibility.zoom` and `zoomLevel` only |
+| colorfilter | toggle | action | SUPER+ALT+9 (`config/hypr/grassfield/bindings.lua`); changes `accessibility.colorFilter` only |
 | notifications | toggleCenter | action | Super+Ctrl+H, screen corner (in process) |
 | notifications | calm, status | dev | `calm` (Calm, Q-42; was `dnd`) would let another process silence notices (security notices too) |
 | notifications | invoke, clearAll, dismissAll | fixtures | runs another app's action / removes history |
@@ -256,6 +257,7 @@ does not check its gate.
 | dock | hover, unhover, reveal, menu | dev | UI automation for tests |
 | dock | pinned, dragstate, forceinterrupt, forcehold, noactivate, holdmenu, popup, tiles, hidestate, screen, targetrect, autohide, size, position, sizenow, fitsize, form, click, centre, iconrect, stack, addfolder, iconsurface | fixtures | visual tests; `click` launches an app; `iconrect` reads the drawn icon rectangle; `noactivate` makes a Dock activation do nothing (click tests); `addfolder` changes `dock.folders`; `iconsurface` reads the luminance the Dock icons follow (read-only) |
 | dockstack | state, depth, enter, back | fixtures | visual tests of the open folder stack (it lists a folder's file names) |
+| input | next, previous | action | Ctrl+Space and Ctrl+Alt+Space while an input method is in use (`shell/osd/Osd.qml`, ADR-0083): the next or the previous keyboard layout or input method, as Hyprland's own key does for the layouts; takes no argument, returns nothing |
 | osd | display, hide, layout, state | dev | OSD spoofing (`layout` feeds a keyboard layout event) |
 | volume | up, down, mute, microphone | action | volume keys and the microphone's key (XF86AudioMicMute), under the lock too: `microphone` turns the default source off or on |
 | media | toggle, next, previous | action | the keyboard's media keys (XF86AudioPlay, Pause, Next, Prev), under the lock too: the player the bar shows (MPRIS) |
@@ -1771,8 +1773,18 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   minute. The watcher is restarted after an exit like the PrepareForSleep watcher. **Unlock is ignored** (logged): only a
   PAM success opens the lock (macOS has no remote unlock either). **LockedHint** is set with `SetLockedHint` (the
   session's owner needs no authorization): true once the compositor confirmed the lock, false once the session is
-  unlocked; information for other tools only. A dev session follows nothing and sets nothing (its session is the
+  unlocked; information for other tools (udiskie's hold, and the login screen's scripts, which show a session once it is true).
+  A dev session follows nothing and sets nothing (its session is the
   owner's).
+- **A session that leaves the screen locks (ADR-0082, 7).** The same `gdbus monitor` hears the session's `Active` property:
+  false means that another console is shown (Ctrl+Alt+F2, a login screen, another person's session), and asks for
+  `Lock.lock("off-screen")`. `Active` is read once each time the monitor begins to listen. Coming back unlocks nothing. The
+  compositor takes the lock while its console is not shown, and draws the lock when it is; `login-session` and
+  `grassfield-switch-user` wait for `LockedHint` before they show a session. With the keyboard (Ctrl+Alt+F1) nothing waits: who
+  comes back sooner than the security process hears logind (well under a second) sees the session until the lock comes, a moment
+  later; an absence that begins and ends while the process is restarting is not seen, and does not lock. While the session is off
+  the screen its lock leaves the fingerprint reader alone (`Lock.offScreen`: the open attempt is dropped, the next starts when the
+  session is back): the reader serves the session people see.
 - **A lock with no screen (SS-08).** `Lock.engage()` asks the compositor for the lock whatever the screen count:
   ext-session-lock allows a lock with no surface, and Quickshell adds a surface to the held lock for each screen that
   appears. A request kept back until a screen existed let an output that came up meanwhile show the desktop until the retry.
@@ -1816,7 +1828,8 @@ Fluidity (same audit):
   (RuntimeDirectory=, preserved) so the watch has it from the start.
 - The lock's ownership probe: a lock inherited at start whose surface holds the keyboard is probed every 100 ms only while
   the displays are on; while they are off for lack of input it is probed every second, the rate of any held lock (the
-  first input lights them and brings the 100 ms back). A lock surface that lost the keyboard keeps 100 ms. Before, a
+  first input lights them and brings the 100 ms back). A lock surface that lost the keyboard keeps 100 ms, except while another
+  console is on the screen (ADR-0082: none can have it then; back on the screen, 100 ms again). Before, a
   crash-restore kept ten Hyprland queries a second all night.
 - The crash-recovery marker is still written before the lock request (a crash while the lock surfaces are created must
   find "locked" at the restart; moving it after the request would lose that lock), but costs one write instead of two
@@ -1920,9 +1933,17 @@ exactly when grassfield-desktop is removed.
   press runs the argv (tests/ci/greeter_ui.py, greeter_nested.sh scenario 8). The foot buttons never take the keyboard on
   a click, and any click on the screen focuses the password field (scenario 10). Their focus ring is the lock face's white
   ring (3:1 over the Mist on any wallpaper). Busy is said once, by the field's placeholder. logind allows them without a password to an active local session
-  (`org.freedesktop.login1.reboot` and `power-off`, and their `-multiple-sessions` forms: `allow_active` yes in systemd
-  262.1's policy, read 2026-12-09); greetd's greeter session is the seat's active session. No other process than these two
-  and `hyprctl switchxkblayout all <index>`.
+  (`org.freedesktop.login1.reboot` and `power-off`: `allow_active` yes in systemd 262.1's policy, read 2026-12-09); greetd's
+  greeter session is the seat's active session. **While somebody's session is open on the computer** they are not there (ADR-0082,
+  6): `49-grassfield-login-screen.rules` refuses the greeter the `-multiple-sessions` forms of reboot, power-off and halt, the
+  screen asks logind's `CanPowerOff` at its start and at each `SessionNew` and `SessionRemoved`, and the foot says "A session is
+  open: the computer cannot be shut down from here.". The launcher holds logind's `handle-power-key` and `handle-reboot-key`
+  (`systemd-inhibit`) as long as the screen runs. No other process than these two, `hyprctl switchxkblayout all <index>`, and
+  `busctl` and `gdbus` for that question.
+- **Before the login screen has the console** (ADR-0082, 3): `quiet-console` turns the console's echo off, empties it and throws away
+  what was typed, run by `grassfield-switch-user` before it shows a console, by the launcher and by `login-session` first of all. The
+  launcher starts Hyprland only on a configuration this Hyprland loads: `grassfield-greetd-start` writes what it judged
+  (`/run/grassfield-greetd/verified`: Hyprland, `greeter.lua`, pacman's database), and the launcher asks again when one changed.
 - **The password** (the UI, `packaging/greetd/ui/`, Quickshell.Services.Greetd): copied once, the field emptied before
   `Greetd.createSession`; it answers the first secret prompt only and the copy is cleared at once; a failure, a greetd
   error, Escape (`cancelSession`) or a second secret prompt clears it and empties the field. Never logged or written.
@@ -2501,11 +2522,31 @@ Decisions:
   `accentText` dots (the lock passes its dark palette's `accent`/`accentText`; the polkit field uses the same defaults).
   Before: white dots on the white focus-ring band, 1.7–2.1:1. Seen in nested (`.dev/shots/lock-selection.png`, letters typed
   and Ctrl+A, never submitted).
-- Password fields (GF-118): the lock and the polkit sheet share `PasswordField.qml`; the Wi-Fi password field of Quick
-  Settings (`WifiList.qml`) is the only other one. Each sets `inputMethodHints` `ImhSensitiveData | ImhNoPredictiveText |
-  ImhNoAutoUppercase` (and `ImhHiddenText` while masked), as macOS secure fields do: an input method (fcitx5 autostarts
-  on Omarchy) neither predicts, autocorrects nor learns the text. `tests/security/password_hints.sh` finds every QML
-  field whose `echoMode` can be `TextInput.Password` and fails when its own block lacks the first two hints.
+- Password fields (GF-118). Omarchy starts an input method (fcitx5) for everybody, and Qt tells it the text of the field that has the
+  focus and where the caret is, at each key: through Wayland's text input (`QT_IM_MODULES=wayland;fcitx`, `packaging/uwsm/env-grassfield`,
+  which is what keeps the accents of every Qt field, usage audit A12-12) or fcitx5's own Qt plugin. **No text, no position and no
+  selection of a field that holds a secret leaves its process**, whatever the module: `ui/i18n/inputsecrets.h`, one event filter on
+  `QEvent::InputMethodQuery` that every program of Grassfield with a window installs before its first field (each `main()`, and the
+  native part of `Grassfield.I18n` for the shell, the security process and the login screen). It answers in the field's place when the
+  field's own hints say hidden or sensitive, which Qt says of every field that does not show what is typed (Qt Quick's `echoMode`,
+  `QLineEdit`): an empty text, position 0, a caret rectangle that does not move (its place would tell the length), and the hints hidden, sensitive,
+  no prediction, no capitals. "Hidden" is what makes fcitx5 use the layout of the keyboard alone, whatever engine is on (Japanese,
+  Chinese); Qt Quick leaves it out for a field with dots, so a hint in QML does not reach it. The field stays open to the input method on
+  purpose: in this session dead keys and Compose are its work, so "é" and "ê" are typed in a password as everywhere, and a field that
+  refused it would lose them while Hyprland 0.57 keeps the input method of a program that is gone (A12-12).
+  **The security process keeps the session's input method module**, for that reason. Without it (`QT_IM_MODULES=compose`, tried on Omarchy
+  4.6.3) Qt composes the accents itself, but only from the keys it gets: once a program with a text field open was gone, fcitx5 kept "^"
+  and the letter after it for itself, and "mêté4ï" arrived as "mté4" six times out of six, against none of six with the module. A lock
+  that loses a letter of the password keeps its person out. The login screen has no input method running beside it.
+  What remains, as for every key of the session: the input method sees the keys as they are typed (it holds the keyboard and gives the
+  letters back), one at a time; and through fcitx5's own Qt plugin alone (a module a person chose, a window under XWayland) the place of
+  the caret still goes, asked of the field without an event.
+  A secret is typed in `PasswordField.qml` (the lock, the authorization, secret, Vault and server sheets, the Wi-Fi list, the login screen),
+  in the shared `Sheet.qml` and in the fields of Settings' sheets (accounts, disks, networks, VPN); each sets `ImhSensitiveData |
+  ImhNoPredictiveText`, also while the text is shown (Show Password), which is how the filter knows it then.
+  `tests/security/password_hints.sh` finds every QML field whose `echoMode` can be `TextInput.Password` and fails when its own block lacks
+  the first two hints; `tests/security/password_input.sh` types in these fields under a compositor with text-input-v3 and reads the
+  protocol, and fails for a `main()` that makes a QML engine without the filter; `tst_kiodialogs.cpp` asks a `QLineEdit`.
 - Untrusted strings (PAM messages, polkit message/action ID/prompt/identities, user name) use `Text.PlainText`.
   Polkit strings are also flattened to one line by `AuthDialogModel.plainLine` (C0/C1 controls and line separators →
   space, bidi overrides/isolates/marks removed, length capped: message 400, others 200) and capped in rendered lines

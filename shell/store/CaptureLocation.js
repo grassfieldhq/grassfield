@@ -9,14 +9,15 @@
 // file the shell created held that default, so a stored "desktop" cannot be told from a choice: it moves to the new default,
 // while documents, clipboard and preview, which only a choice wrote, stay. Nothing is written back.
 
-var LOCATIONS = ["screenshots", "desktop", "documents", "clipboard", "preview"];
+// `folder` is another folder the person chose (capture.folder); without one it is the default.
+var LOCATIONS = ["screenshots", "desktop", "documents", "folder", "clipboard", "preview"];
 var DEFAULT = "screenshots";
 var KEPT_FROM_SAVE_TO = ["documents", "clipboard", "preview"];
 
 // `stored`: capture.location as the file holds it (undefined when absent); `legacy`: capture.saveTo likewise; `unsafe`: the file
-// is one the shell reads as its defaults (SettingsStore.unsafeFile).
-function effective(stored, legacy, unsafe) {
-    if (unsafe === true)
+// is one the shell reads as its defaults (SettingsStore.unsafeFile); `folder`: capture.folder as read.
+function effective(stored, legacy, unsafe, folder) {
+    if (unsafe === true || (stored === "folder" && !folder))
         return DEFAULT;
     if (stored !== undefined)
         return LOCATIONS.indexOf(stored) >= 0 ? stored : DEFAULT;

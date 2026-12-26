@@ -34,7 +34,7 @@ Sheet {
                 SettingsRow {
                     visible: root.device !== null && root.device.battery >= 0
                     title: qsTr("Battery")
-                    valueText: root.device ? qsTr("%1 %").arg(root.device.battery) : ""
+                    valueText: root.device ? qsTr("%1%").arg(root.device.battery) : ""
                 }
                 SettingsRow {
                     title: qsTr("Status")

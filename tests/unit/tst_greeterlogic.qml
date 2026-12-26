@@ -139,4 +139,17 @@ TestCase {
         compare(Logic.layoutTitles("fr\t" + "x".repeat(60), "fr")[0].length, Logic.LABEL_MAX);
         compare(Logic.layoutTitles(null, "fr"), []);
     }
+
+    // ADR-0082: Restart and Shut Down are offered unless logind refuses them to this screen; it is asked again when a session opens or ends.
+    function test_power() {
+        compare(Logic.powerAnswer('s "no"\n'), "no");
+        for (const other of ['s "yes"\n', 's "challenge"', 's "na"', "", undefined, "no", 's "none"'])
+            compare(Logic.powerAnswer(other), "yes", String(other));
+        const from = "/org/freedesktop/login1: org.freedesktop.login1.Manager.";
+        verify(Logic.sessionsChanged(from + "SessionNew ('c7', objectpath '/org/freedesktop/login1/session/c7')"));
+        verify(Logic.sessionsChanged(from + "SessionRemoved ('c7', objectpath '/org/freedesktop/login1/session/c7')"));
+        for (const other of [from + "UserNew (uint32 963, objectpath '/org/freedesktop/login1/user/_963')", from + "PrepareForSleep (true,)",
+                "/org/freedesktop/login1: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Manager', {}, @as [])", "", undefined])
+            verify(!Logic.sessionsChanged(other), String(other));
+    }
 }

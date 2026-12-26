@@ -231,9 +231,10 @@ that started before the drop-in was installed (restart once).
   greeter; the ground colour may show for a frame.
 - **A-6. Restart and Shut Down** (integrator decision under the cahier rule: the habit of a login screen, the lock's form).
   Two named buttons run the fixed argvs `systemctl reboot` and `systemctl poweroff`; logind allows both to the seat's
-  active session (`allow_active` yes for `org.freedesktop.login1.reboot`, `power-off` and their `-multiple-sessions` forms in
-  systemd 262.1; an inhibitor lock would ask for an administrator, which the greeter cannot give). The UI runs no other
-  process than these two and `hyprctl switchxkblayout all <index>`.
+  active session (`allow_active` yes for `org.freedesktop.login1.reboot` and `power-off` in systemd 262.1; an inhibitor lock
+  would ask for an administrator, which the greeter cannot give). While somebody's session is open they are not there and
+  logind refuses them to the greeter (ADR-0082, 6). The UI runs no other process than these two, `hyprctl switchxkblayout all
+  <index>`, and the two that ask logind about them.
 - **A-7. Form details** (design). Dark only and Reduce Motion forced (the greeter user has no settings); the wrong-password
   cue that does not rely on colour is the field's shake, here in its Reduce Motion form (a dim within `motion.reducedMax`);
   the lock's Reduce Motion form gained the same dim (its shake had zero-length legs: no cue at all). The error line's size is

@@ -984,6 +984,8 @@ FocusScope {
             filePath: modelData.path
             stamp: modelData.stamp
             volumeLabel: modelData.label
+            launcherLook: text => root.files.launcherLook(modelData.name, text)
+            launchersRead: root.files.launchersRead
             iconSize: root.iconSize
             width: root.cellW
             height: root.cellH

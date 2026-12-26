@@ -17,9 +17,12 @@ var MODES = [
 // Save to (capture.location; owner 2026-11-07: the Desktop is no default any more): `screenshots` is the Screenshots folder in the
 // Pictures folder for a screenshot and the Videos folder for a recording (the default), then the Desktop, the Documents folder, the
 // clipboard (screenshots) and Preview (the file kept where `screenshots` puts it, opened in Preview). The default comes first.
-var LOCATIONS = ["screenshots", "desktop", "documents", "clipboard", "preview"];
+// `folder`: another folder the person chose (Other Folder…), offered once there is one.
+var LOCATIONS = ["screenshots", "desktop", "documents", "folder", "clipboard", "preview"];
 // A recording is not copied: its Save to lists these, and a stored "clipboard" means the default folder (Videos) for it.
-var RECORD_LOCATIONS = ["screenshots", "desktop", "documents", "preview"];
+var RECORD_LOCATIONS = ["screenshots", "desktop", "documents", "folder", "preview"];
+// A microphone of the Options: "none", "default" (the default input) or an input's PipeWire node name.
+var MICROPHONE = /^[A-Za-z0-9_][A-Za-z0-9_.:@+-]{0,254}$/;
 var DEFAULT_LOCATION = "screenshots";
 var TIMERS = ["none", "3", "5", "10"];
 var OUTPUT_NAME = /^[A-Za-z0-9._-]{1,64}$/;
@@ -120,6 +123,9 @@ function timerSeconds(timer) {
 // "X,Y WxH" in the compositor's logical coordinates, as grim -g and the helper's --geometry take it.
 var GEOMETRY = /^-?[0-9]{1,6},-?[0-9]{1,6} [0-9]{1,6}x[0-9]{1,6}$/;
 
+// A window's Hyprland address, as the helper's --window takes it: lower-case hex, with or without 0x.
+var WINDOW = /^(0x)?[0-9a-f]{1,16}$/;
+
 // The modes that draw the frame on the toolbar's display (Selected Portion, and the area Capture Text reads).
 function isFrame(mode) {
     return mode === "selection" || mode === "recordSelection" || mode === "text";
@@ -128,8 +134,9 @@ function isFrame(mode) {
 // The helper's arguments (packaging/bin/grassfield-capture) for a mode, the options ({location, timer, microphone,
 // showPointer}, as the settings store them), a display (`output`: the one clicked in an Entire Screen mode, the toolbar's for
 // Record Entire Screen; "" for every display) and the area chosen on the toolbar's surface (`geometry`, GEOMETRY: the frame of a
-// Selected Portion mode, the window clicked; "" lets the helper's crosshair choose).
-function helperArgs(mode, options, output, geometry) {
+// Selected Portion mode, the window clicked; "" lets the helper's crosshair choose), and in Capture Selected Window the window
+// clicked (`window`, WINDOW: its Hyprland address, which the helper captures by itself, not the screen over its box).
+function helperArgs(mode, options, output, geometry, window) {
     const o = options || {};
     // Capture Text (grassfield-capture text [--geometry]): the text goes to the clipboard, so no Save to, timer or pointer.
     if (mode === "text")
@@ -144,11 +151,16 @@ function helperArgs(mode, options, output, geometry) {
         args.push("--pointer");
     if (isRecord(mode) && o.microphone === "default")
         args.push("--mic");
+    else if (isRecord(mode) && MICROPHONE.test(String(o.microphone ?? "none")) && String(o.microphone ?? "none") !== "none")
+        args.push("--mic", o.microphone);
     if ((mode === "recordScreen" || mode === "screen") && typeof output === "string" && OUTPUT_NAME.test(output))
         args.push("--output", output);
     if ((mode === "selection" || mode === "window" || mode === "recordSelection") && typeof geometry === "string"
             && GEOMETRY.test(geometry))
         args.push("--geometry", geometry);
+    if (mode === "window" && typeof geometry === "string" && GEOMETRY.test(geometry) && typeof window === "string"
+            && WINDOW.test(window))
+        args.push("--window", window);
     return args;
 }
 
@@ -424,7 +436,7 @@ function toggled(options, key) {
 // the Capture Previous Area action (Capture Selected Portion; unavailable while the last frame is not remembered). `labels` holds
 // the translated texts (the QML's qsTr), by key: saveTo screenshots videos desktop documents clipboard preview timer none three
 // five ten microphone micNone micDefault options showThumbnail rememberSelection showPointer hideDesktopIcons recordCalm
-// previousArea (`screenshots` names a screenshot's default folder, `videos` a recording's: one choice, `location:screenshots`).
+// previousArea folder otherFolder (`folder`: the name of the folder chosen with Other Folder…; `screenshots` names a screenshot's default folder, `videos` a recording's: one choice, `location:screenshots`).
 function menuModel(mode, options, labels) {
     const o = options || {};
     const l = labels || {};
@@ -435,16 +447,27 @@ function menuModel(mode, options, labels) {
         const destination = location(mode, o.location);
         const timer = TIMERS.indexOf(o.timer) >= 0 ? o.timer : "none";
         rows.push({header: true, text: l.saveTo});
-        for (const id of record ? RECORD_LOCATIONS : LOCATIONS)
+        for (const id of record ? RECORD_LOCATIONS : LOCATIONS) {
+            if (id === "folder" && !o.folder)
+                continue;
             rows.push({id: "location:" + id, text: id === "screenshots" && record ? l.videos : l[id], checked: destination === id});
+        }
+        rows.push({id: "location:other", text: l.otherFolder});
         rows.push({separator: true}, {header: true, text: l.timer});
         const timerLabels = {"none": l.none, "3": l.three, "5": l.five, "10": l.ten};
         for (const id of TIMERS)
             rows.push({id: "timer:" + id, text: timerLabels[id], checked: timer === id});
         if (record) {
             rows.push({separator: true}, {header: true, text: l.microphone});
-            rows.push({id: "microphone:none", text: l.micNone, checked: o.microphone !== "default"});
-            rows.push({id: "microphone:default", text: l.micDefault, checked: o.microphone === "default"});
+            // The default input first, then each input by its name (`inputs`: [{name, text}]). One that is not connected now is the
+            // default one until it is back, as the helper records it.
+            const inputs = Array.isArray(o.inputs) ? o.inputs.filter(i => MICROPHONE.test(String(i.name))) : [];
+            const chosen = inputs.some(i => i.name === o.microphone) ? o.microphone : (o.microphone || "none") === "none" ? "none" : "default";
+            rows.push({id: "microphone:none", text: l.micNone, checked: chosen === "none"});
+            rows.push({id: "microphone:default", text: l.micDefault, checked: chosen === "default"});
+            if (inputs.length > 1)
+                for (const i of inputs)
+                    rows.push({id: "microphone:" + i.name, text: i.text, checked: chosen === i.name});
         }
         rows.push({separator: true});
     }
@@ -463,9 +486,16 @@ function menuModel(mode, options, labels) {
     return rows;
 }
 
-// A chosen row as the setting it changes ({key, value} of capture.<key>), {action: "previous"} for Capture Previous Area, or null
-// for a row that changes nothing.
+// A chosen row as the setting it changes ({key, value} of capture.<key>), {action: "previous"} for Capture Previous Area,
+// {action: "folder"} for Other Folder…, or null for a row that changes nothing.
 function choice(id, options) {
+    if (id === "location:other")
+        return {action: "folder"};
+    // An input's node name may hold a colon.
+    if (String(id || "").startsWith("microphone:")) {
+        const name = String(id).substring("microphone:".length);
+        return MICROPHONE.test(name) ? {key: "microphone", value: name} : null;
+    }
     const parts = String(id || "").split(":");
     if (parts.length !== 2)
         return null;
@@ -474,8 +504,6 @@ function choice(id, options) {
     if (key === "location" && LOCATIONS.indexOf(value) >= 0)
         return {key: key, value: value};
     if (key === "timer" && TIMERS.indexOf(value) >= 0)
-        return {key: key, value: value};
-    if (key === "microphone" && (value === "none" || value === "default"))
         return {key: key, value: value};
     if (Object.prototype.hasOwnProperty.call(TOGGLES, key) && value === "toggle")
         return {key: key, value: !toggled(options, key)};

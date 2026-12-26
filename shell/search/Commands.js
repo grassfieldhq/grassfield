@@ -158,6 +158,32 @@ function systemCommands(t, act, lockOn) {
     ];
 }
 
+// ---- The Help (shell/overlay/HelpPages.qml) ------------------------------------------------------------------------------------
+
+const HELP_MAX = 3;
+// The names of the Help, the words that ask for one of its pages ("how do I…"), and the small ones that go with them; folded, in English
+// and French.
+const HELP_NAMES = ["help", "guide", "aide", "manual", "manuel", "tutorial", "tutoriel"];
+const HELP_ASKS = new Set(HELP_NAMES.concat(["how", "comment", "aider"]));
+const HELP_SMALL = new Set(["do", "does", "can", "i", "faire", "fait", "je", "j", "on"]);
+
+// The pages of the Help that answer the query, best first: [{page, title, subtitle, score, asked}]. `asked`: the query asks for help
+// ("aide", "comment partager l'écran"), so its page may be the best result; a page that only holds the words ("trois doigts") is an
+// answer when nothing else is (Search.qml). `t`: {help: the Help's name}. No typo is forgiven.
+function helpPages(pages, query, t) {
+    const words = Ui.SearchIndex.queryWords(query);
+    const asked = words.some(w => HELP_ASKS.has(w));
+    const rest = asked ? words.filter(w => !HELP_ASKS.has(w) && !HELP_SMALL.has(w)) : words;
+    const whole = Ui.SearchIndex.score({title: t.help, keywords: HELP_NAMES}, query, false);
+    if (whole > 0 && pages.length > 0)
+        return [{page: pages[0].id, icon: pages[0].icon, title: t.help, subtitle: pages[0].title, score: whole, asked: asked}];
+    if (rest.length === 0)
+        return [];
+    return pages.map((p, i) => ({page: p.id, icon: p.icon, title: p.title, subtitle: t.help, asked: asked, at: i,
+        score: Ui.SearchIndex.score({title: p.title, keywords: String(p.words).split(/\s*[,،、]\s*/)}, rest.join(" "), false)}))
+        .filter(h => h.score > 0).sort((a, b) => b.score - a.score || a.at - b.at).slice(0, HELP_MAX);
+}
+
 // The one place a command runs. Returns whether it ran; an unknown or unavailable id does nothing.
 function run(registry, id, args, origin) {
     const e = find(registry, id);
