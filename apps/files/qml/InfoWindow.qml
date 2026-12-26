@@ -38,6 +38,15 @@ Window {
         return root.app.tagNamesOf(root.info.url).join(", ");
     }
 
+    readonly property string comment: {
+        void root.app.tagRevision;
+        return root.isApplication ? "" : root.app.commentOf(root.info.url);
+    }
+    readonly property string commentReason: {
+        void root.app.tagRevision;
+        return root.isApplication ? "" : root.app.commentUnavailable(root.info.url);
+    }
+
     // The folder's own look, read again whenever Files writes one (FilesApp.folderStyleRevision).
     readonly property var folderStyle: {
         void root.app.folderStyleRevision;
@@ -53,7 +62,10 @@ Window {
     color: Appearance.windowFill
     visible: true
 
-    onClosing: Qt.callLater(root.destroy)
+    onClosing: {
+        commentLine.commit();
+        Qt.callLater(root.destroy);
+    }
 
     Component.onCompleted: {
         if (root.info.isDir && String(root.info.url).startsWith("grassfield-apps:")) {
@@ -110,7 +122,7 @@ Window {
         font.weight: Tokens.typographySmallWeight
     }
     readonly property real labelColumn: {
-        let widest = root.isApplication ? 0 : tagLine.labelImplicitWidth;
+        let widest = root.isApplication ? 0 : Math.max(tagLine.labelImplicitWidth, commentLine.labelImplicitWidth);
         const size = labelMetrics.font.pixelSize; // follows the text size
         for (const row of root.rows) {
             if (row && row.header === undefined && row.value !== undefined && row.value !== "")
@@ -185,13 +197,10 @@ Window {
         canMinimize: root.app.canMinimize
     }
 
-    Flickable {
+    PageFlick {
         anchors.fill: parent
         anchors.topMargin: chrome.height
-        acceptedButtons: Qt.NoButton
         contentHeight: content.implicitHeight + 2 * Tokens.spacingLg
-        boundsBehavior: Flickable.StopAtBounds
-        clip: true
 
         Column {
             id: content
@@ -269,6 +278,17 @@ Window {
                 names: root.tagNames
                 model: TagColors.swatches(Tokens, root.app.colorTagNames, root.tagStates)
                 onChosen: index => root.app.toggleColorTag([root.info.url], index)
+            }
+
+            CardComment {
+                id: commentLine
+                // An item elsewhere (a server, the Trash) can't have one: the tags' line above already says why.
+                visible: !root.isApplication && String(root.info.url).startsWith("file:")
+                width: content.width
+                labelWidth: root.labelColumn
+                comment: root.comment
+                reason: root.commentReason
+                keep: text => root.app.setComment(root.info.url, text)
             }
 
             Repeater {

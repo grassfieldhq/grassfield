@@ -3442,6 +3442,10 @@
         <translation>Renommer</translation>
     </message>
     <message>
+        <source>Comment</source>
+        <translation>Commentaire</translation>
+    </message>
+    <message>
         <source>Default Columns</source>
         <translation>Colonnes par défaut</translation>
     </message>
@@ -4664,6 +4668,17 @@
     <message>
         <source>Privilege of %1</source>
         <translation>Privilège de %1</translation>
+    </message>
+</context>
+<context>
+    <name>CardComment</name>
+    <message>
+        <source>Comment:</source>
+        <translation>Commentaire&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>Commentaire</translation>
     </message>
 </context>
 <context>
@@ -6339,6 +6354,10 @@
         <translation>Application</translation>
     </message>
     <message>
+        <source>Comment</source>
+        <translation>Commentaire</translation>
+    </message>
+    <message>
         <source>Date Modified</source>
         <translation>Date de modification</translation>
     </message>
@@ -7279,6 +7298,50 @@
     <message>
         <source>Tags are available for files on this computer only.</source>
         <translation>Les tags ne sont disponibles que pour les fichiers de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Add Tag “%1”</source>
+        <translation>Ajouter le tag «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Remove Tag “%1”</source>
+        <translation>Retirer le tag «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Items in the Trash can’t have a comment.</source>
+        <translation>Un élément dans la corbeille ne peut pas avoir de commentaire.</translation>
+    </message>
+    <message>
+        <source>Comments are available for files on this computer only.</source>
+        <translation>Les commentaires n’existent que pour les fichiers de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Links can’t have a comment.</source>
+        <translation>Un lien ne peut pas avoir de commentaire.</translation>
+    </message>
+    <message>
+        <source>Only files and folders can have a comment.</source>
+        <translation>Seuls les fichiers et les dossiers peuvent avoir un commentaire.</translation>
+    </message>
+    <message>
+        <source>The comment of a read-only item can’t be changed.</source>
+        <translation>Le commentaire d’un élément en lecture seule ne peut pas être modifié.</translation>
+    </message>
+    <message>
+        <source>This volume can’t store comments.</source>
+        <translation>Ce volume ne peut pas garder de commentaires.</translation>
+    </message>
+    <message>
+        <source>The comment of “%1” couldn’t be changed: %2</source>
+        <translation>Le commentaire de «&#xa0;%1&#xa0;» n’a pas pu être modifié&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>it is too long for this volume.</source>
+        <translation>il est trop long pour ce volume.</translation>
+    </message>
+    <message>
+        <source>Change Comment</source>
+        <translation>Modifier le commentaire</translation>
     </message>
     <message>
         <source>Nothing is selected.</source>
@@ -8693,6 +8756,10 @@
             <numerusform>Couper %n élément</numerusform>
             <numerusform>Couper %n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>Commentaire</translation>
     </message>
     <message>
         <source>Unmount</source>
@@ -13413,6 +13480,10 @@
     <message>
         <source>Dimensions</source>
         <translation>Dimensions</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>Commentaire</translation>
     </message>
     <message>
         <source>Last opened</source>

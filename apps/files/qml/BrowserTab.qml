@@ -355,7 +355,7 @@ FocusScope {
     readonly property var listColumnChoices: [
         {id: "modified", text: qsTr("Date Modified")}, {id: "size", text: qsTr("Size")}, {id: "kind", text: qsTr("Kind")},
         {id: "created", text: qsTr("Date Created")}, {id: "opened", text: qsTr("Date Last Opened")}, {id: "tags", text: qsTr("Tags")},
-        {id: "application", text: qsTr("Application")}
+        {id: "application", text: qsTr("Application")}, {id: "comment", text: qsTr("Comment")}
     ]
 
     function listColumnItems(): var {
@@ -1468,6 +1468,7 @@ FocusScope {
             {id: "sort:4", text: qsTr("Date Created"), checked: k === 4},
             {id: "sort:3", text: qsTr("Size"), checked: k === 3},
             {id: "sort:6", text: qsTr("Tags"), checked: k === 6},
+            {id: "sort:8", text: qsTr("Comment"), checked: k === 8},
             {separator: true},
             {id: "sortDescending", text: qsTr("Descending"), checked: root.sortDescending},
             {id: "foldersFirst", text: qsTr("Keep Folders on Top"), checked: root.app.foldersFirst}

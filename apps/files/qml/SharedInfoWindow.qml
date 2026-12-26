@@ -138,13 +138,10 @@ Window {
         canMinimize: root.app.canMinimize
     }
 
-    Flickable {
+    PageFlick {
         anchors.fill: parent
         anchors.topMargin: chrome.height
-        acceptedButtons: Qt.NoButton
         contentHeight: content.implicitHeight + 2 * Tokens.spacingLg
-        boundsBehavior: Flickable.StopAtBounds
-        clip: true
 
         Column {
             id: content

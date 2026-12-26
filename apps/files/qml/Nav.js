@@ -114,7 +114,7 @@ function sortFor(stored, defaultKey, defaultDescending, defaultDescendingOf) {
 }
 
 // The list view's columns beside Name (files.md F4), each with the sort key its header sorts by (FileLogic::SortKey).
-const listColumnKeys = {modified: 2, size: 3, kind: 1, created: 4, opened: 5, tags: 6, application: 7};
+const listColumnKeys = {modified: 2, size: 3, kind: 1, created: 4, opened: 5, tags: 6, application: 7, comment: 8};
 const listColumnIds = Object.keys(listColumnKeys);
 
 // What a folder without columns of its own shows. Recents is sorted by Date Last Opened: that date stands in its list.

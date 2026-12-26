@@ -133,6 +133,11 @@ TEST(SortKeys, NewKeysPutItemsWithoutAValueLast)
     editor.application = QStringLiteral("Editor");
     EXPECT_LT(compareEntries(editor, viewer, SortKey::Application, false, false, c), 0);
     EXPECT_LT(compareEntries(viewer, nothing, SortKey::Application, false, false, c), 0);
+    viewer.comment = QStringLiteral("to send");
+    editor.comment = QStringLiteral("late");
+    EXPECT_LT(compareEntries(editor, viewer, SortKey::Comment, false, false, c), 0);
+    EXPECT_LT(compareEntries(viewer, nothing, SortKey::Comment, true, false, c), 0) << "without a comment last, both ways";
+    EXPECT_FALSE(defaultDescending(SortKey::Comment));
     EXPECT_TRUE(defaultDescending(SortKey::Created));
     EXPECT_TRUE(defaultDescending(SortKey::Opened));
     EXPECT_FALSE(defaultDescending(SortKey::Tags));

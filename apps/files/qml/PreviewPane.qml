@@ -346,6 +346,7 @@ Item {
                     {label: qsTr("Created"), value: root.info.created, more: false},
                     {label: qsTr("Modified"), value: root.info.modified, more: false},
                     {label: qsTr("Dimensions"), value: root.dimensions, more: false},
+                    {label: qsTr("Comment"), value: DisplayName.text(root.info.comment ?? ""), more: false},
                     {label: qsTr("Last opened"), value: root.info.accessed, more: true},
                     {label: qsTr("Size"), value: root.info.isDir ? "" : root.byteCount(root.info.size, root.info.bytes), more: true},
                     {label: qsTr("Where"), value: DisplayName.text(root.info.where), more: true}

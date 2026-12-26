@@ -173,7 +173,7 @@ selection").
    Move to Trash (`KIO::trash`), Put Back (`KIO::restoreFromTrash`), Delete Immediately (only in `trash:/`,
    confirmed), Empty Trash (`KIO::emptyTrash`, confirmed), New Folder (`KIO::mkdir`, "untitled folder", inline
    rename), Rename (`KIO::moveAs`, inline, F2, base name preselected), Duplicate ("name copy.ext", `KIO::copyAs`),
-   drop (`KIO::move`/`copy`), undo/redo (`KIO::FileUndoManager`, Ctrl+Z / Ctrl+Shift+Z; one step per command: Rename N Items, Make Alias and New Folder with Selection are kept by Files as `BatchOps` commands, ordered against KIO's by `newCommandSerialNumber`, review of PR #98). Errors show in a banner.
+   drop (`KIO::move`/`copy`), undo/redo (`KIO::FileUndoManager`, Ctrl+Z / Ctrl+Shift+Z; one step per command: Rename N Items, Make Alias, New Folder with Selection, a tag and a comment are kept by Files as `BatchOps` commands, ordered against KIO's by `newCommandSerialNumber`, review of PR #98). Errors show in a banner.
    Pasting copies into the same folder makes duplicates instead of a conflict.
 7. F7 Opening: folders navigate; documents open with `KIO::OpenUrlJob` (MIME associations; KIO never runs an executable:
    `setRunExecutables(false)`). Programs are Files' own decision, before KIO, the Gatekeeper way (`src/launchguard.h`,
@@ -593,8 +593,7 @@ installed (not built here).
   of 2026-12-25, E2.1). The grouped layouts
   have no reference capture (visual NOT verified).
 - Tags: colour tags from the menus and named tags from Tags… (tags of other applications are shown in Get Info and the
-  gallery panel, kept, searchable from the sidebar and droppable onto). Tag changes are
-  not part of Undo. The sidebar lists the tags seen in use, not an index of the disk: a tag no longer used stays until
+  gallery panel, kept, searchable from the sidebar and droppable onto). The sidebar lists the tags seen in use, not an index of the disk: a tag no longer used stays until
   Remove from Sidebar. The tag search walks one folder tree with bounds (no global search, no live query: an item
   tagged by another application while the results are open appears after Reload). A tag written by another
   application shows once the folder is listed again (KIO's refresh does not always report attribute changes).
@@ -713,7 +712,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 |---|---|---|---|---|---|---|
 | FP-32 | Icon view with thumbnails, selection backdrop and name pill | done | Finder-Home | KIO thumbnails | — | — |
 | FP-33 | List view: Name, Date Modified, Size, Kind; relative dates; sortable headers | done | none | — | — | — |
-| FP-34 | List view: disclosure triangles (expand folders in place, ⌘→ ⌘←), resizable and reorderable columns, more columns (Date Created, Last Opened, Date Added, Tags, Comments) | **partial**: columns chosen, moved and resized per folder (plan of the Files audit, E2.1), with Date Created, Date Last Opened, Tags and Application; folders expanded in place with the chevron or the plain Right and Left keys. Missing: Comments (E2.6) | none | one KDirLister per expanded folder (`ListingModel`); KFileItem times | Date Added: Linux keeps no such date; the nearest is the inode change time the Dock's folders show (E2.1) | later |
+| FP-34 | List view: disclosure triangles (expand folders in place, ⌘→ ⌘←), resizable and reorderable columns, more columns (Date Created, Last Opened, Date Added, Tags, Comments) | **partial**: columns chosen, moved and resized per folder (plan of the Files audit, E2.1), with Date Created, Date Last Opened, Tags, Application and Comment (E2.6); folders expanded in place with the chevron or the plain Right and Left keys | none | one KDirLister per expanded folder (`ListingModel`); KFileItem times | Date Added: Linux keeps no such date; the nearest is the inode change time the Dock's folders show (E2.1) | later |
 | FP-35 | Column view with a preview column; resizable columns | partial: the preview column (PR 2); fixed widths (moved: no reference for the column handles) | Finder-Network | — | — | later (resizing) |
 | FP-36 | Gallery view with the strip and an info panel | done (F15) | Finder-Gallery | — | — | — |
 | FP-37 | Preview pane in every view, View > Show Preview ⇧⌘P (name, kind, size, Information with Show More, Tags) | done (PR 2) | Finder-Gallery | — | — | 2 |
@@ -744,7 +743,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-57 | Rename multiple items (Replace Text, Add Text, Format with index, counter or date) | done (combined PR 3–5): Replace Text, Add Text, Format with an example; checked before anything is renamed (RenameLogic, and every target on the disk); local items: all renamed or none (a failure part-way puts back what was done), ONE Undo step (review of PR #98); items on a server: one KIO job each, neither all-or-nothing nor one step | none | `BatchOps` (`renameat2` without replace) for local items, `KIO::moveAs` per item for a server | a server's batch is not atomic | 4 |
 | FP-58 | New Folder ⇧⌘N; New Folder with Selection ⌃⌘N | done (combined PR 3–5): ⌃⌘N moves the items into "New Folder With Items", renamed in place; a local folder: made and moved together or not at all, ONE Undo step (review of PR #98); a server's folder: two KIO jobs, two steps | none | `BatchOps` (local), `KIO::mkdir` + move (server) | a server's folder keeps two undo steps | 4 |
 | FP-59 | Compress (zip) and Expand (double-click an archive) | done (combined PR 3–5): ADR-0029; opening an archive expands it next to itself | none | `bsdtar` (libarchive) out of process (ADR-0029) | — | 4 |
-| FP-60 | Get Info ⌘I: General, More Info, Name & Extension, Comments, Open with + Change All…, Preview, Sharing & Permissions | partial (combined PR 3–5): General, tags, Customize Folder, Open with + Change All…, Sharing & Permissions editable for one's own items; Comments, Name & Extension, Preview: missing | Finder-Get-Info | KIO stat, `KIO::chmod`, `KIO::chown` | Locked: no user-level lock flag (`chattr +i` needs root, never); Stationery pad: n/a | 4 (permissions), 5 (Open with) |
+| FP-60 | Get Info ⌘I: General, More Info, Name & Extension, Comments, Open with + Change All…, Preview, Sharing & Permissions | partial (combined PR 3–5): General, tags, Customize Folder, Open with + Change All…, Sharing & Permissions editable for one's own items, Comment (E2.6); Name & Extension, Preview: missing | Finder-Get-Info | KIO stat, `KIO::chmod`, `KIO::chown` | Locked: no user-level lock flag (`chattr +i` needs root, never); Stationery pad: n/a | 4 (permissions), 5 (Open with) |
 | FP-61 | Sharing & Permissions editable, the padlock for items you do not own | partial (combined PR 3–5): one's own items (owner, group, everyone, the group's pop-up, Apply to enclosed items…); the padlock stays closed for other items until the owner's pkexec check and the opus review of ADR-0028's privileged path. The table keeps the window's one content margin; the Privilege and group cells are inline pop-ups (text and the up-down disc, no bezel). Known limit (follow-up: a small pop-up size for table cells, as Finder's): in French, beside "Lecture et écriture", the group pop-up has only a few letters at the 264-pt window (F1 gap 17), "ale…" for "alexandra" on screen, and its text is the menu size, larger than the name labels; English shows short names in full | Finder-Get-Info | unprivileged: `KIO::chmod`/`KIO::chown`; privileged: ADR-0028 (polkit) | — | 4 |
 | FP-62 | Inspector ⌥⌘I (one Info window that follows the selection) | missing | none | — | — | later |
 | FP-63 | Tags… editor: named tags, Add Tags field in Info and the preview pane | done (combined PR 3–5): Tags… adds and removes named tags (a colour's name gives the colour tag); the preview pane's field (PR 2); Info keeps the colour row | Finder-Gallery, Finder-Get-Info | `user.xdg.tags` | — | 5 |
@@ -1202,6 +1201,27 @@ another browser, it goes there. Each choice applies at once, to every window, wi
 - A place taken out of the sidebar here is the same as one taken out with its menu (decision F-17), and comes back here or with File > Add to
   Sidebar; the Open and Save panels have the same sidebar. The volumes are not in the list: they say what is plugged in, and Eject is there. Tags have their own menu.
 - Not here: how a folder looks (View Options, Ctrl+J), the bars and the hidden files (View).
+
+## Comments
+
+One item's card (Show Card, Ctrl+I) has a **Comment** field under its tags: what the person writes about the item (R-6.13.10). It is kept in
+the extended attribute `user.xdg.comment`, UTF-8, which other file managers read and write, so it goes with the item when it is
+moved, copied, or trashed and put back.
+
+- The field (`CardComment.qml` on the toolkit's `TextArea`) grows from `files.cardCommentHeight` to `files.cardCommentMaxHeight`, then
+  scrolls. What was typed is kept when the keyboard leaves the field, with Ctrl+Return, and when the card closes. Esc puts back what the item has;
+  a second Esc closes the card. The spaces and blank lines at both ends go; a blank comment is none.
+- One that can't be written (too long for the volume: ext4 keeps 4 KiB with the tags; a disk that answers no) is said, and the text stays in the
+  field. A read-only item, a link or a volume without attributes shows the field read-only with the reason. Items on a server or in the
+  Trash have no field: the tags' line already says why. The card of several items has none either.
+- The keyboard goes through the whole card, the tags' discs included, and the card scrolls to the control it reaches (`PageFlick.qml`, the
+  settings' too; R-6.13.9).
+- The list view has a **Comment** column (on one line; `CommentRole`), Sort By has **Comment** (items without one last, both ways), and the
+  preview pane shows it. It is read only for a view that shows or sorts by it, from a local disk only (audit F2), like the tags.
+- **Undo** (Ctrl+Z) covers a comment and a tag put on or taken off, one step for all the items of one action (`BatchOps::Step::Kind::Attribute`):
+  each attribute goes back to its exact bytes, all or none, and only when it is still what Files wrote. One that another application changed since
+  is said and left as it is.
+- Not done: finding items by their comment.
 
 ## Folder colours and Customize Folder (owner request 2026-10-19; macOS 26 model)
 macOS 26 colours folders (System Settings > Appearance > Folder Color: the accent or a colour) and "Customize Folder…" gives one folder its own colour and an optional symbol or emoji drawn on it; a folder follows the global colour until it has its own. Grassfield copies that model.

@@ -1,5 +1,7 @@
 #include "batchops.h"
 
+#include "tagstore.h"
+
 #include <QFile>
 
 #include <cerrno>
@@ -137,6 +139,18 @@ int run(const Step &step)
         return ::mkdir(to.constData(), 0777) == 0 ? 0 : errno;
     case Step::Kind::Rmdir:
         return ::rmdir(to.constData()) == 0 ? 0 : errno;
+    case Step::Kind::Attribute: {
+        QByteArray now;
+        const TagStore::ReadResult read = TagStore::readAttr(step.to, step.attribute.constData(), &now);
+        if (read != TagStore::ReadResult::Ok && read != TagStore::ReadResult::NoData) {
+            struct stat st;
+            return ::lstat(to.constData(), &st) != 0 ? errno : EIO;
+        }
+        if (now != step.before)
+            return ESTALE;
+        int error = 0;
+        return TagStore::writeAttr(step.to, step.attribute.constData(), step.after, nullptr, &error) ? 0 : error;
+    }
     }
     return EINVAL;
 }
@@ -154,6 +168,8 @@ Step inverted(const Step &step)
         return {Step::Kind::Rmdir, step.from, step.to};
     case Step::Kind::Rmdir:
         return {Step::Kind::Mkdir, step.from, step.to};
+    case Step::Kind::Attribute:
+        return {Step::Kind::Attribute, step.from, step.to, step.attribute, step.after, step.before};
     }
     return step;
 }

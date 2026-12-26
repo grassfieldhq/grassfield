@@ -133,6 +133,11 @@ int compareEntries(const SortEntry &a, const SortEntry &b, SortKey key, bool des
             return m;
         primary = collator.compare(a.application, b.application);
         break;
+    case SortKey::Comment:
+        if (const int m = missingLast(a.comment.isEmpty(), b.comment.isEmpty()))
+            return m;
+        primary = collator.compare(a.comment, b.comment);
+        break;
     case SortKey::Name:
         primary = names();
         return descending ? -primary : primary;

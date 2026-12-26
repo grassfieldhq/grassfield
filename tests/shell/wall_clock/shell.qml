@@ -58,6 +58,8 @@ ShellRoot {
         clock.seconds = true;
         check("seconds at once (interval " + WallTicker.timer.interval + ")", WallTicker.timer.interval >= 1 && WallTicker.timer.interval <= 1002);
         dateChanges = 0;
+        // A clock counts its own creation as a change: from here, only the turn of a minute may add one.
+        otherChanges = 0;
         WallTicker.ticks = 0;
         settle.start();
     }

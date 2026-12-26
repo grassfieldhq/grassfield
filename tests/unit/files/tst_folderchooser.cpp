@@ -9,6 +9,7 @@
 #include "foldermodel.h"
 #include "fskind.h"
 #include "placesmodel.h"
+#include "tagstore.h"
 
 #include <QCoreApplication>
 #include <QDeadlineTimer>
@@ -702,6 +703,88 @@ TEST(FilesSettings, WhatIsChosenIsKept)
     EXPECT_EQ(FilesApp(QList<QUrl>{}).newWindowUrl(), home);
     for (const char *key : {"windows/newWindow", "windows/restore", "rename/warnExtension", "search/inFolder"})
         stored.remove(QLatin1String(key));
+}
+
+// Tags and comments are undone and done again like any other command, one step for all the items (plan of the Files audit, E2.6),
+// and the listing shows and sorts by the comment.
+TEST(FilesAttributes, TagsAndCommentsAreUndone)
+{
+    const QString base = qEnvironmentVariable("GRASSFIELD_TEST_TMP");
+    if (base.isEmpty())
+        GTEST_SKIP() << "GRASSFIELD_TEST_TMP is not set";
+    QTemporaryDir dir(base + QStringLiteral("/attributes-XXXXXX"));
+    ASSERT_TRUE(dir.isValid());
+    QList<QUrl> urls;
+    for (const char *name : {"a.txt", "b.txt", "c.txt"}) {
+        const QString path = dir.filePath(QLatin1String(name));
+        QFile file(path);
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        urls.append(QUrl::fromLocalFile(path));
+    }
+    if (TagStore::support(urls.first().toLocalFile()) != TagStore::Support::Supported)
+        GTEST_SKIP() << "no user attributes on this file system";
+    ASSERT_TRUE(TagStore::write(urls.at(1).toLocalFile(), {QStringLiteral("Work")}));
+
+    FilesApp app(QList<QUrl>{});
+    int announced = 0;
+    QStringList errors;
+    QObject::connect(&app, &FilesApp::tagsChanged, &app, [&](const QList<QUrl> &changed) { announced += int(changed.size()); });
+    QObject::connect(&app, &FilesApp::operationFailed, &app, [&](const QString &message) { errors.append(message); });
+    app.addTag(urls, QStringLiteral("Red"));
+    EXPECT_EQ(announced, 3);
+    EXPECT_EQ(app.undoText(), QStringLiteral("Undo Add Tag “Red”"));
+    app.undo();
+    EXPECT_EQ(announced, 6);
+    EXPECT_TRUE(app.tagNamesOf(urls.at(0)).isEmpty());
+    EXPECT_EQ(app.tagNamesOf(urls.at(1)), QStringList{QStringLiteral("Work")}) << "the tag it had stays";
+    EXPECT_EQ(app.redoText(), QStringLiteral("Redo Add Tag “Red”"));
+    app.redo();
+    EXPECT_EQ(app.tagNamesOf(urls.at(1)), (QStringList{QStringLiteral("Red"), QStringLiteral("Work")}));
+    app.removeTag({urls.at(1)}, QStringLiteral("Work"));
+    EXPECT_EQ(app.undoText(), QStringLiteral("Undo Remove Tag “Work”"));
+    app.undo();
+    app.undo();
+    EXPECT_EQ(app.tagNamesOf(urls.at(1)), QStringList{QStringLiteral("Work")});
+    app.addTag({urls.at(1)}, QStringLiteral("Work"));
+    EXPECT_FALSE(app.undoText().contains(QStringLiteral("Tag"))) << "nothing changed, nothing to undo";
+
+    // Comments.
+    const QUrl a = urls.first();
+    EXPECT_EQ(app.commentUnavailable(a), QString());
+    EXPECT_FALSE(app.commentUnavailable(QUrl(QStringLiteral("trash:/x"))).isEmpty());
+    EXPECT_FALSE(app.commentUnavailable(QUrl(QStringLiteral("sftp://host/x"))).isEmpty());
+    EXPECT_TRUE(app.setComment(a, QStringLiteral("  À relire\navant lundi \n")));
+    EXPECT_EQ(app.commentOf(a), QStringLiteral("À relire\navant lundi"));
+    EXPECT_EQ(app.undoText(), QStringLiteral("Undo Change Comment"));
+    EXPECT_TRUE(app.setComment(a, QStringLiteral("À relire\navant lundi"))) << "the same one writes nothing";
+    EXPECT_TRUE(app.setComment(urls.at(2), QStringLiteral("a first one")));
+    EXPECT_TRUE(app.setComment(a, QString()));
+    app.undo();
+    EXPECT_EQ(app.commentOf(a), QStringLiteral("À relire\navant lundi"));
+
+    std::unique_ptr<FolderModel> folder(qobject_cast<FolderModel *>(app.createFolderModel(nullptr)));
+    ASSERT_NE(folder, nullptr);
+    folder->setUrl(QUrl::fromLocalFile(dir.path()));
+    ASSERT_TRUE(waitFor([&] { return folder->rowCount() == 3; }));
+    const auto comment = [&](int row) { return folder->data(folder->index(row, 0), FolderModel::CommentRole).toString(); };
+    ASSERT_TRUE(waitFor([&] { return comment(folder->rowForUrl(a)) == QStringLiteral("À relire avant lundi"); })) << "on one line";
+    folder->setSortKey(int(FileLogic::SortKey::Comment));
+    folder->setSortDescending(false);
+    EXPECT_EQ(folder->rowForUrl(urls.at(2)), 0);
+    EXPECT_EQ(folder->rowForUrl(a), 1);
+    EXPECT_EQ(folder->rowForUrl(urls.at(1)), 2) << "without a comment last";
+
+    // Another application wrote since: said, and left as it is.
+    ASSERT_TRUE(TagStore::writeAttr(urls.at(2).toLocalFile(), TagStore::kCommentAttribute, "elsewhere"));
+    ASSERT_TRUE(errors.isEmpty()) << errors.join(QLatin1Char('\n')).toStdString();
+    app.undo();
+    ASSERT_EQ(errors.size(), 1);
+    EXPECT_EQ(app.commentOf(urls.at(2)), QStringLiteral("elsewhere"));
+    // Too long for the file system: refused with a reason, the comment stays.
+    EXPECT_FALSE(app.setComment(a, QString(100000, QLatin1Char('x'))));
+    ASSERT_EQ(errors.size(), 2);
+    EXPECT_TRUE(errors.last().contains(QStringLiteral("too long"))) << errors.last().toStdString();
+    EXPECT_EQ(app.commentOf(a), QStringLiteral("À relire\navant lundi"));
 }
 
 // Cut (owner request 2026-11-07, decision F-18): Cut fades the items (FolderModel's cut role) until Paste moves them through
