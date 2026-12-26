@@ -374,6 +374,12 @@ void Helper::selection(WaylandClipboard::Offer *offer, bool first)
         m_wl->release(offer);
         return;
     }
+    if (offer->types.contains(QByteArray(kPassingType))) {
+        // An emoji on its way to a window, or the copy it replaced, given back: decided when it was made.
+        m_wl->release(offer);
+        m_recentId.clear();
+        return;
+    }
     const Plan p = plan(offer->types, offer->tooMany);
     if (p.hasMarker && m_wl->ownsSelection()) {
         m_wl->release(offer);

@@ -45,6 +45,9 @@ function notice(kind, subject) {
         return {title: qsTr("“%1” could not be opened").arg(name), body: qsTr("No app may be set for it. Right-click it and choose Open With."), section: ""};
     case "driveEject":
         return {title: qsTr("“%1” can’t be taken out yet").arg(name), body: qsTr("One of its files is still in use. Close the app that uses it, then eject it again."), section: ""};
+    // Emoji & Characters (audit A4-41): no window took the glyph.
+    case "emoji":
+        return {title: qsTr("“%1” could not be inserted").arg(name), body: qsTr("The app did not take it. Click where you type, then choose it again."), section: ""};
     case "trash":
         return {title: qsTr("The Trash could not be emptied"), body: qsTr("Nothing was deleted. Try again, or empty it from Files."), section: ""};
     case "nightLight":

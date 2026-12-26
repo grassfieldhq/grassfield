@@ -648,5 +648,95 @@ start_helper e "$tmp/nolock.sock"
 wait "$pid_e" 2>/dev/null
 check "a compositor without the lock notifier: unsupported, exit 3" "3 S|unsupported" "$? $(waitline "$tmp/e.out" '^S\|' 1)"
 
+# --- 12. An emoji's insertion (--insert, docs/specs/clipboard.md ES-7): lent for one paste, the former copy given back -----------
+# start_insert <name> <server> <glyph>: commands through ins_<name>, output $tmp/<name>.out
+start_insert() {
+  local name=$1
+  mkfifo "$tmp/$name.in"
+  env -i PATH=/usr/bin:/bin "$helper" --insert "$3" --display "$tmp/$2.sock" <"$tmp/$name.in" >"$tmp/$name.out" 2>"$tmp/$name.err" &
+  pids+=($!)
+  printf -v "pid_$name" '%s' "$!"
+  exec {fd}>"$tmp/$name.in"
+  printf -v "ins_$name" '%s' "$fd"
+}
+ins() {
+  local v="ins_$1"
+  printf '%s\n' "$2" >&"${!v}"
+}
+paste_is() { # <what> <server> <mime> <want>
+  local out=$tmp/paste.$RANDOM$RANDOM i
+  srv "$2" "PASTE $3 $out"
+  for ((i = 0; i < 100; i++)); do [[ -s $out ]] && break; sleep 0.02; done
+  sleep 0.05
+  check "$1" "$4" "$(cat "$out" 2>/dev/null)"
+}
+said() { waitline "$tmp/$1.out" "^$2\$" "$3" >/dev/null; tail -n 1 "$tmp/$1.out"; }
+start_server ins
+# The history runs beside it: neither the glyph nor the copy given back is a new copy to it.
+start_helper insh "$tmp/ins.sock" --retention 600000
+hlp insh R
+waitline "$tmp/insh.out" '^S\|ok' 5 >/dev/null
+srv ins "SELECT text/plain;charset=utf-8|hex:$(hex 'copied before') text/html|hex:$(hex '<b>copied before</b>') application/x-own|hex:$(hex own)"
+sleep 0.2
+offers=$(count "$tmp/insh.out" '^O\|')
+start_insert i1 ins 🚀
+check "insert: the clipboard holds the glyph" READY "$(said i1 READY 5)"
+paste_is "insert: a reader before the keys gets it and ends nothing" ins "text/plain;charset=utf-8" 🚀
+ins i1 SENT
+sleep 0.8
+check "insert: still lent while the window has not read it" READY "$(tail -n 1 "$tmp/i1.out")"
+paste_is "insert: the window reads it, however late" ins "text/plain;charset=utf-8" 🚀
+check "insert: the read ends the loan" "DONE read" "$(said i1 'DONE read' 5)"
+sleep 0.2
+paste_is "insert: the copy made before is back" ins "text/plain;charset=utf-8" "copied before"
+paste_is "insert: in all its types" ins text/html "<b>copied before</b>"
+paste_is "insert: the application's own too" ins application/x-own own
+check "insert: the history was asked nothing" "$offers" "$(count "$tmp/insh.out" '^O\|')"
+# A second one while the first glyph is still lent (the shell ends the first): the former copy is not lost.
+start_insert i2 ins é
+said i2 READY 5 >/dev/null
+start_insert i3 ins œ
+sleep 0.2
+ins i2 CANCEL
+check "insert: another one right after waits for the copy" READY "$(said i3 READY 5)"
+ins i3 CANCEL
+check "insert: given up" "DONE cancelled" "$(said i3 'DONE cancelled' 5)"
+sleep 0.2
+paste_is "insert: two in a row, the copy is still there" ins "text/plain;charset=utf-8" "copied before"
+# The shell goes away (its end closes the pipes): the copy stays; another copy ends the process.
+v=ins_i3
+f=${!v}
+exec {f}>&-
+sleep 0.2
+paste_is "insert: the copy outlives the shell" ins "text/plain;charset=utf-8" "copied before"
+srv ins "SELECT text/plain|hex:$(hex new)"
+# shellcheck disable=SC2154 # set by start_insert (printf -v)
+for ((i = 0; i < 100; i++)); do kill -0 "$pid_i3" 2>/dev/null || break; sleep 0.02; done
+kill -0 "$pid_i3" 2>/dev/null
+check "insert: another copy ends it" 1 $?
+# A password is never read, and an empty clipboard is empty again.
+receives=$(count "$tmp/ins.out" '^RECEIVE')
+srv ins "SELECT text/plain|hex:$(hex motdepasse) x-kde-passwordManagerHint|hex:$(hex secret)"
+start_insert i4 ins 🚀
+said i4 READY 5 >/dev/null
+check "insert: a password was not read" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
+ins i4 CANCEL
+# shellcheck disable=SC2154
+wait "$pid_i4" 2>/dev/null
+check "insert: nothing to give back, it ends" 0 $?
+# A source that never answers does not hold the glyph back for long; a window that never reads is told.
+srv ins "SELECT text/plain|hang"
+start_insert i5 ins 🚀
+check "insert: a copy that cannot be read in time holds nothing up" READY "$(said i5 READY 4)"
+ins i5 SENT
+check "insert: a window that never reads it is told" "DONE unread" "$(said i5 'DONE unread' 9)"
+srv ins LOCK
+start_insert i6 ins 🚀
+# shellcheck disable=SC2154
+wait "$pid_i6" 2>/dev/null
+check "insert: refused while the session is locked" "4 LOCKED" "$? $(cat "$tmp/i6.out")"
+srv ins UNLOCK
+stop_helper insh
+
 if ((fail)); then exit 1; fi
 echo "PASS clipboard_helper: all"

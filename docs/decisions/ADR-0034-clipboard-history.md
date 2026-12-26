@@ -419,3 +419,20 @@ larger limits; it keeps everything on the machine.
 - Not verified in step 2 (no Hyprland and no display in the cloud container where it was built): the view's look (`just shot`
   light and dark, en and fr), the real paste into a window and a terminal, ⌘4 forwarded as Ctrl+4 in the field, and the
   `address:` selector of the dispatched function; the integrator checks them in the nested session.
+
+## Amendment 2026-12-26: an emoji is lent to the clipboard (audit A4-41, A11-29)
+Omarchy's `omarchy-menu-emoji-insert` offers the glyph for 0.2 s after its keys, then ends its copy: a window that reads the clipboard later
+gets nothing, and what was copied before is gone. The insertion of Emoji & Characters now uses this ADR's own paste:
+
+- `grassfield-clipboard-helper --insert <glyph> --display <socket>`: a process for one insertion, started by `shell/services/Emoji.qml`
+  whether the history is on or off, in a scope of its own. It keeps the copy that is on the clipboard in its memory (its types as offered,
+  1.5 s and 32 MiB at most), offers the glyph with the password hint and says `READY`; the shell sends the keys of §4 to the remembered
+  window once it is active, and says `SENT`; the helper sees the window read the glyph, gives the former copy back half a second later, says
+  `DONE read`, and serves it until another copy is made. Unread after 6 s: `DONE unread`, and the shell tells the person.
+- What it may read: the one copy it replaces, for that insertion only. An offer with a password hint is never read (as in §1b) and so is
+  not given back. Nothing is written to the disk nor to a log. It refuses to start while the session is locked.
+- Both offers carry `application/x-grassfield-clipboard-passing`: the history passes over them, so a copy given back is not a second one,
+  keeps its age and its application.
+- Rejected: one more command of the history's process (it does not run while the history is off, which is a person's choice); `wtype`
+  (a glyph of several code points, or an input method in between, comes out differently in some applications); a longer fixed delay (no
+  delay is right for every application).
