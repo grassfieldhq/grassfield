@@ -28,7 +28,8 @@ QString recursiveOperators(Access owner, Access group, Access others);
 // What those operators make of one item's mode (chmod's rules: owner, then group, then others, each `X` judged on the mode
 // as the classes before it left it). Files applies it itself, deepest items first, a folder's own mode last (audit F20:
 // chmod -R took the owner's read or execute away from the top folder first, could no longer enter it, and nothing inside
-// changed).
+// changed). A setuid or setgid bit that the file's owner or group could not use goes when they get execute (ADR-0092): a file received or
+// taken from someone else would run with the rights of its new group.
 unsigned recursiveMode(unsigned mode, bool isDir, Access owner, Access group, Access others);
 
 // The mode as "rwxr-x---", with s, S, t, T for the special bits (ls's spelling).

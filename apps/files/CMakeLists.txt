@@ -43,6 +43,7 @@ if(GTest_FOUND)
         ../../tests/unit/files/tst_useractions.cpp src/useractions.cpp src/useractions.h
         ../../tests/unit/files/tst_comparelogic.cpp src/comparelogic.cpp
         ../../tests/unit/files/tst_duplicatelogic.cpp src/duplicatelogic.cpp
+        ../../tests/unit/files/tst_ownership.cpp src/ownership.cpp
         # What Git says of a folder, read in the same sandbox (ADR-0091).
         ../../tests/unit/files/tst_gitwatch.cpp src/gitlogic.cpp src/gitwatch.cpp src/gitwatch.h src/fskind.cpp src/fskind.h)
     target_include_directories(files-unit-tests PRIVATE src ..)
@@ -70,7 +71,7 @@ if(GTest_FOUND)
     add_executable(files-kio-tests ../../tests/unit/files/tst_kioprompts.cpp ../../tests/unit/files/tst_kiodialogs.cpp
         ../../tests/unit/files/tst_folderchooser.cpp ../../tests/unit/files/tst_diskprobe.cpp
         ../../tests/unit/files/tst_applicationchooser.cpp ../../tests/unit/files/tst_fileops.cpp ../../tests/unit/files/tst_fileslaunch.cpp
-        ../../tests/unit/files/tst_expandinplace.cpp ../../tests/unit/files/tst_largefolder.cpp ../../tests/unit/files/tst_trashlisting.cpp ../../tests/unit/files/tst_trashage.cpp ../../tests/unit/files/tst_volumeactions.cpp ../../tests/unit/files/tst_picturejob.cpp ../../tests/unit/files/tst_runaction.cpp ../../tests/unit/files/tst_archivefolder.cpp ../../tests/unit/files/tst_glancecopies.cpp ../../tests/unit/files/tst_phones.cpp ../../tests/unit/files/tst_foldergit.cpp ../../tests/unit/files/tst_foldercompare.cpp ../../tests/unit/files/tst_foldersync.cpp ../../tests/unit/files/tst_folderduplicates.cpp)
+        ../../tests/unit/files/tst_expandinplace.cpp ../../tests/unit/files/tst_largefolder.cpp ../../tests/unit/files/tst_trashlisting.cpp ../../tests/unit/files/tst_trashage.cpp ../../tests/unit/files/tst_volumeactions.cpp ../../tests/unit/files/tst_picturejob.cpp ../../tests/unit/files/tst_runaction.cpp ../../tests/unit/files/tst_archivefolder.cpp ../../tests/unit/files/tst_glancecopies.cpp ../../tests/unit/files/tst_phones.cpp ../../tests/unit/files/tst_foldergit.cpp ../../tests/unit/files/tst_foldercompare.cpp ../../tests/unit/files/tst_foldersync.cpp ../../tests/unit/files/tst_folderduplicates.cpp ../../tests/unit/files/tst_ownershipchange.cpp)
     add_dependencies(files-kio-tests launch-probe launch-fuse launch-stay launch-needs-library)
     target_compile_definitions(files-kio-tests PRIVATE FILES_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src" FILES_LAUNCH_FIXTURES="${GF_LAUNCH_FIXTURES}")
     target_link_libraries(files-kio-tests PRIVATE grassfield-files-core GTest::gtest)

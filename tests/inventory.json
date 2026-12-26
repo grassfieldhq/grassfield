@@ -368,6 +368,8 @@
  {"path": "tests/unit/files/tst_archivefolder.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_comparelogic.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_duplicatelogic.cpp", "layer": "logic"},
+ {"path": "tests/unit/files/tst_ownership.cpp", "layer": "logic"},
+ {"path": "tests/unit/files/tst_ownershipchange.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_foldercompare.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_foldersync.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_folderduplicates.cpp", "layer": "logic"},

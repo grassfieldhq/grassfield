@@ -58,6 +58,11 @@ TEST(Permissions, TheRecursiveModeIsWhatTheOperatorsMake)
     EXPECT_EQ(recursiveMode(0755, true, Access::NoAccess, Access::ReadOnly, Access::ReadOnly), 0055u);
     EXPECT_EQ(recursiveMode(0755, true, Access::WriteOnly, Access::ReadOnly, Access::NoAccess), 0350u);
     EXPECT_EQ(recursiveMode(0644, false, Access::WriteOnly, Access::ReadOnly, Access::NoAccess), 0240u);
+    // A setuid or setgid bit that slept is not woken (ADR-0092); one that was in use stays, and so does a folder's.
+    EXPECT_EQ(recursiveMode(02705, false, Access::ReadWrite, Access::ReadOnly, Access::ReadOnly), 0755u);
+    EXPECT_EQ(recursiveMode(04655, false, Access::ReadWrite, Access::ReadOnly, Access::ReadOnly), 0755u);
+    EXPECT_EQ(recursiveMode(02755, false, Access::ReadWrite, Access::ReadOnly, Access::ReadOnly), 02755u);
+    EXPECT_EQ(recursiveMode(02705, true, Access::ReadWrite, Access::ReadOnly, Access::ReadOnly), 02755u);
     // Special bits are kept, never added.
     EXPECT_EQ(recursiveMode(04755, false, Access::ReadWrite, Access::NoAccess, Access::NoAccess), 04700u);
     EXPECT_EQ(recursiveMode(02770, true, Access::ReadWrite, Access::ReadWrite, Access::ReadWrite), 02777u);

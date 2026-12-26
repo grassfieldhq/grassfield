@@ -68,6 +68,7 @@ QString recursiveOperators(Access owner, Access group, Access others)
 unsigned recursiveMode(unsigned mode, bool isDir, Access owner, Access group, Access others)
 {
     const Access accesses[3] = {owner, group, others};
+    const unsigned before = mode;
     for (int c = 0; c < 3; ++c) {
         const int s = shift(Who(c));
         const Access access = accesses[c];
@@ -95,6 +96,14 @@ unsigned recursiveMode(unsigned mode, bool isDir, Access owner, Access group, Ac
         if (execute)
             plus |= kExec;
         mode = (mode | (plus << s)) & ~(minus << s);
+    }
+    // A setuid or setgid bit that slept, on a file its owner or its group could not run, is not woken (ADR-0092).
+    if (!isDir) {
+        const unsigned woken = mode & ~before;
+        if (woken & 0100u)
+            mode &= ~04000u;
+        if (woken & 0010u)
+            mode &= ~02000u;
     }
     return mode;
 }

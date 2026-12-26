@@ -24,10 +24,12 @@ Item {
     // Tags, read again whenever Files writes tags (FilesApp.tagRevision).
     readonly property string tagsReason: {
         void root.app.tagRevision;
+        void root.permissions;
         return root.app.tagsUnavailable([root.info.url]);
     }
     readonly property var tagStates: {
         void root.app.tagRevision;
+        void root.permissions;
         // Also for a read-only item: its tags show (disabled swatches), only changing them is refused.
         return root.app.colorTagStates([root.info.url]);
     }
@@ -35,15 +37,18 @@ Item {
     // `info` is the snapshot taken when the window opened.
     readonly property string tagNames: {
         void root.app.tagRevision;
+        void root.permissions;
         return root.app.tagNamesOf(root.info.url).join(", ");
     }
 
     readonly property string comment: {
         void root.app.tagRevision;
+        void root.permissions;
         return root.isApplication ? "" : root.app.commentOf(root.info.url);
     }
     readonly property string commentReason: {
         void root.app.tagRevision;
+        void root.permissions;
         return root.isApplication ? "" : root.app.commentUnavailable(root.info.url);
     }
 
@@ -58,14 +63,17 @@ Item {
         void root.app.folderStyleRevision;
         return root.info.isDir ? root.app.folderStyleOf(root.info.url) : {color: "", glyph: ""};
     }
-    readonly property string customizeReason: root.info.isDir ? root.app.folderStyleUnavailable([root.info.url]) : "x"
+    readonly property string customizeReason: {
+        void root.permissions;
+        return root.info.isDir ? root.app.folderStyleUnavailable([root.info.url]) : "x";
+    }
 
     // Where the page starts, under the window's titlebar, and how far it is scrolled.
     property real topMargin: 0
     property alias scrolled: page.contentY
     readonly property string title: qsTr("%1 Card").arg(DisplayName.text(root.info.name))
     // A question is put to the person.
-    readonly property bool asking: extensionSheet.shown || changeAllSheet.shown || applySheet.shown
+    readonly property bool asking: extensionSheet.shown || changeAllSheet.shown || applySheet.shown || ownershipSheet.shown
 
     // Before the card closes or turns to another item: keeps the comment being typed. False when it could not be written.
     function commit(): bool {
@@ -74,9 +82,15 @@ Item {
 
     // The folder's size being measured (FilesApp.directorySize).
     property int measuring: 0
-    Component.onDestruction: root.app.stopMeasuring(root.measuring)
+    Component.onDestruction: {
+        root.app.stopMeasuring(root.measuring);
+        // What comes of it is then said by the window (FilesApp.operationFailed).
+        if (root.taking)
+            root.taking.heard = false;
+    }
 
     Component.onCompleted: {
+        root.lookForOthers();
         if (root.info.isDir && String(root.info.url).startsWith("grassfield-apps:")) {
             // The Applications location is no folder on disk: its size is the number of applications (the grid's list).
             const n = root.app.applicationsCount();
@@ -146,7 +160,7 @@ Item {
         {label: qsTr("Git:"), value: root.info.git},
         {label: qsTr("Link to:"), value: root.info.linkDest},
         {header: qsTr("Sharing & Permissions")},
-        {label: qsTr("You can:"), value: root.info.writable ? qsTr("Read & Write") : root.info.readable ? qsTr("Read only") : qsTr("No Access")}
+        {label: qsTr("You can:"), value: root.permissions.writable ?? root.info.writable ? qsTr("Read & Write") : root.permissions.readable ?? root.info.readable ? qsTr("Read only") : qsTr("No Access")}
     ]
 
     // Open with (FP-65): the applications of the item's type, the default first chosen; Change All… makes the chosen one
@@ -184,8 +198,36 @@ Item {
     Connections {
         target: root.app
         function onPermissionsChanged(url: url): void {
+            if (!root.app.sameUrl(url, root.info.url))
+                return;
+            root.permissions = root.app.permissionsOf(root.info.url);
+            root.lookForOthers();
+        }
+        function onOthersFound(url: url, found: bool): void {
             if (root.app.sameUrl(url, root.info.url))
-                root.permissions = root.app.permissionsOf(root.info.url);
+                root.othersInside = found;
+        }
+    }
+
+    // Taking ownership (ADR-0092): of an item of someone else's, or of what someone else has in a folder of the person's.
+    property bool othersInside: false
+    readonly property bool takeable: root.permissionsShown && (root.permissions.takeable === true || root.permissions.ownedByMe && root.othersInside)
+    // The change that the system asks about, or makes (OwnershipChange), and what there was to say of the last one.
+    property var taking: null
+    property string takingTrouble: ""
+
+    function lookForOthers(): void {
+        if (root.permissionsShown && root.permissions.isDir && root.permissions.ownedByMe)
+            root.app.lookForOthers(root.info.url);
+        else
+            root.othersInside = false;
+    }
+
+    Connections {
+        target: root.taking
+        function onEnded(trouble: string): void {
+            root.taking = null;
+            root.takingTrouble = trouble;
         }
     }
 
@@ -402,6 +444,76 @@ Item {
                     Accessible.name: qsTr("Mode %1").arg(text)
                 }
 
+                Text {
+                    objectName: "othersInside"
+                    visible: root.takeable && root.permissions.ownedByMe === true
+                    textFormat: Text.PlainText
+                    width: content.width
+                    wrapMode: Text.Wrap
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
+                    text: qsTr("Some of what is in it belongs to someone else.")
+                    color: Appearance.windowSecondary
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyCaptionSize
+                }
+
+                Button {
+                    id: takeButton
+                    objectName: "takeOwnership"
+                    visible: root.takeable && !root.taking
+                    text: qsTr("Take Ownership…")
+                    onClicked: {
+                        root.takingTrouble = "";
+                        ownershipSheet.ask(root.info.url, takeButton);
+                    }
+                }
+
+                Row {
+                    objectName: "takingOwnership"
+                    visible: root.taking !== null
+                    spacing: Tokens.spacingSm
+
+                    Spinner {
+                        anchors.verticalCenter: parent.verticalCenter
+                        running: root.taking !== null
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
+                        text: qsTr("Waiting for the system…")
+                        color: Appearance.windowSecondary
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyCaptionSize
+                    }
+                }
+
+                Row {
+                    visible: root.takingTrouble !== ""
+                    width: content.width
+                    spacing: Tokens.spacingSm
+
+                    Icon {
+                        name: "exclamationmark-triangle"
+                        size: Tokens.menuIconSize
+                        color: Appearance.colors.text
+                    }
+                    Text {
+                        objectName: "takingTrouble"
+                        textFormat: Text.PlainText
+                        width: content.width - Tokens.menuIconSize - Tokens.spacingSm
+                        wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCaptionLineHeight
+                        text: root.takingTrouble
+                        color: Appearance.colors.text
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyCaptionSize
+                        Accessible.role: Accessible.AlertMessage
+                        Accessible.name: text
+                    }
+                }
+
                 Button {
                     visible: root.permissionsShown && root.permissions.editable === true && root.permissions.isDir === true
                     text: qsTr("Apply to enclosed items…")
@@ -413,6 +525,15 @@ Item {
 
     ExtensionSheet {
         id: extensionSheet
+    }
+
+    OwnershipSheet {
+        id: ownershipSheet
+        app: root.app
+        onBegun: change => {
+            change.heard = true;
+            root.taking = change;
+        }
     }
 
     Sheet {

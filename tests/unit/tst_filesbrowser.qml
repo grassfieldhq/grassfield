@@ -470,6 +470,12 @@ TestCase {
         }
         // Get Info's Sharing & Permissions (ADR-0028): nothing to edit here.
         signal permissionsChanged(url url)
+        signal othersFound(url url, bool found)
+        function lookForOthers(target: url): void {
+        }
+        function takeOwnership(target: url): var {
+            return null;
+        }
         function permissionsOf(target: url): var {
             return {valid: false};
         }
