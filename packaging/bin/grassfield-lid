@@ -88,13 +88,31 @@ lock_on_close() {
   return 0
 }
 
+# Whether the lid is closed. ACPI's button says it on a PC. A machine without one (Apple Silicon, Snapdragon and other device-tree
+# laptops, a Chromebook) has no such file, so the lid counted as open for ever and the panel stayed on. There the newest event of
+# the switch says it (EVENTS: logind hears the same switch, and may not have it yet; a call that waited its turn reads the
+# newest one, not its own), and for a reconcile logind does (LidClosed, read only; no answer: the newest event).
+EVENTS=$RUNTIME/grassfield-lid.event
+EVENT=0
 lid_closed() {
-  local state
+  local state known=0
   for state in "$LID_PROC"/*/state; do
     [[ -r $state ]] || continue
+    known=1
     [[ $(<"$state") == *closed* ]] && return 0
   done
-  return 1
+  ((known)) && return 1
+  if ((!EVENT)); then
+    case $(timeout -k 1 3 busctl --system get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager LidClosed 2>/dev/null) in
+      "b true") return 0 ;;
+      "b false") return 1 ;;
+    esac
+  fi
+  [[ $(head -n 1 "$EVENTS" 2>/dev/null) == closed ]]
+}
+event() { # closed|opened
+  EVENT=1
+  { printf '%s\n' "$1" >"$EVENTS.$$" && mv -f "$EVENTS.$$" "$EVENTS"; } 2>/dev/null || true
 }
 
 # A connector of a built-in panel is eDP-N, LVDS-N or DSI-N (Hyprland uses the DRM connector names).
@@ -193,9 +211,11 @@ case ${1:-} in
     # keeps running and stays unlocked). Sent on every close, whatever /proc says (a lid that only reports
     # through the input switch still locks).
     lock_on_close
+    event closed
     decide
     ;;
   opened)
+    event opened
     decide
     ;;
   reconcile)

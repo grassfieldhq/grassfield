@@ -12,6 +12,27 @@ function isApp(name) {
     return TOOLS.indexOf(String(name).trim().toLowerCase()) < 0;
 }
 
+// The name a sender goes by on screen. Omarchy signs what the system itself says "omarchy-action", which names no app: it is said as
+// what it is (docs/design-system.md section 13: no internal name on screen; audit 2, A2b-32). The choices stay kept under the sender's own
+// name, which is the one the shell compares.
+function shownName(name) {
+    return /^omarchy(-|$)/i.test(String(name).trim()) ? "Omarchy" : String(name);
+}
+
+// One row per name on screen: [{title, names}], `names` the senders it stands for, in the order given.
+function rows(names) {
+    const out = [];
+    for (const n of names) {
+        const title = shownName(n);
+        const there = out.find(r => r.title === title);
+        if (there === undefined)
+            out.push({title: title, names: [n]});
+        else
+            there.names.push(n);
+    }
+    return out;
+}
+
 // The names of notification-apps.json's text ([] for anything else), tools left out.
 function names(text) {
     try {
@@ -56,7 +77,7 @@ function pictures(entries) {
 // A sender's icon name: its app's, else a guess from its name ("Thunderbird" -> thunderbird), else "" (the apps symbol: a sender is
 // untrusted, and only a plain icon name is looked up).
 function iconFor(name, known) {
-    const id = String(name).trim().toLowerCase();
+    const id = shownName(name).trim().toLowerCase();
     const icon = known && known[id] !== undefined ? known[id] : id.replace(/\s+/g, "-");
     return /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(icon) ? icon : "";
 }

@@ -12,6 +12,24 @@ function activation(key) {
     return ACTIVATION.indexOf(key) >= 0;
 }
 
+// Return and Enter are the default button's of the surface around a check box, a radio button or a switch, never theirs (Space is;
+// docs/specs/system-dialogs.md, common rule 3). The platform theme of a real session lists them among the keys that press a
+// button, so a Qt template would take them: the control takes the key first (true: it did) and hands it to the nearest ancestor
+// that answers its surface's keys, `handleKey(key, autoRepeat)` returning true when it took it (Sheet, the dialogs).
+// `otherwise`: called when no surface did (Toggle flips itself on a page; nothing when left out).
+function handReturn(control, event, otherwise) {
+    if (event.key !== 0x01000004 && event.key !== 0x01000005)
+        return false;
+    event.accepted = true;
+    for (let p = control.parent; p; p = p.parent) {
+        if (typeof p.handleKey === "function" && p.handleKey(event.key, event.isAutoRepeat))
+            return true;
+    }
+    if (otherwise)
+        otherwise();
+    return true;
+}
+
 // Keys a hidden or disabled control never swallows, whatever it holds: Tab and Backtab move the focus on, Escape reaches the
 // dialog around it (the keyboard is never trapped).
 var PROPAGATING = [0x01000001, 0x01000002, 0x01000000]; // Tab, Backtab, Escape

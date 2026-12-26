@@ -77,7 +77,8 @@ FIELD_FRAME = "ui/Grassfield/Ui/FieldFrame.qml"
 # Lock.qml's one run-time creation (rule 4), followed into the closure.
 ALLOWED_CREATE = {LOCK: ('Qt.createComponent(Qt.resolvedUrl("LockStills.qml"))', "shell/security/lock/LockStills.qml")}
 ALLOWED_TYPES = {
-    LOCK: {"Connections", "FileView", "Instantiator", "IpcHandler", "Item", "LockAvatar", "LockController", "LockPublisher", "LockView",
+    LOCK: {"Connections", "Faillock", "FileView", "Instantiator", "IpcHandler", "Item", "LockAvatar", "LockController", "LockLayout", "LockPublisher",
+           "LockSwitchUser", "LockView",
            "LockViewLoader", "PamContext", "PersistentProperties", "Singleton", "Timer", "WlSessionLock", "WlSessionLockSurface"},
     VIEW: {"AccountPicture", "Column", "GrassfieldArtwork", "Image", "Item", "LockClock", "LockMessage", "LockMist", "MouseArea", "MultiEffect",
            "NumberAnimation", "PasswordField", "Rectangle", "ShakeCue", "Text", "TextShadow", "Timer", "WallClock"},
@@ -91,6 +92,10 @@ ALLOWED_TYPES = {
     "shell/security/lock/LockStills.qml": {"Image", "Item", "LockStill", "LockWallpaper", "Variants"},
     "shell/security/lock/LockStill.qml": {"Component", "Image", "Item", "Process", "StdioCollector", "Timer"},
     "shell/security/lock/LockAvatar.qml": {"Process", "Scope"},
+    # Draw nothing: pam_faillock's count (two files read), the keyboard layout in use and "Change User" (fixed commands; ADR-0082).
+    "shell/security/Faillock.qml": {"FileView", "QtObject"},
+    "shell/security/lock/LockLayout.qml": {"Connections", "FileView", "Process", "Scope", "StdioCollector"},
+    "shell/security/lock/LockSwitchUser.qml": {"FileView", "Process", "Scope"},
     "shell/security/lock/LockPublisher.qml": {"FileView", "RealTimer", "Scope", "Timer"},
     # The beat's real-time timer (ADR-0065): draws nothing.
     "shell/security/lock/RealTimer.qml": {"ElapsedTimer", "Scope", "Timer"},
@@ -655,7 +660,7 @@ def main(argv):
             ("ADR-0071: a ClockText of the view's own", {VIEW: lambda s: s.replace(anchor, "    ClockText {\n        color: root.colors.text\n    }\n" + anchor, 1)}),
             ("ADR-0071: no Mist on the lock", {VIEW: lambda s: s.replace("    LockMist {\n        id: scrim\n", "    Item {\n        id: scrim\n", 1)}),
             ("ADR-0071: LockMist's palette following the appearance", {MIST: lambda s: s.replace("readonly property var colors: Appearance.darkColors", "readonly property var colors: Appearance.colors", 1)}),
-            ("ADR-0071: the error line in its default colour, not the palette's", {VIEW: lambda s: s.replace("            message: root.message\n            capsLock: field.capsLock\n            textColor: root.colors.text\n", "            message: root.message\n            capsLock: field.capsLock\n", 1)}),
+            ("ADR-0071: the error line in its default colour, not the palette's", {VIEW: lambda s: s.replace("            capsLock: field.capsLock\n            hint: root.readerReady ? qsTr(\"Or touch the fingerprint reader\") : \"\"\n            textColor: root.colors.text\n", "            capsLock: field.capsLock\n            hint: root.readerReady ? qsTr(\"Or touch the fingerprint reader\") : \"\"\n", 1)}),
             ("ADR-0071: the initials disc reading the palette", {AVATAR: lambda s: s.replace("    property color fillColor: Tokens.colorDark.fill\n", "    property color fillColor: Appearance.colors.fill\n", 1)}),
             ("ADR-0071: LockMessage reading a light Tokens colour", {MESSAGE: lambda s: s.replace("Tokens.colorDark.text", "Tokens.colorLight.text", 1)}),
             ("ADR-0071: the cue instantiating an Icon", {CUE: lambda s: s.rstrip("\n").rstrip("}") + "    readonly property Item probe: Icon {\n    }\n}\n"}),

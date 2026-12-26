@@ -377,7 +377,9 @@ Alternatives).
 - **New key:** Shift-Super-2 for Capture Text.
 - **Schema additions** under `capture.*`: `showThumbnail` (true), `thumbnailSeconds` (5), `thumbnailSide` (right),
   `freeze` (false), `hideDesktopIcons` (false), `rememberSelection` (true), a timer value `"3"`, `systemAudio` (false), `recordDnd` (false), `historyRetention` (week),
-  `format` (png), `standardResolution` (false), `fps` (60).
+  `format` (png), `standardResolution` (false), `fps` (60). *Amended 2026-12-25 (audit 2, A2b-05):* `freeze`, `systemAudio`,
+  `historyRetention`, `format`, `standardResolution` and `fps` were read by nothing; they are retired until the slice that uses them
+  brings them back.
 - `config/schema/grassfield.schema.json` is edited by lanes A, B and C. It is listed as a shared file in the spec's lane
   table, and one slice at a time changes it.
 

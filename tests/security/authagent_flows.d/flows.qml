@@ -220,10 +220,12 @@ Item {
             compare(ag.sheet.shown, false);
             SheetSession.locked = false;
             compare(ag.sheet.shown, true);
-            compare(ag.sheet.takesKeys, false);
+            compare(ag.sinkingKeys, true, "back on screen: its keys go to the sink, never to a field nor to the window underneath");
+            verify(!field().activeFocus);
             wait(600);
             mouseClick(ag.sheet, 5, 5);
             compare(ag.userFocused, true);
+            compare(ag.sinkingKeys, false);
             switchTo(b);
             compare(ag.userFocused, false);
             compare(ag.heldByLock, true);
@@ -298,7 +300,34 @@ Item {
             SheetSession.locked = false;
             compare(ag.sheet.shown, true);
             compare(ag.model.heldClickAccepted(), false, "guard restarted when shown");
-            compare(ag.sheet.takesKeys, false);
+            compare(ag.sinkingKeys, true);
+            verify(!field().activeFocus);
+        }
+
+        // The audit of 2026-12-24, A10-15: a request left open during a lock can be refused with the keyboard as soon as it is back;
+        // what is typed right after the unlock (the end of the lock password, a Return) reaches neither its field nor a button. The
+        // same after the screen saver.
+        function test_47_escapeAfterALockOrTheSaver_data() {
+            return [{tag: "lock", flag: "locked"}, {tag: "saver", flag: "saverShown"}];
+        }
+        function test_47_escapeAfterALockOrTheSaver(d) {
+            const a = mkflow("A");
+            arriveFlow(a, true);
+            tryVerify(() => field() && field().activeFocus);
+            SheetSession[d.flag] = true;
+            wait(50);
+            SheetSession[d.flag] = false;
+            compare(ag.sheet.shown, true);
+            compare(ag.heldByLock, true);
+            compare(ag.sheet.takesKeys, true);
+            typeText("rest");
+            keyClick(Qt.Key_Return);
+            keyClick(Qt.Key_Space);
+            compare(a.submits, []);
+            compare(a.cancels, 0);
+            verify(field().empty, "nothing typed reached the field");
+            keyClick(Qt.Key_Escape);
+            compare(a.cancels, 1, "Escape refuses it");
         }
 
         // Replaced under the screen saver: a click goes nowhere; when the saver ends the guard starts over.
@@ -314,7 +343,7 @@ Item {
             compare(ag.userFocused, false, "the saver swallows the click");
             SheetSession.saverShown = false;
             compare(ag.model.heldClickAccepted(), false, "guard restarted at the saver's end");
-            compare(ag.sheet.takesKeys, false);
+            compare(ag.sinkingKeys, true);
         }
 
         // The same flow set again is not a new arrival.

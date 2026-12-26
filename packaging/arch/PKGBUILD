@@ -30,6 +30,14 @@ if [[ -n ${GRASSFIELD_PKGREL:-} && ! $GRASSFIELD_PKGREL =~ ^[1-9][0-9]*$ ]]; the
   exit 1
 fi
 pkgrel=${GRASSFIELD_PKGREL:-1}
+# The versions published before this one, in pacman's form (each has its release notes in packaging/release-notes): what
+# grassfield-desktop also provides, below.
+_published=()
+for _notes in "$_here"/../release-notes/*.en.txt; do
+  _notes=${_notes##*/} _notes=${_notes%.en.txt}
+  [[ $_notes == [0-9]* && $_notes != "$_ver" ]] && _published+=("${_notes//-/}")
+done
+unset _notes
 pkgdesc="Grassfield Desktop: a polished desktop session for Omarchy (built for Omarchy, based on Arch Linux)"
 arch=(x86_64)
 url="https://github.com/grassfieldhq/grassfield"
@@ -43,8 +51,9 @@ license=(MIT)
 # ADR-0033 f): hyprwayland-scanner (the plugin's protocol code, compositor/CMakeLists.txt), kio, solid, kcoreaddons and
 # kservice (apps/files), qt6-webengine (QtPdf) and qt6-multimedia (apps/preview). quickshell: the build records the version
 # the shell was built for (BUILD-DEPS, below), which Software Update's compatibility check reads (ADR-0033 s3.4).
+# desktop-file-utils: update-desktop-database, for the session's own entries (xdg/applications).
 makedepends=(cmake ninja pkgconf hyprland hyprwayland-scanner gtest lua extra-cmake-modules qt6-declarative qt6-tools
-             hyprcursor librsvg python dconf git wayland kio solid kcoreaddons kservice qt6-webengine qt6-multimedia
+             desktop-file-utils hyprcursor librsvg python dconf git wayland kio solid kcoreaddons kservice qt6-webengine qt6-multimedia
              quickshell gcr-4 libsecret)
 options=(!debug)
 # grassfield-icons (ADR-0017, owner decision 2026-10-23): ONE theme composed from two third-party themes by
@@ -298,15 +307,23 @@ package_grassfield-desktop() {
   # package ships); there on Omarchy, declared so that nothing can remove it from under the desktop.
   # kded: KIO's trash change notifier (kded6's trashdirnotify module) tells every listing of the Trash that a trash folder
   # changed, whoever changed it; Files starts kded6 through D-Bus activation (audit 2026-11-30, 3.2). Not on Omarchy.
-  # kio-extras: KIO's thumbnail worker (thumbnail.so) and its image, PDF and video plugins are in it; without it Files and
-  # its open and save panels show every picture as its type icon (owner report 2026-12-12). It was an optional dependency.
+  # kio-extras: KIO's thumbnail worker (thumbnail.so) and its picture, audio, text and OpenDocument plugins are in it; without it
+  # Files and its open and save panels show every picture as its type icon (owner report 2026-12-12). ffmpegthumbnailer: the
+  # program of /usr/share/thumbnailers the worker runs for videos.
+  # kio-fuse: an app opens a file of a server (SMB, SFTP) at a real path, and saving it writes to the server; without it KIO hands the app a
+  # copy, and what is saved there is lost to the server.
+  # kimageformats: Qt's readers of HEIF, AVIF, JPEG XL and RAW pictures, for Files, Preview and the wallpapers; libheif: what its
+  # HEIF reader reads with, a phone's .HEIC photos (an optional dependency of kimageformats, so it must be named here).
+  # udiskie: grassfield-automount.service mounts removable media with it. A new Omarchy installation has it no longer since 4.6.3,
+  # and what Omarchy runs in its place belongs to its own session.
+  # fuse2: what the runtime of most AppImages mounts itself with; Files opens a downloaded one, which then runs.
   # accountsservice: Settings > Users (owner decision Q-59, ADR-0077) lists, adds and removes accounts and changes their name,
   # picture, password and administrator right through its D-Bus service, which runs useradd/userdel/usermod as root after its
   # own polkit actions: Grassfield ships no root helper for it. D-Bus activated (nothing to enable). Not on Omarchy 4.6.
   # libxcrypt: Settings hashes a new password with crypt(3) before AccountsService's SetPassword; in core, already there.
   # openssl: Settings re-keys the Vault after one's own password change in the Secret Service's encrypted session
   # (Diffie-Hellman and AES from libcrypto, ADR-0077 section 1b); in core, already there.
-  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice kwindowsystem qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs)
+  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice kwindowsystem kio-fuse ffmpegthumbnailer kimageformats libheif udiskie fuse2 qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs)
   # grassfield-hold (ADR-0041 step 2a, SQ-3 A, owner decision of 2026-11-08): the bounds of the toolkit this build was made for;
   # the literal name is what pacman resolves first, and grassfield-unhold provides it without a bound (Software Update's
   # "Allow system updates Grassfield hasn't tested…"). Never constrain hyprland or kcoreaddons there.
@@ -314,6 +331,16 @@ package_grassfield-desktop() {
   # fixed upstream in 18c95fae, shipped from 0.3.2.r7): the lock would not be taken again (fail-open). That exact version is
   # refused; 0.3.1 and the 0.3.2 snapshots from r7 on are not matched by `=0.3.2`.
   conflicts=('quickshell=0.3.2')
+  # The way through for a computer that runs a published beta: its grassfield-update-helper downloads the new grassfield-desktop
+  # alone to read it, and pacman refuses that while the installed compositor, Store and login themes need the desktop of
+  # exactly their own version. Declaring the earlier versions as provided satisfies them for that step (no pkgrel: libalpm
+  # then takes any). This release's helper no longer needs it, but the helper that installs an update is the installed one: the
+  # lines stay for as long as a computer may still run a beta of 1.0 (tests/shell/update_own_release.sh plays both).
+  provides=("${_published[@]/#/grassfield-desktop=}")
+  # What the exact dependency alone guaranteed and the line above would loosen: the desktop never runs beside an older
+  # compositor, Store or login themes (one release, one protocol: ADR-0007). `pacman -Su` replaces them together; a partial
+  # upgrade stops on the conflict.
+  conflicts+=("grassfield-compositor<$pkgver-$pkgrel" "grassfield-store<$pkgver-$pkgrel" "grassfield-login-themes<$pkgver-$pkgrel")
   # Own code MIT; own art (symbolic icons, cursor templates) CC-BY-SA-4.0, except the Grassfield logo (branding/icons/symbolic/grassfield-logo*.svg:
   # all rights reserved, the owner's mark, owner decision 2026-10-27: LicenseRef-Grassfield-logo-all-rights-reserved); Unicode-derived grapheme tables Unicode-3.0; the
   # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); the bundled Fraunces face OFL-1.1 (ADR-0069, its OFL.txt beside it in the Ui module).
@@ -324,9 +351,9 @@ package_grassfield-desktop() {
     'localsearch: file results in Search'
     'plocate: file names in Search when localsearch has no index (ADR-0027)'
     'libnotify: notices from the session helpers (log out blocked by an open document, crash, low battery, a screenshot and its Open in Preview)'
-    'udiskie: mounts removable media when they are connected'
     'hyprsunset: Night Light (grassfield-nightshift)'
-    'kimageformats: HEIF, AVIF and JPEG XL pictures as wallpapers (the helper reads what Qt can read)'
+    'orca: the screen reader (Settings > Accessibility)'
+    'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
   )
   # A login-path check after install and upgrade (GF-015). Nothing is installed in /etc, so no backup= entry: the SDDM drop-in
@@ -360,6 +387,9 @@ package_grassfield-desktop() {
   install -m644 "$root"/branding/icons/symbolic/*.svg "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons/"
   # The Qt Quick Controls style "Grassfield" (module Grassfield, next to Grassfield.Ui): selected by Grassfield's own apps only.
   install -m644 "$root/ui/Grassfield/qmldir" "$root"/ui/Grassfield/*.qml "$pkgdir/usr/lib/qt6/qml/Grassfield/"
+  # Both trees compiled beside their sources (ADR-0056 amendment 3): the first login after an update, and the login screen at every
+  # boot, load them instead of compiling some 350 files. Last: nothing changes a source after this.
+  "$root/packaging/arch/compile-qml.sh" "$pkgdir/usr/share/grassfield/shell" "$pkgdir/usr/lib/qt6/qml/Grassfield" || return 1
 
   # Grassfield.I18n -> /usr/lib/qt6/qml/Grassfield/I18n; grassfield_<lang>.qm -> /usr/share/grassfield/translations.
   DESTDIR="$pkgdir" cmake --install "$srcdir/i18n-build"
@@ -376,6 +406,8 @@ package_grassfield-desktop() {
   install -Dm644 "$root/config/schema/grassfield.schema.json" "$pkgdir/usr/share/grassfield/schema/grassfield.schema.json"
 
   install -Dm644 "$root/packaging/wayland-sessions/grassfield.desktop" "$pkgdir/usr/share/wayland-sessions/grassfield.desktop"
+  # Omarchy's launcher: back to Grassfield at the next login (Settings > General is the way there; NotShowIn hides it here).
+  install -Dm644 "$root/packaging/xdg/session-switch/org.grassfield.NextLogin.desktop" "$pkgdir/usr/share/applications/org.grassfield.NextLogin.desktop"
   install -Dm644 "$root/packaging/systemd/grassfield-shell.service" "$pkgdir/usr/lib/systemd/user/grassfield-shell.service"
   # Omarchy's sleep-lock unit is skipped inside the Grassfield session only while grassfield-shell runs (D-12: the Omarchy
   # shell it talks to is not running there, and grassfield-shell locks before sleep itself); the gate script decides.
@@ -439,6 +471,14 @@ package_grassfield-desktop() {
   # The other file managers' entries, named apart from Grassfield's Files in this session.
   install -Dm644 -t "$pkgdir/usr/share/grassfield/xdg/applications/" "$root/packaging/xdg/applications/org.gnome.Nautilus.desktop" \
     "$root/packaging/xdg/applications/folio.desktop"
+  # Omarchy's text editor in this session: its name in French, and Grassfield's colours (packaging/bin/grassfield-plain).
+  install -Dm644 -t "$pkgdir/usr/share/grassfield/xdg/applications/" "$root/packaging/xdg/applications/plain.desktop"
+  install -Dm644 "$root/packaging/plain/light/colors.toml" "$pkgdir/usr/share/grassfield/plain/light/colors.toml"
+  install -Dm644 "$root/packaging/plain/dark/colors.toml" "$pkgdir/usr/share/grassfield/plain/dark/colors.toml"
+  # What GIO finds an application by: without it, an entry that stands for the application's own (same id, first in XDG_DATA_DIRS)
+  # hides every association of that application, and nothing opens its files any more.
+  update-desktop-database -q "$pkgdir/usr/share/grassfield/xdg/applications"
+  [[ -s $pkgdir/usr/share/grassfield/xdg/applications/mimeinfo.cache ]] || return 1
   # ADR-0071 (R12: root at boot, the login screen): Grassfield's login screen on greetd (Omarchy 4.6 and later), its only login
   # path since SDDM was dropped (owner decision Q-30, ADR-0071 A-13). The drop-in makes greetd start through
   # grassfield-greetd-start, which derives greetd's configuration from Omarchy's /etc/greetd/config.toml at each start (never
@@ -449,23 +489,30 @@ package_grassfield-desktop() {
   # login manager is not greetd yet.
   install -Dm644 "$root/packaging/greetd/zz-grassfield.conf" "$pkgdir/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf"
   install -Dm755 -t "$pkgdir/usr/lib/grassfield/greetd/" "$root/packaging/greetd/grassfield-greetd-start" \
-    "$root/packaging/greetd/greeter" "$root/packaging/greetd/login-session"
+    "$root/packaging/greetd/greeter" "$root/packaging/greetd/login-session" "$root/packaging/greetd/grassfield-switch-user"
+  # ADR-0082 (R12): "Change User" on the lock: a login screen on another console for another person. The unit the lock may start, the
+  # second greetd it starts and the rule that lets the person at this computer start the first one, and nothing else.
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system/" "$root/packaging/greetd/grassfield-switch-user.service" "$root/packaging/greetd/grassfield-greetd@.service"
+  install -Dm644 "$root/packaging/greetd/49-grassfield-switch-user.rules" "$pkgdir/usr/share/polkit-1/rules.d/49-grassfield-switch-user.rules"
   install -Dm644 "$root/packaging/greetd/greeter.lua" "$pkgdir/usr/share/grassfield/greeter/greeter.lua"
   install -d "$pkgdir/usr/share/grassfield/greeter/ui"
   find "$root/packaging/greetd/ui" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) \
     -exec install -m644 -t "$pkgdir/usr/share/grassfield/greeter/ui/" {} +
   _no_hidden "$pkgdir/usr/share/grassfield/greeter" || return 1
-  for unit in crash-watch battery-watch migrate-notify automount secrets-handover portal-settings portal shell-failed security pacman-watch shell-watchdog; do
+  for unit in crash-watch battery-watch migrate-notify automount secrets-handover portal-settings portal shell-failed security pacman-watch login-language shell-watchdog; do
     install -Dm644 "$root/packaging/systemd/grassfield-$unit.service" "$pkgdir/usr/lib/systemd/user/grassfield-$unit.service"
   done
   # ADR-0041 step 2b (U31): the path unit that starts grassfield-pacman-watch.service when pacman's local database changes.
   install -Dm644 "$root/packaging/systemd/grassfield-pacman-watch.path" "$pkgdir/usr/lib/systemd/user/grassfield-pacman-watch.path"
+  # The login screen speaks the language chosen in Settings: the path unit that starts grassfield-login-language.service when it changes.
+  install -Dm644 "$root/packaging/systemd/grassfield-login-language.path" "$pkgdir/usr/lib/systemd/user/grassfield-login-language.path"
   # ADR-0041 step 6a (SQ-5 A): the timer that starts the shell's liveness probe, grassfield-shell-watchdog.service, every 30 s.
   install -Dm644 "$root/packaging/systemd/grassfield-shell-watchdog.timer" "$pkgdir/usr/lib/systemd/user/grassfield-shell-watchdog.timer"
   # bt-agent (Omarchy's pairing agent that answers bluetoothd without asking): grassfield-prompter is the pairing agent of
   # this session (ADR-0035 D-11, decision 10-1). owed (Omarchy 4.5.0's video wallpaper daemon, package owe): the shell draws
   # the wallpaper in this session.
-  for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notify bt-agent owed; do
+  # wayland-wm@ (uwsm's unit of the compositor): one program killed for memory does not end the session (OOMPolicy).
+  for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notify bt-agent owed wayland-wm@; do
     install -Dm644 "$root/packaging/systemd/$unit.service.d/10-grassfield.conf" \
       "$pkgdir/usr/lib/systemd/user/$unit.service.d/10-grassfield.conf"
   done

@@ -7,6 +7,8 @@ Item {
     id: root
 
     property string icon: ""
+    // The symbol's colour (a selected row's own text colour: the secondary ink cannot be seen on the accent).
+    property color symbolColor: Appearance.windowSecondary
 
     implicitWidth: Tokens.settingsRowPictureSize
     implicitHeight: Tokens.settingsRowPictureSize
@@ -30,6 +32,6 @@ Item {
         visible: !picture.visible
         name: "apps"
         size: Math.min(root.width, Tokens.settingsRowSymbolSize)
-        color: Appearance.windowSecondary
+        color: root.symbolColor
     }
 }

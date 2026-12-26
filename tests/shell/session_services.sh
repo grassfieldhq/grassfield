@@ -25,8 +25,46 @@ for cap, status in [(25, "Discharging"), (20, "Discharging"), (19, "Discharging"
 print("levels", " ".join(out))
 d = tempfile.mkdtemp()
 print("no battery", m.read_battery(d))
-os.makedirs(d + "/BAT0"); open(d + "/BAT0/capacity", "w").write("17\n"); open(d + "/BAT0/status", "w").write("Discharging\n")
+def device(name, **fields):
+    os.makedirs(d + "/" + name, exist_ok=True)
+    for k, v in fields.items():
+        open(d + "/" + name + "/" + k, "w").write(str(v) + "\n")
+device("AC0", type="Mains", online=0)
+device("hidpp_battery_0", type="Battery", scope="Device", capacity=3, status="Discharging")
+print("a mouse alone", m.read_battery(d))
+device("CMB0", type="Battery", capacity=17, status="Discharging")
 print("battery", m.read_battery(d))
+device("CMB0", energy_full=20000000); device("CMB1", type="Battery", capacity=80, status="Unknown", energy_full=60000000)
+print("two", m.read_battery(d))
+device("CMB1", status="Charging"); print("one charges", m.read_battery(d))
+device("CMB1", present=0); print("one taken out", m.read_battery(d))
+device("CMB0", capacity="garbage"); print("unreadable", m.read_battery(d))
+# The warning on the screen: one at most, replaced, withdrawn when the charger comes back; an id of an earlier server is not used.
+sent = []
+class Done:
+    def __init__(self, out="", rc=0): self.stdout, self.returncode = out, rc
+def run(argv, **kw):
+    sent.append(argv)
+    if argv[0] == "notify-send": return Done("%d\n" % (40 + len(sent)))
+    if "NameHasOwner" in argv[-2]: return Done("(true,)\n")
+    if "GetNameOwner" in argv[-2]: return Done("(':1.%s',)\n" % owner)
+    return Done()
+m.subprocess.run = run; owner = "7"
+m.notify(10, 9); first = m.shown
+m.notify(5, 4)
+n = [a for a in sent if a[0] == "notify-send"]
+print("replaced", "-r" not in n[0], n[1][n[1].index("-r") + 1] == str(first[0]), n[0][n[0].index("-i") + 1], n[1][n[1].index("-i") + 1])
+last = m.shown; sent.clear(); m.withdraw()
+print("withdrawn", [a[-1] for a in sent if a[-2].endswith("CloseNotification")] == [str(last[0])], m.shown)
+m.notify(5, 4); owner = "8"; sent.clear(); m.withdraw()
+print("another server", any("CloseNotification" in a[-2] for a in sent))
+# The signals: a word of UPower's ends the wait at once; none, the time passes; no gdbus, the readings alone.
+import subprocess, time
+m.SETTLE = 0.05
+w = m.Signals.__new__(m.Signals); w.proc = subprocess.Popen(["sh", "-c", "sleep 0.2; echo changed; sleep 0.2"], stdout=subprocess.PIPE)
+os.set_blocking(w.proc.stdout.fileno(), False)
+t = time.monotonic(); w.wait(20); a = time.monotonic() - t; w.wait(20); w.wait(0.1)
+print("signals", a < 5, w.proc is None, time.monotonic() - t < 10)
 os.environ["GRASSFIELD_POWER_SUPPLY"] = d + "/none"
 print("exit-without-battery", m.main())
 # The next reading (stability audit 2026-11-30, 4.4): 30 s at or near a level, longer while the next level is far, at most 5 min.
@@ -39,6 +77,14 @@ desc="low battery: the next reading comes before a fast drain (2 %/min) can pass
 check bash -c 'grep -qx "intervals \[300, 300, 90, 30, 30, 150, 75, 30, 30, 30, 30, 30\]" <<<"$1"' _ "$out"
 desc="low battery: reads sysfs, and a machine without a battery exits cleanly"
 check bash -c 'grep -qx "no battery None" <<<"$1" && grep -qx "battery (17, .Discharging.)" <<<"$1" && grep -qx "exit-without-battery 0" <<<"$1"' _ "$out"
+desc="low battery: found by its type, whatever its name (CMB0, macsmc-battery); a mouse is not one; two count as one by their energy"
+check bash -c 'grep -qx "a mouse alone None" <<<"$1" && grep -qx "two (64, .Discharging.)" <<<"$1" && grep -qx "one charges (64, .Charging.)" <<<"$1" && grep -qx "one taken out (17, .Discharging.)" <<<"$1" && grep -qx "unreadable None" <<<"$1"' _ "$out"
+desc="low battery: a new level replaces the warning on the screen, with a battery for a symbol; it goes when the charger is back, never another server's notice"
+check bash -c 'grep -qx "replaced True True battery-low battery-caution" <<<"$1" && grep -qx "withdrawn True None" <<<"$1" && grep -qx "another server False" <<<"$1"' _ "$out"
+desc="low battery: UPower's word ends the wait at once, and the readings go on without it"
+check grep -qx "signals True True True" <<<"$out"
+desc="low battery: the unit starts whatever the kernel names the battery"
+check bash -c '! grep -q "BAT\*" "$1" && grep -qx "ConditionDirectoryNotEmpty=/sys/class/power_supply" "$1"' _ "$pk/systemd/grassfield-battery-watch.service"
 
 # --- crash notifications: the notice rules and their fixtures are in tests/shell/crash_watch.sh --------------------------------
 
@@ -55,28 +101,49 @@ chmod +x "$tmp/bin"/*
 migrate() { : >"$tmp/log"; FAKE_LOG=$tmp/log FAKE_PENDING="$1" FAKE_ANSWER="$2" XDG_RUNTIME_DIR=$tmp PATH="$tmp/bin:/usr/bin:/bin" bash "$pk/bin/grassfield-migrate-notify" >/dev/null 2>&1 || true; }
 desc="migrations notice: a click (default action) opens Omarchy's migration terminal through the user manager"
 migrate "1 2" default
-check bash -c 'grep -q "notify-send .*-A default=Run .*Click to run 2 pending migrations" "$1/log" && grep -q "systemd-run --user --collect --quiet -- omarchy-launch-floating-terminal-with-presentation omarchy-migrate" "$1/log"' _ "$tmp"
+check bash -c 'grep -q "notify-send .*-A default=Finish .*Omarchy still has settings to finish Click to finish them in its terminal\." "$1/log" && grep -q "systemd-run --user --collect --quiet --property=ExitType=cgroup -- omarchy-launch-floating-terminal-with-presentation omarchy-migrate" "$1/log"' _ "$tmp"
 desc="migrations notice: dismissed without a click starts nothing"
 migrate "1" ""
-check bash -c 'grep -q "Click to run 1 pending migration\." "$1/log" && ! grep -q systemd-run "$1/log"' _ "$tmp"
+check bash -c 'grep -q "Click to finish them in its terminal\." "$1/log" && ! grep -q systemd-run "$1/log"' _ "$tmp"
 desc="migrations notice: in a French session the title, text and button are French (GRASSFIELD_LANG fr_FR.UTF-8 or fr; en stays English)"
 GRASSFIELD_LANG=fr_FR.UTF-8 migrate "1 2" ""
-check bash -c 'grep -q "default=Exécuter -- Migrations Omarchy en attente Cliquez pour exécuter 2 migrations en attente\." "$1/log"' _ "$tmp"
+check bash -c 'grep -q "default=Terminer -- Omarchy a encore des réglages à terminer Cliquez pour les terminer dans son terminal\." "$1/log"' _ "$tmp"
 GRASSFIELD_LANG=fr migrate "1" ""
-check bash -c 'grep -q "Cliquez pour exécuter 1 migration en attente\." "$1/log"' _ "$tmp"
+check bash -c 'grep -q "Cliquez pour les terminer dans son terminal\." "$1/log"' _ "$tmp"
 GRASSFIELD_LANG=en migrate "1" ""
-check bash -c 'grep -q "default=Run -- Pending Omarchy migrations Click to run 1 pending migration\." "$1/log"' _ "$tmp"
+check bash -c 'grep -q "default=Finish -- Omarchy still has settings to finish Click" "$1/log"' _ "$tmp"
 desc="migrations notice: nothing pending, nothing shown"
 migrate "" ""
 check bash -c '[[ ! -s "$1/log" ]]' _ "$tmp"
+# Settings asks how many are left (docs/specs/updates.md U46): a number, or no answer; never a guess.
+pending() { FAKE_PENDING="$1" PATH="$tmp/bin:/usr/bin:/bin" bash "$pk/bin/grassfield-migrate-notify" --pending 2>/dev/null; }
+desc="migrations: --pending prints how many are left"
+check test "$(pending "1 2"):$(pending "7"):$(pending "")" == "2:1:0"
+desc="migrations: --pending fails when Omarchy gives no answer"
+printf '#!/bin/sh\nexit 127\n' >"$tmp/bin/omarchy-migrate"
+if pending "" >/dev/null; then echo "FAIL: $desc"; fail=1; else echo "PASS: $desc"; fi
+printf '#!/bin/sh\n[ -n "$FAKE_PENDING" ] || exit 1\nprintf "%%s\\n" $FAKE_PENDING\n' >"$tmp/bin/omarchy-migrate"
+desc="migrations: exit 1 with nothing is Omarchy's way to say none"
+check test "$(pending "")" == 0
+# The click's unit must outlive the launcher's first process: Omarchy's launcher ends with setsid, which forks. Played with the
+# real user manager when there is one (SKIP elsewhere, a test container's case).
+desc="migrations notice: what the click starts is still there after its first process ended (ExitType=cgroup)"
+if systemctl --user show-environment >/dev/null 2>&1; then
+  rm -f "$tmp/alive"
+  systemd-run --user --collect --quiet --property=ExitType=cgroup -- setsid -f sh -c "sleep 1; : >'$tmp/alive'" && sleep 2.5
+  check test -e "$tmp/alive"
+else
+  echo "SKIP: $desc (no user manager)"
+fi
 
 # --- Night Shift ---------------------------------------------------------------------------------------------------------
 cat >"$tmp/bin/hyprctl" <<'SH'
 #!/bin/sh
 # hyprctl hyprsunset temperature [N]
+[ -e "$FAKE_DIR/stopped" ] && { echo "Couldn't connect to /run/user/1000/hypr/11cbc6c5_1_2/.hyprsunset.sock. (3)"; exit "$(cat "$FAKE_DIR/stopped")"; }
 if [ -n "${3:-}" ]; then echo "$3" >"$FAKE_DIR/temp"; echo ok; else cat "$FAKE_DIR/temp"; fi
 SH
-printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/pgrep"
+printf '#!/bin/sh\n[ ! -e "$FAKE_DIR/nosunset" ]\n' >"$tmp/bin/pgrep"
 printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/hyprsunset"
 chmod +x "$tmp/bin"/*
 printf '#!/bin/sh\nFAKE_DIR=%s PATH=%s/bin:/usr/bin:/bin exec bash %s/bin/grassfield-nightshift "$@"\n' "$tmp" "$tmp" "$pk" >"$tmp/ns"
@@ -84,6 +151,12 @@ chmod +x "$tmp/ns"
 echo 6500 >"$tmp/temp"
 desc="Night Shift: status, toggle on (4000 K), toggle off (6500 K), explicit on/off"
 check bash -c '[[ $("$1" status) == off ]] && "$1" toggle && [[ $("$1" status) == on && $(cat "$2/temp") == 4000 ]] && "$1" toggle && [[ $("$1" status) == off && $(cat "$2/temp") == 6500 ]] && "$1" on && [[ $(cat "$2/temp") == 4000 ]] && "$1" off && [[ $(cat "$2/temp") == 6500 ]]' _ "$tmp/ns" "$tmp"
+
+# hyprsunset stopped: hyprctl prints its error, a path with the user's number in it, on standard output.
+echo 4000 >"$tmp/temp"
+desc="Night Shift: off while hyprsunset does not run, whatever hyprctl prints (the 1000 of /run/user/1000 was read as a warm temperature)"
+: >"$tmp/nosunset"; echo 3 >"$tmp/stopped"; a=$("$tmp/ns" status); rm "$tmp/nosunset"; b=$("$tmp/ns" status); echo 0 >"$tmp/stopped"; c=$("$tmp/ns" status); rm "$tmp/stopped"
+check test "$a $b $c $("$tmp/ns" status)" = "off off off on"
 
 # --- screenshots, autostart, units, packaging ---------------------------------------------------------------------------
 sys=$root/config/hypr/grassfield/system.lua
@@ -121,8 +194,39 @@ done
 # The Secret Service handover (ADR-0035 D-12): its first phase (a leftover ksecretd lets go of org.freedesktop.secrets) ends
 # before the shell starts, so no app opened from the Dock reaches KWallet there; the shell never waits more than 10 s for it.
 u=$pk/systemd/grassfield-secrets-handover.service
-desc="grassfield-prompter.service, grassfield-secrets-handover.service, grassfield-portal-settings.service and grassfield-security.service (the prompter, the portal backend and the security process not waited for): started before the shell in the same chain, after the menu bridge"
-check bash -c 'grep -qF "start grassfield-menu-bridge.service; systemctl --user start --no-block grassfield-prompter.service; systemctl --user start grassfield-secrets-handover.service; systemctl --user start --no-block grassfield-portal-settings.service; systemctl --user start --no-block grassfield-security.service; systemctl --user start grassfield-shell.service;" "$1"' _ "$auto"
+# The command itself, run with stand-ins for uwsm, systemctl and pgrep (A11-04: nothing waits for anything it does not need).
+if command -v lua >/dev/null; then
+  mkdir -p "$tmp/auto"
+  for c in uwsm systemctl; do printf '#!/bin/sh\necho "%s $*" >>"$AUTO_LOG"\n[ "$1" != finalize ] || exit "${FINALIZE_RC:-0}"\n' "$c" >"$tmp/auto/$c"; done
+  printf '#!/bin/sh\n[ -n "$KSECRETD" ]\n' >"$tmp/auto/pgrep"
+  printf '#!/bin/sh\necho "sleep $*" >>"$AUTO_LOG"\n' >"$tmp/auto/sleep"
+  chmod +x "$tmp/auto"/*
+  lua - "$auto" >"$tmp/auto/command" <<'LUA'
+local n = 0
+hl = { on = function(_, f) f() end, exec_cmd = function(c) n = n + 1; if n == 1 then io.write(c) end end }
+dofile(arg[1])
+LUA
+  run_auto() { : >"$tmp/auto/log"; AUTO_LOG=$tmp/auto/log PATH="$tmp/auto:$PATH" sh -c "$(cat "$tmp/auto/command")" >/dev/null 2>&1; }
+  desc="autostart: the environment first, then what the person sees in one systemctl that waits for none, and the rest a few seconds later"
+  run_auto
+  check bash -c '[[ $(wc -l <"$1") == 4 && $(sed -n 3p "$1") == "sleep 5" && $(sed -n 4p "$1") == "systemctl --user start --no-block grassfield-crash-watch.service "* && $(sed -n 1p "$1") == "uwsm finalize WAYLAND_DISPLAY "* && $(sed -n 2p "$1") == "systemctl --user start --no-block grassfield-shell.service grassfield-security.service "* ]]' _ "$tmp/auto/log"
+  desc="autostart: a ksecretd left over from an earlier session lets go of the secrets before anything else starts"
+  KSECRETD=1 run_auto; export -n KSECRETD
+  check bash -c '[[ $(sed -n 2p "$1") == "systemctl --user start grassfield-secrets-handover.service" && $(sed -n 3p "$1") == *"--no-block grassfield-shell.service"* ]]' _ "$tmp/auto/log"
+  desc="autostart: the shell and the security process start even when the environment's import failed"
+  FINALIZE_RC=1 run_auto
+  check grep -q -- "--no-block grassfield-shell.service grassfield-security.service" "$tmp/auto/log"
+  desc="autostart: every unit of ours that starts by itself is in it, once"
+  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 14 ]]' _ "$tmp/auto/log"
+  desc="autostart: every unit it names is installed"
+  missing=""
+  for u in $(sed -n 's/.*--no-block //p' "$tmp/auto/log"); do [[ -f $pk/systemd/$u ]] || missing+=" $u"; done
+  check test -z "$missing"
+  unset KSECRETD FINALIZE_RC
+fi
+desc="grassfield-shell.service comes after the menu bridge (applications look for it once, as they start)"
+check grep -qx "After=grassfield-menu-bridge.service" "$pk/systemd/grassfield-shell.service"
+u=$pk/systemd/grassfield-secrets-handover.service
 desc="grassfield-secrets-handover.service: started by the session, skips itself outside it, NoNewPrivileges, seccomp, no CapabilityBoundingSet= (no user namespace), installed by the PKGBUILD"
 check bash -c 'grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" && grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && grep -qx "RestrictAddressFamilies=AF_UNIX" "$1" && ! grep -q "^CapabilityBoundingSet=" "$1" && grep -q "for unit in .*secrets-handover" "$2"' _ "$u" "$pk/arch/PKGBUILD"
 desc="grassfield-secrets-handover.service: no core file, no swap, no Qt D-Bus message dump (secret values pass through it)"
@@ -176,7 +280,7 @@ u=$pk/systemd/grassfield-shell-watchdog.service
 desc="grassfield-shell-watchdog.timer: starts its service 30 s after its own start and 30 s after the service last stopped (never every 30 s while it runs), accurate to a second, session-only, part of the session target, started by autostart and installed by the PKGBUILD"
 check bash -c 'grep -qx "OnActiveSec=30s" "$1" && grep -qx "OnUnitInactiveSec=30s" "$1" && ! grep -q "^OnUnitActiveSec=" "$1" && grep -qx "AccuracySec=1s" "$1" && grep -qx "Unit=grassfield-shell-watchdog.service" "$1" &&
   grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" && grep -qx "PartOf=graphical-session.target" "$1" && grep -qx "Requisite=graphical-session.target" "$1" &&
-  grep -qE "^  local services = \".* grassfield-shell-watchdog.timer\"$" "$2/config/hypr/grassfield/autostart.lua" &&
+  grep -qE "^    \.\. \".* grassfield-shell-watchdog.timer .*\"$" "$2/config/hypr/grassfield/autostart.lua" &&
   grep -qF "packaging/systemd/grassfield-shell-watchdog.timer\" \"\$pkgdir/usr/lib/systemd/user/grassfield-shell-watchdog.timer\"" "$2/packaging/arch/PKGBUILD"' _ "$t" "$root"
 desc="grassfield-shell-watchdog.service: one long-lived probe (Type=simple), restarted after 10 s whatever ends it, a loop of it ended by a start limit (the timer tries again), session-only, hardened, Quickshell's option variables and the probe's test variables cleared, installed by the PKGBUILD"
 check bash -c 'grep -qx "Type=simple" "$1" && grep -qx "ExecStart=/usr/lib/grassfield/grassfield-shell-watchdog" "$1" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" &&
@@ -217,7 +321,32 @@ check bash -c 'grep -qx "export GRASSFIELD_SESSION=1" "$1" && grep -qx "After=gr
 # udiskie's password command (ADR-0035 D-9, step 9c): grassfield-askpass, built and installed with the bridge, where the
 # automount unit runs it, the disk's name one argument of udiskie's own formatting.
 desc="grassfield-automount.service runs udiskie with grassfield-askpass as its password command; the helper is built and installed to /usr/lib/grassfield"
-check bash -c 'grep -qxF "ExecStart=/usr/bin/udiskie --automount --no-notify --no-tray --password-prompt \"/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}\"" "$1" && grep -qF "install(TARGETS grassfield-prompter grassfield-askpass RUNTIME DESTINATION lib/grassfield)" "$2" && grep -qF "add_executable(grassfield-askpass src/askpass.cpp" "$2"' _ "$pk/systemd/grassfield-automount.service" "$root/bridges/prompter/CMakeLists.txt"
+check bash -c 'grep -qx "ExecStart=/usr/lib/grassfield/grassfield-automount" "$1" && grep -qxF "udiskie --automount --no-notify --no-tray --password-prompt \"/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}\" &" "$3" && grep -qF "install(TARGETS grassfield-prompter grassfield-askpass RUNTIME DESTINATION lib/grassfield)" "$2" && grep -qF "add_executable(grassfield-askpass src/askpass.cpp" "$2"' _ "$pk/systemd/grassfield-automount.service" "$root/bridges/prompter/CMakeLists.txt" "$pk/bin/grassfield-automount"
+# A10-11: a stick connected while the session is locked is opened at the unlock, not before (docs/specs/security.md, "Lock
+# coverage"). The real program on stand-ins: udiskie counts while it runs, logind's answer is a file, its signals another.
+desc="removable media: udiskie is held while logind says the session is locked, goes on at the unlock, and its end is the unit's"
+if command -v setsid >/dev/null; then
+  mkdir -p "$tmp/am"
+  printf '#!/bin/bash\necho $$ >"%s/am/pid"\nn=0\nwhile [[ ! -e %s/am/end ]]; do n=$((n + 1)); echo "$n" >"%s/am/n"; sleep 0.05; done\nexit 5\n' "$tmp" "$tmp" "$tmp" >"$tmp/am/udiskie"
+  printf '#!/bin/bash\ncase "$*" in *LockedHint*) cat "%s/am/hint" ;; *Display*) echo 7 ;; esac\n' "$tmp" >"$tmp/am/loginctl"
+  printf '#!/bin/bash\necho "The name org.freedesktop.login1 is owned by :1.2"\nexec tail -n 0 -f "%s/am/signals"\n' "$tmp" >"$tmp/am/gdbus"
+  chmod +x "$tmp/am"/{udiskie,loginctl,gdbus}
+  echo no >"$tmp/am/hint"; : >"$tmp/am/signals"
+  setsid env -u XDG_SESSION_ID PATH="$tmp/am:$PATH" bash "$pk/bin/grassfield-automount" >/dev/null 2>&1 &
+  am=$!
+  moves() { local a; sleep 0.6; a=$(cat "$tmp/am/n" 2>/dev/null); sleep 0.6; [[ $(cat "$tmp/am/n" 2>/dev/null) != "$a" ]] && echo runs || echo held; }
+  hint() { echo "$1" >"$tmp/am/hint"; echo "/org/freedesktop/login1/session/_37: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {'LockedHint': <true>}, @as [])" >>"$tmp/am/signals"; }
+  a=$(moves); hint yes; b=$(moves); hint no; c=$(moves)
+  hint yes; sleep 0.6; : >"$tmp/am/end"; d=$(moves); hint no
+  rc=0; wait "$am" || rc=$?
+  pkill -f "tail -n 0 -f $tmp/am/signals" || true
+  pkill -s "$am" || true
+  check test "$a $b $c $d $rc" = "runs held runs held 5"
+else
+  echo "SKIP: $desc (no setsid)"
+fi
+desc="one program killed for memory does not end the session: the compositor's unit (uwsm's) goes on without it (OOMPolicy)"
+check bash -c 'grep -qx "\[Service\]" "$1" && grep -qx "OOMPolicy=continue" "$1" && grep -q "bt-agent owed wayland-wm@; do" "$2"' _ "$pk/systemd/wayland-wm@.service.d/10-grassfield.conf" "$pk/arch/PKGBUILD"
 for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notify bt-agent owed; do
   desc="drop-in keeps Omarchy's $unit.service out of the Grassfield session only"
   d=$pk/systemd/$unit.service.d/10-grassfield.conf

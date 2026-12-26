@@ -157,6 +157,7 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Focus the status menus"),
         QT_TRANSLATE_NOOP("Bindings", "Focus the Dock"),
         QT_TRANSLATE_NOOP("Bindings", "Turn Dock hiding on or off"),
+        QT_TRANSLATE_NOOP("Bindings", "Turn the screen reader on or off"),
         QT_TRANSLATE_NOOP("Bindings", "Turn screen zoom on or off"),
         QT_TRANSLATE_NOOP("Bindings", "Zoom in"),
         QT_TRANSLATE_NOOP("Bindings", "Zoom out"),

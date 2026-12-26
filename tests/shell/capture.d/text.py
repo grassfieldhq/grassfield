@@ -161,6 +161,9 @@ check(len(calls("notify-send")) == 1 and calls("notify-send")[0]["argv"][-2:] ==
 # languages: the session's language only when installed; English; none installed
 r = go(["text"] + GEO, FAKE_TEXT="x", FAKE_LANGS="eng\nosd", LANG="fr_FR.UTF-8")
 check(tess() and tess()[0]["argv"][-2:] == ["-l", "eng"], "French not installed: English only")
+note = calls("notify-send")
+check(len(note) == 1 and "tesseract-data-fra" in note[0]["argv"][-1] and note[0]["argv"][-1].startswith("Texte copié. Ses accents"),
+      "French not installed: the notice says why the accents are wrong and names the package [%r]" % [n["argv"][-1] for n in note])
 r = go(["text"] + GEO, FAKE_TEXT="x", FAKE_LANGS="deu\nosd", LANG="en_US.UTF-8")
 check(tess() == [] and len(calls("notify-send")) == 1 and calls("wl-copy") == [], "no language installed: no recognition, a notice")
 

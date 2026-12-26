@@ -90,7 +90,7 @@ TestCase {
     function test_anOpenedGroupsHeaderHasItsCounterAndWords() {
         const list = code("shell/notifications/NotificationList.qml");
         verify(list.indexOf("objectName: \"groupCounter\"") > 0, "the Counter (R-4.8.5: Pastille -> Compteur)");
-        verify(list.indexOf("Accessible.name: qsTr(\"%1 notifications\").arg(item.headCount)") > 0);
+        verify(list.indexOf("Accessible.name: qsTr(\"%n notifications\", \"\", item.headCount)") > 0);
         const clear = block(list, "component GroupClear: Item {");
         verify(clear.indexOf("width: gcLabel.implicitWidth + 2 * Tokens.spacingSm") > 0, "Clear All is a worded capsule");
         verify(clear.indexOf("close-glyph") < 0 && clear.indexOf("Behavior on width") < 0, "no x that grows into a pill");

@@ -1,3 +1,6 @@
+// The context of this file's sentences (docs/specs/i18n.md: qsTr() reads no qs: address). Qt keeps the line only beside a property bound to
+// a qsTr() (refusedText).
+pragma Translator: "LockController"
 import QtQuick
 import "LockMachine.js" as Machine
 
@@ -33,6 +36,12 @@ QtObject {
         if (!root.sleepPending && priv.message === root.sleepMessage())
             priv.message = "";
     }
+    // How long pam_faillock refuses every password of this account now, in seconds (Faillock.waitSeconds; 0: it does not, or it is not
+    // known). Asked after a refusal, only to say so: it decides nothing.
+    property var lockoutSeconds: null
+    // The session's one sentence for a refused password (the lock, the login screen and the authorization sheet).
+    readonly property string refusedText: qsTr("Incorrect password. Try again.")
+
     // ADR-0040 step 4b (IQ-T2 A): after a PAM success the lock's content fades out over this many ms while the session is
     // still locked (state "releasing"); only then is unlockRequested emitted. 0: at once. A lock request, a lost lock or
     // an abort during it brings the lock back, and the PAM success is spent (a new one is needed).
@@ -62,6 +71,9 @@ QtObject {
         property string pamError: ""
         property string message: ""
         property int failures: 0
+        // Whole minutes left of a lockout this controller saw (0: none), and whether the message says it.
+        property int waitMinutes: 0
+        property bool waitSaid: false
     }
 
     readonly property Private priv: Private {}
@@ -76,6 +88,18 @@ QtObject {
     property Timer releaseTimer: Timer {
         interval: Math.max(0, root.releaseMs)
         onTriggered: root.released()
+    }
+
+    // The wait counts down on the screen, a minute at a time (monotonic), and the sentence goes with it.
+    property Timer waitTimer: Timer {
+        interval: 60000
+        repeat: true
+        running: root.priv.waitMinutes > 0
+        onTriggered: {
+            root.priv.waitMinutes -= 1;
+            if (root.priv.waitSaid)
+                root.priv.message = root.priv.waitMinutes > 0 ? root.waitMessage() : "";
+        }
     }
 
     // The state machine's state, read from its storage and not through a binding: decisions (lock requested before
@@ -279,16 +303,34 @@ QtObject {
             beginRelease();
             return;
         }
-        if (event === "failure")
+        if (event === "failure") {
             priv.failures += 1;
+            noteLockout();
+        }
         priv.message = messageFor(detail);
+        priv.waitSaid = event === "failure" && priv.waitMinutes > 0;
         priv.pamError = "";
         if (event !== "abort")
             failed();
     }
 
+    // After a refusal: whether the account is locked out now. A lockout already seen keeps counting down (trying again does not make
+    // it longer).
+    function noteLockout(): void {
+        const seconds = root.lockoutSeconds ? root.lockoutSeconds() : 0;
+        if (!(seconds > 0))
+            priv.waitMinutes = 0;
+        else if (priv.waitMinutes === 0)
+            priv.waitMinutes = Math.ceil(seconds / 60);
+    }
+
+    function waitMessage(): string {
+        return priv.waitMinutes === 1 ? qsTr("Too many wrong passwords. Try again in 1 minute.") : qsTr("Too many wrong passwords. Try again in %n minutes.", "", priv.waitMinutes);
+    }
+
     function unlocked(): void {
         priv.failures = 0;
+        priv.waitMinutes = 0;
         priv.message = "";
         priv.pamError = "";
         clearRequested();
@@ -305,8 +347,7 @@ QtObject {
             return priv.pamError;
         switch (detail) {
         case "failed":
-            // The session's one sentence for a refused password (the lock, the login screen and the authorization sheet).
-            return qsTr("Incorrect password. Try again.");
+            return priv.waitMinutes > 0 ? waitMessage() : root.refusedText;
         case "maxtries":
             return qsTr("Too many attempts. Try again later.");
         case "timeout":

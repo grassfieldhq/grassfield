@@ -195,8 +195,11 @@ function resultText(result) {
     }
     switch (result.outcome) {
     case "interrupted":
-        return removing ? qsTr("The uninstallation was interrupted: %1 of %2 packages were removed.").arg(result.present).arg(result.total)
-                        : qsTr("The installation was interrupted: %1 of %2 packages were installed.").arg(result.present).arg(result.total);
+        if (result.present === 1)
+            return (removing ? qsTr("The uninstallation was interrupted: 1 of %1 packages was removed.")
+                             : qsTr("The installation was interrupted: 1 of %1 packages was installed.")).arg(result.total);
+        return (removing ? qsTr("The uninstallation was interrupted: %n of %1 packages were removed.", "", result.present)
+                         : qsTr("The installation was interrupted: %n of %1 packages were installed.", "", result.present)).arg(result.total);
     case "notFinished":
         return removing ? qsTr("The uninstallation did not finish.") : qsTr("The installation did not finish.");
     case "lostTrack":
@@ -488,7 +491,7 @@ function permissionItem(g) {
     case "multiarch":
         return {group: "other", text: qsTr("32-bit programs"), note: ""};
     case "more":
-        return {group: "other", text: qsTr("%1 more permissions").arg(name), note: ""};
+        return {group: "other", text: Number(name) === 1 ? qsTr("1 more permission") : qsTr("%n more permissions", "", Number(name)), note: ""};
     }
     return {group: "other", text: qsTr("A permission the Store can’t describe: %1").arg(key === "other" ? name : key), note: ""};
 }
@@ -554,7 +557,7 @@ function changeLines(changes) {
     const more = [], less = [];
     for (const c of changes || []) {
         if (c.change === "more") {
-            more.push(qsTr("%1 more changes").arg(c.name));
+            more.push(Number(c.name) === 1 ? qsTr("1 more change") : qsTr("%n more changes", "", Number(c.name)));
             continue;
         }
         const item = permissionItem(c);

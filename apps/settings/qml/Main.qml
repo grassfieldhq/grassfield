@@ -4,6 +4,8 @@ import Grassfield.Ui
 import "MouseTrackpad.js" as MouseTrackpad
 import "NavHistory.js" as NavHistory
 import "Power.js" as Power
+import "Restore.js" as Restore
+import "Senders.js" as Senders
 import "Users.js" as Users
 
 // Grassfield Settings: sidebar with search and sections on the left, detail pane on the right (cahier des charges § 6.3,
@@ -31,7 +33,7 @@ Window {
     // The title of the shown section (the toolbar's title, once the pane's heading has scrolled away; headingInView).
     readonly property string sectionTitle: {
         if (root.notificationApp !== "")
-            return root.notificationApp;
+            return Senders.shownName(root.notificationApp);
         for (const e of root.sections) {
             if (e.id === root.selectedId)
                 return e.title;
@@ -49,7 +51,7 @@ Window {
     property string selectedId: root.startSection !== "" ? root.pointerPane(root.paneOf(root.startSection)) : "appearance"
     property string query: ""
     // The state a pane shows under its title in the toolbar (Battery), "" for none.
-    readonly property string pageSubtitle: (root.pageItem as BatteryPage)?.subtitle ?? ""
+    readonly property string pageSubtitle: root.pageMade("BatteryPage.qml")?.subtitle ?? ""
     // The pane shows its title as its heading (SettingsPage, cahier des charges R-5.3.2): the toolbar shows the title only once
     // that heading has scrolled under it, so the title is never shown twice.
     readonly property SettingsPage settingsPage: root.pageItem as SettingsPage
@@ -73,9 +75,14 @@ Window {
     property bool hasTouchpad: false
     readonly property var available: SearchIndex.available(root.sections, {battery: root.hasBattery, mouse: root.hasMouse, trackpad: root.hasTouchpad})
     readonly property bool searching: SearchIndex.fold(root.query) !== ""
-    // Best match first while searching (accents, hyphens, word order and one typo do not count: SearchIndex.match).
-    readonly property var filtered: root.searching ? SearchIndex.matchPages(root.available, root.query).map(h => h.page)
+    // Best match first while searching (accents, hyphens, word order and one typo do not count: SearchIndex.match), the settings that have
+    // a name of their own among the pages (SearchIndex.places).
+    readonly property var filtered: root.searching ? SearchIndex.matchPages(root.available.concat(SearchIndex.placesOf(root.available)), root.query).map(h => h.page)
         : root.available.filter(s => s.parent === undefined)
+    // The place the pane was opened at ("search#clipboard"), "" for the pane itself: the search result it stands for stays chosen.
+    property string shownPlace: ""
+    // A place still to go to: its pane, or what the pane reads, is not there yet (openPlace).
+    property string pendingPlace: root.placeOf(root.startSection)
 
     // The hub a sub-pane belongs to ("" for a sidebar section): the sidebar keeps the hub selected while one of its sub-panes is open.
     function parentOf(id: string): string {
@@ -96,10 +103,10 @@ Window {
         }
         return "";
     }
-    // The reasons are sentence fragments; a trailing full stop (a JavaScript engine message) is dropped so that the
-    // sentences around them never show two.
-    readonly property string bannerText: cfg.blocked
-        ? qsTr("grassfield.json cannot be used: %1. Settings are read-only until the file is fixed; the file has not been changed.").arg(root.fragment(cfg.error))
+    // A damaged settings file: said in plain words, with what the person can do under it (the banner's buttons); the reason itself, a
+    // sentence fragment, is behind Show Details. A trailing full stop (a JavaScript engine message) is dropped from a fragment so that
+    // the sentences around it never show two.
+    readonly property string bannerText: cfg.blocked ? qsTr("Your settings file is damaged, so nothing can be changed here for now. Your desktop keeps the last settings it could read.")
         : cfg.writeError !== "" ? qsTr("The change could not be saved: %1.").arg(root.fragment(cfg.writeError)) : ""
 
     function fragment(reason: string): string {
@@ -125,23 +132,23 @@ Window {
     // owner's), the disk password's fields are emptied, the Wi-Fi code (it encodes the password) is dropped.
     function endPrivateSheets(): void {
         if (fingerprintEnroll.shown)
-            fingerprintEnroll.cancel();
+            fingerprintEnroll.sheet.cancel();
         root.backend.stopEnroll();
         if (diskPassword.shown)
-            diskPassword.cancel();
-        diskPassword.clearFields();
+            diskPassword.sheet.cancel();
+        diskPassword.sheet?.clearFields();
         if (shareNetwork.shown)
-            shareNetwork.close();
+            shareNetwork.sheet.close();
         if (joinNetwork.shown)
-            joinNetwork.cancel();
-        joinNetwork.clearSecrets();
+            joinNetwork.sheet.cancel();
+        joinNetwork.sheet?.clearSecrets();
         // Users (ADR-0077): the new passwords typed in Add Account… or Change Password….
         if (addAccount.shown)
-            addAccount.cancel();
-        addAccount.clearPasswords();
+            addAccount.sheet.cancel();
+        addAccount.sheet?.clearPasswords();
         if (accountPassword.shown)
-            accountPassword.cancel();
-        accountPassword.clearFields();
+            accountPassword.sheet.cancel();
+        accountPassword.sheet?.clearFields();
     }
 
     onClosing: root.endPrivateSheets()
@@ -163,8 +170,10 @@ Window {
         root.backend.watch(root.backend.capabilitiesFile);
         root.readCapabilities();
         root.backend.busQuery("power.state", "main.power");
-        pageA.sourceComponent = root.wantedPage;
+        pageA.take(root.wantedPage);
         root.pagesStarted = true;
+        root.shownPlace = root.pendingPlace;
+        Qt.callLater(root.openPlace);
     }
 
     Connections {
@@ -181,115 +190,217 @@ Window {
         }
     }
 
-    // The page the selection asks for, the loader in front (pageA or pageB), and whether the first page was built (later ones
-    // are built across frames). pageItem: the page shown, which the sheets act on.
-    readonly property Component wantedPage: {
-                if (root.notificationApp !== "")
-                    return notificationAppPage;
-                switch (root.selectedId) {
-                case "wifi":
-                    return wifiPage;
-                case "bluetooth":
-                    return bluetoothPage;
-                case "network":
-                    return networkPage;
-                case "vpn":
-                    return vpnPage;
-                case "battery":
-                case "energy":
-                    return root.hasBattery ? batteryPage : energyPage;
-                case "sound":
-                    return soundPage;
-                case "displays":
-                    return displaysPage;
-                case "wallpaper":
-                    return wallpaperPage;
-                case "accessibility":
-                    return accessibilityPage;
-                case "accessibility-zoom":
-                    return accessibilityZoomPage;
-                case "accessibility-display":
-                    return accessibilityDisplayPage;
-                case "accessibility-motion":
-                    return accessibilityMotionPage;
-                case "accessibility-alerts":
-                    return accessibilityAlertsPage;
-                case "accessibility-keyboard":
-                    return accessibilityKeyboardPage;
-                case "desktop":
-                    return desktopPage;
-                case "windows":
-                    return windowsPage;
-                case "menubar":
-                    return menuBarPage;
-                case "search":
-                    return searchPage;
-                case "notifications":
-                    return notificationsPage;
-                case "calm":
-                    return calmPage;
-                case "lock":
-                    return lockPage;
-                case "privacy":
-                    return privacyPage;
-                case "fingerprint":
-                    return fingerprintPage;
-                case "users":
-                    return usersPage;
-                case "privacy-location":
-                case "privacy-background":
-                case "privacy-camera":
-                case "privacy-remote-desktop":
-                case "privacy-screen-sharing":
-                    return privacyCategoryPage;
-                case "mouse":
-                    return mousePage;
-                case "trackpad":
-                    return trackpadPage;
-                case "printers":
-                    return printersPage;
-                case "keyboard":
-                    return keyboardPage;
-                case "general":
-                    return generalPage;
-                case "about":
-                    return aboutPage;
-                case "software-update":
-                    return softwareUpdatePage;
-                case "storage":
-                    return storagePage;
-                case "datetime":
-                    return dateTimePage;
-                case "language":
-                    return languagePage;
-                case "login":
-                    return loginItemsPage;
-                case "sharing":
-                    return sharingPage;
-                case "default-apps":
-                    return defaultAppsPage;
-                }
-        return appearancePage;
+    // The pane the selection asks for: the section's id (an app of Notifications has its own), Battery or Energy by the computer; an
+    // unknown id shows Appearance.
+    readonly property string wantedPage: {
+        const id = root.selectedId === "battery" || root.selectedId === "energy" ? (root.hasBattery ? "battery" : "energy") : root.selectedId;
+        return root.pageOf(id) !== null ? id : "appearance";
     }
+    // The loader in front (pageA or pageB), and whether the first page was built (later ones are built across frames). pageItem: the
+    // page shown, which the sheets act on.
     property bool frontIsA: true
     property bool pagesStarted: false
     readonly property Item pageItem: (root.frontIsA ? pageA.item : pageB.item) as Item
     // A new page is being built behind the one shown.
     readonly property bool pageLoading: (root.frontIsA ? pageB : pageA).status === Loader.Loading
 
+    // A pane of the window, or null for an id that names none: its file; `given`, what it is made with; `follow`, its properties that
+    // go on following the window's; `on`, what its signals do. The window names no page as a type, here or in a cast: a type named in
+    // this file is read, with everything it uses, before the window's first frame, whether its pane is ever opened or not.
+    function pageOf(id: string): var {
+        const machine = {backend: root.backend, system: sys};
+        const settings = {store: cfg, backend: root.backend};
+        const all = {store: cfg, backend: root.backend, system: sys};
+        const openPane = {open: pane => root.select(pane)};
+        if (id.indexOf(root.notificationAppPrefix) === 0)
+            return {file: "NotificationAppPage.qml", given: {store: cfg, app: id.substring(root.notificationAppPrefix.length)}};
+        switch (id) {
+        case "wifi":
+            return {file: "WifiPage.qml", given: machine, on: {
+                passwordRequested: net => wifiPassword.made().openFor(net),
+                accountRequested: net => joinNetwork.made().openFor(net),
+                forgetRequested: net => forgetNetwork.made().openFor(net),
+                detailsRequested: (net, device) => networkDetails.made().openFor(net, device)
+            }};
+        case "bluetooth":
+            return {file: "BluetoothPage.qml", given: machine, on: {
+                infoRequested: device => bluetoothDevice.made().openFor(device),
+                forgetRequested: device => forgetDevice.made().openFor(device)
+            }};
+        case "network":
+            return {file: "NetworkPage.qml", given: machine, on: {
+                openRequested: pane => root.select(pane),
+                detailsRequested: (name, device) => networkDetails.made().openForService(name, device)
+            }};
+        case "vpn":
+            return {file: "VpnPage.qml", given: machine};
+        case "battery":
+            return {file: "BatteryPage.qml", given: machine, on: {
+                infoRequested: (topic, power) => batteryInfo.made().openFor(topic, power),
+                setupRequested: setup => terminalSetup.made().openFor(setup),
+                optionsRequested: () => powerOptionsSheet.made().open()
+            }};
+        // A computer without a battery: Energy Mode and Prevent automatic sleeping when the display is off.
+        case "energy":
+            return {file: "EnergyPage.qml", given: all, on: {setupRequested: setup => terminalSetup.made().openFor(setup)}};
+        case "sound":
+            return {file: "SoundPage.qml", given: all};
+        case "displays":
+            return {file: "DisplaysPage.qml", given: all, on: {
+                keepRequested: until => displayKeep.made().openFor(until),
+                trialEnded: () => displayKeep.sheet?.close(),
+                arrangeRequested: monitors => {
+                    displayArrange.made().mainName = root.pageMade("DisplaysPage.qml")?.mainName ?? "";
+                    displayArrange.made().openFor(monitors);
+                }
+            }};
+        case "appearance":
+            return {file: "AppearancePage.qml", given: all};
+        case "wallpaper":
+            return {file: "WallpaperPage.qml", given: settings, follow: {requestedDisplay: () => root.wallpaperDisplay},
+                on: {screenSaverRequested: () => screenSaverSheet.made().open()}};
+        case "accessibility":
+            return {file: "AccessibilityPage.qml", on: openPane};
+        case "accessibility-zoom":
+            return {file: "AccessibilityZoomPage.qml", given: {store: cfg}};
+        case "accessibility-display":
+            return {file: "AccessibilityDisplayPage.qml", given: {store: cfg}};
+        case "accessibility-screen-reader":
+            return {file: "AccessibilityScreenReaderPage.qml", given: all};
+        case "accessibility-motion":
+            return {file: "AccessibilityMotionPage.qml", given: {store: cfg}};
+        case "accessibility-alerts":
+            return {file: "AccessibilityAlertsPage.qml", given: {store: cfg}};
+        case "accessibility-keyboard":
+            return {file: "AccessibilityKeyboardPage.qml", on: openPane};
+        case "desktop":
+            return {file: "DesktopPage.qml", given: settings, on: {screenCornersRequested: () => screenCornersSheet.made().open()}};
+        case "windows":
+            return {file: "WindowsPage.qml", given: {store: cfg, system: sys}, on: {logOutRequested: () => logOutSheet.made().open()}};
+        case "menubar":
+            return {file: "MenuBarPage.qml", given: settings, follow: {hasBattery: () => root.hasBattery}, on: {
+                clockOptionsRequested: () => clockSheet.made().open(),
+                batteryOptionsRequested: () => batteryOptionsSheet.made().open()
+            }};
+        case "search":
+            return {file: "SearchPage.qml", given: {store: cfg}, on: {
+                historyDeleteRequested: () => deleteSearchHistory.made().open(),
+                clipboardClearRequested: () => {
+                    clearClipboardHistory.made().alsoPinned = false;
+                    clearClipboardHistory.made().open();
+                }
+            }};
+        case "notifications":
+            return {file: "NotificationsPage.qml", given: settings, on: {appRequested: name => root.select(root.notificationAppPrefix + name)}};
+        case "calm":
+            return {file: "FocusPage.qml", given: settings};
+        case "lock":
+            return {file: "LockPage.qml", given: {store: cfg}, follow: {hasBattery: () => root.hasBattery},
+                on: {messageRequested: () => lockMessageSheet.made().open()}};
+        case "privacy":
+            return {file: "PrivacyPage.qml", given: machine, on: {
+                open: pane => root.select(pane),
+                diskPasswordRequested: () => diskPassword.made().openSheet(),
+                setupRequested: setup => terminalSetup.made().openFor(setup)
+            }};
+        // A category of Privacy & Security: the section names its key in the permission state (Privacy.js).
+        case "privacy-location":
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "location", title: root.titleOf(id)}};
+        case "privacy-screenshots":
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "screenshot", title: root.titleOf(id)}};
+        case "privacy-wallpaper":
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "wallpaper", title: root.titleOf(id)}};
+        case "privacy-background":
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "background", title: root.titleOf(id)}};
+        case "privacy-camera":
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "camera", title: root.titleOf(id)}};
+        case "privacy-remote-desktop":
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "remoteDesktop", title: root.titleOf(id)}};
+        case "privacy-screen-sharing":
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "screencast", title: root.titleOf(id)}};
+        // Fingerprint & Security Key (ADR-0045 OC-6): the pane, the enrolment sheet and the deletion's confirmation.
+        case "fingerprint":
+            return {file: "FingerprintPage.qml", given: machine, on: {
+                setupRequested: setup => terminalSetup.made().openFor(setup),
+                enrollRequested: (finger, stages) => fingerprintEnroll.made().openFor(finger, stages),
+                fingerprintSetupRequested: () => fingerprintEnroll.made().openSetup(),
+                deleteRequested: finger => deleteFingerprint.made().openFor(finger, root.pageMade("FingerprintPage.qml")?.fingerText(finger) ?? finger)
+            }};
+        // Users (Q-59, ADR-0077): the pane, an account's sheet, Add Account…, and the steps an account's sheet hands over to.
+        case "users":
+            return {file: "UsersPage.qml", given: machine, on: {
+                accountRequested: uid => accountSheet.made().openFor(uid),
+                addRequested: () => addAccount.made().openSheet()
+            }};
+        case "mouse":
+            return {file: "MousePage.qml", given: {backend: root.backend}, on: {openRequested: pane => root.select(pane)}};
+        case "trackpad":
+            return {file: "TrackpadPage.qml", given: {backend: root.backend}, on: {openRequested: pane => root.select(pane)}};
+        case "printers":
+            return {file: "PrintersPage.qml", given: machine, on: {
+                detailsRequested: printer => printerSheet.made().openFor(printer),
+                addRequested: () => {
+                    root.pageMade("PrintersPage.qml")?.startSearching();
+                    addPrinter.made().openWith();
+                }
+            }};
+        case "keyboard":
+            return {file: "KeyboardPage.qml", given: settings, on: {
+                shortcutsRequested: list => keyboardShortcuts.made().openWith(list, root.backend.bindingsFile),
+                sourcesRequested: (sources, layouts) => inputSources.made().openWith(sources, layouts),
+                setupRequested: setup => terminalSetup.made().openFor(setup)
+            }};
+        case "general":
+            return {file: "GeneralPage.qml", given: machine, follow: {updateCount: () => updateState.count}, on: openPane};
+        case "about":
+            return {file: "AboutPage.qml", given: machine};
+        case "software-update":
+            return {file: "SoftwareUpdatePage.qml", given: {updates: updateState, store: cfg, system: sys}, on: {
+                infoRequested: topic => updateSheet.made().openFor(topic),
+                paneRequested: id => root.select(id),
+                endSessionRequested: action => (action === "restart" ? restartSheet : logOutSheet).made().open()
+            }};
+        case "storage":
+            return {file: "StoragePage.qml", given: {backend: root.backend}, on: {allVolumesRequested: () => volumesSheet.made().open()}};
+        case "datetime":
+            return {file: "DateTimePage.qml", given: all, on: {setRequested: wall => timeSheet.made().openAt(wall)}};
+        case "language":
+            return {file: "LanguagePage.qml", given: all, on: {logOutRequested: () => logOutSheet.made().open()}};
+        case "login":
+            return {file: "LoginItemsPage.qml", given: machine, on: {addRequested: apps => appPicker.made().openWith(apps)}};
+        // General > Sharing: Remote Login (ADR-0045 OC-7).
+        case "sharing":
+            return {file: "SharingPage.qml", given: machine, on: {setupRequested: setup => terminalSetup.made().openFor(setup)}};
+        case "default-apps":
+            return {file: "DefaultAppsPage.qml", given: {backend: root.backend}, on: {
+                appPickerRequested: (apps, texts, chosen) => appPicker.made().openWith(apps, texts, chosen)
+            }};
+        }
+        return null;
+    }
+
+    // The page in front when it is the one of `file` (else null): what the sheets give their answers to.
+    function pageMade(file: string): var {
+        return (root.frontIsA ? pageA : pageB).file === file ? root.pageItem : null;
+    }
+
     function loadPage(): void {
         const front = root.frontIsA ? pageA : pageB;
         const back = root.frontIsA ? pageB : pageA;
         // Back to the page shown while another was being built: that one is dropped.
-        back.sourceComponent = front.sourceComponent === root.wantedPage ? null : root.wantedPage;
+        if (front.page === root.wantedPage)
+            back.drop();
+        else
+            back.take(root.wantedPage);
     }
 
-    function pageLoaded(loader: Loader): void {
+    function pageLoaded(loader: PageLoader): void {
         const front = root.frontIsA ? pageA : pageB;
-        if (loader === front || loader.sourceComponent !== root.wantedPage)
+        if (loader === front || loader.page !== root.wantedPage)
             return;
         root.frontIsA = loader === pageA;
-        front.sourceComponent = null;
+        front.drop();
+        Qt.callLater(root.openPlace);
     }
 
     onWantedPageChanged: {
@@ -297,10 +408,79 @@ Window {
             root.loadPage();
     }
 
+    // One of the two places a pane is built in.
+    component PageLoader: Loader {
+        id: place
+        // The section it holds and its page's file, "" while it holds none.
+        property string page: ""
+        property string file: ""
+
+        function take(id: string): void {
+            const wanted = root.pageOf(id);
+            place.page = id;
+            place.file = wanted.file;
+            const given = Object.assign({}, wanted.given ?? {});
+            for (const name of Object.keys(wanted.follow ?? {}))
+                given[name] = Qt.binding(wanted.follow[name]);
+            place.setSource(Qt.resolvedUrl(wanted.file), given);
+        }
+
+        function drop(): void {
+            place.page = "";
+            place.file = "";
+            place.setSource("");
+        }
+
+        asynchronous: root.pagesStarted
+        onLoaded: {
+            const signals = root.pageOf(place.page)?.on ?? {};
+            const made = place.item as QtObject;
+            for (const name of Object.keys(signals))
+                made[name].connect(signals[name]);
+            root.bindFoot(place.item as SettingsPage, place.page);
+            root.pageLoaded(place);
+        }
+    }
+
+    // Back to the original settings, pane by pane or all of them from General (Restore.js): what the pane's foot shows, and what brings
+    // back what was there before ({pane: {key: value}}), for as long as the window lives.
+    property var restored: ({})
+
+    function restore(pane: string): void {
+        const keys = Restore.changed(pane, k => cfg.value(k));
+        const before = {};
+        for (const key of keys)
+            before[key] = cfg.value(key);
+        if (cfg.setMany(Restore.originals(keys)))
+            root.restored = Object.assign({}, root.restored, {[pane]: before});
+    }
+
+    function undoRestore(pane: string): void {
+        if (root.restored[pane] !== undefined && cfg.setMany(root.restored[pane])) {
+            const left = Object.assign({}, root.restored);
+            delete left[pane];
+            root.restored = left;
+        }
+    }
+
+    function bindFoot(page: SettingsPage, pane: string): void {
+        if (page === null || Restore.keysOf(pane).length === 0)
+            return;
+        page.foot.everything = pane === "general";
+        page.foot.changed = Qt.binding(() => Restore.changed(pane, k => cfg.value(k)).length > 0);
+        page.foot.undoable = Qt.binding(() => root.restored[pane] !== undefined);
+        page.foot.restoreRequested.connect(() => restoreSheet.made().openFor(pane));
+        page.foot.undoRequested.connect(() => root.undoRestore(pane));
+    }
+
     ConfigStore {
         id: cfg
         backend: root.backend
     }
+
+    // Settings' own dates and numbers follow the region chosen on its page, at once (Backend::applyRegion).
+    readonly property string regionFormats: cfg.value("region.formats") ?? "auto"
+    onRegionFormatsChanged: root.backend?.applyRegion?.(root.regionFormats)
 
     SystemService {
         id: sys
@@ -324,12 +504,47 @@ Window {
     property var navState: ({back: [], forward: [], current: ""})
 
     // A section id may carry a display: "wallpaper@DP-2" opens Wallpaper on that output (the desktop's Change Wallpaper…).
+    // It may name a place on the pane: "search#clipboard" (SearchIndex.places); an app of Notifications may be called anything.
     function paneOf(id: string): string {
-        const i = id.indexOf("@");
-        const pane = i < 0 ? id : id.substring(0, i);
+        if (id.indexOf(root.notificationAppPrefix) === 0)
+            return id;
+        const pane = id.split(/[@#]/)[0];
         // The former ids of Calm (Focus, and Quiet's sub-pane before Q-42 made them one mode) still open it.
         return pane === "focus" || pane === "dnd" ? "calm" : pane;
     }
+
+    function placeOf(id: string): string {
+        return id.indexOf(root.notificationAppPrefix) !== 0 && id.indexOf("#") >= 0 && SearchIndex.known(id) ? id : "";
+    }
+
+    // Goes to the place asked for, once its pane is the one shown: the sheet that holds it, or its row, scrolled to and marked.
+    function openPlace(): void {
+        const place = root.pendingPlace;
+        if (place === "" || root.pageLoading || root.settingsPage === null || root.paneOf(place) !== root.selectedId)
+            return;
+        switch (place) {
+        case "wallpaper#screen-saver":
+            screenSaverSheet.made().open();
+            break;
+        case "users#add":
+            addAccount.made().openSheet();
+            break;
+        case "users#password": {
+            // Their own account, once AccountsService has said which it is.
+            if (root.usersState === null)
+                return;
+            const mine = root.usersState.accounts.find(a => a.self);
+            if (mine !== undefined)
+                accountPassword.made().openFor(mine);
+            break;
+        }
+        default:
+            root.settingsPage.showPlace(place.substring(place.indexOf("#") + 1));
+        }
+        root.pendingPlace = "";
+    }
+
+    onUsersStateChanged: root.openPlace()
 
     function displayOf(id: string): string {
         const i = id.indexOf("@");
@@ -343,21 +558,20 @@ Window {
     // menu's View items and a request from another process still reach select: the Wi-Fi password typed, or a display trial
     // to keep, would be dropped with the page).
     function sheetShown(): bool {
-        for (let i = 0; i < root.sheets.length; i++) {
-            if ((root.sheets[i] as Sheet)?.shown === true)
-                return true;
-        }
-        return false;
+        return root.sheets.some(s => s.shown);
     }
 
     function select(id: string): void {
         if (root.sheetShown())
             return;
         const shown = root.pointerPane(root.paneOf(id));
+        root.shownPlace = root.placeOf(id);
+        root.pendingPlace = root.shownPlace;
         root.wallpaperDisplay = "";
         root.wallpaperDisplay = root.paneOf(id) === "wallpaper" ? root.displayOf(id) : "";
         root.navState = NavHistory.visit(root.navState, shown);
         root.selectedId = shown;
+        Qt.callLater(root.openPlace);
     }
 
     // Asked for Mouse without a mouse, or for Trackpad without a touchpad, the other is shown when it is there; asked for
@@ -380,6 +594,9 @@ Window {
         repeat: true
         onTriggered: root.readPointers()
     }
+
+    readonly property bool canGoBack: NavHistory.canBack(root.navState)
+    readonly property bool canGoForward: NavHistory.canForward(root.navState)
 
     function navBack(): void {
         if (root.sheetShown())
@@ -409,7 +626,7 @@ Window {
         search.selectAll();
     }
 
-    // Global menu (T1). Its shortcuts duplicate the two below; see GlobalMenu.qml for the single dispatch.
+    // Global menu (T1). Its shortcuts duplicate those below; see GlobalMenu.qml for the single dispatch.
     Loader {
         active: root.globalMenu
         sourceComponent: GlobalMenu {
@@ -429,16 +646,60 @@ Window {
         onActivatedAmbiguously: root.close()
     }
 
-    function stepSection(direction: int): void {
-        let index = -1;
-        const hub = root.parentOf(root.selectedId);
-        for (let i = 0; i < root.filtered.length; i++) {
-            if (root.filtered[i].id === root.selectedId || (index < 0 && root.filtered[i].id === hub))
-                index = i;
+    // The pane before, and the one after: the keys of Files and of the Store, and the mouse's side buttons (audit 2, A2b-22).
+    Shortcut {
+        sequences: ["Ctrl+[", "Alt+Left"]
+        enabled: root.canGoBack
+        onActivated: root.navBack()
+        onActivatedAmbiguously: root.navBack()
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+]", "Alt+Right"]
+        enabled: root.canGoForward
+        onActivated: root.navForward()
+        onActivatedAmbiguously: root.navForward()
+    }
+
+    // As in Files (HistoryButtons.qml): over the whole window, and nothing under it loses a click or a hover.
+    Item {
+        anchors.fill: parent
+        z: 1
+
+        TapHandler {
+            acceptedButtons: Qt.BackButton
+            acceptedDevices: PointerDevice.Mouse
+            onTapped: root.navBack()
         }
+        TapHandler {
+            acceptedButtons: Qt.ForwardButton
+            acceptedDevices: PointerDevice.Mouse
+            onTapped: root.navForward()
+        }
+    }
+
+    // Whether the sidebar's (or the search's) line stands for what is shown: the place, the pane, or the hub of the sub-pane.
+    function isShown(id: string): bool {
+        return root.shownPlace !== "" && root.filtered.some(s => s.id === root.shownPlace) ? id === root.shownPlace
+            : id === root.selectedId || id === root.parentOf(root.selectedId);
+    }
+
+    // The arrows go to a place's page and mark its row, but open no sheet: one would take the keyboard away in the middle of the list.
+    function stepSection(direction: int): void {
+        // The pane itself before its hub, when a search lists both.
+        let index = root.filtered.findIndex(s => s.id === root.selectedId && root.isShown(s.id));
+        if (index < 0)
+            index = root.filtered.findIndex(s => root.isShown(s.id));
         const next = Math.max(0, Math.min(root.filtered.length - 1, index + direction));
         if (root.filtered.length > 0)
-            root.select(root.filtered[next].id);
+            root.stepTo(root.filtered[next].id);
+    }
+
+    readonly property list<string> sheetPlaces: ["wallpaper#screen-saver", "users#add", "users#password"]
+    function stepTo(id: string): void {
+        root.select(id);
+        if (root.sheetPlaces.indexOf(id) >= 0)
+            root.pendingPlace = "";
     }
 
     Item {
@@ -508,23 +769,29 @@ Window {
                 bottom: panel.bottom
                 // Where the rows stood in the floating panel of before: the window's inset, then the sidebar's own; less the room
                 // of the focus ring, which the list would clip (its own margins below).
-                leftMargin: Tokens.windowSidebarPanelInset + Tokens.settingsSidebarInset - Tokens.controlFocusOutline
-                rightMargin: Tokens.settingsSidebarInset - Tokens.controlFocusOutline
+                leftMargin: Tokens.windowSidebarPanelInset + Tokens.settingsSidebarInset - list.ringRoom
+                rightMargin: Tokens.settingsSidebarInset - list.ringRoom
                 bottomMargin: Tokens.windowSidebarPanelInset
             }
+            // The keyboard's ring with its gap, whole on every side of a row (audit 2, A2b-23: the list cut it on the left and the right).
+            readonly property real ringRoom: Tokens.controlFocusOutline + Tokens.controlFocusGap
             model: root.filtered
             spacing: 0
             // Room for the focus ring outside the rows, on every side (the list clips).
-            topMargin: Tokens.controlFocusOutline
-            bottomMargin: Tokens.controlFocusOutline
-            leftMargin: Tokens.controlFocusOutline
-            rightMargin: Tokens.controlFocusOutline
+            topMargin: list.ringRoom
+            bottomMargin: list.ringRoom
+            leftMargin: list.ringRoom
+            rightMargin: list.ringRoom
             clip: true
             // The wheel and two-finger scrolling move the list, stopping at the ends; the mouse never drags it, so a
             // click on a row always selects it. The shared overlay scroll bar sits on the right edge (faint when idle).
             acceptedButtons: Qt.NoButton
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: false
+            // The selected row holds the list's focus, so a screen reader says the page the list is entered on and each one the arrows
+            // open (R-8.2); without it the focus stayed on the first row. The view itself is moved by showSelected alone.
+            currentIndex: root.filtered.findIndex(e => e.id === root.selectedId || e.id === root.parentOf(root.selectedId))
+            highlightFollowsCurrentItem: false
             // Nothing to move to while the search finds nothing.
             activeFocusOnTab: root.filtered.length > 0
             Accessible.role: Accessible.List
@@ -536,12 +803,11 @@ Window {
             // Not before the list has room for that row: while the window is still being laid out its height is none or below
             // zero, and the row "contained" in it would leave the rows above it scrolled away once the list has its height.
             function showSelected(): void {
-                if (list.height < Tokens.settingsSidebarItemHeight + 2 * Tokens.controlFocusOutline)
+                if (list.height < Tokens.settingsSidebarItemHeight + 2 * list.ringRoom)
                     return;
-                const hub = root.parentOf(root.selectedId);
                 for (let i = 0; i < root.filtered.length; i++) {
-                    if (root.filtered[i].id === root.selectedId || root.filtered[i].id === hub) {
-                        const ring = Tokens.controlFocusOutline;
+                    if (root.isShown(root.filtered[i].id)) {
+                        const ring = list.ringRoom;
                         const inView = row => row !== null && row.y + row.height - Tokens.settingsSidebarItemHeight - ring >= list.contentY
                             && row.y + row.height + ring <= list.contentY + list.height;
                         // Already in view: nothing moves (a scroll under way, by the wheel or the keys, goes on).
@@ -592,7 +858,7 @@ Window {
                     Qt.callLater(list.placeOnce);
             }
             function placeOnce(): void {
-                if (list.placed || list.height < Tokens.settingsSidebarItemHeight + 2 * Tokens.controlFocusOutline)
+                if (list.placed || list.height < Tokens.settingsSidebarItemHeight + 2 * list.ringRoom)
                     return;
                 list.placed = true;
                 list.showSelected();
@@ -611,12 +877,15 @@ Window {
             Keys.onPressed: event => {
                 keyboardRing = true;
                 const chord = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
-                const current = root.filtered.findIndex(e => e.id === root.selectedId || e.id === root.parentOf(root.selectedId));
+                const current = root.filtered.findIndex(e => root.isShown(e.id));
                 const typed = TypeAhead.key(typeState, event.text, chord, root.filtered.map(e => e.title), current, Date.now(), Tokens.controlTypeAheadResetMs);
                 typeState = typed;
                 if (typed.taken) {
                     if (typed.index >= 0)
-                        root.select(root.filtered[typed.index].id);
+                        root.stepTo(root.filtered[typed.index].id);
+                    event.accepted = true;
+                } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.shownPlace !== "") {
+                    root.select(root.shownPlace);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_Up) {
                     root.stepSection(-1);
@@ -625,10 +894,10 @@ Window {
                     root.stepSection(1);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_Home && root.filtered.length > 0) {
-                    root.select(root.filtered[0].id);
+                    root.stepTo(root.filtered[0].id);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_End && root.filtered.length > 0) {
-                    root.select(root.filtered[root.filtered.length - 1].id);
+                    root.stepTo(root.filtered[root.filtered.length - 1].id);
                     event.accepted = true;
                 }
             }
@@ -638,7 +907,7 @@ Window {
 
                 required property var modelData
                 required property int index
-                readonly property bool selected: entry.modelData.id === root.selectedId || entry.modelData.id === root.parentOf(root.selectedId)
+                readonly property bool selected: root.isShown(entry.modelData.id)
                 // The first row of a new sidebar group: a gap above it. Search results are one list, without gaps.
                 readonly property bool searching: root.searching
                 readonly property real gap: !entry.searching && entry.index > 0 && root.filtered[entry.index - 1].group !== entry.modelData.group
@@ -647,7 +916,7 @@ Window {
                 readonly property string hubTitle: entry.searching && entry.modelData.parent !== undefined ? root.titleOf(entry.modelData.parent) : ""
                 readonly property string spokenTitle: entry.hubTitle !== "" ? qsTr("%1, in %2").arg(entry.modelData.title).arg(entry.hubTitle) : entry.modelData.title
 
-                width: ListView.view.width - 2 * Tokens.controlFocusOutline
+                width: ListView.view.width - 2 * list.ringRoom
                 height: Tokens.settingsSidebarItemHeight + entry.gap
                 Accessible.role: Accessible.ListItem
                 Accessible.name: countBadge.count > 0 ? entry.spokenTitle + ", " + countBadge.spoken : entry.spokenTitle
@@ -797,7 +1066,7 @@ Window {
                 ToolButton {
                     capsule: true
                     navigation: "back"
-                    enabled: NavHistory.canBack(root.navState)
+                    enabled: root.canGoBack
                     accessibleName: qsTr("Back")
                     onClicked: root.navBack()
                 }
@@ -805,7 +1074,7 @@ Window {
                 ToolButton {
                     capsule: true
                     navigation: "forward"
-                    enabled: NavHistory.canForward(root.navState)
+                    enabled: root.canGoForward
                     accessibleName: qsTr("Forward")
                     onClicked: root.navForward()
                 }
@@ -888,6 +1157,57 @@ Window {
             }
         }
 
+        // What a damaged settings file leaves the person to do (audit 2, A1-19), under the banner: never a dead end.
+        Column {
+            id: repairs
+            visible: cfg.blocked
+            x: Tokens.spacingLg
+            y: banner.y + banner.height + Tokens.spacingMd
+            width: parent.width - 2 * Tokens.spacingLg
+            spacing: Tokens.spacingSm
+            property bool detailsShown: false
+
+            Flow {
+                width: parent.width
+                spacing: Tokens.spacingSm
+
+                Button {
+                    objectName: "repairLast"
+                    // Read again each time the file is found damaged.
+                    visible: cfg.blocked && cfg.last() !== null
+                    push: true
+                    primary: true
+                    text: qsTr("Go Back to My Last Settings")
+                    onClicked: cfg.repair(false)
+                }
+                Button {
+                    objectName: "repairAll"
+                    push: true
+                    text: qsTr("Reset Everything…")
+                    onClicked: resetSheet.made().open()
+                }
+                Button {
+                    push: true
+                    text: repairs.detailsShown ? qsTr("Hide Details") : qsTr("Show Details")
+                    onClicked: repairs.detailsShown = !repairs.detailsShown
+                }
+            }
+
+            Text {
+                objectName: "repairDetails"
+                visible: repairs.detailsShown
+                width: parent.width
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
+                text: cfg.path + "\n" + root.fragment(cfg.error)
+                color: Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
+            }
+        }
+
         // The toolbar's edge: a hairline once the page's content has scrolled under the toolbar (ADR-0039 D3, Files' behaviour;
         // until ADR-0024's scroll-edge glass), above the page.
         Rectangle {
@@ -905,30 +1225,26 @@ Window {
         // The pane is built across frames (Loader.asynchronous: the 2026 audit's notes, a page's construction and its reads no
         // longer stall the window), in the loader at the back while the page shown stays, then swapped in: never a blank pane.
         // The first page is built at once, for the window's first frame.
-        Loader {
+        PageLoader {
             id: pageA
             anchors.fill: pageArea
             enabled: pageArea.enabled
             opacity: pageArea.opacity
             visible: root.frontIsA
-            asynchronous: root.pagesStarted
-            onLoaded: root.pageLoaded(pageA)
         }
 
-        Loader {
+        PageLoader {
             id: pageB
             anchors.fill: pageArea
             enabled: pageArea.enabled
             opacity: pageArea.opacity
             visible: !root.frontIsA
-            asynchronous: root.pagesStarted
-            onLoaded: root.pageLoaded(pageB)
         }
 
         Item {
             id: pageArea
             anchors {
-                top: banner.visible ? banner.bottom : detailToolbar.bottom
+                top: repairs.visible ? repairs.bottom : banner.visible ? banner.bottom : detailToolbar.bottom
                 left: parent.left
                 right: parent.right
                 bottom: parent.bottom
@@ -939,800 +1255,562 @@ Window {
         }
     }
 
-    Component {
-        id: wifiPage
-        WifiPage {
-            backend: root.backend
-            system: sys
-            onPasswordRequested: net => wifiPassword.openFor(net)
-            onAccountRequested: net => joinNetwork.openFor(net)
-            onForgetRequested: net => forgetNetwork.openFor(net)
-            onDetailsRequested: (net, device) => networkDetails.openFor(net, device)
-        }
-    }
+    // A sheet of the window, made the first time it is asked for and kept: forty sheets made before the window's first frame were a
+    // quarter of what opening Settings cost (audit 2, A9-05). `file` names it, never its type (pageOf says why), or `form` writes it
+    // here; `given`, `follow` and `on` are pageOf's. While it is not made, `sheet` is null and there is nothing to close or to empty.
+    component LazySheet: QtObject {
+        id: door
 
-    Component {
-        id: networkPage
-        NetworkPage {
-            backend: root.backend
-            system: sys
-            onOpenRequested: id => root.select(id)
-            onDetailsRequested: (name, device) => networkDetails.openForService(name, device)
-        }
-    }
+        property string file: ""
+        property Component form: null
+        property var given: ({})
+        property var follow: ({})
+        property var on: ({})
+        property var sheet: null
+        readonly property bool shown: door.sheet !== null && door.sheet.shown
 
-    Component {
-        id: vpnPage
-        VpnPage {
-            backend: root.backend
-            system: sys
-        }
-    }
-
-    Component {
-        id: batteryPage
-        BatteryPage {
-            backend: root.backend
-            system: sys
-            onInfoRequested: (topic, power) => batteryInfo.openFor(topic, power)
-            onSetupRequested: id => terminalSetup.openFor(id)
-            onOptionsRequested: powerOptionsSheet.open()
-        }
-    }
-
-    // A computer without a battery (the Energy pane): Energy Mode and Prevent automatic sleeping when the display is off.
-    Component {
-        id: energyPage
-        EnergyPage {
-            backend: root.backend
-            system: sys
-            store: cfg
-            onSetupRequested: id => terminalSetup.openFor(id)
+        // The sheet, made now when it was not yet.
+        function made(): var {
+            if (door.sheet !== null)
+                return door.sheet;
+            const form = door.form ?? Qt.createComponent(Qt.resolvedUrl(door.file));
+            if (form.status === Component.Error)
+                console.error(form.errorString());
+            const values = Object.assign({}, door.given);
+            for (const name of Object.keys(door.follow))
+                values[name] = Qt.binding(door.follow[name]);
+            const sheet = form.createObject(root.contentItem, values) as Sheet;
+            const below = sheet.z;
+            // As it appears it takes note of what has the keyboard (the page's button that opened it; Sheet.open shows the sheet before it
+            // moves the focus into its panel), and gives it back when it closes; and it stands over a sheet it was opened from.
+            sheet.shownChanged.connect(() => {
+                if (!sheet.shown)
+                    return;
+                sheet.focusBack = root.activeFocusItem;
+                sheet.z = root.sheets.reduce((top, s) => s !== door && s.shown ? Math.max(top, s.sheet.z + 1) : top, below);
+            });
+            for (const name of Object.keys(door.on))
+                (sheet as QtObject)[name].connect(door.on[name]);
+            door.sheet = sheet;
+            return sheet;
         }
     }
 
     // Battery > Options…: Prevent automatic sleeping when the display is off (on battery and on the power adapter).
-    PowerOptionsSheet {
+    LazySheet {
         id: powerOptionsSheet
-        store: cfg
+        file: "PowerOptionsSheet.qml"
+        given: ({store: cfg})
     }
 
     // Battery > (i): Battery Health, Charging (the charge limit goes back to the page).
-    BatteryInfoSheet {
+    LazySheet {
         id: batteryInfo
-        onLimitRequested: on => {
-            (root.pageItem as BatteryPage)?.setLimit(on);
-            batteryInfo.close();
-        }
+        file: "BatteryInfoSheet.qml"
+        on: ({limitRequested: on => {
+                root.pageMade("BatteryPage.qml")?.setLimit(on);
+                batteryInfo.sheet.close();
+            }})
     }
 
     // Wi-Fi: a secured network's password, Details…, Forget This Network…: sheets over the whole window; the page acts on the
     // answers. Network shows an Ethernet service's addresses in the same details sheet.
-    WifiPasswordSheet {
+    LazySheet {
         id: wifiPassword
-        onJoin: (net, psk) => (root.pageItem as WifiPage)?.join(net, psk)
+        file: "WifiPasswordSheet.qml"
+        on: ({join: (net, psk) => root.pageMade("WifiPage.qml")?.join(net, psk)})
     }
 
-    JoinNetworkSheet {
+    LazySheet {
         id: joinNetwork
-        onJoin: (net, spec) => (root.pageItem as WifiPage)?.joinOther(net, spec)
+        file: "JoinNetworkSheet.qml"
+        on: ({join: (net, spec) => root.pageMade("WifiPage.qml")?.joinOther(net, spec)})
     }
 
-    NetworkDetailsSheet {
+    LazySheet {
         id: networkDetails
-        onDisconnectRequested: (root.pageItem as WifiPage)?.disconnect()
-        onForgetRequested: net => forgetNetwork.openFor(net)
-        onShareRequested: net => shareNetwork.openFor(net)
-        // Share Network… where Omarchy's omarchy-network-qr is installed, looked for when the sheet opens (ADR-0045 OC-10); never
-        // in a dev session, whose Wi-Fi pane shows the owner's real network (its code would draw the owner's password into the
-        // evidence screenshots; the Backend refuses the query there too: security review of ADR-0045, M-2).
-        onShownChanged: {
-            if (networkDetails.shown)
-                networkDetails.canShare = !sys.dev && root.backend.hasCommand("omarchy-network-qr");
-        }
+        file: "NetworkDetailsSheet.qml"
+        on: ({
+                disconnectRequested: () => root.pageMade("WifiPage.qml")?.disconnect(),
+                forgetRequested: net => forgetNetwork.made().openFor(net),
+                shareRequested: net => shareNetwork.made().openFor(net),
+                // Share Network… where Omarchy's omarchy-network-qr is installed, looked for when the sheet opens (ADR-0045 OC-10);
+                // never in a dev session, whose Wi-Fi pane shows the owner's real network (its code would draw the owner's password
+                // into the evidence screenshots; the Backend refuses the query there too: security review of ADR-0045, M-2).
+                shownChanged: () => {
+                    if (networkDetails.sheet.shown)
+                        networkDetails.sheet.canShare = !sys.dev && root.backend.hasCommand("omarchy-network-qr");
+                }
+            })
     }
 
     // Wi-Fi > Details > Share Network…: the current network's QR code (ADR-0045 OC-10).
-    ShareNetworkSheet {
+    LazySheet {
         id: shareNetwork
-        backend: root.backend
+        file: "ShareNetworkSheet.qml"
+        given: ({backend: root.backend})
     }
 
-    ForgetNetworkSheet {
+    LazySheet {
         id: forgetNetwork
-        onForget: net => (root.pageItem as WifiPage)?.forget(net)
-    }
-
-    Component {
-        id: bluetoothPage
-        BluetoothPage {
-            backend: root.backend
-            system: sys
-            onInfoRequested: device => bluetoothDevice.openFor(device)
-            onForgetRequested: device => forgetDevice.openFor(device)
-        }
+        file: "ForgetNetworkSheet.qml"
+        on: ({forget: net => root.pageMade("WifiPage.qml")?.forget(net)})
     }
 
     // Bluetooth: a device's sheet and Forget This Device…; the page acts on the answers.
-    BluetoothDeviceSheet {
+    LazySheet {
         id: bluetoothDevice
-        onConnectRequested: device => (root.pageItem as BluetoothPage)?.connectDevice(device)
-        onForgetRequested: device => forgetDevice.openFor(device)
+        file: "BluetoothDeviceSheet.qml"
+        on: ({
+                connectRequested: device => root.pageMade("BluetoothPage.qml")?.connectDevice(device),
+                forgetRequested: device => forgetDevice.made().openFor(device)
+            })
     }
 
-    ForgetDeviceSheet {
+    LazySheet {
         id: forgetDevice
-        onForget: device => (root.pageItem as BluetoothPage)?.forget(device)
-    }
-
-    Component {
-        id: soundPage
-        SoundPage {
-            backend: root.backend
-            system: sys
-            store: cfg
-        }
-    }
-
-    Component {
-        id: displaysPage
-        DisplaysPage {
-            backend: root.backend
-            system: sys
-            store: cfg
-            onKeepRequested: until => displayKeep.openFor(until)
-            onTrialEnded: displayKeep.close()
-            onArrangeRequested: monitors => {
-                displayArrange.mainName = mainName;
-                displayArrange.openFor(monitors);
-            }
-        }
+        file: "ForgetDeviceSheet.qml"
+        on: ({forget: device => root.pageMade("BluetoothPage.qml")?.forget(device)})
     }
 
     // Displays (ADR-0031): keep or revert a change while the shell counts down; Arrange… for several displays.
-    DisplayKeepSheet {
+    LazySheet {
         id: displayKeep
-        canKeep: (root.pageItem as DisplaysPage)?.trialApplied ?? false
-        onKeep: (root.pageItem as DisplaysPage)?.keep()
-        onRevert: (root.pageItem as DisplaysPage)?.revert()
+        file: "DisplayKeepSheet.qml"
+        follow: ({canKeep: () => root.pageMade("DisplaysPage.qml")?.trialApplied ?? false})
+        on: ({
+                keep: () => root.pageMade("DisplaysPage.qml")?.keep(),
+                revert: () => root.pageMade("DisplaysPage.qml")?.revert()
+            })
     }
 
-    ArrangeSheet {
+    LazySheet {
         id: displayArrange
-        onArranged: positions => (root.pageItem as DisplaysPage)?.arrange(positions)
-        // The menu bar dragged to another display (ADR-0044): that display becomes the main one, at once.
-        onMainChosen: name => (root.pageItem as DisplaysPage)?.makeMain(name)
+        file: "ArrangeSheet.qml"
+        on: ({
+                arranged: positions => root.pageMade("DisplaysPage.qml")?.arrange(positions),
+                // The menu bar dragged to another display (ADR-0044): that display becomes the main one, at once.
+                mainChosen: name => root.pageMade("DisplaysPage.qml")?.makeMain(name)
+            })
     }
 
-    Component {
-        id: appearancePage
-        AppearancePage {
-            store: cfg
-            backend: root.backend
-            system: sys
-        }
+    // Privacy & Security > Disk Encryption > Change Password… through UDisks2 (ADR-0045 OC-8).
+    LazySheet {
+        id: diskPassword
+        file: "DiskPasswordSheet.qml"
+        given: ({system: sys, backend: root.backend})
     }
 
-    Component {
-        id: wallpaperPage
-        WallpaperPage {
-            store: cfg
-            requestedDisplay: root.wallpaperDisplay
-            backend: root.backend
-            onScreenSaverRequested: screenSaverSheet.open()
-        }
+    LazySheet {
+        id: fingerprintEnroll
+        file: "FingerprintEnrollSheet.qml"
+        given: ({backend: root.backend, system: sys})
+        on: ({
+                ended: () => root.pageMade("FingerprintPage.qml")?.refresh(),
+                terminalRequested: () => terminalSetup.made().openFor("fingerprint-setup")
+            })
     }
 
-    Component {
-        id: accessibilityPage
-        AccessibilityPage {
-            onOpen: id => root.select(id)
-        }
-    }
+    // Delete…: asked first: a deleted fingerprint must be enrolled again.
+    LazySheet {
+        id: deleteFingerprint
+        form: Component {
+            Sheet {
+                id: deletePrint
+                property string finger: ""
+                property string name: ""
+                title: qsTr("Delete the fingerprint “%1”?").arg(deletePrint.name)
+                message: qsTr("This finger will no longer unlock this computer, approve administrator prompts or run sudo.")
+                confirmText: qsTr("Delete")
+                destructive: true
 
-    Component {
-        id: accessibilityZoomPage
-        AccessibilityZoomPage {
-            store: cfg
-        }
-    }
+                function openFor(finger: string, name: string): void {
+                    deletePrint.finger = finger;
+                    deletePrint.name = name;
+                    deletePrint.open();
+                }
 
-    Component {
-        id: accessibilityDisplayPage
-        AccessibilityDisplayPage {
-            store: cfg
-        }
-    }
-
-    Component {
-        id: accessibilityMotionPage
-        AccessibilityMotionPage {
-            store: cfg
-        }
-    }
-
-    Component {
-        id: accessibilityAlertsPage
-        AccessibilityAlertsPage {
-            store: cfg
-        }
-    }
-
-    Component {
-        id: accessibilityKeyboardPage
-        AccessibilityKeyboardPage {
-            onOpen: id => root.select(id)
-        }
-    }
-
-    Component {
-        id: desktopPage
-        DesktopPage {
-            store: cfg
-            backend: root.backend
-            onScreenCornersRequested: screenCornersSheet.open()
-        }
-    }
-
-    Component {
-        id: windowsPage
-        WindowsPage {
-            store: cfg
-            system: sys
-            onLogOutRequested: logOutSheet.open()
-        }
-    }
-
-    Component {
-        id: defaultAppsPage
-        DefaultAppsPage {
-            backend: root.backend
-            onAppPickerRequested: (apps, texts, chosen) => appPicker.openWith(apps, texts, chosen)
-        }
-    }
-
-    Component {
-        id: menuBarPage
-        MenuBarPage {
-            store: cfg
-            hasBattery: root.hasBattery
-            backend: root.backend
-            onClockOptionsRequested: clockSheet.open()
-            onBatteryOptionsRequested: batteryOptionsSheet.open()
-        }
-    }
-
-    Component {
-        id: notificationsPage
-        NotificationsPage {
-            store: cfg
-            backend: root.backend
-            onAppRequested: name => root.select(root.notificationAppPrefix + name)
-        }
-    }
-
-    Component {
-        id: searchPage
-        SearchPage {
-            store: cfg
-            onHistoryDeleteRequested: deleteSearchHistory.open()
-            onClipboardClearRequested: {
-                clearClipboardHistory.alsoPinned = false;
-                clearClipboardHistory.open();
+                onAccepted: sys.act("delete fingerprint", {op: "fprint.delete", finger: deletePrint.finger}, "fprint.act")
             }
         }
     }
 
-    Component {
-        id: notificationAppPage
-        NotificationAppPage {
-            store: cfg
-            app: root.notificationApp
-        }
-    }
+    // Users: the page's state, for the sheets (null while another pane is shown).
+    readonly property var usersState: root.pageMade("UsersPage.qml")?.accountsState ?? null
 
-    Component {
-        id: calmPage
-        FocusPage {
-            store: cfg
-            backend: root.backend
-        }
-    }
-
-    Component {
-        id: lockPage
-        LockPage {
-            store: cfg
-            hasBattery: root.hasBattery
-            onMessageRequested: lockMessageSheet.open()
-        }
-    }
-
-    Component {
-        id: privacyPage
-        PrivacyPage {
-            backend: root.backend
-            system: sys
-            onOpen: id => root.select(id)
-            onDiskPasswordRequested: diskPassword.openSheet()
-            onSetupRequested: id => terminalSetup.openFor(id)
-        }
-    }
-
-    // Privacy & Security > Disk Encryption > Change Password… through UDisks2 (ADR-0045 OC-8).
-    DiskPasswordSheet {
-        id: diskPassword
-        system: sys
-        backend: root.backend
-    }
-
-    // Fingerprint & Security Key (ADR-0045 OC-6): the pane, the enrolment sheet and the deletion's confirmation.
-    Component {
-        id: fingerprintPage
-        FingerprintPage {
-            backend: root.backend
-            system: sys
-            onSetupRequested: id => terminalSetup.openFor(id)
-            onEnrollRequested: (finger, stages) => fingerprintEnroll.openFor(finger, stages)
-            onDeleteRequested: finger => deleteFingerprint.openFor(finger)
-        }
-    }
-
-    FingerprintEnrollSheet {
-        id: fingerprintEnroll
-        backend: root.backend
-        system: sys
-        onEnded: (root.pageItem as FingerprintPage)?.refresh()
-    }
-
-    // Delete…: asked first: a deleted fingerprint must be enrolled again.
-    Sheet {
-        id: deleteFingerprint
-        property string finger: ""
-        title: qsTr("Delete the fingerprint “%1”?").arg(fingerprintEnroll.fingerText(deleteFingerprint.finger))
-        message: qsTr("This finger will no longer unlock this computer, approve administrator prompts or run sudo.")
-        confirmText: qsTr("Delete")
-        destructive: true
-
-        function openFor(finger: string): void {
-            deleteFingerprint.finger = finger;
-            deleteFingerprint.open();
-        }
-
-        onAccepted: sys.act("delete fingerprint", {op: "fprint.delete", finger: deleteFingerprint.finger}, "fprint.act")
-    }
-
-    // Users (Q-59, ADR-0077): the pane, an account's sheet, Add Account…, and the steps an account's sheet hands over to.
-    Component {
-        id: usersPage
-        UsersPage {
-            backend: root.backend
-            system: sys
-            onAccountRequested: uid => accountSheet.openFor(uid)
-            onAddRequested: addAccount.openSheet()
-        }
-    }
-
-    // The page's state, for the sheets (null while another pane is shown).
-    readonly property var usersState: (root.pageItem as UsersPage)?.accountsState ?? null
-
-    AccountSheet {
+    LazySheet {
         id: accountSheet
-        system: sys
-        accountsState: root.usersState
-        generation: (root.pageItem as UsersPage)?.generation ?? 0
-        onRenameRequested: account => renameAccount.openFor(account)
-        onPasswordRequested: account => accountPassword.openFor(account)
-        onRemoveRequested: account => removeAccount.openFor(account)
-        onRevokeRequested: account => revokeAdmin.openFor(account)
+        file: "AccountSheet.qml"
+        given: ({system: sys})
+        follow: ({accountsState: () => root.usersState, generation: () => root.pageMade("UsersPage.qml")?.generation ?? 0})
+        on: ({
+                renameRequested: account => renameAccount.made().openFor(account),
+                passwordRequested: account => accountPassword.made().openFor(account),
+                removeRequested: account => removeAccount.made().openFor(account),
+                revokeRequested: account => revokeAdmin.made().openFor(account)
+            })
     }
 
-    AddAccountSheet {
+    LazySheet {
         id: addAccount
-        system: sys
-        accountsState: root.usersState
+        file: "AddAccountSheet.qml"
+        given: ({system: sys})
+        follow: ({accountsState: () => root.usersState})
     }
 
-    AccountPasswordSheet {
+    LazySheet {
         id: accountPassword
-        system: sys
+        file: "AccountPasswordSheet.qml"
+        given: ({system: sys})
     }
 
-    RemoveAccountSheet {
+    LazySheet {
         id: removeAccount
-        system: sys
+        file: "RemoveAccountSheet.qml"
+        given: ({system: sys})
     }
 
     // The full name: the sheet's own field, filled with the name it has.
-    Sheet {
+    LazySheet {
         id: renameAccount
-        property var account: null
-        title: renameAccount.account ? qsTr("Change the full name of “%1”").arg(renameAccount.account.name) : ""
-        message: qsTr("The full name is shown on the login and lock screens and in this list.")
-        withField: true
-        placeholder: qsTr("Full name")
-        confirmText: qsTr("Change Name")
-        confirmHandler: text => {
-            const problem = Users.fullNameProblem(text);
-            if (problem === "empty")
-                return qsTr("Type a name.");
-            if (problem === "long")
-                return qsTr("This name is too long.");
-            if (problem === "characters")
-                return qsTr("A full name cannot hold a comma or a colon.");
-            if (renameAccount.account === null || text.trim() === renameAccount.account.fullName)
-                return "";
-            if (!sys.act("rename account", {op: "account.setName", uid: renameAccount.account.uid, fullName: text.trim()}, "accounts.act") && sys.dev)
-                return qsTr("Not applied in a dev session.");
-            return "";
-        }
+        form: Component {
+            Sheet {
+                id: rename
+                property var account: null
+                title: rename.account ? qsTr("Change the full name of “%1”").arg(rename.account.name) : ""
+                message: qsTr("The full name is shown on the login and lock screens and in this list.")
+                withField: true
+                placeholder: qsTr("Full name")
+                confirmText: qsTr("Change Name")
+                confirmHandler: text => {
+                    const problem = Users.fullNameProblem(text);
+                    if (problem === "empty")
+                        return qsTr("Type a name.");
+                    if (problem === "long")
+                        return qsTr("This name is too long.");
+                    if (problem === "characters")
+                        return qsTr("A full name cannot hold a comma or a colon.");
+                    if (rename.account === null || text.trim() === rename.account.fullName)
+                        return "";
+                    if (!sys.act("rename account", {op: "account.setName", uid: rename.account.uid, fullName: text.trim()}, "accounts.act") && sys.dev)
+                        return qsTr("Not applied in a dev session.");
+                    return "";
+                }
 
-        function openFor(account: var): void {
-            renameAccount.account = account;
-            renameAccount.errorText = "";
-            renameAccount.setField(account.fullName);
-            renameAccount.open();
+                function openFor(account: var): void {
+                    rename.account = account;
+                    rename.errorText = "";
+                    rename.setField(account.fullName);
+                    rename.open();
+                }
+            }
         }
     }
 
     // Removing the administrator right: asked first, as every change that cannot be taken back by the same person.
-    Sheet {
+    LazySheet {
         id: revokeAdmin
-        property var account: null
-        title: revokeAdmin.account ? qsTr("Make “%1” a standard account?").arg(Users.shownName(revokeAdmin.account)) : ""
-        message: revokeAdmin.account && revokeAdmin.account.self
-            ? qsTr("You will no longer be able to install apps, change system settings or manage these accounts. Only another administrator can give the right back.")
-            : revokeAdmin.account ? qsTr("%1 will no longer be able to install apps, change system settings or manage these accounts. An administrator can give the right back.").arg(Users.shownName(revokeAdmin.account)) : ""
-        confirmText: qsTr("Make Standard")
-        destructive: true
+        form: Component {
+            Sheet {
+                id: revoke
+                property var account: null
+                title: revoke.account ? qsTr("Make “%1” a standard account?").arg(Users.shownName(revoke.account)) : ""
+                message: revoke.account && revoke.account.self
+                    ? qsTr("You will no longer be able to install apps, change system settings or manage these accounts. Only another administrator can give the right back.")
+                    : revoke.account ? qsTr("%1 will no longer be able to install apps, change system settings or manage these accounts. An administrator can give the right back.").arg(Users.shownName(revoke.account)) : ""
+                confirmText: qsTr("Make Standard")
+                destructive: true
 
-        function openFor(account: var): void {
-            revokeAdmin.account = account;
-            revokeAdmin.open();
-        }
+                function openFor(account: var): void {
+                    revoke.account = account;
+                    revoke.open();
+                }
 
-        onAccepted: {
-            if (revokeAdmin.account !== null)
-                sys.act("remove administrator", {op: "account.setAdmin", uid: revokeAdmin.account.uid, admin: false}, "accounts.act");
+                onAccepted: {
+                    if (revoke.account !== null)
+                        sys.act("remove administrator", {op: "account.setAdmin", uid: revoke.account.uid, admin: false}, "accounts.act");
+                }
+            }
         }
     }
 
     // The setups only Omarchy's terminal can do, behind the sheet that says why (ADR-0045 OC-0.4, OC-0.7): Keyboard's
     // Dictation, Battery's Hibernation, Privacy & Security's disk password without UDisks2, Fingerprint & Security Key, Sharing's
     // first Remote Login.
-    TerminalSetupSheet {
+    LazySheet {
         id: terminalSetup
-        system: sys
-        backend: root.backend
-    }
-
-    // A category of Privacy & Security: the section id names its key in the permission state (Privacy.js).
-    Component {
-        id: privacyCategoryPage
-        PrivacyCategoryPage {
-            backend: root.backend
-            system: sys
-            key: ({"privacy-location": "location", "privacy-background": "background", "privacy-camera": "camera",
-                    "privacy-remote-desktop": "remoteDesktop", "privacy-screen-sharing": "screencast"})[root.selectedId] ?? "location"
-        }
-    }
-
-    Component {
-        id: mousePage
-        MousePage {
-            backend: root.backend
-            onOpenRequested: id => root.select(id)
-        }
-    }
-
-    Component {
-        id: trackpadPage
-        TrackpadPage {
-            backend: root.backend
-            onOpenRequested: id => root.select(id)
-        }
-    }
-
-    Component {
-        id: printersPage
-        PrintersPage {
-            backend: root.backend
-            system: sys
-            onDetailsRequested: printer => printerSheet.openFor(printer)
-            onAddRequested: {
-                (root.pageItem as PrintersPage)?.startSearching();
-                addPrinter.openWith();
-            }
-        }
+        file: "TerminalSetupSheet.qml"
+        given: ({system: sys, backend: root.backend})
     }
 
     // Printers: a printer's sheet, Remove Printer…'s confirmation and Add Printer…; the page acts on the answers.
-    PrinterSheet {
+    LazySheet {
         id: printerSheet
-        onRemoveRequested: printer => removePrinter.openFor(printer)
-        onResumeRequested: name => (root.pageItem as PrintersPage)?.resume(name)
+        file: "PrinterSheet.qml"
+        on: ({
+                removeRequested: printer => removePrinter.made().openFor(printer),
+                resumeRequested: name => root.pageMade("PrintersPage.qml")?.resume(name)
+            })
     }
 
-    RemovePrinterSheet {
+    LazySheet {
         id: removePrinter
-        onRemove: name => (root.pageItem as PrintersPage)?.remove(name)
+        file: "RemovePrinterSheet.qml"
+        on: ({remove: name => root.pageMade("PrintersPage.qml")?.remove(name)})
     }
 
-    AddPrinterSheet {
+    LazySheet {
         id: addPrinter
-        found: (root.pageItem as PrintersPage)?.found ?? []
-        answered: (root.pageItem as PrintersPage)?.foundAnswered ?? false
-        onPicked: printer => (root.pageItem as PrintersPage)?.add(printer)
-        onShownChanged: {
-            if (!addPrinter.shown)
-                (root.pageItem as PrintersPage)?.stopSearching();
-        }
-    }
-
-    Component {
-        id: keyboardPage
-        KeyboardPage {
-            backend: root.backend
-            store: cfg
-            onShortcutsRequested: list => keyboardShortcuts.openWith(list, root.backend.bindingsFile)
-            onSourcesRequested: (sources, layouts) => inputSources.openWith(sources, layouts)
-            onSetupRequested: id => terminalSetup.openFor(id)
-        }
+        file: "AddPrinterSheet.qml"
+        follow: ({
+                found: () => root.pageMade("PrintersPage.qml")?.found ?? [],
+                answered: () => root.pageMade("PrintersPage.qml")?.foundAnswered ?? false
+            })
+        on: ({
+                picked: printer => root.pageMade("PrintersPage.qml")?.add(printer),
+                shownChanged: () => {
+                    if (!addPrinter.sheet.shown)
+                        root.pageMade("PrintersPage.qml")?.stopSearching();
+                }
+            })
     }
 
     // Keyboard: the shortcuts, read-only; Input Sources and the layout to add (the page writes each change).
-    KeyboardShortcutsSheet {
+    LazySheet {
         id: keyboardShortcuts
+        file: "KeyboardShortcutsSheet.qml"
     }
 
-    InputSourcesSheet {
+    LazySheet {
         id: inputSources
-        system: sys
-        backend: root.backend
-        onChanged: list => (root.pageItem as KeyboardPage)?.setSources(list)
-        onAddRequested: (layouts, used) => layoutPicker.openWith(layouts, used)
+        file: "InputSourcesSheet.qml"
+        given: ({system: sys, backend: root.backend})
+        on: ({
+                changed: list => root.pageMade("KeyboardPage.qml")?.setSources(list),
+                addRequested: (layouts, used) => layoutPicker.made().openWith(layouts, used)
+            })
     }
 
-    LayoutPickerSheet {
+    LazySheet {
         id: layoutPicker
-        onPicked: source => inputSources.add(source)
+        file: "LayoutPickerSheet.qml"
+        on: ({picked: source => inputSources.made().add(source)})
     }
 
-    Component {
-        id: generalPage
-        GeneralPage {
-            updateCount: updateState.count
-            onOpen: id => root.select(id)
-        }
-    }
-
-    Component {
-        id: softwareUpdatePage
-        SoftwareUpdatePage {
-            updates: updateState
-            store: cfg
-            system: sys
-            onInfoRequested: topic => updateSheet.openFor(topic)
-            onEndSessionRequested: action => (action === "restart" ? restartSheet : logOutSheet).open()
-        }
-    }
-
-    // Software Update's (i) sheets, More Info… and the other updates.
-    SoftwareUpdateSheet {
+    // Updates' sheets: the release notes and the other updates.
+    LazySheet {
         id: updateSheet
-        updates: updateState
-        store: cfg
+        file: "SoftwareUpdateSheet.qml"
+        given: ({updates: updateState})
     }
 
     // Software Update > Log Out…, Restart… (U14): asked first, in the words of the Grassfield menu; then the session ends the way
     // that menu ends it (grassfield-session-end: every application may keep its window to save its work).
-    Sheet {
+    LazySheet {
         id: logOutSheet
-        title: qsTr("Are you sure you want to quit all apps and log out now?")
-        message: qsTr("Open apps will be closed.")
-        confirmText: qsTr("Log Out")
-        onAccepted: updateState.endSession("logout")
+        form: Component {
+            Sheet {
+                title: qsTr("Are you sure you want to quit all apps and log out now?")
+                message: qsTr("Open apps will be closed.")
+                confirmText: qsTr("Log Out")
+                onAccepted: updateState.endSession("logout")
+            }
+        }
     }
 
-    Sheet {
+    LazySheet {
         id: restartSheet
-        title: qsTr("Are you sure you want to restart your computer now?")
-        message: qsTr("Open apps will be closed.")
-        confirmText: qsTr("Restart")
-        onAccepted: updateState.endSession("restart")
+        form: Component {
+            Sheet {
+                title: qsTr("Are you sure you want to restart your computer now?")
+                message: qsTr("Open apps will be closed.")
+                confirmText: qsTr("Restart")
+                onAccepted: updateState.endSession("restart")
+            }
+        }
     }
 
     // Update Now's end (U29, owner decision SU-M1): when the run this window watched asks for a restart or a log out, it asks
     // once; Later keeps the pane's row. Nothing restarts by itself.
-    Sheet {
+    LazySheet {
         id: finishSheet
-        property string action: "restart"
-        title: finishSheet.action === "restart" ? qsTr("Restart your computer to finish updating") : qsTr("Log out to finish updating Grassfield")
-        message: finishSheet.action === "restart" ? qsTr("The updates are installed. Open apps will be closed when the computer restarts.")
-            : qsTr("The new version of Grassfield starts when you log in again. Open apps will be closed.")
-        cancelText: finishSheet.action === "restart" ? qsTr("Restart Later") : qsTr("Log Out Later")
-        confirmText: finishSheet.action === "restart" ? qsTr("Restart") : qsTr("Log Out")
-        onAccepted: updateState.endSession(finishSheet.action)
+        form: Component {
+            Sheet {
+                id: finish
+                property string action: "restart"
+                title: finish.action === "restart" ? qsTr("Restart your computer to finish updating") : qsTr("Log out to finish updating Grassfield")
+                message: finish.action === "restart" ? qsTr("The updates are installed. Open apps will be closed when the computer restarts.")
+                    : qsTr("The new version of Grassfield starts when you log in again. Open apps will be closed.")
+                cancelText: finish.action === "restart" ? qsTr("Restart Later") : qsTr("Log Out Later")
+                confirmText: finish.action === "restart" ? qsTr("Restart") : qsTr("Log Out")
+                onAccepted: updateState.endSession(finish.action)
+            }
+        }
     }
 
     Connections {
         target: updateState
         function onRunFinished(result: string, restart: string): void {
             if (result === "done" && (restart === "restart" || restart === "logout") && !updateState.restartBlocked) {
-                finishSheet.action = restart;
-                finishSheet.open();
+                finishSheet.made().action = restart;
+                finishSheet.made().open();
             }
         }
     }
 
-    Component {
-        id: aboutPage
-        AboutPage {
-            backend: root.backend
-            system: sys
-        }
-    }
-
-    Component {
-        id: dateTimePage
-        DateTimePage {
-            backend: root.backend
-            system: sys
-            store: cfg
-            onSetRequested: wall => timeSheet.openAt(wall)
-        }
-    }
-
-    Component {
-        id: storagePage
-        StoragePage {
-            backend: root.backend
-            onAllVolumesRequested: volumesSheet.open()
-        }
-    }
-
     // Storage > All Volumes…: a sheet over the whole window.
-    VolumesSheet {
+    LazySheet {
         id: volumesSheet
-        backend: root.backend
-    }
-
-    Component {
-        id: loginItemsPage
-        LoginItemsPage {
-            backend: root.backend
-            system: sys
-            onAddRequested: apps => appPicker.openWith(apps)
-        }
-    }
-
-    // General > Sharing: Remote Login (ADR-0045 OC-7).
-    Component {
-        id: sharingPage
-        SharingPage {
-            backend: root.backend
-            system: sys
-            onSetupRequested: id => terminalSetup.openFor(id)
-        }
+        file: "VolumesSheet.qml"
+        given: ({backend: root.backend})
     }
 
     // Login Items > +: a sheet over the whole window; the page writes the choice.
-    AppPickerSheet {
+    LazySheet {
         id: appPicker
-        onChosen: app => (root.pageItem as LoginItemsPage)?.add(app)
-    }
-
-    Component {
-        id: languagePage
-        LanguagePage {
-            backend: root.backend
-            system: sys
-            store: cfg
-            onLogOutRequested: logOutSheet.open()
-        }
+        file: "AppPickerSheet.qml"
+        on: ({chosen: app => root.pageMade("LoginItemsPage.qml")?.add(app)})
     }
 
     // Date & Time > Set…: a sheet over the whole window; the page sends the answer to timedate1.
-    SetDateTimeSheet {
+    LazySheet {
         id: timeSheet
-        onChosen: wall => (root.pageItem as DateTimePage)?.setWallClock(wall)
+        file: "SetDateTimeSheet.qml"
+        on: ({chosen: wall => root.pageMade("DateTimePage.qml")?.setWallClock(wall)})
     }
 
     // Menu Bar > Clock Options…: a sheet over the whole window.
-    ClockOptionsSheet {
+    LazySheet {
         id: clockSheet
-        store: cfg
+        file: "ClockOptionsSheet.qml"
+        given: ({store: cfg})
     }
 
     // Search > Delete Search History…: asked first; Search forgets the results picked before now.
-    Sheet {
+    LazySheet {
         id: deleteSearchHistory
-        title: qsTr("Delete your search history?")
-        message: qsTr("Search forgets the results you picked, so it no longer puts them first.")
-        confirmText: qsTr("Delete")
-        destructive: true
-        onAccepted: cfg.set("search.historyResetAt", Date.now())
+        form: Component {
+            Sheet {
+                title: qsTr("Delete your search history?")
+                message: qsTr("Search forgets the results you picked, so it no longer puts them first.")
+                confirmText: qsTr("Delete")
+                destructive: true
+                onAccepted: cfg.set("search.historyResetAt", Date.now())
+            }
+        }
     }
 
     // Search > Clear Clipboard History…: asked first (Clear Clipboard History, then Clear). The shell's clipboard
     // history deletes the items not pinned; with "Also delete pinned items" the pinned ones too, from memory and the disk
     // (ADR-0034 §6). SearchPage.clearClipboard writes both keys at once.
-    Sheet {
+    LazySheet {
         id: clearClipboardHistory
-        title: qsTr("Clear your clipboard history?")
-        message: qsTr("The items you copied are deleted from Search. Pinned items stay unless you delete them too.")
-        confirmText: qsTr("Clear")
-        destructive: true
-        // "Also delete pinned items" (the check box of the body, built at the first opening).
-        property bool alsoPinned: false
-        onAccepted: (root.pageItem as SearchPage)?.clearClipboard(clearClipboardHistory.alsoPinned)
+        form: Component {
+            Sheet {
+                id: clearClipboard
+                title: qsTr("Clear your clipboard history?")
+                message: qsTr("The items you copied are deleted from Search. Pinned items stay unless you delete them too.")
+                confirmText: qsTr("Clear")
+                destructive: true
+                // "Also delete pinned items" (the check box of the body, built at the first opening).
+                property bool alsoPinned: false
+                onAccepted: root.pageMade("SearchPage.qml")?.clearClipboard(clearClipboard.alsoPinned)
 
-        bodyComponent: Component {
-            CheckBox {
-                id: alsoPinned
-                text: qsTr("Also delete pinned items")
-                onToggled: clearClipboardHistory.alsoPinned = alsoPinned.checked
+                bodyComponent: Component {
+                    CheckBox {
+                        id: alsoPinned
+                        text: qsTr("Also delete pinned items")
+                        onToggled: clearClipboard.alsoPinned = alsoPinned.checked
 
-                Binding {
-                    target: alsoPinned
-                    property: "checked"
-                    value: clearClipboardHistory.alsoPinned
+                        Binding {
+                            target: alsoPinned
+                            property: "checked"
+                            value: clearClipboard.alsoPinned
+                        }
+                    }
                 }
             }
         }
     }
 
     // Wallpaper > Screen Saver… (ADR-0032); Lock Screen Settings… in its note opens the Lock Screen pane.
-    ScreenSaverSheet {
+    LazySheet {
         id: screenSaverSheet
-        store: cfg
-        hasBattery: root.hasBattery
-        onLockScreenRequested: {
-            screenSaverSheet.close();
-            root.select("lock");
-        }
+        file: "ScreenSaverSheet.qml"
+        given: ({store: cfg})
+        follow: ({hasBattery: () => root.hasBattery})
+        on: ({lockScreenRequested: () => {
+                screenSaverSheet.sheet.close();
+                root.select("lock");
+            }})
     }
 
     // Lock Screen > Show message when locked > Set…
-    LockMessageSheet {
+    LazySheet {
         id: lockMessageSheet
-        store: cfg
+        file: "LockMessageSheet.qml"
+        given: ({store: cfg})
     }
 
     // Menu Bar > Battery Options…
-    BatteryOptionsSheet {
+    LazySheet {
         id: batteryOptionsSheet
-        store: cfg
+        file: "BatteryOptionsSheet.qml"
+        given: ({store: cfg})
     }
 
     // Desktop & Dock > Screen Corners…
-    ScreenCornersSheet {
+    LazySheet {
         id: screenCornersSheet
-        store: cfg
-        backend: root.backend
+        file: "ScreenCornersSheet.qml"
+        given: ({store: cfg, backend: root.backend})
     }
 
-    // Every sheet of the window. Each gives the keyboard focus back, when it closes, to what had it as the sheet appeared (the
-    // page's button that opened it; Sheet.open shows the sheet before it moves the focus into its panel): focusBack.
-    readonly property list<Item> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice,
+    // A pane's Restore Original Settings…: asked first, and undone from the same place.
+    LazySheet {
+        id: restoreSheet
+        form: Component {
+            Sheet {
+                id: restoring
+                property string pane: ""
+                title: restoring.pane === "general" ? qsTr("Restore all the original settings?") : qsTr("Restore the original settings of “%1”?").arg(root.titleOf(restoring.pane))
+                message: {
+                    const kept = restoring.pane === "general" ? qsTr("The computer’s own settings (network, displays, keyboard, date, accounts), the apps and folders in the Dock, the clipboard history and the screen reader stay as they are.")
+                        : restoring.pane === "desktop" ? qsTr("The apps and folders in the Dock stay.") : restoring.pane === "search" ? qsTr("The clipboard history stays as it is.") : "";
+                    return [restoring.pane === "general" ? qsTr("What you chose in every pane goes back to how it was at first.") : qsTr("What you chose in this pane goes back to how it was at first."), kept,
+                        qsTr("You can undo it at the end of the pane.")].filter(t => t !== "").join(" ");
+                }
+                confirmText: qsTr("Restore")
+
+                function openFor(pane: string): void {
+                    restoring.pane = pane;
+                    restoring.open();
+                }
+
+                onAccepted: root.restore(restoring.pane)
+            }
+        }
+    }
+
+    // The damaged settings file's Reset Everything….
+    LazySheet {
+        id: resetSheet
+        form: Component {
+            Sheet {
+                title: qsTr("Reset every setting of Grassfield?")
+                message: qsTr("Everything goes back to how it was at first, the apps in the Dock too. The damaged file is kept beside the new one.")
+                confirmText: qsTr("Reset Everything")
+                destructive: true
+                onAccepted: cfg.repair(true)
+            }
+        }
+    }
+
+    // Every sheet of the window, made or not.
+    readonly property list<LazySheet> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice,
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
         volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
-        removeAccount, renameAccount, revokeAdmin]
-
-    Instantiator {
-        model: root.sheets
-
-        delegate: Connections {
-            id: opener
-            required property Sheet modelData
-            target: opener.modelData
-
-            function onShownChanged(): void {
-                if (opener.modelData.shown)
-                    opener.modelData.focusBack = root.activeFocusItem;
-            }
-        }
-    }
+        removeAccount, renameAccount, revokeAdmin, restoreSheet, resetSheet]
 }

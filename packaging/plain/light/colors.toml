@@ -1,0 +1,26 @@
+# Grassfield's light appearance for Plain, Omarchy's text editor (packaging/bin/grassfield-plain). Every value is a token of
+# ui/tokens/tokens.json (tests/ci/plain_theme.py holds them), readable on the window's paper (4.5:1).
+mode = "light"
+
+accent = "#27723F"
+selection = "#D9E0DA"
+muted = "#55645B"
+
+background = "#FBFCFA"
+dark_background = "#EEF3ED"
+darker_background = "#E8EBE7"
+lighter_background = "#F3F6F2"
+
+foreground = "#1D1B18"
+dark_foreground = "#55645B"
+light_foreground = "#3D3B37"
+bright_foreground = "#1D1B18"
+
+red = "#C0302A"
+orange = "#964D08"
+yellow = "#816500"
+green = "#27723F"
+cyan = "#2F5878"
+blue = "#1F5FCC"
+magenta = "#7A3FC4"
+brown = "#836431"

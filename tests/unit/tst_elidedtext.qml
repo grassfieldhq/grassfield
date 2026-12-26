@@ -165,6 +165,34 @@ TestCase {
         tryVerify(() => tipOf(cut) === null, 1000, "gone after its fade: no tooltip at rest");
     }
 
+    // A long text (a notification of six sentences, What's New) is a column one reads, not a line as wide as the display, and whole
+    // (audit of 2026-12-24, A4-43).
+    function test_aLongTextIsAColumnInTheTooltip() {
+        const shown = cut.text;
+        cut.text = tc.longText + ". " + tc.longText + ". " + tc.longText + ". " + tc.longText + ".";
+        mouseMove(tc, row.x + 20, row.y + 12);
+        tryVerify(() => cut.tipShown, Tokens.controlTooltipDelay * 4);
+        const t = tipOf(cut);
+        verify(t.width <= Tokens.controlTooltipMaxWidth, "a column: " + t.width);
+        const label = labelOf(t);
+        verify(label.lineCount > 1, "on several lines");
+        verify(!label.truncated, "the whole text");
+        cut.text = shown;
+    }
+
+    // The text item of a tooltip.
+    function labelOf(item) {
+        const stack = [item];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (it.lineCount !== undefined)
+                return it;
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        return null;
+    }
+
     function test_noTooltipExistsAtRest() {
         // (after an earlier test's hover, its fade first)
         tryVerify(() => tipOf(cut) === null, 1000);

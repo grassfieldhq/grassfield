@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+pragma Translator: "AuthAgent" // docs/specs/i18n.md
 // Portions adapted from Omarchy shell/plugins/polkit/PolkitAgent.qml (omacom/omarchy, branch
 // quattro): PolkitAgent/AuthFlow wiring. Copyright (c) David Heinemeier Hansson, MIT License (upstream LICENSE,
 // basecamp/omarchy v4.0.4; notice shipped as packaging/licenses/omarchy-MIT.txt).
@@ -43,6 +44,12 @@ Scope {
     // The URL of a plain theme icon name for the sheet ("" for none: the sheet shows its lock alone). The host gives the
     // security process's lookup (the system theme only, whose directories the user cannot change); a harness gives none.
     property var iconSource: name => ""
+    // The session's own account (its login name), given by the host: the sheet then says whose password it asks for. Display only:
+    // what polkit checks is the chosen identity.
+    property string sessionUser: ""
+    // function(login name): how long pam_faillock refuses every password of that account now, in seconds (0: it does not, or it is
+    // not known), given by the host. Asked after a refusal, only to say so.
+    property var lockoutSeconds: null
 
     // Registration (ADR-0041 S3; the opus review of S3, MINOR-3, its delta review, MAJOR-1, and its round 2, MINOR-A). polkit
     // takes one agent per session, and Quickshell's PolkitAgent asks once, when it is made: a refusal only warns, and its
@@ -199,6 +206,8 @@ Scope {
 
     AuthDialogModel {
         id: dialogModel
+        sessionUser: root.sessionUser
+        lockoutSeconds: root.lockoutSeconds
         // Quickshell qmltypes name the AuthFlow property type without exporting it (metadata quirk).
         // qmllint disable unresolved-type
         flow: root.agentActive && !root.waiting ? root.agent.flow : null
@@ -321,6 +330,7 @@ Scope {
         function onLockedChanged(): void {
             if (!SheetSession.locked) {
                 dialogModel.noteUnlock();
+                root.holdKeys();
                 return;
             }
             root.sinkingKeys = false;
@@ -348,8 +358,17 @@ Scope {
                 dialogModel.clearRequested();
             } else if (root.heldByLock) {
                 dialogModel.noteUncovered();
+                root.holdKeys();
             }
         }
+    }
+
+    // A request that waited behind the lock or the screen saver is on screen again, over everything, and still held: its keys go to
+    // the sink, not to the window underneath, so Esc refuses it (R12: a request can always be refused with the keyboard); every other
+    // key goes nowhere, and only a click past the guard gives the sheet its field, as before.
+    function holdKeys(): void {
+        if (dialogModel.active && root.heldByLock && !root.userFocused)
+            root.sinkingKeys = true;
     }
 
     // The sink's linger ends when no key came for heldAfterUnlockMs, and at the latest sinkLingerMaxMs after the request
@@ -497,7 +516,7 @@ Scope {
                 // The action's theme icon (sanitized by the model), only when the system theme has it (no broken image;
                 // the host's lookup, review of 2dfd992).
                 appIconSource: root.iconSource(dialogModel.iconName)
-                heldNotice: root.heldByLock ? dialogModel.heldNotice(root.requestStartedAt, root.heldWhy) : ""
+                heldNotice: root.heldByLock && !root.userFocused ? dialogModel.heldNotice(root.requestStartedAt, root.heldWhy) : ""
                 inputEnabled: !root.sinkingKeys
                 // The sheet got the focus while the sink has the keys (a press on one of its controls within the guard, its
                 // own focusField, or its window activated with the sheet's scope focused): the sink takes it back. A focus

@@ -6,5 +6,7 @@ LockStill 1.0 LockStill.qml
 LockStills 1.0 LockStills.qml
 LockAvatar 1.0 LockAvatar.qml
 LockPublisher 1.0 LockPublisher.qml
+LockLayout 1.0 LockLayout.qml
+LockSwitchUser 1.0 LockSwitchUser.qml
 LockWallpaper 1.0 LockWallpaper.qml
 RealTimer 1.0 RealTimer.qml

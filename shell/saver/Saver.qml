@@ -7,6 +7,7 @@ import Grassfield.Ui
 import qs.lib
 import qs.services
 import "SaverModel.js" as SaverModel
+import "../lib/LockState.js" as LockState
 
 // The screen saver (ADR-0032; Settings > Wallpaper > Screen Saver): after screensaver.idleMinutes without input while the
 // session is unlocked, one opaque surface per display on the overlay layer shows the chosen saver (SaverView). The first
@@ -47,9 +48,12 @@ Scope {
     // ADR-0040 step 5 (ID-8): a saver on screen when a lock starts stays until the lock holds (then it is under the lock
     // surfaces), so the lock is not preceded by a flash of the desktop; at most SaverModel.UNTIL_LOCK_MAX_MS (a lock that
     // never confirms keeps trying on its own). `wasShown` is what was on screen before the lock flipped `locked`.
+    // Read from the published state itself, not from SessionState.lockStarting: that one follows a binding later than
+    // SessionState.locked, and between the two the saver hid, for good (the desktop showed until the lock held; the audit of
+    // 2026-12-24, A1-13; tests/unit/tst_savermodel.qml runs these lines).
     property bool wasShown: false
-    readonly property bool lockStarting: SessionState.lockStarting
-    readonly property bool shown: (root.lockStarting && root.wasShown) || (!SessionState.locked && !root.dismissed && (root.startedByHand || (monitor.enabled && monitor.isIdle)))
+    readonly property bool lockStarting: LockState.uiLockStarting(LockClient.known, LockClient.stale, LockClient.state)
+    readonly property bool shown: (LockState.uiLockStarting(LockClient.known, LockClient.stale, LockClient.state) && root.wasShown) || (!SessionState.locked && !root.dismissed && (root.startedByHand || (monitor.enabled && monitor.isIdle)))
     onLockStartingChanged: {
         if (root.lockStarting && root.wasShown)
             untilLockBound.restart();

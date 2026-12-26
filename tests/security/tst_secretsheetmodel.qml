@@ -316,7 +316,8 @@ TestCase {
         verify(m.server);
         verify(m.asksPassword);
         verify(!m.network);
-        compare(m.title, "Enter your name and password for the server “example.org”.");
+        compare(m.title, "Enter your name and password for this server.");
+        compare(m.serverLine, "example.org", "the name has its own line");
         compare(m.requesterName, "KIO");
         compare(m.requesterDetail, "Asked by the file service for an app.");
         compare(m.requesterDetails, [{key: "program", label: "Program", value: "KIO"}]);
@@ -343,7 +344,8 @@ TestCase {
         compare(stranger.requesterDetail, "Asked by an unidentified program.");
         compare(stranger.requesterPath, "/home/u/evil");
         compare(stranger.glyph, "exclamationmark-triangle");
-        compare(stranger.title, "Enter your name and password for the server “example.org”.", "the server stays a field of Grassfield's sentence");
+        compare(stranger.title, "Enter your name and password for this server.");
+        compare(stranger.serverLine, "example.org", "the server never joins the program's words");
     }
 
     function test_serverRealmIsTheServersUnverifiedText() {
@@ -351,7 +353,7 @@ TestCase {
         verify(m.hasCallerText);
         compare(m.callerTitle, "Authentication required");
         compare(m.callerIntro, "The server describes this login as follows. It is not verified:");
-        compare(m.title, "Enter your name and password for the server “example.org”.", "never the realm in the title's place");
+        compare(m.title, "Enter your name and password for this server.", "never the realm in the title's place");
     }
 
     function test_serverNameModes() {
@@ -365,7 +367,7 @@ TestCase {
         compare(sent, [{ok: true, password: "pw", choice: false}], "no name in the answer: the caller's stays");
         m.request = server({nameMode: "none"});
         verify(!m.asksName);
-        compare(m.title, "Enter your password for the server “example.org”.");
+        compare(m.title, "Enter your password for this server.");
         compare(m.loginName, "");
     }
 

@@ -836,6 +836,8 @@ FocusScope {
             x: root.rectOf(modelData.name).x
             y: root.rectOf(modelData.name).y
             selected: root.selected[modelData.name] === true
+            // The keyboard stays on the desktop: a screen reader says the icon the arrows reach from this (R-8.2).
+            Accessible.focused: root.activeFocus && root.current === modelData.name
             dropTarget: root.dropFolder === modelData.name
             key: root.isKey
             renaming: root.renaming === modelData.name

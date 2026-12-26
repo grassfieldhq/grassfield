@@ -1,0 +1,49 @@
+#!/bin/bash
+# Removable media mounted when they are connected (grassfield-automount.service): udiskie, held while the session is locked.
+#
+# A stick connected while the screen is locked is not opened: whoever walks by could otherwise have the kernel read a file system
+# of their choice on a session that is not theirs (docs/specs/security.md, "Lock coverage"). udiskie is stopped (SIGSTOP) for as
+# long as logind says this session is locked (LockedHint, which grassfield-security keeps: true once the lock holds, false once
+# the session is unlocked) and goes on at the unlock: udisks' signals of the meantime wait for it, so what is still connected is
+# mounted then, and nothing the person had ejected before comes back (a restart would mount everything again). What was mounted
+# before the lock stays mounted. No answer from logind: udiskie runs, as without this.
+#
+# An encrypted disk's password (ADR-0035 D-9, step 9c): udiskie runs grassfield-askpass, a gcr client, instead of its own GTK
+# dialog; the shell's secret sheet draws the prompt (or the stock gcr-prompter while the shell is not connected) and the helper
+# hands the passphrase back on its standard output. udiskie formats {device_presentation} (the device file) into its own argument
+# after splitting the line, so a disk's name never becomes another argument; a cancellation or any failure leaves the disk locked.
+#
+# It ends with udiskie, with its exit status (the unit's Restart= decides); systemd ends what is left of the unit, and its SIGTERM
+# is followed by a SIGCONT, so a held udiskie ends too.
+set -u
+
+udiskie --automount --no-notify --no-tray --password-prompt "/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}" &
+child=$!
+
+# This user's graphical session: the one uwsm named, else logind's own choice for the user.
+session=${XDG_SESSION_ID:-}
+[[ $session =~ ^[A-Za-z0-9]+$ ]] || session=$(loginctl show-user "$UID" -p Display --value 2>/dev/null)
+
+apply() {
+  case $(loginctl show-session "$session" -p LockedHint --value 2>/dev/null) in
+    yes) kill -STOP "$child" 2>/dev/null ;;
+    *) kill -CONT "$child" 2>/dev/null ;;
+  esac
+}
+
+# logind's signals: any line that names LockedHint, and the monitor's own first lines (the state may have changed before it
+# listened). A monitor that ends is started again.
+follow() {
+  local line
+  while :; do
+    apply
+    while IFS= read -r line; do
+      case $line in *LockedHint* | *"is owned by"*) apply ;; esac
+    done < <(exec gdbus monitor --system --dest org.freedesktop.login1 2>/dev/null)
+    sleep 5
+  done
+}
+follow &
+
+wait "$child"
+exit

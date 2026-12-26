@@ -663,6 +663,16 @@ Window {
         // The panel is a dialog named by its title (spec common rule 4; the window itself carries no accessible role).
         Accessible.role: Accessible.Dialog
         Accessible.name: panel.title
+
+        // Return on one of the panel's boxes or switches is its default button's (ActivationKeys.handReturn).
+        function handleKey(key: int, autoRepeat: bool): bool {
+            if (key !== Qt.Key_Return && key !== Qt.Key_Enter)
+                return false;
+            if (!autoRepeat)
+                panel.pressDefault();
+            return true;
+        }
+
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape || (event.key === Qt.Key_Period && (event.modifiers & Qt.ControlModifier))) {
                 panel.cancel();

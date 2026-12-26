@@ -309,6 +309,35 @@ TestCase {
         compare(m.currentIndex, 3);
     }
 
+    // Every MenuItem under `item` (told by what it reports: `highlighted` and `shortcut`), in the reading order.
+    function rowsIn(item) {
+        const out = [];
+        const stack = [item];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (it.highlighted !== undefined && it.shortcut !== undefined)
+                out.push(it);
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        return out;
+    }
+
+    // The keyboard stays on the menu; the row the keys reached is the one a screen reader is told about (R-8.2).
+    function test_theRowTheKeysReachIsSaid() {
+        const m = makeMenu();
+        const rows = rowsIn(m);
+        compare(rows.map(r => r.text), ["Alpha", "Beta", "Gamma", "Delta"]);
+        verify(rows.every(r => !r.Accessible.focused), "no row before a key");
+        keyClick(Qt.Key_Down);
+        verify(rows[0].Accessible.focused, "Alpha");
+        compare(rows[0].Accessible.description, "Ctrl+A");
+        keyClick(Qt.Key_Down);
+        verify(!rows[0].Accessible.focused);
+        verify(rows[2].Accessible.focused, "Gamma");
+        compare(rows.filter(r => r.Accessible.focused).length, 1, "one at a time");
+    }
+
     function test_returnActivatesCurrent() {
         const m = makeMenu();
         keyClick(Qt.Key_Down);
@@ -388,6 +417,27 @@ TestCase {
         // Down skips the disabled row.
         keyClick(Qt.Key_Down);
         compare(m.currentIndex, 3);
+    }
+
+    function test_theSwatchTheKeysReachIsSaid() {
+        const m = createTemporaryObject(swatchMenuComponent, testCase);
+        m.forceActiveFocus();
+        const swatches = [];
+        const stack = [m];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (it.objectName.startsWith("swatch_"))
+                swatches.push(it);
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        keyClick(Qt.Key_Down);
+        verify(swatches.every(w => !w.Accessible.focused));
+        keyClick(Qt.Key_Down);
+        verify(swatches[0].Accessible.focused);
+        keyClick(Qt.Key_Right);
+        verify(!swatches[0].Accessible.focused);
+        verify(swatches[1].Accessible.focused);
     }
 
     function test_swatchRowPointer() {
@@ -907,6 +957,42 @@ TestCase {
         mouseMove(testCase, d.x, d.y);
         tryVerify(() => menu.scrollY >= 2 * Tokens.menuItemHeight, 2000, "the strip moves the rows");
         mouseMove(testCase, 399, 399);
+    }
+
+    // The pointer rests in a long list; a key that scrolls the list keeps the highlight, whatever row slid under the pointer (audit of
+    // 2026-12-24, A2a-41: Home, then Return, in the list of languages set the computer to Traditional Chinese). A real move takes it.
+    function test_aRestingPointerDoesNotTakeWhatTheKeysChose() {
+        const room = createTemporaryObject(longComponent, testCase);
+        const menu = room.menu;
+        menu.measure();
+        menu.forceActiveFocus();
+        const x = 40, y = menu.y + menu.height / 2;
+        mouseMove(testCase, x, y);
+        tryVerify(() => menu.currentIndex >= 0, 1000, "the pointer chose a row");
+        keyClick(Qt.Key_End);
+        wait(150);
+        compare(menu.currentIndex, 19, "End");
+        keyClick(Qt.Key_Home);
+        wait(150);
+        compare(menu.currentIndex, 0, "Home");
+        mouseMove(testCase, x, y + Tokens.menuItemHeight);
+        tryVerify(() => menu.currentIndex > 0, 1000, "the pointer moved: its row");
+        mouseMove(testCase, 399, 399);
+    }
+
+    // The same when the menu had not heard of the pointer yet (it opened under a resting one): its first report changes nothing.
+    function test_aPointerThatWasThereFirstOnlySaysWhereItIs() {
+        const m = makeMenu();
+        keyClick(Qt.Key_Down);
+        compare(m.currentIndex, 0);
+        m.hoverRow(3, Qt.point(40, 60));
+        compare(m.currentIndex, 0, "at rest");
+        m.hoverRow(3, Qt.point(40, 60));
+        compare(m.currentIndex, 0, "and again when the rows redraw");
+        m.hoverRow(3, Qt.point(42, 61));
+        compare(m.currentIndex, 3, "it moved");
+        m.hoverRow(0, Qt.point(42, 61));
+        compare(m.currentIndex, 0, "no key since: the row under it, as when the wheel scrolls");
     }
 
     function test_aMenuThatFitsDoesNotScroll() {

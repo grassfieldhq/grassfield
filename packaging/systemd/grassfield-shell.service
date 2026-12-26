@@ -3,6 +3,8 @@ Description=Grassfield shell (menu bar, Dock, notifications, polkit agent)
 Documentation=file:///usr/share/doc/grassfield/README.md
 PartOf=graphical-session.target
 After=graphical-session.target
+# Applications look for the menu bridge once, as they start, and this shell starts them (autostart.lua starts every unit at once).
+After=grassfield-menu-bridge.service
 Requisite=graphical-session.target
 # Only inside the Grassfield session, never in the Omarchy session.
 ConditionEnvironment=GRASSFIELD_SESSION=1

@@ -2,9 +2,10 @@ import QtQuick
 import Grassfield.Ui
 
 // Accessibility (docs/audits/settings-parity-2026-10-26.md § Accessibility): a header card, then the sub-panes by section as
-// rows: Vision (Zoom, Display, Motion), Hearing (Alerts: the visual alert, cahier des charges section 13, Q-27), Physical and
-// Motor (Keyboard). A row opens its sub-pane (open, Main.qml); the toolbar's back button returns here. Not built: a screen
-// reader of its own, spoken text, voice and switch control, and the Speech and General sections.
+// rows: Vision (Screen Reader, Zoom, Display, Motion), Hearing (Alerts: the visual alert, cahier des charges section 13, Q-27),
+// Physical and Motor (Keyboard). A row opens its sub-pane (open, Main.qml); the toolbar's back button returns here. Then what Grassfield
+// does not have, said to the person who looks for it (audit 2, A8-22: the search leads here for these words) and never a switch that
+// does nothing.
 SettingsPage {
     id: root
 
@@ -13,12 +14,18 @@ SettingsPage {
 
     title: qsTr("Accessibility")
     // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
-    headingDetail: qsTr("Adapt this computer to the way you see, hear and move: zoom, the display, motion, alerts and the keyboard.")
+    headingDetail: qsTr("Adapt this computer to the way you see, hear and move: a screen reader, zoom, text size, motion, alerts and the keyboard.")
 
 
     SettingsGroup {
         caption: qsTr("Vision")
 
+        SettingsRow {
+            navigation: true
+            title: qsTr("Screen Reader")
+            symbol: "speaker"
+            onClicked: root.open("accessibility-screen-reader")
+        }
         SettingsRow {
             navigation: true
             title: qsTr("Zoom")
@@ -56,8 +63,25 @@ SettingsPage {
         SettingsRow {
             navigation: true
             title: qsTr("Keyboard")
-            symbol: "key"
+            symbol: "keyboard"
             onClicked: root.open("accessibility-keyboard")
+        }
+    }
+
+    SettingsGroup {
+        caption: qsTr("Not Available Yet")
+
+        SettingsRow {
+            title: qsTr("On-screen keyboard")
+            subtitle: qsTr("Typing with the pointer or by touch alone is not possible yet.")
+        }
+        SettingsRow {
+            title: qsTr("Live captions")
+            subtitle: qsTr("Grassfield does not write down what is said. A video’s own captions work in its app.")
+        }
+        SettingsRow {
+            title: qsTr("Colour filters")
+            subtitle: qsTr("There is no filter for colour blindness yet. Nothing in Grassfield is told by colour alone.")
         }
     }
 }

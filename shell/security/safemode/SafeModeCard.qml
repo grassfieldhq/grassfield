@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+pragma Translator: "SafeModeCard" // docs/specs/i18n.md
 import QtQuick
 import Grassfield.Ui
 

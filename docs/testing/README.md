@@ -120,7 +120,7 @@ Anything else that needs a real device or a real console is run in the VM too, n
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every pull request and every push to main, in a throwaway `archlinux:latest` container
+`.github/workflows/ci.yml` runs on every pull request and every push to main, in a throwaway `archlinux:latest` container (named by its digest; the two actions by their commit)
 with the runner's defaults only (no container option, device or host mount: the rules above, checked by
 `tests/shell/ci_workflow.sh`). The steps are `scripts/gates/ci.sh` commands, so a run can be replayed:
 

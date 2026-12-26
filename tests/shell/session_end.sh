@@ -10,6 +10,8 @@ trap 'rm -rf "$tmp"' EXIT
 fail=0
 check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi; }
 
+# No desktop entry of the machine the test runs on: an app goes by its window's class unless a case brings an entry.
+export XDG_DATA_HOME=$tmp/none XDG_DATA_DIRS=$tmp/none
 bin=$tmp/bin
 mkdir -p "$bin" "$tmp/state/omarchy"
 cat >"$bin/hyprctl" <<'PY'
@@ -207,6 +209,29 @@ check grep -q "^gdbus call .*org.freedesktop.Notifications.CloseNotification 42"
 desc="...and when nobody answered before the wait ran out (the logout is cancelled, exit 3)"
 FAKE_NOTIFY_HANG=1 GRASSFIELD_SESSION_END_ASK_TIMEOUT=2 FAKE_REFUSE="0x2" run "$two" logout
 check bash -c 'grep -q "CloseNotification 42" "$1/calls.log" && ! grep -q "uwsm stop" "$1/calls.log" && [[ $2 == 3 ]]' _ "$tmp" "$status"
+
+# A1-06: the notice names the app as the Dock does, and goes on by itself once the last window closed.
+mkdir -p "$tmp/data/applications"
+printf '[Desktop Entry]\nType=Application\nName=Kate\nName[fr]=Kate (éditeur)\nIcon=kate\n[Desktop Action x]\nName=Wrong\n' >"$tmp/data/applications/org.kde.kate.desktop"
+printf '[Desktop Entry]\nType=Application\nName=Écrivain\nIcon=writer\nStartupWMClass=soffice-writer\n' >"$tmp/data/applications/writer.desktop"
+export XDG_DATA_HOME=$tmp/data
+K='[{"address":"0x2","class":"org.kde.kate","title":"b"}]'
+desc="the notice names the app by its desktop entry, with its icon, never the window's class"
+FAKE_REFUSE="0x2" run "$K" logout
+check bash -c 'grep -q "^notify-send .*-i kate Not logged out yet Still open: Kate\. " "$1/calls.log" && ! grep "^notify-send" "$1/calls.log" | grep -q "org.kde.kate"' _ "$tmp"
+desc="...in the session's language"
+GRASSFIELD_LANG=fr_FR.UTF-8 FAKE_REFUSE="0x2" run "$K" logout
+check grep -q "^notify-send .*Session encore ouverte Encore ouvert.*Kate (éditeur)\. " "$tmp/calls.log"
+desc="...by the class its entry announces; an app without an entry goes by the last part of its id; several have no icon"
+FAKE_REFUSE="0x2 0x3" run '[{"address":"0x2","class":"Soffice-Writer","title":"b"},{"address":"0x3","class":"org.example.paint","title":"c"}]' logout
+check bash -c 'grep -q "^notify-send .*Still open: Écrivain, Paint\. " "$1/calls.log" && ! grep -q "^notify-send .* -i " "$1/calls.log"' _ "$tmp"
+export XDG_DATA_HOME=$tmp/none
+desc="while the notice waits, saving and closing the last window goes on by itself: the notice is taken away and the session ends"
+FAKE_NOTIFY_HANG=1 SEQ="$K $K $K $K $K $K $K $K []" FAKE_REFUSE="0x2" run "$K" logout
+check bash -c 'grep -qx "uwsm stop" "$1/calls.log" && grep -q "CloseNotification 42" "$1/calls.log" && [[ $(grep -c "^notify-send" "$1/calls.log") == 1 && $2 == 0 ]]' _ "$tmp" "$status"
+desc="...one empty list alone is not enough: an app can close its window and open its Save sheet"
+FAKE_NOTIFY_HANG=1 GRASSFIELD_SESSION_END_ASK_TIMEOUT=5 SEQ="$K $K $K $K $K $K $K $K [] $K" FAKE_REFUSE="0x2" run "$K" logout
+check bash -c '! grep -q "uwsm stop" "$1/calls.log" && [[ $2 == 3 ]]' _ "$tmp" "$status"
 
 desc="GF-025 review major 2: after the user's own 'Anyway' no last look and no second notice: the session ends on one click, one notice"
 FAKE_REFUSE="0x2" FAKE_NOTIFY_ANSWER=force FAKE_NOTIFY_ONCE=1 run "$two" logout

@@ -1,5 +1,9 @@
 #include "filelogic.h"
 
+#include "foldtext.h"
+
+#include "clockhours.h"
+
 #include <QCollator>
 #include <QCoreApplication>
 
@@ -375,7 +379,7 @@ QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &l
 {
     if (!when.isValid())
         return QStringLiteral("--");
-    const QString time = locale.toString(when.time(), QLocale::ShortFormat);
+    const QString time = grassfield::apps::shortTime(when.time(), locale);
     const qint64 days = when.date().daysTo(now.date());
     if (days == 0)
         return tr("Today at %1").arg(time);
@@ -551,6 +555,14 @@ QString trashInfoOriginalPath(const QByteArray &trashinfo)
     return {};
 }
 
+// The shell takes a picture as the wallpaper (shell/desktop/Wallpaper.qml `wallpaper use`); empty without a shell or without a path.
+QStringList useAsWallpaperCall(const QStringList &shellIpc, const QString &path)
+{
+    if (path.isEmpty() || shellIpc.isEmpty())
+        return {};
+    return QStringList{QStringLiteral("qs")} + shellIpc + QStringList{QStringLiteral("wallpaper"), QStringLiteral("use"), path};
+}
+
 QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded)
 {
     if (!succeeded || shellIpc.isEmpty())
@@ -560,15 +572,7 @@ QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded)
 
 QString foldForMatch(const QString &text)
 {
-    const QString decomposed = text.normalized(QString::NormalizationForm_D);
-    QString out;
-    out.reserve(decomposed.size());
-    for (const QChar c : decomposed) {
-        const QChar::Category cat = c.category();
-        if (cat != QChar::Mark_NonSpacing && cat != QChar::Mark_SpacingCombining && cat != QChar::Mark_Enclosing)
-            out.append(c);
-    }
-    return out.toCaseFolded().normalized(QString::NormalizationForm_C);
+    return grassfield::apps::foldText(text);
 }
 
 bool nameMatchesFilter(const QString &name, const QString &filter)

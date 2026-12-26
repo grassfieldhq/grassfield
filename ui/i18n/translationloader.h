@@ -4,10 +4,17 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QJsonObject>
+#include <QLibraryInfo>
+#include <QFile>
+#include <QHash>
 #include <QLocale>
 #include <QRegularExpression>
 #include <QString>
 #include <QTranslator>
+#include <QtEndian>
+
+#include <mutex>
 
 namespace grassfield::i18n {
 
@@ -38,6 +45,84 @@ inline QString translationsDir()
     return dir.isEmpty() ? QStringLiteral("/usr/share/grassfield/translations") : dir;
 }
 
+// The language of the words, as a locale: "fr_FR" for "fr". What names a language or picks a translated name (a desktop entry's
+// Name[fr], a keyboard layout's) reads this one, never the default locale, whose formats may be another region's (applyRegion).
+inline QLocale uiLocale()
+{
+    QString lang = systemLanguage();
+    lang.replace(QLatin1Char('-'), QLatin1Char('_'));
+    return QLocale(lang.section(QLatin1Char('.'), 0, 0).section(QLatin1Char('@'), 0, 0));
+}
+
+// The context of each English text of a compiled catalog, read from its file (Qt's own format, qtbase's qtranslator.cpp: a magic of
+// 16 bytes, then sections of a tag, a length and data; the messages section 0x69 holds each message as tagged fields, big-endian).
+// Empty for a file that is not one, or that was compiled without its contexts.
+inline QHash<QByteArray, QByteArray> catalogContexts(const QString &path)
+{
+    QHash<QByteArray, QByteArray> contexts;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return contexts;
+    const QByteArray data = file.readAll();
+    if (!data.startsWith(QByteArray::fromHex("3cb86418caef9c95cd211cbf60a1bddd")))
+        return contexts;
+    const auto length = [&data](qsizetype at) { return at + 4 <= data.size() ? qsizetype(qFromBigEndian<quint32>(data.constData() + at)) : data.size(); };
+    qsizetype at = 16;
+    while (at + 5 <= data.size() && quint8(data[at]) != 0x69)
+        at += 5 + length(at + 1);
+    if (at + 5 > data.size())
+        return contexts;
+    const qsizetype end = qMin(data.size(), at + 5 + length(at + 1));
+    QByteArray source, context;
+    for (at += 5; at < end;) {
+        const quint8 tag = quint8(data[at++]);
+        if (tag == 1) { // the message's end
+            if (!source.isEmpty() && !context.isEmpty() && !contexts.contains(source))
+                contexts.insert(source, context);
+            source.clear();
+            context.clear();
+        } else if (tag == 3 || tag == 6 || tag == 7 || tag == 8) { // translation, source text, context, comment
+            const qsizetype size = length(at);
+            if (size > end - at - 4)
+                break;
+            if (tag == 6)
+                source = data.mid(at + 4, size);
+            else if (tag == 7)
+                context = data.mid(at + 4, size);
+            at += 4 + size;
+        } else {
+            break;
+        }
+    }
+    return contexts;
+}
+
+// Grassfield's catalog. The QML engine gives a qsTr() the context of the first file of the call stack whose address it can read, and
+// Quickshell's addresses (qs:…) are none it can read: a text evaluated again because a shared control was clicked was therefore
+// looked up under that control's name ("Button"), not found, and turned back into English under the user's eyes. The catalog has one
+// French per English text (docs/specs/i18n.md), so a text its context does not have is looked up under the one that has it. Qt's
+// own texts (the contexts of its classes, QFileDialog…) are left to Qt's catalogs.
+class Catalog : public QTranslator
+{
+public:
+    using QTranslator::QTranslator;
+
+    QString translate(const char *context, const char *sourceText, const char *disambiguation = nullptr, int n = -1) const override
+    {
+        const QString found = QTranslator::translate(context, sourceText, disambiguation, n);
+        if (!found.isEmpty() || !context || !sourceText || (context[0] == 'Q' && context[1] >= 'A' && context[1] <= 'Z'))
+            return found;
+        // Read at the first text that needs it (texts are looked up from any thread).
+        std::call_once(m_read, [this] { m_contexts = catalogContexts(filePath()); });
+        const auto owner = m_contexts.constFind(QByteArray(sourceText));
+        return owner == m_contexts.constEnd() || *owner == context ? found : QTranslator::translate(owner->constData(), sourceText, disambiguation, n);
+    }
+
+private:
+    mutable std::once_flag m_read;
+    mutable QHash<QByteArray, QByteArray> m_contexts;
+};
+
 // Loads grassfield_<lang>.qm ("fr_FR" falls back to "fr") and installs it on the application.
 // Returns the translator now installed (owned by the application), or nullptr for English / no catalog.
 inline QTranslator *install(const QString &language, QTranslator *previous = nullptr)
@@ -57,7 +142,7 @@ inline QTranslator *install(const QString &language, QTranslator *previous = nul
         return nullptr;
 
     const QDir dir(translationsDir());
-    auto *translator = new QTranslator(QCoreApplication::instance());
+    auto *translator = new Catalog(QCoreApplication::instance());
     for (const QString &candidate : {lang, lang.section(QLatin1Char('_'), 0, 0)}) {
         if (translator->load(dir.absoluteFilePath(QStringLiteral("grassfield_%1.qm").arg(candidate)))) {
             QCoreApplication::installTranslator(translator);
@@ -86,9 +171,27 @@ inline QLocale formatsLocale(const QString &language, const QString &formats)
     return pair.language() == words.language() && pair.territory() == chosen.territory() ? pair : chosen;
 }
 
-// Call before creating the QML engine.
+// The region chosen in Settings (`region.formats` of grassfield.json, `config`) for the dates, the times and the numbers of an app:
+// one region for the whole session, as the shell's Translator.formats. Each app calls it where it reads its settings, at its start
+// and at every change of the file. What is already on screen follows when it is next drawn.
+inline void applyRegion(const QJsonObject &config)
+{
+    const QString formats = config.value(QStringLiteral("region")).toObject().value(QStringLiteral("formats")).toString();
+    QLocale::setDefault(formatsLocale(systemLanguage(), formats));
+}
+
+// Call before creating the QML engine. Qt's own words come with ours (the command line's help, Qt's dialogs): one language per
+// screen.
 inline void installForApplication()
 {
+    const QLocale language = uiLocale();
+    if (language.language() != QLocale::English && language.language() != QLocale::C) {
+        auto *qt = new QTranslator(QCoreApplication::instance());
+        if (qt->load(language, QStringLiteral("qtbase"), QStringLiteral("_"), QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+            QCoreApplication::installTranslator(qt);
+        else
+            delete qt;
+    }
     install(systemLanguage());
 }
 

@@ -49,6 +49,11 @@ TestCase {
             // fingerprint enrolment's stop (counted).
             property var commands: []
             property int stops: 0
+            function screens(): var {
+                return [];
+            }
+            function followBus(topic: string): void {
+            }
             function hasCommand(name: string): bool {
                 return commands.indexOf(name) >= 0;
             }
@@ -120,9 +125,14 @@ TestCase {
         return win.available.map(s => s.id);
     }
 
+    // The window's sheets, each made now (Main.qml LazySheet).
+    function madeSheets(win) {
+        return Array.from(win.sheets).map(s => s.made());
+    }
+
     // The sheet that has this signal or function (each sheet has its own), and that `also` accepts.
     function sheet(win, member, also) {
-        const s = win.sheets.find(x => x[member] !== undefined && (also === undefined || also(x)));
+        const s = madeSheets(win).find(x => x[member] !== undefined && (also === undefined || also(x)));
         verify(s, member);
         return s;
     }
@@ -135,16 +145,21 @@ TestCase {
     }
 
     function shownSheet(win) {
-        return win.sheets.find(x => x.shown) ?? null;
+        return win.sheets.find(x => x.shown)?.sheet ?? null;
     }
 
-    // The window declares every sheet (34), but builds none of their bodies with it: each sheet's content is made the first time
-    // it opens (Sheet.bodyComponent) and kept for the next time; a sheet without content of its own has only its text.
-    function test_noSheetBodyExistsBeforeItsFirstShow() {
+    // The window names its sheets and makes none of them with itself (audit 2, A9-05: they were a quarter of what opening Settings cost).
+    // One is made the first time it is asked for and kept; its content, the first time it opens (Sheet.bodyComponent).
+    function test_noSheetExistsBeforeItIsAskedFor() {
         const t = make(touchpad);
-        compare(t.win.sheets.length, 41, "35, and the six of Users (ADR-0077)");
+        compare(t.win.sheets.length, 43, "35, the six of Users (ADR-0077), Restore Original Settings… and the damaged file's Reset Everything…");
+        verify(t.win.sheets.every(s => s.sheet === null && !s.shown), "none with the window");
+        verify(find(t.win.contentItem, i => i.focusBack !== undefined && i.confirmText !== undefined) === null, "none in its content");
         const lazy = [];
-        for (const s of t.win.sheets) {
+        for (const door of t.win.sheets) {
+            const s = door.made();
+            verify(s !== null, door.file);
+            compare(door.made(), s, door.file + ": kept");
             verify(s.bodyItem === null, s.title + ": no body before the first show");
             // Only the body's loader is in the slot: an inline body would be built with the window (Timers and Connections
             // have no geometry).
@@ -397,14 +412,14 @@ TestCase {
         verify(pane);
         for (const topic of ["notes", "others"]) {
             for (const x of win.sheets)
-                x.close();
+                x.sheet?.close();
             pane.infoRequested(topic);
             const shown = shownSheet(win);
             verify(shown !== null, topic);
             compare(shown.topic, topic);
         }
         for (const x of win.sheets)
-            x.close();
+            x.sheet?.close();
         pane.endSessionRequested("logout");
         compare(shownSheet(win).confirmText, "Log Out");
         shownSheet(win).close();
@@ -464,7 +479,7 @@ TestCase {
             {id: "lock", signal: "messageRequested"}, {id: "desktop", signal: "screenCornersRequested"}, {id: "search", signal: "historyDeleteRequested"}];
         for (const c of cases) {
             for (const s of t.win.sheets)
-                s.close();
+                s.sheet?.close();
             showPage(t.win, c.id);
             const p = find(t.win.contentItem, i => i[c.signal] !== undefined);
             verify(p, c.signal);
@@ -473,7 +488,7 @@ TestCase {
         }
         // Screen Saver > Lock Screen Settings…: the sheet closes and Lock Screen shows.
         for (const s of t.win.sheets)
-            s.close();
+            s.sheet?.close();
         const saver = sheet(t.win, "lockScreenRequested");
         saver.open();
         saver.lockScreenRequested();
@@ -546,6 +561,7 @@ TestCase {
     // Every sheet of the window is in `sheets`, and each one gives the keyboard focus back to what had it when it appeared.
     function test_sheetsGiveTheFocusBack() {
         const t = make(testCase.touchpad);
+        const all = madeSheets(t.win);
         let count = 0;
         find(t.win.contentItem, i => {
             if (i.focusBack !== undefined && i.confirmText !== undefined)
@@ -554,7 +570,7 @@ TestCase {
         });
         compare(t.win.sheets.length, count, "every sheet is listed");
         verify(count >= 23);
-        for (const s of t.win.sheets) {
+        for (const s of all) {
             t.win.searchField.forceActiveFocus();
             verify(t.win.searchField.activeFocus);
             s.open();
@@ -571,9 +587,103 @@ TestCase {
         // Its +: the layout picker (not Add Printer…, which has a list of what was found).
         const picker = sheet(t.win, "picked", x => x.found === undefined);
         picker.open();
+        verify(picker.z > sources.z, "over the sheet it was opened from, whichever was made first");
         picker.close();
         compare(t.win.activeFocusItem, inSheet);
         sources.close();
+        picker.open();
+        sources.open();
+        verify(sources.z > picker.z);
+        sources.close();
+        picker.close();
+    }
+
+    // A search leads to the setting itself (audit 2, A13-13, A13-14): its row is scrolled to and marked for a moment, or its sheet opens; the
+    // arrows pass over a place without opening a sheet.
+    function test_aSearchLeadsToThePlace() {
+        const t = make(testCase.touchpad);
+        t.win.select("search#clipboard");
+        tryVerify(() => t.win.pageItem.title === "Search", 5000);
+        const row = findDeep(t.win.pageItem, i => i.place === "clipboard");
+        tryVerify(() => row.marked, 1000, "marked");
+        verify(row.mapToItem(t.win.pageItem, 0, 0).y + row.height <= t.win.pageItem.height, "in view");
+        compare(t.win.selectedId, "search");
+        tryVerify(() => !row.marked, 5000, "for a moment");
+        // Asked again on the page already there, scrolled so that the row is out of view (a tall item stands for a long pane).
+        const page = t.win.pageItem;
+        page.topMargin = 2000;
+        page.contentY = -2000;
+        t.win.select("search#clipboard");
+        tryVerify(() => row.marked, 1000, "marked again");
+        const y = row.mapToItem(page, 0, 0).y;
+        verify(y >= 0 && y + row.height <= page.height, "scrolled back into view");
+        t.win.select("wallpaper#screen-saver");
+        tryVerify(() => shownSheet(t.win) !== null, 5000);
+        compare(shownSheet(t.win).title, "Screen Saver");
+        shownSheet(t.win).close();
+        // The arrows, on the list of results.
+        t.win.searchField.text = "screen saver";
+        compare(t.win.filtered[0].id, "wallpaper#screen-saver");
+        verify(t.win.isShown("wallpaper#screen-saver") && !t.win.isShown("wallpaper"), "the result chosen, not its page");
+        t.win.stepTo("wallpaper#screen-saver");
+        wait(50);
+        compare(shownSheet(t.win), null, "no sheet under the arrows");
+        t.win.searchField.text = "";
+        // Their own account's password, once the accounts are known; then a new account.
+        t.win.select("users#password");
+        tryVerify(() => t.win.selectedId === "users" && t.win.pageItem.accountsState !== undefined, 5000);
+        compare(shownSheet(t.win), null, "which account is theirs is not known yet");
+        t.win.pageItem.accountsState = {admins: 1, accounts: [{uid: 1001, name: "bo", fullName: "Bo", admin: false, self: false}, {uid: 1000, name: "ada", fullName: "Ada", admin: true, self: true}]};
+        tryVerify(() => shownSheet(t.win) !== null, 5000);
+        compare(shownSheet(t.win).title, "Change the password of “Ada”");
+        shownSheet(t.win).close();
+        tryVerify(() => shownSheet(t.win) === null, 5000);
+        t.win.select("users#add");
+        tryVerify(() => shownSheet(t.win) !== null, 5000);
+        compare(shownSheet(t.win).title, "Add an account");
+        shownSheet(t.win).close();
+        // A stale or foreign place opens the page alone.
+        const other = make(testCase.touchpad, {startSection: "search#clipboard"});
+        const first = findDeep(other.win.pageItem, i => i.place === "clipboard");
+        tryVerify(() => first.marked, 2000, "asked for by another process, at the start");
+        compare(other.win.placeOf("search#nothing"), "");
+        compare(other.win.placeOf("notifications/a#b"), "", "an app may be called anything");
+        compare(other.win.paneOf("notifications/a#b"), "notifications/a#b");
+    }
+
+    // Back and forward from the keyboard (audit 2, A2b-22), as in Files and the Store.
+    function test_backAndForwardKeys() {
+        const t = make(testCase.touchpad);
+        showPage(t.win, "general");
+        showPage(t.win, "storage");
+        t.win.requestActivate();
+        tryVerify(() => t.win.active, 2000);
+        keyClick(Qt.Key_Left, Qt.AltModifier);
+        compare(t.win.selectedId, "general");
+        keyClick(Qt.Key_Right, Qt.AltModifier);
+        compare(t.win.selectedId, "storage");
+        keyClick(Qt.Key_BracketLeft, Qt.ControlModifier);
+        compare(t.win.selectedId, "general");
+        keyClick(Qt.Key_BracketRight, Qt.ControlModifier);
+        compare(t.win.selectedId, "storage");
+    }
+
+    // The window names no page and no sheet as a type (audit 2, A9-05): a type named in Main.qml, in a cast too, is read with everything
+    // it uses before the window's first frame, whether its pane is ever opened or not.
+    function test_theWindowReadsOnlyThePaneItShows() {
+        const x = new XMLHttpRequest();
+        x.open("GET", Qt.resolvedUrl("../../apps/settings/qml/Main.qml"), false);
+        x.send();
+        const code = x.responseText.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n").replace(/"[^"\n]*"/g, "");
+        const named = (code.match(/\b[A-Z]\w*(?:Page|Sheet)\b/g) || []).filter(n => n !== "SettingsPage" && n !== "LazySheet" && n !== "Sheet");
+        compare(named, []);
+        // Every pane the sidebar and the search know has its page, and every page opens.
+        const t = make(testCase.touchpad);
+        for (const s of t.win.sections)
+            verify(t.win.pageOf(s.id) !== null, s.id);
+        compare(t.win.pageOf("nothing"), null);
+        showPage(t.win, "nothing");
+        compare(t.win.pageItem.title, "Appearance", "an unknown section shows Appearance");
     }
 
     // The floating panel moved the list (ADR-0024 amendment 2026-11-03): at the top the first row is fully inside the list's
@@ -686,11 +796,12 @@ TestCase {
         wait(50);
         verify(glyphs().every(g => Qt.colorEqual(g.ink, Appearance.windowSecondary)), "not key: every symbol in the secondary ink");
         other.close();
-        // One symbol, one meaning: no two sections share a symbol (Q-42 made Calm and the former Quiet one pane).
+        // One symbol, one meaning: no two sections share a symbol (Q-42 made Calm and the former Quiet one pane), but the two Keyboards:
+        // the same thing and the same name (audit 2, A2b-13: Accessibility's wore a door key).
         const seen = {};
         for (const s of t.win.sections) {
-            verify(seen[s.icon] === undefined, "\"" + s.icon + "\" means " + seen[s.icon] + " and " + s.id);
-            seen[s.icon] = s.id;
+            verify(seen[s.icon] === undefined || seen[s.icon].title === s.title, "\"" + s.icon + "\" means " + (seen[s.icon] ?? {}).id + " and " + s.id);
+            seen[s.icon] = s;
         }
         // The former ids of Calm open it.
         compare(t.win.paneOf("focus"), "calm");
@@ -716,7 +827,7 @@ TestCase {
         compare(hubOf(access).text, "Accessibility");
         compare(access.Accessible.name, "Keyboard, in Accessibility");
         compare(own.Accessible.name, "Keyboard");
-        verify(own.modelData.icon !== access.modelData.icon, "two symbols for two meanings");
+        compare(access.modelData.icon, "keyboard", "a keyboard, not a key (A2b-13): the hub's name tells the two apart");
         t.win.searchField.text = "";
     }
 

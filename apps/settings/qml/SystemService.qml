@@ -73,6 +73,9 @@ QtObject {
 
     // `errors[tag]` while an action was refused because another of its tag still runs (ErrorNote words it).
     readonly property string busyMark: "\u0001busy"
+    // What the Backend answers when the person closed the password request (backend.cpp kCancelled): they know, and nothing
+    // failed, so no page says anything.
+    readonly property string cancelMark: "\u0001cancelled"
 
     // An action of that tag that may wait for the user still runs (Backend.pendingActions).
     function busy(tag: string): bool {
@@ -106,6 +109,10 @@ QtObject {
         function onFailed(tag: string, reason: string): void {
             if (!tag.endsWith(".act"))
                 return;
+            if (reason === root.cancelMark) {
+                root.clearError(tag);
+                return;
+            }
             const e = Object.assign({}, root.errors);
             e[tag] = reason !== "" ? reason : "-";
             root.errors = e;

@@ -87,6 +87,13 @@ T.ComboBox {
 
     FocusGuard {}
 
+    HitRoom {
+        onClicked: {
+            root.openedByKey = false;
+            root.popup.open();
+        }
+    }
+
     onModelChanged: root.currentIndex = Qt.binding(() => root.valueIndex)
 
     // The template steps the selection with the arrows; here every opening key shows the list instead.

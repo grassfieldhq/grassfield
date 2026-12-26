@@ -185,6 +185,10 @@ TEST(WallpaperGuard, NamesTheHelperByItsFileName)
 // Default Apps > Terminal asks xdg-terminal-exec which terminal it would open (it starts nothing); no other form of it is a query.
 TEST(QueryGuard, OnlyXdgTerminalExecPrintIdIsAQuery)
 {
+    // Updates asks how many of Omarchy's migrations are left; the same program with no argument shows the notice of the login.
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("/usr/lib/grassfield/grassfield-migrate-notify"), QStringLiteral("--pending")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("/usr/lib/grassfield/grassfield-migrate-notify")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("grassfield-migrate-notify"), QStringLiteral("--pending")}));
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("--print-id")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("--print-id"), QStringLiteral("rm")}));
@@ -617,7 +621,11 @@ TEST(LaunchGuard, OnlyUpdateNowAndTheSessionEnd)
     EXPECT_TRUE(isLaunch({launcher, QStringLiteral("omarchy-migrate")}));
     EXPECT_TRUE(isLaunch({end, QStringLiteral("logout")}));
     EXPECT_TRUE(isLaunch({end, QStringLiteral("restart")}));
-    // The runner takes no argument and is never found on PATH; its root helper is never Settings' to start.
+    // Its two other forms (docs/specs/updates.md U47, U48), each alone.
+    EXPECT_TRUE(isLaunch({runner, QStringLiteral("--without-grassfield")}));
+    EXPECT_TRUE(isLaunch({runner, QStringLiteral("--startup-files")}));
+    EXPECT_FALSE(isLaunch({runner, QStringLiteral("--startup-files"), QStringLiteral("--without-grassfield")}));
+    // The runner takes nothing else and is never found on PATH; its root helper is never Settings' to start.
     EXPECT_FALSE(isLaunch({runner, QStringLiteral("0123456789abcdef0123456789abcdef")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-update-run")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("/usr/lib/grassfield/grassfield-update-helper"), QStringLiteral("run"),
@@ -724,6 +732,15 @@ TEST(ActionGuard, DiagnosticReportExactly)
     EXPECT_FALSE(isReadOnlyQuery({report}));
     EXPECT_FALSE(isLaunch({report}));
     EXPECT_EQ(actionTimeoutMs({report}, 15000), 90000);
+    // General > At the Next Login: this person's own choice, one of the two sessions, and its one question; never `start`.
+    const QString login = QStringLiteral("/usr/lib/grassfield/grassfield-login");
+    EXPECT_TRUE(isReadOnlyQuery({login, QStringLiteral("get")}));
+    EXPECT_TRUE(isAllowedAction({login, QStringLiteral("set"), QStringLiteral("grassfield")}));
+    EXPECT_TRUE(isAllowedAction({login, QStringLiteral("set"), QStringLiteral("omarchy")}));
+    for (const QStringList &no : {QStringList{login}, QStringList{login, QStringLiteral("start")}, QStringList{login, QStringLiteral("set")},
+                                  QStringList{login, QStringLiteral("set"), QStringLiteral("other")}, QStringList{login, QStringLiteral("set"), QStringLiteral("omarchy"), QStringLiteral("x")},
+                                  QStringList{QStringLiteral("grassfield-login"), QStringLiteral("set"), QStringLiteral("omarchy")}})
+        EXPECT_FALSE(isAllowedAction(no) || isReadOnlyQuery(no));
     // Displays > Night Light: the shell's own helper, on or off, and its one question.
     const QString night = QStringLiteral("grassfield-nightshift");
     EXPECT_TRUE(isReadOnlyQuery({night, QStringLiteral("status")}));

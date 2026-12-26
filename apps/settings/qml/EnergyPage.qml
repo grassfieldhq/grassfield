@@ -105,6 +105,7 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "energy.act"
+        what: qsTr("The energy mode could not be changed")
     }
 
     DevNote {

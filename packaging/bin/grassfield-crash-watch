@@ -97,7 +97,7 @@ CGROUP_ROOT = os.environ.get("GRASSFIELD_CGROUP_ROOT") or "/sys/fs/cgroup"
 # The helpers cannot load Qt's .qm catalogs (standard library only), so each has its own. A no-break space (U+00A0) goes
 # inside the guillemets and before ":" as in translations/grassfield_fr.ts.
 TITLE = "%s quit unexpectedly"
-BODY = "It stopped unexpectedly (%s). The report is kept by the system: coredumpctl list."
+BODY = "Work you had not saved may be lost. You can open the app again."
 REOPEN = "Reopen"
 # An application killed for memory (systemd-oomd, the kernel's OOM killer): the notice names the application and says the computer ran out of
 # memory.
@@ -108,7 +108,7 @@ CATALOG = {
         MEMORY_TITLE: "Le système a fermé « %s » pour libérer de la mémoire",
         MEMORY_BODY: "La mémoire de l’ordinateur était saturée : le système a fermé l’app. Les modifications non enregistrées peuvent être perdues.",
         TITLE: "« %s » a quitté de façon inattendue",
-        BODY: "L’app s’est arrêtée de façon inattendue (%s). Le rapport est conservé par le système : coredumpctl list.",
+        BODY: "Le travail non enregistré est peut-être perdu. Vous pouvez rouvrir l’app.",
         REOPEN: "Rouvrir",
     },
 }
@@ -553,7 +553,7 @@ class Watcher:
             argv += ["-t", "0", "-p", "-w", "-A", "reopen=" + tr(REOPEN, names)]
         if info.get("kind") == "memory":
             return argv + ["--", tr(MEMORY_TITLE, names) % info["name"], tr(MEMORY_BODY, names)]
-        return argv + ["--", tr(TITLE, names) % info["name"], tr(BODY, names) % (info["signal"] or "crash")]
+        return argv + ["--", tr(TITLE, names) % info["name"], tr(BODY, names)]
 
     def retry(self, job, now):
         job["attempts"] += 1

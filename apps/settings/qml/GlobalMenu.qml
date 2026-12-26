@@ -73,23 +73,46 @@ Platform.MenuBar {
         }
     }
 
-    // View lists the sections, like the sidebar.
+    // View: back and forward, then the sidebar's own sections in its groups (audit 2, A2b-21: every sub-pane was listed too, forty-five
+    // rows, "Keyboard" twice and panes this computer does not have).
     Platform.Menu {
         id: viewMenu
         title: qsTr("View")
 
+        Platform.MenuItem {
+            text: qsTr("Back")
+            shortcut: "Ctrl+["
+            enabled: bar.win.canGoBack
+            onTriggered: bar.win.navBack()
+        }
+        Platform.MenuItem {
+            text: qsTr("Forward")
+            shortcut: "Ctrl+]"
+            enabled: bar.win.canGoForward
+            onTriggered: bar.win.navForward()
+        }
+        Platform.MenuSeparator {}
+
         Instantiator {
-            model: bar.win.sections
+            // The sidebar's sections, a separator before each new group.
+            model: bar.win.available.filter(s => s.parent === undefined).reduce((rows, s) => {
+                if (rows.length > 0 && rows[rows.length - 1].group !== s.group)
+                    rows.push({separator: true, group: s.group});
+                rows.push(s);
+                return rows;
+            }, [])
 
             delegate: Platform.MenuItem {
                 required property var modelData
 
+                separator: modelData.separator === true
                 // A single & marks a mnemonic in Qt menus: a literal one is doubled.
-                text: modelData.title.replace(/&/g, "&&")
+                text: (modelData.title ?? "").replace(/&/g, "&&")
                 onTriggered: bar.win.select(modelData.id)
             }
 
-            onObjectAdded: (index, object) => viewMenu.insertItem(index, object as Platform.MenuItem)
+            // After Back, Forward and their separator.
+            onObjectAdded: (index, object) => viewMenu.insertItem(index + 3, object as Platform.MenuItem)
             onObjectRemoved: (index, object) => viewMenu.removeItem(object as Platform.MenuItem)
         }
     }

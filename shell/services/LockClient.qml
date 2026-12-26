@@ -106,9 +106,11 @@ Singleton {
             if (root.path !== "")
                 root.arm();
         }
-        // A new security process has no lease yet: renew it at once if an application holds an inhibitor.
-        if (restarted && root.busInhibited)
-            root.sendInhibit();
+        // A new security process has no lease yet: renew at once what is held.
+        for (const lease of [inhibitLease, playingLease]) {
+            if (restarted && lease.held)
+                lease.send();
+        }
     }
 
     // Read now (a tmpfs file of one line), blocking: the FileView's handlers below take what it read.
@@ -311,37 +313,61 @@ Singleton {
         }
     }
 
-    // ---- the screen saver inhibitors' lease ----
-    // An application holds an org.freedesktop.ScreenSaver inhibitor (set by shell.qml from the menu bridge).
+    // ---- the leases ----
+    // An application holds an org.freedesktop.ScreenSaver inhibitor (set by shell.qml from the menu bridge): no idle dim, no idle
+    // lock, no automatic sleep.
     property bool busInhibited: false
-    onBusInhibitedChanged: root.sendInhibit()
+    // A player plays (set by shell.qml from Media): no automatic sleep; the lock and the displays go on as without it.
+    property bool mediaPlaying: false
 
-    function sendInhibit(): void {
-        if (root.securityRoot === "")
-            return;
-        if (inhibitProc.running) {
-            inhibitProc.again = true;
-            return;
-        }
-        inhibitProc.command = Client.command("inhibit", root.securityRoot, [Client.inhibitSeconds(root.busInhibited)]);
-        inhibitProc.running = true;
-    }
+    component Lease: QtObject {
+        id: lease
 
-    Process {
-        id: inhibitProc
+        // A key of LockClient.js IPC, and whether the lease is wanted.
+        required property string call
+        required property bool held
+        // It changed while a call ran: said again when that one ends.
         property bool again: false
-        onRunningChanged: {
-            if (!running && inhibitProc.again) {
-                inhibitProc.again = false;
-                Qt.callLater(root.sendInhibit);
+
+        function send(): void {
+            if (root.securityRoot === "")
+                return;
+            if (proc.running) {
+                lease.again = true;
+                return;
+            }
+            proc.command = Client.command(lease.call, root.securityRoot, [Client.inhibitSeconds(lease.held)]);
+            proc.running = true;
+        }
+
+        onHeldChanged: lease.send()
+
+        readonly property Process proc: Process {
+            onRunningChanged: {
+                if (!running && lease.again) {
+                    lease.again = false;
+                    Qt.callLater(lease.send);
+                }
             }
         }
+
+        readonly property Timer renew: Timer {
+            interval: Client.INHIBIT_RENEW_MS
+            repeat: true
+            running: lease.held
+            onTriggered: lease.send()
+        }
     }
 
-    Timer {
-        interval: Client.INHIBIT_RENEW_MS
-        repeat: true
-        running: root.busInhibited
-        onTriggered: root.sendInhibit()
+    Lease {
+        id: inhibitLease
+        call: "inhibit"
+        held: root.busInhibited
+    }
+
+    Lease {
+        id: playingLease
+        call: "playing"
+        held: root.mediaPlaying
     }
 }
