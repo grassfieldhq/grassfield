@@ -259,7 +259,7 @@ One pull request each. "R12" is the dedicated security review.
 | 2.3 | **Built.** Undo All (D-10) | 2.1 |
 | 2.4 | The 100 sentences and the tool that scores a model (D-10) | 2.2; the measure on the owner's machine |
 | 2.5 | Say (D-10) | 1.1, 2.3, 2.4 passed, R12 |
-| 2.6 | Dictation in the field of Search | |
+| 2.6 | **Built.** Dictation in the field of Search | |
 | 3.1 | **Built.** The diagnosis, without a model (D-11) | 1.1 |
 | 3.2 | **Built.** "Why is it slow?" in words, on this computer (D-11) | 1.2, 3.1, R12 |
 | 4.1 | **Built.** The text commands and the "text to send" view (A6, D-12) | 1.2, R12 |

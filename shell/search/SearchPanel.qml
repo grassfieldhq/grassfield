@@ -137,6 +137,12 @@ Variants {
             shown: win.shown
         }
 
+        // Whether the dictation tool is typing: its Return runs nothing.
+        Dictation {
+            id: dictation
+            active: win.shown
+        }
+
         // Unmapped after its fade-out: the view it showed resets now, never during the fade (U9).
         onMappedChanged: {
             if (!win.mapped)
@@ -640,6 +646,11 @@ Variants {
                 Keys.onPressed: event => {
                     const c = root.controller;
                     const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+                    // Dictation types the words here; a Return it sends with them runs nothing (Dictation.js).
+                    if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && dictation.holdsReturn()) {
+                        event.accepted = true;
+                        return;
+                    }
                     // The Clipboard view has its own keys (ClipboardView.keyAction); a key it does not use types into the field.
                     if (c.clipboardView) {
                         const action = ClipView.keyAction(event.key, event.modifiers, field.text === "", field.selectedText !== "");
@@ -1564,6 +1575,10 @@ Variants {
                             break;
                         case Qt.Key_Return:
                         case Qt.Key_Enter:
+                            if (dictation.holdsReturn()) {
+                                event.accepted = true;
+                                break;
+                            }
                             if (menu.currentIndex >= 0 && menu.currentIndex < box.visibleActions.length)
                                 menu.activated(box.visibleActions[menu.currentIndex], false);
                             event.accepted = true;
