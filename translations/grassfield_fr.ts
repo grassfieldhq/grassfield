@@ -2674,8 +2674,20 @@
         <translation>«&#xa0;%1&#xa0;» est protégé par un mot de passe&#xa0;: Fichiers ne peut pas le décompresser.</translation>
     </message>
     <message>
+        <source>“%1” is damaged or incomplete, or isn’t an archive. If you downloaded it, download it again.</source>
+        <translation>«&#xa0;%1&#xa0;» est abîmé ou incomplet, ou n’est pas une archive. Si vous l’avez téléchargé, téléchargez-le de nouveau.</translation>
+    </message>
+    <message>
+        <source>There isn’t enough space on the disk to create “%1”.</source>
+        <translation>Il n’y a pas assez de place sur le disque pour créer «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
         <source>There isn’t enough space on the disk to expand “%1”.</source>
         <translation>Il n’y a pas assez d’espace sur le disque pour décompresser «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>You don’t have permission to write in this folder, or to read one of the items.</source>
+        <translation>Vous n’avez pas le droit d’écrire dans ce dossier, ou de lire l’un des éléments.</translation>
     </message>
     <message>
         <source>“%1” can’t be expanded here.</source>
@@ -4150,6 +4162,25 @@
         <source>“%1” isn’t in this folder.</source>
         <translation>«&#xa0;%1&#xa0;» n’est pas dans ce dossier.</translation>
     </message>
+    <message>
+        <source>“%1” isn’t connected any more.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est plus connecté.</translation>
+    </message>
+    <message>
+        <source>This folder is read-only: you can open and copy its items, not change them.</source>
+        <translation>Ce dossier est en lecture seule&#xa0;: vous pouvez ouvrir et copier ses éléments, pas les modifier.</translation>
+    </message>
+    <message>
+        <source>This place has no Trash: “%1” will be deleted at once, and can’t be brought back.</source>
+        <translation>Cet endroit n’a pas de corbeille&#xa0;: «&#xa0;%1&#xa0;» sera supprimé tout de suite, et ne pourra pas être récupéré.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This place has no Trash: %n items will be deleted at once, and can’t be brought back.</source>
+        <translation>
+            <numerusform>Cet endroit n’a pas de corbeille&#xa0;:&#xa0;%n élément sera supprimé tout de suite, et ne pourra pas être récupéré.</numerusform>
+            <numerusform>Cet endroit n’a pas de corbeille&#xa0;:&#xa0;%n éléments seront supprimés tout de suite, et ne pourront pas être récupérés.</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source>%n items will be deleted immediately. You can’t undo this action.</source>
         <translation>
@@ -4199,12 +4230,20 @@
         <source>Ctrl+Super+T</source>
         <translation>Ctrl+Super+T</translation>
     </message>
+    <message>
+        <source>Delete…</source>
+        <translation>Supprimer…</translation>
+    </message>
     <message numerus="yes">
         <source>Rename %n Items…</source>
         <translation>
             <numerusform>Renommer %n élément…</numerusform>
             <numerusform>Renommer %n éléments…</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>Décompresser</translation>
     </message>
     <message numerus="yes">
         <source>Compress %n Items</source>
@@ -4338,6 +4377,14 @@
     <message>
         <source>Super+4</source>
         <translation>Super+4</translation>
+    </message>
+    <message>
+        <source>Original Location</source>
+        <translation>Emplacement d’origine</translation>
+    </message>
+    <message>
+        <source>Deleted</source>
+        <translation>Supprimé le</translation>
     </message>
     <message>
         <source>Send with LocalSend…</source>
@@ -4584,6 +4631,22 @@
             <numerusform>%n élément</numerusform>
             <numerusform>%n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Undone in “%1”: %2</source>
+        <translation>Annulé dans «&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Read-only folder</source>
+        <translation>Dossier en lecture seule</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Show Details</source>
+        <translation>Afficher les détails</translation>
     </message>
     <message numerus="yes">
         <source>%n of %1 selected</source>
@@ -6306,6 +6369,17 @@
     </message>
 </context>
 <context>
+    <name>DesktopNotice</name>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Fichiers</translation>
+    </message>
+</context>
+<context>
     <name>DesktopPage</name>
     <message>
         <source>Dock</source>
@@ -7749,12 +7823,20 @@
         <translation>Date de modification</translation>
     </message>
     <message>
+        <source>Deleted</source>
+        <translation>Supprimé le</translation>
+    </message>
+    <message>
         <source>Size</source>
         <translation>Taille</translation>
     </message>
     <message>
         <source>Kind</source>
         <translation>Type</translation>
+    </message>
+    <message>
+        <source>Was in</source>
+        <translation>Venait de</translation>
     </message>
 </context>
 <context>
@@ -7865,6 +7947,46 @@
         </translation>
     </message>
     <message>
+        <source>you don’t have permission</source>
+        <translation>vous n’en avez pas le droit</translation>
+    </message>
+    <message>
+        <source>the disk is read-only</source>
+        <translation>le disque est en lecture seule</translation>
+    </message>
+    <message>
+        <source>the disk is full</source>
+        <translation>le disque est plein</translation>
+    </message>
+    <message>
+        <source>the item isn’t there any more</source>
+        <translation>l’élément n’est plus là</translation>
+    </message>
+    <message>
+        <source>another item has this name</source>
+        <translation>un autre élément porte ce nom</translation>
+    </message>
+    <message>
+        <source>an app is using it</source>
+        <translation>une app l’utilise</translation>
+    </message>
+    <message>
+        <source>the name is too long</source>
+        <translation>le nom est trop long</translation>
+    </message>
+    <message>
+        <source>this disk can’t do it</source>
+        <translation>ce disque ne le permet pas</translation>
+    </message>
+    <message>
+        <source>the disk has a problem, or was taken out</source>
+        <translation>le disque a un problème, ou a été retiré</translation>
+    </message>
+    <message>
+        <source>the disk refused it</source>
+        <translation>le disque l’a refusé</translation>
+    </message>
+    <message>
         <source>%1 “%2”</source>
         <translation>%1 «&#xa0;%2&#xa0;»</translation>
     </message>
@@ -7925,6 +8047,13 @@
     <message>
         <source>About 1 minute</source>
         <translation>Environ 1 minute</translation>
+    </message>
+    <message numerus="yes">
+        <source>About %n hours</source>
+        <translation>
+            <numerusform>Environ&#xa0;%n heure</numerusform>
+            <numerusform>Environ&#xa0;%n heures</numerusform>
+        </translation>
     </message>
     <message>
         <source>Preparing…</source>
@@ -8373,13 +8502,6 @@
         <source>It changed while you were deciding. Open it again to decide on it as it is now.</source>
         <translation>Il a été modifié pendant que vous décidiez. Ouvrez-le à nouveau pour décider de sa version actuelle.</translation>
     </message>
-    <message numerus="yes">
-        <source>%n items were not opened.</source>
-        <translation>
-            <numerusform>%n élément n’a pas été ouvert.</numerusform>
-            <numerusform>%n éléments n’ont pas été ouverts.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>“%1” can’t be opened while Files is still expanding or compressing it.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut pas être ouvert tant que Fichiers le décompresse ou le compresse.</translation>
@@ -8462,7 +8584,7 @@
     </message>
     <message>
         <source>New Folder with Selection</source>
-        <translation>Nouveau dossier avec la sélection</translation>
+        <translation>le nouveau dossier avec la sélection</translation>
     </message>
     <message>
         <source>These items can’t be sent with LocalSend.</source>
@@ -8486,7 +8608,7 @@
     </message>
     <message>
         <source>Rename 1 Item</source>
-        <translation>Renommer 1 élément</translation>
+        <translation>le renommage de 1 élément</translation>
     </message>
     <message>
         <source>Files couldn’t keep the mark that says its contents came from the Internet on every file it holds, so nothing was expanded.</source>
@@ -8512,12 +8634,70 @@
         <source>“%1” can’t be moved or copied into itself.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut pas être déplacé ou copié dans lui-même.</translation>
     </message>
+    <message>
+        <source>Files is waiting for your answer</source>
+        <translation>Fichiers attend votre réponse</translation>
+    </message>
+    <message>
+        <source>The “%1” that was replaced is still in the Trash: another item has its name.</source>
+        <translation>Le «&#xa0;%1&#xa0;» qui avait été remplacé est encore dans la corbeille&#xa0;: un autre élément a pris son nom.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n replaced items are still in the Trash: other items have their names.</source>
+        <translation>
+            <numerusform>%n élément remplacé est encore dans la corbeille&#xa0;: un autre a pris son nom.</numerusform>
+            <numerusform>%n éléments remplacés sont encore dans la corbeille&#xa0;: d’autres ont pris leurs noms.</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source> and %n more</source>
         <translation>
             <numerusform> et %n autre</numerusform>
             <numerusform> et %n autres</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items were not opened. Open them one by one to see why.</source>
+        <translation>
+            <numerusform>%n élément n’a pas été ouvert. Ouvrez-les un par un pour savoir pourquoi.</numerusform>
+            <numerusform>%n éléments n’ont pas été ouverts. Ouvrez-les un par un pour savoir pourquoi.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This isn’t in the Trash any more.</source>
+        <translation>Cet élément n’est plus dans la corbeille.</translation>
+    </message>
+    <message>
+        <source>Opening “%1”…</source>
+        <translation>Ouverture de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Opening</source>
+        <translation>Ouverture de</translation>
+    </message>
+    <message>
+        <source>There may not be enough space on the disk. Free some, then open it again.</source>
+        <translation>Il n’y a peut-être plus assez de place sur le disque. Libérez-en, puis ouvrez-la de nouveau.</translation>
+    </message>
+    <message>
+        <source>Its file may be damaged. Download it again, or look for the app in Grassfield Store.</source>
+        <translation>Son fichier est peut-être abîmé. Téléchargez-le de nouveau, ou cherchez l’app dans Grassfield Store.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be started. Open it from Apps to see whether it still works, or choose another app with Open With.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être ouverte. Ouvrez-la depuis Apps pour voir si elle marche encore, ou choisissez une autre app avec «&#xa0;Ouvrir avec&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” could not be started. Installing it again from Grassfield Store may repair it.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être ouverte. La réinstaller depuis Grassfield Store peut la réparer.</translation>
     </message>
     <message numerus="yes">
         <source>Moving %n items…</source>
@@ -8539,6 +8719,14 @@
             <numerusform>Mise à la corbeille de %n élément…</numerusform>
             <numerusform>Mise à la corbeille de %n éléments…</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Détails</translation>
+    </message>
+    <message>
+        <source>The folder “%1” can’t be made again: the disk it was on isn’t there, or you don’t have permission. Drag the items out of the Trash to another folder.</source>
+        <translation>Le dossier «&#xa0;%1&#xa0;» ne peut pas être recréé&#xa0;: le disque où il était n’est pas là, ou vous n’en avez pas le droit. Faites glisser les éléments de la corbeille vers un autre dossier.</translation>
     </message>
     <message numerus="yes">
         <source>Putting back %n items…</source>
@@ -8568,22 +8756,49 @@
     </message>
     <message>
         <source>Make Link</source>
-        <translation>Créer un lien</translation>
+        <translation>le lien</translation>
     </message>
     <message>
         <source>Make Links</source>
-        <translation>Créer des liens</translation>
+        <translation>les liens</translation>
     </message>
     <message numerus="yes">
         <source>Rename %n Items</source>
         <translation>
-            <numerusform>Renommer %n élément</numerusform>
-            <numerusform>Renommer %n éléments</numerusform>
+            <numerusform>le renommage de&#xa0;%n élément</numerusform>
+            <numerusform>le renommage de&#xa0;%n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Files could not finish</source>
+        <translation>Fichiers n’a pas pu terminer</translation>
+    </message>
+    <message>
+        <source>“%1” is only one part of an archive made in several: Files can’t put the parts together. Ask for it in one piece, or look for an app that does in Grassfield Store.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est qu’un morceau d’une archive en plusieurs parties&#xa0;: Fichiers ne sait pas les réunir. Demandez-la en un seul fichier, ou cherchez une app qui le fait dans Grassfield Store.</translation>
     </message>
     <message>
         <source>A link keeps its own permissions: change the original item’s.</source>
         <translation>Un lien garde ses propres autorisations&#xa0;: modifiez celles de l’élément original.</translation>
+    </message>
+    <message>
+        <source>Waiting for your answer</source>
+        <translation>En attente de votre réponse</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %n items</source>
+        <translation>
+            <numerusform>%1 sur&#xa0;%n élément</numerusform>
+            <numerusform>%1 sur&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 can’t be undone: its items aren’t there any more.</source>
+        <translation>Impossible d’annuler&#xa0;%1&#xa0;: ses éléments ne sont plus là.</translation>
+    </message>
+    <message>
+        <source>This can’t be done again: the item it replaces can’t be moved to the Trash.</source>
+        <translation>Impossible de rétablir&#xa0;: l’élément à remplacer ne peut pas être mis à la corbeille.</translation>
     </message>
     <message>
         <source>Only files and folders can be tagged.</source>
@@ -9408,6 +9623,10 @@
         <translation>Applications</translation>
     </message>
     <message>
+        <source>The connection was cancelled.</source>
+        <translation>La connexion a été annulée.</translation>
+    </message>
+    <message>
         <source>Recents</source>
         <translation>Récents</translation>
     </message>
@@ -9468,12 +9687,24 @@
         <translation>Le serveur est introuvable.</translation>
     </message>
     <message>
+        <source>The server “%1” can’t be found. Check its name and your network connection.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» est introuvable. Vérifiez son nom et votre connexion au réseau.</translation>
+    </message>
+    <message>
         <source>The server isn’t responding.</source>
         <translation>Le serveur ne répond pas.</translation>
     </message>
     <message>
+        <source>The server “%1” isn’t responding. It may be off, or on another network.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» ne répond pas. Il est peut-être éteint, ou sur un autre réseau.</translation>
+    </message>
+    <message>
         <source>The server didn’t accept the name or the password.</source>
         <translation>Le serveur n’a pas accepté le nom ou le mot de passe.</translation>
+    </message>
+    <message>
+        <source>The server “%1” didn’t accept the name or the password.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» n’a pas accepté le nom ou le mot de passe.</translation>
     </message>
     <message>
         <source>The disk can’t be opened.</source>
@@ -9501,6 +9732,10 @@
     <message>
         <source>This folder is empty.</source>
         <translation>Ce dossier est vide.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
     </message>
 </context>
 <context>
@@ -10275,6 +10510,10 @@
             <numerusform>Couper %n éléments</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Delete…</source>
+        <translation>Supprimer…</translation>
+    </message>
     <message numerus="yes">
         <source>Copy %n Items</source>
         <translation>
@@ -10765,6 +11004,13 @@
     <message>
         <source>Go to:</source>
         <translation>Aller à&#xa0;:</translation>
+    </message>
+</context>
+<context>
+    <name>GrassfieldAskUserAction</name>
+    <message>
+        <source>“%1” can’t have this name there.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas garder ce nom à cet endroit.</translation>
     </message>
 </context>
 <context>
@@ -11691,6 +11937,10 @@
         <translation>ce type d’image ne peut pas pivoter sans perte de qualité</translation>
     </message>
     <message>
+        <source>it could not be written, so it was left as it is</source>
+        <translation>elle n’a pas pu être écrite, elle est donc restée telle quelle</translation>
+    </message>
+    <message>
         <source>its group could not be kept, so it was left as it is</source>
         <translation>son groupe n’aurait pas pu être conservé, elle a été laissée telle quelle</translation>
     </message>
@@ -11839,6 +12089,14 @@
     <message>
         <source>%1 (%2 bytes)</source>
         <translation>%1 (%2 octets)</translation>
+    </message>
+    <message>
+        <source>Was in:</source>
+        <translation>Venait de&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Deleted:</source>
+        <translation>Supprimé le&#xa0;:</translation>
     </message>
     <message>
         <source>Open with</source>
@@ -12520,6 +12778,10 @@
         <translation>Masquer les détails</translation>
     </message>
     <message>
+        <source>%1: %2</source>
+        <translation>%1&#xa0;:&#xa0;%2</translation>
+    </message>
+    <message>
         <source>Apply to All</source>
         <translation>Appliquer à tous</translation>
     </message>
@@ -12537,14 +12799,6 @@
     <message>
         <source>A folder named “%1” already exists in this location.</source>
         <translation>Un dossier nommé «&#xa0;%1&#xa0;» existe déjà à cet emplacement.</translation>
-    </message>
-    <message>
-        <source>An older item named “%1” already exists in this location.</source>
-        <translation>Un élément plus ancien nommé «&#xa0;%1&#xa0;» existe déjà à cet emplacement.</translation>
-    </message>
-    <message>
-        <source>A newer item named “%1” already exists in this location.</source>
-        <translation>Un élément plus récent nommé «&#xa0;%1&#xa0;» existe déjà à cet emplacement.</translation>
     </message>
     <message>
         <source>An item named “%1” already exists in this location.</source>
@@ -12601,10 +12855,6 @@
     <message>
         <source>Rename</source>
         <translation>Renommer</translation>
-    </message>
-    <message>
-        <source>Rename replaces the characters the destination doesn’t allow with “_”.</source>
-        <translation>Renommer remplace par «&#xa0;_&#xa0;» les caractères que la destination n’accepte pas.</translation>
     </message>
     <message>
         <source>Try Again</source>
@@ -12670,22 +12920,6 @@
         <source>OK</source>
         <translation>OK</translation>
     </message>
-    <message>
-        <source>Do you want to keep both, or replace it with the one you’re moving? A replaced item can’t be recovered.</source>
-        <translation>Voulez-vous garder les deux, ou le remplacer par celui que vous déplacez&#xa0;? Un élément remplacé ne peut pas être récupéré.</translation>
-    </message>
-    <message>
-        <source>Do you want to keep both, or replace it with the one you’re copying? A replaced item can’t be recovered.</source>
-        <translation>Voulez-vous garder les deux, ou le remplacer par celui que vous copiez&#xa0;? Un élément remplacé ne peut pas être récupéré.</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the one you’re moving? A replaced item can’t be recovered.</source>
-        <translation>Voulez-vous le remplacer par celui que vous déplacez&#xa0;? Un élément remplacé ne peut pas être récupéré.</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the one you’re copying? A replaced item can’t be recovered.</source>
-        <translation>Voulez-vous le remplacer par celui que vous copiez&#xa0;? Un élément remplacé ne peut pas être récupéré.</translation>
-    </message>
     <message numerus="yes">
         <source>Do you want to move these %n items to the Trash?</source>
         <translation>
@@ -12729,6 +12963,68 @@
     <message>
         <source>Show Certificate</source>
         <translation>Afficher le certificat</translation>
+    </message>
+    <message>
+        <source>The folder “%1” isn’t there any more.</source>
+        <translation>Le dossier «&#xa0;%1&#xa0;» n’existe plus.</translation>
+    </message>
+    <message>
+        <source>“%1” was in this folder, in “%2”. Make the folder again and put it back there?</source>
+        <translation>«&#xa0;%1&#xa0;» était dans ce dossier, dans «&#xa0;%2&#xa0;». Recréer le dossier et l’y remettre&#xa0;?</translation>
+    </message>
+    <message>
+        <source>These items were in this folder, in “%1”. Make the folder again and put them back there?</source>
+        <translation>Ces éléments étaient dans ce dossier, dans «&#xa0;%1&#xa0;». Recréer le dossier et les y remettre&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Make the Folder</source>
+        <translation>Recréer le dossier</translation>
+    </message>
+    <message>
+        <source>“%1” is in the Trash.</source>
+        <translation>«&#xa0;%1&#xa0;» est dans la corbeille.</translation>
+    </message>
+    <message numerus="yes">
+        <source>These %n items are in the Trash.</source>
+        <translation>
+            <numerusform>Cet élément est dans la corbeille.</numerusform>
+            <numerusform>Ces&#xa0;%n éléments sont dans la corbeille.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Its folder “%1” is in the Trash too. Put the folder back in its place to open the document?</source>
+        <translation>Son dossier «&#xa0;%1&#xa0;» est lui aussi dans la corbeille. Remettre le dossier à sa place pour ouvrir le document&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Put it back in its place to open it? What you change in the Trash is erased with it.</source>
+        <translation>Le remettre à sa place pour l’ouvrir&#xa0;? Ce que vous changez dans la corbeille est effacé avec elle.</translation>
+    </message>
+    <message>
+        <source>Put them back in their places to open them? What you change in the Trash is erased with it.</source>
+        <translation>Les remettre à leur place pour les ouvrir&#xa0;? Ce que vous changez dans la corbeille est effacé avec elle.</translation>
+    </message>
+    <message>
+        <source>Put Back and Open</source>
+        <translation>Remettre et ouvrir</translation>
+    </message>
+    <message>
+        <source>Undo can’t bring back the “%1” that was replaced.</source>
+        <translation>«&#xa0;Annuler&#xa0;» ne peut pas rendre le «&#xa0;%1&#xa0;» qui a été remplacé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Undo can’t bring back the %n items that were replaced.</source>
+        <translation>
+            <numerusform>«&#xa0;Annuler&#xa0;» ne peut pas rendre l’élément qui a été remplacé.</numerusform>
+            <numerusform>«&#xa0;Annuler&#xa0;» ne peut pas rendre les&#xa0;%n éléments qui ont été remplacés.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>It would only delete the copy, and nothing would be left of either one.</source>
+        <translation>Il ne resterait ni l’ancien ni le nouveau&#xa0;: seule la copie serait supprimée.</translation>
+    </message>
+    <message>
+        <source>Delete the Copy</source>
+        <translation>Supprimer la copie</translation>
     </message>
     <message>
         <source>There is no application set to open the document “%1”.</source>
@@ -12841,6 +13137,54 @@
     <message>
         <source>Open with %1</source>
         <translation>Ouvrir avec %1</translation>
+    </message>
+    <message>
+        <source>“%2” already has a folder named “%1”.</source>
+        <translation>«&#xa0;%2&#xa0;» contient déjà un dossier nommé «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%2” already has an item named “%1”.</source>
+        <translation>«&#xa0;%2&#xa0;» contient déjà un élément nommé «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Do you want to keep both, or replace it with the one you’re moving?</source>
+        <translation>Voulez-vous garder les deux, ou le remplacer par celui que vous déplacez&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Do you want to keep both, or replace it with the one you’re copying?</source>
+        <translation>Voulez-vous garder les deux, ou le remplacer par celui que vous copiez&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Do you want to replace it with the one you’re moving?</source>
+        <translation>Voulez-vous le remplacer par celui que vous déplacez&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Do you want to replace it with the one you’re copying?</source>
+        <translation>Voulez-vous le remplacer par celui que vous copiez&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The replaced item goes to the Trash.</source>
+        <translation>L’élément remplacé va à la corbeille.</translation>
+    </message>
+    <message>
+        <source>The replaced item can’t be recovered.</source>
+        <translation>L’élément remplacé ne pourra pas être récupéré.</translation>
+    </message>
+    <message>
+        <source>%1 (newer)</source>
+        <translation>%1 (plus récent)</translation>
+    </message>
+    <message>
+        <source>Already there</source>
+        <translation>Déjà là</translation>
+    </message>
+    <message>
+        <source>The one you’re moving</source>
+        <translation>Celui que vous déplacez</translation>
+    </message>
+    <message>
+        <source>The one you’re copying</source>
+        <translation>Celui que vous copiez</translation>
     </message>
     <message>
         <source>This file contains an app made for another operating system, which can’t work on Linux.</source>
@@ -15708,6 +16052,273 @@
     </message>
 </context>
 <context>
+    <name>OperationError</name>
+    <message>
+        <source>Try again in a moment.</source>
+        <translation>Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>Files moved before that: %1 of %2; the others are still in their folder.</source>
+        <translation>Fichiers déplacés avant cela&#xa0;:&#xa0;%1 sur&#xa0;%2&#xa0;; les autres sont toujours dans leur dossier.</translation>
+    </message>
+    <message>
+        <source>Files copied before that: %1 of %2.</source>
+        <translation>Fichiers copiés avant cela&#xa0;:&#xa0;%1 sur&#xa0;%2.</translation>
+    </message>
+    <message>
+        <source>Nothing was copied.</source>
+        <translation>Rien n’a été copié.</translation>
+    </message>
+    <message>
+        <source>What wasn’t moved is still in its folder.</source>
+        <translation>Ce qui n’a pas été déplacé est toujours dans son dossier.</translation>
+    </message>
+    <message>
+        <source>“%1” was taken out, so the move stopped.</source>
+        <translation>«&#xa0;%1&#xa0;» a été retiré&#xa0;: le déplacement s’est arrêté.</translation>
+    </message>
+    <message>
+        <source>“%1” was taken out, so this stopped.</source>
+        <translation>«&#xa0;%1&#xa0;» a été retiré&#xa0;: l’opération s’est arrêtée.</translation>
+    </message>
+    <message>
+        <source>“%1” was taken out, so the copy stopped.</source>
+        <translation>«&#xa0;%1&#xa0;» a été retiré&#xa0;: la copie s’est arrêtée.</translation>
+    </message>
+    <message>
+        <source>Your originals are all still here.</source>
+        <translation>Vos originaux sont tous là.</translation>
+    </message>
+    <message>
+        <source>Plug it in again, then press Try Again.</source>
+        <translation>Rebranchez ce disque, puis choisissez Réessayer.</translation>
+    </message>
+    <message>
+        <source>Plug it in again and start over; next time, eject it before you take it out.</source>
+        <translation>Rebranchez ce disque et recommencez&#xa0;; la prochaine fois, éjectez-le avant de le retirer.</translation>
+    </message>
+    <message>
+        <source>This disk lacks %1 to hold these items (%2 in all).</source>
+        <translation>Il manque&#xa0;%1 sur ce disque pour contenir ces éléments (%2 en tout).</translation>
+    </message>
+    <message>
+        <source>“%3” lacks %1 to hold these items (%2 in all).</source>
+        <translation>Il manque&#xa0;%1 sur «&#xa0;%3&#xa0;» pour contenir ces éléments (%2 en tout).</translation>
+    </message>
+    <message>
+        <source>There is no room left on this disk.</source>
+        <translation>Il n’y a plus de place sur ce disque.</translation>
+    </message>
+    <message>
+        <source>There is no room left on “%1”.</source>
+        <translation>Il n’y a plus de place sur «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Free some space there, then start over.</source>
+        <translation>Libérez-y de la place, puis recommencez.</translation>
+    </message>
+    <message>
+        <source>“%1” is larger than 4 GB: this disk can’t hold a file of that size.</source>
+        <translation>«&#xa0;%1&#xa0;» dépasse 4 Go&#xa0;: ce disque ne peut pas contenir un fichier de cette taille.</translation>
+    </message>
+    <message>
+        <source>“%1” is larger than 4 GB: “%2” can’t hold a file of that size.</source>
+        <translation>«&#xa0;%1&#xa0;» dépasse 4 Go&#xa0;: «&#xa0;%2&#xa0;» ne peut pas contenir un fichier de cette taille.</translation>
+    </message>
+    <message>
+        <source>Use another disk, or one in the exFAT format.</source>
+        <translation>Utilisez un autre disque, ou un disque au format exFAT.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be read: you don’t have permission, or the disk has a problem.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être lu&#xa0;: vous n’en avez pas le droit, ou le disque a un problème.</translation>
+    </message>
+    <message>
+        <source>You don’t have permission to do this here.</source>
+        <translation>Vous n’avez pas le droit de faire cela ici.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be written there: the place is read-only, or you don’t have permission.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être écrit à cet endroit&#xa0;: il est en lecture seule, ou vous n’en avez pas le droit.</translation>
+    </message>
+    <message>
+        <source>Nothing can be written there: the place is read-only, or you don’t have permission.</source>
+        <translation>Rien ne peut être écrit à cet endroit&#xa0;: il est en lecture seule, ou vous n’en avez pas le droit.</translation>
+    </message>
+    <message>
+        <source>Choose another folder.</source>
+        <translation>Choisissez un autre dossier.</translation>
+    </message>
+    <message>
+        <source>“%1” isn’t there any more: it was moved, renamed or deleted.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est plus là&#xa0;: cet élément a été déplacé, renommé ou supprimé.</translation>
+    </message>
+    <message>
+        <source>An item isn’t there any more: it was moved, renamed or deleted.</source>
+        <translation>Un élément n’est plus là&#xa0;: il a été déplacé, renommé ou supprimé.</translation>
+    </message>
+    <message>
+        <source>The folder already has an item named “%1”.</source>
+        <translation>Le dossier contient déjà un élément nommé «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>The folder already has an item of that name.</source>
+        <translation>Le dossier contient déjà un élément de ce nom.</translation>
+    </message>
+    <message>
+        <source>Rename one of the two, then start over.</source>
+        <translation>Renommez l’un des deux, puis recommencez.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be deleted: you don’t have permission, or an app uses it.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être supprimé&#xa0;: vous n’en avez pas le droit, ou une app l’utilise.</translation>
+    </message>
+    <message>
+        <source>An item can’t be deleted: you don’t have permission, or an app uses it.</source>
+        <translation>Un élément ne peut pas être supprimé&#xa0;: vous n’en avez pas le droit, ou une app l’utilise.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be renamed or moved: you don’t have permission, or an app uses it.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être renommé ou déplacé&#xa0;: vous n’en avez pas le droit, ou une app l’utilise.</translation>
+    </message>
+    <message>
+        <source>An item can’t be renamed or moved: you don’t have permission, or an app uses it.</source>
+        <translation>Un élément ne peut pas être renommé ou déplacé&#xa0;: vous n’en avez pas le droit, ou une app l’utilise.</translation>
+    </message>
+    <message>
+        <source>This disk can’t hold links.</source>
+        <translation>Ce disque ne peut pas contenir de liens.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t hold links.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas contenir de liens.</translation>
+    </message>
+    <message>
+        <source>A folder can’t be moved or copied into itself.</source>
+        <translation>Un dossier ne peut pas être déplacé ou copié dans lui-même.</translation>
+    </message>
+    <message>
+        <source>The item is already in this folder.</source>
+        <translation>L’élément est déjà dans ce dossier.</translation>
+    </message>
+    <message>
+        <source>“%1” is too large for the Trash.</source>
+        <translation>«&#xa0;%1&#xa0;» est trop gros pour la corbeille.</translation>
+    </message>
+    <message>
+        <source>This item is too large for the Trash.</source>
+        <translation>Cet élément est trop gros pour la corbeille.</translation>
+    </message>
+    <message>
+        <source>File › Delete Immediately deletes it without the Trash.</source>
+        <translation>Fichier › Supprimer immédiatement le supprime sans passer par la corbeille.</translation>
+    </message>
+    <message>
+        <source>This disk has no Trash.</source>
+        <translation>Ce disque n’a pas de corbeille.</translation>
+    </message>
+    <message>
+        <source>The server can’t be found.</source>
+        <translation>Le serveur est introuvable.</translation>
+    </message>
+    <message>
+        <source>The server “%1” can’t be found.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» est introuvable.</translation>
+    </message>
+    <message>
+        <source>Check its name and your network connection.</source>
+        <translation>Vérifiez son nom et votre connexion au réseau.</translation>
+    </message>
+    <message>
+        <source>The server isn’t responding.</source>
+        <translation>Le serveur ne répond pas.</translation>
+    </message>
+    <message>
+        <source>The server “%1” isn’t responding.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» ne répond pas.</translation>
+    </message>
+    <message>
+        <source>The server didn’t accept the name or the password.</source>
+        <translation>Le serveur n’a pas accepté le nom ou le mot de passe.</translation>
+    </message>
+    <message>
+        <source>Try again, and check them.</source>
+        <translation>Réessayez en les vérifiant.</translation>
+    </message>
+    <message>
+        <source>This can’t be done in this place.</source>
+        <translation>Ce n’est pas possible à cet endroit.</translation>
+    </message>
+    <message>
+        <source>The app could not be started.</source>
+        <translation>L’app n’a pas pu être ouverte.</translation>
+    </message>
+    <message>
+        <source>Open it from Apps to see whether it still works.</source>
+        <translation>Ouvrez-la depuis Apps pour voir si elle marche encore.</translation>
+    </message>
+    <message>
+        <source>Something went wrong with “%1”.</source>
+        <translation>Un problème est survenu avec «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Something went wrong, and the operation stopped.</source>
+        <translation>Un problème est survenu et l’opération s’est arrêtée.</translation>
+    </message>
+    <message>
+        <source>This disk</source>
+        <translation>Ce disque</translation>
+    </message>
+    <message>
+        <source>“%1”</source>
+        <translation>«&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>%1 was not opened: an administrator’s password is needed.</source>
+        <translation>%1 n’a pas été ouvert&#xa0;: il faut le mot de passe d’un administrateur.</translation>
+    </message>
+    <message>
+        <source>%1 can’t be opened: its format isn’t known here. Another computer may read it.</source>
+        <translation>%1 ne peut pas être ouvert&#xa0;: son format n’est pas connu ici. Un autre ordinateur saura peut-être le lire.</translation>
+    </message>
+    <message>
+        <source>%1 can’t be opened: it seems damaged. Nothing on it was changed. Unplug it, plug it in again, or try it on another computer before you erase it.</source>
+        <translation>%1 ne peut pas être ouvert&#xa0;: ce disque semble abîmé. Rien n’y a été changé. Débranchez-le et rebranchez-le, ou essayez-le sur un autre ordinateur avant de l’effacer.</translation>
+    </message>
+    <message>
+        <source>%1 can’t be opened. Unplug it, plug it in again, then try once more.</source>
+        <translation>%1 ne peut pas être ouvert. Débranchez ce disque, rebranchez-le, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>%1 is still in use: close the documents and the Terminal windows open on it, then eject it again.</source>
+        <translation>%1 est encore utilisé&#xa0;: fermez les documents et les fenêtres du Terminal ouverts dessus, puis éjectez-le de nouveau.</translation>
+    </message>
+    <message>
+        <source>%1 could not be ejected. Wait a moment, then try again; don’t pull it out before.</source>
+        <translation>%1 n’a pas pu être éjecté. Attendez un instant, puis réessayez&#xa0;; ne débranchez rien avant.</translation>
+    </message>
+    <message>
+        <source>%1 doesn’t accept a character of this name. Use “_” in its place?</source>
+        <translation>%1 n’accepte pas un des caractères de ce nom. Mettre «&#xa0;_&#xa0;» à la place&#xa0;?</translation>
+    </message>
+    <message>
+        <source>%1 doesn’t accept %2 in a name. Use the name “%3” there?</source>
+        <translation>%1 n’accepte pas&#xa0;%2 dans un nom. Utiliser le nom «&#xa0;%3&#xa0;» à cet endroit&#xa0;?</translation>
+    </message>
+    <message>
+        <source>%1 can’t hold links.</source>
+        <translation>%1 ne peut pas contenir de liens.</translation>
+    </message>
+    <message>
+        <source>“%1” is a link, and %2 can’t hold links.</source>
+        <translation>«&#xa0;%1&#xa0;» est un lien, et&#xa0;%2 ne peut pas contenir de liens.</translation>
+    </message>
+    <message>
+        <source>Copy the item it leads to instead.</source>
+        <translation>Copiez plutôt l’élément auquel il mène.</translation>
+    </message>
+</context>
+<context>
     <name>OperationSheet</name>
     <message>
         <source>Uninstall “%1”?</source>
@@ -16356,14 +16967,6 @@
         <translation>Corbeille</translation>
     </message>
     <message>
-        <source>The volume could not be mounted.</source>
-        <translation>Le volume n’a pas pu être monté.</translation>
-    </message>
-    <message>
-        <source>The volume could not be ejected.</source>
-        <translation>Le volume n’a pas pu être éjecté.</translation>
-    </message>
-    <message>
         <source>Volume</source>
         <translation>Volume</translation>
     </message>
@@ -16684,6 +17287,14 @@
     <message>
         <source>Show More</source>
         <translation>Afficher plus</translation>
+    </message>
+    <message>
+        <source>Deleted</source>
+        <translation>Supprimé le</translation>
+    </message>
+    <message>
+        <source>Was in</source>
+        <translation>Venait de</translation>
     </message>
     <message>
         <source>Created</source>
@@ -19534,6 +20145,65 @@
     </message>
 </context>
 <context>
+    <name>ServerDocuments</name>
+    <message>
+        <source>Document of a device</source>
+        <translation>Document d’un appareil</translation>
+    </message>
+    <message>
+        <source>Document of the server “%1”</source>
+        <translation>Document du serveur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>%1 (my version of %2)</source>
+        <translation>%1 (ma version du&#xa0;%2)</translation>
+    </message>
+    <message>
+        <source>the device</source>
+        <translation>l’appareil</translation>
+    </message>
+    <message>
+        <source>The server “%1” has a question for you: open it in Files to answer.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» a une question à vous poser&#xa0;: ouvrez-le dans Fichiers pour répondre.</translation>
+    </message>
+    <message>
+        <source>Not saved on the server yet</source>
+        <translation>Pas encore enregistré sur le serveur</translation>
+    </message>
+    <message>
+        <source>“%1” is safe on this computer: Files sends it as soon as it can.</source>
+        <translation>«&#xa0;%1&#xa0;» est à l’abri sur cet ordinateur&#xa0;: Fichiers l’enverra dès que possible.</translation>
+    </message>
+    <message>
+        <source>Show Document</source>
+        <translation>Afficher le document</translation>
+    </message>
+    <message>
+        <source>Open the Server</source>
+        <translation>Ouvrir le serveur</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Someone else changed this document</source>
+        <translation>Quelqu’un d’autre a modifié ce document</translation>
+    </message>
+    <message>
+        <source>Both versions of “%1” are on the server “%2”. Yours is “%3”.</source>
+        <translation>Les deux versions de «&#xa0;%1&#xa0;» sont sur le serveur «&#xa0;%2&#xa0;». La vôtre est «&#xa0;%3&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Saved on the server</source>
+        <translation>Enregistré sur le serveur</translation>
+    </message>
+    <message>
+        <source>The server “%1” has your last version of “%2”.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» a votre dernière version de «&#xa0;%2&#xa0;».</translation>
+    </message>
+</context>
+<context>
     <name>SetDateTimeSheet</name>
     <message>
         <source>Set the date and time</source>
@@ -20103,6 +20773,13 @@
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>SleepBlock</name>
+    <message>
+        <source>Files</source>
+        <translation>Fichiers</translation>
     </message>
 </context>
 <context>
@@ -23663,6 +24340,91 @@
     <message>
         <source>No apps in the Store open “%1” documents.</source>
         <translation>Aucune app du Store n’ouvre les documents «&#xa0;%1&#xa0;».</translation>
+    </message>
+</context>
+<context>
+    <name>UndoBook</name>
+    <message>
+        <source>Copy of “%1”</source>
+        <translation>la copie de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy of %n Items</source>
+        <translation>
+            <numerusform>la copie de&#xa0;%n élément</numerusform>
+            <numerusform>la copie de&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Move of “%1”</source>
+        <translation>le déplacement de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Move of %n Items</source>
+        <translation>
+            <numerusform>le déplacement de&#xa0;%n élément</numerusform>
+            <numerusform>le déplacement de&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Move to Trash of “%1”</source>
+        <translation>la mise à la corbeille de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Move to Trash of %n Items</source>
+        <translation>
+            <numerusform>la mise à la corbeille de&#xa0;%n élément</numerusform>
+            <numerusform>la mise à la corbeille de&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rename to “%1”</source>
+        <translation>le renommage en «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>New Folder “%1”</source>
+        <translation>le nouveau dossier «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Link to “%1”</source>
+        <translation>le lien vers «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Links to %n Items</source>
+        <translation>
+            <numerusform>le lien vers&#xa0;%n élément</numerusform>
+            <numerusform>les liens vers&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Duplicate of “%1”</source>
+        <translation>la duplication de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Duplicate of %n Items</source>
+        <translation>
+            <numerusform>la duplication de&#xa0;%n élément</numerusform>
+            <numerusform>la duplication de&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Archive “%1”</source>
+        <translation>l’archive «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Expansion of “%1”</source>
+        <translation>la décompression de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Rotation of “%1”</source>
+        <translation>la rotation de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Rotation of %n Pictures</source>
+        <translation>
+            <numerusform>la rotation de&#xa0;%n image</numerusform>
+            <numerusform>la rotation de&#xa0;%n images</numerusform>
+        </translation>
     </message>
 </context>
 <context>

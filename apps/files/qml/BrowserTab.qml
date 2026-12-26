@@ -153,6 +153,9 @@ FocusScope {
         function onRedirected(url: url): void {
             root.navigate(url, false);
         }
+        function onVolumeGone(volume: url): void {
+            root.leaveVolume(volume);
+        }
     }
 
     Component.onCompleted: {
@@ -230,8 +233,10 @@ FocusScope {
         if (!root.chooser)
             root.viewMode = Nav.viewFor(String(root.url) === "" && !root.restore ? "" : root.viewMode, stored.mode, root.app.viewMode);
         // Recents opens sorted by Date Last Opened, newest first, until arranged otherwise.
+        // So does the Trash by the date of deletion (its Date column): what was thrown away a moment ago is first.
         const recents = root.app.isRecents(target);
-        const sort = Nav.sortFor(stored, recents ? root.app.recentsSortKey : root.app.sortKey, recents ? root.app.defaultDescending(root.app.recentsSortKey) : root.app.sortDescending, key => root.app.defaultDescending(key));
+        const trash = String(target) === "trash:/";
+        const sort = Nav.sortFor(stored, recents ? root.app.recentsSortKey : trash ? 2 : root.app.sortKey, recents ? root.app.defaultDescending(root.app.recentsSortKey) : trash ? true : root.app.sortDescending, key => root.app.defaultDescending(key));
         root.setArrangement(sort.key, sort.descending);
         root.groupBy = stored.groupBy !== undefined ? stored.groupBy : 0;
         root.applyGroups();
@@ -586,7 +591,31 @@ FocusScope {
             root.navigate(firstDir, true);
     }
 
+    // The stick or the disk of the shown folder is gone: back to the last folder that is not on it, else home, with a word for it. Its
+    // folders leave the history: there is nothing to go back to.
+    function leaveVolume(volume: url): void {
+        const kept = root.history.filter((url, i) => i <= root.historyIndex && !root.app.isInside(url, volume));
+        root.history = kept.length > 0 ? kept : [root.app.standardFolder("home")];
+        root.historyIndex = root.history.length - 1;
+        root.navigate(root.history[root.historyIndex], false);
+        root.win.showNotice(qsTr("“%1” isn’t connected any more.").arg(DisplayName.text(root.win.folderName(volume))));
+    }
+
     // Selection actions --------------------------------------------------------------------------
+
+    // A folder that can't be written says so when a key asks for a change there, instead of nothing at all.
+    readonly property bool readOnly: {
+        const m = root.folder;
+        return root.chooser === null && m !== null && m.writable === false && !m.isTrash && !m.isSearch && !m.isApplications && !root.app.isRecents(m.url) && !m.loading && (m.error ?? "") === "";
+    }
+    function sayReadOnly(): void {
+        root.win.showNotice(qsTr("This folder is read-only: you can open and copy its items, not change them."));
+    }
+    // The selected items are on a server or a phone, which have no Trash.
+    readonly property bool withoutTrash: {
+        const m = root.activeFolder;
+        return m !== null && m.selectedCount > 0 && !m.isTrash && !m.isApplications && root.app.hasTrash !== undefined && !root.app.hasTrash(m.selectedUrls());
+    }
 
     function selection(): var {
         return root.activeFolder ? root.activeFolder.selectedUrls() : [];
@@ -607,10 +636,17 @@ FocusScope {
             root.app.trash(urls);
             return;
         }
-        if (root.activeFolder.isTrash)
+        if (root.activeFolder.isTrash) {
             root.app.restore(urls);
-        else
+        } else if (!root.activeFolder.isSearch && root.activeFolder.writable === false) {
+            root.sayReadOnly();
+        } else if (root.withoutTrash) {
+            const message = urls.length === 1 ? qsTr("This place has no Trash: “%1” will be deleted at once, and can’t be brought back.").arg(DisplayName.text(root.activeFolder.nameAt(root.activeFolder.selectedRows()[0])))
+                                              : qsTr("This place has no Trash: %n items will be deleted at once, and can’t be brought back.", "", urls.length);
+            root.win.confirm(qsTr("Delete immediately?"), message, qsTr("Delete"), () => root.app.deletePermanently(urls));
+        } else {
             root.app.trash(urls);
+        }
     }
 
     function putBack(): void {
@@ -668,6 +704,8 @@ FocusScope {
         const m = into ? into : root.targetFolder;
         if (m && m.writable)
             root.app.newFolder(m.url, m);
+        else if (root.readOnly)
+            root.sayReadOnly();
     }
 
     function duplicateSelection(): void {
@@ -714,8 +752,11 @@ FocusScope {
             root.app.rename(root.activeFolder.urlAt(root.activeFolder.selectedRows()[0]), "", root.activeFolder);
             return;
         }
-        if (!root.canRename())
+        if (!root.canRename()) {
+            if (root.readOnly && root.activeFolder && root.activeFolder.selectedCount > 0)
+                root.sayReadOnly();
             return;
+        }
         root.startRename(root.activeFolder, root.activeFolder.selectedRows()[0]);
     }
 
@@ -1162,7 +1203,7 @@ FocusScope {
             items.push({id: "addToSidebar", text: qsTr("Add to Sidebar"), shortcut: qsTr("Ctrl+Super+T"), enabled: root.sidebarCandidates().length > 0});
         const editable = root.itemsEditable(model);
         items.push({separator: true});
-        items.push({id: "trash", text: qsTr("Move to Trash"), shortcut: qsTr("Ctrl+Backspace"), enabled: editable});
+        items.push({id: "trash", text: root.withoutTrash ? qsTr("Delete…") : qsTr("Move to Trash"), shortcut: qsTr("Ctrl+Backspace"), enabled: editable});
         items.push({separator: true});
         items.push({id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")});
         if (rows.every(r => model.isDirAt(r)))
@@ -1173,6 +1214,9 @@ FocusScope {
         else
             items.push({id: "rename", text: qsTr("Rename"), shortcut: qsTr("F2"), enabled: count === 1 && editable});
         const local = model.selectedUrls().every(u => String(u).startsWith("file:"));
+        // An archive that a double-click leaves to another application (a comic, a disc).
+        if (count === 1 && root.app.canExpand !== undefined && root.app.canExpand(model.selectedUrls()[0]) && !root.app.isArchive(model.selectedUrls()[0]))
+            items.push({id: "expand", text: qsTr("Expand"), enabled: !model.isSearch});
         items.push({id: "compress", text: count === 1 ? qsTr("Compress “%1”") : qsTr("Compress %n Items", "", count), name: count === 1 ? name : "", enabled: local && !model.isSearch});
         items.push({id: "duplicate", text: qsTr("Duplicate"), shortcut: qsTr("Ctrl+D"), enabled: model.writable});
         items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Ctrl+Super+A"), enabled: local && model.writable});
@@ -1267,10 +1311,10 @@ FocusScope {
         const k = root.sortKey;
         return {id: "sortBy", text: qsTr("Sort By"), submenu: [
             {id: "sort:0", text: qsTr("Name"), checked: k === 0},
-            {id: "sort:1", text: qsTr("Kind"), checked: k === 1},
+            {id: "sort:1", text: root.isTrash ? qsTr("Original Location") : qsTr("Kind"), checked: k === 1},
             {id: "sort:7", text: qsTr("Application"), checked: k === 7},
             {id: "sort:5", text: qsTr("Date Last Opened"), checked: k === 5},
-            {id: "sort:2", text: qsTr("Date Modified"), checked: k === 2},
+            {id: "sort:2", text: root.isTrash ? qsTr("Deleted") : qsTr("Date Modified"), checked: k === 2},
             {id: "sort:4", text: qsTr("Date Created"), checked: k === 4},
             {id: "sort:3", text: qsTr("Size"), checked: k === 3},
             {id: "sort:6", text: qsTr("Tags"), checked: k === 6},
@@ -1439,6 +1483,9 @@ FocusScope {
             break;
         case "renameItems":
             root.win.renameItems(model.selectedUrls(), model);
+            break;
+        case "expand":
+            root.app.expand(model.selectedUrls()[0], model);
             break;
         case "compress":
             root.app.compress(model.selectedUrls(), model);

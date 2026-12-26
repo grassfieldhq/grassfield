@@ -109,6 +109,16 @@ QtObject {
             return;
         root.promptId = id;
         root.promptWindow = root.lastActiveWindow ?? (root.windows.length > 0 ? root.windows[root.windows.length - 1] : root.working ? root.showProgress() : null);
+        // In front, whole and with the keyboard: the progress window stood right over it. It comes back after the answer
+        // (progressDelay).
+        if (root.promptWindow && root.progressWindow && root.promptWindow !== root.progressWindow && root.progressWindow.visible) {
+            const inUse = root.progressWindow.active;
+            root.progressWindow.hide();
+            if (inUse)
+                root.promptWindow.requestActivate();
+        } else if (root.promptWindow && root.promptWindow === root.progressWindow) {
+            root.progressWindow.requestActivate();
+        }
         if (!root.promptWindow)
             root.app.prompts.reply(id, {
                 button: "stop"
@@ -379,6 +389,15 @@ QtObject {
     property var failures: []
     property Connections lateFailures: Connections {
         target: root.app
+        // A notification of Files was pressed: the window with the question, else the one last used.
+        function onShowRequested(): void {
+            const w = root.promptWindow ?? root.lastActiveWindow ?? (root.windows.length > 0 ? root.windows[root.windows.length - 1] : root.progressWindow);
+            if (!w)
+                return;
+            w.show();
+            w.raise();
+            w.requestActivate();
+        }
         function onOperationFailed(message: string): void {
             if (root.windows.length > 0 || root.infoOnly)
                 return;
@@ -499,6 +518,8 @@ QtObject {
             const w = root.newWindow(start.folder, null);
             if (w && start.select.length > 0)
                 w.tab.showItems(start.select);
+            if (w && start.archives.length > 0)
+                root.app.open(start.archives);
         }
     }
 }

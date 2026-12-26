@@ -24,4 +24,12 @@ StateMessage {
     alert: root.failed
     text: root.searching ? qsTr("No results") : root.failed ? root.modelError : qsTr("This folder is empty.")
     details: root.failed ? (root.model.errorDetail ?? "") : ""
+    // A server, a phone or a disk may answer the next time (FolderModel.errorRetries).
+    actionText: root.failed && root.model.errorRetries === true ? qsTr("Try Again") : ""
+    onActionTriggered: {
+        root.model.reload();
+        // The button goes: the keyboard is in the items that come.
+        if (root.tab && root.tab.focusView)
+            root.tab.focusView();
+    }
 }

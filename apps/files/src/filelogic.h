@@ -91,7 +91,12 @@ QString formatSize(qint64 bytes, const QLocale &locale = QLocale());
 QString copyTitle(const QString &verb, const QString &firstItem, int count, const QString &destination);
 
 // "About 1 second", "About 40 seconds", "About 1 minute", "About 5 minutes" for `seconds` still to go.
+// Beyond an hour and a half, in hours.
 QString remainingText(qulonglong seconds);
+
+// The speed of a job since it began (`elapsedMs`, without the time it waited for an answer), from which the time left is told; 0 while
+// that would mean nothing: in the first 3 seconds, before 2 %, or beyond a day.
+qulonglong averageSpeed(qulonglong processed, qulonglong total, qint64 elapsedMs);
 
 // The line under the bar: "41.9 MB of 111.6 MB – About 10 seconds" (no estimate while the speed is unknown), "Preparing…"
 // while the job tells no amount yet (it is still looking through the folders to copy), else "" (a job that only counts:
@@ -151,6 +156,11 @@ private:
 
 // The original path of a trashed item from its .trashinfo (the `Path=` line of the [Trash Info] group, percent-decoded), or ""
 // (no such line, or a relative path: a trash outside the home volume, left to the system).
+// Why the system refused something (errno), as the end of a sentence ("… couldn’t be changed: you don’t have permission"); strerror()'s
+// words are a developer's.
+QString reasonOf(int error);
+// A folder written for the person: below the home folder without it ("Documents › Projets"), the home folder and any other by its path.
+QString placeText(const QString &folder, const QString &home);
 QString trashInfoOriginalPath(const QByteArray &trashinfo);
 // An item of the Trash as its listing gives it: its address there, where it came from and when it went (ISO 8601).
 struct TrashedItem {

@@ -27,6 +27,11 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/placesymbols.cpp ${GF_FILES_SRC}/placesymbols.h
     ${GF_FILES_SRC}/diskprobe.cpp ${GF_FILES_SRC}/diskprobe.h
     ${GF_FILES_SRC}/volumelogic.cpp ${GF_FILES_SRC}/volumelogic.h
+    ${GF_FILES_SRC}/operationerror.cpp ${GF_FILES_SRC}/operationerror.h
+    ${GF_FILES_SRC}/serverdocuments.cpp ${GF_FILES_SRC}/serverdocuments.h
+    ${GF_FILES_SRC}/desktopnotice.cpp ${GF_FILES_SRC}/desktopnotice.h
+    ${GF_FILES_SRC}/undobook.cpp ${GF_FILES_SRC}/undobook.h
+    ${GF_FILES_SRC}/sleepblock.cpp ${GF_FILES_SRC}/sleepblock.h
     ${GF_FILES_SRC}/imageproviders.cpp ${GF_FILES_SRC}/imageproviders.h
     ${GF_FILES_SRC}/filelogic.cpp ${GF_FILES_SRC}/filelogic.h
     ${GF_FILES_SRC}/launchguard.cpp ${GF_FILES_SRC}/launchguard.h

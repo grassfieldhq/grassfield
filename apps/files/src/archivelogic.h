@@ -14,6 +14,8 @@ namespace ArchiveLogic
 
 // Whether Files expands a file of this name (zip, tar, tar.gz/tgz, tar.bz2/tbz2, tar.xz/txz, tar.zst/tzst, 7z).
 bool isArchive(const QString &name);
+// Whether Expand takes it: an archive, or a comic or a disc that is one too (.cbz, .cbr, .cb7, .iso).
+bool canExpand(const QString &name);
 // The name without its archive extension ("photos.tar.gz" -> "photos"); the name itself when it has none.
 QString stripArchiveExtension(const QString &name);
 
@@ -29,7 +31,19 @@ QString expandName(const QString &archiveName, const QStringList &topLevel, cons
 // download marks onto every extracted file, so a program from a downloaded archive still asks before it runs); never -P
 // (bsdtar then refuses absolute members and ".." components). List: the verbose listing, for the size budget.
 QStringList compressArgs(const QString &archivePath, const QString &folder, const QStringList &names);
-QStringList expandArgs(const QString &archivePath, const QString &intoFolder);
+QStringList expandArgs(const QString &archivePath, const QString &intoFolder, bool oldNames = false);
+// Whether bsdtar's listing (fed as it comes) shows names that are not UTF-8: a .zip made by Windows writes its accents in code page 850, and
+// unpacked as they are the files could neither be opened nor deleted. `oldNames` then has them read as such.
+struct NameCheck {
+    void feed(const QByteArray &chunk);
+    bool old = false;
+
+private:
+    void line(const QByteArray &text);
+    QByteArray m_partial;
+};
+// One file of an archive made in several ("film.part2.rar", "film.7z.001"): bsdtar can't put them together.
+bool isPart(const QString &name);
 QStringList listArgs(const QString &archivePath);
 
 // The members' total size from `bsdtar -tvf`'s listing (its fifth column), or nothing when a line can't be read.
@@ -57,8 +71,8 @@ private:
     bool m_skipping = false;
 };
 
-// What a failed bsdtar said, for the user: a password-protected archive, else the tool's own first line.
-enum class Failure { Other = 0, Encrypted };
+// What a failed bsdtar said, by kind: each has its sentence (ArchiveJob); the tool's own line goes to the journal and to Show Details.
+enum class Failure { Other = 0, Encrypted, Damaged, NoSpace, Refused };
 Failure failureOf(const QString &stderrText);
 
 } // namespace ArchiveLogic

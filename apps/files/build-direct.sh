@@ -69,12 +69,13 @@ if [[ ${1:-} == "--tests" ]]; then
   g++ -std=c++17 -O1 -DFIXTURE_NEEDS_LIBRARY "$fixture_src" -L"$fixtures/lib" -lgflaunchmissing -o "$fixtures/needs-library"
   # shellcheck disable=SC2046
   g++ "${cxxflags[@]}" "${kfdefs[@]}" "-DFILES_SOURCE_DIR=\"$here/src\"" "-DFILES_LAUNCH_FIXTURES=\"$fixtures\"" -I"$here/src" -I"$root/apps" "${kf_includes[@]}" \
-    $(pkg-config --cflags Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6Network Qt6Qml Qt6Quick) \
+    $(pkg-config --cflags Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6Network Qt6Qml Qt6Quick Qt6Test) \
     "$root/tests/unit/files/tst_kioprompts.cpp" "$root/tests/unit/files/tst_kiodialogs.cpp" "$root/tests/unit/files/tst_folderchooser.cpp" \
     "$root/tests/unit/files/tst_diskprobe.cpp" "$root/tests/unit/files/tst_applicationchooser.cpp" "$root/tests/unit/files/tst_fileops.cpp" \
     "$root/tests/unit/files/tst_fileslaunch.cpp" "$root/tests/unit/files/tst_trashlisting.cpp" \
+    "$root/tests/unit/files/tst_operationerror.cpp" "$root/tests/unit/files/tst_serverdocuments.cpp" "$root/tests/unit/files/tst_undo.cpp" "$root/tests/unit/files/tst_filesaway.cpp" \
     "$out/libgrassfield-files-core.a" \
-    $(pkg-config --libs Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6Network Qt6Qml Qt6Quick wayland-client) "${kf_libs[@]}" -lgtest -pthread -o "$out/files-kio-tests"
+    $(pkg-config --libs Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6Network Qt6Qml Qt6Quick Qt6Test wayland-client) "${kf_libs[@]}" -lgtest -pthread -o "$out/files-kio-tests"
   echo "built $out/files-kio-tests"
   fi
   exit 0
@@ -110,7 +111,7 @@ compile() {
 
 defs=()
 mocs=()
-for h in foldermodel placesmodel filesapp tagsearch filesearch savedsearches archivejob recents kioprompts applicationchooser diskprobe programlaunch fskind; do
+for h in foldermodel placesmodel filesapp tagsearch filesearch savedsearches archivejob recents kioprompts applicationchooser diskprobe programlaunch fskind serverdocuments desktopnotice undobook sleepblock; do
   "$moc" "${kf_includes[@]}" "$here/src/$h.h" -o "$out/moc_files_$h.cpp"
   mocs+=("$out/moc_files_$h.cpp")
 done
@@ -118,6 +119,7 @@ done
 "$moc" "$here/../ongoing.h" -o "$out/moc_files_ongoing.cpp"
 mocs+=("$out/moc_files_ongoing.cpp")
 compile "$out/files-core-obj" "$here/src/filesapp.cpp" "$here/src/foldermodel.cpp" "$here/src/placesmodel.cpp" "$here/src/diskprobe.cpp" "$here/src/volumelogic.cpp" \
+  "$here/src/operationerror.cpp" "$here/src/serverdocuments.cpp" "$here/src/desktopnotice.cpp" "$here/src/undobook.cpp" "$here/src/sleepblock.cpp" \
   "$here/src/imageproviders.cpp" "$here/src/filelogic.cpp" "$here/src/launchguard.cpp" "$here/src/programlaunch.cpp" "$here/src/taglogic.cpp" "$here/src/tagstore.cpp" \
   "$here/src/tagsearch.cpp" "$here/src/searchlogic.cpp" "$here/src/navlogic.cpp" "$here/src/placesymbols.cpp" "$here/src/renamelogic.cpp" "$here/src/archivelogic.cpp" "$here/src/batchops.cpp" "$here/src/archivejob.cpp" "$here/src/permissionlogic.cpp" "$here/src/filesearch.cpp" "$here/src/savedsearches.cpp" "$here/src/applicationslogic.cpp" "$here/src/appicons.cpp" "$here/src/folderstylelogic.cpp" "$here/src/folderstylestore.cpp" "$here/src/folderviews.cpp" "$here/src/imagerotate.cpp" "$here/src/imagesize.cpp" "$here/src/recents.cpp" \
   "$here/src/kioprompts.cpp" "$here/src/kiopromptlogic.cpp" "$here/src/applicationchooser.cpp" "$here/src/fskind.cpp" "$here/src/workers.cpp" "${mocs[@]}"
@@ -133,6 +135,6 @@ fi
 if [[ ${1:-} != "--install-paths" ]]; then
   defs+=("-DGRASSFIELD_FILES_QML_DIR=\"$here/qml\"")
 fi
-compile "$out/files-obj" "$here/src/main.cpp"
+compile "$out/files-obj" "$here/src/main.cpp" "$here/src/serverdocumentsmain.cpp"
 g++ "${objs[@]}" "$core" "${qt_libs[@]}" "${kf_libs[@]}" -o "$out/grassfield-files"
 echo "built $out/grassfield-files"

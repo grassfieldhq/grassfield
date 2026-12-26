@@ -2,6 +2,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QHash>
 #include <QRegularExpression>
 
 #include <algorithm>
@@ -68,6 +69,11 @@ QUrl serverUrl(const QString &text)
     QString t = text.trimmed();
     if (t.isEmpty())
         return {};
+    // The way Windows, a NAS and an office write a share: \\nas\photos, //nas/photos.
+    if (t.startsWith(QLatin1String("\\\\")) || t.startsWith(QLatin1String("//")))
+        t = QStringLiteral("smb://") + t.mid(2);
+    if (!t.contains(QStringLiteral("://")) || t.startsWith(QLatin1String("smb://")))
+        t.replace(QLatin1Char('\\'), QLatin1Char('/'));
     if (!t.contains(QStringLiteral("://"))) {
         // "trash:/", "file:/etc": another kind of location, not a host ("nas:445/share" is a host and its port).
         static const QRegularExpression kSchemeOnly(QStringLiteral("^[A-Za-z][A-Za-z0-9+.-]*:/"));
@@ -75,7 +81,8 @@ QUrl serverUrl(const QString &text)
             return {};
         t.prepend(QStringLiteral("smb://"));
     }
-    QUrl url(t, QUrl::StrictMode);
+    // Tolerant: a share is often called "Documents communs", and nobody types %20.
+    QUrl url(t, QUrl::TolerantMode);
     if (!url.isValid())
         return {};
     QString scheme = url.scheme().toLower();
@@ -83,6 +90,10 @@ QUrl serverUrl(const QString &text)
         scheme = QStringLiteral("webdav");
     else if (scheme == QLatin1String("https"))
         scheme = QStringLiteral("webdavs");
+    // Other programs' names for the same servers.
+    static const QHash<QString, QString> kSame = {{QStringLiteral("cifs"), QStringLiteral("smb")}, {QStringLiteral("dav"), QStringLiteral("webdav")},
+                                                  {QStringLiteral("davs"), QStringLiteral("webdavs")}, {QStringLiteral("ssh"), QStringLiteral("sftp")}};
+    scheme = kSame.value(scheme, scheme);
     static const QStringList kSchemes = {QStringLiteral("smb"), QStringLiteral("sftp"), QStringLiteral("fish"), QStringLiteral("ftp"),
                                          QStringLiteral("ftps"), QStringLiteral("webdav"), QStringLiteral("webdavs"), QStringLiteral("nfs")};
     if (!kSchemes.contains(scheme))
@@ -94,6 +105,12 @@ QUrl serverUrl(const QString &text)
     if (url.path().isEmpty())
         url.setPath(QStringLiteral("/"));
     return url;
+}
+
+QString removableRoot(const QString &path)
+{
+    static const QRegularExpression root(QStringLiteral("^(/run/media/[^/]+/[^/]+|/media/[^/]+/[^/]+)(/|$)"));
+    return root.match(QDir::cleanPath(path)).captured(1);
 }
 
 QStringList pushRecent(QStringList list, const QString &item, int max)

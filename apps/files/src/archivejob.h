@@ -52,6 +52,8 @@ public:
     // The Expand failed because the archive's download marks could not be copied onto every extracted file: nothing was kept
     // (the Archive Utility model, fail closed). FilesApp says so in a sheet.
     bool unsafe() const { return m_unsafe; }
+    // What bsdtar wrote when it failed ("" for a failure of ours), for Show Details.
+    QString said() const;
 
     // Staging names still in use are recorded, one line each, in stagingRegistry() (<state>/files-staging, ADR-0020): the
     // boot, the Files process and its start time, the percent-encoded path. A Files that was killed during a Compress or an
@@ -79,6 +81,7 @@ private:
     void fail(const QString &error);
     // Kills the child, stops the marking worker and hands the staging item to a worker that removes it once both have ended.
     void discard();
+    static int entriesIn(const QString &path);
     bool setTemp(const QString &path);
     void forgetTemp();
     QString failureText(const QString &fallback) const;
@@ -92,6 +95,7 @@ private:
     QProcess *m_process = nullptr;
     QTimer m_poll;
     bool m_listing = false;
+    ArchiveLogic::NameCheck m_names850; // of a .zip: names in code page 850
     bool m_done = false;
     ArchiveLogic::ListingTally m_tally;
     QByteArray m_errors;

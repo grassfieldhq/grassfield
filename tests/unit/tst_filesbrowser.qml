@@ -47,6 +47,7 @@ TestCase {
             property int currentRow: -1
             property int selectedCount: 0
             signal redirected(url url)
+            signal volumeGone(url root)
             function selectedRows(): var {
                 return folder.selected;
             }
@@ -216,7 +217,16 @@ TestCase {
         // The views each folder was given (FilesApp.setFolderView), by url.
         property var folderViews: ({})
         signal prefsChanged
-        signal operationFailed(string message)
+        signal operationFailed(string message, string detail)
+        signal undone(string what, var folders)
+        property var details: []
+        function tellDetails(message: string, detail: string): void {
+            fakeApp.details = fakeApp.details.concat([[message, detail]]);
+        }
+        // The Trash takes files of this computer only.
+        function hasTrash(urls: var): bool {
+            return urls.every(url => String(url).startsWith("file:"));
+        }
         // FilesApp's: a drag from another application left a window (Main.qml outsideDrags).
         signal outsideDragEnded(var window, bool dropped)
         function createFolderModel(owner: var): var {
@@ -232,10 +242,15 @@ TestCase {
             fakeApp.folderViews = all;
         }
         function pathSegments(target: url): var {
-            return [{label: "sandbox", url: target}];
+            const path = decodeURI(String(target));
+            return [{label: path.startsWith("file:///run/media/") ? path.substring(path.lastIndexOf("/") + 1) : "sandbox", url: target}];
         }
         function sameUrl(a: url, b: url): bool {
             return String(a) === String(b);
+        }
+        function isInside(target: url, folder: url): bool {
+            const path = url => decodeURI(String(url)).replace(/\/+$/, "");
+            return path(target) === path(folder) || path(target).startsWith(path(folder) + "/");
         }
         function canonicalUrl(target: url): url {
             return target;
@@ -967,7 +982,7 @@ TestCase {
         test.giveKeys(browser);
         tryCompare(files, "lastActiveWindow", over, 2000, "the panel has the keyboard again");
         browser.bannerText = "";
-        fakeApp.operationFailed("The application is no longer installed.");
+        fakeApp.operationFailed("The application is no longer installed.", "");
         compare(browser.bannerText, "The application is no longer installed.");
         // The same with another application's window in front: the browser window is no longer active (while the panel
         // was, Qt counted it active as the panel's transient parent), and the panel stays the window worked in.
@@ -976,7 +991,7 @@ TestCase {
         verify(!browser.active, "the browser window is not active");
         compare(files.lastActiveWindow, over);
         browser.bannerText = "";
-        fakeApp.operationFailed("The document could not be opened.");
+        fakeApp.operationFailed("The document could not be opened.", "");
         compare(browser.bannerText, "The document could not be opened.");
         elsewhere.visible = false;
         // A panel asked for while a panel is the window worked in opens over the browser window under it.
@@ -1254,6 +1269,100 @@ TestCase {
         compare(files.promptWindow, null);
     }
 
+    // A question that comes while the progress window is up: that window stood right over the question's buttons and kept the
+    // keyboard. It hides, the question is in front, and it comes back after the answer.
+    function test_aQuestionComesBeforeTheProgressWindow() {
+        fakePrompts.current = ({});
+        fakePrompts.replies = [];
+        const files = test.openFiles(false);
+        fakeApp.jobs = [{id: 3, title: "Copying 22 items", detail: "", percent: 10}];
+        tryVerify(() => files.progressWindow !== null && files.progressWindow.visible, Tokens.filesProgressShowDelay + 2000);
+        fakePrompts.current = {id: 6, kind: "notice", title: "A question", text: "Text."};
+        compare(files.promptWindow, files.windows[0]);
+        verify(!files.progressWindow.visible, "nothing over the question");
+        fakePrompts.current = ({});
+        tryVerify(() => files.progressWindow.visible, Tokens.filesProgressShowDelay + 2000, "back after the answer");
+        fakeApp.jobs = [];
+        tryVerify(() => !files.progressWindow.visible, 2000);
+    }
+
+    // A server has no Trash: the command asks, then deletes; it no longer fails on "trash:/".
+    function test_moveToTrashOnAServerAsksToDelete() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        fakeApp.deleted = [];
+        fakeApp.trashRefused = [];
+        tab.folder.url = "smb://nas/photos/a.jpg";
+        tab.folder.selected = [0];
+        tab.folder.selectedCount = 1;
+        verify(tab.withoutTrash);
+        tab.trashSelection();
+        compare(fakeApp.trashRefused, []);
+        const sheet = test.shownSheet(browser.contentItem);
+        verify(sheet !== null && sheet.destructive);
+        verify(sheet.message.indexOf("no Trash") > 0, sheet.message);
+        sheet.confirm();
+        compare(fakeApp.deleted.length, 1);
+        tab.folder.url = "file:///sandbox/a.jpg";
+        verify(!tab.withoutTrash);
+        tab.trashSelection();
+        compare(fakeApp.trashRefused.length, 1);
+    }
+
+    // The stick of the shown folder is gone: back to where the person was before it, and said; never to the folder above it.
+    function test_aVolumeThatGoesTakesTheTabBack() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        tab.navigate("file:///home/awa/Documents", true);
+        tab.navigate("file:///run/media/awa/CLE%20AWA", true);
+        tab.navigate("file:///run/media/awa/CLE%20AWA/photos", true);
+        // As FilesApp gives them back (an address of C++ is not written as one of QML).
+        tab.history = tab.history.map(url => decodeURI(String(url)));
+        tab.folder.volumeGone("file:///run/media/awa/CLE%20AWA");
+        compare(String(tab.url), "file:///home/awa/Documents");
+        compare(browser.notice, "“CLE AWA” isn’t connected any more.");
+        verify(tab.history.every(url => String(url).indexOf("/run/media") < 0), "nothing of it to go back to");
+        tab.back();
+        compare(String(tab.url).indexOf("/run/media"), -1);
+    }
+
+    // A folder that can't be written says so when a key asks for a change there.
+    function test_aReadOnlyFolderSaysSo() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        fakeApp.trashRefused = [];
+        tab.folder.writable = false;
+        tab.folder.selected = [0];
+        tab.folder.selectedCount = 1;
+        verify(tab.readOnly);
+        for (const ask of [() => tab.newFolder(null), () => tab.renameSelection(), () => tab.trashSelection()]) {
+            browser.notice = "";
+            ask();
+            verify(browser.notice.indexOf("read-only") > 0, browser.notice);
+        }
+        compare(fakeApp.trashRefused, []);
+        tab.folder.writable = true;
+        verify(!tab.readOnly);
+    }
+
+    // An undo that changed a folder no window shows says what it did and where; the words of the system are behind Show Details.
+    function test_whatAnUndoDidElsewhere() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        test.giveKeys(browser);
+        browser.notice = "";
+        fakeApp.undone("Copy of “LISEZMOI.md”", [browser.tab.url]);
+        compare(browser.notice, "", "the shown folder: seen");
+        fakeApp.undone("Copy of “LISEZMOI.md”", ["file:///run/media/awa/CLE"]);
+        verify(browser.notice.indexOf("Copy of “LISEZMOI.md”") > 0, browser.notice);
+        fakeApp.operationFailed("There is no room left on “CLE”.", "kio: 125");
+        compare(browser.bannerText, "There is no room left on “CLE”.");
+        compare(browser.bannerDetails, "kio: 125");
+    }
+
     // The progress window never opens over a question (seen on screen: it took the keyboard, and Return went to it instead of Keep
     // Both); it waits its delay again once the question is answered.
     function test_noProgressWindowOverAQuestion() {
@@ -1366,7 +1475,7 @@ TestCase {
         compare(fakePrompts.replies, [{id: 21, button: "keepBoth"}]);
         verify(progress.visible, "the copy still runs");
         // An error of the job that ends: it stays until it is read.
-        fakeApp.operationFailed("The disk is full.");
+        fakeApp.operationFailed("The disk is full.", "");
         fakeApp.activity = "";
         fakeApp.jobs = [];
         wait(50);

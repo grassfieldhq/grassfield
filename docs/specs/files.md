@@ -458,7 +458,8 @@ installed (not built here).
   mounted), reads the trashes again and lists again a shown local folder that is the mount point, lies under it or holds
   it right inside (inotify does not see a mount). A click on a volume udiskie mounted meanwhile opens it. A folder nothing
   notifies Files about (a server, a local path on a network or FUSE mount) is updated every 10 s while it is shown and
-  Files is the active application, and once when Files becomes active again.
+  Files is the active application, and once when Files becomes active again; only one that was read, never after a failure or a question
+  that was closed (it brought the password question back every ten seconds): the view says why, with Try Again.
 - View and sort clicks are written to `files-views.json` 300 ms later, once per burst. A sort by any key but Name reads
   each item's facts once per key. Threads Files starts are joined at quit, bounded (3 s), after their walks were told to stop.
 
@@ -490,8 +491,8 @@ installed (not built here).
   application shows once the folder is listed again (KIO's refresh does not always report attribute changes).
   Symbolic links, items in the Trash, remote items and filesystems without user extended attributes cannot be tagged
   (the row says why). Copies keep their tags (KIO copies extended attributes); a copy made by another tool may not.
-- Preview pane: no Markup (the Capture app has the annotation editor); rotation covers JPEG, PNG and BMP only and is not part
-  of Undo; the gallery's preview changes in place without the macOS slide.
+- Preview pane: no Markup (the Capture app has the annotation editor); rotation covers JPEG, PNG and BMP only (one step
+  of Undo); the gallery's preview changes in place without the macOS slide.
 - Space does not close a Glance from Files by itself; the Glance window has the focus and closes on Space/Esc.
 - KIO's questions are Grassfield sheets since ADR-0035 step 4a (docs/specs/system-dialogs.md section 9): file-exists
   conflicts, skips, certificates, a worker's messages; a document with no application gets a notice until the Choose
@@ -659,7 +660,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 |---|---|---|---|---|---|---|
 | FP-75 | Go menu places with Finder's shortcuts (Recents ⇧⌘F, Documents ⇧⌘O, Desktop ⇧⌘D, Downloads ⌥⌘L, Home ⇧⌘H, Computer ⇧⌘C, Network ⇧⌘K, Applications ⇧⌘A, Utilities ⇧⌘U), Recent Folders | done (combined PR 3–5): Documents ⇧⌘O, Desktop ⇧⌘D, Downloads ⌥⌘L, Computer ⇧⌘C, Network ⇧⌘K, Recent Folders (10, Clear Menu); Utilities ⇧⌘U: never (the Applications location has no category folders) | Go-Menu | — | AirDrop ⇧⌘R, iCloud ⇧⌘I, Shared ⇧⌘S: never | 4 |
 | FP-76 | Go to Folder ⇧⌘G: inline completion and a "Go to:" list of matching paths | done (combined PR 3–5): the panel measured on Finder-Go-To-Folder, inline completion (Tab, →), the Go to: list listed off the GUI thread, the recent folders while empty; Return opens the typed folder itself when it exists ("/" and "~/" open the root and the home folder, not their first subfolder) and completes only a partial path (an arrow key's choice is kept); a file's path opens its folder with the file selected (as the Finder); completion of local folders only (a URL is typed whole) | Finder-Go-To-Folder | `KUrlCompletion`-like listing (own, async) | — | 4 |
-| FP-77 | Connect to Server ⌘K: address field with history, Favorite Servers (+, −), Browse, Connect | done (combined PR 3–5): its own window measured on Finder-Connect-to-Server (address and history, Favorite Servers + −, Browse, Connect); no ? button (no help book) | Finder-Connect-to-Server | KIO `smb`, `sftp` (kio-extras), `ftp`, `webdav(s)` (KIO) | the password is asked on Grassfield's sheet (`bridges/prompter`); other applications see the share through kio-fuse when installed, otherwise KIO hands them a temporary copy | 4 |
+| FP-77 | Connect to Server ⌘K: address field with history, Favorite Servers (+, −), Browse, Connect | done (combined PR 3–5): its own window measured on Finder-Connect-to-Server (address and history, Favorite Servers + −, Browse, Connect); no ? button (no help book) | Finder-Connect-to-Server | KIO `smb`, `sftp` (kio-extras), `ftp`, `webdav(s)` (KIO) | the password is asked on Grassfield's sheet (`bridges/prompter`); a document opens in a copy that goes back to the server at each save ("A document of a server" below, ADR-0093); `\\nas\photos`, `//nas/photos`, `cifs://`, `dav(s)://` and `ssh://` are taken too | 4 |
 | FP-78 | Show hidden files ⇧⌘. | done (combined PR 3–5): ⇧⌘. (Ctrl+H stays) | none | KDirLister | — | 4 |
 | FP-79 | New Terminal at Folder | done: an item of the folder's and the background's context menus and of the File menu, Ctrl+Alt+T, opening the selected folder, else the folder shown, in the session's default terminal (dimmed for the Trash, a search, Applications, a server or a file) | Finder-Menu | `xdg-terminal-exec` (decision F-7) | the folder goes as `--dir` (each terminal's own working-directory option; a '/' after a trailing '=' because xdg-terminal-exec 0.14 drops it; no `--dir` for a name with a line break); the default terminal is chosen in Settings > Desktop & Dock > Default Apps | 4 |
 | FP-80 | Terminal applications open (Open With nvim) | done (combined PR 3–5): Terminal=true applications run behind xdg-terminal-exec | none | `xdg-terminal-exec` (F-7) | — | 5 |
@@ -714,6 +715,16 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   the progress window too, and the status bar shows itself only until that window lists them.
 - **The progress window never opens over a question**: while KIO's question waits in a browser window the work waits too, so the
   delay (`files.progressShowDelay`) starts again once it is answered (`Main.qml` `progressDelay`).
+- **Where the progress window stands**: in the lower right corner of the browser window in front, without the keyboard (xdg tag `progress`,
+  `gf-files-progress` in `config/hypr/grassfield/windows.lua`, `progress_place` in `placement.lua`): a copy is background work. A
+  question goes to the browser window, which comes to the front with the keyboard while the progress window hides (`Main.qml`
+  `placePrompt`); it comes back after the answer. Its line counts the files ("5 of 22 items"), tells a time only after 3 seconds and
+  2 %, from the average since the start (`FileLogic::averageSpeed`), in hours beyond 90 minutes and never beyond a day, and says
+  "Waiting for your answer" while it waits.
+- **Long operations** hold back the automatic sleep (logind's lock "sleep", mode "block", `sleepblock.h`) while one runs that waits for
+  nobody; never in a development session. When a question comes or an operation fails while no window of Files has the keyboard, one
+  notification says it and brings the window back (`desktopnotice.h`, ADR-0074 P2), and the banner stays until it has been in front
+  for its six seconds.
 - **F-23 Files with no window left** (audit of 2026-12-24, T7): the last browser window closed during a copy, a move, a
   deletion or an archive used to answer KIO's questions with Stop and drop the errors. The progress window now shows at
   once (no `files.progressShowDelay`) and takes over (`Main.qml` `working`, `showProgress`, `failures`): KIO's questions come
@@ -954,7 +965,7 @@ PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Ga
   links), one whose group, tags, ACLs or other attributes cannot be kept, a picture whose own orientation tag would no
   longer match, a file renamed, replaced or changed while it was being turned. WebP, HEIF, GIF and TIFF get no quick action (a lossy
   re-encode, a lost animation, or TIFF's compression and tags, which Qt does not write back, are never risked). Markup is
-  not offered: the annotation editor is the Capture app's. A turn is not part of Undo.
+  not offered: the annotation editor is the Capture app's. A turn is one step of Undo.
 - Tests: `tests/unit/files/tst_imagerotate.cpp` (the EXIF table, the kinds, the minimal segment, little-endian tags,
   broken files, a JPEG without EXIF keeps its tags and mode and leaves no temporary file, an in-place change keeps the
   inode, a PNG turned pixel by pixel, links, other kinds, animated PNGs and hard-linked files refused; misnamed pictures
@@ -1071,6 +1082,41 @@ macOS 26 colours folders (System Settings > Appearance > Folder Color: the accen
 - **Measurements** (gtest `FolderStyleStore.ThousandFoldersCostLittleWithoutCustomisation`, 1000 folders created under `.dev`, this machine): reading the look of all 1000 takes 26.6 ms cold (one `lgetxattr` each, nothing customised) and 16.6 ms with 100 customised; the model only does this for the rows its delegates ask for, not for the whole folder.
 - Tests: `tests/unit/files/tst_folderprune.cpp` (pruning against a fake file system and mount table: a link into a share or through a local folder to one is never statted inside it, link chains and loops, only ENOENT/ENOTDIR is gone, mount points with a trailing slash, exit while a stat is blocked, the debounce max wait), `tests/unit/files/tst_folderstyle.cpp` (format, shared symbol vectors, mount table, pruning off the GUI thread and only of local entries, cap and byte limit, paste re-key, watch premise, grapheme handling, round trip, unknown keys kept, other attributes untouched, failed read aborts the write, read-only folder uses the fallback, entry yields to the attribute, corrupt store never overwritten, links/files/missing refused, reload sees another process, performance), `tests/unit/tst_foldercolors.qml` (the plate arithmetic against the measured plates, A2 and one engraving direction per mode and appearance, one read per icon file whatever the colours, setting and per-folder precedence, stored value, getfattr and store parsers, settings key, live switch of `FolderIcon`: no layer for the theme colour), `tests/unit/tst_settingsstore.qml` parity and `tests/shell/settings_roundtrip` for `icons.folderColor`. Captures: `tests/visual/folder-colours*.sh` (not regression scenarios).
 - Limits: the symbol picker is a fixed set plus a text field (no emoji panel); symbols are not translated or described beyond their own glyph for screen readers; the desktop does not show a folder's look when the path contains characters `getfattr` escapes; Search and Dock stacks are not applicable yet.
+
+## Operations that go wrong, and Undo (audit 2 of 1.0.0-rc15)
+
+- **One place for the words of a failure**, `apps/files/src/operationerror.h`: from KIO's error and what the operation was, a sentence that
+  says what did not happen, what was kept and what to do. KIO's, bsdtar's and udisks2's own texts go to the journal, and to the sheet behind
+  the banner's and the questions' Show Details; none is a message. KIO's questions give a text without its code: `recognize()` finds the
+  error again in it, whatever the language. A full disk says what lacks and names no file; a file over 4 GB on FAT32, how many files
+  were copied before it; a volume pulled out is the cause whatever KIO met, its unfinished file goes when the volume is back, and Try Again
+  goes on.
+- **Undo says what it takes back** ("Undo Copy of “x”", `undobook.h`), also in the status bar when no shown folder changed. One command,
+  one step: Duplicate of several items, Compress, Expand (their result goes to the Trash) and a turned picture are commands too.
+- **Replace keeps the replaced item**: it goes to the Trash first, and Undo puts it back; a copy that then fails or is stopped puts it back
+  at once. Where nothing can keep it (a server, a disk without room for both) the question says that it can't be recovered, and Undo asks
+  before it deletes the only one left. "Apply to All" replaces them one by one, each kept.
+- **The question about a taken name** names the folder and shows both items with their date and size.
+- **The Trash** shows when each item was deleted and where it was, the newest first (list, card, preview pane). Put Back asks as a copy does
+  when the name is taken, and offers to make a folder that is gone. A document of the Trash is put back before it is opened, once agreed to: what
+  is changed in the Trash is erased with it. A server and a phone have no Trash: the command is Delete… there, with its question.
+- **A volume that goes** takes its tab back to the last folder that is not on it, else home, with a word for it; never to the folder above the
+  mount point, which bears the person's name and is empty.
+- **A read-only folder** has a lock after its name; a key that asks for a change there gets one sentence.
+- **Archives**: a file given to Files is shown in its folder, and an archive is expanded, as a double-click does (Files is the session's
+  application for them, `.rar` too). Names of a Windows zip that are not UTF-8 are read as code page 850. One part of several is refused with
+  the reason. A folder whose items can't all be named is kept whole, never left in the hidden staging folder.
+- Tests: `tests/unit/files/tst_operationerror.cpp`, `tst_undo.cpp`, `tst_archive.cpp`, `tests/unit/tst_fileskiosheets.qml`,
+  `tst_filesbrowser.qml`, `tests/shell/placement_windows.sh`.
+
+### A document of a server (ADR-0093)
+
+An app that reads files of this computer gets a working copy (`serverdocuments.h`): each save goes back to the server by itself, what an app
+saves beside it too, and a copy is deleted only once the server holds what it holds and the session is over (what an app that stopped
+short put aside to recover the work stays). What can't be sent stays, is tried again, also at the next session, and a notification says
+why; its Show Document opens the folder. A version someone else saved meanwhile is never written over. One password question per server
+and per session of Files (`serversession.h`).
+Tests: `tests/unit/files/tst_serverdocuments.cpp`; with a real SMB and a real SFTP server, on the screen of the virtual machine.
 
 ## Default file manager (owner request 2026-10-20; macOS model)
 

@@ -10,7 +10,7 @@ set(CMAKE_AUTOMOC ON)
 # Everything but main() is the Files library (files-core.cmake), shared with grassfield-portal's panels.
 include(${CMAKE_CURRENT_SOURCE_DIR}/files-core.cmake)
 
-add_executable(grassfield-files src/main.cpp)
+add_executable(grassfield-files src/main.cpp src/serverdocumentsmain.cpp src/serverdocumentsmain.h)
 target_link_libraries(grassfield-files PRIVATE grassfield-files-core)
 target_compile_definitions(grassfield-files PRIVATE
     GRASSFIELD_FILES_QML_DIR="${CMAKE_INSTALL_PREFIX}/share/grassfield/files/qml")
@@ -56,9 +56,10 @@ if(GTest_FOUND)
     add_executable(files-kio-tests ../../tests/unit/files/tst_kioprompts.cpp ../../tests/unit/files/tst_kiodialogs.cpp
         ../../tests/unit/files/tst_folderchooser.cpp ../../tests/unit/files/tst_diskprobe.cpp
         ../../tests/unit/files/tst_applicationchooser.cpp ../../tests/unit/files/tst_fileops.cpp ../../tests/unit/files/tst_fileslaunch.cpp
-        ../../tests/unit/files/tst_trashlisting.cpp)
+        ../../tests/unit/files/tst_trashlisting.cpp
+        ../../tests/unit/files/tst_operationerror.cpp ../../tests/unit/files/tst_serverdocuments.cpp ../../tests/unit/files/tst_undo.cpp ../../tests/unit/files/tst_filesaway.cpp)
     add_dependencies(files-kio-tests launch-probe launch-fuse launch-stay launch-needs-library)
     target_compile_definitions(files-kio-tests PRIVATE FILES_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src" FILES_LAUNCH_FIXTURES="${GF_LAUNCH_FIXTURES}")
-    target_link_libraries(files-kio-tests PRIVATE grassfield-files-core GTest::gtest)
+    target_link_libraries(files-kio-tests PRIVATE grassfield-files-core Qt6::Test GTest::gtest)
     add_test(NAME files-kio-tests COMMAND files-kio-tests)
 endif()

@@ -1,5 +1,7 @@
 #include "kiopromptlogic.h"
 
+#include "operationerror.h"
+
 #include <QCoreApplication>
 #include <QTextDocumentFragment>
 
@@ -147,8 +149,13 @@ QString plainText(const QString &text)
     return out;
 }
 
-QString folderError(int kioError)
+QString folderError(int kioError, const QString &server, const QString &said)
 {
+    if (!server.isEmpty())
+        kioError = OperationError::serverError(kioError, said);
+    const auto named = [&server](const char *without, const char *with) {
+        return server.isEmpty() ? QCoreApplication::translate("FolderModel", without) : QCoreApplication::translate("FolderModel", with).arg(server);
+    };
     switch (kioError) {
     case KIO::ERR_USER_CANCELED:
     case KIO::ERR_ABORTED:
@@ -165,14 +172,14 @@ QString folderError(int kioError)
     case KIO::ERR_IS_FILE:
         return QCoreApplication::translate("FolderModel", "This is a file, not a folder.");
     case KIO::ERR_UNKNOWN_HOST:
-        return QCoreApplication::translate("FolderModel", "The server can’t be found.");
+        return named(QT_TRANSLATE_NOOP("FolderModel", "The server can’t be found."), QT_TRANSLATE_NOOP("FolderModel", "The server “%1” can’t be found. Check its name and your network connection."));
     case KIO::ERR_CANNOT_CONNECT:
     case KIO::ERR_CONNECTION_BROKEN:
     case KIO::ERR_SERVER_TIMEOUT:
-        return QCoreApplication::translate("FolderModel", "The server isn’t responding.");
+        return named(QT_TRANSLATE_NOOP("FolderModel", "The server isn’t responding."), QT_TRANSLATE_NOOP("FolderModel", "The server “%1” isn’t responding. It may be off, or on another network."));
     case KIO::ERR_CANNOT_LOGIN:
     case KIO::ERR_CANNOT_AUTHENTICATE:
-        return QCoreApplication::translate("FolderModel", "The server didn’t accept the name or the password.");
+        return named(QT_TRANSLATE_NOOP("FolderModel", "The server didn’t accept the name or the password."), QT_TRANSLATE_NOOP("FolderModel", "The server “%1” didn’t accept the name or the password."));
     case KIO::ERR_CANNOT_MOUNT:
         return QCoreApplication::translate("FolderModel", "The disk can’t be opened.");
     case KIO::ERR_UNSUPPORTED_PROTOCOL:

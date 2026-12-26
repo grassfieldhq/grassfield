@@ -370,6 +370,40 @@ hl.on("window.close", function(window)
   end
 end)
 
+-- The progress window of Files (xdg tag "progress"): in the lower right corner of the Files window that is in front, where it covers the
+-- fewest items, not over its centre; without one on this Desktop, in the corner of the free area. It opens without the keyboard
+-- (windows.lua, gf-files-progress).
+local PROGRESS_MARGIN = 16
+local function progress_place(window)
+  if not window or not window.floating or window.class ~= "org.grassfield.Files" or window.xdg_tag ~= "progress" then
+    return
+  end
+  local area_x, area_y, area_w, area_h = work_area(window.monitor)
+  local w, h = xy(window.size)
+  if not area_x or not w then
+    return
+  end
+  local browser
+  for _, other in ipairs(hl.get_windows({ mapped = true }) or {}) do
+    if other.address ~= window.address and other.class == window.class and other.xdg_tag == "browser" and other.workspace and window.workspace
+      and other.workspace.id == window.workspace.id and (not browser or (other.focus_history_id or 0) < (browser.focus_history_id or 0)) then
+      browser = other
+    end
+  end
+  local right, bottom = area_x + area_w, area_y + area_h
+  if browser then
+    local bx, by = xy(browser.at)
+    local bw, bh = xy(browser.size)
+    if bx and bw then
+      right, bottom = math.min(right, bx + bw), math.min(bottom, by + bh)
+    end
+  end
+  local x = math.max(area_x, right - w - PROGRESS_MARGIN)
+  local y = math.max(area_y, bottom - h - PROGRESS_MARGIN)
+  hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = window }))
+  return true
+end
+
 -- CIO-17: what the hook below changed is the window's box from its first frame, not a 300 ms windowsMove animation over its
 -- opening (a browser's first window seen growing, an oversized one sliding down from under the menu bar). The compositor
 -- plugin warps the window to its new box (hl.plugin.grassfield.settle); without the plugin the change animates, as before.
@@ -383,6 +417,13 @@ hl.on("window.open", function(window)
   local ok, err = pcall(browser_panel, window)
   if not ok then
     print("grassfield: placing a browser's panel failed: " .. tostring(err))
+  elseif err == true then
+    settle(window)
+    return
+  end
+  ok, err = pcall(progress_place, window)
+  if not ok then
+    print("grassfield: placing Files' progress window failed: " .. tostring(err))
   elseif err == true then
     settle(window)
     return
