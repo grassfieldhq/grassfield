@@ -98,6 +98,13 @@ Singleton {
         });
     }
 
+    function setMuted(muted: bool): bool {
+        return backendWrite("mute", () => {
+            if (ready && !VisualFixtures.active)
+                sink.audio.muted = muted;
+        });
+    }
+
     // Volume keys (volume up|down|mute IPC): wpctl on the default sink, 5 percent steps, never above 100.
     function keyStep(direction: string): bool {
         let args;

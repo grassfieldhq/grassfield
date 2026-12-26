@@ -1236,6 +1236,8 @@ QtObject {
     readonly property int searchClipCopiedMs: 1500
     // estimate: how long the Why Is It Slow? diagnosis compares the processor and the programs, long enough to tell a program that works from one that only woke up, short enough to wait for [ref: docs/specs/diagnosis.md; ADR-0094]
     readonly property int searchWhyMeasureMs: 2000
+    // estimate: once the dictation tool says it has finished typing, ms a Return in Search is still taken for its own (its last key can arrive after its state file); a person's Return comes later, after reading the line [ref: docs/specs/command-palette.md; ADR-0094]
+    readonly property int searchDictationRestMs: 300
     // the item preview beside the results panel (CB-11) at its widest; narrower when the display leaves less room beside the panel, under the panel below search.clipPreviewMinWidth, never over it (R-8.5; UI audit of 2026-12-09, 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPreviewWidth: 440
     // the narrowest the item preview is drawn beside the results panel; with less room beside it the preview goes under the panel (R-8.5: at 1366 x 768 it is 396 wide beside the panel) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
@@ -1246,6 +1248,10 @@ QtObject {
     readonly property int searchClipPreviewTextSize: typographyBodySize
     // the first-use prompt's margins inside the results panel (CB-6) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPromptPadding: spacingXl
+    // estimate: how long a list of actions waits for the window of an app it has just opened before it places it; past it, that action is told as not done (command-palette.md section 3.9) [ref: docs/specs/command-palette.md; ADR-0094]
+    readonly property int searchStepWindowWaitMs: 8000
+    // estimate: how often that window is looked for, only during the wait [ref: docs/specs/command-palette.md; ADR-0094]
+    readonly property int searchStepWindowPollMs: 100
     // estimate: the Actions list to the right edge of the results panel, the capsule-to-panel gap (search.capsuleGap) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
     readonly property int searchActionsGap: 11
     // estimate: the Actions list never narrower than this, so a single action is not a sliver beside the results (nested L1 2026-11-24: 149 px) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]

@@ -4029,12 +4029,77 @@
         <translation>thème</translation>
     </message>
     <message>
+        <source>put move place the window to on at in</source>
+        <comment>the words allowed around an app&apos;s name and a place, as in &quot;put Files on the left&quot;, one space between them</comment>
+        <translation>mets mettre place placer déplace déplacer la le les fenêtre de du à au sur en dans</translation>
+    </message>
+    <message>
+        <source>Move %1: %2</source>
+        <comment>an app&apos;s name, then a place on the screen</comment>
+        <translation>Déplacer %1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>Minimize %1</source>
+        <comment>an app&apos;s name</comment>
+        <translation>Réduire %1</translation>
+    </message>
+    <message>
+        <source>volume sound</source>
+        <comment>the words that name the volume in a query, one space between them</comment>
+        <translation>volume son</translation>
+    </message>
+    <message>
+        <source>set the to at</source>
+        <comment>the words allowed around them, as in &quot;set the volume to 40&quot;, one space between them</comment>
+        <translation>mettre mets régler règle le du à au sur</translation>
+    </message>
+    <message>
+        <source>Set Volume to %1%</source>
+        <translation>Régler le volume à %1 %</translation>
+    </message>
+    <message>
         <source>Dark</source>
         <translation>Sombre</translation>
     </message>
     <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Undo All</source>
+        <translation>Tout annuler</translation>
+    </message>
+    <message>
+        <source>undo</source>
+        <translation>annuler</translation>
+    </message>
+    <message>
+        <source>put back</source>
+        <translation>remettre</translation>
+    </message>
+    <message>
         <source>Light</source>
         <translation>Clair</translation>
+    </message>
+    <message>
+        <source>Dark Appearance</source>
+        <translation>Apparence sombre</translation>
+    </message>
+    <message>
+        <source>dark</source>
+        <translation>sombre</translation>
+    </message>
+    <message>
+        <source>Light Appearance</source>
+        <translation>Apparence claire</translation>
+    </message>
+    <message>
+        <source>light</source>
+        <translation>clair</translation>
+    </message>
+    <message>
+        <source>Automatic Appearance</source>
+        <translation>Apparence automatique</translation>
     </message>
     <message>
         <source>Empty Trash</source>
@@ -4283,6 +4348,28 @@
     <message>
         <source>minimize</source>
         <translation>réduire</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <comment>an app&apos;s name</comment>
+        <translation>Ouvrir %1</translation>
+    </message>
+    <message>
+        <source>Open Settings: %1</source>
+        <comment>a Settings page&apos;s name</comment>
+        <translation>Ouvrir les Réglages&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Keep as a Command…</source>
+        <translation>Garder comme commande…</translation>
+    </message>
+    <message>
+        <source>keep</source>
+        <translation>garder</translation>
+    </message>
+    <message>
+        <source>new command</source>
+        <translation>nouvelle commande</translation>
     </message>
     <message>
         <source>hide</source>
@@ -9532,6 +9619,57 @@
     </message>
 </context>
 <context>
+    <name>Kept</name>
+    <message>
+        <source>Type a name for this command</source>
+        <translation>Donnez un nom à cette commande</translation>
+    </message>
+    <message>
+        <source>Keep “%1”</source>
+        <translation>Garder «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Replace “%1”</source>
+        <translation>Remplacer «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Rename to “%1”</source>
+        <translation>Renommer en «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>“%1” is already a command</source>
+        <translation>«&#xa0;%1&#xa0;» est déjà une commande</translation>
+    </message>
+    <message>
+        <source>Your commands could not be read, so nothing was changed</source>
+        <translation>Vos commandes n’ont pas pu être lues, rien n’a donc été modifié</translation>
+    </message>
+    <message>
+        <source>This command could not be kept</source>
+        <translation>Cette commande n’a pas pu être gardée</translation>
+    </message>
+    <message>
+        <source>Can’t run: the app is not installed (%1)</source>
+        <translation>Impossible&#xa0;: l’application n’est pas installée (%1)</translation>
+    </message>
+    <message>
+        <source>Can’t run: no such window is open (%1)</source>
+        <translation>Impossible&#xa0;: aucune fenêtre de ce genre n’est ouverte (%1)</translation>
+    </message>
+    <message>
+        <source>Can’t run on this computer now (%1)</source>
+        <translation>Impossible sur cet ordinateur pour l’instant (%1)</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>Renommer…</translation>
+    </message>
+    <message>
+        <source>Delete Command</source>
+        <translation>Supprimer la commande</translation>
+    </message>
+</context>
+<context>
     <name>KeyboardPage</name>
     <message>
         <source>Keyboard</source>
@@ -14183,6 +14321,126 @@
     </message>
 </context>
 <context>
+    <name>Say</name>
+    <message>
+        <source>%1. Shows the actions</source>
+        <comment>%1: On this computer, with a model&apos;s name; what the row does: nothing runs yet</comment>
+        <translation>%1. Montre les actions</translation>
+    </message>
+    <message>
+        <source>Choosing the actions…</source>
+        <translation>Choix des actions…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <comment>a button: puts the sentence to the model as a question</comment>
+        <translation>Demander</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Exécuter</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Undo All</source>
+        <translation>Tout annuler</translation>
+    </message>
+    <message>
+        <source>Keep…</source>
+        <comment>a button: keeps the actions as a command of one&apos;s own</comment>
+        <translation>Garder…</translation>
+    </message>
+    <message>
+        <source>Nothing has changed yet.</source>
+        <translation>Rien n’a encore changé.</translation>
+    </message>
+    <message>
+        <source>Nothing runs until every line can.</source>
+        <translation>Rien n’est exécuté tant qu’une ligne ne peut pas l’être.</translation>
+    </message>
+    <message>
+        <source>Running…</source>
+        <translation>En cours…</translation>
+    </message>
+    <message>
+        <source>Done.</source>
+        <comment>every action of the list ran</comment>
+        <translation>C’est fait.</translation>
+    </message>
+    <message>
+        <source>Not all of it could be done.</source>
+        <translation>Tout n’a pas pu être fait.</translation>
+    </message>
+    <message>
+        <source>Undone, except what you changed since.</source>
+        <translation>Annulé, sauf ce que vous avez changé depuis.</translation>
+    </message>
+    <message>
+        <source>This can’t be undone any more.</source>
+        <translation>Ce n’est plus annulable.</translation>
+    </message>
+    <message>
+        <source>Search can’t do all of this. It sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows.</source>
+        <translation>La Recherche ne peut pas faire tout cela. Elle règle l’apparence, le volume, les médias, Calme et l’éclairage nocturne, ouvre une app ou une page de Réglages, et place les fenêtres.</translation>
+    </message>
+    <message>
+        <source>The model’s answer can’t be used, so nothing was run.</source>
+        <translation>La réponse du modèle est inutilisable&#xa0;: rien n’a été exécuté.</translation>
+    </message>
+    <message>
+        <source>%1 (can’t be undone)</source>
+        <comment>%1: an action, for example Open Files</comment>
+        <translation>%1 (ne s’annule pas)</translation>
+    </message>
+    <message>
+        <source>%1 (could not be done)</source>
+        <comment>%1: an action</comment>
+        <translation>%1 (n’a pas pu être fait)</translation>
+    </message>
+    <message>
+        <source>%1 (the app is not installed)</source>
+        <comment>%1: an action</comment>
+        <translation>%1 (l’app n’est pas installée)</translation>
+    </message>
+    <message>
+        <source>%1 (no such window is open)</source>
+        <comment>%1: an action</comment>
+        <translation>%1 (aucune fenêtre de ce genre n’est ouverte)</translation>
+    </message>
+    <message>
+        <source>%1 (not on this computer now)</source>
+        <comment>%1: an action</comment>
+        <translation>%1 (impossible sur cet ordinateur pour l’instant)</translation>
+    </message>
+    <message>
+        <source>No window is in front</source>
+        <translation>Aucune fenêtre n’est au premier plan</translation>
+    </message>
+    <message>
+        <source>No app is called “%1”</source>
+        <translation>Aucune app ne s’appelle «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>“%1” can be several apps: %2</source>
+        <translation>«&#xa0;%1&#xa0;» peut désigner plusieurs apps&#xa0;: %2</translation>
+    </message>
+</context>
+<context>
     <name>ScopeBar</name>
     <message>
         <source>Search scope</source>
@@ -15073,6 +15331,10 @@
         <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1&#xa0;?</translation>
     </message>
     <message>
+        <source>New Command</source>
+        <translation>Nouvelle commande</translation>
+    </message>
+    <message>
         <source>On this computer, with %1</source>
         <comment>where a question goes; %1 is a model&apos;s name</comment>
         <translation>Sur cet ordinateur, avec %1</translation>
@@ -15096,9 +15358,18 @@
         <translation>Récents</translation>
     </message>
     <message>
+        <source>Kept. Type its name here to run it again</source>
+        <translation>Gardée. Tapez son nom ici pour la relancer</translation>
+    </message>
+    <message>
         <source>Ask</source>
         <comment>the results&apos; group whose row asks a model</comment>
         <translation>Demander</translation>
+    </message>
+    <message>
+        <source>Say</source>
+        <comment>the results&apos; group whose row turns a sentence into actions</comment>
+        <translation>Dire</translation>
     </message>
     <message>
         <source>This script can&apos;t run: the script runner isn&apos;t connected</source>
@@ -15331,6 +15602,19 @@
         <translation>Occupe au moins %1 de mémoire pendant qu’il répond et quelques minutes après.</translation>
     </message>
     <message>
+        <source>Say what you want done</source>
+        <translation>Dire ce que vous voulez faire</translation>
+    </message>
+    <message>
+        <source>Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run.</source>
+        <translation>Écrivez-le dans la Recherche, par exemple «&#xa0;mode sombre et Fichiers à gauche&#xa0;». Vous voyez d’abord les actions, et rien n’est exécuté avant que vous choisissiez Exécuter.</translation>
+    </message>
+    <message>
+        <source>Not with this model: it did not pass the test for this, or was not tested. %1 passed.</source>
+        <comment>%1: a model&apos;s name</comment>
+        <translation>Pas avec ce modèle&#xa0;: il n’a pas réussi le test prévu pour cela, ou n’a pas été testé. %1 l’a réussi.</translation>
+    </message>
+    <message>
         <source>No model found</source>
         <translation>Aucun modèle trouvé</translation>
     </message>
@@ -15518,12 +15802,20 @@
         <translation>Presse-papiers</translation>
     </message>
     <message>
+        <source>Name of the Command</source>
+        <translation>Nom de la commande</translation>
+    </message>
+    <message>
         <source>Type to search applications, files, calculations and commands</source>
         <translation>Saisissez pour rechercher des applications, des fichiers, des calculs et des commandes</translation>
     </message>
     <message>
         <source>Type to search the clipboard history</source>
         <translation>Saisissez pour rechercher dans l’historique du presse-papiers</translation>
+    </message>
+    <message>
+        <source>Return keeps the command under this name, Escape does not</source>
+        <translation>Entrée garde la commande sous ce nom, Échap l’abandonne</translation>
     </message>
     <message>
         <source>More</source>

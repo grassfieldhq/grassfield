@@ -379,7 +379,8 @@ function create(deps) {
         });
     }
 
-    // ask({model, text}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`. `piece` gets the answer as it comes; `end`
+    // ask({model, text, quick, room, body}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`; `body`: the whole of what is sent, for a
+    // request of another form (Say.js `body`). `piece` gets the answer as it comes; `end`
     // is called once: "done", "stopped", "absent" (no Ollama any more, or the port is another user's), "model", "memory",
     // "silent" (STALL_MS without a word), "cut" (it ended before its end) or "failed". Nothing is called after it.
     // The listener is checked again right before the text leaves: the detection may be a minute old.
@@ -419,7 +420,7 @@ function create(deps) {
                 end("absent");
                 return;
             }
-            stopStream = d.startStream(askCommand(from.base), askBody(request.model, text, request.quick, request.room), line => {
+            stopStream = d.startStream(askCommand(from.base), typeof request.body === "string" ? request.body : askBody(request.model, text, request.quick, request.room), line => {
                 if (over)
                     return;
                 beat();

@@ -30,25 +30,39 @@ function _entry(spec, refuses) {
         kind: spec.kind,
         provider: "builtin",
         available: spec.available !== false,
+        stays: spec.stays === true,
         run: guarded(refuses, spec.run)
     };
 }
 
 // ---- S1: system commands --------------------------------------------------------------------------------------------
 
-// Toggle Appearance, Empty and Open Trash, Show Desktop, volume and media. `st`: {dark, trashEmpty, audioReady, muted,
-// mediaAvailable, playing}; `act`: {appearance(dark), emptyTrash, openTrash, showDesktop, volume(direction), media(verb)}.
+// Appearance, Empty and Open Trash, Show Desktop, volume and media. `st`: {dark, appearance ("light", "dark", "auto"), trashEmpty,
+// audioReady, muted, mediaAvailable, playing, undo (what the last list did and can be put back, as titles), last (what the last list was, as titles)}; `act`: {set(action,
+// value) (a step of the closed list, Steps.js), undo, keep (names the last list, Kept.qml), emptyTrash, openTrash, showDesktop, volumeKey(direction)}. A row that names a state sets that state; only Toggle Appearance, which says so,
+// goes to the other one. The states themselves are offered when they are not there already.
 // Empty Trash is the Dock menu's confirmation (act.emptyTrash asks, then Power.run("emptytrash")): never a silent delete.
 // Sleep Displays is not offered: it needs the security side (idle module), a slice of its own (spec B1).
 function systemCommands(t, st, act, refuses) {
-    const sys = (id, title, words, wordsEn, glyph, run, available, subtitle) =>
+    const sys = (id, title, words, wordsEn, glyph, run, available, subtitle, stays) =>
         _entry({id: id, title: title, subtitle: subtitle !== undefined ? subtitle : t.subtitleSystem, words: words, wordsEn: wordsEn,
-            glyph: glyph, kind: KIND_SYSTEM, run: run, available: available}, refuses);
+            glyph: glyph, kind: KIND_SYSTEM, run: run, available: available, stays: stays}, refuses);
     return [
-        sys("sys.appearance", t.appearance, t.appearanceWords, ["appearance", "dark mode", "light mode", "theme"], "paintbrush",
-            () => act.appearance(!st.dark), true, st.dark ? t.appearanceDark : t.appearanceLight),
+        sys("sys.appearance", t.appearance, t.appearanceWords, ["appearance", "theme"], "paintbrush",
+            () => act.set("appearance", st.dark ? "light" : "dark"), true, st.dark ? t.appearanceDark : t.appearanceLight),
+        sys("sys.appearance.dark", t.darkAppearance, t.darkWords, ["dark appearance", "dark mode", "dark theme"], "paintbrush",
+            () => act.set("appearance", "dark"), st.appearance !== "dark"),
+        sys("sys.appearance.light", t.lightAppearance, t.lightWords, ["light appearance", "light mode", "light theme"], "paintbrush",
+            () => act.set("appearance", "light"), st.appearance !== "light"),
+        sys("sys.appearance.auto", t.autoAppearance, t.autoWords, ["automatic appearance", "auto appearance", "automatic theme"], "paintbrush",
+            () => act.set("appearance", "auto"), st.appearance !== "auto"),
         sys("sys.saver", t.saver, t.saverWords, ["screen saver", "screensaver"], "display",
             () => act.startSaver(), true),
+        sys("sys.undo", st.undo.length > 1 ? t.undoAll : t.undo, t.undoWords, ["undo", "put back"], "rotate-left",
+            () => act.undo(), st.undo.length > 0, st.undo.join(", ")),
+        // The last list again, under a name of the person's own: Search stays open to ask for it.
+        sys("sys.keep", t.keep, t.keepWords, ["keep", "save command"], "pin",
+            () => act.keep(), st.last.length > 0, st.last.join(", "), true),
         sys("sys.trash.empty", t.trashEmpty, t.trashEmptyWords, ["empty trash", "bin"], "trash-full",
             () => act.emptyTrash(), !st.trashEmpty),
         sys("sys.trash.open", t.trashOpen, t.trashOpenWords, ["open trash", "bin"], "trash",
@@ -56,18 +70,63 @@ function systemCommands(t, st, act, refuses) {
         sys("sys.desktop", t.showDesktop, t.showDesktopWords, ["show desktop"], "display",
             () => act.showDesktop(), true),
         sys("sys.volume.up", t.volumeUp, t.volumeUpWords, ["volume up", "louder"], "volume-3",
-            () => act.volume("up"), st.audioReady),
+            () => act.volumeKey("up"), st.audioReady),
         sys("sys.volume.down", t.volumeDown, t.volumeDownWords, ["volume down", "quieter"], "volume-1",
-            () => act.volume("down"), st.audioReady),
+            () => act.volumeKey("down"), st.audioReady),
         sys("sys.volume.mute", st.muted ? t.unmute : t.mute, t.muteWords, ["mute", "unmute", "sound"], st.muted ? "volume-3" : "volume-mute",
-            () => act.volume("mute"), st.audioReady, st.muted ? t.stateMuted : t.stateNotMuted),
+            () => act.set("mute", st.muted ? "off" : "on"), st.audioReady, st.muted ? t.stateMuted : t.stateNotMuted),
         sys("sys.media.toggle", st.playing ? t.pause : t.play, t.playWords, ["play", "pause", "music"], st.playing ? "media-pause" : "media-play",
-            () => act.media("toggle"), st.mediaAvailable, st.playing ? t.statePlaying : t.statePaused),
+            () => act.set("media", st.playing ? "pause" : "play"), st.mediaAvailable, st.playing ? t.statePlaying : t.statePaused),
         sys("sys.media.next", t.nextTrack, t.nextTrackWords, ["next track", "skip"], "media-next",
-            () => act.media("next"), st.mediaAvailable),
+            () => act.set("media", "next"), st.mediaAvailable),
         sys("sys.media.previous", t.previousTrack, t.previousTrackWords, ["previous track", "back"], "media-prev",
-            () => act.media("previous"), st.mediaAvailable)
+            () => act.set("media", "previous"), st.mediaAvailable)
     ];
+}
+
+// What a step of the closed list does, in the words of its row. `name`: the app of its window or the app it opens, the Settings page's
+// title, "" for a window that is named otherwise.
+function stepTitle(t, step, name) {
+    switch (step.action) {
+    case "appearance":
+        return {light: t.lightAppearance, dark: t.darkAppearance, auto: t.autoAppearance}[step.value];
+    case "volume":
+        return t.volumeSetFmt.arg(step.value);
+    case "mute":
+        return step.value === "on" ? t.mute : t.unmute;
+    case "media":
+        return {play: t.play, pause: t.pause, next: t.nextTrack, previous: t.previousTrack}[step.value];
+    case "calm":
+        return {on: t.calmTurnOn, off: t.calmTurnOff, hour: t.calmHour, tomorrow: t.calmTomorrow}[step.value];
+    case "nightlight":
+        return step.value === "on" ? t.nightLightTurnOn : t.nightLightTurnOff;
+    case "place":
+        return name !== "" ? t.tileNamedFmt.arg(name).arg(t.places[step.value]) : step.value === "previous" ? t.places.previous : t.tileFmt.arg(t.places[step.value]);
+    case "open":
+        return t.openFmt.arg(name);
+    case "settings":
+        return t.settingsFmt.arg(name);
+    case "arrange":
+        return t.arrangeFmt.arg(t.layouts[step.value]);
+    case "minimize":
+        return name !== "" ? t.minimizeNamedFmt.arg(name) : t.minimize;
+    }
+    return "";
+}
+
+// The row of a query that names a volume ("volume 40"): `level` 0 to 100. Not in the catalogue, as it depends on the query.
+function volumeCommand(t, level, act, refuses) {
+    return _entry({id: "sys.volume.set", title: stepTitle(t, {action: "volume", value: level}, ""), subtitle: t.subtitleSystem, glyph: level === 0 ? "volume-mute" : "volume-3",
+        kind: KIND_SYSTEM, run: () => act.set("volume", level)}, refuses);
+}
+
+// The row of a query that names a window by its app ("files left"): `ask` is {action, value, app} (Steps.js `windowAsked`), `window`
+// the address of that window, which comes forward once Search closed ("" for one that goes away).
+function namedWindowCommand(t, ask, window, act, refuses) {
+    const place = ask.action === "place";
+    return Object.assign(_entry({id: "win.named", title: stepTitle(t, ask, ask.app.name),
+        subtitle: t.subtitleWindow, glyph: place ? "zoom-glyph" : "minimize-glyph", kind: KIND_WINDOW, run: () => act.set(ask.action, ask.value)}, refuses),
+        {window: place ? window : ""});
 }
 
 // ---- S3: window commands --------------------------------------------------------------------------------------------
@@ -111,8 +170,8 @@ function windowCommands(t, ctx, act, refuses) {
 
 // Wi-Fi, Bluetooth, Airplane Mode, Calm (and for 1 hour, until tomorrow), Night Light. One row each, reading its
 // state in the title ("Turn Wi-Fi Off") and the subtitle ("On"). `st`: {wifi: {available, on}, bluetooth: {...}, airplane:
-// {...}, calm: {on, until (ms, 0 none), untilText}, nightLight: {...}}; `act`: {wifi(on), bluetooth(on), airplane(on), dnd(on),
-// calmFor(kind), nightLight(on)}: the functions Control Center calls. An entry whose service is missing is unavailable
+// {...}, calm: {on, until (ms, 0 none), untilText}, nightLight: {...}}; `act`: {wifi(on), bluetooth(on), airplane(on)}: the
+// functions Control Center calls, and set(action, value) for Calm and Night Light, steps of the closed list (Steps.js). An entry whose service is missing is unavailable
 // (no Bluetooth toggle without an adapter).
 function toggleCommands(t, st, act, refuses) {
     const tog = (id, on, titleOn, titleOff, words, wordsEn, glyph, run, available, subtitle) =>
@@ -130,12 +189,12 @@ function toggleCommands(t, st, act, refuses) {
         tog("set.airplane", st.airplane.on, t.airplaneTurnOff, t.airplaneTurnOn, t.airplaneWords, ["airplane mode", "flight mode", "radios"],
             "airplane", () => act.airplane(!st.airplane.on), st.airplane.available),
         tog("set.calm", st.calm.on, t.calmTurnOff, t.calmTurnOn, calmWords, ["calm", "quiet", "do not disturb", "dnd", "focus", "silence", "notifications"],
-            "moon", () => act.calm(!st.calm.on), st.calm.available, calmSub),
+            "moon", () => act.set("calm", st.calm.on ? "off" : "on"), st.calm.available, calmSub),
         tog("set.calm.hour", false, "", t.calmHour, calmWords, ["calm for 1 hour", "quiet for 1 hour", "do not disturb for 1 hour", "dnd", "focus"],
-            "moon", () => act.calmFor("hour"), st.calm.available && !st.calm.on, t.stateOff),
+            "moon", () => act.set("calm", "hour"), st.calm.available && !st.calm.on, t.stateOff),
         tog("set.calm.tomorrow", false, "", t.calmTomorrow, calmWords, ["calm until tomorrow", "quiet until tomorrow", "do not disturb until tomorrow", "dnd", "focus"],
-            "moon", () => act.calmFor("tomorrow"), st.calm.available && !st.calm.on, t.stateOff),
+            "moon", () => act.set("calm", "tomorrow"), st.calm.available && !st.calm.on, t.stateOff),
         tog("set.nightlight", st.nightLight.on, t.nightLightTurnOff, t.nightLightTurnOn, t.nightLightWords, ["night light", "warm", "blue light"],
-            "sun", () => act.nightLight(!st.nightLight.on), st.nightLight.available)
+            "sun", () => act.set("nightlight", st.nightLight.on ? "off" : "on"), st.nightLight.available)
     ];
 }

@@ -23,7 +23,8 @@ TestCase {
 
     function words(extra) {
         const t = {subtitleSystem: "System command", subtitleWindow: "Window", appearance: "Toggle Appearance", appearanceWords: ["theme"],
-            appearanceDark: "Dark", appearanceLight: "Light", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
+            appearanceDark: "Dark", appearanceLight: "Light", darkAppearance: "Dark Appearance", darkWords: ["dark"], lightAppearance: "Light Appearance", lightWords: ["light"],
+            autoAppearance: "Automatic Appearance", autoWords: ["theme"], undo: "Undo", undoAll: "Undo All", undoWords: ["undo"], keep: "Keep as a Command…", keepWords: ["keep"], openFmt: "Open %1", settingsFmt: "Open Settings: %1", volumeSetFmt: "Set Volume to %1%", tileNamedFmt: "Move %1: %2", minimizeNamedFmt: "Minimize %1", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
             showDesktop: "Show Desktop", showDesktopWords: [], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
@@ -40,12 +41,12 @@ TestCase {
     }
 
     function sysState(extra) {
-        return Object.assign({dark: true, trashEmpty: false, audioReady: true, muted: false, mediaAvailable: true, playing: false}, extra || {});
+        return Object.assign({dark: true, appearance: "dark", trashEmpty: false, audioReady: true, muted: false, mediaAvailable: true, playing: false, undo: [], last: []}, extra || {});
     }
 
     function sysAct() {
-        return {appearance: rec("appearance"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"),
-            volume: rec("volume"), media: rec("media")};
+        return {set: rec("set"), undo: rec("undo"), keep: rec("keep"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"),
+            volumeKey: rec("volume")};
     }
 
     function ctx(extra) {
@@ -63,7 +64,7 @@ TestCase {
     }
 
     function togAct() {
-        return {wifi: rec("wifi"), bluetooth: rec("bluetooth"), airplane: rec("airplane"), calm: rec("calm"), calmFor: rec("calmFor"), nightLight: rec("nightLight")};
+        return {wifi: rec("wifi"), bluetooth: rec("bluetooth"), airplane: rec("airplane"), set: rec("set")};
     }
 
     function refuses() {
@@ -89,9 +90,9 @@ TestCase {
 
     function test_systemEachIdCallsItsFunction() {
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
-        const want = {"sys.saver": "startSaver", "sys.appearance": "appearance:false", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop",
-            "sys.volume.up": "volume:up", "sys.volume.down": "volume:down", "sys.volume.mute": "volume:mute", "sys.media.toggle": "media:toggle",
-            "sys.media.next": "media:next", "sys.media.previous": "media:previous"};
+        const want = {"sys.saver": "startSaver", "sys.appearance": "set:appearance:light", "sys.appearance.light": "set:appearance:light", "sys.appearance.auto": "set:appearance:auto", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop",
+            "sys.volume.up": "volume:up", "sys.volume.down": "volume:down", "sys.volume.mute": "set:mute:on", "sys.media.toggle": "set:media:play",
+            "sys.media.next": "set:media:next", "sys.media.previous": "set:media:previous"};
         for (const id of Object.keys(want)) {
             calls = [];
             verify(runId(r, id), id);
@@ -99,10 +100,97 @@ TestCase {
         }
     }
 
+    // The states themselves (ADR-0094 D-10): offered when they are not there already, and set, never toggled.
+    function test_appearanceStates() {
+        const at = appearance => reg(Builtin.systemCommands(words(), sysState({appearance: appearance, dark: appearance === "dark"}), sysAct(), refuses));
+        const offered = r => ["dark", "light", "auto"].filter(v => Commands.isAvailable(Commands.find(r, "sys.appearance." + v)));
+        compare(offered(at("dark")), ["light", "auto"]);
+        compare(offered(at("light")), ["dark", "auto"]);
+        compare(offered(at("auto")), ["dark", "light"], "automatic, dark now: Dark is still another state");
+        compare(Commands.match(at("light"), "dark")[0].cmd.id, "sys.appearance.dark");
+        compare(Commands.match(at("light"), "dark mode").map(h => h.cmd.id), ["sys.appearance.dark"], "one row for it, not the toggle too");
+        compare(Commands.match(at("light"), "toggle")[0].cmd.id, "sys.appearance");
+    }
+
+    function test_statesFollowWhatIsThere() {
+        const r = reg(Builtin.systemCommands(words(), sysState({muted: true, playing: true}), sysAct(), refuses));
+        runId(r, "sys.volume.mute");
+        runId(r, "sys.media.toggle");
+        compare(calls, ["set:mute:off", "set:media:pause"]);
+    }
+
+    // Undo says what it puts back, and is there only when something can be.
+    function test_keep() {
+        const at = last => Commands.find(reg(Builtin.systemCommands(words(), sysState({last: last}), sysAct(), refuses)), "sys.keep");
+        verify(!Commands.isAvailable(at([])), "nothing ran yet");
+        const e = at(["Dark Appearance", "Mute"]);
+        verify(Commands.isAvailable(e) && e.stays);
+        compare(e.subtitle, "Dark Appearance, Mute");
+        e.run([], "row");
+        compare(calls, ["keep"]);
+        verify(!Commands.find(reg(Builtin.systemCommands(words(), sysState({undo: ["Mute"]}), sysAct(), refuses)), "sys.undo").stays);
+    }
+
+    function test_titlesOfWhatOpens() {
+        compare(Builtin.stepTitle(words(), {action: "open", value: "org.x.Paper"}, "Paper"), "Open Paper");
+        compare(Builtin.stepTitle(words(), {action: "settings", value: "sound"}, "Sound"), "Open Settings: Sound");
+    }
+
+    function test_undo() {
+        const at = undo => Commands.find(reg(Builtin.systemCommands(words(), sysState({undo: undo}), sysAct(), refuses)), "sys.undo");
+        verify(!Commands.isAvailable(at([])));
+        compare([at(["Mute"]).title, at(["Mute"]).subtitle], ["Undo", "Mute"]);
+        const all = at(["Dark Appearance", "Set Volume to 40%"]);
+        verify(Commands.isAvailable(all));
+        compare([all.title, all.subtitle], ["Undo All", "Dark Appearance, Set Volume to 40%"]);
+        all.run([], "row");
+        compare(calls, ["undo"]);
+    }
+
+    function test_stepTitle_data() {
+        const is = (action, value, want, name) => ({tag: action + " " + value + " " + (name ?? ""), step: {action: action, value: value}, name: name ?? "", want: want});
+        return [
+            is("appearance", "dark", "Dark Appearance"), is("appearance", "auto", "Automatic Appearance"), is("volume", 0, "Set Volume to 0%"), is("mute", "on", "Mute"),
+            is("mute", "off", "Unmute"), is("media", "play", "Play"), is("media", "next", "Next Track"), is("calm", "hour", "Do Not Disturb for 1 Hour"),
+            is("calm", "off", "Turn Do Not Disturb Off"), is("nightlight", "on", "Turn Night Light On"), is("place", "left", "Move Window: Left"),
+            is("place", "left", "Move Files: Left", "Files"), is("place", "previous", "Return to Previous Size"), is("arrange", "left-right", "Arrange Windows: Left & Right"),
+            is("minimize", "on", "Minimize Window"), is("minimize", "on", "Minimize Files", "Files")
+        ];
+    }
+
+    function test_stepTitle(data) {
+        compare(Builtin.stepTitle(words(), data.step, data.name), data.want);
+    }
+
+    function test_windowOfTheQuery() {
+        const files = {id: "org.test.Files", name: "Files"};
+        const left = Builtin.namedWindowCommand(words(), {action: "place", value: "left", app: files}, "a1", sysAct(), refuses);
+        compare(Commands.validate(left), "");
+        compare(left.title, "Move Files: Left");
+        compare(left.window, "a1", "it comes forward");
+        const away = Builtin.namedWindowCommand(words(), {action: "minimize", value: "on", app: files}, "a1", sysAct(), refuses);
+        compare(away.title, "Minimize Files");
+        compare(away.window, "", "it goes away");
+        left.run([], "row");
+        away.run([], "row");
+        compare(calls, ["set:place:left", "set:minimize:on"]);
+    }
+
+    function test_volumeOfTheQuery() {
+        const e = Builtin.volumeCommand(words(), 40, sysAct(), refuses);
+        compare(Commands.validate(e), "");
+        compare(e.title, "Set Volume to 40%");
+        e.run([], "row");
+        compare(calls, ["set:volume:40"]);
+        locked = true;
+        e.run([], "row");
+        compare(calls.length, 1, "nothing while locked");
+    }
+
     function test_appearanceTogglesFromState() {
         const r = reg(Builtin.systemCommands(words(), sysState({dark: false}), sysAct(), refuses));
         runId(r, "sys.appearance");
-        compare(calls, ["appearance:true"]);
+        compare(calls, ["set:appearance:dark"]);
         compare(Commands.find(r, "sys.appearance").subtitle, "Light");
     }
 
@@ -256,7 +344,7 @@ TestCase {
         const r = reg(Builtin.toggleCommands(words(), togState(), togAct(), refuses));
         for (const id of ["set.wifi", "set.bluetooth", "set.airplane", "set.calm", "set.calm.hour", "set.calm.tomorrow", "set.nightlight"])
             runId(r, id);
-        compare(calls, ["wifi:false", "bluetooth:true", "airplane:true", "calm:true", "calmFor:hour", "calmFor:tomorrow", "nightLight:true"]);
+        compare(calls, ["wifi:false", "bluetooth:true", "airplane:true", "set:calm:on", "set:calm:hour", "set:calm:tomorrow", "set:nightlight:on"]);
     }
 
     function test_togglesNeedTheirService() {

@@ -17,9 +17,9 @@ SettingsPage {
     // Asks the shell for the models (backend.h askShellForModels); null in a test that does not need them.
     property var backend: null
 
-    // The models Search can ask: {state, models: [{name, size}]} as the shell says it (LocalModel.qml `summary`); state "" while
+    // The models Search can ask: {state, models: [{name, size, say}], sayWith} as the shell says it (LocalModel.qml `summary`); state "" while
     // it has not answered, or when no shell can be asked.
-    property var found: ({state: "", models: []})
+    property var found: ({state: "", models: [], sayWith: ""})
     readonly property bool askOn: root.store.value("search.localModel.enabled") === true
     // The one a question goes to, chosen as the shell does: the setting while it is installed, else the first.
     readonly property var model: root.found.models.find(m => m.name === root.store.value("search.localModel.model")) ?? root.found.models[0] ?? null
@@ -59,7 +59,7 @@ SettingsPage {
                 answer = ok ? JSON.parse(output) : null;
             } catch (e) {}
             const models = Array.isArray(answer?.models) ? answer.models.filter(m => typeof m?.name === "string" && m.name !== "" && m.size > 0) : [];
-            root.found = {state: String(answer?.state ?? ""), models: models};
+            root.found = {state: String(answer?.state ?? ""), models: models, sayWith: String(answer?.sayWith ?? "")};
             // It is still looking, or has not read the switch yet.
             if ((root.found.state === "looking" || root.found.state === "off") && root.asks < Tokens.settingsModelRetryMax)
                 askTimer.restart();
@@ -191,6 +191,14 @@ SettingsPage {
                 value: root.model?.name ?? ""
                 onPicked: id => root.store.set("search.localModel.model", id)
             }
+        }
+
+        // Say (ADR-0094 D-10): only with a model that passed its measure (docs/specs/say.md section 3).
+        SettingsRow {
+            visible: root.askOn && root.model !== null && root.found.sayWith !== ""
+            title: qsTr("Say what you want done")
+            subtitle: root.model?.say === true ? qsTr("Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run.")
+                : qsTr("Not with this model: it did not pass the test for this, or was not tested. %1 passed.", "%1: a model's name").arg(root.found.sayWith)
         }
 
         SettingsRow {

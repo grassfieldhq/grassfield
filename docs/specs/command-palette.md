@@ -196,11 +196,11 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 
 ### 2.7 Local AI (owner decision D-net: local model only, opt-in by its presence)
 
-**Amended by ADR-0094 (2026-12-26, owner decisions Q-77 to Q-82; nothing of it is built yet).** The rows below stay the plan
+**Amended by ADR-0094 (2026-12-26, owner decisions Q-77 to Q-82; what is built is in its table of slices).** The rows below stay the plan
 for Ollama. Remote providers (Claude Code, then Codex) join the same row through `grassfield-ask`, off by default, with the
 destination written on the row. An agent acting on the system is not part of Search: ADR-0094 D-4. The visible name is **Ask**
 (« Demander »); "Ask Local Model" in the rows below reads Ask, with "On this computer" as its destination. **Say** (« Dire »,
-D-10) is a second row: a local model picks actions in a closed list, Search shows them and Return runs them. Row X6 stays true:
+D-10; `docs/specs/say.md`) is a second row: a local model picks actions in a closed list, Search shows them and Return runs them. Row X6 stays true:
 the model returns names, it runs nothing.
 
 | # | Feature [source] | Raycast | macOS 27 | Grassfield today | Proposal | Effort | Security note | Slices |
@@ -246,6 +246,16 @@ Status (P3a to P3c): Tab opens Actions, Shift+Tab reaches the last chip, Page Do
 proof; the Actions list names no ⌘K. Rows with Actions today: app, setting (Open), command (Run, plus the `actions` its registry
 entry brings, destructive ones last), calculator (Copy), file and recent (Open, Show in Files); the clipboard rows keep the CB-8
 menu. The kind-specific actions of P4 to P7 (Open With, Copy Path, Quit, favorites, quick keys, shortcut) arrive with their slices.
+
+**Dictation** (ADR-0094 D-10, slice 2.6). Search opens with Super+Space, Dictation starts with Ctrl-Super-X, and the words come into the
+field as if they were typed: nothing in Search listens. **Dictation never runs a result.** Voxtype can press Return after what it
+typed (`auto_submit`, or a line's end in `append_text`), and that Return would run the first result unread. So Return does nothing in
+the field and in the Actions while Voxtype says that it is transcribing or streaming, and `search.dictationRestMs` after; the person's
+next Return works as usual. `shell/search/Dictation.qml` reads that in Voxtype's own state file (`$XDG_RUNTIME_DIR/voxtype/state`,
+its default and Omarchy's), only while Search is open, and changes nothing in the tool or its settings. Known limits: another
+dictation tool, or a Voxtype whose `state_file` is moved or disabled, is not recognized, and its Return acts like the person's.
+Omarchy's default Voxtype model (`base.en`) hears English only: for French, choose another model in Settings › Keyboard › Dictation
+and set `language` in Voxtype's file.
 
 ### 3.3 Actions panel
 - A glass list of the `menu` class (the PopupMenu used by the clipboard row menu, SearchPanel.qml:1165) anchored to the
@@ -323,7 +333,7 @@ visual tests open it over the fixtures' IPC `search detail`.
 Puts what was typed to the person's own Ollama and shows the answer in the detail view. `Ask.js` (pure: the question a query makes, how an
 answer is read), `LocalModel.js` (pure: the request, the answer's lines, its ends), `LocalModel.qml` (the listener's identity, the
 processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
-- **The row.** Group "Ask", always the last one, when Ollama is found and the query has at least 2 characters. Its title is the text that
+- **The row.** Group "Ask", always the last one (Say stands just before it, `docs/specs/say.md`), when Ollama is found and the query has at least 2 characters. Its title is the text that
   will be sent, word for word; its subtitle is where it goes: "On this computer, with llama3.2:3b". A chip hides it: a chip narrows to
   results. When Ollama is found a moment after Search opened, the row joins and the selection does not move.
 - **It is never chosen for the person.** The first result is selected as before; when Ask is the only row, none is. Return right after
@@ -336,11 +346,11 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
   answer, anything else. Ollama's own error text is not shown nor written in the journal.
 - **It ends** with Stop, a new query, its view closed, Search closed and the lock. The connection closes, which makes Ollama stop. Nothing is
   kept: the question and its answer go with the view.
-- **What is sent:** the model's name and the text. No instruction, date, language, name, file, window or clipboard is added.
+- **What is sent:** the model's name and the text (Say's request is another one, with its closed list). No instruction, date, language, name, file, window or clipboard is added.
 - **Settings > Search > Ask** (slice 1.3, E4): the switch (`search.localModel.enabled`, on: it does nothing without a model); the model
   (`search.localModel.model`; empty, or removed since, means the first by name) among those found; and the memory it takes, at least the
   size Ollama gives for it, since it loads the whole model. Off, the shell asks Ollama nothing. The pane asks the running shell
-  (`search localModels`, which looks and answers `{state, models}`) when it is shown, when its window is active again and when the
+  (`search localModels`, which looks and answers `{state, models, sayWith}`) when it is shown, when its window is active again and when the
   switch is turned on, again every `settings.modelRetryMs` while the shell looks. Without a model it says which part is missing. "Keep
   conversations" has no control: conversations are out of 1.0 (A4, A5).
 - **When nothing is found** (slice 1.4): "No Results for “…”" stays, and Ask stands under it. It waits for the file search, as before, so the
@@ -388,6 +398,60 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
 - **UNCONFIRMED:** the `-cloud` suffix on current releases; the exact `size` of a cloud entry (the 1 MiB floor is a safe bound,
   not a measured value); whether `/api/tags` of a signed-in server lists cloud models at all (the filter holds either way);
   the sysusers account name.
+
+### 3.9 Commands that set a state (built; ADR-0094 D-10)
+`Steps.js` (pure) holds the closed list of what Search may set; `Steps.qml` reads and sets the states through the functions Control
+Center, the menu bar and the Window menu call. A step is `{action, value}`, with nothing more in it but the window for the last three:
+
+| Action | Values | Offered when |
+|---|---|---|
+| `appearance` | `light`, `dark`, `auto` | always |
+| `volume` | a whole number from 0 to 100 (per cent) | there is an output |
+| `mute` | `on`, `off` | there is an output |
+| `media` | `play`, `pause`, `next`, `previous` | something can play |
+| `calm` | `on`, `off`, `hour`, `tomorrow` | always |
+| `nightlight` | `on`, `off` | Night Light works on this computer |
+| `open` | the id of a desktop entry | always; refused when there is no such entry |
+| `settings` | a page of Settings (`SettingsPages.js`) | always |
+| `place` | a place of the Window menu (`Minimized.tilePlaces`) | the plugin tiles |
+| `arrange` | an arrangement of the Window menu (`Minimized.arrangeLayouts`) | the plugin arranges |
+| `minimize` | `on` | always |
+
+A window is named in one way: `window`, its address, or `app`, the id of a desktop entry, which means the window of that app used last (a
+minimized one only when all are). It is looked up when the step runs: a window that closed is dropped, never replaced by another.
+
+- **It sets, it never toggles.** A step whose state is already there changes nothing, so running it twice is running it once. Another
+  track is always another one; Calm for a time starts that time again.
+- **One place applies a step** (`Steps.apply`): it refuses a step outside the list, an action the machine cannot do, and everything while
+  the session is locked. The rows go through it: a row that says "Mute" mutes, and one that says "Unmute" unmutes. Toggle Appearance keeps
+  its name and sets the other appearance than the one on the screen.
+- **New rows:** Dark Appearance, Light Appearance, Automatic Appearance (ids `sys.appearance.dark`, `.light`, `.auto`), each offered when
+  it is not the setting already. "dark mode" and "light mode" find these, no longer the toggle.
+- **A level typed:** "volume 40", "set the volume to 40 %" gives Set Volume to 40% (`sys.volume.set`), the first of the commands. The
+  query must hold one whole number from 0 to 100, a word for the volume, and nothing else than a few link words, so a file named "volume 2
+  notes" is still found first. "volume +10" is a change, not a level: no row. The row depends on the query, so it is not in the catalogue.
+- **A window named by its app:** "files left", "put Files on the left", "minimize files" act on that app's window instead of the one Search
+  opened over (`win.named`). Every word must be understood: the place in the words of the Window menu, the start of the name of one open
+  app, and link words around them. Two apps that match as well, an app without a window or a word too many give no row. A window that is
+  placed comes forward when Search closes (`FocusReturn.choose`).
+- **Which app a word means** (`Steps.js findApp`): Search's own ranking, without what was picked before, so the answer does not depend on
+  habits. Two apps first together are never settled by a guess.
+- **A list** (`Steps.run`) runs its steps in order. One step outside the closed list refuses the whole list. A step that cannot be done is
+  told (`ended`) and the next ones go on. When the list opens an app and then places its window, it waits for that window, at most
+  `search.stepWindowWaitMs`. A new list ends one that waits. Each row above is a list of one step.
+- **Undo** (`sys.undo`): "Undo", or "Undo All" after several steps, says under it what it puts back, and is offered only when something
+  can be. It keeps, in memory and for the last list only, the state read just before each step:
+  - it goes back in reverse order; a state set twice goes back to what it was ahead of the first time;
+  - what the person changed since stays as they left it;
+  - Calm that had an end gets that end back, unless its time has passed;
+  - a window goes back to its place, or to its size and place from before it was tiled (the plugin's `previous`); after an arrangement, so
+    do the other windows it took, as long as they are still in it. A window that was in an arrangement goes back to its zone, but its former
+    neighbours no longer come forward with it. The places come from the plugin's reply (`TilingLink.places`), read just before each step and
+    before the undo; when it does not answer, there is nothing to put back;
+  - an app or a page that opened and a track that was skipped have no undo. Neither do the commands outside the closed list (Wi-Fi, Trash,
+    power).
+- **Tests:** `tests/unit/tst_searchsteps.qml`, `tests/unit/tst_searchbuiltin.qml`, `tests/unit/tst_windowtiling.qml`, `tests/shell/search_steps.sh` (the real services),
+  `tests/shell/audio_dev_guard.sh`.
 
 ## 4. Slice plan
 
@@ -508,7 +572,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | E4 | **Built** without the conversations (section 3.8). Settings > Search > Ask (on/off, model, memory). | E1a, A1 | Unit; L1. |
 | E5 | Export Commands… / Import… (and Raycast snippet and quicklink JSON import). | E1b, T2, T4 | Unit: round trip; Raycast fixtures map; approvals and history never exported. |
 
-**The `commands.json` v1 format (E1a; `shell/search/CommandsFile.js`, tests `tst_commandsfile.qml`).** `{"v": 1}` plus six optional lists, each at most 2 000 items, the file at most 256 KiB (262 144 bytes; a bigger file is refused as `too-big` like any other and never truncated), read with the JsonSafety rules; any unknown key, wrong type, out-of-bounds value or duplicate refuses the whole file (the result carries the path and a reason, never a partly accepted file):
+**The `commands.json` v1 format (E1a; `shell/search/CommandsFile.js`, tests `tst_commandsfile.qml`).** `{"v": 1}` plus seven optional lists (the seventh, `kept`: `docs/specs/keep.md`), each at most 2 000 items, the file at most 256 KiB (262 144 bytes; a bigger file is refused as `too-big` like any other and never truncated), read with the JsonSafety rules; any unknown key, wrong type, out-of-bounds value or duplicate refuses the whole file (the result carries the path and a reason, never a partly accepted file):
 - `quickKeys` `{key, command}`: key `^[a-z0-9][a-z0-9 ]{0,15}$` without a trailing space, unique.
 - `shortcuts` `{slot, chord, command}`: slot `k1`..`k99`, unique; chord = one to four distinct modifiers of `Super Ctrl Alt Shift` then a key `^[A-Za-z0-9_]{1,32}$` or `code:<n>`, unique ignoring case.
 - `favorites`: command ids, unique. Command ids match `^[a-z][a-z0-9.-]{0,63}$`.

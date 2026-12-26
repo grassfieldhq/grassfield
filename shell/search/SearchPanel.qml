@@ -137,6 +137,12 @@ Variants {
             shown: win.shown
         }
 
+        // Whether the dictation tool is typing: its Return runs nothing.
+        Dictation {
+            id: dictation
+            active: win.shown
+        }
+
         // Unmapped after its fade-out: the view it showed resets now, never during the fade (U9).
         onMappedChanged: {
             if (!win.mapped)
@@ -200,6 +206,9 @@ Variants {
                     return;
                 field.text = root.controller.query;
                 field.forceActiveFocus();
+                // The name to start from goes as soon as the person types their own.
+                if (root.controller.naming)
+                    field.selectAll();
             }
         }
 
@@ -615,10 +624,10 @@ Variants {
                 y: Tokens.searchFieldInset
                 width: panel.width - 2 * Tokens.searchFieldInset - (capsuleButton.visible ? capsuleButton.width + Tokens.spacingSm : 0)
                 // The Clipboard view shows the clipboard symbol in the field (M-3).
-                glyph: win.clipView ? "clipboard" : "search"
-                placeholderText: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-                accessibleName: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : qsTr("Type to search applications, files, calculations and commands")
+                glyph: win.clipView ? "clipboard" : root.controller.naming ? "pin" : "search"
+                placeholderText: win.clipView ? qsTr("Clipboard") : root.controller.naming ? qsTr("Name of the Command") : qsTr("Search")
+                accessibleName: win.clipView ? qsTr("Clipboard") : root.controller.naming ? qsTr("Name of the Command") : qsTr("Search")
+                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : root.controller.naming ? qsTr("Return keeps the command under this name, Escape does not") : qsTr("Type to search applications, files, calculations and commands")
                 focus: true
                 focusRing: false
                 // Esc is one of the keys below: it leaves the chips, the detail view or the preview before it clears the text.
@@ -637,6 +646,11 @@ Variants {
                 Keys.onPressed: event => {
                     const c = root.controller;
                     const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+                    // Dictation types the words here; a Return it sends with them runs nothing (Dictation.js).
+                    if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && dictation.holdsReturn()) {
+                        event.accepted = true;
+                        return;
+                    }
                     // The Clipboard view has its own keys (ClipboardView.keyAction); a key it does not use types into the field.
                     if (c.clipboardView) {
                         const action = ClipView.keyAction(event.key, event.modifiers, field.text === "", field.selectedText !== "");
@@ -653,7 +667,9 @@ Variants {
                     if (c.detail !== null) {
                         const act = Details.keyAction(event.key, event.modifiers, field.text === "", field.selectedText !== "", c.zone === "detail");
                         if (act !== "") {
-                            win.detailKey(act);
+                            // A key held down since the row does not press what came meanwhile.
+                            if (!event.isAutoRepeat || act !== "primary" && act !== "press")
+                                win.detailKey(act);
                             event.accepted = true;
                             return;
                         }
@@ -705,7 +721,9 @@ Variants {
                         c.activateSelected(ctrl);
                         break;
                     case Qt.Key_Escape:
-                        if (field.text !== "")
+                        if (c.naming)
+                            c.cancelNaming();
+                        else if (field.text !== "")
                             field.text = "";
                         else
                             c.hide();
@@ -732,7 +750,7 @@ Variants {
                 y: field.y + (field.height - height) / 2
                 width: Math.max(Tokens.searchClipMoreSize, Tokens.searchClipMoreHit)
                 height: width
-                visible: more || field.text === ""
+                visible: more || field.text === "" && !root.controller.naming
                 Accessible.role: Accessible.Button  // button-ok: the field's end button, its focus the controller's zone
                 Accessible.name: more ? qsTr("More") : qsTr("Clipboard")
                 Accessible.focused: focused
@@ -1559,6 +1577,10 @@ Variants {
                             break;
                         case Qt.Key_Return:
                         case Qt.Key_Enter:
+                            if (dictation.holdsReturn()) {
+                                event.accepted = true;
+                                break;
+                            }
                             if (menu.currentIndex >= 0 && menu.currentIndex < box.visibleActions.length)
                                 menu.activated(box.visibleActions[menu.currentIndex], false);
                             event.accepted = true;

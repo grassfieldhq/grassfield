@@ -1,9 +1,13 @@
 module qs.search
 BuiltinCommands 1.0 BuiltinCommands.qml
 CommandStore 1.0 CommandStore.qml
+Kept 1.0 Kept.qml
 DetailPane 1.0 DetailPane.qml
 LocalModel 1.0 LocalModel.qml
+Dictation 1.0 Dictation.qml
+Say 1.0 Say.qml
 Scripts 1.0 Scripts.qml
+singleton Steps 1.0 Steps.qml
 Search 1.0 Search.qml
 SearchPanel 1.0 SearchPanel.qml
 TextCommands 1.0 TextCommands.qml

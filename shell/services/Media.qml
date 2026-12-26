@@ -63,6 +63,17 @@ Singleton {
             player.togglePlaying();
     }
 
+    function setPlaying(value: bool): void {
+        if (devGuarded(value ? "play" : "pause"))
+            return;
+        if (!available || player.isPlaying === value)
+            return;
+        if (value && player.canPlay)
+            player.play();
+        else if (!value && player.canPause)
+            player.pause();
+    }
+
     function next(): void {
         if (devGuarded("next"))
             return;

@@ -20,6 +20,8 @@ Format: one section per version, newest first.
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
+- Fixed: Dictation can no longer run a result in Search. Say what you look for with Search open: the words fill its field, and only
+  your own Return runs a result, even when Voxtype is set to press Return after each sentence.
 
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
@@ -27,6 +29,11 @@ Format: one section per version, newest first.
   **A custom Chromium theme or colour you chose is replaced by Grassfield's appearance.** Before each change the profile's
   `Preferences` file is copied beside it as `Preferences.grassfield-backup`: with Chromium closed, copy it back over
   `Preferences` to get your theme again (Grassfield sets its appearance again at the next launch from the session).
+
+- New: say what you want done in Search, with a model on your computer (Ollama). "Work mode: dark, Calm, Files on the left" becomes a list
+  of actions; nothing has happened yet. Return runs them, Undo All puts back what was there, and Keep makes a command of them. It sets the
+  appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows, and nothing else. It needs a
+  model that passed our test: Qwen 3.5 4B (`qwen3.5:4b`) did, and Settings › Search says whether yours does.
 
 - New: Search works on the text you copied, with a model on your computer (Ollama): summarize, improve, translate or explain
   it. Type "summarize this" or "translate this to Spanish": the text is shown first, whole, and goes to the model only when you
@@ -45,6 +52,13 @@ Format: one section per version, newest first.
   and picture change without a password; your own password changes with your current one, no administrator needed, and the
   Vault opens with the new one. The lock screen now shows the picture set in Users first.
   Grassfield now depends on AccountsService, installed with this update.
+
+- New: Search sets what you name. "Dark Appearance", "Light Appearance" and "Automatic Appearance" are commands of their own, and
+  "volume 40" sets the volume to 40%. "files left" puts the window of Files on the left, and "minimize files" minimizes it, whatever
+  window is in front. "undo" puts back what the last command changed, and leaves alone what you changed since.
+
+- New: keep what Search did as a command of your own. Type "keep" after it, give it a name, and that name runs it again from Search. Tab on
+  it renames or deletes it. A command that lacks something (an app that is gone, a window that is closed) says so and changes nothing.
 
 ## 1.0.0-rc14 (release candidate, 2026-12-13)
 

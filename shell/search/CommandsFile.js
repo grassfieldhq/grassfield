@@ -1,6 +1,7 @@
 .pragma library
 .import Grassfield.Ui as Ui
 .import "PlainText.js" as PlainText
+.import "Steps.js" as Steps
 
 // The commands.json v1 format and its validator (ADR-0067 D-8, command-palette.md slice E1a). Pure: no file, no process.
 // The shell's CommandStore (E1b) is the one writer of the file; it runs every request, and every read, through here.
@@ -12,7 +13,9 @@
 //    "links":        [{"id": "link.<uuid>", "name": "Docs", "target": "https://example.org/?q={argument}",
 //                      "openWith": "firefox.desktop", "args": [{"placeholder": "Query", "optional": false}]}],
 //    "replacements": [{"id": "text.<uuid>", "replace": "brb", "with": "be right back"}],
-//    "aiCommands":   [{"id": "ai.<uuid>", "name": "Summarize", "prompt": "Summarize: {clipboard}"}]}
+//    "aiCommands":   [{"id": "ai.<uuid>", "name": "Summarize", "prompt": "Summarize: {clipboard}"}],
+//    "kept":         [{"id": "kept.<uuid>", "name": "Work mode", "steps": [{"action": "appearance", "value": "dark"},
+//                      {"action": "place", "value": "left", "app": "org.grassfield.Files"}]}]}
 //
 // Every list may be missing (an empty one). A key not listed here, a wrong type, a value out of its bounds, a duplicate id,
 // slot, chord or quick key refuses the whole file: the result is {ok: false, path, reason}, never a partly accepted one.
@@ -25,7 +28,7 @@ const MAX_ARGS = 3;
 const MAX_URL = 2048;           // a longer link could not be shown whole in the approval pane (D-7)
 const MAX_PATH = 1024;
 
-const LISTS = ["quickKeys", "shortcuts", "favorites", "links", "replacements", "aiCommands"];
+const LISTS = ["quickKeys", "shortcuts", "favorites", "links", "replacements", "aiCommands", "kept"];
 const COMMAND_ID = /^[a-z][a-z0-9.-]{0,63}$/;
 const MODIFIERS = ["Super", "Ctrl", "Alt", "Shift"];
 
@@ -329,12 +332,31 @@ function checkAiCommand(it, at) {
     return {ok: true, value: {id: it.id, name: it.name, prompt: it.prompt}};
 }
 
+// A list of actions the person kept (ADR-0094 D-13): the closed list of Steps.js and nothing else, whoever wrote the file.
+function checkKept(it, at) {
+    if (!isObject(it) || !onlyKeys(it, ["id", "name", "steps"]))
+        return fail(at, "shape");
+    const bad = checkId(it.id, "kept.", at + ".id");
+    if (bad)
+        return bad;
+    if (!line(it.name, 1, 80))
+        return fail(at + ".name", "name");
+    if (!Array.isArray(it.steps) || it.steps.length < 1 || it.steps.length > Steps.MAX_STEPS)
+        return fail(at + ".steps", "steps");
+    for (let i = 0; i < it.steps.length; i++) {
+        if (!Steps.validKept(it.steps[i]))
+            return fail(at + ".steps[" + i + "]", "step");
+    }
+    return {ok: true, value: {id: it.id, name: it.name, steps: it.steps.map(s => Object.assign({}, s))}};
+}
+
 const CHECKERS = {
     quickKeys: checkQuickKey,
     shortcuts: checkShortcut,
     links: checkLink,
     replacements: checkReplacement,
-    aiCommands: checkAiCommand
+    aiCommands: checkAiCommand,
+    kept: checkKept
 };
 
 // One item of a list, as an `addItem`/`updateItem` request would carry it (E1b): {ok: true, value} or {ok: false, path, reason}.
@@ -348,7 +370,7 @@ function validateItem(list, item) {
 }
 
 function empty() {
-    return {v: VERSION, quickKeys: [], shortcuts: [], favorites: [], links: [], replacements: [], aiCommands: []};
+    return {v: VERSION, quickKeys: [], shortcuts: [], favorites: [], links: [], replacements: [], aiCommands: [], kept: []};
 }
 
 // A parsed commands.json value. Returns {ok: true, data} with a new, normalized object (every list present), or
@@ -435,6 +457,7 @@ function parseText(text) {
 
 const MAX_REQUEST = 65536;      // one IPC call, in UTF-8 bytes (ADR-0067 D-8)
 const IPC_LISTS = ["links", "replacements", "aiCommands"];     // what the Settings app may change over IPC (never a key binding)
+const IMPORT_LISTS = IPC_LISTS.concat(["kept"]);                // what an import adds: nothing of it runs by itself
 const ID_PREFIX = {links: "link.", replacements: "text.", aiCommands: "ai."};
 
 // The identity of an item inside its list.
@@ -523,19 +546,19 @@ function withoutItem(data, id) {
     return fail("id", "id");
 }
 
-// The candidate content after importing the file content `incoming` (a validated commands.json): the links, replacements and AI
-// commands of the file whose id is not already there are added, the others are skipped (what is there wins). Quick keys,
+// The candidate content after importing the file content `incoming` (a validated commands.json): the links, replacements, AI
+// commands and kept commands of the file whose id is not already there are added, the others are skipped (what is there wins). Quick keys,
 // keyboard shortcuts and favorites are ignored: a key binding is never imported through this door.
 // Returns {ok: true, data, added, skipped, ignored}.
 function mergeImport(data, incoming) {
     const next = copy(data);
     const have = Object.create(null);
-    for (const list of IPC_LISTS)
+    for (const list of IMPORT_LISTS)
         for (const x of next[list])
             have[x.id] = true;
     let added = 0;
     let skipped = 0;
-    for (const list of IPC_LISTS) {
+    for (const list of IMPORT_LISTS) {
         for (const x of incoming[list]) {
             if (have[x.id]) {
                 skipped++;
