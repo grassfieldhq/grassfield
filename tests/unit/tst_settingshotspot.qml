@@ -62,7 +62,7 @@ TestCase {
         SettingsQml.HotspotSheet {}
     }
 
-    function state(changes) {
+    function stateWith(changes) {
         return JSON.stringify(Object.assign({available: true, interface: "wlan0", uuid: "", ssid: "", state: "disconnected", source: {name: "Filaire", type: "802-3-ethernet"}, sameCard: false,
             firewall: {name: "ufw", active: true}}, changes));
     }
@@ -91,7 +91,7 @@ TestCase {
         t.group.setupRequested.connect(id => setups.push(id));
         t.group.nameRequested.connect((spot, start) => names.push(start));
         verify(!t.toggle.enabled, "nothing to switch before it was read");
-        t.backend.finished("hotspot.state", true, state({}));
+        t.backend.finished("hotspot.state", true, stateWith({}));
         verify(t.toggle.enabled);
         // What it needs is missing: Omarchy installs it.
         t.backend.commands = [];
@@ -109,17 +109,17 @@ TestCase {
     function test_states() {
         const t = make();
         const firewall = find(t.group, i => i.title === "The devices join but have no internet?");
-        t.backend.finished("hotspot.state", true, state({available: false}));
+        t.backend.finished("hotspot.state", true, stateWith({available: false}));
         verify(t.row.subtitle.indexOf("no Wi-Fi card that can share") > 0);
         verify(!t.toggle.visible, "no switch that would do nothing");
-        t.backend.finished("hotspot.state", true, state({source: {name: "Maison", type: "802-11-wireless"}, sameCard: true}));
+        t.backend.finished("hotspot.state", true, stateWith({source: {name: "Maison", type: "802-11-wireless"}, sameCard: true}));
         verify(t.row.subtitle.indexOf("leaves “Maison” when it shares") > 0, "said before it happens");
         verify(!firewall.visible);
         // Made: the switch turns it on and off, nothing is asked.
-        t.backend.finished("hotspot.state", true, state({uuid: "u", ssid: "Awa"}));
+        t.backend.finished("hotspot.state", true, stateWith({uuid: "u", ssid: "Awa"}));
         t.toggle.toggled(true);
         compare(t.backend.acts, [{op: "hotspot.on", on: true}]);
-        t.backend.finished("hotspot.state", true, state({uuid: "u", ssid: "Awa", state: "connected"}));
+        t.backend.finished("hotspot.state", true, stateWith({uuid: "u", ssid: "Awa", state: "connected"}));
         verify(t.toggle.checked);
         verify(t.row.subtitle.indexOf("“Awa”") > 0);
         compare(t.backend.queries.pop(), ["iw", "dev", "wlan0", "station", "dump"]);
@@ -127,7 +127,7 @@ TestCase {
         verify(t.row.subtitle.indexOf("devices are joined") > 0);
         verify(firewall.visible, "the way through the firewall while it is on");
         t.backend.ufw = "ENABLED=no\n";
-        t.backend.finished("hotspot.state", true, state({uuid: "u", ssid: "Awa", state: "connected", source: {name: "", type: ""}}));
+        t.backend.finished("hotspot.state", true, stateWith({uuid: "u", ssid: "Awa", state: "connected", source: {name: "", type: ""}}));
         verify(!firewall.visible);
         verify(t.row.subtitle.indexOf("no internet to share") > 0);
         t.toggle.toggled(false);
