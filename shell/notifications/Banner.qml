@@ -115,7 +115,8 @@ Item {
             width: parent.width - 2 * Tokens.spacingMd
             summary: Notifications.summaryFor(root.summary, root.appName)
             appName: root.appName
-            urgency: root.urgency
+            // A timer that rings is no trouble: its title keeps the text's colour.
+            urgency: Notifications.isAlarm(root.key) ? 1 : root.urgency
             actionsJson: Notifications.actionsFor(root.actionsJson, root.appName)
             live: root.nid >= 0 || Notifications.isAlarm(root.key)
             body: Notifications.bodyFor(root.bodyHtml, root.appName)
