@@ -204,7 +204,7 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
 - **FR4d** The other button (audit of 2026-12-25, A11-41): pressed anywhere on a titlebar the plugin draws, the capsule and a revealed
   full-screen bar included, it brings the window to the front and posts `titlebar-menu` (its address, the place): the shell opens the
   window's own Window menu at the pointer, Close Window at its end (`docs/specs/menubar.md`, 5). Its press and release never reach
-  another client; a finger has no other button. Limit: an application that draws its own bar has its own menu there, or none.
+  another client; a finger has no other button. Grassfield's own applications draw their bar: the empty space of their toolbar opens a short menu of the same acts (Minimize, Fill the Screen or Go Back, Enter Full Screen, Close Window: `UnifiedToolbar`, `WindowActions.menuRows`). Limit: any other application that draws its own bar has its own menu there, or none.
 - **FR5** The title is centered on the bar and kept at least 8 px clear of the buttons (symmetric margins);
   it is limited to the remaining width.
 - **FR6** A left press on a button arms it; releasing over the same button activates it: close → close the
