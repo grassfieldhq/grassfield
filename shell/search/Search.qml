@@ -382,7 +382,7 @@ Scope {
     // "minuteur 10 min", "reminder 3 pm call Awa" (Countdowns.read): the row Return sets it with.
     function mkCountdown(asked: var): var {
         const full = Countdowns.items.length >= Countdowns.maxItems;
-        return {kind: "countdown", key: "countdown", title: Countdowns.titleOf(asked.kind, asked.label), glyph: asked.kind === "timer" ? "clock" : "bell", asked: asked, ordered: !full,
+        return {kind: "countdown", key: "countdown", title: Countdowns.titleOf(asked.kind, asked.label), glyph: "clock", asked: asked, ordered: !full,
             subtitle: full ? qsTr("The list is full: delete one first.") : qsTr("%1 (%2 sets it)", "what is set; a key: Return").arg(Countdowns.askedText(asked)).arg(keyNames.enter)};
     }
 

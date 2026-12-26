@@ -21,10 +21,10 @@ Item {
         return row ? row.stop : input;
     }
 
-    // {id, glyph, title, when}
+    // {id, title, when}
     readonly property var rows: {
         const now = MenuBridge.ongoingNow;
-        return Countdowns.items.map(i => ({id: i.id, glyph: i.kind === "timer" ? "clock" : "bell", title: Countdowns.titleOf(i.kind, i.label),
+        return Countdowns.items.map(i => ({id: i.id, title: Countdowns.titleOf(i.kind, i.label),
             when: i.kind === "timer" ? Countdowns.leftText(i, now) : Countdowns.hourText(i.ends)}));
     }
 
@@ -85,7 +85,7 @@ Item {
             id: glyph
             anchors.verticalCenter: parent.verticalCenter
             size: Tokens.menuIconSize
-            name: row.modelData.glyph
+            name: "clock"
         }
 
         ElidedText {

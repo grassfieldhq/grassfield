@@ -121,8 +121,8 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      (or the sweep) or the time, and the app's buttons (at most 3; a click sends the action and closes). The items are in the
      menu cycle and menu tracking. While the session is locked every item and the popover show "In Progress", the glyph and the
      progress only, and buttons do nothing. The shell's own timers, and reminders in their last hour
-     (`docs/specs/notifications.md`, "Timers and reminders"), are the same items, without a bridge (`MenuBridge.setOwnOngoing`; glyphs
-     `clock`, `bell`; ids no application can have): their time is in whole minutes ("12 min", "1 h 05"), a timer's in seconds in its last
+     (`docs/specs/notifications.md`, "Timers and reminders"), are the same items, without a bridge (`MenuBridge.setOwnOngoing`; glyph
+     `clock` for both: the bar's bell says that a notification came unseen; ids no application can have): their time is in whole minutes ("12 min", "1 h 05"), a timer's in seconds in its last
      minute and in the capsule and the popover, so the bar wakes once a minute for them (`Ongoing.nextTick`). Optional for crowding, as Now Playing. At a moment, or after the pointer rests on
      it, an item grows into its In Progress capsule (below, ADR-0074). Model: `shell/platform/Ongoing.js`
      (`tests/unit/tst_ongoing.qml`). Rendering is NOT VERIFIED in the container that built it (no Quickshell runtime).

@@ -28,7 +28,8 @@ var symbols = {
     call: "phone",
     progress: "activity",
     // The shell's own (shell/notifications/Countdowns.qml), never an application's: not in `kinds`.
-    reminder: "bell"
+    // The clock, as a timer's: the bell of the menu bar says that a notification came unseen.
+    reminder: "clock"
 };
 
 function symbolOf(kind) {
