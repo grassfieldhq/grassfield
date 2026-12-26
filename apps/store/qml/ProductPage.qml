@@ -200,7 +200,9 @@ ScrollPage {
             ElidedText {
                 width: parent.width
                 textFormat: Text.PlainText
-                text: root.app.license ? qsTr("Licence: %1").arg(root.app.license) : qsTr("Licence not stated")
+                // AppStream's, else the package's own, as in Information: never two answers on one page.
+                readonly property string licence: root.app.license || root.facts.licenses || ""
+                text: licence !== "" ? qsTr("Licence: %1").arg(licence) : qsTr("Licence not stated")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeBadgeSize
@@ -275,7 +277,9 @@ ScrollPage {
 
             Text {
                 width: parent.width
-                visible: root.app.installed !== undefined && !root.app.launcher && root.app.kind === "repo"
+                // Only once that is known (SR12): before Arch's list is read, an app without a launcher may just be one not described.
+                objectName: "noWindowLine"
+                visible: root.app.installed !== undefined && !root.app.launcher && root.app.launcherKnown !== false && root.app.kind === "repo"
                 textFormat: Text.PlainText
                 text: qsTr("This app has no window of its own: it runs in a terminal.")
                 wrapMode: Text.Wrap

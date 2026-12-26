@@ -578,6 +578,14 @@ Window {
             property var entry: ({})
             anchors.fill: parent
             focus: true
+
+            // The notices lie over the bottom of the page: its last rows scroll clear of them (audit 2, A6-06).
+            Binding {
+                target: pageLoader.item
+                property: "bottomInset"
+                value: Math.max(0, detail.height - Math.min(operationNotice.visible ? operationNotice.y : detail.height, offlineNotice.visible ? offlineNotice.y : detail.height)) + Tokens.spacingSm
+                when: pageLoader.item !== null && (operationNotice.visible || offlineNotice.visible)
+            }
         }
 
         // The catalogue still loading: the shared spinner over its line once nothing has shown for store.loadingDelay, as Files'
@@ -624,7 +632,7 @@ Window {
                 if (root.transientNotice !== "")
                     return root.transientNotice;
                 if (result)
-                    return "“" + (result.name || resultId) + "”: " + Store.resultText(result);
+                    return qsTr("“%1”: %2").arg(result.name || resultId).arg(Store.resultText(result));
                 return root.backend.staleLock ? qsTr("A package manager stopped mid-way and left its lock: nothing installs until it goes.") : "";
             }
             actions: {
@@ -670,24 +678,29 @@ Window {
             }
         }
 
-        // Offline, or a catalog older than 30 days (SR29): one line at the bottom of the page.
+        // Offline, or no Grassfield catalog (SR29): one line at the bottom of the page, until it is closed or no longer true. A
+        // catalog older than 30 days is said in the Store's settings: nothing on the page depends on it.
         NoticeBar {
             id: offlineNotice
             objectName: "offlineNotice"
             width: Math.min(implicitWidth, parent.width - 2 * Tokens.storeContentMargin)
             x: Math.round((parent.width - width) / 2)
             y: parent.height - height - Tokens.storeNoticeBottom
-            text: {
+            property string closed: "" // the notice the person closed: another one shows again
+            readonly property string wanted: {
                 const c = root.backend.catalog;
                 if (!root.backend.online)
                     return c.inUse ? qsTr("This computer is offline. The catalog is from %1.").arg(c.date) : qsTr("This computer is offline.");
-                if (c.inUse && c.old)
-                    return qsTr("The catalog is from %1 and may be out of date.").arg(c.date);
                 // No catalog, Discover from Arch's app data alone (ADR-0037 "Offline"); an empty page says it itself.
                 if (!c.inUse && root.sections.length > 0 && (root.sections[0].blocks || []).length > 0)
                     return qsTr("The Grassfield catalog isn’t available: Arch’s apps are shown.");
                 return "";
             }
+            text: wanted === closed ? "" : wanted
+            actions: [{id: "close", text: qsTr("Close")}]
+            onWantedChanged: if (wanted === "")
+                closed = ""
+            onActed: closed = wanted
         }
 
         // A page loading (the catalogue, a refresh, a search that runs): the horizon line along the toolbar's bottom edge (owner

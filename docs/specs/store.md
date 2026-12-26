@@ -83,7 +83,8 @@ Discover and sections (step 2)
   pages as dashes on the horizon line under it, `CarouselPager` (Grassfield.Ui's `HorizonPager`, owner decision Q-53): the shown page's dash longer and in the horizon line's colour, a click on a
   line shows its page; no card peeks into the margin and there are no round arrows (the UI audit of 2026-12-09, 5.12); the
   eyebrow in sentence case; the artwork is Grassfield's: the app's icon large on a tint derived from its colours), `cards`
-  (two per row, the same pager, the app's icon on a tile of its tint with the icon tile's corner, never a disc), `row` (a titled horizontal list of apps: icon,
+  (two per row, the same pager, the app's icon on a tile of its tint with the icon tile's corner, never a disc; a card's sentence
+  takes the lines it needs, up to three: French is a third longer, R-8.5; audit 2, A6-07), `row` (a titled horizontal list of apps: icon,
   name, summary, button). Widths follow the window: the content keeps 40 pt margins; below the reference width the cards
   become one per row.
 - SR5. Every card and list item shows the app's source badge; a click opens the product page; the item's button acts as on
@@ -147,7 +148,8 @@ Product page (step 2)
   portal's devices and those hidden from it, a bus name or a grant the Store does not know named as flatpak writes it; one card "Only Its Own
   Window and Files" only when nothing more is granted; nothing when its metadata could not be read (ADR-0037 SD25).
 - SR12. An app with several launchers names the one "Open" uses; an app with none (a command-line tool) says so and has no
-  "Open".
+  "Open"; only when that is known (its AppStream has none, or its installed package): before Arch's list is read, nothing is
+  said (audit 2, A6-05). The licence under the button is AppStream's, else the package's own, as in Information.
 
 Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
 - SR13. The button (Grassfield's push button: `radius.control`, `control.buttonHeight`, the secondary fill, the label in the
@@ -381,7 +383,8 @@ Settings window (Ctrl+, ; step 2 reads, step 3 writes). Each group under its cap
   command or Omarchy differs from its pins; "Flathub needs the flatpak package." without Omarchy's terminal. With Flathub
   on and before the next login, "The apps you get from Flathub show in your app launcher after you log in again." Turning
   Flathub on adds the Flathub remote to the user's installation
-  (`flatpak remote-add --user --if-not-exists`) and fetches its AppStream; while it could not be added (offline, Flathub
+  (`flatpak remote-add --user --if-not-exists`) and fetches its AppStream, "Adding Flathub…" (« Ajout de Flathub… ») meanwhile;
+  when it could not be added (offline, Flathub
   unreachable) the line "Flathub couldn't be reached. The Store adds it once you're online; Refresh tries again."
   (« Flathub n’a pas pu être joint. Le Store l’ajoute dès que vous êtes en ligne ; Actualiser réessaie. »). "What the
   Store fetches" says what flatpak fetches from Flathub while it is on.
@@ -397,7 +400,10 @@ Settings window (Ctrl+, ; step 2 reads, step 3 writes). Each group under its cap
 Offline
 - SR29. ADR-0037 "Offline": the bar "This computer is offline. The catalog is from 27 October." (« Cet ordinateur est hors ligne.
   Le catalogue date du 27 octobre. »): the one offline sentence of every surface (docs/specs/ui.md, States), Get and Update All disabled with the reason, Open and Uninstall available, uncached screenshots replaced
-  by a placeholder; a catalog older than 30 days is used with a note.
+  by a placeholder; a catalog older than 30 days is used with a note in the Store's settings window, beside its date (audit 2,
+  A6-06: over every page it hid the last row and there was nothing to do about it). The notices over the bottom of a page can be
+  closed, and the page scrolls clear of them. Offline is `docs/specs/ui.md`'s one rule: no way out of this computer; a network that
+  only fails NetworkManager's own check is tried, and Refresh and Try Again always try.
 
 Dev sessions (ADR-0019)
 - SR30. No real operation, ever: no pkexec, no Omarchy terminal, no flatpak operation; the queue runs fake programs only
@@ -453,6 +459,7 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
 | A file of the plan the mirror no longer has (HEAD 404/410; S5; SD29), or, when Software Update found newer packages after pacman last completed a sync (S27), one the mirror does not answer for (ADR-0080 s2) | same sheet, before anything downloads; the mirror's answer in the log only |
 | An install pacman ended on the mirror's 404, 410 or oversized answer for a package or its `.sig` | "Your system needs to be updated before you can install apps." with "Update Now…" (notice and page), no Try Again, no Details…; pacman's output in the log |
 | `pacman -Qu` lists packages not "[ignored]" (the last system update did not finish, S12) | "Finish the system update first", "Update, Then Install" (ADR-0080 s3); nothing installs from a repository, the AUR or a setup |
+| Not enough room on the disk for the download and the installation | "There isn't enough room on the disk", what it needs and what is free, "See Storage"; no password asked |
 | `db.lck` present, or Omarchy's update running (S11) | "Another installation or an update is running"; nothing queued |
 | An exit code 0 without the planned state, or the planned state without an exit code | "interrupted" (SR20), never "installed" |
 | Omarchy's terminal does not start the script within 60 s | "The terminal did not open"; the late script refuses to start |

@@ -382,6 +382,10 @@ TestCase {
                      + "an app’s details when its page or install sheet opens; and the apps you install."));
         t.backend.sources = {aur: false, flathub: true, flatpak: true, flathubReady: false, flathubProblem: "added", screenshots: true};
         verify(shown("Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again."));
+        // While it is being added (a minute at most), that and not a failure (audit 2, A6-10).
+        t.backend.sources = {aur: false, flathub: true, flatpak: true, flathubReady: false, flathubProblem: "adding", screenshots: true};
+        verify(shown("Adding Flathub…"));
+        verify(!shown("Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again."));
         t.backend.sources = {aur: false, flathub: true, flatpak: true, flathubReady: true, flathubProblem: "", screenshots: true};
         verify(!shown("Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again."));
         t.backend.sources = {aur: false, flathub: false, flatpak: false, screenshots: true};
@@ -682,7 +686,8 @@ TestCase {
         verify(findAll(t.win.page, i => i.Accessible.name === "Pack Tool is installed").length === 1, "installed without a launcher");
     }
 
-    // Offline (SR29), and a catalog older than 30 days.
+    // Offline (SR29): closable, the page scrolls clear of it; a catalog older than 30 days is said in the settings window only
+    // (audit 2, A6-06: over every page it hid the last row).
     function test_notices() {
         const t = make();
         const notice = find(t.win.contentItem, i => i.objectName === "offlineNotice");
@@ -694,10 +699,52 @@ TestCase {
         verify(notice.visible);
         t.backend.online = true;
         t.backend.catalog = {inUse: true, problem: "", channel: "stable", date: "August 1", old: true};
-        compare(notice.text, "The catalog is from August 1 and may be out of date.");
+        compare(notice.text, "");
+        compare(t.win.page.bottomInset, 0);
+        t.win.openSettings();
+        tryVerify(() => t.win.settingsWindow && t.win.settingsWindow.visible);
+        verify(find(t.win.settingsWindow.contentItem, i => i.text === "The catalog from August 1, verified. It may be out of date."));
+        t.win.settingsWindow.close();
+        t.backend.online = false;
+        verify(notice.visible);
+        verify(t.win.page.bottomInset > notice.height, "the last row scrolls clear of the notice");
+        t.win.openPage("categories");
+        tryVerify(() => t.win.page.bottomInset > notice.height, 2000, "on every page");
+        notice.acted("close");
+        verify(!notice.visible);
+        compare(t.win.page.bottomInset, 0);
+        t.backend.online = true;
         t.backend.catalog = {inUse: false, problem: "unconfigured", channel: "stable", date: "", old: false};
         t.backend.online = false;
         compare(notice.text, "This computer is offline.");
+    }
+
+    // A card's sentence is whole (audit 2, A6-07: French sentences were cut after 45 characters with the card empty below).
+    function test_cardSentencesAreWhole() {
+        const t = make();
+        const sentence = "Dessinez, peignez et retouchez vos images avec des pinceaux pour toutes les envies et tous les âges.";
+        const cards = findAll(t.win.contentItem, i => i.objectName === "sentence" && i.visible);
+        verify(cards.length >= 3);
+        for (const c of cards) {
+            c.text = sentence.slice(0, c.width < 220 ? 60 : 100);
+            verify(!c.truncated, c.width + ": " + c.text);
+            verify(c.lineCount > 1);
+        }
+    }
+
+    // What an app without a launcher is, is said once it is known; the licence is one, wherever it stands (audit 2, A6-05).
+    function test_notDescribedYet() {
+        const t = make({startPage: "app:org.example.Tool"});
+        const line = find(t.win.page, i => i.objectName === "noWindowLine");
+        verify(line);
+        const app = Object.assign({}, t.win.page.app, {launcher: false, kind: "repo", launcherKnown: false, license: ""});
+        t.win.page.app = app;
+        verify(!line.visible, "not known: nothing is said");
+        t.win.page.app = Object.assign({}, app, {launcherKnown: true});
+        verify(line.visible);
+        t.win.page.facts = {licenses: "GPL-2.0-or-later"};
+        verify(find(t.win.page, i => i.text === "Licence: GPL-2.0-or-later" && i.visible));
+        compare(find(t.win.page, i => i.text === "Licence not stated"), null);
     }
 
     // The product page's links go to the backend (which opens https only, never in a dev session).
