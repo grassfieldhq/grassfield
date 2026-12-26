@@ -21,6 +21,11 @@ ScrollPage {
     property var facts: ({})
     readonly property string factsPackage: root.app.package ? root.app.package : (root.app.packages && root.app.packages.length > 0 ? root.app.packages[0] : "")
 
+    // Nothing to show of an app the Store does not have, or not yet (a page asked for before the lists are read): Main.qml says
+    // which, on an empty page.
+    readonly property bool known: root.app.id !== undefined
+    flickable.visible: root.known
+
     signal linkRequested(string url)
     signal uninstallRequested(var app)
     signal detailsRequested(string id)
@@ -144,9 +149,11 @@ ScrollPage {
                 spacing: Tokens.storeProductButtonRowGap
 
                 StoreButton {
+                    id: mainButton
                     anchors.verticalCenter: parent.verticalCenter
                     app: root.app
                     large: true
+                    availableWidth: texts.width
                 }
 
                 // "…": Uninstall… for an installed app (SR22), dimmed with the reason when the Store may not remove it. The shared
@@ -184,8 +191,10 @@ ScrollPage {
                 }
 
                 // Never past the content's edge (UI audit 2026-11-05 U12): a long source is elided.
+                // What its operation is doing takes its place while one runs (the source is in Information too).
                 SourceBadge {
                     anchors.verticalCenter: parent.verticalCenter
+                    visible: !mainButton.told
                     width: Math.min(implicitWidth, Math.max(0, texts.width - x))
                     kind: root.app.kind || ""
                     repo: root.app.repo || ""
@@ -196,7 +205,9 @@ ScrollPage {
             ElidedText {
                 width: parent.width
                 textFormat: Text.PlainText
-                text: root.app.license ? qsTr("Licence: %1").arg(root.app.license) : qsTr("Licence not stated")
+                // AppStream's, else the package's own, as in Information: never two answers on one page.
+                readonly property string licence: root.app.license || root.facts.licenses || ""
+                text: licence !== "" ? qsTr("Licence: %1").arg(licence) : qsTr("Licence not stated")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeBadgeSize
@@ -228,6 +239,12 @@ ScrollPage {
                 Row {
                     id: links
                     spacing: Tokens.storeProductButtonRowGap
+
+                    LinkText {
+                        visible: Store.needsRoom(root.result)
+                        text: qsTr("See Storage")
+                        onActivated: root.backend.openStorage()
+                    }
 
                     LinkText {
                         visible: Store.canTryAgain(root.result)
@@ -265,7 +282,9 @@ ScrollPage {
 
             Text {
                 width: parent.width
-                visible: root.app.installed !== undefined && !root.app.launcher && root.app.kind === "repo"
+                // Only once that is known (SR12): before Arch's list is read, an app without a launcher may just be one not described.
+                objectName: "noWindowLine"
+                visible: root.app.installed !== undefined && !root.app.launcher && root.app.launcherKnown !== false && root.app.kind === "repo"
                 textFormat: Text.PlainText
                 text: qsTr("This app has no window of its own: it runs in a terminal.")
                 wrapMode: Text.Wrap

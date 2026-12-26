@@ -1,0 +1,19 @@
+#!/bin/sh
+# The console a login screen or a session is about to take shows nothing of what is typed on it (ADR-0082). R12: security review required
+# for any change.
+#
+#   quiet-console        the terminal on standard input: no echo, an empty screen without a cursor, what was typed thrown away
+#
+# greetd starts a login screen, and a session after it, on a text console that a compositor takes only once it runs; until then the
+# console would write what a person types ahead, often a password. Run by grassfield-switch-user before it shows a console (the
+# script keeps the console open: a console that nobody has open forgets this), by the greeter and by login-session as their first act.
+# Standard input that is no terminal: nothing to do. Nothing here can fail a login: the callers go on whatever it returns.
+[ -t 0 ] || exit 0
+# Reads end at once when nothing is left (min 0, time 0), which is what ends the emptying below.
+stty -echo -icanon min 0 time 0 2>/dev/null || exit 1
+# Home, erase the screen and what scrolled off it, hide the cursor. To the terminal itself: the callers' output goes elsewhere.
+printf '\033[H\033[2J\033[3J\033[?25l' >&0 2>/dev/null
+timeout 2 cat >/dev/null 2>&1
+# A program that reads this terminal later waits for a key again, instead of finding an end.
+stty min 1 2>/dev/null
+exit 0

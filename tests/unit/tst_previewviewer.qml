@@ -187,7 +187,7 @@ TestCase {
     }
 
     function findAlert(item) {
-        if (item.confirmText !== undefined && item.showCancel !== undefined)
+        if (item.confirmText !== undefined && item.showCancel !== undefined && item.title === "Can’t print")
             return item;
         for (let i = 0; i < item.children.length; i++) {
             const found = findAlert(item.children[i]);

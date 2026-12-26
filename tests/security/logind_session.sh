@@ -7,6 +7,7 @@
 #   display      no XDG_SESSION_ID: the user's Display session names it
 #   pid          no XDG_SESSION_ID, no Display session: GetSessionByPID(the compositor's pid, from Hyprland's instance lock
 #                file in this run's runtime directory) names it
+#   away         as session-id, and logind says that the session is not on the screen
 #   dev          a dev session: nothing is asked of logind (no busctl, no gdbus)
 # Then what the stubs were asked: the session's object path only is monitored, SetLockedHint false at start, true once the
 # lock holds, false once unlocked, in that order, never anything that unlocks. A copy without the Lock handling is a control
@@ -34,6 +35,7 @@ case "$*" in
   *" GetSessionByPID u 4242") echo 'o "/org/freedesktop/login1/session/_42"' ;;
   *" GetSessionByPID u "*) exit 1 ;;
   *" SetLockedHint b "*) ;;
+  *" org.freedesktop.login1.Session Active") if [ "$LOGIND_SCENARIO" = away ]; then echo "b false"; else echo "b true"; fi ;;
   *) exit 1 ;;
 esac
 SH
@@ -80,7 +82,7 @@ run() { # <dir> <scenario> <want path> [dev]: the verdict line (the log in <dir>
   local env_extra=(-u GRASSFIELD_DEV)
   [[ $dev == dev ]] && env_extra=(GRASSFIELD_DEV=1 LOGIND_DEV=1)
   local sid=()
-  [[ $scenario == session-id ]] && sid=(XDG_SESSION_ID=5)
+  [[ $scenario == session-id || $scenario == away ]] && sid=(XDG_SESSION_ID=5)
   env -u WAYLAND_DISPLAY -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u GRASSFIELD_SESSION -u XDG_SESSION_ID "${env_extra[@]}" "${sid[@]}" \
     PATH="$stubs:$PATH" LOGIND_STUBS="$stubs" LOGIND_SCENARIO="$scenario" LOGIND_WANT_PATH="$want" HYPRLAND_INSTANCE_SIGNATURE=gf-logind \
     HOME="$dir/home" XDG_RUNTIME_DIR="$dir/runtime" XDG_CACHE_HOME="$dir/home/.cache" \
@@ -111,19 +113,24 @@ grep -qx "gdbus monitor --system --dest org.freedesktop.login1 --object-path /or
   echo "PASS: logind session: one watcher, on this session's object path only" || { echo "FAIL: logind session: watcher calls: $(grep ^gdbus "$log")"; fail=1; }
 hints=$(sed -n 's#^busctl --system --timeout=5 call org.freedesktop.login1 /org/freedesktop/login1/session/_5 org.freedesktop.login1.Session SetLockedHint b ##p' "$log" | tr '\n' ' ')
 [[ $hints == "false true false " ]] && echo "PASS: logind session: LockedHint false at start, true once the lock holds, false once unlocked" || { echo "FAIL: logind session: LockedHint calls '$hints'"; fail=1; }
-[[ $(grep -cvE "^(busctl --system --timeout=5 (call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager GetSession s 5|call org.freedesktop.login1 /org/freedesktop/login1/session/_5 org.freedesktop.login1.Session SetLockedHint b (true|false))|gdbus monitor .*)$" "$log") == 0 ]] &&
+[[ $(grep -cvE "^(busctl --system --timeout=5 (call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager GetSession s 5|call org.freedesktop.login1 /org/freedesktop/login1/session/_5 org.freedesktop.login1.Session SetLockedHint b (true|false)|get-property org.freedesktop.login1 /org/freedesktop/login1/session/_5 org.freedesktop.login1.Session Active)|gdbus monitor .*)$" "$log") == 0 ]] &&
   echo "PASS: logind session: nothing else is asked of logind (no unlock, no other session)" || { echo "FAIL: logind session: other calls: $(cat "$log")"; fail=1; }
 
 scenario display /org/freedesktop/login1/session/_37
 scenario pid /org/freedesktop/login1/session/_42
 grep -q "GetSessionByPID u 4242" "$tmp/pid/stubs.log" && echo "PASS: logind session: the compositor's pid read from Hyprland's instance lock file" || { echo "FAIL: logind session: no GetSessionByPID 4242"; fail=1; }
+scenario away /org/freedesktop/login1/session/_5
 scenario dev "" dev
 [[ ! -s $tmp/dev/stubs.log ]] && echo "PASS: logind session: a dev session asks logind nothing" || { echo "FAIL: logind session: a dev session asked: $(cat "$tmp/dev/stubs.log")"; fail=1; }
 
 # Control: without the Lock handling the probe must fail (the checks above see the bug).
 dir=$tmp/control
-tree "$dir" '            root.lockAsked();' '' || { echo "FAIL: logind session control does not apply (stale)"; fail=1; }
+tree "$dir" '            root.lockAsked("logind");' '' || { echo "FAIL: logind session control does not apply (stale)"; fail=1; }
 out=$(run "$dir" session-id /org/freedesktop/login1/session/_5)
 [[ $out == *"logind-session: FAIL"* ]] && echo "PASS: logind session control (no lockAsked) is caught" || { echo "FAIL: logind session control survived: $out"; fail=1; }
+dir=$tmp/control-away
+tree "$dir" '        root.lockAsked("off-screen");' '' || { echo "FAIL: logind session control (away) does not apply (stale)"; fail=1; }
+out=$(run "$dir" session-id /org/freedesktop/login1/session/_5)
+[[ $out == *"logind-session: FAIL"* ]] && echo "PASS: logind session control (nothing when it leaves the screen) is caught" || { echo "FAIL: logind session control (away) survived: $out"; fail=1; }
 
 exit "$fail"

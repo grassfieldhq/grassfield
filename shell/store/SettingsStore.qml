@@ -351,6 +351,17 @@ Scope {
     readonly property real textSize: read("accessibility.textSize")
     readonly property bool zoomOn: read("accessibility.zoom")
     readonly property real zoomLevel: read("accessibility.zoomLevel")
+    // A filter over every colour (Settings > Accessibility > Display > Colour Filters; platform/ColorFilter.qml).
+    readonly property bool colorFilterOn: read("accessibility.colorFilter")
+    readonly property string colorFilterKind: read("accessibility.colorFilterKind")
+    readonly property real colorFilterStrength: read("accessibility.colorFilterStrength")
+    // The picture turns with the computer (Settings > Displays), and the lock that keeps it as it is (Quick Settings).
+    readonly property bool autoRotate: read("displays.autoRotate")
+    readonly property bool rotationLocked: read("displays.rotationLocked")
+    // The apps of last time start again at login (Settings > General > Login Items).
+    readonly property bool reopenApps: read("session.reopenApps")
+    // The keyboard on the screen (Settings > Accessibility > Keyboard; services/OnScreenKeyboard.qml).
+    readonly property bool onScreenKeyboard: read("accessibility.onScreenKeyboard")
     // Flash the screen edge on an alert sound (Settings > Accessibility > Hearing; cahier des charges section 13, Q-27).
     readonly property bool visualAlert: read("accessibility.visualAlert")
     // Orca reads the screen aloud (Settings > Accessibility > Screen Reader; services/ScreenReader.qml).
@@ -554,7 +565,8 @@ Scope {
     readonly property string captureMode: read("capture.mode")
     // Save to (capture.location; capture.saveTo is the older key, read only while location is absent: CaptureLocation.effective,
     // which keeps its documents, clipboard and preview and moves its desktop, the old default, to the Screenshots folder).
-    readonly property string captureLocation: CaptureLocation.effective(rawValue("capture.location"), rawValue("capture.saveTo"), root.unsafeFile)
+    readonly property string captureLocation: CaptureLocation.effective(rawValue("capture.location"), rawValue("capture.saveTo"), root.unsafeFile, captureFolder)
+    readonly property string captureFolder: read("capture.folder")
     // The older key as the contract reads it (the settings vectors; nothing else reads it).
     readonly property string captureSaveTo: read("capture.saveTo")
     readonly property string captureTimer: read("capture.timer")
@@ -655,6 +667,18 @@ Scope {
 
     function setZoom(value: bool): void {
         change("accessibility.zoom", value);
+    }
+
+    function setOnScreenKeyboard(value: bool): void {
+        change("accessibility.onScreenKeyboard", value);
+    }
+
+    function setRotationLocked(value: bool): void {
+        change("displays.rotationLocked", value);
+    }
+
+    function setColorFilter(value: bool): void {
+        change("accessibility.colorFilter", value);
     }
 
     function setZoomLevel(value: real): void {

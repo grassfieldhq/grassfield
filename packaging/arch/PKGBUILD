@@ -353,6 +353,10 @@ package_grassfield-desktop() {
     'libnotify: notices from the session helpers (log out blocked by an open document, crash, low battery, a screenshot and its Open in Preview)'
     'hyprsunset: Night Light (grassfield-nightshift)'
     'orca: the screen reader (Settings > Accessibility)'
+    'squeekboard: the keyboard on the screen (Settings > Accessibility > Keyboard)'
+    'dnsmasq: sharing the connection by Wi-Fi (Settings > Sharing)'
+    'iio-sensor-proxy: a picture that turns with the computer (Settings > Displays)'
+    'fwupd: firmware updates (Settings > Updates)'
     'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
   )
@@ -489,11 +493,13 @@ package_grassfield-desktop() {
   # login manager is not greetd yet.
   install -Dm644 "$root/packaging/greetd/zz-grassfield.conf" "$pkgdir/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf"
   install -Dm755 -t "$pkgdir/usr/lib/grassfield/greetd/" "$root/packaging/greetd/grassfield-greetd-start" \
-    "$root/packaging/greetd/greeter" "$root/packaging/greetd/login-session" "$root/packaging/greetd/grassfield-switch-user"
+    "$root/packaging/greetd/greeter" "$root/packaging/greetd/login-session" "$root/packaging/greetd/grassfield-switch-user" \
+    "$root/packaging/greetd/quiet-console"
   # ADR-0082 (R12): "Change User" on the lock: a login screen on another console for another person. The unit the lock may start, the
   # second greetd it starts and the rule that lets the person at this computer start the first one, and nothing else.
   install -Dm644 -t "$pkgdir/usr/lib/systemd/system/" "$root/packaging/greetd/grassfield-switch-user.service" "$root/packaging/greetd/grassfield-greetd@.service"
-  install -Dm644 "$root/packaging/greetd/49-grassfield-switch-user.rules" "$pkgdir/usr/share/polkit-1/rules.d/49-grassfield-switch-user.rules"
+  install -Dm644 -t "$pkgdir/usr/share/polkit-1/rules.d/" "$root/packaging/greetd/49-grassfield-switch-user.rules" \
+    "$root/packaging/greetd/49-grassfield-login-screen.rules"
   install -Dm644 "$root/packaging/greetd/greeter.lua" "$pkgdir/usr/share/grassfield/greeter/greeter.lua"
   install -d "$pkgdir/usr/share/grassfield/greeter/ui"
   find "$root/packaging/greetd/ui" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) \

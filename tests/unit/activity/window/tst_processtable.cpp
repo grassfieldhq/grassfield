@@ -463,6 +463,13 @@ TEST(ProcessTable, AppsFoldsTheHelpersIntoTheirApp)
     EXPECT_EQ(f.table.data(f.table.index(1), ProcessTable::CellsRole).toStringList(), (QStringList{"Kate", "9.0", "150 MB", "202"}));
     EXPECT_EQ(f.table.data(f.table.index(3), ProcessTable::CellsRole).toStringList(), (QStringList{"Terminal", "1.0", "25.0 MB", "200"}));
     EXPECT_FALSE(f.table.data(f.table.index(0), ProcessTable::GroupRole).toBool());
+    // What belongs to no app is one line, the system's and the kernel's work included (audit of 2026-12-26, A13-07); a column
+    // that says nothing of a group is empty.
+    EXPECT_EQ(f.table.others(), (QStringList{"Other programs", "12.0", "101 MB", ""}));
+    f.table.setSearch(QStringLiteral("kate"));
+    EXPECT_TRUE(f.table.others().isEmpty()) << "a search looks for one thing";
+    f.table.setSearch(QString());
+    EXPECT_FALSE(f.table.others().isEmpty());
 
     // The selection follows the app across samples; what is acted on is its own process.
     f.table.click(1, Qt::NoModifier);
@@ -473,6 +480,7 @@ TEST(ProcessTable, AppsFoldsTheHelpersIntoTheirApp)
     lsp.process.cpuPercent = -1; // no rate yet: nothing is taken away
     f.table.setRows({firefox, content, foot, shell, editor, lsp});
     EXPECT_EQ(names(f.table), (QStringList{"Kate", "Firefox", "Terminal"}));
+    EXPECT_TRUE(f.table.others().isEmpty()) << "everything belongs to an app";
     EXPECT_EQ(f.table.data(f.table.index(0), ProcessTable::CellsRole).toStringList().at(1), "80.0");
     EXPECT_TRUE(f.table.data(f.table.index(0), ProcessTable::SelectedRole).toBool());
     // The search finds an app by its name and by one of its processes (AM14).

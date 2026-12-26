@@ -9,6 +9,7 @@
 #include <QDirIterator>
 #include <QEventLoop>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
@@ -1763,6 +1764,251 @@ TEST(StoreBackend, Flathub)
     EXPECT_TRUE(backend.results().isEmpty()) << "done: nothing to say";
 }
 
+namespace {
+// A pacman whose installed packages are files of <fixture>/inst, with entries for some, plans of one package and one mirror
+// (served/); a pkexec that installs what it is given but for steam, which fails as a full disk does.
+struct Machine : Scratch {
+    Machine()
+    {
+        env->set("GRASSFIELD_STORE_OFFLINE", QStringLiteral("0"));
+        for (const char *sub : {"fixture/inst", "fixture/applications"})
+            QDir().mkpath(path(QString::fromLatin1(sub)));
+        for (const char *p : {"gimp", "sketch", "portal", "aether"})
+            storetest::writeFile(path(QStringLiteral("fixture/inst/") + QString::fromLatin1(p)), "");
+        const QByteArray mirror = QUrl::fromLocalFile(path(QStringLiteral("served"))).toString().toUtf8();
+        for (const char *p : {"paint", "paint-fr", "steam", "sketch-fr", "hunspell-fr-comprehensive"})
+            storetest::writeFile(path(QStringLiteral("served/%1-1-1-x86_64.pkg.tar.zst").arg(QString::fromLatin1(p))), "package");
+        storetest::script(path(QStringLiteral("fixture/bin/pacman")), R"SH(root=$(cd "$(dirname "$0")/.." && pwd)
+case "$1" in
+  -Sl) for p in "extra gimp" "extra sketch" "extra paint" "extra paint-fr" "multilib steam" "extra portal" "omarchy aether" "extra sketch-fr" "extra hunspell-fr-comprehensive"; do
+         [ -e "$root/inst/${p#* }" ] && echo "$p 1-1 [installed]" || echo "$p 1-1"; done ;;
+  -Qqe | -Qq) ls "$root/inst" ;;
+  -Qqm) echo localapp ;;
+  -Ql) echo 'localapp /usr/share/applications/localapp.desktop' ;;
+  -Qo) shift 2; for f in "$@"; do n=${f##*/}; n=${n%.desktop}; echo "$f is owned by ${n%-extra} 1-1"; done ;;
+  -Q) shift 2; for p in "$@"; do [ -e "$root/inst/$p" ] && echo "$p 1-1"; done; exit 0 ;;
+  -Qu) exit 1 ;;
+  -S) shift 6; echo "$*" >>"$root/planned"; for p in "$@"; do echo "$p 1-1 extra 1000 )SH" + mirror + R"SH(/$p-1-1-x86_64.pkg.tar.zst"; done ;;
+  *) exit 1 ;;
+esac)SH");
+        env->set("GRASSFIELD_STORE_PKEXEC", storetest::script(path(QStringLiteral("fixture/bin/pkexec")), R"SH(root=$(cd "$(dirname "$0")/.." && pwd)
+shift 3; echo "$*" >>"$root/requests"; sleep 0.3
+[ "$1" = steam ] && { echo "error: failed to commit transaction (not enough free disk space)" >&2; exit 1; }
+for p in "$@"; do : >"$root/inst/$p"; done)SH"));
+        const auto entry = [this](const char *file, const QByteArray &text) {
+            storetest::writeFile(path(QStringLiteral("fixture/applications/") + QString::fromLatin1(file)), "[Desktop Entry]\nType=Application\nExec=x\n" + text);
+        };
+        storetest::writeFile(path(QStringLiteral("aether.png")), "png");
+        entry("aether-extra.desktop", "Name=Aether Setup Assistant\n");
+        entry("aether.desktop", "Name=Aether\nName[fr]=Éther\nComment[fr]=Des thèmes\nIcon=" + path(QStringLiteral("aether.png")).toUtf8()
+                                    + "\n[Desktop Action new]\nName=New Window\nNoDisplay=true\n");
+        entry("portal.desktop", "Name=Portal\nNoDisplay=true\n");
+        entry("sketch.desktop", "Name=Sketch\n");
+        entry("localapp.desktop", "Name=Local App\nIcon=no-such-icon\n");
+    }
+    QByteArray read(const char *rel) const
+    {
+        QFile f(path(QString::fromLatin1(rel)));
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    }
+};
+
+bool turn(const std::function<bool()> &ok)
+{
+    QEventLoop loop;
+    for (int i = 0; i < 750 && !ok(); ++i) {
+        QTimer::singleShot(20, &loop, &QEventLoop::quit);
+        loop.exec();
+    }
+    return ok();
+}
+
+bool planned(StoreBackend &backend, const QString &app, QVariantMap *plan)
+{
+    bool ready = false;
+    const auto c = QObject::connect(&backend, &StoreBackend::planReady, &backend, [&](const QString &id, const QString &, const QVariantMap &p) {
+        if (id == app) {
+            *plan = p;
+            ready = true;
+        }
+    });
+    backend.plan(app, QStringLiteral("install"));
+    turn([&] { return ready; });
+    QObject::disconnect(c);
+    return ready && plan->value(QStringLiteral("refusal")).toString().isEmpty();
+}
+} // namespace
+
+// Installed (audit 2, A6-04): an entry the launcher hides is a part of the system, not an app; an app nothing describes shows
+// as its launcher does.
+TEST(StoreBackend, InstalledShowsAppsAsTheirLaunchers)
+{
+    Machine m;
+    m.env->set("GRASSFIELD_LANG", QStringLiteral("fr_FR"));
+    StoreBackend backend;
+    backend.start();
+    ASSERT_TRUE(settle(backend));
+    QHash<QString, QVariantMap> shown;
+    for (const QVariant &g : backend.installed()) {
+        for (const QVariant &a : g.toMap().value(QStringLiteral("apps")).toList())
+            shown.insert(a.toMap().value(QStringLiteral("id")).toString(), a.toMap());
+    }
+    EXPECT_FALSE(shown.contains(QStringLiteral("portal")));
+    EXPECT_EQ(shown.value(QStringLiteral("aether")).value(QStringLiteral("name")).toString(), QStringLiteral("Éther"));
+    EXPECT_EQ(shown.value(QStringLiteral("aether")).value(QStringLiteral("summary")).toString(), QStringLiteral("Des thèmes"));
+    EXPECT_TRUE(shown.value(QStringLiteral("aether")).value(QStringLiteral("icon")).toString().endsWith(QStringLiteral("/aether.png")));
+    EXPECT_EQ(shown.value(QStringLiteral("package:localapp")).value(QStringLiteral("name")).toString(), QStringLiteral("Local App"));
+    EXPECT_EQ(shown.value(QStringLiteral("package:localapp")).value(QStringLiteral("icon")).toString(), QString());
+    EXPECT_EQ(backend.app(QStringLiteral("aether")).value(QStringLiteral("desktopId")).toString(), QStringLiteral("aether.desktop"))
+        << "of its two entries, the one that names it";
+    EXPECT_TRUE(backend.app(QStringLiteral("aether")).value(QStringLiteral("launcherKnown")).toBool());
+}
+
+// After an install its button keeps the ring until the new state is read, never "Install" again (audit 2, A6-08); a request
+// that was refused reads nothing again.
+TEST(StoreBackend, TheRingUntilTheNewStateIsRead)
+{
+    Machine m;
+    StoreBackend backend;
+    backend.start();
+    ASSERT_TRUE(settle(backend));
+    const QString paint = QStringLiteral("org.example.Paint");
+    QVariantMap plan;
+    ASSERT_TRUE(planned(backend, paint, &plan)) << plan.value(QStringLiteral("detail")).toString().toStdString();
+    ASSERT_TRUE(backend.install(paint));
+    bool installAgain = false, settled = false;
+    const auto look = [&] {
+        const QVariantList ops = backend.operations();
+        const bool busy = std::any_of(ops.cbegin(), ops.cend(), [&](const QVariant &o) { return o.toMap().value(QStringLiteral("app")).toString() == paint; });
+        const bool installed = backend.actions(paint).value(QStringLiteral("installed")).toBool();
+        installAgain = installAgain || (!busy && !installed);
+        settled = !busy && installed;
+    };
+    QObject::connect(&backend, &StoreBackend::operationsChanged, &backend, look);
+    QObject::connect(&backend, &StoreBackend::dataChanged, &backend, look);
+    ASSERT_TRUE(turn([&] { return settled; }));
+    EXPECT_FALSE(installAgain) << "the button said Install after the app was installed";
+
+    // Dismissed: the button is back at once, the system is not read again.
+    storetest::script(m.path(QStringLiteral("fixture/bin/pkexec")), "exit 126");
+    const QString steam = QStringLiteral("com.valvesoftware.Steam.desktop");
+    ASSERT_TRUE(planned(backend, steam, &plan));
+    int reads = 0;
+    QObject::connect(&backend, &StoreBackend::dataChanged, &backend, [&reads] { ++reads; });
+    ASSERT_TRUE(backend.install(steam));
+    ASSERT_TRUE(turn([&] { return backend.operations().isEmpty(); }));
+    EXPECT_EQ(reads, 0);
+    EXPECT_FALSE(backend.loading() || backend.refreshing());
+}
+
+// The window closed while apps wait (audit 2, S2-21): they are installed in their turn; one that fails is said the next time
+// the Store opens, once.
+TEST(StoreBackend, ClosedWithAppsWaiting)
+{
+    Machine m;
+    const QString paint = QStringLiteral("org.example.Paint"), steam = QStringLiteral("com.valvesoftware.Steam.desktop");
+    {
+        StoreBackend backend;
+        backend.start();
+        ASSERT_TRUE(settle(backend));
+        QVariantMap plan;
+        ASSERT_TRUE(planned(backend, paint, &plan));
+        ASSERT_TRUE(planned(backend, steam, &plan));
+        ASSERT_TRUE(backend.install(paint));
+        ASSERT_TRUE(backend.install(steam));
+        backend.quitWhenIdle();
+        EXPECT_TRUE(backend.quitPending());
+        ASSERT_EQ(backend.operations().size(), 2) << "what waits stays in the queue";
+        ASSERT_TRUE(turn([&] { return backend.results().contains(steam); }));
+        EXPECT_EQ(m.read("fixture/requests"), QByteArray("paint\nsteam\n"));
+        EXPECT_TRUE(QFile::exists(m.path(QStringLiteral("fixture/inst/paint"))));
+        backend.reopened(); // the test goes on: this process must not quit
+        EXPECT_TRUE(backend.drain(5000));
+    }
+    StoreBackend again;
+    again.start();
+    ASSERT_TRUE(settle(again));
+    EXPECT_EQ(again.results().value(steam).toMap().value(QStringLiteral("outcome")).toString(), QStringLiteral("noSpace"));
+    EXPECT_FALSE(again.results().contains(paint));
+    EXPECT_TRUE(again.drain(5000));
+    StoreBackend third;
+    third.start();
+    ASSERT_TRUE(settle(third));
+    EXPECT_TRUE(third.results().isEmpty()) << "once";
+}
+
+// Translations (audit 2, A6-17): an app's comes with it, and the installed apps' can be added together.
+TEST(StoreBackend, TranslationsComeWithTheApps)
+{
+    Machine m;
+    m.env->set("GRASSFIELD_LANG", QStringLiteral("fr_FR"));
+    StoreBackend backend;
+    backend.start();
+    ASSERT_TRUE(settle(backend));
+    const QString paint = QStringLiteral("org.example.Paint");
+    QVariantMap plan;
+    ASSERT_TRUE(planned(backend, paint, &plan));
+    EXPECT_TRUE(plan.value(QStringLiteral("translated")).toBool());
+    EXPECT_EQ(plan.value(QStringLiteral("packages")).toList().size(), 3) << "the app, its translation, the dictionary";
+    EXPECT_EQ(m.read("fixture/planned"), QByteArray("paint paint-fr hunspell-fr-comprehensive\n"));
+    ASSERT_TRUE(backend.install(paint));
+    ASSERT_TRUE(turn([&] { return backend.operations().isEmpty(); }));
+    EXPECT_EQ(m.read("fixture/requests"), QByteArray("paint paint-fr hunspell-fr-comprehensive\n"));
+
+    // Sketch was there before the Store: its translation is what is left to add.
+    const QJsonObject report = translationsReport(QStringLiteral("fr_FR"));
+    EXPECT_EQ(report.value(QStringLiteral("apps")).toArray(), QJsonArray{QStringLiteral("Sketch")});
+    EXPECT_TRUE(translationsReport(QStringLiteral("en_US")).value(QStringLiteral("apps")).toArray().isEmpty());
+    ASSERT_TRUE(planned(backend, kTranslationsApp, &plan));
+    ASSERT_TRUE(backend.install(kTranslationsApp));
+    ASSERT_TRUE(turn([&] { return backend.operations().isEmpty(); }));
+    EXPECT_TRUE(m.read("fixture/requests").endsWith("\nsketch-fr\n")) << m.read("fixture/requests").toStdString();
+    EXPECT_FALSE(planned(backend, kTranslationsApp, &plan));
+    EXPECT_EQ(plan.value(QStringLiteral("detail")).toString(), QStringLiteral("translated"));
+}
+
+// The buttons follow the network (audit 2, A6-20): a page left open has Install back with the connection.
+TEST(StoreBackend, TheButtonsFollowTheNetwork)
+{
+    Machine m;
+    struct Backend : StoreBackend {
+        using StoreBackend::networkMoved;
+    } backend;
+    backend.start();
+    ASSERT_TRUE(settle(backend));
+    const QString paint = QStringLiteral("org.example.Paint");
+    const auto get = [&] { return backend.actions(paint).value(QStringLiteral("get")).toString(); };
+    ASSERT_EQ(get(), QString());
+    int moved = 0;
+    QString seen; // what a binding on `revision` reads
+    QObject::connect(&backend, &StoreBackend::revisionChanged, &backend, [&] {
+        ++moved;
+        seen = get();
+    });
+    const int before = backend.revision();
+    backend.networkMoved(false, false);
+    EXPECT_EQ(seen, QStringLiteral("offline"));
+    backend.networkMoved(true, false);
+    EXPECT_EQ(seen, QString());
+    EXPECT_EQ(moved, 2);
+    EXPECT_GT(backend.revision(), before + 1);
+    backend.networkMoved(true, false);
+    EXPECT_EQ(moved, 2) << "nothing moved";
+    ASSERT_TRUE(settle(backend));
+}
+
+// Offline is no way out of this computer, nothing else (docs/specs/ui.md, States; audit 2, A6-22).
+TEST(StoreBackend, WhatCountsAsOnline)
+{
+    using R = QNetworkInformation::Reachability;
+    EXPECT_TRUE(StoreBackend::countsAsOnline(R::Online, true));
+    EXPECT_TRUE(StoreBackend::countsAsOnline(R::Site, true)) << "NetworkManager's check address did not answer: the Store tries";
+    EXPECT_FALSE(StoreBackend::countsAsOnline(R::Local, true));
+    EXPECT_FALSE(StoreBackend::countsAsOnline(R::Disconnected, true));
+    EXPECT_TRUE(StoreBackend::countsAsOnline(R::Unknown, true));
+    EXPECT_FALSE(StoreBackend::countsAsOnline(R::Unknown, false)) << "networking turned off";
+}
+
 // ADR-0052: the running operation is the Store's one ongoing activity in the menu bar; a waiting queue shows nothing.
 TEST(StoreOngoing, TheRunningOperationOnly)
 {
@@ -1775,8 +2021,15 @@ TEST(StoreOngoing, TheRunningOperationOnly)
     };
     EXPECT_TRUE(StoreBackend::ongoingActivities({}).isEmpty());
     EXPECT_TRUE(StoreBackend::ongoingActivities({op(QStringLiteral("waiting"), QStringLiteral("install"), 0, 3, false)}).isEmpty());
+    // Without a window, what waits shows too: the Store is still at work, and it can be taken out.
+    const auto hidden = StoreBackend::ongoingActivities({op(QStringLiteral("waiting"), QStringLiteral("install"), 0, 3, false)}, true);
+    ASSERT_EQ(hidden.size(), 1);
+    EXPECT_EQ(hidden.constBegin()->subtitle, QStringLiteral("Waiting for another installation"));
+    EXPECT_EQ(hidden.constBegin()->actions.size(), 1);
 
-    const auto running = StoreBackend::ongoingActivities({op(QStringLiteral("running"), QStringLiteral("install"), 1, 4, true)});
+    QVariantMap counted = op(QStringLiteral("running"), QStringLiteral("install"), 1, 4, true);
+    counted.insert(QStringLiteral("progress"), 0.25);
+    const auto running = StoreBackend::ongoingActivities({counted});
     ASSERT_EQ(running.size(), 1);
     const grassfield::apps::OngoingActivity a = running.value(QStringLiteral("op-") + id);
     EXPECT_EQ(a.kind, QStringLiteral("install"));
@@ -1785,6 +2038,13 @@ TEST(StoreOngoing, TheRunningOperationOnly)
     EXPECT_DOUBLE_EQ(a.progress, 0.25);
     ASSERT_EQ(a.actions.size(), 1);
     EXPECT_EQ(a.actions.first().id, QStringLiteral("stop"));
+    // Kept while it finishes: a failure after a known amount is "stopped" in the menu bar, not silence (S2-21).
+    counted.insert(QStringLiteral("state"), QStringLiteral("checking"));
+    EXPECT_DOUBLE_EQ(StoreBackend::ongoingActivities({counted}).constBegin()->progress, 0.25);
+    QVariantMap downloading = op(QStringLiteral("running"), QStringLiteral("install"), 0, 4, true);
+    downloading.insert(QStringLiteral("receivedText"), QStringLiteral("45 MB"));
+    downloading.insert(QStringLiteral("sizeText"), QStringLiteral("312 MB"));
+    EXPECT_EQ(StoreBackend::ongoingActivities({downloading}).constBegin()->subtitle, QStringLiteral("45 MB of 312 MB"));
 
     const auto removing = StoreBackend::ongoingActivities({op(QStringLiteral("authorizing"), QStringLiteral("remove"), 0, 2, false)});
     const grassfield::apps::OngoingActivity r = removing.value(QStringLiteral("op-") + id);

@@ -199,6 +199,66 @@ TEST(ProcessActions, QuitSendsTerminate)
 }
 
 // AM53: Force Quit is SIGKILL, for every process of the sheet.
+// AM52 (audit of 2026-12-26, A5-57): a process that ignores the request is said to be still there, and can be stopped then; one
+// that ended (a zombie its parent has not collected too) or that shows a window is left alone.
+TEST(ProcessActions, WhatDoesNotQuitIsSaid)
+{
+    const auto deafChild = [] {
+        int ready[2];
+        if (pipe(ready) != 0)
+            return pid_t(-1);
+        const pid_t pid = fork();
+        if (pid == 0) {
+            setsid();
+            std::signal(SIGTERM, SIG_IGN);
+            (void)!write(ready[1], "1", 1);
+            for (;;)
+                pause();
+        }
+        char c = 0;
+        (void)!read(ready[0], &c, 1);
+        close(ready[0]);
+        close(ready[1]);
+        return pid;
+    };
+    const pid_t deaf = deafChild();
+    const pid_t quick = idleChild();
+    ASSERT_GT(deaf, 0);
+    ASSERT_GT(quick, 0);
+    Actions a;
+    a.actions.setStillThereAfter(300);
+    QSignalSpy still(&a.actions, &ProcessActions::stillThere);
+    a.actions.setSelection({own(quick, "quick"), own(deaf, "deaf")});
+    ASSERT_TRUE(a.actions.prepare(QStringLiteral("quit")).value(QStringLiteral("ok")).toBool());
+    EXPECT_TRUE(a.actions.quit().value(QStringLiteral("done")).toBool());
+    a.actions.release(); // the sheet closed
+    ASSERT_TRUE(still.wait(5000));
+    const QVariantMap sheet = a.actions.prepareStillThere();
+    EXPECT_TRUE(sheet.value(QStringLiteral("ok")).toBool());
+    EXPECT_EQ(sheet.value(QStringLiteral("count")).toInt(), 1) << "the other one ended, though nobody has collected it yet";
+    EXPECT_EQ(sheet.value(QStringLiteral("name")).toString(), QStringLiteral("deaf"));
+    EXPECT_TRUE(a.actions.forceQuit().value(QStringLiteral("done")).toBool());
+    EXPECT_EQ(ending(deaf), SIGKILL);
+    EXPECT_EQ(ending(quick), SIGTERM);
+    // Nothing is left: nothing is said, and a sheet asked for has nothing.
+    const pid_t gone = idleChild();
+    a.actions.setSelection({own(gone, "gone")});
+    a.actions.prepare(QStringLiteral("quit"));
+    a.actions.quit();
+    EXPECT_FALSE(still.wait(800));
+    EXPECT_FALSE(a.actions.prepareStillThere().value(QStringLiteral("ok")).toBool());
+    EXPECT_EQ(ending(gone), SIGTERM);
+    // One that owns a window may be asking to save: it is left alone.
+    const pid_t asking = deafChild();
+    a.actions.setSelection({own(asking, "asking")});
+    a.actions.prepare(QStringLiteral("quit"));
+    a.actions.quit();
+    a.actions.setProjection(true, {int(asking)});
+    EXPECT_FALSE(still.wait(800));
+    kill(asking, SIGKILL);
+    EXPECT_EQ(ending(asking), SIGKILL);
+}
+
 TEST(ProcessActions, ForceQuitKills)
 {
     Actions t;

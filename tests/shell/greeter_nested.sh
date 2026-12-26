@@ -18,7 +18,9 @@
 #     lock.powerConfirmMs disarm (the next press arms again and runs nothing); the greeter stays and asks nothing of greetd;
 #   9 no account exported (GRASSFIELD_GREETER_USER empty): Return asks nothing of greetd (no create_session), the greeter stays;
 #  10 a click on the screen gives the keyboard back to the field, and a click on Restart arms it without taking the keyboard
-#     (scripts/dev/pointer.sh): the password typed next reaches greetd, and typing disarms Restart.
+#     (scripts/dev/pointer.sh): the password typed next reaches greetd, and typing disarms Restart;
+#  11 somebody's session is open (a stub busctl gives logind's answer, a stub gdbus its signals): Restart and Shut Down are not there,
+#     the keyboard stays in the field; when the session ends (logind's SessionRemoved) they are.
 # With --shots DIR the scenes are captured (scripts/dev/shot.sh, copied to DIR as greeter-<scene>-<lang>-<scale>.png), in English
 # and in French (LANG=fr_FR.UTF-8 and the dev catalog in .dev/translations). The nested output's scale is read, not set: start
 # the session with `scripts/dev/nested-up.sh --ref-scale 1.25` for the second scale. The test starts its own greeter clients and
@@ -59,6 +61,11 @@ cat >"$work/bin/systemctl" <<EOF
 printf '%s\n' "\$*" >>"$work/systemctl.log"
 EOF
 chmod +x "$work/bin/systemctl"
+# Stubs of logind's answer to CanPowerOff ($work/power) and of its signals ($work/signals): the real one is never asked.
+echo 's "yes"' >"$work/power"; : >"$work/signals"
+printf '#!/bin/sh\ncat "%s/power"\n' "$work" >"$work/bin/busctl"
+printf '#!/bin/sh\nexec tail -n +1 -f "%s/signals"\n' "$work" >"$work/bin/gdbus"
+chmod +x "$work/bin/busctl" "$work/bin/gdbus"
 
 fake_pid="" greeter_pid=""
 stop_fake() { [[ -n $fake_pid ]] && kill "$fake_pid" 2>/dev/null; wait "$fake_pid" 2>/dev/null; fake_pid=""; }
@@ -282,6 +289,29 @@ keys -k Return
 wait_for 10 flog_has '.type=="start_session"' && pass "10 after a click on a button the keyboard is still the field's" \
   || fail "10 after a click on a button, the typed password did not reach greetd"
 [[ ! -s $work/systemctl.log ]] && pass "10 typing disarmed Restart: nothing ran" || fail "10 systemctl ran: $(cat "$work/systemctl.log")"
+
+# ---- 11 somebody's session is open: no Restart, no Shut Down ----
+: >"$work/systemctl.log"; echo 's "no"' >"$work/power"
+fake_start
+greeter_start en
+shot power-refused en
+keys -k Tab
+keys -k Return
+keys -k Return
+sleep 0.6
+[[ $(calls) == 0 ]] && pass "11 with a session open, nothing at the foot restarts the computer" || fail "11 systemctl ran: $(cat "$work/systemctl.log")"
+type_text "$PW"
+keys -k Return
+wait_for 10 flog_has '.type=="start_session"' && pass "11 the keyboard stays in the field" || fail "11 the typed password did not reach greetd"
+fake_start
+greeter_start en
+echo 's "yes"' >"$work/power"
+echo "/org/freedesktop/login1: org.freedesktop.login1.Manager.SessionRemoved ('c7', objectpath '/org/freedesktop/login1/session/c7')" >>"$work/signals"
+sleep 2
+keys -k Tab
+keys -k Return
+keys -k Return
+wait_for 4 test -s "$work/systemctl.log" && pass "11 the session ended: Restart is there again" || fail "11 no Restart after the session ended"
 
 # ---- 9 no account exported ----
 fake_start

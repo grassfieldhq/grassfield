@@ -111,7 +111,8 @@ FocusScope {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographyTitleWeight
-                wrapMode: Text.WordWrap
+                // A word longer than the line (a file name, a path in a command) breaks: nothing of a question is cut.
+                wrapMode: Text.Wrap
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyBodyLineHeight
             }
@@ -125,7 +126,7 @@ FocusScope {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographySmallWeight
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyBodyLineHeight
             }

@@ -1765,6 +1765,174 @@ TEST(SystemBusNetwork, BadValuesNeverReachTheBusAndADevSessionOnlyReads)
 
 namespace
 {
+// A NetworkManager with a card that can be an access point, joined to "Home" (the way to the internet), and, once made, the shared
+// connection's own profile.
+struct HotspotFixture {
+    FakeBus bus;
+    bool made = true;
+    bool on = false;
+    uint caps = 0x40;
+    ConnectionSettings written;
+    HotspotFixture()
+    {
+        bus.handler = [this](const Call &c) -> BusReply {
+            const QString m = c.member, target = c.args.value(0).toString(), name = c.args.value(1).toString();
+            if (m == QLatin1String("GetDevices"))
+                return ok({paths({QStringLiteral("/dev/wlan0")})});
+            if (m == QLatin1String("GetAll") && target.endsWith(QLatin1String(".Device")))
+                return ok({QVariant::fromValue(QVariantMap{{"DeviceType", u32(2)}, {"Interface", QStringLiteral("wlan0")}, {"State", u32(100)}})});
+            if (m == QLatin1String("GetAll") && target.endsWith(QLatin1String("Connection.Active"))) {
+                if (c.path == QLatin1String("/active/home"))
+                    return ok({QVariant::fromValue(QVariantMap{{"Id", QStringLiteral("Home")}, {"Uuid", QStringLiteral("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0")}, {"State", u32(2)},
+                                                               {"Type", QStringLiteral("802-11-wireless")}, {"Devices", paths({QStringLiteral("/dev/wlan0")})}})});
+                return ok({QVariant::fromValue(QVariantMap{{"Id", QStringLiteral("Awa")}, {"Uuid", QStringLiteral("cccccccc-0000-0000-0000-000000000003")}, {"State", u32(2)}})});
+            }
+            if (m == QLatin1String("Get") && name == QLatin1String("WirelessCapabilities"))
+                return ok({variant(u32(caps))});
+            if (m == QLatin1String("Get") && name == QLatin1String("PrimaryConnection"))
+                return ok({variant(path(on ? QStringLiteral("/") : QStringLiteral("/active/home")))});
+            if (m == QLatin1String("Get") && name == QLatin1String("ActiveConnections"))
+                return ok({variant(paths({on ? QStringLiteral("/active/spot") : QStringLiteral("/active/home")}))});
+            if (m == QLatin1String("Get") && name == QLatin1String("State"))
+                return ok({variant(u32(2))});
+            if (m == QLatin1String("ListConnections"))
+                return ok({paths(made ? QStringList{QStringLiteral("/conn/home"), QStringLiteral("/conn/spot")} : QStringList{QStringLiteral("/conn/home")})});
+            if (m == QLatin1String("GetSettings")) {
+                ConnectionSettings s;
+                const bool spot = c.path == QLatin1String("/conn/spot");
+                s[QStringLiteral("connection")] = {{"type", QStringLiteral("802-11-wireless")}, {"id", spot ? QStringLiteral("Awa") : QStringLiteral("Home")},
+                                                   {"uuid", spot ? QStringLiteral("cccccccc-0000-0000-0000-000000000003") : QStringLiteral("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0")}};
+                s[QStringLiteral("802-11-wireless")] = {{"ssid", spot ? QByteArray("Awa") : QByteArray("Home")}, {"mode", spot ? QStringLiteral("ap") : QStringLiteral("infrastructure")}};
+                if (spot)
+                    s[QStringLiteral("802-11-wireless")].insert(QStringLiteral("band"), QStringLiteral("a"));
+                return ok({QVariant::fromValue(s)});
+            }
+            if (m == QLatin1String("GetSecrets")) {
+                ConnectionSettings s;
+                s[QStringLiteral("802-11-wireless-security")] = {{"psk", QStringLiteral("abcd-efgh-jkmn")}};
+                return ok({QVariant::fromValue(s)});
+            }
+            if (m == QLatin1String("AddConnection") || m == QLatin1String("Update")) {
+                written = c.args.value(0).value<ConnectionSettings>();
+                return m == QLatin1String("AddConnection") ? ok({path(QStringLiteral("/conn/spot"))}) : ok();
+            }
+            if (m == QLatin1String("ActivateConnection"))
+                return ok({path(QStringLiteral("/active/spot"))});
+            if (m == QLatin1String("DeactivateConnection"))
+                return ok();
+            return err(QStringLiteral("org.freedesktop.DBus.Error.UnknownMethod: ") + m);
+        };
+    }
+    Call last(const char *member) const
+    {
+        for (qsizetype i = bus.calls.size() - 1; i >= 0; --i) {
+            if (bus.calls.at(i).member == QLatin1String(member))
+                return bus.calls.at(i);
+        }
+        return {};
+    }
+};
+const QVariantMap kShare{{"op", "hotspot.set"}, {"hex", "41776120706172746167C3A9"}, {"psk", "abcd-efgh-jkmn"}, {"on", true}};
+} // namespace
+
+// Sharing > Share the Connection (audit 2, A11-41).
+TEST(SystemBusHotspot, StateSaysTheCardTheProfileAndWhereTheInternetComesFrom)
+{
+    HotspotFixture f;
+    QJsonObject j = hotspotState(f.bus).json;
+    EXPECT_TRUE(j.value("available").toBool());
+    EXPECT_EQ(j.value("interface").toString(), QStringLiteral("wlan0"));
+    EXPECT_EQ(j.value("ssid").toString(), QStringLiteral("Awa"));
+    EXPECT_EQ(j.value("state").toString(), QStringLiteral("disconnected"));
+    EXPECT_EQ(j.value("source").toObject().value("name").toString(), QStringLiteral("Home"));
+    EXPECT_TRUE(j.value("sameCard").toBool()) << "the one card is the one that reaches the internet";
+    f.on = true;
+    j = hotspotState(f.bus).json;
+    EXPECT_EQ(j.value("state").toString(), QStringLiteral("connected"));
+    EXPECT_EQ(j.value("source").toObject().value("name").toString(), QString());
+    // No profile yet; a card that cannot.
+    f.made = false;
+    f.caps = 0x3f;
+    j = hotspotState(f.bus).json;
+    EXPECT_FALSE(j.value("available").toBool());
+    EXPECT_EQ(j.value("uuid").toString(), QString());
+    EXPECT_FALSE(hotspotSecret(f.bus).ok);
+    f.made = true;
+    EXPECT_EQ(hotspotSecret(f.bus).json.value("password").toString(), QStringLiteral("abcd-efgh-jkmn"));
+    // The secret is no read of a development session.
+    GuardedCaller dev(f.bus, true);
+    EXPECT_FALSE(hotspotSecret(dev).ok);
+    EXPECT_TRUE(hotspotState(dev).ok);
+}
+
+TEST(SystemBusHotspot, IsMadeForThisAccountThenChangedAndSwitched)
+{
+    HotspotFixture f;
+    f.made = false;
+    EXPECT_EQ(runAction(f.bus, kShare), QString());
+    EXPECT_EQ(f.written.value("connection").value("id").toString(), QString::fromUtf8("Awa partagé"));
+    EXPECT_FALSE(f.written.value("connection").value("autoconnect").toBool()) << "it never starts by itself";
+    ASSERT_EQ(f.written.value("connection").value("permissions").toStringList().size(), 1);
+    EXPECT_TRUE(f.written.value("connection").value("permissions").toStringList().first().startsWith(QLatin1String("user:")));
+    EXPECT_EQ(f.written.value("802-11-wireless").value("mode").toString(), QStringLiteral("ap"));
+    EXPECT_EQ(f.written.value("ipv4").value("method").toString(), QStringLiteral("shared"));
+    EXPECT_EQ(f.last("ActivateConnection").args.value(0).value<QDBusObjectPath>().path(), QStringLiteral("/conn/spot"));
+    // Changed: written over the one there is, what its owner set besides kept; not put on when it was off.
+    f.made = true;
+    f.bus.calls.clear();
+    QVariantMap change = kShare;
+    change.insert(QStringLiteral("on"), false);
+    EXPECT_EQ(runAction(f.bus, change), QString());
+    EXPECT_EQ(f.last("Update").path, QStringLiteral("/conn/spot"));
+    EXPECT_EQ(f.written.value("802-11-wireless").value("band").toString(), QStringLiteral("a"));
+    EXPECT_EQ(f.written.value("802-11-wireless").value("ssid").toByteArray(), QByteArray("Awa partag\xC3\xA9"));
+    EXPECT_FALSE(f.bus.members().contains(QStringLiteral("NetworkManager.ActivateConnection")));
+    // On and off alone.
+    EXPECT_EQ(runAction(f.bus, {{"op", "hotspot.on"}, {"on", true}}), QString());
+    EXPECT_TRUE(f.bus.members().contains(QStringLiteral("NetworkManager.ActivateConnection")));
+    f.on = true;
+    EXPECT_EQ(runAction(f.bus, {{"op", "hotspot.on"}, {"on", false}}), QString());
+    EXPECT_EQ(f.last("DeactivateConnection").args.value(0).value<QDBusObjectPath>().path(), QStringLiteral("/active/spot"));
+    f.caps = 0;
+    EXPECT_FALSE(runAction(f.bus, {{"op", "hotspot.on"}, {"on", true}}).isEmpty());
+}
+
+TEST(SystemBusHotspot, RefusesWhatIsNotANameOrAPassword)
+{
+    EXPECT_TRUE(validAction(kShare));
+    EXPECT_TRUE(privilegedAction(kShare));
+    EXPECT_TRUE(followsActivation(kShare));
+    EXPECT_FALSE(followsActivation({{"op", "hotspot.on"}, {"on", false}}));
+    for (const char *psk : {"", "seven77", "mot de passé"}) {
+        QVariantMap op = kShare;
+        op.insert(QStringLiteral("psk"), QString::fromUtf8(psk));
+        EXPECT_FALSE(validAction(op)) << psk;
+    }
+    QVariantMap op = kShare;
+    op.insert(QStringLiteral("hex"), QString(66, QLatin1Char('A')));
+    EXPECT_FALSE(validAction(op)) << "33 bytes";
+    EXPECT_FALSE(validAction({{"op", "hotspot.on"}, {"on", "yes"}}));
+    EXPECT_FALSE(validAction({{"op", "hotspot.remove"}}));
+}
+
+// The Wi-Fi pane while the card shares: this computer is joined to nothing, and its own access point is no network to join.
+TEST(SystemBusHotspot, TheWifiPaneDoesNotTakeItForANetwork)
+{
+    NmFixture f;
+    const auto answer = f.bus.handler;
+    f.bus.handler = [answer](const Call &c) {
+        if (c.member == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("Mode"))
+            return ok({variant(u32(3))});
+        return answer(c);
+    };
+    const QJsonObject j = wifiState(f.bus).json;
+    EXPECT_FALSE(j.value("device").toObject().value("connected").toBool());
+    for (const QJsonValue &ap : j.value("aps").toArray())
+        EXPECT_FALSE(ap.toObject().value("active").toBool());
+}
+
+namespace
+{
 // UPower: on battery, a laptop battery (and a mouse's, which does not power the computer), the display device, a history.
 struct PowerFixture {
     FakeBus bus;

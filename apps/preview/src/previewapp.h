@@ -13,6 +13,7 @@
 #include <QTimer>
 #include <QUrl>
 #include <QVariantMap>
+#include <QWindow>
 
 #include <atomic>
 
@@ -22,7 +23,7 @@ class QProcess;
 #include "shortcutstyle.h"
 
 // Backend of Grassfield Preview: the validated file list, per-file inspection (kind, caps, text)
-// and appearance. Files are only ever read, never written.
+// and appearance. Files are only read, but for what the person asks for: a turn, a copy saved beside the picture, the Trash.
 class PreviewApp : public QObject
 {
     Q_OBJECT
@@ -36,6 +37,9 @@ class PreviewApp : public QObject
     // The folder is still being listed (the arrows and "n of N" wait for it).
     Q_PROPERTY(bool listing READ listing NOTIFY listingChanged)
     Q_PROPERTY(QStringList errors READ errors CONSTANT)
+    // Why there is no file to show, for the window: {title, text}, in the session's language (the errors are the terminal's); empty
+    // when every argument was taken.
+    Q_PROPERTY(QVariantMap refusal READ refusal CONSTANT)
     Q_PROPERTY(bool dark READ dark NOTIFY appearanceChanged)
     Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY appearanceChanged)
     // accessibility.increaseContrast and accessibility.textSize (1 to 1.3) of grassfield.json, as every app reads them.
@@ -78,6 +82,9 @@ public:
     // [{path, name, url, kind}]
     QVariantList files() const { return m_files; }
     QStringList errors() const { return m_errors; }
+    QVariantMap refusal() const;
+    // Before the window: preview::Arguments' refusal and refused.
+    void setRefusal(const QString &kind, const QString &name);
     bool dark() const { return m_dark; }
     bool reduceMotion() const { return m_reduceMotion; }
     bool increaseContrast() const { return m_increaseContrast; }
@@ -159,9 +166,44 @@ public:
     // Tests: how many recognition pictures were decoded (one per image for both tools, P5).
     int recognitionDecodes() const { return m_recognitionDecodes; }
 
+    // One entry of files (the list may hold the thousands of files of a folder).
+    Q_INVOKABLE QVariantMap fileAt(int index) const { return m_files.value(index).toMap(); }
+
+    // What is done with the file shown (audit of 2026-12-26, A5-46). Each acts only on a file of the list that is still a regular file
+    // of the person's (never under /proc, /sys, /dev); what fails is said by actionFailed().
+    // Edit > Copy of a picture: the picture (turned by `turns` quarter turns, when they are the view's alone) and the file itself, so a
+    // message takes the one and a folder the other. copied() follows.
+    Q_INVOKABLE void copyImage(int index, int turns = 0);
+    // File > Move to Trash: the freedesktop.org Trash (QFile::moveToTrash), as Files; the file leaves the list. Nothing in a dev session.
+    Q_INVOKABLE bool trashFile(int index);
+    // File > Open With…: the session's application panel, through the portal. File > Show in Files: its folder.
+    Q_INVOKABLE void openWith(int index);
+    Q_INVOKABLE void showInFiles(int index);
+    // File > Send with LocalSend…: as Files' Share, there while LocalSend is installed.
+    Q_INVOKABLE bool localSendAvailable() const;
+    Q_INVOKABLE void sendWithLocalSend(int index);
+    // Rotate Left and Right write the picture, as in Files (ImageRotate: a JPEG's orientation tag, a PNG or a BMP written again;
+    // nothing is lost): whether this file can be, and the turn, one after the other on a worker. rotated() follows, `error` "" when done.
+    Q_INVOKABLE bool canRotateFile(int index) const;
+    Q_INVOKABLE void rotateFile(int index, bool clockwise);
+    // The formats a picture can be saved in here: "jpeg", "png", "webp".
+    Q_INVOKABLE QStringList imageFormats() const;
+    // Crop, resize, convert (A11-48): a copy of the picture beside it, never the file itself: `options` {x, y, w, h: the part kept, in
+    // the picture's pixels as shown; width: of the copy; format; turns}. Written whole under another name, or not at all: saved()
+    // follows, and the copy is in the list after the picture.
+    Q_INVOKABLE void saveCopy(int index, const QVariantMap &options);
+    // A slideshow runs or a film plays in `window` (audit of 2026-12-26, S2-09): the displays stay on, through the session's
+    // org.freedesktop.ScreenSaver, for as long as the window is on screen. Let go when `on` is false, and when the app ends.
+    Q_INVOKABLE void keepAwake(QWindow *window, bool on);
+
 signals:
     void appearanceChanged();
     void filesChanged();
+    void copied();
+    void rotated(const QString &path, const QString &error);
+    void saved(const QString &name, int index);
+    // `what`: "copy", "trash", "rotate", "save", "open"; `name`: the file's.
+    void actionFailed(const QString &what, const QString &name);
     void listingChanged();
     // The answer of recognition `request` of `tool`: the tool's exit code (-1 when it could not start, crashed, ran past
     // preview::kRecognitionTimeoutMs, wrote more than preview::kRecognitionOutputMax, or the image could not be decoded)
@@ -180,12 +222,20 @@ private:
     void startTool(int request, const QString &tool, const preview::Recognition &command, const QByteArray &image);
     void decoded(const QString &path, const QByteArray &image);
     void readPower();
+    // The path of file `index` when it may be acted on, else "".
+    QString actionPath(int index) const;
+    // `paths` becomes the list, `files` its entries.
+    void setList(const QStringList &paths, const QVariantList &files);
+    // The displays are asked to stay on, or let go, as m_awakeWanted and m_awakeShown say.
+    void applyAwake();
 
     mutable QMutex m_lock; // guards m_paths (written on the GUI thread, read by the image provider) and the tokens
     QStringList m_paths;
     mutable QHash<QString, int> m_tokens;
     mutable QStringList m_tokenPaths;
     QStringList m_errors;
+    QString m_refusal;
+    QString m_refused;
     QVariantList m_files;
     bool m_glance = false;
     bool m_browsing = false;
@@ -232,6 +282,13 @@ private:
     // inspection asked, the snippets read and those on their way (by token).
     QThreadPool m_inspectPool;
     QThreadPool m_snippetPool;
+    // The writes (a turn, a copy saved) and the picture copied: one at a time, and all of them done before the app goes.
+    QThreadPool m_editPool;
+    // keepAwake: the windows watched, what is wanted, and the cookie held (0: none; -1: asked, its answer on the way).
+    QSet<QWindow *> m_watched;
+    bool m_awakeWanted = false;
+    bool m_awakeShown = false;
+    qint64 m_awakeCookie = 0;
     std::atomic_int m_lastInspect{0};
     QHash<int, QString> m_snippets;
     QSet<int> m_snippetsAsked;

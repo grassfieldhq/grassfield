@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""A visible string in the QML never carries a straight apostrophe: it is the typographic one, U+2019.
+"""A visible string in the QML never carries a straight apostrophe: it is the typographic one, U+2019. And a percentage is
+written as English does, "80%": the space of other languages is in their catalogue (audit of 2026-12-26, A7-34).
 
   python3 -I tests/ci/typographic_apostrophes.py            check the QML and JavaScript of shell/, ui/ and apps/, exit 1 on a hit
   python3 -I tests/ci/typographic_apostrophes.py --selftest the scanner on fixed samples
@@ -28,6 +29,8 @@ ALLOW = {
 }
 # A double-quoted QML string literal, escapes included.
 LITERAL = r'"((?:[^"\\\n]|\\.)*)"'
+# "80 %", "%1 % done"; not "%1 %2".
+SPACED_PERCENT = re.compile(r"[0-9]\s%(?![0-9Ln])")
 CALL = re.compile(r"\bqsTr\s*\(\s*" + LITERAL + r"|\bqsTranslate\s*\(\s*" + LITERAL + r"\s*,\s*" + LITERAL)
 
 
@@ -74,6 +77,11 @@ def hits(text):
     return [(line, s) for line, s, _ in visible_strings(text) if "'" in s]
 
 
+def percents(text):
+    """[(line, string)] of the visible strings with a space before the percent sign."""
+    return [(line, s) for line, s, _ in visible_strings(text) if SPACED_PERCENT.search(s)]
+
+
 def fixed(text):
     """The text with the straight apostrophes of its visible strings made typographic."""
     spans = [(start, start + len(s)) for _, s, start in visible_strings(text) if "'" in s]
@@ -93,6 +101,8 @@ def scan(root, fix=False):
             rel = path.relative_to(root).as_posix()
             text = path.read_text(encoding="utf-8")
             found = hits(text)
+            for line, s in percents(text):
+                problems.append(f"{rel}:{line}: a space before the percent sign, write \"%1%\" (the translation has its own): \"{s}\"")
             if rel in ALLOW:
                 if not found:
                     problems.append(f"{rel}: listed in ALLOW but has no straight apostrophe left: remove it from the list")
@@ -128,6 +138,8 @@ def selftest():
     assert "\"plain 'not translated'\"" in out, "an untranslated literal is left alone"
     assert "a comment can't count" in out, "a comment is left alone"
     assert hits(out) == [], hits(out)
+    spaced = 'qsTr("Battery %1 %")\nqsTr("%1 % done", "x")\nqsTr("%1 %2 and %1%")\n// qsTr("%1 %")\n'
+    assert [line for line, _ in percents(spaced)] == [1, 2], percents(spaced)
     assert visible_strings('x: qsTr("a"); y: qsTranslate("C", "b")') != []
     print("typographic_apostrophes selftest: ok")
 

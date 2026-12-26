@@ -30,7 +30,7 @@ struct AppStreamComponent {
     LocalizedText name, summary, description, developer;
     QString license;  // project_license
     QStringList categories;
-    QStringList keywords; // English
+    QStringList keywords, keywordsFr; // English, French
     QString desktopId;    // the launchable of type desktop-id
     QString cachedIcon;   // the largest cached icon: "<width>x<height>/<file>"
     QStringList screenshots; // https URLs of the source images, default first

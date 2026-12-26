@@ -304,6 +304,22 @@ SettingsPage {
         tag: "storage.act"
     }
 
+    // A backup of one's documents (audit 2, A11-41): Grassfield has none of its own and says so, with the way to an app made for it.
+    SettingsGroup {
+        caption: qsTr("Backup")
+
+        HelperAppRow {
+            place: "backup"
+            backend: root.backend
+            system: root.system
+            app: "backup"
+            appName: "Déjà Dup"
+            title: qsTr("A copy of your documents")
+            installedText: qsTr("Déjà Dup keeps it: open it to see when the last copy was made, or to get a file back.")
+            missingText: qsTr("Nothing copies your documents elsewhere by itself: system snapshots keep the system only. Déjà Dup, a free app, can do it each day or each week, onto a disk you plug in or another computer.")
+        }
+    }
+
     DevNote {
         system: root.system
     }

@@ -116,7 +116,7 @@
     {"file": "shell/desktop/IconsView.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/security/lock/LockView.qml", "class": "opacity-dynamic", "count": 9},
     {"file": "shell/notifications/Banner.qml", "class": "opacity-dynamic", "count": 2},
-    {"file": "shell/capture/CaptureThumbnailCard.qml", "class": "opacity-dynamic", "count": 7},
+    {"file": "shell/capture/CaptureThumbnailCard.qml", "class": "opacity-dynamic", "count": 8},
     {"file": "shell/notifications/NotificationList.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/osd/OsdWindow.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/overlay/StackPopup.qml", "class": "opacity-dynamic", "count": 5},

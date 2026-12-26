@@ -1,16 +1,16 @@
 # greetd with Grassfield's login screen on another console (%i: 7, 8 or 9), beside greetd.service (ADR-0082). Started by
 # grassfield-switch-user, which writes its configuration from the one greetd.service runs. R12: security review for any change.
 # The service lines are greetd.service's own, but for Restart: a login screen that fails is not started again and again on a console
-# nobody looks at; ExecStopPost shows a person's session instead.
+# nobody looks at; ExecStopPost shows a person's session instead. Not tied to greetd.service (no PartOf, no Requires): greetd ends each
+# time its login screen does and systemd starts it again, which must leave the session on this console alone.
 [Unit]
 Description=Login screen for another person, console %i
 After=systemd-user-sessions.service greetd.service
-PartOf=greetd.service
 
 [Service]
 Type=simple
 ExecStart=greetd --config /run/grassfield-greetd/console-%i.toml
-ExecStopPost=-/usr/lib/grassfield/greetd/grassfield-switch-user back
+ExecStopPost=-/usr/lib/grassfield/greetd/grassfield-switch-user back %i
 IgnoreSIGPIPE=no
 SendSIGHUP=yes
 TimeoutStopSec=30s

@@ -265,6 +265,7 @@ QList<AppStreamComponent> parseAppStream(const QByteArray &bytes)
                         c.categories.append(v);
                 }
             } else if (name == u"keywords") {
+                // One list per language, its language on the list (Arch's data) or on each word (older data).
                 while (!xml.atEnd()) {
                     xml.readNext();
                     if (xml.isEndElement() && xml.name() == u"keywords")
@@ -275,10 +276,14 @@ QList<AppStreamComponent> parseAppStream(const QByteArray &bytes)
                         xml.skipCurrentElement();
                         continue;
                     }
-                    const QString l = xmlLang(xml);
+                    const QString own = xmlLang(xml);
+                    const QString l = own.isEmpty() ? lang : own;
                     const QString v = cleanPlainText(xml.readElementText(), kLenName, false);
-                    if ((l.isEmpty() || l.startsWith(u"en")) && !v.isEmpty() && c.keywords.size() < 32)
-                        c.keywords.append(v);
+                    if (!wantedLanguage(l) || v.isEmpty())
+                        continue;
+                    QStringList &list = l.startsWith(u"fr") ? c.keywordsFr : c.keywords;
+                    if (list.size() < 32 && !list.contains(v))
+                        list.append(v);
                 }
             } else if (name == u"launchable") {
                 const bool desktop = xml.attributes().value(u"type") == u"desktop-id";

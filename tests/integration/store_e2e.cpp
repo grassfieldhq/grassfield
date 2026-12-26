@@ -56,8 +56,8 @@ QString names(const QList<PlannedPackage> &plan)
 
 QString refusalName(Refusal r)
 {
-    static const char *n[] = {"none", "busy", "unfinished", "outdated", "offline", "dependency", "protected", "omarchyChanged", "repository",
-                              "notOnAur", "failed"};
+    static const char *n[] = {"none", "busy", "unfinished", "outdated", "offline", "noSpace", "dependency", "protected", "omarchyChanged",
+                              "repository", "notOnAur", "failed"};
     static_assert(sizeof(n) / sizeof(n[0]) == int(Refusal::Failed) + 1, "one name per Refusal");
     return QString::fromLatin1(n[int(r)]);
 }

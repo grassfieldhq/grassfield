@@ -299,8 +299,17 @@ TEST_F(AppTest, DoneWritesTheShapesAndRevertTakesThemOff)
 
     ASSERT_TRUE(m_app->revert());
     EXPECT_EQ(QImage(m_file).pixelColor(10, 25), QColor(Qt::white)) << "the original is back";
-    EXPECT_FALSE(m_app->canUndo()) << "a revert clears the undo stack with the layers";
+    EXPECT_FALSE(m_app->dirty());
     EXPECT_TRUE(m_app->handles().isEmpty());
+
+    // One click cannot lose the drawings (audit of 2026-12-26, A7-01): the revert is a step, and Done saves what Undo brought back.
+    ASSERT_TRUE(m_app->canUndo());
+    m_app->undo();
+    EXPECT_TRUE(m_app->dirty());
+    ASSERT_TRUE(m_app->done());
+    EXPECT_EQ(QImage(m_file).pixelColor(10, 25), QColor(255, 0, 0)) << "the drawn picture again";
+    ASSERT_TRUE(m_app->revert());
+    EXPECT_EQ(QImage(m_file).pixelColor(10, 25), QColor(Qt::white));
 
     // Reopened after a Done, the shapes are still layers: they can be moved.
     m_app->setTool("rectangle");

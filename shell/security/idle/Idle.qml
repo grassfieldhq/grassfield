@@ -746,15 +746,16 @@ Scope {
         }
     }
 
-    // logind's Lock signal for this session, and its LockedHint (SS-02).
+    // logind's Lock signal for this session, its leaving the screen (ADR-0082), and its LockedHint (SS-02).
     LogindSession {
         id: logindSession
         locked: Lock.locked
         holding: Lock.holding
-        onLockAsked: {
-            const result = Lock.lock("logind");
+        onAwayChanged: Lock.offScreen = logindSession.away
+        onLockAsked: reason => {
+            const result = Lock.lock(reason);
             if (result !== "ok" && result !== "already-locked")
-                console.warn("grassfield-idle: logind's lock not engaged:", result);
+                console.warn("grassfield-idle: logind's lock not engaged (" + reason + "):", result);
         }
     }
 

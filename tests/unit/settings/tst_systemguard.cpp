@@ -222,6 +222,59 @@ TEST(QueryGuard, OnlyXdgTerminalExecPrintIdIsAQuery)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("-e"), QStringLiteral("sh")}));
 }
 
+// Displays > Colour profile (audit 2, A11-41): one more line of displays.conf.
+TEST(SystemGuard, ColourProfileLine)
+{
+    EXPECT_TRUE(isDisplayLine(QStringLiteral("#icc\tdesc:BOE 0x0BCA\t/home/awa/.local/share/icc/Écran (1).icc")));
+    EXPECT_TRUE(isDisplayLine(QStringLiteral("#icc\toutput:eDP-1\t/home/awa/a.ICM")));
+    for (const char *line : {"#icc\tdesc:BOE", "#icc\tBOE\t/a.icc", "#icc\tdesc:BOE\ta.icc", "#icc\tdesc:BOE\t/a/../b.icc", "#icc\tdesc:BOE\t/etc/passwd", "#icc\tdesc:BOE\t/a.icc\tx"})
+        EXPECT_FALSE(isDisplayLine(QString::fromUtf8(line))) << line;
+}
+
+// General > Fonts (audit 2, A11-41): Omarchy's two lists are questions, its command an action with one family's name.
+TEST(SystemGuard, MonospaceFont)
+{
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("omarchy-font-list")}));
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("omarchy-font-current")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-font-list"), QStringLiteral("x")}));
+    const auto set = [](const char *family) { return isAllowedAction({QStringLiteral("omarchy-font-set"), QString::fromUtf8(family)}); };
+    for (const char *family : {"JetBrainsMono Nerd Font", "Maple Mono NF CN", "源ノ角ゴシック Code", "M+ 1m", "Fira Code (v6)", "D'Nealian Mono"})
+        EXPECT_TRUE(set(family)) << family;
+    for (const char *family : {"", "--help", "a\nb", "a\"b", "a$(b)", "a/b", "a;b", " a"})
+        EXPECT_FALSE(set(family)) << family;
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("omarchy-font-set")}));
+}
+
+// Updates > Firmware (audit 2, A11-41): what fwupd knows is a question, bringing its list up to date an action, and nothing else of it
+// passes; installing is Omarchy's command in its terminal.
+TEST(SystemGuard, FirmwareAndSnapshots)
+{
+    const QStringList read{QStringLiteral("fwupdmgr"), QStringLiteral("get-updates"), QStringLiteral("--json"), QStringLiteral("--no-metadata-check"), QStringLiteral("--no-unreported-check")};
+    const QStringList refresh{QStringLiteral("fwupdmgr"), QStringLiteral("refresh"), QStringLiteral("--force"), QStringLiteral("--json")};
+    EXPECT_TRUE(isReadOnlyQuery(read));
+    EXPECT_FALSE(isReadOnlyQuery(refresh));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("fwupdmgr"), QStringLiteral("get-updates")}));
+    EXPECT_TRUE(isAllowedAction(refresh));
+    EXPECT_FALSE(isAllowedAction(read));
+    for (const char *verb : {"update", "install", "downgrade", "modify-config", "disable-remote"})
+        EXPECT_FALSE(isAllowedAction({QStringLiteral("fwupdmgr"), QString::fromLatin1(verb)})) << verb;
+    EXPECT_GE(actionTimeoutMs(refresh, 15000), 60000);
+    EXPECT_TRUE(runsAlone(refresh)) << "the page says that it looks, and a second click starts nothing";
+    const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
+    for (const char *command : {"omarchy-update-firmware", "omarchy-snapshot create", "omarchy-snapshot list", "omarchy-snapshot restore"})
+        EXPECT_TRUE(isLaunch({terminal, QString::fromLatin1(command)})) << command;
+    // Storage > Backup: that app and that page, nothing else of the Store.
+    EXPECT_TRUE(isLaunch({QStringLiteral("deja-dup")}));
+    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=app:org.gnome.DejaDup")}));
+    EXPECT_TRUE(isLaunch({QStringLiteral("simple-scan")}));
+    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=app:net.thunderbird.Thunderbird")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("remmina"), QStringLiteral("-c")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("deja-dup"), QStringLiteral("--backup")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=uninstall:foot")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot boot 12")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot create; reboot")}));
+}
+
 // Keyboard, Mouse and Trackpad read the session's own keys and input options, with these very words and no others.
 TEST(QueryGuard, TheKeysAndTheInputOptionsOfTheSessionAreQueries)
 {
@@ -611,6 +664,14 @@ TEST(QueryGuard, OmarchyThemeListOnly)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-theme-current")}));
     EXPECT_FALSE(isAllowedAction({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));
+}
+
+// Language & Region hands the apps' translations over to the Store's own sheet: that page, no other.
+TEST(ActionGuard, TheStoreForTheTranslationsOnly)
+{
+    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=translations")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=uninstall:gimp.desktop")}));
 }
 
 TEST(ActionGuard, OmarchyLanguageMayWaitForItsPrompt)

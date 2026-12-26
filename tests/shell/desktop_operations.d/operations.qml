@@ -18,6 +18,7 @@ ShellRoot {
     property double since: Date.now()
     property var reported: []
     property string renamed: ""
+    readonly property string jeu: "[Desktop Entry]\nType=Application\nName=Facture.pdf\nIcon=application-pdf\nPath=/usr\nExec=jeu %U --level \"2 3\" 100%%d\n"
 
     function check(name: string, ok: bool): void {
         if (!ok)
@@ -136,30 +137,32 @@ ShellRoot {
             if (root.reported.length !== 1)
                 return;
             check("a refused copy is said with its name (" + root.reported[0] + ")", root.reported[0].indexOf("missing.txt") > 0);
-            run("printf '[Desktop Entry]\\nType=Application\\nName=Jeu\\nExec=/bin/true jeu\\n' > \"$1/jeu.desktop\"");
+            run("printf '[Desktop Entry]\\nType=Application\\nName=Facture.pdf\\nIcon=application-pdf\\nPath=/usr\\nExec=jeu %%U --level \"2 3\" 100%%%%d\\n' > \"$1/jeu.desktop\"");
             return next();
         case 10:
             if (files.names.indexOf("jeu.desktop") < 0)
                 return;
+            check("a launcher from elsewhere is drawn as a program, under its file name", JSON.stringify(files.launcherLook("jeu.desktop", root.jeu)) === '{"label":"jeu.desktop","icon":"application-x-executable"}');
             files.open("jeu.desktop");
             return next();
         case 11:
             if (Popups.kind !== "confirm")
                 return;
-            check("a launcher from elsewhere is asked about, with its command (" + Popups.data.message + ")", Popups.data.title.indexOf("Jeu") > 0 && Popups.data.message.indexOf("/bin/true jeu") > 0 && Popups.data.destructive === true);
+            check("a launcher from elsewhere is asked about, under its file name, with its command and its folder (" + Popups.data.title + " " + Popups.data.message + ")", Popups.data.title.indexOf("jeu.desktop") > 0 && Popups.data.message.indexOf("jeu --level \"2 3\" 100%d\n") > 0 && Popups.data.message.indexOf("“/usr”") > 0 && Popups.data.destructive === true);
+            // The file says something else while the question is open: what was shown is what starts.
+            run("sed -i 's/^Exec=.*/Exec=jeu other/' \"$1/jeu.desktop\"");
+            return next();
+        case 12:
+            if (Date.now() - root.since < 500)
+                return;
             Popups.close();
             Power.run("desktoplauncher", {});
             return next();
-        case 12:
+        case 13:
             if (files.allowedLaunchers.length !== 1)
                 return;
-            files.open("jeu.desktop");
-            return next();
-        case 13:
-            if (Date.now() - root.since < 1500)
-                return;
-            check("allowed once, it is not asked about again", Popups.kind === "");
-            run("echo 'X-Changed=1' >> \"$1/jeu.desktop\"");
+            check("an allowed launcher is drawn as it says", JSON.stringify(files.launcherLook("jeu.desktop", root.jeu)) === '{"label":"Facture.pdf","icon":"application-pdf"}');
+            run("sed -i 's/^Exec=.*/Exec=jeu %U --level \"2 3\" 100%%d/' \"$1/jeu.desktop\"");
             return next();
         case 14:
             if (Date.now() - root.since < 500)
@@ -167,18 +170,29 @@ ShellRoot {
             files.open("jeu.desktop");
             return next();
         case 15:
+            if (Date.now() - root.since < 1500)
+                return;
+            check("allowed once, it is not asked about again", Popups.kind === "");
+            run("sed -i 's/^Path=.*/Path=\\/tmp/' \"$1/jeu.desktop\"");
+            return next();
+        case 16:
+            if (Date.now() - root.since < 500)
+                return;
+            files.open("jeu.desktop");
+            return next();
+        case 17:
             if (Popups.kind !== "confirm")
                 return;
             Popups.close();
             // The folder goes and comes back while the session runs.
             run("rm -rf \"$1\"");
             return next();
-        case 16:
+        case 18:
             if (root.seen.length > 0 || Date.now() - root.since < 500)
                 return;
             files.newFolder();
             return next();
-        case 17:
+        case 19:
             if (files.names.join() !== "untitled folder" || files.busy.length > 0)
                 return;
             console.log(root.failures.length === 0 ? "desktop-operations: PASS" : "desktop-operations: FAIL " + root.failures.join("; "));

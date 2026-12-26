@@ -164,6 +164,8 @@ FocusScope {
         selectByMouse: !root.guarded
         passwordCharacter: "●"
         passwordMaskDelay: 0
+        // "Sensitive" is what tells the process that the text stays in it, shown or not (ui/i18n/inputsecrets.h: the input method gets no
+        // text, no position, and always the hint "hidden", which Qt Quick takes back from a field with dots).
         inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | (root.reveal ? 0 : Qt.ImhHiddenText)
         color: root.textColor
         selectionColor: root.selectionColor

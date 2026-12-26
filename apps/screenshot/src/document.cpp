@@ -135,11 +135,9 @@ bool Document::done(QString *error)
     if (!m_history->writeLayers(m_entry->id, layersToJson(m_layers), &why))
         return fail(why);
 
-    const QImage exported = m_exporter ? m_exporter(m_original, m_layers) : m_original;
-    QByteArray png;
-    QBuffer buffer(&png);
-    if (exported.isNull() || !buffer.open(QIODevice::WriteOnly) || !exported.save(&buffer, "PNG") || png.isEmpty() || png.size() > kMaxImageBytes)
-        return fail(QStringLiteral("cannot encode the picture"));
+    const QByteArray png = exportPng(&why);
+    if (png.isEmpty())
+        return fail(why);
     if (!atomicWrite(m_path, png, -1, &why, m_beforeRename))
         return fail(why);
 
@@ -153,6 +151,32 @@ bool Document::done(QString *error)
     if (!m_history->setCurrent(m_entry->id, digest, &why))
         return fail(QStringLiteral("saved, but the history entry could not be updated: %1").arg(why));
     return true;
+}
+
+QByteArray Document::exportPng(QString *error) const
+{
+    const QImage exported = m_exporter ? m_exporter(m_original, m_layers) : m_original;
+    QByteArray png;
+    QBuffer buffer(&png);
+    if (exported.isNull() || !buffer.open(QIODevice::WriteOnly) || !exported.save(&buffer, "PNG") || png.isEmpty() || png.size() > kMaxImageBytes) {
+        if (error)
+            *error = QStringLiteral("cannot encode the picture");
+        return {};
+    }
+    return png;
+}
+
+bool Document::forgetOriginal(QString *error)
+{
+    if (!canForget()) {
+        if (error)
+            *error = QStringLiteral("no original is kept");
+        return false;
+    }
+    if (!m_history->forget(m_entry->id, error))
+        return false;
+    // The file is all there is now: it opens as any other picture.
+    return open(m_path, error);
 }
 
 bool Document::revert(QString *error)

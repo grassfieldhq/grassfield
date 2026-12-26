@@ -59,7 +59,10 @@ READS = re.compile(r"\bHeadingFont\b|\bTokens\.typographyHeadingFamily\b|\bToken
 FAMILY = re.compile(r"(?:font\.family|(?<![\w.])family)\s*:\s*([^;\n}]+)")
 FAMILY_OK = re.compile(r"^(?:Appearance\.fontFamily|Appearance\.fontFamilyFor\(.*\)|HeadingFont\.family|Tokens\.typographyMonoFamily)$")
 # A file whose family is set otherwise, with its reason.
-FAMILY_ALLOWED = {}
+FAMILY_ALLOWED = {
+    "apps/settings/qml/FontSheet.qml": "a sentence written with the font a person opened, before they install it: its family is what is shown",
+    "apps/settings/qml/FontListSheet.qml": "the list of the computer's fonts: each name is written with its own font",
+}
 # A file with a text at 20 px or more in the text cut, with its reason.
 DISPLAY_CUT_ALLOWED = {
     "shell/overlay/EmojiPanel.qml": "emoji: the colour emoji font draws the glyphs; the text family only names the fallback",

@@ -385,4 +385,50 @@ TestCase {
         id: spyComponent
         SignalSpy {}
     }
+
+    // A search leads to a row of a pane that is still being read: what grows above it does not push it out of sight, until the person
+    // scrolls (audit 2, A11-41: Updates' snapshots, under a status that came later).
+    Component {
+        id: growingPage
+        SettingsQml.SettingsPage {
+            id: page
+            property alias above: above
+            width: 508
+            height: 300
+            title: "Updates"
+            Item {
+                id: above
+                width: parent.width
+                height: 40
+            }
+            SettingsQml.SettingsRow {
+                id: asked
+                place: "snapshots"
+                title: "Snapshots"
+            }
+            Item {
+                width: parent.width
+                height: 600
+            }
+        }
+    }
+    function test_aRowStaysInSightWhileItsPaneGrows() {
+        const page = createTemporaryObject(growingPage, testCase);
+        verify(page.showPlace("snapshots"));
+        compare(page.contentY, 0);
+        page.above.height = 500;
+        const bottom = () => {
+            const r = page.rowOf(page.contentItem, "snapshots");
+            return r.mapToItem(page.contentItem, 0, 0).y + r.height;
+        };
+        tryVerify(() => bottom() <= page.contentY + page.height && page.contentY > 0, 1000, "scrolled to it again");
+        // The person's own scrolling ends it.
+        page.flick(0, 900);
+        tryVerify(() => page.followed === null);
+        page.cancelFlick();
+        const at = page.contentY;
+        page.above.height = 900;
+        wait(60);
+        compare(page.contentY, at);
+    }
 }

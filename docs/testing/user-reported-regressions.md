@@ -628,7 +628,7 @@ None of these reports came with a diagnostic report.
 - First shipped version: 1.0.0-rc7
 
 ### URR-044: The screen-share picker showed several times per share
-- Status: accepted limitation (owner, 2026-11-08)
+- Status: fixed in source
 - Severity (1.0 threshold): medium
 - Reported: 2026-11-07, owner, Grassfield 1.0.0-rc6 (diagnostic report: no)
 - Reproduction: Chromium or Google Chrome, Google Meet > Present > Entire screen; the picker shows again before the
@@ -637,20 +637,32 @@ None of these reports came with a diagnostic report.
   - Chromium's WebRTC capturer captures twice for one share, the second time with the first one's restore token.
   - xdph 1.4.1 issues that token only when the picker's answer has "Remember this choice" ticked.
   - Grassfield's picker opens with that box unticked (owner decision Q14).
-- Fix: none shipped; 92b3cf0b built the fix behind `SharePickerPanel.followAllowToken`, which a53a267e keeps false; the
-  owner declined that amendment on 2026-11-08 (workaround: tick Remember this choice)
-- Verification: tests/integration/screencast_restore.sh measures two picker runs without the box and one with it
+- Fix: the picker answers with the token when the app asks to keep the choice only while it runs, whatever the box says
+  (docs/specs/system-dialogs.md SP10); regression test: tests/unit/tst_sharepicker.qml. Before it, 92b3cf0b built another
+  fix behind `SharePickerPanel.followAllowToken`, which stays false: the owner declined it on 2026-11-08, and accepted the
+  limitation until then
+- Verification: 2026-12-26, Chromium 159 in a virtual machine, a page that calls getDisplayMedia: one picker for one share,
+  a new picker for "choose another screen", nothing kept in the permission store; reporter's check pending
 - First shipped version:
 
 ### URR-045: Google Meet's screen-sharing preview was white
-- Status: open
+- Status: fixed in source
 - Severity (1.0 threshold): high
 - Reported: 2026-11-07, owner, Grassfield 1.0.0-rc6 (diagnostic report: no)
 - Reproduction: Chromium or Google Chrome, Google Meet > Present > Entire screen; Meet's preview shows white.
-- Cause: not reproduced in nested, where a capture streams pictures only while its display draws.
-  - Hypothesis, not verified: the second picker of URR-044 blocks xdph's main loop while it runs and delays the stream.
-- Fix: none
-- Verification: the owner's check with a real browser is pending (docs/specs/system-dialogs.md, "After rc6")
+- Cause: reproduced on 2026-12-26 with Chromium 159 in a virtual machine (no graphics card, no Meet account: a page that calls
+  getDisplayMedia, as Meet does). The page's stream starts as soon as Share is pressed in the browser, while the second picker
+  of URR-044 waits: the stream has no picture until that second answer, and the page shows its background.
+- Fix: that of URR-044: with one choice the page has the picture at once
+- Verification: tests/unit/tst_sharepicker.qml, and the same page in the virtual machine after the fix (pictures within
+  seconds, none blank). Not seen: Google Meet itself, and a capture through a graphics card. The reporter's check, on the
+  computer where it was white:
+  1. Open Google Meet in Chrome or Chromium, start a meeting alone, then Present now > Your entire screen.
+  2. Choose the screen in "Share Your Screen", press Share, then press Share in the browser.
+  3. Expected: "Share Your Screen" does not come back, and Meet shows the screen within 2 seconds.
+  4. Stop, then do it again with A window.
+  5. If the preview is still white: leave it so, run `grassfield-report` in Terminal, and send the file with the browser's
+     name and version.
 - First shipped version:
 
 ### URR-046: Some Open and Save windows showed the GTK file chooser instead of Grassfield's panel

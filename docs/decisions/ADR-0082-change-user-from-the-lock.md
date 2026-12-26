@@ -21,19 +21,41 @@ another console while the first session stayed on tty1, and a second person logg
    `systemctl --no-ask-password`. Nothing else of the lock changes: no state, no PAM, no release. A request that fails says so under the
    field ("The login screen for another person could not be opened. This session stays locked.").
 2. **`49-grassfield-switch-user.rules`** lets a person in an active session of this computer's own seat start that unit, without a
-   password. Not stop it, nor start any other. It gives nothing that Ctrl+Alt+F2 does not: a login screen, where each password is asked.
+   password. Not stop it, nor start any other. What it gives is a login screen, where each password is asked, and from which nobody can
+   switch the computer off while a session is open (6).
 3. **`grassfield-switch-user`** (root, no argument, nothing read from who asks) shows a login screen that already waits on another
    console, else gives one of the consoles 7, 8 and 9 to the next person: `grassfield-greetd@7.service`, greetd with the configuration
    the first one runs, on that console and without its autologin. logind starts a text login by itself on 1 to 6, hence 7. A login
    screen that does not come up in 25 s is stopped and the session that asked is shown again. When one of these greetd ends with
-   nothing on screen, a person's session is shown again (`ExecStopPost`), never an empty console.
+   nothing on screen, a person's locked session is shown again (`ExecStopPost`), else a login screen that waits, else a text login. Three things are the
+   same as for the first login screen or stricter:
+   - Hyprland is asked first whether it loads the login screen's configuration (`grassfield-greetd-start verify`); refused, nothing
+     starts. The login screen itself (`greeter`) asks again when Hyprland, its configuration or a package has changed since the last
+     answer: greetd shows it again after each session without a new start.
+   - Until the login screen has the console, the console writes back nothing of what is typed on it (`quiet-console`: no echo, an empty
+     screen, what was typed thrown away). The login screen and `login-session` do the same as their first act, on every console.
+   - The unit is tied to no other (`PartOf`, `Requires`): greetd.service ends each time its login screen does, and starts again; the
+     person at work on another console sees nothing of it.
 4. **Coming back.** The person who locked their session comes back through any login screen: `login-session` finds the graphical
-   session they left on this seat and puts it on screen instead of starting a second one beside it. It is still locked, and asks for
+   session they left on this seat and puts it on screen instead of starting a second one beside it. It is locked, and asks for
    their password.
 5. **Nobody is taken away from their session.** greetd shows its login screen again as soon as a session ends, and switches to it. The
    greetd of consoles 7 to 9 are told not to switch (`switch = false`): their login screen waits in the background, and the next
    "Change User" puts it on screen. The first greetd keeps Omarchy's setting, so on its console
    `login-session` stays until the session it went back to ends.
+
+6. **Nobody ends somebody else's session from a login screen.** While a session is open on this computer, the login screen has no
+   Restart and no Shut Down; its foot says why ("A session is open: the computer cannot be shut down from here."). logind decides:
+   `49-grassfield-login-screen.rules` refuses the greeter the `-multiple-sessions` form of reboot, power-off and halt, and the login
+   screen asks logind (`CanPowerOff`) at its start and each time a session opens or ends. While it runs, the login screen holds
+   logind's `handle-power-key` and `handle-reboot-key`, so that neither key does what the buttons may not. With no session open, the
+   two buttons are there as before. A person who has logged in can still restart: they have said who they are, and logind allows it.
+   Holding the power button for seconds, the plug, or Ctrl+Alt+Del on a text console are the computer's own and stay as they are.
+7. **A session that is not on the screen is locked.** logind says when a session leaves the screen (its `Active` property), whatever
+   the way: Ctrl+Alt+F2, a login screen, the end or the start of another session. The security process then locks at once, and reads
+   the property once each time it begins to listen, for a change it did not hear. What puts a session on the screen, `login-session`
+   and `grassfield-switch-user`, locks it first and waits until its lock holds. The lock never opens by itself when the person is back, nor
+   by a finger while they are away: the reader is the session's on the screen.
 
 ## What stays true
 
@@ -45,11 +67,17 @@ another console while the first session stayed on tty1, and a second person logg
 
 ## Consequences
 
-- Each open session uses its memory and its battery. The computer still sleeps, restarts and shuts down for everyone: an automatic
-  sleep with another session open is refused by logind without a password (`suspend-multiple-sessions`) and the computer stays awake.
+- Each open session uses its memory and its battery. The computer sleeps for everyone, from the login screen too: sleep ends nothing.
+  logind allows it to the session on the screen (`suspend-multiple-sessions`) and refuses it to the others, so the timer of a session
+  nobody looks at does not put the computer to sleep under somebody else.
+- Going to a text console and back asks for the password, also with one account.
 - A display that only the first session knew how to arrange is arranged by the second person's own settings, as at any login.
 - Four people at most have a session at once (the first console and three more); then the lock says that the login screen could not be
   opened.
-- Upgrades: the greetd of a console keeps the configuration it started with until it ends; they end with greetd.service (`PartOf`).
-- Tests: `tests/shell/switch_user.sh` (the script, its fail-safe paths, the units, the rule, the way back), `tst_lockmachine.qml`
+- Upgrades: the greetd of a console keeps the configuration it started with until its login screen or the computer ends.
+- A computer whose Hyprland refuses the login screen's configuration, or that went back to Omarchy's login screen in this boot, offers
+  no Change User, or says that the login screen could not be opened: the lock is the only way, as before.
+- Tests: `tests/shell/switch_user.sh` (the script, its fail-safe paths, the units, the rules, the way back, `quiet_console.py`),
+  `tests/shell/greetd_start.sh` (what Hyprland is asked, and when), `tests/ci/greeter_ui.py` and `tst_greeterlogic.qml` (when Restart
+  and Shut Down are there), `tests/security/logind_session.sh` (the lock of a session that leaves the screen), `tst_lockmachine.qml`
   (who counts as a person), `tst_lockbackdrop.qml` (what the lock's view may call).

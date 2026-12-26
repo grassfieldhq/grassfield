@@ -12,7 +12,10 @@ import "../../lib/RunMode.js" as RunMode
 // make logind emit org.freedesktop.login1.Session.Lock on the session's object; the PrepareForSleep watcher
 // (SleepInhibitor.qml) listens on the manager's object only and never saw it. Here a second `gdbus monitor` listens on this
 // session's object only, and a Lock signal asks for the lock (`lockAsked`: Idle.qml calls Lock.lock("logind"), which only
-// ever locks). The Unlock signal
+// ever locks). So does the session leaving the screen (ADR-0082: its Active property becomes false when another console is shown,
+// by Ctrl+Alt+F2, a login screen or another person's session): whoever comes back to it, by the keyboard or because the other
+// session ended, meets the lock. Each time the watcher begins to listen, Active is read once, for a change it did not hear. `away`
+// says it to the lock, which then leaves the fingerprint reader to the session on the screen (Lock.offScreen). The Unlock signal
 // (`loginctl unlock-session`) is logged and ignored: only a PAM success opens the lock (fail closed; macOS has no remote
 // unlock either).
 //
@@ -56,8 +59,11 @@ Scope {
     // Lock signals seen (for the offscreen test).
     property int lockSignals: 0
 
-    // logind asked this session to lock.
-    signal lockAsked
+    // Another console is on the screen, as far as logind said; false until it said so.
+    property bool away: false
+
+    // This session is to be locked: logind asked ("logind"), or it is not on the screen any more ("off-screen").
+    signal lockAsked(reason: string)
 
     onHintWantedChanged: root.pushHint()
     onSessionPathChanged: {
@@ -115,7 +121,7 @@ Scope {
             return;
         }
         root.foundBy = ["XDG_SESSION_ID", "Display", "compositor pid"][root.step] || "";
-        console.info("grassfield-idle: logind session " + path + " (by " + root.foundBy + "): its Lock signal locks, LockedHint follows the lock");
+        console.info("grassfield-idle: logind session " + path + " (by " + root.foundBy + "): its Lock signal locks, and so does leaving the screen; LockedHint follows the lock");
         root.sessionPath = path;
         watcher.running = true;
     }
@@ -131,16 +137,30 @@ Scope {
     function handleLine(line: string): void {
         if (!watcher.progressed && IdleModel.watcherSubscribed(line)) {
             watcher.progressed = true;
+            presence.superseded = false;
+            presence.running = true;
             return;
         }
         const signal = IdleModel.sessionSignal(line, root.sessionPath);
         if (signal === "lock") {
             root.lockSignals += 1;
             console.info("grassfield-idle: logind asks this session to lock (loginctl lock-session, or a lock action of logind.conf)");
-            root.lockAsked();
+            root.lockAsked("logind");
+        } else if (signal === "away") {
+            presence.superseded = true;
+            root.left();
+        } else if (signal === "here") {
+            presence.superseded = true;
+            root.away = false;
         } else if (signal === "unlock") {
             console.info("grassfield-idle: logind asks this session to unlock; ignored (only a password or a fingerprint opens the lock)");
         }
+    }
+
+    function left(): void {
+        root.away = true;
+        console.info("grassfield-idle: this session is not on the screen any more (another console is shown): it locks");
+        root.lockAsked("off-screen");
     }
 
     function pushHint(): void {
@@ -169,6 +189,23 @@ Scope {
         id: finderPid
         stdout: StdioCollector {
             onStreamFinished: root.found(String(text))
+        }
+    }
+
+    // Whether this session is on the screen, asked once the watcher listens.
+    Process {
+        id: presence
+        // A signal came after the question: it knows better than the answer.
+        property bool superseded: false
+        command: root.busctl.concat(["get-property", "org.freedesktop.login1", root.sessionPath, "org.freedesktop.login1.Session", "Active"])
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const answer = presence.superseded ? null : IdleModel.sessionPresence(text);
+                if (answer === "away")
+                    root.left();
+                else if (answer === "here")
+                    root.away = false;
+            }
         }
     }
 

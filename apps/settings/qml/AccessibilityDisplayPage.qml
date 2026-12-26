@@ -1,7 +1,8 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Accessibility > Display (Display, Text, then Pointer): Increase contrast and Reduce transparency, Text size, and
+// Accessibility > Display (Display, Colour Filters, Text, then Pointer): Increase contrast and Reduce transparency, the filters, Text size, and
 // the pointer's size and colours with Reset Colour. All live in the shell. Reduce transparency is the same key as in
 // Appearance (one setting, two places, as the Quick Settings Appearance section shows it too). The colours are stored
 // (pointer.outlineColor, pointer.fillColor); the shell regenerates the cursor theme for them and reports how that went in
@@ -72,6 +73,76 @@ SettingsPage {
                 accessibleName: qsTr("Reduce transparency")
                 checked: root.store.value("accessibility.reduceTransparency")
                 onToggled: c => root.store.set("accessibility.reduceTransparency", c)
+            }
+        }
+    }
+
+    // The filters (ADR-0095; shell/platform/ColorFilter.js has the arithmetic and its sources). A row of colours stays under the
+    // choice, drawn through the filter as everything is: one compares there instead of leaving the page.
+    SettingsGroup {
+        caption: qsTr("Colour Filters")
+        footnote: qsTr("Super + Alt + 9 turns the filter off and on from anywhere. Black, white and greys never change. Screenshots and shared screens keep the true colours.")
+
+        SettingsRow {
+            place: "color-filters"
+            title: qsTr("Colour filter")
+            subtitle: qsTr("Changes the colours of the whole screen, so that those you confuse look different.")
+            Toggle {
+                accessibleName: qsTr("Colour filter")
+                checked: root.store.value("accessibility.colorFilter")
+                onToggled: c => root.store.set("accessibility.colorFilter", c)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Filter")
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Filter")
+                enabled: root.store.value("accessibility.colorFilter")
+                model: [{id: "green-red", text: qsTr("Green and red (deuteranopia)")}, {id: "red-green", text: qsTr("Red and green (protanopia)")},
+                    {id: "blue-yellow", text: qsTr("Blue and yellow (tritanopia)")}, {id: "greyscale", text: qsTr("Greyscale")}]
+                value: root.store.value("accessibility.colorFilterKind")
+                onPicked: id => root.store.set("accessibility.colorFilterKind", id)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Strength")
+            wide: true
+            LabelledSlider {
+                width: parent.width
+                title: qsTr("Strength of the filter")
+                enabled: root.store.value("accessibility.colorFilter")
+                labels: [{text: qsTr("Light"), at: 0}, {text: qsTr("Full"), at: 1}]
+                slider.from: 10
+                slider.to: 100
+                slider.stepSize: 10 / 90
+                slider.value: Math.round(root.store.value("accessibility.colorFilterStrength") * 100)
+                onMoved: v => {
+                    const tens = Math.round(v / 10);
+                    root.store.setSoon("accessibility.colorFilterStrength", tens / 10);
+                    slider.local = tens * 10;
+                }
+                slider.onReleased: root.store.flush()
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Colours to compare")
+            Row {
+                spacing: Tokens.spacingSm
+                Accessible.ignored: true
+                Repeater {
+                    model: Tokens.iconModeTintColors
+                    delegate: Rectangle {
+                        required property color modelData
+                        width: Tokens.settingsColorDotSize
+                        height: width
+                        radius: width / 2
+                        color: modelData
+                    }
+                }
             }
         }
     }

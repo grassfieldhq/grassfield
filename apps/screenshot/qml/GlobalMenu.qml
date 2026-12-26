@@ -28,6 +28,11 @@ Platform.MenuBar {
             enabled: bar.win.backend.canRevert
             onTriggered: bar.win.backend.revert()
         }
+        Platform.MenuItem {
+            text: qsTr("Delete the Kept Original…")
+            enabled: bar.win.backend.canForget
+            onTriggered: bar.win.forgetOriginal()
+        }
         Platform.MenuSeparator {}
         Platform.MenuItem {
             text: qsTr("Close Window")
@@ -52,6 +57,11 @@ Platform.MenuBar {
             onTriggered: bar.win.backend.redo()
         }
         Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Copy")
+            shortcut: "Ctrl+C"
+            onTriggered: bar.win.copyPicture()
+        }
         Platform.MenuItem {
             text: qsTr("Delete")
             shortcut: "Backspace"

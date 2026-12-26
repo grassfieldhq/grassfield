@@ -7,7 +7,8 @@ import qs.security.idle
 // dev session, with stub busctl, gdbus and setpriv first on PATH (tests/security/logind_session.sh writes them). The probe
 // plays Idle: it binds `locked` and `holding` and counts `lockAsked`. Checks: the session found by the scenario's route
 // (LOGIND_WANT_PATH); a Lock signal on that path asks for the lock, an Unlock signal and a Lock signal of another session do
-// not; LockedHint follows the lock (true once holding, nothing while only locking, false once unlocked; what the stub was
+// not; the session leaving the screen asks for it too, and so does a session found off the screen when the watcher begins
+// (LOGIND_SCENARIO=away); LockedHint follows the lock (true once holding, nothing while only locking, false once unlocked; what the stub was
 // asked is read by the script). In a dev session (LOGIND_DEV=1) nothing is asked and nothing is found.
 // Prints "logind-session: PASS (<n> checks)" or "logind-session: FAIL: <names>" and exits.
 ShellRoot {
@@ -19,6 +20,7 @@ ShellRoot {
     property bool locked: false
     property bool holding: false
     property int asked: 0
+    property string reason: ""
     property var failures: []
     property int checks: 0
 
@@ -32,7 +34,10 @@ ShellRoot {
         id: ls
         locked: root.locked
         holding: root.holding
-        onLockAsked: root.asked++
+        onLockAsked: reason => {
+            root.asked++;
+            root.reason = reason;
+        }
     }
 
     // Appends one line to the stub gdbus's signal file (it follows the file).
@@ -44,6 +49,10 @@ ShellRoot {
         emitter.running = true;
     }
 
+    function changed(path: string, active: string): string {
+        return path + ": org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {'Active': <" + active + ">}, @as [])";
+    }
+
     property int step: 0
     property real stepStart: 0
     property real waitUntil: 0
@@ -51,6 +60,16 @@ ShellRoot {
         [() => 1500, 0, ""],
         [() => {
             root.check("dev: no session followed", ls.sessionPath === "");
+            return true;
+        }, 0, ""]
+    ] : Quickshell.env("LOGIND_SCENARIO") === "away" ? [
+        [() => root.asked === 1, 8000, "off the screen when the watcher begins: the lock is asked"],
+        [() => {
+            root.check("as a session off the screen, once", root.reason === "off-screen" && ls.lockSignals === 0 && ls.away);
+            return 1000;
+        }, 0, ""],
+        [() => {
+            root.check("not asked again", root.asked === 1);
             return true;
         }, 0, ""]
     ] : [
@@ -80,7 +99,22 @@ ShellRoot {
             return 1500;
         }, 0, ""],
         [() => {
-            root.check("an Unlock signal, or another session's Lock, asks for nothing", root.asked === 1 && ls.lockSignals === 1);
+            root.check("an Unlock signal, or another session's Lock, asks for nothing", root.asked === 1 && root.reason === "logind" && ls.lockSignals === 1);
+            root.emit([root.changed("/org/freedesktop/login1/session/_999", "false"), root.changed(root.want, "true")]);
+            return 1000;
+        }, 0, ""],
+        [() => {
+            root.check("another session leaves the screen, this one is on it: nothing", root.asked === 1 && !ls.away);
+            root.emit([root.changed(root.want, "false")]);
+            return true;
+        }, 0, ""],
+        [() => root.asked === 2 && root.reason === "off-screen" && ls.away, 5000, "the session leaves the screen: the lock is asked"],
+        [() => {
+            root.emit([root.changed(root.want, "true")]);
+            return true;
+        }, 0, ""],
+        [() => !ls.away, 5000, "it is back on the screen"],
+        [() => {
             root.holding = false;
             root.locked = false;
             return true;
