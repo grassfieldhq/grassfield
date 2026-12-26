@@ -7,9 +7,11 @@ import "../../shell/search/Steps.js" as Steps
 TestCase {
     name: "SearchSay"
 
-    readonly property var fixture: {
+    readonly property var fixture: load("sentences")
+
+    function load(name) {
         const xhr = new XMLHttpRequest();
-        xhr.open("GET", Qt.resolvedUrl("../fixtures/say/sentences.json"), false);
+        xhr.open("GET", Qt.resolvedUrl("../fixtures/say/" + name + ".json"), false);
         xhr.send();
         return JSON.parse(xhr.responseText);
     }
@@ -147,6 +149,13 @@ TestCase {
         compare(f.sentences.filter(s => s.lang === "fr").length, 50);
         compare(new Set(f.sentences.map(s => s.say)).size, 100, "no sentence twice");
         verify(f.sentences.filter(s => s.steps.length === 0).length >= 10);
+        const fresh = load("fresh");
+        compare([fresh.sentences.length, fresh.sentences.filter(s => s.lang === "fr").length], [40, 20]);
+        checkSentences(f);
+        checkSentences(fresh);
+    }
+
+    function checkSentences(f) {
         for (const s of f.sentences) {
             compare(Say.sentence(s.say), s.say);
             for (const text of s.steps) {
