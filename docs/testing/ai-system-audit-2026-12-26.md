@@ -202,7 +202,7 @@ de sécurité obligatoire.
 
 | Étape | Contenu | Dépend de |
 |---|---|---|
-| **0** | ADR-0078 (deux voies, D-net révisée ou non, règle D-4 réécrite) ; question Anthropic et OpenAI ajoutée au dossier juridique D1c ; verrou Omarchy 4.6 | décisions du § 8 |
+| **0** | ADR-0094 (deux voies, D-net révisée ou non, règle D-4 réécrite) ; question Anthropic et OpenAI ajoutée au dossier juridique D1c ; verrou Omarchy 4.6 | décisions du § 8 |
 | **1** | Panneau de détail (P11), puis « Demander » avec Ollama (A2), page de Réglages (E4), lignes de secours (P14, A3) | rien : D-net l'autorise déjà ; revue de sécurité d'A2 (ADR-0067) |
 | **2** | Commandes sur un texte : Résumer, Améliorer, Traduire, Expliquer (A6), avec le texte montré avant l'envoi | étape 1 |
 | **3** | `grassfield-mcp` en lecture, puis les commandes réversibles avec confirmation | ADR, revue de sécurité |
@@ -223,8 +223,8 @@ pas de personnage : une ligne de la Recherche, la Brume, et la ligne d'horizon p
 ## 8. Décisions attendues du propriétaire
 
 > **Réponses du 26 décembre 2026** : IA-1 **oui**, IA-2 **oui**, IA-3 **avant la 1.0** (contre la recommandation ci-dessous).
-> Elles sont inscrites au cahier (Q-60 à Q-62, lot 8) et mises en forme dans l'ADR-0078. IA-4 et IA-5 n'ont pas reçu de
-> réponse : l'ADR-0078 (D-9) suit la recommandation, par délégation. Le reste de ce rapport est laissé tel qu'il a été rendu.
+> Elles sont inscrites au cahier (Q-77 à Q-79, lot 13) et mises en forme dans l'ADR-0094. IA-4 et IA-5 n'ont pas reçu de
+> réponse : l'ADR-0094 (D-9) suit la recommandation, par délégation. Le reste de ce rapport est laissé tel qu'il a été rendu.
 
 | N° | Question | Recommandation |
 |---|---|---|

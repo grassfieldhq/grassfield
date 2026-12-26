@@ -39,7 +39,7 @@ conclusion: the review does.
 - **The Mist shelf form of the Dock**, closer to a shelf Dock: its D1b result comes here.
 - **Token sources**: the count of tokens whose source still cites a macOS measurement only goes down
   (`REFERENCE_CITING_MAX` in `tests/visual/test_token_provenance.py`); the remaining ones are listed by that test.
-- **Claude with a subscription, from Search** (ADR-0078 D-8, owner decisions Q-60 to Q-62): may Grassfield's Search run the
+- **Claude with a subscription, from Search** (ADR-0094 D-8, owner decisions Q-77 to Q-79): may Grassfield's Search run the
   person's own, unmodified Claude Code (`claude -p`), signed in with their own subscription, and show the answer? Anthropic's
   terms (https://code.claude.com/docs/en/legal-and-compliance, read 2026-12-26) forbid third-party developers to "route
   requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users", and say this does not stop a person

@@ -24,7 +24,7 @@
   - la fenêtre active porte une ligne d'horizon (retirée le 12 décembre, Q-44) ;
   - les fichiers de règles et de design sont en anglais.
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
-- **Décisions du 26 décembre 2026 (§ 13, Q-60 à Q-62)** : l'IA devient un composant du système avec les modèles de la personne, avant la 1.0 (§ 6.13, lot 8, ADR-0078).
+- **Décisions du 26 décembre 2026 (§ 13, Q-77 à Q-79)** : l'IA devient un composant du système avec les modèles de la personne, avant la 1.0 (§ 6.15, lot 13, ADR-0094). Les numéros intermédiaires (§ 6.13 et 6.14, Q-60 à Q-76, lots 8 à 12) sont pris par des pull requests ouvertes ce jour-là.
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -352,7 +352,7 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 *Change* : Stages devient **Plateaux / Plateaus** (R-4.8.2). Les groupes de fenêtres sont disposés en plateaux étagés en profondeur, chacun avec son nom, au lieu d'une bande de vignettes sur le côté.
 
 ### 6.6 Recherche et palette de commandes
-*Conservé* : la Recherche (apps, réglages, calcul, fichiers, presse-papiers) et le périmètre fonctionnel de l'ADR-0067, sauf sa décision D-net, modifiée par Q-60 (§ 6.13).
+*Conservé* : la Recherche (apps, réglages, calcul, fichiers, presse-papiers) et le périmètre fonctionnel de l'ADR-0067, sauf sa décision D-net, modifiée par Q-77 (§ 6.15).
 *Change* : l'ADR-0067 visait « Spotlight de macOS 27 en structure et en apparence ». Elle est reprise : la structure est libre, l'apparence est Grassfield (Brume, en-têtes en Inter, vocabulaire du § 4.8).
 
 ### 6.7 Réglages rapides et Le Fil
@@ -381,7 +381,7 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - Les widgets sont en Brume (classe panneau), en trois tailles.
 - Les widgets tiers ne sont pas dans la v1.
 
-### 6.13 Demander et Agir (ADR-0078)
+### 6.15 Demander et Agir (ADR-0094)
 Grassfield utilise les modèles et les agents que la personne a déjà : Ollama, Claude Code, Codex. Il n'en installe aucun et ne garde aucune clé.
 - **Demander** : une ligne de la Recherche. Un texte part, un texte revient. Le modèle ne peut rien faire sur le système.
 - **Agir** : un agent lancé par la personne pilote Grassfield par une liste fermée de commandes (apparence, son, Calme, Éclairage nocturne, fenêtres).
@@ -518,8 +518,8 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | 4 | Brume sur toutes les surfaces, ombres, menus, barres latérales et barres d'outils, couleurs végétales, alias fontconfig retirés, symboles sur la grille Grassfield (`icon_strokes.py` recalculé), retrait de `glass.*` | `looknfeel.lua`, `windows.lua`, composants `Grassfield.Ui`, `fonts.conf`, `branding/icons/` |
 | 5 | Bureaux nommables et Vue d'ensemble ; Plateaux ; Recherche et panneau Apps | `shell/overview/`, `shell/stages/`, `shell/search/`, `shell/apps/` |
 | 6 | Pousse et repli selon la spec de mouvement, sons, Réglages rapides, Le Fil, lexique dans les fichiers de traduction, Quoi de neuf, écran de verrouillage (revue de sécurité) | `shell/overlay/`, `shell/notifications/`, `shell/security/lock/`, `translations/` |
-| 7 | D1a, D1b et D1c ; revue juridique ; rc10, puis 1.0 (après le lot 8, Q-62) | `docs/testing/`, notes de version |
-| 8 | Demander et Agir (§ 6.13, ADR-0078), en cinq tranches :<br>• Demander avec Ollama ;<br>• serveur MCP en lecture ;<br>• commandes avec accord ;<br>• Demander avec Claude Code, après l'avis juridique ;<br>• Demander avec Codex, après l'avis juridique.<br>Revue de sécurité (R12) | `shell/search/`, `packaging/bin/`, `apps/settings/`, `docs/specs/security.md` |
+| 7 | D1a, D1b et D1c ; revue juridique ; rc10, puis 1.0 (après le lot 13, Q-79) | `docs/testing/`, notes de version |
+| 13 | Demander et Agir (§ 6.15, ADR-0094), en cinq tranches :<br>• Demander avec Ollama ;<br>• serveur MCP en lecture ;<br>• commandes avec accord ;<br>• Demander avec Claude Code, après l'avis juridique ;<br>• Demander avec Codex, après l'avis juridique.<br>Revue de sécurité (R12) | `shell/search/`, `packaging/bin/`, `apps/settings/`, `docs/specs/security.md` |
 
 ---
 
@@ -586,9 +586,9 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-57 | 12 déc. | Fluidité des gestes phares | **99 % d'images à l'heure** sur la Vue d'ensemble, le changement de bureau, Sprout et le redimensionnement des fenêtres ; la porte P3 générale reste à 95 % (`docs/testing/gates.md`). |
 | Q-58 | 12 déc. | Troisième forme du Dock | **Plein air** (nom confirmé par le propriétaire), « complètement transparent » (demande du propriétaire) : ni étagère ni ligne d'horizon, les icônes seules sur le fond d'écran avec leurs traits (R-4.2.4), le séparateur et le voile de Brume au survol (R-4.2.1, R-4.2.6). La Ligne d'horizon reste la forme par défaut. Valeur `dock.form` : `open`. |
 | Q-59 | 13 déc. | Comptes dans Réglages | **Un panneau Utilisateurs complet**, via AccountsService (ADR-0077) : la liste des comptes ; ajouter un compte, standard ou administrateur ; supprimer un compte en gardant ou en effaçant son dossier personnel ; changer le nom complet, la photo et le mot de passe ; donner ou retirer le droit d'administrateur (le groupe `wheel`). Les changements d'un autre compte et du droit d'administrateur demandent le mot de passe d'un administrateur (polkit) ; son propre nom complet et sa propre photo ne demandent rien, comme AccountsService le prévoit ; son propre mot de passe passe par PAM comme `passwd`, avec le mot de passe actuel et sans administrateur, et le Coffre suit (décisions du 13 déc.). Le dernier administrateur ne perd jamais ce droit et le compte en cours n'est jamais supprimé ; l'écran verrouillé montre la photo d'AccountsService d'abord, puis `~/.face` (revue R12). |
-| Q-60 | 26 déc. | Modèles d'IA distants | **Autorisés** : la décision D-net de l'ADR-0067 (« rien ne quitte la machine ») est modifiée. Conditions proposées avec la question et gardées : désactivé par défaut, choix explicite service par service, destination et texte visibles avant l'envoi (§ 6.13, ADR-0078). |
-| Q-61 | 26 déc. | Un agent peut-il agir sur le système ? | **Oui**, par une liste fermée de commandes, avec l'accord demandé par Grassfield et une revue de sécurité (R12) ; la lecture seule d'abord (ADR-0078). |
-| Q-62 | 26 déc. | L'IA, avant ou après la 1.0 ? | **Avant** : c'est le lot 8 (§ 12). |
+| Q-77 | 26 déc. | Modèles d'IA distants | **Autorisés** : la décision D-net de l'ADR-0067 (« rien ne quitte la machine ») est modifiée. Conditions proposées avec la question et gardées : désactivé par défaut, choix explicite service par service, destination et texte visibles avant l'envoi (§ 6.15, ADR-0094). |
+| Q-78 | 26 déc. | Un agent peut-il agir sur le système ? | **Oui**, par une liste fermée de commandes, avec l'accord demandé par Grassfield et une revue de sécurité (R12) ; la lecture seule d'abord (ADR-0094). |
+| Q-79 | 26 déc. | L'IA, avant ou après la 1.0 ? | **Avant** : c'est le lot 13 (§ 12). |
 
 Toutes les questions de direction sont tranchées.
 
@@ -624,7 +624,7 @@ Toutes les questions de direction sont tranchées.
 - **Capsule** : le groupe des contrôles de fenêtre (§ 4.1).
 - **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.
-- **Demander / Ask** : poser une question à un modèle depuis la Recherche. **Agir / Act** : laisser un agent piloter Grassfield (§ 6.13).
+- **Demander / Ask** : poser une question à un modèle depuis la Recherche. **Agir / Act** : laisser un agent piloter Grassfield (§ 6.15).
 - **Le Fil** : l'historique des notifications. **Calme** : ne pas déranger et les modes de concentration, un seul mode (Q-42).
 - **Deux reliefs** : le symbole de Grassfield, et le principe de profondeur à deux plans.
 - **D1** : test de différence avec macOS (§ 11).

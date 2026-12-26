@@ -1,11 +1,11 @@
-# ADR-0078: Ask and Act: the person's own models and agents (Ollama, Claude Code, Codex)
+# ADR-0094: Ask and Act: the person's own models and agents (Ollama, Claude Code, Codex)
 
-Status: Proposed · Date: 2026-12-26 · Decider: owner (Q-60, Q-61 and Q-62 of 2026-12-26: remote models allowed, an agent may
-act on the system, before 1.0), design by the integrator · Related: cahier des charges § 6.13, § 12 (lot 8), § 13; ADR-0067
+Status: Proposed · Date: 2026-12-26 · Decider: owner (Q-77, Q-78 and Q-79 of 2026-12-26: remote models allowed, an agent may
+act on the system, before 1.0), design by the integrator · Related: cahier des charges § 6.15, § 12 (lot 13), § 13; ADR-0067
 (D-net and D-4, amended here), ADR-0045 (OC-0: reuse Omarchy, do not fork it), ADR-0035 (the picker's one-time socket),
 ADR-0052 and ADR-0074 (In Progress), ADR-0019 (run mode), R12 (security review), `docs/specs/command-palette.md`,
-`docs/specs/security.md`, `docs/testing/ai-system-audit-2026-12-26.md` (the measurements) · Number: 0078 (the next free number
-after ADR-0077)
+`docs/specs/security.md`, `docs/testing/ai-system-audit-2026-12-26.md` (the measurements) · Number: 0094 (0078
+to 0093 are taken in open pull requests; first pushed as 0078 on 2026-12-26, renumbered the same day)
 
 **Security-sensitive (R12).** This ADR lets text leave the machine and lets a program outside the shell change the session.
 Slices 2 to 5 each need the dedicated security review before they merge.
@@ -16,10 +16,10 @@ The owner asked for AI as a part of the system that uses the models a person alr
 audit of 2026-12-26 found it feasible without a daemon or a mandatory dependency, and found one decision in the way: D-net of
 ADR-0067, "Nothing leaves the machine … No cloud AI". The owner then decided:
 
-- **Q-60**: remote models are allowed. The integrator proposed it with these conditions, and they are kept: off by default,
+- **Q-77**: remote models are allowed. The integrator proposed it with these conditions, and they are kept: off by default,
   turned on by an explicit choice, the text and its destination visible before each send.
-- **Q-61**: an agent may act on the system.
-- **Q-62**: this comes before the public 1.0. It is lot 8 of the cahier.
+- **Q-78**: an agent may act on the system.
+- **Q-79**: this comes before the public 1.0. It is lot 13 of the cahier.
 
 What the design rests on, observed on 2026-12-26 in a cloud container, never on a target machine:
 
@@ -56,6 +56,10 @@ D-net now reads: **nothing leaves the machine unless the person chose the servic
    selection) is shown in full in the "text to send" view of slice A6 first.
 4. **No silent change of destination.** When the chosen provider fails, the row says so. Grassfield never sends the text to
    another provider instead.
+
+5. **No promise that has become false.** Settings › Search says today "What you type never leaves this computer"
+   (`apps/settings/qml/SearchPage.qml`). The slice that ships the first remote provider changes this sentence in the same pull
+   request, English and French.
 
 Everything else D-net excluded stays excluded: currency rates, web search, icons fetched over https. Ollama's own cloud models
 stay refused by `LocalModel.js`: that row says "On this computer".
@@ -163,7 +167,7 @@ name; the feature is Ask / « Demander ».
 - **Omarchy's local models** (port 11435 with a key, from its manual's extracts only) are added after its 4.6 is locked in
   `docs/upstream/` and read on a real machine.
 
-## Slices (lot 8 of the cahier)
+## Slices (lot 13 of the cahier)
 | # | Content | Needs |
 |---|---|---|
 | 1 | Detail pane (P11), Ask with Ollama (A2), its Settings page (E4), the fallback row (P14, A3) | ADR-0067's review of A2 |
@@ -188,7 +192,7 @@ restricted, Codex does not enter Ask, and stays available in Act.
 - **Owner's machine**: a real answer from each provider, and one Act session with each agent.
 
 ## Alternatives considered
-1. **Keep D-net, local only.** Rejected by the owner (Q-60).
+1. **Keep D-net, local only.** Rejected by the owner (Q-77).
 2. **Call the providers' APIs directly.** Rejected: Grassfield would have to store keys, and the person's existing
    subscription would not be used.
 3. **One agent that both answers and acts.** Rejected: text pasted from anywhere would sit beside the commands.
@@ -200,5 +204,5 @@ restricted, Codex does not enter Ask, and stays available in Act.
 - D-net and D-4 of ADR-0067 are amended (note in that ADR). ADR-0067's "a model never calls tools" stays true for Ask.
 - Two new helpers in `packaging/bin/`, one IPC function, one popup kind, new settings keys. No new dependency: each agent is
   optional, and its absence removes its row.
-- The public 1.0 now also waits for lot 8. D1c receives two more questions.
+- The public 1.0 now also waits for lot 13. D1c receives two more questions.
 - Each agent update can change its options: the probe of D-3 and the fake-agent suite are the guard, and need upkeep.

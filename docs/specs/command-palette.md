@@ -102,7 +102,7 @@ Nothing in this plan changes the compositor plugin: expansion while typing was r
 "Slices" names the §4 slices that build the row. Several S rows may share one slice.
 
 **Rules for every row:** nothing leaves the machine (D-net) unless the person chose the service that receives it (amended by
-ADR-0078 D-2, not built yet); no command runs while the session is locked (Search already
+ADR-0094 D-2, not built yet); no command runs while the session is locked (Search already
 refuses: `SessionState.refuses`); new private files are 0600 in a 0700 folder through `shell/services/write-private.sh`; no
 text from a result, a script, a menu or a model is ever drawn as rich text (`Text.PlainText`, PV-8).
 
@@ -196,9 +196,9 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 
 ### 2.7 Local AI (owner decision D-net: local model only, opt-in by its presence)
 
-**Amended by ADR-0078 (2026-12-26, owner decisions Q-60 to Q-62; nothing of it is built yet).** The rows below stay the plan
+**Amended by ADR-0094 (2026-12-26, owner decisions Q-77 to Q-79; nothing of it is built yet).** The rows below stay the plan
 for Ollama. Remote providers (Claude Code, then Codex) join the same row through `grassfield-ask`, off by default, with the
-destination written on the row. An agent acting on the system is not part of Search: ADR-0078 D-4. The visible name is **Ask**
+destination written on the row. An agent acting on the system is not part of Search: ADR-0094 D-4. The visible name is **Ask**
 (« Demander »); "Ask Local Model" in the rows below reads Ask, with "On this computer" as its destination.
 
 | # | Feature [source] | Raycast | macOS 27 | Grassfield today | Proposal | Effort | Security note | Slices |
