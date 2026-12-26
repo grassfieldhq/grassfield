@@ -366,10 +366,10 @@ TestCase {
 
     // Qt gives an app a whole scale (2 on a display at 1.5): the pixels said are the mode the shell publishes, Qt's without it.
     function test_theDisplaysHaveTheirRealPixels() {
-        const backend = fakeBackend.createObject(testCase, {});
-        backend.shownScreens = [{name: "eDP-1", model: "NE140WUM", pixelWidth: 2560, pixelHeight: 1440, physicalWidth: 0, physicalHeight: 0},
-            {name: "DP-1", model: "P2422H", pixelWidth: 1920, pixelHeight: 1080, physicalWidth: 0, physicalHeight: 0}];
-        backend.files = Object.assign({}, backend.files, {[backend.displaysStateFile]: JSON.stringify({v: 1, monitors: [{name: "eDP-1", width: 1920, height: 1080, scale: 1.5}]})});
+        const state = "/run/user/1000/grassfield/displays.json";
+        const backend = fakeBackend.createObject(testCase, {shownScreens: [{name: "eDP-1", model: "NE140WUM", pixelWidth: 2560, pixelHeight: 1440, physicalWidth: 0, physicalHeight: 0},
+            {name: "DP-1", model: "P2422H", pixelWidth: 1920, pixelHeight: 1080, physicalWidth: 0, physicalHeight: 0}],
+            files: {[state]: JSON.stringify({v: 1, monitors: [{name: "eDP-1", width: 1920, height: 1080, scale: 1.5}]})}});
         const page = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/AboutPage.qml")), testCase, {backend: backend, system: fakeSystem.createObject(testCase), width: 600, height: 600});
         compare(page.screens.map(s => page.displayText(s)), ["1920 × 1080", "1920 × 1080"]);
         verify(page.factsText().indexOf("NE140WUM, 1920 × 1080") > 0);
