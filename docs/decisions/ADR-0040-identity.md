@@ -1195,3 +1195,11 @@ own timer (`LockController.releaseMs`) unlocks; the moving artwork's slow-down f
 greeter's fade in (`GreeterScreen.qml`, `lock.fadeInMs`) moves with it. Nothing else does: the lock is still engaged at once
 (P-5), the field takes input from the first frame, a lock request, an abort or an error during the fade still returns to
 `locked`, and Reduce Motion still caps both at `motion.reducedMax` (100). No deadline of ADR-0065 reads these tokens.
+
+## Amendment 2026-12-13 "based on" names the system it runs on
+The About window's line "Built for Omarchy · based on Arch Linux" (§14 wording) keeps its wording on Omarchy and on any
+Arch-like system (`ID` or `ID_LIKE` of `/etc/os-release`, or of `/usr/lib/os-release` when the first is missing, names
+`arch` or `omarchy`). On another distribution, an Omarchy
+port to Ubuntu for one, it names that system from `os-release`'s `NAME` ("based on Ubuntu"), and "Linux" when the file says
+nothing: the line no longer states a base the computer does not run. The French string takes the same placeholder. Spec:
+`docs/specs/settings.md` (`--about`).
