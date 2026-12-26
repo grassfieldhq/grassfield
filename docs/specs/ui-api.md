@@ -391,6 +391,23 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `matchPages(list, query)`, `typoWord(word, typed)`, `asksForAction(query)`. Used by Settings' sidebar and the shell's Search.
   Test: `tests/unit/tst_searchindex.qml`.
 
+- 2026-12-25 `ActivationKeys.handReturn(control, event, otherwise)`: a check box, a radio button and a switch give Return and Enter to
+  the nearest ancestor that has `handleKey(key: int, autoRepeat: bool): bool` (`Sheet` had it already; a dialog of its own adds
+  one). `CheckBox`, `RadioButton` and `Switch` take the two keys and do nothing with them outside a sheet; `Toggle` still flips on
+  a page. `Sheet`: Tab goes round its controls. `MenuItem` and `SwatchRow` report `Accessible.focused`. `PasswordField`: a Tab
+  stop (`activeFocusOnTab`), read-only `keyboardHere`. Tests: `tests/unit/tst_sheetbuttons.qml`, `tst_popupmenu.qml`,
+  `tests/security/tst_passwordfield.qml`.
+
+- 2026-12-25 `Slider.levelColor` (read-only: a knobless level's colour), `Tooltip.maxLines` (int, default 1), `TypeAhead.stepping(buffer)`
+  and `TypeAhead.fold(text)` (its matches ignore accents), `Toggle.offEdge` (read-only). `MenuItem.pointer` is up to date in the
+  `hovered` it comes with. Internal: `HoverInk`, `HitRoom`. Tests: `tests/unit/tst_offcontrols.qml`, `tst_qsfocus.qml`,
+  `tst_elidedtext.qml`, `tst_typeahead.qml`, `tst_popupmenu.qml`.
+
+- 2026-12-25 `PasswordField.keyFilter` (function(event): bool or null, default null: a host's first look at a key, true when it took it;
+  the lock's waking key) and `PasswordField.type(letter)` (a letter pressed on another control of the host goes to the field; control
+  characters are ignored). `LockMessage.hint` (string, default "": a line that is not an error, under the message and the Caps Lock hint;
+  the fingerprint reader). Tests: `tests/security/tst_passwordfield.qml`, `tst_lockmachine.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

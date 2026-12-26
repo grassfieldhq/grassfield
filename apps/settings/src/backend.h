@@ -243,6 +243,9 @@ public:
     // Language & Region: the regions of the UI language, as [{name: "fr_CH", territory: "Suisse"}] sorted by the territory's
     // name (Qt's locale data: what region.formats can hold for this language).
     Q_INVOKABLE QVariantList regionLocales() const;
+    // The dates and the numbers of Settings itself follow `region.formats` too, as every app's (translationloader.h applyRegion):
+    // Main.qml calls it with the stored value, at the start and at every change.
+    Q_INVOKABLE void applyRegion(const QString &formats) const;
     // Keyboard > Input Sources: xkeyboard-config's own translations of the layouts' names into the app's language, {English: translated}
     // ({} in English, or without its catalogue for that language).
     Q_INVOKABLE QVariantMap layoutNames() const;

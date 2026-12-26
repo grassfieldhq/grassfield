@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+pragma Translator: "Lock" // docs/specs/i18n.md
 // Portions adapted from Omarchy shell/plugins/lock/Service.qml (omacom/omarchy, branch quattro),
 // Copyright (c) David Heinemeier Hansson, MIT License (upstream LICENSE, basecamp/omarchy v4.0.4; notice shipped as
 // packaging/licenses/omarchy-MIT.txt): the PamContext prompt/response wiring and the
@@ -463,6 +464,7 @@ Singleton {
         root.fingerprintOpen = false;
         root.fingerprintMisses = 0;
         root.fingerprintSpent = false;
+        root.readerState = "";
         root.fingerprintResumePass = false;
         if (fingerprintPam.active)
             fingerprintPam.abort();
@@ -607,6 +609,15 @@ Singleton {
     property bool fingerprintSpent: false
     // A resume from sleep lets one attempt start with the displays still reported off (the panel may light without input).
     property bool fingerprintResumePass: false
+    // A line of error came from the open attempt: a finger the reader did not know once an instruction follows it (the module asks
+    // again), a time that ran out when nothing does (the attempt then ends). Only this order is looked at, never the text.
+    property bool fingerprintError: false
+    // What the lock says of the reader (LockView.readerMessage): "" (nothing), "refused" (a finger it did not know; it waits for
+    // another) or "stopped" (three of them: the password is needed). Display only: nothing here offers the reader or unlocks.
+    property string readerState: ""
+    readonly property string readerRefusedText: qsTr("Fingerprint not recognised. Try again, or enter your password.")
+    readonly property string readerStoppedText: qsTr("Fingerprint not recognised. Enter your password.")
+    readonly property string readerMessage: root.readerState === "stopped" ? root.readerStoppedText : root.readerState === "refused" ? root.readerRefusedText : ""
 
     function startFingerprint(): void {
         if (!fingerprintFile.available || controller.lockState !== Machine.LOCKED || !sessionLock.secure || fingerprintPam.active || root.fingerprintSpent)
@@ -621,6 +632,7 @@ Singleton {
         fingerprintRetry.stop();
         fingerprintFastEnd.stop();
         root.fingerprintReached = false;
+        root.fingerprintError = false;
         root.fingerprintOpen = true;
         // Bounds a claim that never prompts (fingerprintReachTimedOut); stopped once the reader is reached or the attempt ends.
         fingerprintReach.restart();
@@ -681,6 +693,7 @@ Singleton {
         // ADR-0040 step 4b (IQ-T2 A): the content fades out before the release; Reduce Motion caps it.
         releaseMs: Appearance.duration(Tokens.lockFadeOutMs)
         sleepPending: root.sleepPending
+        lockoutSeconds: () => faillock.waitSeconds()
         onUnlockRequested: root.release()
         onLockStateChanged: {
             // Carried over a soft reload; cleared only by release() (PAM success).
@@ -690,6 +703,7 @@ Singleton {
             // after MaxTries too, as before the pacing.
             if (lockState === Machine.LOCKED) {
                 root.fingerprintSpent = false;
+                root.readerState = "";
                 root.startFingerprint();
             }
         }
@@ -820,6 +834,14 @@ Singleton {
                     authenticating: controller.authenticating
                     releasing: controller.releasing
                     startDim: root.fromDim ? Tokens.idleDimOpacity : 0
+                    displaysOff: root.displaysOff
+                    readerMessage: root.readerMessage
+                    readerReady: root.fingerprintOpen && root.fingerprintReached
+                    layoutLabel: layout.label
+                    onNextLayout: layout.next()
+                    canChangeUser: switchUser.offered && !root.sleepPending
+                    changingUser: switchUser.running
+                    onChangeUser: switchUser.ask()
                     inputEnabled: controller.pamAvailable && !controller.releasing
                     message: controller.pamAvailable ? controller.message : qsTr("Authentication service unavailable. The session stays locked.")
                     // In dev, a visible hint that password checks are off (PAM suppressed), so a GRASSFIELD_DEV value that
@@ -827,7 +849,8 @@ Singleton {
                     notice: {
                         const recovery = root.recoveryDegraded ? qsTr("Crash recovery unavailable: the lock state could not be saved.") : "";
                         const dev = controller.pamSuppressed ? qsTr("dev: password checks disabled") : "";
-                        return recovery !== "" && dev !== "" ? qsTr("%1 · %2").arg(dev).arg(recovery) : recovery + dev;
+                        const other = switchUser.failed ? qsTr("The login screen for another person could not be opened. This session stays locked.") : "";
+                        return [dev, recovery, other].filter(t => t !== "").join(" · ");
                     }
                     onSubmitted: password => controller.submit(password)
                     onEdited: controller.clearMessage()
@@ -871,6 +894,15 @@ Singleton {
         // pam_fprintd's instruction ("place your finger", never read): the reader was reached. Only whether the line is an
         // error is looked at; nothing of the conversation is shown or logged.
         onPamMessage: {
+            // A finger was refused when the module, after a line of error, asks for one again (readerState).
+            if (root.fingerprintOpen && root.fingerprintReached) {
+                if (fingerprintPam.messageIsError) {
+                    root.fingerprintError = true;
+                } else if (root.fingerprintError) {
+                    root.fingerprintError = false;
+                    root.readerState = "refused";
+                }
+            }
             if (root.fingerprintOpen && !root.fingerprintReached && !fingerprintPam.messageIsError) {
                 root.fingerprintReached = true;
                 fingerprintReach.stop();
@@ -887,6 +919,7 @@ Singleton {
                 // Wrong fingers: the password is needed (see fingerprintSpent).
                 root.fingerprintOpen = false;
                 root.fingerprintSpent = true;
+                root.readerState = "stopped";
                 fingerprintFastEnd.stop();
                 fingerprintReach.stop();
             } else {
@@ -1086,6 +1119,7 @@ Singleton {
         path: "/etc/passwd"
         printErrors: false
         onLoaded: {
+            switchUser.accounts = text();
             if (root.shownLogin === "")
                 root.shownLogin = Machine.loginForHome(text(), Quickshell.env("HOME") ?? "");
             root.userName = Machine.displayName(text(), root.loginName);
@@ -1109,6 +1143,23 @@ Singleton {
         motion: root.motion
         authorizing: root.authorizing
         securityKeyboard: root.securityKeyboard
+    }
+
+    // pam_faillock's count of this account's refused passwords, for the sentence after a refusal (display only).
+    Faillock {
+        id: faillock
+        user: root.loginName ?? ""
+        service: "omarchy-lock-password"
+    }
+
+    // The keyboard layout in use, shown in the field when there are several, and "Change User" (ADR-0082). Neither can unlock.
+    LockLayout {
+        id: layout
+        wanted: controller.locked
+    }
+
+    LockSwitchUser {
+        id: switchUser
     }
 
     // The account picture, made by this process (display only).

@@ -6,7 +6,7 @@ import "TerminalThemes.js" as TerminalThemes
 // Settings > Appearance: Light / Dark / Auto thumbnails; the Mist (Material: Opaque, Mist or Light Mist, cahier des charges Q-8,
 // docs/design-system.md section 4.2; Transparency: a preview over the Grassfield artwork and a slider from clear to tinted);
 // Theme: the accent colours and the text highlight colour; the icon style (and its tint colour when Tinted) and the folder
-// colour. Then Live previews (material.profile: how live the window previews and moving wallpapers are) and Density, and
+// colour. Then Effects (material.profile: the blur, how live the window previews and moving wallpapers are) and Density, and
 // Terminal and Developer Apps (ADR-0045 OC-11: Omarchy's theme follows the appearance; the shell applies it,
 // services/TerminalTheme.qml). Reduce Transparency and Reduce Motion are in Accessibility > Display.
 SettingsPage {
@@ -260,15 +260,15 @@ SettingsPage {
     }
 
     SettingsGroup {
-        // material.profile is not the Mist: it sets how live the window previews (Overview, Dock) and moving wallpapers are,
-        // so its row says that (UI audit of 2026-12-09, 5.10: it was "Mist effects").
+        // material.profile, the cahier's three profiles (section 5.2, Performance): the passes of the Mist's blur, none in Reduced, and how live
+        // the window previews (Overview, Dock) and moving wallpapers are (UI audit of 2026-12-24, A11-25: it set the previews alone).
         SettingsRow {
-            title: qsTr("Live previews")
-            subtitle: qsTr("Full keeps window previews and moving wallpapers live, Balanced refreshes them less often, Reduced shows still images.")
+            title: qsTr("Effects")
+            subtitle: qsTr("Full keeps window previews and moving wallpapers live and blurs the most. Balanced refreshes them less often. Reduced shows still images and does not blur.")
 
             ComboBox {
                 inline: true
-                accessibleName: qsTr("Live previews")
+                accessibleName: qsTr("Effects")
                 model: [{id: "full", text: qsTr("Full")}, {id: "balanced", text: qsTr("Balanced")}, {id: "reduced", text: qsTr("Reduced")}]
                 value: root.store.value("material.profile")
                 onPicked: id => root.store.set("material.profile", id)

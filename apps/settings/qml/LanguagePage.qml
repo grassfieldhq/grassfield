@@ -29,8 +29,10 @@ SettingsPage {
     property string language: ""
     readonly property bool installed: root.backend.omarchyLanguage === true
     readonly property string note: General.languageNote(root.installed, root.system.dev, root.listAnswered, root.languages.length)
-    // The session's language (its LANG: the locale Settings itself runs in).
-    readonly property string sessionLanguage: General.languageName(Qt.locale().nativeLanguageName, Qt.locale().name)
+    // The language of Settings' words ("fr_FR": main.cpp). The default locale may be another region's (region.formats).
+    readonly property string uiLanguage: Qt.uiLanguage !== "" ? Qt.uiLanguage : Qt.locale().name
+    // The session's language (its LANG).
+    readonly property string sessionLanguage: General.languageName(Qt.locale(root.uiLanguage).nativeLanguageName, root.uiLanguage)
     // The language sent to omarchy-language until it answered, then the one to log in again for. Whether it still runs is the
     // Backend's (a visit while it runs shows it and cannot start a second one).
     property string pending: ""
@@ -41,8 +43,8 @@ SettingsPage {
     readonly property var regions: root.backend ? root.backend.regionLocales() : []
     readonly property string formats: root.store.value("region.formats")
     // The formats the shell uses (General.formatsLocale, the Translator's rule): the language in the chosen region, else the
-    // language's own (Settings itself runs in the language's).
-    readonly property var formatsLocale: General.formatsLocale(Qt.locale().name, root.formats)
+    // language's own.
+    readonly property var formatsLocale: General.formatsLocale(root.uiLanguage, root.formats)
     // A fixed sample, so the formats compare: 19 August of this year, 1 234 567.89.
     readonly property date sample: new Date(new Date(root.now).getFullYear(), 7, 19)
 
@@ -64,7 +66,7 @@ SettingsPage {
 
     // Choosing the language's own region stores "auto" (the formats then follow a later language change).
     function setRegion(name: string): void {
-        root.store.set("region.formats", name === Qt.locale().name ? "auto" : name);
+        root.store.set("region.formats", name === root.uiLanguage ? "auto" : name);
     }
 
     Component.onCompleted: {
@@ -197,7 +199,7 @@ SettingsPage {
                 inline: true
                 accessibleName: qsTr("Region")
                 model: root.regions.map(r => ({id: r.name, text: r.territory}))
-                value: root.formats !== "auto" ? root.formats : Qt.locale().name
+                value: root.formats !== "auto" ? root.formats : root.uiLanguage
                 onPicked: id => root.setRegion(id)
             }
         }

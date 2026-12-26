@@ -8,6 +8,7 @@ import "../../shell/saver/SaverModel.js" as SaverModel
 // saver's wiring of the UI audit of 2026-12-09, 10.3 (banners held, nothing moving while the displays are off, the stepped
 // drift, both clocks moving, the lock's tokens, the window's name).
 TestCase {
+    id: testCase
     name: "SaverModel"
 
     function source(path) {
@@ -132,6 +133,44 @@ TestCase {
         compare(Tokens.saverDateWeight, Tokens.lockDateWeight);
         compare(Tokens.saverWallpaperDimOpacity, Tokens.lockDimOpacity);
         compare(Tokens.saverDriftFrameMs, Tokens.wallpaperMovingFrameMs);
+    }
+
+    // The lines of Saver.qml that decide what shows while a lock starts, run beside the UI's own chain: the state the security process
+    // publishes (LockClient), SessionState bound to it one property at a time as shell.qml does, in either order. The saver never
+    // hides between "unlocked" and "locked" (the desktop showed there: the audit of 2026-12-24, A1-13).
+    function test_theSaverStaysUntilTheLockHolds_data() {
+        return [{tag: "locked first", first: "locked"}, {tag: "lockStarting first", first: "lockStarting"}];
+    }
+
+    function test_theSaverStaysUntilTheLockHolds(data) {
+        const saver = source("shell/saver/Saver.qml");
+        const line = re => {
+            const m = re.exec(saver);
+            verify(m !== null, String(re));
+            return m[0].replace(/SessionState\./g, "session.").replace(/LockClient\./g, "client.");
+        };
+        const second = data.first === "locked" ? "lockStarting" : "locked";
+        const text = "import QtQuick\nimport \"" + Qt.resolvedUrl("../../shell/lib/LockState.js") + "\" as LockState\nItem {\nid: root\n"
+            + "property bool dismissed: false\nproperty bool startedByHand: false\nproperty var seen: []\nproperty var slideFiles: ({})\nproperty alias client: client\n"
+            + "QtObject { id: monitor; property bool enabled: !session.locked; property bool isIdle: true }\n"
+            + "QtObject { id: client; property bool known: true; property bool stale: false; property string state: 'unlocked'\n"
+            + "readonly property bool locked: LockState.uiLocked(known, stale, state, false)\nreadonly property bool lockStarting: LockState.uiLockStarting(known, stale, state) }\n"
+            + "QtObject { id: session; property bool locked: false; property bool lockStarting: false }\n"
+            + "Binding { target: session; property: '" + data.first + "'; value: client." + data.first + " }\n"
+            + "Binding { target: session; property: '" + second + "'; value: client." + second + " }\n"
+            + line(/^ *property bool wasShown: false$/m) + "\n" + line(/^ *readonly property bool shown: .*$/m) + "\n"
+            + "onShownChanged: { root.seen.push(shown); " + line(/root\.wasShown = shown;/) + " }\n"
+            + "Component.onCompleted: root.wasShown = root.shown\n}";
+        const rig = Qt.createQmlObject(text, testCase, "SaverUntilTheLockHolds");
+        verify(rig.shown, "idle: the saver shows");
+        rig.seen = [];
+        rig.client.state = "locking";
+        verify(rig.shown);
+        compare(rig.seen, [], "it never hid while the lock was asked for");
+        rig.client.state = "locked";
+        verify(!rig.shown, "the lock holds");
+        rig.client.state = "unlocked";
+        rig.destroy();
     }
 
     function test_viewWiring() {

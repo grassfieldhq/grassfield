@@ -104,6 +104,12 @@ ShellRoot {
         property: "busInhibited"
         value: MenuBridge.screenSaverInhibited
     }
+    // A player that plays keeps the computer from going to sleep by itself (`idle playing`), nothing else.
+    Binding {
+        target: LockClient
+        property: "mediaPlaying"
+        value: Media.playing
+    }
     // Where the lock's clouds came to rest (published with the lock state): the desktop draws them there (ADR-0040 step 9).
     Connections {
         target: LockClient
@@ -205,6 +211,12 @@ ShellRoot {
         target: Appearance
         property: "textScale"
         value: Settings.textSize
+    }
+
+    Binding {
+        target: Appearance
+        property: "effects"
+        value: Settings.materialProfile
     }
 
     Binding {

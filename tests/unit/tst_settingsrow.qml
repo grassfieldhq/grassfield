@@ -314,6 +314,60 @@ TestCase {
         compare(row.toggledTo, [false]);
     }
 
+    // R-5.4.3: a click anywhere on the row of one switch, or of one check box, is that control's (the switch is 16 px tall in a row of
+    // 38: a click on its name, in the gap or just above it did nothing). A row with more than one control keeps each to itself.
+    Component {
+        id: twoControlsRow
+        SettingsQml.SettingsRow {
+            title: "Two"
+            Toggle {
+                accessibleName: "Two"
+            }
+            Button {
+                text: "Options"
+            }
+        }
+    }
+
+    function test_theWholeRowIsTheControls() {
+        const group = createTemporaryObject(groupComponent, testCase);
+        const row = createTemporaryObject(plainRow, columnOf(group));
+        waitForRendering(group);
+        const toggle = findByName(row, "rowControls").visibleChildren[0];
+        const asked = [];
+        toggle.toggled.connect(value => asked.push(value));
+        mouseClick(row, Tokens.settingsRowInset + 4, row.height / 2);
+        mouseClick(row, row.width / 2, row.height / 2);
+        mouseClick(row, row.width - Tokens.settingsRowInset - 4, 4);
+        compare(asked, [true, true, true], "the name, the gap and above the switch");
+        mouseClick(row, row.width - Tokens.settingsRowInset - toggle.width / 2, row.height / 2);
+        compare(asked.length, 4, "the switch itself answers once");
+        toggle.enabled = false;
+        mouseClick(row, Tokens.settingsRowInset + 4, row.height / 2);
+        compare(asked.length, 4, "not while it is disabled");
+    }
+
+    function test_theWholeRowIsTheCheckBoxs() {
+        const group = createTemporaryObject(groupComponent, testCase);
+        const row = createTemporaryObject(checkRow, columnOf(group));
+        waitForRendering(group);
+        mouseClick(row, row.width / 2, row.height / 2);
+        compare(row.toggledTo, [false]);
+        row.checkEnabled = false;
+        mouseClick(row, row.width / 2, row.height / 2);
+        compare(row.toggledTo, [false], "not while the box is disabled");
+    }
+
+    function test_twoControlsKeepTheirClicks() {
+        const group = createTemporaryObject(groupComponent, testCase);
+        const row = createTemporaryObject(twoControlsRow, columnOf(group));
+        waitForRendering(group);
+        const asked = [];
+        findByName(row, "rowControls").visibleChildren[0].toggled.connect(value => asked.push(value));
+        mouseClick(row, Tokens.settingsRowInset + 4, row.height / 2);
+        compare(asked, []);
+    }
+
     // A status line leads with its dot; an info button sits at the trailing end; the row is the action.
     function test_statusLineAndInfoButton() {
         const group = createTemporaryObject(groupComponent, testCase);

@@ -41,6 +41,7 @@
 #include "accounts.h"
 #include "qtbuscaller.h"
 #include "systemguard.h"
+#include "../../../ui/i18n/translationloader.h"
 
 
 #ifndef GRASSFIELD_DEV_BINDINGS
@@ -866,7 +867,7 @@ QVariantMap Backend::zoneInfo(const QString &zone) const
     if (zone.isEmpty() || !tz.isValid())
         return {};
     const QDateTime now = QDateTime::currentDateTime();
-    const QLocale locale;
+    const QLocale locale = grassfield::i18n::uiLocale();
     const QLocale::Territory territory = tz.territory();
     return {{"longName", tz.displayName(now, QTimeZone::LongName, locale)},
             {"shortName", tz.displayName(now, QTimeZone::ShortName, locale)},
@@ -886,7 +887,7 @@ int Backend::zoneOffsetAt(const QString &zone, double ms) const
 QVariantMap Backend::layoutNames() const
 {
     // The app's language ("fr_FR", then "fr"); English is the source, so it has nothing to translate.
-    const QString name = QLocale().name();
+    const QString name = grassfield::i18n::uiLocale().name();
     if (name == QLatin1String("C") || name.startsWith(QLatin1String("en")))
         return {};
     // xkeyboard-config 2.45 and later name the catalogue after the major version, and keep the plain name beside it.
@@ -906,9 +907,9 @@ QVariantMap Backend::layoutNames() const
 
 QVariantList Backend::regionLocales() const
 {
-    // The default locale is the UI language (translationloader.h). A region's name carries the script only when it is not
+    // The regions of the UI language, never of the default locale's (which follows the region chosen). A region's name carries the script only when it is not
     // the one the language and territory imply ("sr_Latn_RS", but "fr_CH").
-    const QLocale ui;
+    const QLocale ui = grassfield::i18n::uiLocale();
     QList<QLocale> found;
     QStringList names;
     for (const QLocale &l : QLocale::matchingLocales(ui.language(), QLocale::AnyScript, QLocale::AnyTerritory)) {
@@ -930,6 +931,11 @@ QVariantList Backend::regionLocales() const
     for (int i : order)
         out << QVariantMap{{"name", names[i]}, {"territory", found[i].nativeTerritoryName()}};
     return out;
+}
+
+void Backend::applyRegion(const QString &formats) const
+{
+    grassfield::i18n::applyRegion(QJsonObject{{QStringLiteral("region"), QJsonObject{{QStringLiteral("formats"), formats}}}});
 }
 
 bool Backend::omarchyLanguage() const

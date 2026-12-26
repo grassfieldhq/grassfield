@@ -302,6 +302,10 @@ Window {
         backend: root.backend
     }
 
+    // Settings' own dates and numbers follow the region chosen on its page, at once (Backend::applyRegion).
+    readonly property string regionFormats: cfg.value("region.formats") ?? "auto"
+    onRegionFormatsChanged: root.backend?.applyRegion?.(root.regionFormats)
+
     SystemService {
         id: sys
         backend: root.backend
@@ -525,6 +529,10 @@ Window {
             acceptedButtons: Qt.NoButton
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: false
+            // The selected row holds the list's focus, so a screen reader says the page the list is entered on and each one the arrows
+            // open (R-8.2); without it the focus stayed on the first row. The view itself is moved by showSelected alone.
+            currentIndex: root.filtered.findIndex(e => e.id === root.selectedId || e.id === root.parentOf(root.selectedId))
+            highlightFollowsCurrentItem: false
             // Nothing to move to while the search finds nothing.
             activeFocusOnTab: root.filtered.length > 0
             Accessible.role: Accessible.List

@@ -1,5 +1,7 @@
 #include "filelogic.h"
 
+#include "foldtext.h"
+
 #include <QCollator>
 #include <QCoreApplication>
 
@@ -560,15 +562,7 @@ QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded)
 
 QString foldForMatch(const QString &text)
 {
-    const QString decomposed = text.normalized(QString::NormalizationForm_D);
-    QString out;
-    out.reserve(decomposed.size());
-    for (const QChar c : decomposed) {
-        const QChar::Category cat = c.category();
-        if (cat != QChar::Mark_NonSpacing && cat != QChar::Mark_SpacingCombining && cat != QChar::Mark_Enclosing)
-            out.append(c);
-    }
-    return out.toCaseFolded().normalized(QString::NormalizationForm_C);
+    return grassfield::apps::foldText(text);
 }
 
 bool nameMatchesFilter(const QString &name, const QString &filter)

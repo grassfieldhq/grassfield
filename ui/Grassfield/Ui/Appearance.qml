@@ -222,6 +222,9 @@ QtObject {
     // Settings > Appearance > Material (material.level, cahier des charges Q-8): "opaque" (effectiveTransparency 0, as Reduce
     // Transparency), "mist" (the default) or "light" (Light Mist, the class densities x mist.levelLightScale).
     property string mistLevel: "mist"
+    // The effects (Settings > Appearance > Effects, material.profile; cahier des charges section 5.2, Performance): full | balanced |
+    // reduced. How many passes the compositor blurs with; none in reduced, where a surface keeps its tint and its grain.
+    property string effects: "balanced"
     // The tint alpha of each class at the Mist level, [light, dark] (design system section 4.3), and whether the class carries
     // text over its backdrop (`legible`): its tint is then never under the legibility floor (mistFloor). The Dock's shelf and
     // veil carry none; the lock screen draws its Mist itself (shell/security/lock/LockView.qml, ADR-0068 lot 6: the dark tint at
@@ -430,11 +433,16 @@ QtObject {
     // pass count for every surface (ext-background-effect and layer rules take no per-surface strength), so the shell asks
     // for the value of the current transparency. Linear from blurSizeMin (0+) to blurSizeMax (1), 18 at the default 0.25.
     function blurSize(t: real): int {
-        return Math.round(Tokens.materialBlurSizeMin + (Tokens.materialBlurSizeMax - Tokens.materialBlurSizeMin) * clamp01(t));
+        // Light Mist blurs less, by the recipe's own two blurs (mist.blurLight to mist.blurMist).
+        const level = mistLevel === "light" ? Tokens.mistBlurLight / Tokens.mistBlurMist : 1;
+        return Math.round((Tokens.materialBlurSizeMin + (Tokens.materialBlurSizeMax - Tokens.materialBlurSizeMin) * clamp01(t)) * level);
     }
 
+    // 0: no blur at all.
     function blurPasses(t: real): int {
-        return clamp01(t) < Tokens.materialBlurPassesFrom ? Tokens.materialBlurPassesLight : Tokens.materialBlurPassesFull;
+        if (effects === "reduced")
+            return 0;
+        return effects !== "full" || clamp01(t) < Tokens.materialBlurPassesFrom ? Tokens.mistBlurPassesBalanced : Tokens.mistBlurPassesFull;
     }
 
     // What the compositor is asked for now (Reduce Transparency: opaque surfaces request no blur; the minimum is kept).

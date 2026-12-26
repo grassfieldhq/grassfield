@@ -68,9 +68,11 @@ TestCase {
 
     // The control outline of Increase Contrast: the material border colour at the border opacity. (A Rectangle reports a
     // 1-wide black border even when it draws none, so the width alone does not tell.)
+    // What is off always has its own edge (control.offEdgeOpacity, tst_offcontrols.qml), which Increase Contrast makes stronger.
     function outlined(rect) {
+        const drawn = opacity => Qt.colorEqual(rect.border.color, Appearance.withAlpha(Appearance.colors.materialBorder, opacity));
         return rect.border.width === Tokens.controlBorderWidth
-            && Qt.colorEqual(rect.border.color, Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity));
+            && (drawn(Tokens.materialBorderOpacity) || (Appearance.increaseContrast && drawn(Tokens.controlOffEdgeOpacity)));
     }
 
     // Every visible rectangle of `control` (the control itself included: a RimmedCapsule is one) that carries the outline: a

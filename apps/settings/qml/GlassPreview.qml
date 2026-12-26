@@ -54,7 +54,7 @@ Item {
         MultiEffect {
             anchors.fill: parent
             source: artwork
-            blurEnabled: !root.opaque
+            blurEnabled: !root.opaque && Appearance.effects !== "reduced"
             blur: 1
             blurMax: Tokens.settingsGlassControlHeight
             maskEnabled: true

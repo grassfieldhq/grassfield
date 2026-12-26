@@ -14,6 +14,8 @@ import Grassfield.Ui
 //   - slider row: `wide` (the control takes the trailing half of the row, so the sliders of a group line up);
 //   - info and more buttons: InfoButton, MoreButton declared inside, as any control;
 //   - check row: `check` (a check box before the title: `checkedState` in, checkToggled(bool) out);
+//   - the row of one switch, or of one check box: a click anywhere on it is a click on that control (R-5.4.3: a switch is 16 px
+//     tall in a row of 38). A row with several controls keeps each to itself;
 //   - a monochrome `symbol` in the secondary ink (never a coloured tile), an app's picture (`appIcon`) or a picture of the
 //     page's own (`leading`) before the title.
 // Heights come from one scale (settings.rowHeight, settings.rowHeightTall; both follow density, R-5.4.2) and grow with the
@@ -77,6 +79,8 @@ T.AbstractButton {
     }
 
     readonly property bool interactive: root.navigation || root.activatable
+    // The one control of the row, a switch (null: none, another kind, or several).
+    readonly property Toggle soleSwitch: slot.visibleChildren.length === 1 ? slot.visibleChildren[0] as Toggle : null
     // The separator above every row but the first takes its pixel.
     readonly property real separator: root.Positioner.index > 0 ? PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio) : 0
     readonly property bool hasSymbol: root.symbol !== ""
@@ -138,6 +142,18 @@ T.AbstractButton {
     // A click on the row takes the ring away even while it keeps the focus (the ring is the keyboard's alone).
     property bool pointerFocused: false
     onPressed: root.pointerFocused = true
+    // Not an action of its own: the click is the switch's, or the check box's. A row that is one says so with onClicked.
+    onClicked: {
+        if (root.interactive)
+            return;
+        if (root.check) {
+            if (root.checkEnabled)
+                root.checkToggled(!root.checkedState);
+        } else if (root.soleSwitch && root.soleSwitch.enabled) {
+            root.soleSwitch.forceActiveFocus();
+            root.soleSwitch.toggled(!root.soleSwitch.checked);
+        }
+    }
     onActiveFocusChanged: if (!root.activeFocus)
         root.pointerFocused = false
     Keys.onPressed: event => {

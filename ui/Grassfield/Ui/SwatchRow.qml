@@ -120,6 +120,9 @@ FocusScope {
                 Accessible.name: swatch.modelData.name
                 Accessible.checkable: true
                 Accessible.checked: (swatch.modelData.state ?? 0) === 2
+                // The keyboard stays on the row (or on the menu around it): the swatch the keys reached is said through this state.
+                Accessible.focusable: true
+                Accessible.focused: root.enabled && root.currentIndex === swatch.index
                 Accessible.onPressAction: if (root.enabled) root.chosen(swatch.index)
 
                 MouseArea {

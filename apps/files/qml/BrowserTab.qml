@@ -1029,10 +1029,11 @@ FocusScope {
         const fresh = now - root.typeTime > Tokens.filesTypeaheadResetMs;
         root.typeBuffer = TypeAhead.extend(root.typeBuffer, text, now - root.typeTime, Tokens.filesTypeaheadResetMs);
         root.typeTime = now;
-        // A new search starts after the current item so repeating a letter cycles through matches.
+        // A new search starts after the current item, and so does a letter typed again quickly ("rr"): the same letter goes from one
+        // match to the next, as in the menus and the lists (TypeAhead).
         const current = model.currentRow;
-        const from = fresh && current >= 0 ? current + 1 : Math.max(0, current);
-        const row = model.findPrefix(root.typeBuffer, from);
+        const from = (fresh || TypeAhead.stepping(root.typeBuffer)) && current >= 0 ? current + 1 : Math.max(0, current);
+        const row = model.findPrefix(TypeAhead.needle(root.typeBuffer), from);
         if (row >= 0)
             model.select(row, 0);
     }

@@ -146,9 +146,9 @@ groups other than the administrator right (user accounts are the Users pane sinc
      accent colours; the selection of text in fields and editors, in the shell, Settings, Files and Preview). Then Icon style
      (ADR-0014: `icons.mode`, four sample icons through the real TintedIcon), Tint colour (`icons.tint`, a pop-up shown only
      with Tinted: Automatic = the accent, or one of eight colours) and Folder colour (`icons.folderColor`, a pop-up: Automatic
-     = the accent, Icon theme, or one of eight colours; docs/specs/ui.md, Folder colours). Then Live previews (`material.profile`:
-     full/balanced/reduced, how live the window previews of the Overview and the Dock and moving wallpapers are; fr « Aperçus en
-     direct »; Glass effects before lot 6, then Mist effects, renamed by the UI audit of 2026-12-09, 5.10: it is not the Mist) and Density (`density`: Comfort, the default, Compact or Dense; fr « Densité »:
+     = the accent, Icon theme, or one of eight colours; docs/specs/ui.md, Folder colours). Then Effects (`material.profile`:
+     full/balanced/reduced, the cahier's three profiles, § 5.2: the Mist's blur in 3 passes, 2, or none, and how live the window previews of
+     the Overview and the Dock and moving wallpapers are; fr « Effets »; "Live previews" until 2026-12-25, when it set the previews alone) and Density (`density`: Comfort, the default, Compact or Dense; fr « Densité »:
      « Confort », « Compacte », « Dense »; cahier des charges R-5.4, R-8.1: the tokens marked `density` scale by 1, 0.875 or
      0.75, a hit target never under 24, text keeps its size; docs/specs/ui.md, Density). Last, Terminal and Developer Apps (ADR-0045 OC-11; fr « Terminal et apps de
      développement »), Grassfield's own group, in the pane's rows, switch and inline pop-ups (OC-0.7): Match Appearance
@@ -533,7 +533,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
 - ADR-0045 (OC-0.7, honesty rule; owner decision Q-40 keeps them as the written exceptions, "Omarchy's terminal: the exceptions" above): what no system service exposes still opens Omarchy's own script in Omarchy's terminal, behind a sheet that says why: the first fingerprint setup and its removal (fprintd's install and the PAM edits), the security key's setup and removal (pam-u2f, the key's registration), Remote Login's first setup (OpenSSH, the firewall rule, the authorized key), hibernation's setup and removal (the swap file, initramfs and boot entry), Dictation's install, model and removal (voxtype's model picker is interactive; Settings does not edit voxtype's own configuration), and the disk password when UDisks2 does not answer. Those are terminal windows, not Grassfield surfaces.
 - Remote Login's switch makes two polkit requests the first time (systemd's manage-unit-files, then manage-units) unless polkit keeps the first answer; no daemon reload follows (a third request): the unit file state is read from the disk. Turning it off stops the server but leaves Omarchy's firewall rule and authorized keys (Omarchy's removal script is not used).
 - Disk Encryption follows the root file system to its LUKS device only when one lies directly under the other (no LVM or other layer between them is followed); otherwise Change Password… opens Omarchy's terminal. UDisks2 keeps libblockdev's key derivation defaults, not Omarchy's `--pbkdf argon2id --iter-time 2000`.
-- Fingerprint: the lock screen shows nothing of fprintd's conversation (it runs beside the password silently and unlocks on a match); the polkit sheet (shell/security/polkit, unchanged by ADR-0045) shows fprintd's lines as its grey note (a failed match in red) while its Allow button waits for the password prompt that follows the reader; a password typed and sent before that prompt is emptied, not sent. After three failed matches the lock screen stops using the reader until it locks again.
+- Fingerprint: the lock screen shows nothing of fprintd's own words (it runs beside the password and unlocks on a match); its line says, in Grassfield's, that the reader waits, that a finger was not recognised and that the password is needed (since 2026-12-25); the polkit sheet (shell/security/polkit, unchanged by ADR-0045) shows fprintd's lines as its grey note (a failed match in red) while its Allow button waits for the password prompt that follows the reader; a password typed and sent before that prompt is emptied, not sent. After three failed matches the lock screen stops using the reader until it locks again.
 - Hibernation is in Battery and in Energy (a desktop without a battery), the same group (`HibernationGroup.qml`); Energy has no Options… button, so the group is its last.
 - Dictation: while voxtype is installed, Ctrl-Super-X is Grassfield's even with Dictation off (it then does nothing); Omarchy's install notice still names F9, which the Grassfield session does not bind.
 
@@ -600,7 +600,8 @@ role, the value or the count in its accessible name); activatable row (`activata
 network, connect a device); slider row (`wide`: the control takes the row's trailing half, so the sliders of a group line up;
 `LevelRow`, `LabelledSlider` for a slider with its end labels); check row (`check`); selected row (`selected`, Login Items).
 The keyboard focus ring sits inside the group's edge on an interactive row and shows for the keyboard only (a click takes it away
-even while the row keeps the focus); a held row shows the pressed plate; every control keeps its own name.
+even while the row keeps the focus); a held row shows the pressed plate; every control keeps its own name. The row of one switch or of one check box is that control's whole target (R-5.4.3): a click on
+its title, in the gap or above the switch flips it; a row with several controls keeps each click to its own.
 
 Heights come from one scale that follows density (R-5.4.2): `settings.rowHeight` (38: one line) and `settings.rowHeightTall`
 (52: a line under the title, or a picture), and grow with the text (Text Size): the text keeps `spacing.sm` above and below, a

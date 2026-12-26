@@ -60,6 +60,13 @@ FocusScope {
     // field, whose Return moves on to Verify: opus review of step 9b, MINOR-1). True for the lock and the authorization
     // sheet.
     property bool submitOnReturn: true
+    // A host's first look at a key, before the text input: function(event): bool, true when the host took it (the lock: the key that
+    // only woke the displays). null: none.
+    property var keyFilter: null
+
+    // The window has the keyboard. The focus inside a window is given before (a sheet shown without the keyboard: a held request):
+    // the ring and the caret wait for it, so they never promise a field that takes no key. Display only.
+    readonly property bool keyboardHere: root.Window.active
 
     readonly property bool empty: input.length === 0
     // How many characters are typed (a new password's strength meter reads only this, never the text).
@@ -78,8 +85,13 @@ FocusScope {
     opacity: enabled ? 1 : Tokens.materialDisabledOpacity
     Accessible.role: Accessible.EditableText
     Accessible.name: root.accessibleName
+    // Qt gives assistive technologies no name for a password text: the description, which it keeps, says which field it is.
+    Accessible.description: root.reveal ? "" : root.accessibleName
     Accessible.passwordEdit: !root.reveal
     Accessible.focusable: true
+    // Tab and Shift+Tab reach the field, in the reading order (R-8.3). On the scope, not on its text input: a host's KeyNavigation
+    // (the login screen's) still has the first word.
+    activeFocusOnTab: true
 
     QtObject {
         id: priv
@@ -91,6 +103,13 @@ FocusScope {
 
     function clear(): void {
         input.clear();
+    }
+
+    // A letter pressed on another control of the host, which gives the keyboard back to the field (the lock's Change User).
+    // Control characters (Esc, Backspace, Tab) are not letters.
+    function type(letter: string): void {
+        if (root.enabled && !root.busy && !/[\x00-\x1f\x7f]/.test(letter))
+            input.insert(input.cursorPosition, letter);
     }
 
     function submit(): void {
@@ -105,15 +124,29 @@ FocusScope {
     // The shared field box: fill, edge and the ring outside it (display only).
     FieldFrame {
         id: box
+        objectName: "passwordBox"
         anchors.fill: parent
         fieldRadius: root.radius
         color: root.fillColor
         edgeShown: root.focusRing
-        ringShown: root.focusRing && input.activeFocus
+        ringShown: root.focusRing && input.activeFocus && root.keyboardHere
+    }
+
+    // Increase Contrast outlines the lock face's inset too, which has no shared edge: in the field's own text colour, the host's, so
+    // nothing here follows the appearance.
+    Rectangle {
+        objectName: "passwordOutline"
+        anchors.fill: parent
+        visible: !root.focusRing && Appearance.increaseContrast
+        radius: root.radius
+        color: "transparent"
+        border.width: PixelGrid.stroke(Tokens.controlBorderWidth, box.pixelRatio)
+        border.color: Appearance.withAlpha(root.textColor, Tokens.materialBorderOpacity)
     }
 
     TextInput {
         id: input
+        objectName: "passwordText"
         anchors {
             left: parent.left
             right: submitButton.visible ? submitButton.left : parent.right
@@ -122,6 +155,7 @@ FocusScope {
             verticalCenter: parent.verticalCenter
         }
         focus: true
+        cursorVisible: input.activeFocus && !input.readOnly && root.keyboardHere
         clip: true
         readOnly: root.busy
         echoMode: root.reveal ? TextInput.Normal : TextInput.Password
@@ -145,6 +179,10 @@ FocusScope {
             input.deselect()
 
         Keys.onPressed: event => {
+            if (root.keyFilter && root.keyFilter(event)) {
+                event.accepted = true;
+                return;
+            }
             // Guarded: Copy, Cut, Select All and every Shift selection key stop here, before the TextInput sees them.
             if (root.guarded && (event.matches(StandardKey.Copy) || event.matches(StandardKey.Cut) || event.matches(StandardKey.SelectAll)
                     || ((event.modifiers & Qt.ShiftModifier) !== 0 && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Home, Qt.Key_End, Qt.Key_PageUp, Qt.Key_PageDown].indexOf(event.key) >= 0))) {

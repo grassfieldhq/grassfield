@@ -63,6 +63,11 @@ QtObject {
         },
         Binding {
             target: Appearance
+            property: "effects"
+            value: root.config.value("material.profile")
+        },
+        Binding {
+            target: Appearance
             property: "density"
             value: root.config.value("density")
         },

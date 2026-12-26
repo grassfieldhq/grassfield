@@ -70,7 +70,7 @@ selection").
    Date Modified, Date Created, Size, Tags) and Group By; Keep Folders on Top; ascending/descending (the dates and Size
    default descending, the others ascending: `FileLogic::defaultDescending`); show hidden files; name filter (search field).
 3. F3 Selection: click, Shift (range), Ctrl (toggle), Ctrl+A, rubber band (icon, list and column views), keyboard arrows, Home/End,
-   PageUp/PageDown, type-to-select (`files.typeaheadResetMs`, which refers to the one delay `control.typeAheadResetMs`, 1 s;
+   PageUp/PageDown, type-to-select (without case or accents; a letter typed again goes to the next name it begins, as in the menus: `TypeAhead`; `files.typeaheadResetMs`, which refers to the one delay `control.typeAheadResetMs`, 1 s;
    the prefix through Grassfield.Ui's `TypeAhead.extend`, shared with the menus and Settings' lists). The selection is keyed by URL and survives re-sorting.
 4. F4 Views: Icon (thumbnails), List (sortable headers), Columns (miller columns + preview column), Gallery (F15);
    Ctrl+1/2/3/4, View As (item and background menus), the global View menu and the toolbar switcher. The view and the

@@ -27,7 +27,8 @@ measurements.
    `apps/autoappearance.h` for processes outside the shell); the accent follows `accent.color`; Increase Contrast and Reduce
    Motion as the rest of the shell (crossfades ≤ 100 ms).
 3. **Keyboard.** Every control reachable with Tab and Shift+Tab, a visible focus ring (`Appearance.focusRingColor`), Return
-   activates the default button, Esc (and Cmd-.) cancels, Space activates the focused button. A destructive button is never
+   activates the default button (on a check box, a radio button or a switch too), Esc (and Cmd-.) cancels, Space activates the
+   focused button; Tab goes round the surface's own controls and never reaches what is behind it. A destructive button is never
    the default; the copy/move conflict sheet of Files (section 9) follows it since 2026-12-24 (ADR-0035 Q18, amended): its
    default is Keep Both. Focus enters the surface when it maps and returns to the window that asked when it closes (the platform's
    focus-return path, ADR-0012).
@@ -716,8 +717,9 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   (flags 0: queued behind kiod6 when kiod6 holds it, replaced by nobody) only while a shell that draws kind `kio` is
   connected, or while kiod6 runs without it (9-36); it keeps kpasswdserver's rules (sequence numbers, the session cache and
   its quirks, one prompt per window and per server, checks that wait for a query of their server, the user's Cancel kept, a
-  changed name moving its entry) and shows the server sheet: "Enter your name and password for the server “%1”." (a host
-  name only, 9-42), who asked from the caller's credentials ("Asked by the file service for an app." for KIO's worker, KIO under
+  changed name moving its entry) and shows the server sheet: "Enter your name and password for this server.", the server
+  on a line of its own under it, always whole (a host name only, 9-42; since 2026-12-25: cut at the end of the title, two sheets could
+  not be told apart), who asked from the caller's credentials ("Asked by the file service for an app." for KIO's worker, KIO under
   Details, running only
   trusted code, an app's name, or an unidentified program and its executable, 9-43), the realm framed as the server's
   unverified words, the name field (read-only or absent as the caller says; a field of its own, unlike a network's read-only
@@ -1047,7 +1049,7 @@ Rules (fail closed: no answer is ever invented):
   `tests/visual/ipc.sh secrets state` says `ready owned`, build KIO's client (the `g++` line of `tests/security/kio_passwd.sh`)
   and run it on that bus (`env DBUS_SESSION_BUS_ADDRESS=$(cat .dev/bus.address) .dev/build/kio-passwd-client`), typing
   `query sftp://files.example/home - - keep skipcache`: `just shot server-sheet` (the globe glyph, "Enter your name and
-  password for the server “files.example”.", "Asked by the file service for an app.", Remember, held), click past the guard, type a
+  password for this server." with "files.example" under it, "Asked by the file service for an app.", Remember, held), click past the guard, type a
   name and a password, `just shot server-sheet-typed`, Connect (the client prints them); then the same query with
   `Login_failed` as its third field: `just shot server-sheet-retry` (the retry line); with a keyring without a password as
   the nested bus's Secret Service (gnome-keyring started on that bus in a scratch home holding Omarchy's plain-text

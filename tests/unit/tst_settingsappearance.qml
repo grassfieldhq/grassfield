@@ -276,11 +276,11 @@ TestCase {
         }
     }
 
-    // material.profile is named for what it does (UI audit of 2026-12-09, 5.10: it was "Mist effects").
-    function test_livePreviews() {
+    // material.profile is named for what it does: the blur and the previews (the audit of 2026-12-24, A11-25: it set the previews alone).
+    function test_effects() {
         const t = make();
         verify(!named(t.page, "Mist effects"));
-        const profile = named(t.page, "Live previews");
+        const profile = named(t.page, "Effects");
         verify(profile);
         compare(profile.value, "balanced");
         profile.picked("reduced");
