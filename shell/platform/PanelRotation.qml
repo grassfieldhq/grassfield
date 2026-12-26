@@ -36,7 +36,8 @@ Singleton {
         if (request === "")
             return false;
         Hyprland.dispatch(request);
-        settled.restart();
+        // Hyprland says nothing of a turn: the monitors are asked for again once it is done (the Displays pane, the panels' places).
+        Displays.lookAgainSoon();
         return true;
     }
 
@@ -60,13 +61,6 @@ Singleton {
         if (root.turn >= 0 && root.turn !== root.home && monitor !== null)
             root.send(monitor, root.home);
         root.turn = -1;
-    }
-
-    // Hyprland says nothing of a turn: the monitors are asked for again once it is done (the Displays pane, the panels' places).
-    Timer {
-        id: settled
-        interval: 400
-        onTriggered: Hyprland.refreshMonitors()
     }
 
     onAvailableChanged: root.available ? root.follow() : root.goHome()
