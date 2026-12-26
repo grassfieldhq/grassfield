@@ -4,7 +4,8 @@ import Grassfield.Ui
 
 // Grassfield Preview: floating toolbar (sidebar, title and "n of N", previous/next, zoom, rotate, info, search), thumbnail
 // sidebar (the files of the folder when several are open, page thumbnails for PDF) and the view of the current file.
-// Nothing is ever written: zoom, rotation and page are properties of the view.
+// Files are read, never changed, but for a turn that loses nothing (as in Files) and the Trash; a crop, another size or another
+// format is always a copy.
 Window {
     id: viewerWin
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
@@ -79,12 +80,103 @@ Window {
     }
     // File > Print… (owner decision Q-32, docs/specs/preview.md P14): a picture, a PDF or a text shown (not a sound, a video or a
     // file it cannot show); the backend makes it a PDF and the session's Print portal opens Grassfield's print sheet on it.
-    readonly property bool canPrint: content.info.ok === true && viewerWin.fileCount > 0 && !viewerWin.slideshow
+    readonly property bool canPrint: content.info.ok === true && viewerWin.fileCount > 0 && !viewerWin.slideshow && viewerWin.view?.canPrint !== false
                                      && (typeof viewerWin.backend.canPrint !== "function" || viewerWin.backend.canPrint(viewerWin.current))
     function printDocument(): void {
         if (viewerWin.canPrint)
             viewerWin.backend.printFile(viewerWin.current);
     }
+
+    // What is done with the file shown (File and Tools; audit of 2026-12-26, A5-46 and A11-48): the backend does it.
+    readonly property bool canAct: viewerWin.fileCount > 0 && !viewerWin.slideshow && viewerWin.backend.listing !== true && typeof viewerWin.backend.trashFile === "function"
+    readonly property bool canEdit: viewerWin.canAct && viewerWin.onImage && viewerWin.view?.canEdit === true
+    readonly property bool canSend: viewerWin.canAct && viewerWin.backend.localSendAvailable()
+
+    // The Trash, then the next file (the one before, after the last one), as one sorts photos; with none left the window closes.
+    function trashCurrent(): void {
+        if (!viewerWin.canAct)
+            return;
+        const at = viewerWin.current;
+        if (!viewerWin.backend.trashFile(at))
+            return;
+        if (viewerWin.fileCount === 0) {
+            viewerWin.close();
+            return;
+        }
+        viewerWin.current = Math.min(at, viewerWin.fileCount - 1);
+        viewerWin.say(qsTr("In the Trash"));
+    }
+
+    function crop(): void {
+        if (viewerWin.canEdit)
+            viewerWin.view.startCrop();
+    }
+    // The whole picture, or the part the crop keeps.
+    function saveCopy(): void {
+        if (!viewerWin.canEdit)
+            return;
+        const part = viewerWin.view.cropping ? viewerWin.view.cropPart : null;
+        copySheet.focusBack = content;
+        copySheet.ask(content.info.name, part ? part.w : viewerWin.view.dispW, part ? part.h : viewerWin.view.dispH, part !== null, viewerWin.backend.imageFormats());
+    }
+
+    // The thumbnails asked again, by path: a picture that was turned.
+    property var thumbRevisions: ({})
+    Connections {
+        target: viewerWin.backend
+        ignoreUnknownSignals: true
+
+        function onRotated(path: string, error: string): void {
+            if (error === "")
+                viewerWin.thumbRevisions = Object.assign({}, viewerWin.thumbRevisions, {[path]: (viewerWin.thumbRevisions[path] ?? 0) + 1});
+        }
+        function onCopied(): void {
+            viewerWin.say(qsTr("Copied"));
+        }
+        // The copy is beside the picture, in the folder and in the list: it is the one shown now.
+        function onSaved(name: string, index: int): void {
+            viewerWin.current = index;
+            viewerWin.say(qsTr("Saved as “%1”").arg(DisplayName.text(name)));
+        }
+        function onActionFailed(what: string, name: string): void {
+            const file = DisplayName.text(name);
+            failAlert.title = what === "trash" ? qsTr("“%1” couldn’t be moved to the Trash.").arg(file) : what === "rotate" ? qsTr("“%1” couldn’t be turned.").arg(file)
+                : what === "save" ? qsTr("The copy of “%1” couldn’t be saved.").arg(file) : what === "copy" ? qsTr("“%1” couldn’t be copied.").arg(file) : qsTr("“%1” couldn’t be opened.").arg(file);
+            failAlert.message = what === "save" ? qsTr("The picture itself is unchanged. The disk may be full, or this folder can’t be written to.") : qsTr("The file is unchanged.");
+            failAlert.focusBack = content;
+            failAlert.open();
+        }
+    }
+    Connections {
+        target: viewerWin.view
+        ignoreUnknownSignals: true
+
+        function onCropChosen(): void {
+            viewerWin.saveCopy();
+        }
+        function onSaveCopyRequested(): void {
+            viewerWin.saveCopy();
+        }
+    }
+
+    // A short word over the view: what was just done.
+    property string said: ""
+    function say(text: string): void {
+        viewerWin.said = text;
+        sayTimer.restart();
+    }
+    Timer {
+        id: sayTimer
+        interval: 2 * Tokens.searchClipCopiedMs
+        onTriggered: viewerWin.said = ""
+    }
+
+    // A slideshow or a film keeps the displays on while it runs (audit of 2026-12-26, S2-09): not while it is paused, and not while the
+    // window is off screen (the backend watches it).
+    readonly property bool awake: (viewerWin.slideshow && !viewerWin.slideshowPaused) || (content.info.kind === "video" && viewerWin.view?.playing === true)
+    onAwakeChanged: if (typeof viewerWin.backend.keepAwake === "function")
+        viewerWin.backend.keepAwake(viewerWin, viewerWin.awake)
+
     readonly property int pages: viewerWin.view ? viewerWin.view.pageCount : 1
     readonly property bool onImage: content.info.kind === "image" && content.info.ok === true
     // Second line of the title: the position among the files, then the page of a document.
@@ -276,13 +368,13 @@ Window {
     }
     Shortcut {
         sequence: "Left"
-        enabled: viewerWin.fileCount > 1 && !searchInput.activeFocus
+        enabled: viewerWin.fileCount > 1 && !searchInput.activeFocus && viewerWin.view?.cropping !== true
         onActivated: viewerWin.go(-1)
         onActivatedAmbiguously: viewerWin.go(-1)
     }
     Shortcut {
         sequence: "Right"
-        enabled: viewerWin.fileCount > 1 && !searchInput.activeFocus
+        enabled: viewerWin.fileCount > 1 && !searchInput.activeFocus && viewerWin.view?.cropping !== true
         onActivated: viewerWin.go(1)
         onActivatedAmbiguously: viewerWin.go(1)
     }
@@ -303,8 +395,32 @@ Window {
         onActivated: viewerWin.slideshow ? viewerWin.slideshowPaused = !viewerWin.slideshowPaused : viewerWin.view.togglePlay()
     }
     Shortcut {
+        sequences: ["Delete", "Ctrl+Backspace"]
+        enabled: viewerWin.canAct && !searchInput.activeFocus && !copySheet.shown && viewerWin.view?.cropping !== true
+        onActivated: viewerWin.trashCurrent()
+        onActivatedAmbiguously: viewerWin.trashCurrent()
+    }
+    Shortcut {
+        sequence: "Ctrl+K"
+        enabled: viewerWin.canEdit && !copySheet.shown
+        onActivated: viewerWin.crop()
+        onActivatedAmbiguously: viewerWin.crop()
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+E"
+        enabled: viewerWin.canEdit && !copySheet.shown
+        onActivated: viewerWin.saveCopy()
+        onActivatedAmbiguously: viewerWin.saveCopy()
+    }
+    // The picture's menu with the keyboard (audit of 2026-12-26, A8-29; a text has its own).
+    Shortcut {
+        sequences: ["Menu", "Shift+F10"]
+        enabled: typeof viewerWin.view?.openContextMenu === "function" && viewerWin.view.cropping !== true
+        onActivated: viewerWin.view.openContextMenu()
+    }
+    Shortcut {
         sequence: "Esc"
-        enabled: viewerWin.searchOpen || viewerWin.infoOpen || viewerWin.slideshow
+        enabled: (viewerWin.searchOpen || viewerWin.infoOpen || viewerWin.slideshow) && viewerWin.view?.cropping !== true
         onActivated: {
             if (viewerWin.slideshow)
                 viewerWin.endSlideshow();
@@ -519,6 +635,21 @@ Window {
                         kind: "rotateRight"
                     }
                 }
+                ToolButton {
+                    objectName: "cropButton"
+                    visible: viewerWin.onImage
+                    capsule: true
+                    checkable: true
+                    checked: viewerWin.view?.cropping === true
+                    enabled: viewerWin.canEdit
+                    accessibleName: qsTr("Crop")
+                    onClicked: viewerWin.view.cropping ? viewerWin.view.endCrop() : viewerWin.crop()
+
+                    Glyph {
+                        anchors.centerIn: parent
+                        kind: "crop"
+                    }
+                }
             }
 
             // A Markdown document: its rendered text or its source (View > Show Markdown Source).
@@ -616,8 +747,9 @@ Window {
                         textFormat: Text.PlainText
                         // Where the view knows which match it shows (a text), its place among them; else how many there are (a PDF).
                         text: !viewerWin.view || viewerWin.view.matches === undefined ? ""
+                            : viewerWin.view.matches === 0 ? qsTr("No results")
                             : viewerWin.view.matchIndex !== undefined && viewerWin.view.matchIndex >= 0 ? qsTr("%1 of %2").arg(viewerWin.view.matchIndex + 1).arg(viewerWin.view.matches)
-                            : qsTr("%1 found").arg(viewerWin.view.matches)
+                            : qsTr("%n results", "", viewerWin.view.matches)
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
@@ -843,7 +975,7 @@ Window {
                             visible: row.modelData.kind === "image"
                             // Decoded at its size by the provider (image://preview/thumb), twice for a sharp edge.
                             // (by the file's token: an index names another file once the folder is listed, and the cache is on).
-                            source: row.modelData.kind === "image" && !fileList.compact && row.modelData.token !== undefined ? "image://preview/thumb/" + row.modelData.token : ""
+                            source: row.modelData.kind === "image" && !fileList.compact && row.modelData.token !== undefined ? "image://preview/thumb/" + row.modelData.token + (viewerWin.thumbRevisions[row.modelData.path] ? "?" + viewerWin.thumbRevisions[row.modelData.path] : "") : ""
                             // A fixed box (the size follows the picture's own shape).
                             sourceSize: Qt.size(Tokens.previewThumbnailWidth * 2, Tokens.previewThumbnailWidth * 2)
                             asynchronous: true
@@ -877,9 +1009,21 @@ Window {
                         // Other kinds without a picture: a plain tile.
                         Rectangle {
                             anchors.fill: parent
-                            visible: row.modelData.kind !== "image" && !(row.modelData.kind === "text" && snippet.text !== "")
+                            visible: (row.modelData.kind !== "image" || pic.status === Image.Error) && !(row.modelData.kind === "text" && snippet.text !== "")
                             radius: Tokens.radiusControl
                             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+
+                            // What it is, where there is no picture of it (audit of 2026-12-26, A5-50: an empty square).
+                            Icon {
+                                anchors.centerIn: parent
+                                name: ({
+                                        image: "camera",
+                                        video: "film",
+                                        audio: "music-note"
+                                    })[row.modelData.kind] ?? "document"
+                                size: Tokens.controlToolIconSize
+                                color: Appearance.windowSecondary
+                            }
                         }
                     }
 
@@ -958,7 +1102,89 @@ Window {
         searchText: searchInput.text
         // A video or a sound opened in Preview plays at once, as in Quick Look; Play/Pause stays on the bar.
         autoplay: true
+        editable: true
         focus: true
+    }
+
+    // The crop's two answers, over the picture (Return and Escape do the same).
+    Row {
+        objectName: "cropBar"
+        z: 2
+        visible: viewerWin.view?.cropping === true
+        anchors {
+            horizontalCenter: content.horizontalCenter
+            bottom: content.bottom
+            bottomMargin: Tokens.spacingLg
+        }
+        spacing: Tokens.spacingSm
+
+        Button {
+            push: true
+            text: qsTr("Cancel")
+            onClicked: viewerWin.view.endCrop()
+        }
+        Button {
+            objectName: "cropKeep"
+            push: true
+            primary: true
+            text: qsTr("Save This Part…")
+            onClicked: viewerWin.saveCopy()
+        }
+    }
+
+    // What was just done, for a moment, over the foot of the view.
+    Item {
+        objectName: "said"
+        z: 3
+        visible: viewerWin.said !== ""
+        anchors {
+            horizontalCenter: content.horizontalCenter
+            bottom: content.bottom
+            bottomMargin: Tokens.spacingLg
+        }
+        width: Math.min(saidText.implicitWidth + 2 * Tokens.spacingLg, content.width - 2 * Tokens.spacingLg)
+        height: Tokens.toolbarCapsule
+
+        Material {
+            mistClass: "panel"
+            anchors.fill: parent
+            radius: height / 2
+        }
+        ElidedText {
+            id: saidText
+            anchors.fill: parent
+            anchors.leftMargin: Tokens.spacingLg
+            anchors.rightMargin: Tokens.spacingLg
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideMiddle
+            textFormat: Text.PlainText
+            text: viewerWin.said
+            color: Appearance.colors.text
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyBodySize
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: text
+        }
+    }
+
+    SaveCopySheet {
+        id: copySheet
+        onChosen: options => {
+            const view = viewerWin.view;
+            const part = view.cropping ? view.cropPart : null;
+            viewerWin.backend.saveCopy(viewerWin.current, Object.assign({turns: view.ownTurns}, part ? {x: part.x, y: part.y, w: part.w, h: part.h} : {}, options));
+            if (view.cropping)
+                view.endCrop();
+        }
+    }
+
+    // What could not be done: an alert with OK alone.
+    Sheet {
+        id: failAlert
+        objectName: "failAlert"
+        showCancel: false
+        confirmText: qsTr("OK")
     }
 
     // Print… that could not start: an alert with OK alone.

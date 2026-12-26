@@ -3,7 +3,8 @@ import QtQuick
 import Grassfield.Ui
 import "TextInImages.js" as TextInImages
 
-// Image view: fit or zoomed, rotation by quarter turns (view only, the file is never written),
+// Image view: fit or zoomed, rotation by quarter turns (written in the file where nothing is lost by it, as in Files: a JPEG, a PNG, a
+// BMP the person may write; else the view alone turns, and says so), a part of it kept as a copy (CropLayer, docs/specs/preview.md P15),
 // pages of multi-page TIFF through the image provider, animation (GIF, WebP) through AnimatedImage.
 // Select Text in Images (ADR-0045 OC-2, docs/specs/preview.md P13): the text a still image holds can be selected and copied
 // (TextLayer over the picture, Copy and Select All of the Edit menu, Ctrl+C and Ctrl+A, the context menu's Copy Text and
@@ -23,7 +24,7 @@ Item {
     readonly property bool canZoom: true
     readonly property bool canRotate: true
     readonly property bool canSearch: false
-    readonly property string zoomLabel: Math.round(root.viewScale * 100) + "%"
+    readonly property string zoomLabel: qsTr("%1%").arg(Math.round(root.viewScale * 100))
     readonly property int pageCount: root.info.animated ? 1 : (root.info.frames ?? 1)
     property int currentPage: 0
     property int turns: 0
@@ -38,14 +39,44 @@ Item {
 
     onInfoChanged: root.playRequested = false
 
-    // Edit menu (GlobalMenu.qml) and the context menu: the selected text of the picture.
-    readonly property bool canCopy: textLayer.hasSelection
+    // Edit menu (GlobalMenu.qml) and the context menu: the selected text of the picture, else the picture itself.
+    readonly property bool canCopy: textLayer.hasSelection || root.actionable
     readonly property bool canSelectAll: textLayer.hasText
+    // The backend acts on the file (the tests' doubles may not).
+    readonly property bool actionable: root.backend !== null && typeof root.backend.copyImage === "function"
 
     function copy(): void {
         const text = textLayer.selectedText();
-        if (text !== "" && root.backend)
+        if (!root.backend)
+            return;
+        if (text !== "")
             root.backend.copyText(text, false);
+        else if (root.actionable)
+            root.backend.copyImage(root.fileIndex, root.ownTurns);
+    }
+
+    // The quarter turns that are in the file (rotateFile), and what is left to the view alone.
+    property int fileTurns: 0
+    readonly property int ownTurns: ((root.turns - root.fileTurns) % 4 + 4) % 4
+    // A word about the view, under it (Content.qml).
+    readonly property string note: root.ownTurns !== 0 && root.actionable ? qsTr("Turned on the screen only: this file can’t be changed.") : ""
+
+    // A part of the picture is being chosen (Tools > Crop…): `cropPart` in the pixels shown.
+    property bool cropping: false
+    readonly property var cropPart: cropLoader.item?.part ?? null
+    // A still picture of one page, decoded at its own size: what can be cropped, resized and converted.
+    readonly property bool canEdit: root.actionable && !root.animated && root.pageCount === 1 && root.info.reduced !== true
+    signal cropChosen
+
+    function startCrop(): void {
+        if (!root.canEdit)
+            return;
+        root.fit();
+        root.cropping = true;
+    }
+    function endCrop(): void {
+        root.cropping = false;
+        root.forceActiveFocus();
     }
     function selectAll(): void {
         textLayer.selectAll();
@@ -102,7 +133,16 @@ Item {
         root.setZoom(1);
     }
     function rotate(direction: int): void {
+        root.endCropIfAny();
         root.turns = ((root.turns + direction) % 4 + 4) % 4;
+        if (root.actionable && root.backend.canRotateFile(root.fileIndex)) {
+            root.fileTurns = ((root.fileTurns + direction) % 4 + 4) % 4;
+            root.backend.rotateFile(root.fileIndex, direction > 0);
+        }
+    }
+    function endCropIfAny(): void {
+        if (root.cropping)
+            root.endCrop();
     }
     function goToPage(page: int): void {
         root.currentPage = Math.max(0, Math.min(root.pageCount - 1, page));
@@ -164,7 +204,23 @@ Item {
                 page: root.textPage
                 onContextMenuRequested: (x, y) => {
                     const p = textLayer.mapToItem(root, x, y);
-                    root.openTextMenu(p.x, p.y);
+                    root.openMenuAt(p.x, p.y, false);
+                }
+            }
+
+            // The crop, over the picture as it is shown.
+            Loader {
+                id: cropLoader
+                anchors.fill: parent
+                active: root.cropping
+                focus: root.cropping
+                sourceComponent: CropLayer {
+                    pictureWidth: root.dispW
+                    pictureHeight: root.dispH
+                    viewScale: root.viewScale
+                    onChosen: root.cropChosen()
+                    onCanceled: root.endCrop()
+                    Component.onCompleted: forceActiveFocus()
                 }
             }
 
@@ -199,7 +255,14 @@ Item {
         // Double click toggles between Zoom to Fit and Actual Size.
         TapHandler {
             acceptedButtons: Qt.LeftButton
+            enabled: !root.cropping
             onDoubleTapped: root.toggleActualSize()
+        }
+        // The picture's menu, anywhere the text layer does not have its own.
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            enabled: !root.cropping
+            onTapped: point => root.openMenuAt(point.position.x - flick.contentX, point.position.y - flick.contentY, false)
         }
 
         PinchHandler {
@@ -217,7 +280,7 @@ Item {
     // menu has the same keys: each acts on activatedAmbiguously too (GlobalMenu.qml); a Glance has no menu.
     Shortcut {
         sequences: [StandardKey.Copy]
-        enabled: root.canCopy
+        enabled: root.canCopy && !root.cropping
         onActivated: root.copy()
         onActivatedAmbiguously: root.copy()
     }
@@ -228,27 +291,45 @@ Item {
         onActivatedAmbiguously: root.selectAll()
     }
 
-    function openTextMenu(x: real, y: real): void {
-        textMenu.items = [
-            {id: "copy", text: qsTr("Copy Text"), enabled: root.canCopy},
-            {id: "selectAll", text: qsTr("Select All Text"), enabled: root.canSelectAll}
-        ];
+    function openMenuAt(x: real, y: real, keyboard: bool): void {
+        const items = [];
+        if (root.actionable)
+            items.push({id: "copyImage", text: qsTr("Copy Picture")});
+        if (root.canSelectAll)
+            items.push({id: "copy", text: qsTr("Copy Text"), enabled: textLayer.hasSelection}, {id: "selectAll", text: qsTr("Select All Text")});
+        if (root.canEdit && root.editable)
+            items.push({separator: true}, {id: "crop", text: qsTr("Crop…")}, {id: "saveCopy", text: qsTr("Save a Copy…")});
+        textMenu.items = items;
+        textMenu.byKeyboard = keyboard && items.length > 0;
         textMenu.openAt(x, y);
     }
+    // The keyboard's way to it (the Menu key, Shift+F10: the window's Shortcut).
+    function openContextMenu(): void {
+        root.openMenuAt(root.width / 2, root.height / 2, true);
+    }
+    // The window saves copies (the viewer; a Glance only shows).
+    property bool editable: false
+    signal saveCopyRequested
 
     // The picture's context menu (the app windows' one menu host, ADR-0039 step 24).
     MenuPopup {
         id: textMenu
         objectName: "textMenu"
-        accessibleName: qsTr("Text in image")
+        accessibleName: qsTr("Picture")
         focusBack: root
         // Opened at the pointer, kept inside the window near its edges.
         margins: Tokens.spacingSm
         onChosen: id => {
             if (id === "copy")
                 root.copy();
+            else if (id === "copyImage")
+                root.backend.copyImage(root.fileIndex, root.ownTurns);
             else if (id === "selectAll")
                 root.selectAll();
+            else if (id === "crop")
+                root.startCrop();
+            else if (id === "saveCopy")
+                root.saveCopyRequested();
         }
     }
 

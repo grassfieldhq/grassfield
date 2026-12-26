@@ -5,13 +5,20 @@
 #include "previewlogic.h"
 
 #include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusVirtualObject>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QClipboard>
 #include <QGuiApplication>
 #include <QImage>
+#include <QImageReader>
+#include <QMimeData>
 #include <QTemporaryDir>
+#include <QWindow>
 
 #include <gtest/gtest.h>
 
@@ -256,4 +263,248 @@ TEST(PreviewApp, PrintsPicturesPdfsAndTextsOnly)
         qputenv("GRASSFIELD_DEV", dev);
     if (!session.isNull())
         qputenv("GRASSFIELD_SESSION", session);
+}
+
+// ---- what is done with the file shown (audit of 2026-12-26, A5-46, A5-47, A5-50, A7-05, A7-06, A11-48, S2-09)
+
+namespace {
+
+// A picture with one red corner, so that a turn and a crop are seen.
+QString picture(const QTemporaryDir &dir, const QString &name, const QSize &size = QSize(40, 30))
+{
+    QImage image(size, QImage::Format_RGB32);
+    image.fill(Qt::white);
+    for (int y = 0; y < size.height() / 3; ++y)
+        for (int x = 0; x < size.width() / 4; ++x)
+            image.setPixelColor(x, y, Qt::red);
+    const QString path = dir.filePath(name);
+    EXPECT_TRUE(image.save(path, nullptr, 100));
+    return path;
+}
+
+QImage shown(const QString &path)
+{
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    return reader.read();
+}
+
+bool reddish(const QColor &c)
+{
+    return c.red() > 200 && c.green() < 80;
+}
+
+} // namespace
+
+TEST(PreviewApp, SaysOneWeightAndWhyThereIsNothing)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    write(dir.filePath(QStringLiteral("a.txt")), QByteArray(3600 * 1000, 'x') + "\n");
+    write(dir.filePath(QStringLiteral("empty.txt")), "");
+    PreviewApp app({dir.filePath(QStringLiteral("a.txt")), dir.filePath(QStringLiteral("empty.txt")), dir.filePath(QStringLiteral("gone.txt"))}, {}, false);
+    const QVariantMap info = app.inspect(0);
+    EXPECT_EQ(info.value(QStringLiteral("size")).toString(), QStringLiteral("3.60 MB")) << "as Files writes it: units of 1000";
+    // A long text shows its beginning, and says so; it is not printed as if it were whole.
+    EXPECT_TRUE(info.value(QStringLiteral("ok")).toBool());
+    EXPECT_LE(info.value(QStringLiteral("text")).toString().size(), preview::kMaxTextBytes);
+    EXPECT_TRUE(info.value(QStringLiteral("note")).toString().contains(QStringLiteral("3.60 MB")));
+    EXPECT_FALSE(app.canPrint(0));
+    EXPECT_EQ(app.inspect(1).value(QStringLiteral("error")).toString(), QStringLiteral("This file is empty."));
+    EXPECT_TRUE(app.inspect(2).value(QStringLiteral("error")).toString().contains(QStringLiteral("can’t be found")));
+    PreviewApp none({}, {QStringLiteral("not a regular file: /x/absent.pdf")}, false);
+    none.setRefusal(QStringLiteral("missing"), QStringLiteral("absent.pdf"));
+    EXPECT_EQ(none.refusal().value(QStringLiteral("title")).toString(), QStringLiteral("absent.pdf"));
+    EXPECT_FALSE(none.refusal().value(QStringLiteral("text")).toString().contains(QStringLiteral("regular file")));
+}
+
+TEST(PreviewApp, ALargeJpegShowsAndACutOneIsSaid)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    QImage wide(preview::kMaxImageSide + 200, 40, QImage::Format_Grayscale8);
+    wide.fill(120);
+    ASSERT_TRUE(wide.save(dir.filePath(QStringLiteral("wide.jpg"))));
+    const QString whole = picture(dir, QStringLiteral("cut.jpg"), QSize(400, 300));
+    QFile file(whole);
+    ASSERT_TRUE(file.open(QIODevice::ReadWrite));
+    ASSERT_TRUE(file.resize(file.size() - 400));
+    file.close();
+    PreviewApp app({dir.filePath(QStringLiteral("wide.jpg")), whole}, {}, false);
+    const QVariantMap info = app.inspect(0);
+    EXPECT_TRUE(info.value(QStringLiteral("ok")).toBool()) << qPrintable(info.value(QStringLiteral("error")).toString());
+    EXPECT_EQ(info.value(QStringLiteral("width")).toInt(), wide.width()) << "its true size is said";
+    EXPECT_TRUE(info.value(QStringLiteral("reduced")).toBool());
+    PreviewImageProvider provider(&app);
+    const QImage read = provider.requestImage(QStringLiteral("0/%1").arg(app.tokenFor(app.pathAt(0))), nullptr, QSize());
+    EXPECT_EQ(read.width(), wide.width() / 2);
+    EXPECT_TRUE(app.inspect(1).value(QStringLiteral("note")).toString().contains(QStringLiteral("damaged")));
+}
+
+// The Trash takes the file, the list goes on without it.
+TEST(PreviewApp, TheTrashTakesTheFileShown)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    const QByteArray data = qgetenv("XDG_DATA_HOME"), dev = qgetenv("GRASSFIELD_DEV");
+    qputenv("XDG_DATA_HOME", dir.filePath(QStringLiteral("data")).toUtf8());
+    qunsetenv("GRASSFIELD_DEV");
+    const QString a = picture(dir, QStringLiteral("a.png")), b = picture(dir, QStringLiteral("b.png"));
+    PreviewApp app({a, b}, {}, false);
+    int changes = 0;
+    QObject::connect(&app, &PreviewApp::filesChanged, [&changes] { ++changes; });
+    EXPECT_TRUE(app.trashFile(0));
+    EXPECT_FALSE(QFileInfo::exists(a));
+    EXPECT_EQ(changes, 1);
+    EXPECT_EQ(app.files().size(), 1);
+    EXPECT_EQ(app.pathAt(0), b);
+    EXPECT_EQ(QDir(dir.filePath(QStringLiteral("data/Trash/files"))).entryList(QDir::Files), QStringList{QStringLiteral("a.png")});
+    // In a development session the person's own Trash is left alone (ADR-0019).
+    qputenv("GRASSFIELD_DEV", "1");
+    EXPECT_FALSE(app.trashFile(0));
+    EXPECT_TRUE(QFileInfo::exists(b));
+    dev.isNull() ? qunsetenv("GRASSFIELD_DEV") : qputenv("GRASSFIELD_DEV", dev);
+    data.isNull() ? qunsetenv("XDG_DATA_HOME") : qputenv("XDG_DATA_HOME", data);
+}
+
+// A turn is written, as in Files; what cannot be turned without a loss is not touched.
+TEST(PreviewApp, ATurnIsWrittenWhereNothingIsLost)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    const QString jpeg = picture(dir, QStringLiteral("a.jpg")), png = picture(dir, QStringLiteral("b.png"));
+    write(dir.filePath(QStringLiteral("c.svg")), "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>");
+    PreviewApp app({jpeg, png, dir.filePath(QStringLiteral("c.svg"))}, {}, false);
+    QStringList turned;
+    QObject::connect(&app, &PreviewApp::rotated, [&turned](const QString &path, const QString &error) { turned << QFileInfo(path).fileName() + error; });
+    EXPECT_TRUE(app.canRotateFile(0) && app.canRotateFile(1));
+    EXPECT_FALSE(app.canRotateFile(2));
+    app.rotateFile(0, true);
+    app.rotateFile(1, true);
+    app.rotateFile(1, true);
+    ASSERT_TRUE(waitFor([&] { return turned.size() == 3; }));
+    EXPECT_EQ(turned, (QStringList{QStringLiteral("a.jpg"), QStringLiteral("b.png"), QStringLiteral("b.png")}));
+    EXPECT_EQ(shown(jpeg).size(), QSize(30, 40));
+    EXPECT_TRUE(reddish(shown(jpeg).pixelColor(27, 3))) << "the red corner went to the right";
+    EXPECT_TRUE(reddish(shown(png).pixelColor(37, 27)));
+}
+
+// A crop, another size, another format: always another file, and the picture itself is as it was, byte for byte.
+TEST(PreviewApp, ACopyIsSavedBesideThePicture)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    const QString path = picture(dir, QStringLiteral("photo.png"), QSize(400, 300));
+    write(dir.filePath(QStringLiteral("photo 2.jpg")), "something else");
+    QFile original(path);
+    ASSERT_TRUE(original.open(QIODevice::ReadOnly));
+    const QByteArray before = original.readAll();
+    PreviewApp app({path}, {}, false);
+    QStringList names;
+    int at = -1, failures = 0;
+    QObject::connect(&app, &PreviewApp::saved, [&](const QString &name, int index) {
+        names << name;
+        at = index;
+    });
+    QObject::connect(&app, &PreviewApp::actionFailed, [&failures](const QString &what, const QString &) { failures += what == QLatin1String("save"); });
+    ASSERT_TRUE(app.imageFormats().contains(QStringLiteral("jpeg")) && app.imageFormats().contains(QStringLiteral("png")));
+    app.saveCopy(0, {{QStringLiteral("x"), 0}, {QStringLiteral("y"), 0}, {QStringLiteral("w"), 100}, {QStringLiteral("h"), 100},
+                     {QStringLiteral("width"), 50}, {QStringLiteral("format"), QStringLiteral("jpeg")}, {QStringLiteral("turns"), 0}});
+    ASSERT_TRUE(waitFor([&] { return names.size() == 1; }));
+    EXPECT_EQ(names.first(), QStringLiteral("photo 3.jpg")) << "a name that is taken is never written over";
+    EXPECT_EQ(shown(dir.filePath(names.first())).size(), QSize(50, 50));
+    EXPECT_TRUE(reddish(shown(dir.filePath(names.first())).pixelColor(10, 10)));
+    EXPECT_EQ(at, 1);
+    EXPECT_EQ(app.pathAt(1), dir.filePath(names.first())) << "it follows the picture in the list";
+    original.seek(0);
+    EXPECT_EQ(original.readAll(), before);
+    // A folder that takes nothing: said, and nothing is left behind.
+    const QStringList held = QDir(dir.path()).entryList(QDir::Files | QDir::Hidden);
+    ASSERT_TRUE(QFile::setPermissions(dir.path(), QFileDevice::ReadOwner | QFileDevice::ExeOwner));
+    if (!QFileInfo(dir.path()).isWritable()) {
+        app.saveCopy(0, {{QStringLiteral("format"), QStringLiteral("png")}});
+        EXPECT_TRUE(waitFor([&] { return failures == 1; }));
+    }
+    QFile::setPermissions(dir.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    EXPECT_EQ(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden), held);
+}
+
+TEST(PreviewApp, CopyHasThePictureAndTheFile)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    const QString path = picture(dir, QStringLiteral("a.png"));
+    PreviewApp app({path}, {}, false);
+    bool copied = false;
+    QObject::connect(&app, &PreviewApp::copied, [&copied] { copied = true; });
+    app.copyImage(0, 1);
+    ASSERT_TRUE(waitFor([&] { return copied; }));
+    const QMimeData *data = QGuiApplication::clipboard()->mimeData();
+    ASSERT_NE(data, nullptr);
+    EXPECT_EQ(qvariant_cast<QImage>(data->imageData()).size(), QSize(30, 40)) << "as it is turned on the screen";
+    EXPECT_EQ(data->urls(), QList<QUrl>{QUrl::fromLocalFile(path)});
+}
+
+namespace {
+// The session's org.freedesktop.ScreenSaver (the menu bridge's), its cookies counted.
+class FakeSaver : public QDBusVirtualObject
+{
+public:
+    QSet<quint32> held;
+    quint32 last = 0;
+    QString introspect(const QString &) const override { return {}; }
+    bool handleMessage(const QDBusMessage &m, const QDBusConnection &bus) override
+    {
+        if (m.member() == QLatin1String("Inhibit")) {
+            held.insert(++last);
+            bus.send(m.createReply(last));
+            return true;
+        }
+        if (m.member() == QLatin1String("UnInhibit")) {
+            held.remove(m.arguments().value(0).toUInt());
+            bus.send(m.createReply());
+            return true;
+        }
+        return false;
+    }
+};
+} // namespace
+
+// A slideshow and a film keep the displays on, and let go in every case: stopped, the window hidden or minimized, the window gone.
+TEST(PreviewApp, KeepsTheDisplaysOnWhileItPlaysOnScreen)
+{
+    ensureApp();
+    QDBusConnection service = QDBusConnection::connectToBus(QDBusConnection::SessionBus, QStringLiteral("saver"));
+    if (!service.isConnected())
+        GTEST_SKIP() << "no session bus";
+    FakeSaver saver;
+    ASSERT_TRUE(service.registerVirtualObject(QStringLiteral("/org/freedesktop/ScreenSaver"), &saver));
+    ASSERT_TRUE(service.registerService(QStringLiteral("org.freedesktop.ScreenSaver")));
+    {
+        PreviewApp app({}, {}, false);
+        auto window = std::make_unique<QWindow>();
+        window->resize(100, 100);
+        window->show();
+        ASSERT_TRUE(waitFor([&] { return window->isExposed(); }));
+        app.keepAwake(window.get(), true);
+        EXPECT_TRUE(waitFor([&] { return saver.held.size() == 1; }));
+        app.keepAwake(window.get(), false);
+        EXPECT_TRUE(waitFor([&] { return saver.held.isEmpty(); })) << "paused";
+        app.keepAwake(window.get(), true);
+        app.keepAwake(window.get(), false);
+        app.keepAwake(window.get(), true); // while the first answer is on its way
+        EXPECT_TRUE(waitFor([&] { return saver.held.size() == 1; }));
+        window->hide();
+        EXPECT_TRUE(waitFor([&] { return saver.held.isEmpty(); })) << "nobody looks at it";
+        window->show();
+        EXPECT_TRUE(waitFor([&] { return saver.held.size() == 1; }));
+        window->showMinimized();
+        EXPECT_TRUE(waitFor([&] { return saver.held.isEmpty(); }));
+        window->showNormal();
+        EXPECT_TRUE(waitFor([&] { return saver.held.size() == 1; }));
+        window.reset();
+        EXPECT_TRUE(waitFor([&] { return saver.held.isEmpty(); })) << "the window is gone";
+    }
+    service.unregisterService(QStringLiteral("org.freedesktop.ScreenSaver"));
+    QDBusConnection::disconnectFromBus(QStringLiteral("saver"));
 }

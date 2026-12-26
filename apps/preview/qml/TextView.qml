@@ -44,7 +44,7 @@ Item {
     property int matchIndex: -1
     // The places, in the text's order: {piece, at, length} (`piece` 0 where the text is not in pieces).
     property var found: []
-    readonly property string zoomLabel: Math.round(root.factor * 100) + "%"
+    readonly property string zoomLabel: qsTr("%1%").arg(Math.round(root.factor * 100))
     readonly property int pageCount: 1
     property int currentPage: 0
     property real factor: 1

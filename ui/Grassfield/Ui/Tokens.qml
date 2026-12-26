@@ -2752,6 +2752,8 @@ QtObject {
     readonly property int previewThumbnailTextSize: 6
     // estimate: ink of the text lines in the sidebar thumbnail of a text file (drawn on the white paper, in both themes); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #4A4A4A at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
     readonly property string previewPaperInk: "#4C4A46"
+    // how much of the view's height an arrow key scrolls a document by: a few lines, so that the reading place stays in sight (audit of 2026-12-26, A11-48) [ref: docs/cahier-des-charges.md; docs/specs/preview.md § Behavior]
+    readonly property real previewScrollStep: 0.12
     // the time one picture stays in a slideshow, ms: long enough to look at it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property int previewSlideshowInterval: 3000
     // Select Text in Images: the text highlight colour over the words of a picture at this opacity, translucent so the text stays readable under it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]

@@ -90,6 +90,7 @@ int main(int argc, char *argv[])
                                                              : preview::classify(args.paths.constFirst()) == preview::Kind::Image);
     // --start <n> only applies to the files named on the command line.
     PreviewApp backend(args.paths, args.errors, glance, browsing ? 0 : qMax(0, parser.value(startOption).toInt()), browsing);
+    backend.setRefusal(args.refusal, args.refused);
     const preview::BrowseKinds browseKinds = glance ? preview::BrowseKinds::Previewable : preview::BrowseKinds::ImagesOnly;
 
     QQmlApplicationEngine engine;
