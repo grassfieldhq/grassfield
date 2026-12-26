@@ -21,7 +21,7 @@ if [[ ${1:-} == "--tests" ]]; then
   # D-Bus (systembus.cpp, against a canned bus: no bus needed), the Backend's glue (backend.cpp: its processes run fake
   # commands from a scratch PATH; it never connects to a bus) and the one-instance hand-over (settingsinstance.h, on a private
   # dbus-daemon of its own), the icon theme lookup of image://icon (iconlookup.h, any thread), Users over a canned AccountsService
-  # (accounts.cpp, ADR-0077; libcrypt for the password's hash): Qt Core, Qt Gui and the Qt DBus types.
+  # (accounts.cpp, ADR-0077; libcrypt for the password's hash) and Connect over a canned service (connectbus.cpp, ADR-0093): Qt Core, Qt Gui and the Qt DBus types.
   # --asan: the same with -fsanitize=address,undefined (.dev/build/settings-unit-tests-asan).
   extra=()
   suffix=""
@@ -32,7 +32,7 @@ if [[ ${1:-} == "--tests" ]]; then
   # shellcheck disable=SC2046
   g++ -std=c++17 -O2 -Wall -Wextra -Wno-sfinae-incomplete -fPIC "${extra[@]}" -I"$here/src" -I"$here/.." -I"$out" $(pkg-config --cflags Qt6Core Qt6Gui Qt6DBus) \
     "$root/tests/unit/settings/tst_systemguard.cpp" "$root/tests/unit/settings/tst_systembus.cpp" "$here/src/systemguard.cpp" "$here/src/systembus.cpp" "$here/src/busjobs.cpp" "$root/tests/unit/settings/tst_busjobs.cpp" \
-    "$here/src/accounts.cpp" "$here/src/ownpassword.cpp" "$root/tests/unit/settings/tst_accounts.cpp" "$root/tests/unit/settings/tst_ownpassword.cpp" \
+    "$here/src/accounts.cpp" "$here/src/ownpassword.cpp" "$here/src/connectbus.cpp" "$root/tests/unit/settings/tst_connectbus.cpp" "$root/tests/unit/settings/tst_accounts.cpp" "$root/tests/unit/settings/tst_ownpassword.cpp" \
     "$here/src/backend.cpp" "$here/../files/src/applicationslogic.cpp" "$out/moc_backend.cpp" "$out/moc_signalqueue.cpp" "$root/tests/unit/settings/tst_backend.cpp" \
     "$out/moc_settingsinstance.cpp" "$root/tests/unit/settings/tst_settingsinstance.cpp" "$root/tests/unit/settings/tst_iconlookup.cpp" \
     $(pkg-config --libs Qt6Core Qt6Gui Qt6DBus) -lcrypt -lutil -lcrypto -lgtest -lgtest_main -pthread -o "$out/settings-unit-tests$suffix"
@@ -49,7 +49,7 @@ fi
 g++ -std=c++17 -O2 -Wall -Wextra -Wno-sfinae-incomplete -fPIC "${defs[@]}" \
   -I"$here/src" -I"$here/.." -I"$root/ui/i18n" -I"$out" \
   $(pkg-config --cflags Qt6Gui Qt6Qml Qt6Quick Qt6DBus) $(pkg-config --cflags wayland-client) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui)/QtGui -I/usr/include/qt6/QtCore/$(pkg-config --modversion Qt6Gui) \
-  "$here/src/main.cpp" "$here/src/backend.cpp" "$here/../files/src/applicationslogic.cpp" "$here/src/systemguard.cpp" "$here/src/systembus.cpp" "$here/src/accounts.cpp" "$here/src/ownpassword.cpp" "$here/src/busjobs.cpp" "$out/moc_backend.cpp" "$out/moc_signalqueue.cpp" \
+  "$here/src/main.cpp" "$here/src/backend.cpp" "$here/../files/src/applicationslogic.cpp" "$here/src/systemguard.cpp" "$here/src/systembus.cpp" "$here/src/accounts.cpp" "$here/src/ownpassword.cpp" "$here/src/connectbus.cpp" "$here/src/busjobs.cpp" "$out/moc_backend.cpp" "$out/moc_signalqueue.cpp" \
   "$out/moc_settingsinstance.cpp" \
   $(pkg-config --libs Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lwayland-client -lcrypt -lutil -lcrypto \
   -o "$out/grassfield-settings"

@@ -222,6 +222,10 @@ build() {
   cmake -S "$(_root)/bridges/menu-bridge" -B "$srcdir/menu-bridge-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DGRASSFIELD_BUILD_TESTS=ON
   cmake --build "$srcdir/menu-bridge-build"
+  # grassfield-connect (ADR-0093): Grassfield Connect's own service, over KDE Connect (run, never linked, and not a build dependency).
+  cmake -S "$(_root)/bridges/connect" -B "$srcdir/connect-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DGRASSFIELD_BUILD_TESTS=ON
+  cmake --build "$srcdir/connect-build"
   # grassfield-prompter (ADR-0035 D-9): gcr's system prompter for the session, the shell draws the prompts, and its
   # NetworkManager secret agent (step 9c); its user unit; grassfield-askpass, udiskie's password command (step 9c).
   cmake -S "$(_root)/bridges/prompter" -B "$srcdir/prompter-build" -G Ninja \
@@ -250,6 +254,8 @@ check() {
   "$srcdir/compositor-out/grassfield-compositor-tests"
   # The peer-to-peer D-Bus case skips itself where Unix sockets cannot be created (build sandboxes).
   "$srcdir/menu-bridge-build/menu-bridge-unit-tests"
+  # Connect's policy and its client, over a fake engine on a private bus of its own (skipped without dbus-daemon).
+  "$srcdir/connect-build/connect-unit-tests"
   # The prompter's logic and its GcrPrompt object (no bus; the socket-pair case skips itself without a cgroup of its own).
   "$srcdir/prompter-build/prompter-unit-tests"
 }
@@ -324,6 +330,7 @@ package_grassfield-desktop() {
     'udiskie: mounts removable media when they are connected'
     'hyprsunset: Night Light (grassfield-nightshift)'
     'kimageformats: HEIF, AVIF and JPEG XL pictures as wallpapers (the helper reads what Qt can read)'
+    'kdeconnect: Grassfield Connect, with phones, tablets and other computers (Settings > Connect installs it when it is turned on, ADR-0093)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
   )
   # A login-path check after install and upgrade (GF-015). Nothing is installed in /etc, so no backup= entry: the SDDM drop-in
@@ -395,6 +402,18 @@ package_grassfield-desktop() {
   for tool in grassfield-login grassfield-login-check grassfield-nightshift grassfield-channel-set grassfield-report; do
     ln -s "../lib/grassfield/$tool" "$pkgdir/usr/bin/$tool"
   done
+  # Grassfield Connect (ADR-0093): the service (/usr/bin/grassfield-connect and its D-Bus interface), its unit and the engine's (off until
+  # Settings > Connect enables the first), the drop-in that keeps the engine's own autostart entry out of this session, what
+  # the engine is started with (its wrapper, the xdg-open that opens nothing for a device, the notices it must not show) and, for the
+  # SECURITY REVIEW (R12), the root program of the two polkit actions; grassfield-connect-set comes from packaging/bin above.
+  DESTDIR="$pkgdir" cmake --install "$srcdir/connect-build"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user/" "$root/packaging/systemd/grassfield-connect.service" "$root/packaging/systemd/grassfield-connect-engine.service"
+  install -Dm644 "$root/packaging/systemd/app-org.kde.kdeconnect.daemon@autostart.service.d/10-grassfield.conf" \
+    "$pkgdir/usr/lib/systemd/user/app-org.kde.kdeconnect.daemon@autostart.service.d/10-grassfield.conf"
+  install -m755 -t "$pkgdir/usr/lib/grassfield/" "$root/packaging/connect/grassfield-connect-engine" "$root/packaging/connect/grassfield-connect-helper"
+  install -Dm755 "$root/packaging/connect/xdg-open" "$pkgdir/usr/lib/grassfield/connect/xdg-open"
+  install -Dm644 "$root/packaging/connect/kdeconnect.notifyrc" "$pkgdir/usr/share/grassfield/connect/kdeconnect.notifyrc"
+  install -Dm644 "$root/packaging/connect/org.grassfield.connect.policy" "$pkgdir/usr/share/polkit-1/actions/org.grassfield.connect.policy"
   # Software Update (ADR-0033 c and "Step 3"; OPUS SECURITY REVIEW for these root programs): grassfield-channel-helper (the
   # program of the first polkit action below, run by grassfield-channel-set through pkexec), grassfield-update-helper (the
   # second's, run by grassfield-update-run: Update Now, owner decision SU-M1) and grassfield-channel-scriptlet (this

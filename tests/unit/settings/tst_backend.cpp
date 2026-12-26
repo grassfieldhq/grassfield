@@ -1064,22 +1064,37 @@ struct SystemBusDaemon {
         daemon.waitForFinished(3000);
     }
 };
+
+// One daemon, both buses, for the tests below: libdbus reads the two addresses once per process, at its first connection by bus type.
+class BackendBusTest : public BackendTest
+{
+protected:
+    static void SetUpTestSuite() { bus = std::make_unique<SystemBusDaemon>(); }
+    static void TearDownTestSuite() { bus.reset(); }
+    void SetUp() override
+    {
+        BackendTest::SetUp();
+        if (bus->address.isEmpty())
+            GTEST_SKIP() << "no dbus-daemon here";
+        qputenv("DBUS_SYSTEM_BUS_ADDRESS", bus->address.toUtf8());
+        qputenv("DBUS_SESSION_BUS_ADDRESS", bus->address.toUtf8());
+    }
+    static inline std::unique_ptr<SystemBusDaemon> bus;
+
+private:
+    EnvGuard m_env{{"DBUS_SYSTEM_BUS_ADDRESS", "DBUS_SESSION_BUS_ADDRESS"}};
+};
 } // namespace
 
 // The pages follow NetworkManager's, BlueZ's and UPower's change signals: busSignals turns true once subscribed (the pages then
 // stop polling), a change is announced at once, and a burst of changes (an access point's strength at every scan) is one more
 // announcement after the window, not one per signal. A service not followed is not announced.
-TEST_F(BackendTest, ChangeSignalsOfTheSystemServicesAreFollowedAndCoalesced)
+TEST_F(BackendBusTest, ChangeSignalsOfTheSystemServicesAreFollowedAndCoalesced)
 {
-    SystemBusDaemon bus;
-    if (bus.address.isEmpty())
-        GTEST_SKIP() << "no dbus-daemon here";
-    EnvGuard env({"DBUS_SYSTEM_BUS_ADDRESS"});
-    qputenv("DBUS_SYSTEM_BUS_ADDRESS", bus.address.toUtf8());
-    QDBusConnection nm = QDBusConnection::connectToBus(bus.address, QStringLiteral("fake-nm"));
+    QDBusConnection nm = QDBusConnection::connectToBus(bus->address, QStringLiteral("fake-nm"));
     ASSERT_TRUE(nm.isConnected());
     ASSERT_TRUE(nm.registerService(QStringLiteral("org.freedesktop.NetworkManager")));
-    QDBusConnection upower = QDBusConnection::connectToBus(bus.address, QStringLiteral("fake-upower"));
+    QDBusConnection upower = QDBusConnection::connectToBus(bus->address, QStringLiteral("fake-upower"));
     ASSERT_TRUE(upower.registerService(QStringLiteral("org.freedesktop.UPower")));
     const auto changed = [](QDBusConnection &c, const QString &path, const QString &iface) {
         QDBusMessage m = QDBusMessage::createSignal(path, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("PropertiesChanged"));
@@ -1110,8 +1125,41 @@ TEST_F(BackendTest, ChangeSignalsOfTheSystemServicesAreFollowedAndCoalesced)
     QDBusConnection::disconnectFromBus(QStringLiteral("fake-upower"));
 }
 
-// Without a system bus nothing is followed: the pages keep their polls.
-TEST_F(BackendTest, WithoutASystemBusThePagesKeepPolling)
+// Connect (ADR-0093): its service's Changed on the session bus, and the service coming or going; no other name's, and none of the
+// system bus's pages is told.
+TEST_F(BackendBusTest, ConnectsServiceIsFollowedOnTheSessionBus)
+{
+    QDBusConnection service = QDBusConnection::connectToBus(bus->address, QStringLiteral("fake-connect"));
+    ASSERT_TRUE(service.isConnected());
+    {
+        Backend backend;
+        QStringList announced;
+        QObject::connect(&backend, &Backend::busChanged, [&announced](const QString &what) { announced << what; });
+        backend.followBus(QStringLiteral("connect"));
+        ASSERT_TRUE(spinUntil([&] { return backend.connectSignals(); }));
+        EXPECT_FALSE(backend.busSignals());
+        ASSERT_TRUE(service.registerService(QStringLiteral("org.example.Other")));
+        spinUntil([] { return false; }, 300);
+        EXPECT_TRUE(announced.isEmpty());
+        ASSERT_TRUE(service.registerService(QStringLiteral("org.grassfield.Connect1")));
+        ASSERT_TRUE(spinUntil([&] { return announced.size() == 1; }));
+        spinUntil([] { return false; }, 300);
+        service.send(QDBusMessage::createSignal(QStringLiteral("/org/grassfield/Connect1"), QStringLiteral("org.grassfield.Connect1"), QStringLiteral("Changed")));
+        ASSERT_TRUE(spinUntil([&] { return announced.size() == 2; }));
+        spinUntil([] { return false; }, 300);
+        ASSERT_TRUE(service.unregisterService(QStringLiteral("org.grassfield.Connect1")));
+        ASSERT_TRUE(spinUntil([&] { return announced.size() == 3; }));
+        EXPECT_EQ(announced, (QStringList{QStringLiteral("connect"), QStringLiteral("connect"), QStringLiteral("connect")}));
+    }
+    QDBusConnection::disconnectFromBus(QStringLiteral("fake-connect"));
+}
+
+// Without a system bus nothing is followed: the pages keep their polls. A suite of its own, after BackendBusTest: the address of
+// whichever connects first is the process's (above), and that daemon is gone by now.
+class BackendNoBusTest : public BackendTest
+{
+};
+TEST_F(BackendNoBusTest, WithoutASystemBusThePagesKeepPolling)
 {
     EnvGuard env({"DBUS_SYSTEM_BUS_ADDRESS"});
     qputenv("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=/nonexistent/gf-no-bus");

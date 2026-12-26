@@ -222,6 +222,7 @@ QString enrollFinger(BusCaller &bus, const QString &finger, const std::function<
 //   fprint.delete {finger}      fprintd's Claim, DeleteEnrolledFinger(finger), Release (net.reactivated.fprint.device.enroll)
 // and Users' (ADR-0077, accounts.h runAccountAction): account.create, account.delete, account.setAdmin, account.setName,
 // account.setPassword, account.setPicture, through AccountsService, which asks polkit itself (kPrivilegedMs per call).
+// and Connect's (ADR-0093, connectbus.h runConnectAction): connect.*, Grassfield's own service on the session bus.
 // `ownDirs`: the user's unit directories (user.enable acts only on a unit listed there, userUnits).
 QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownDirs = {},
                   const QString &sshSetUpFile = QStringLiteral("/etc/ssh/sshd_config.d/10-omarchy-hardening.conf"));
@@ -252,7 +253,7 @@ bool followsActivation(const QVariantMap &op);
 // the plain wait).
 QString awaitJoin(BusCaller &bus, const QString &profile, const QString &active, int deadlineMs, int pollMs);
 
-// Whether an op goes to the session bus (user.*, privacy.*) rather than the system bus.
+// Whether an op goes to the session bus (user.*, privacy.*, connect.*) rather than the system bus.
 bool sessionAction(const QVariantMap &op);
 
 // Whether an op asks for the user's authorization (it may wait for the polkit dialog).

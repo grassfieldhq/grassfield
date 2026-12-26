@@ -1,0 +1,4 @@
+# Read by the engine's notifications through XDG_CONFIG_DIRS, in the Grassfield session only (grassfield-connect-engine). The pairing
+# question is Settings > Connect's, which shows the code to compare (ADR-0093 D3).
+[Event/pairingRequest]
+Action=

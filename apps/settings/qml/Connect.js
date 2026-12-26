@@ -1,0 +1,141 @@
+.pragma library
+
+// Settings > Connect (ADR-0093; docs/specs/connect.md): what grassfield-connect-set and Grassfield's Connect service answer, read into
+// plain values, and the actions the pane sends. Pure: no wording (qsTr stays in the QML), no process, no bus.
+
+const SET = "/usr/lib/grassfield/grassfield-connect-set";
+
+// The permissions the service knows, in the order the device's sheet lists them (bridges/connect/src/Policy.cpp).
+const PERMISSIONS = ["notifications", "files", "media", "volume", "mirror"];
+const PAIRINGS = ["none", "asked", "asking", "paired"];
+const KINDS = ["phone", "tablet", "laptop", "desktop", "tv"];
+const WAYS = ["open", "closed", "none", "other", "missing"];
+// The longest list the pane draws (the service shows fewer).
+const MAX_DEVICES = 64;
+
+const QUERY = [SET];
+
+// "on open" -> {on: true, way: "open"}; null for anything else.
+function parseWay(text) {
+    const m = /^(on|off) ([a-z]+)$/.exec(String(text ?? "").trim());
+    return m && WAYS.indexOf(m[2]) >= 0 ? {on: m[1] === "on", way: m[2]} : null;
+}
+
+function turn(on) {
+    return [SET, on === true ? "on" : "off"];
+}
+
+function text(value, longest) {
+    return typeof value === "string" ? value.slice(0, longest) : "";
+}
+
+function validId(id) {
+    return typeof id === "string" && /^[A-Za-z0-9_-]{32,38}$/.test(id);
+}
+
+function parseDevice(raw) {
+    if (raw === null || typeof raw !== "object" || !validId(raw.id) || PAIRINGS.indexOf(raw.pairing) < 0)
+        return null;
+    const allowed = {};
+    for (const p of PERMISSIONS)
+        allowed[p] = raw.allowed !== null && typeof raw.allowed === "object" && raw.allowed[p] === true;
+    const battery = Number.isInteger(raw.battery) && raw.battery >= 0 && raw.battery <= 100 ? raw.battery : -1;
+    return {
+        id: raw.id,
+        name: text(raw.name, 128) || raw.id,
+        kind: KINDS.indexOf(raw.kind) >= 0 ? raw.kind : "other",
+        pairing: raw.pairing,
+        reachable: raw.reachable === true,
+        code: /^[0-9A-F]{8}$/.test(raw.code) ? raw.code : "",
+        failure: raw.failure === "refused" || raw.failure === "timeout" ? raw.failure : "",
+        battery: battery,
+        charging: raw.charging === true && battery >= 0,
+        lastSeen: Number.isFinite(raw.lastSeen) && raw.lastSeen > 0 ? raw.lastSeen : 0,
+        canRing: raw.canRing === true,
+        usable: Array.isArray(raw.usable) ? PERMISSIONS.filter(p => raw.usable.indexOf(p) >= 0) : [],
+        allowed: allowed
+    };
+}
+
+// The service's state: {running, engine, name, addresses, devices}; null when it cannot be read.
+function parseState(json) {
+    let raw = null;
+    try {
+        raw = JSON.parse(json);
+    } catch (e) {
+        return null;
+    }
+    if (raw === null || typeof raw !== "object")
+        return null;
+    if (raw.running === false)
+        return {running: false, engine: false, name: "", addresses: [], devices: []};
+    if (raw.version !== 1 || !Array.isArray(raw.devices))
+        return null;
+    return {
+        running: true,
+        engine: raw.engine === true,
+        name: text(raw.name, 128),
+        addresses: Array.isArray(raw.addresses) ? raw.addresses.filter(a => typeof a === "string" && a !== "").slice(0, 32).map(a => a.slice(0, 253)) : [],
+        devices: raw.devices.map(parseDevice).filter(d => d !== null).slice(0, MAX_DEVICES)
+    };
+}
+
+// The pane's rows, flat (System.syncModel): the paired devices, those in reach first, then by name; the others nearby, those
+// that ask first. A paired device out of reach stays in its list; one that is not paired and out of reach is not nearby.
+function byName(a, b) {
+    return a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1);
+}
+
+function row(d) {
+    return {device: d.id, name: d.name, kind: d.kind, pairing: d.pairing, reachable: d.reachable, battery: d.battery, charging: d.charging, lastSeen: d.lastSeen};
+}
+
+function paired(devices) {
+    return devices.filter(d => d.pairing === "paired").sort((a, b) => Number(b.reachable) - Number(a.reachable) || byName(a, b)).map(row);
+}
+
+function nearby(devices) {
+    return devices.filter(d => d.pairing !== "paired" && (d.reachable || d.pairing !== "none"))
+        .sort((a, b) => Number(b.pairing === "asking") - Number(a.pairing === "asking") || byName(a, b)).map(row);
+}
+
+// The first device that asks to pair and was not shown yet (`offered`: ids), "" for none.
+function asking(devices, offered) {
+    const d = devices.find(x => x.pairing === "asking" && offered.indexOf(x.id) < 0);
+    return d ? d.id : "";
+}
+
+function glyph(kind) {
+    return kind === "laptop" ? "laptop" : kind === "desktop" ? "desktop" : kind === "tv" ? "display" : "phone";
+}
+
+// ---- actions (null for anything invalid; checked again in src/connectbus.cpp) ----
+
+function pair(id) {
+    return validId(id) ? {op: "connect.pair", id: id} : null;
+}
+
+function answer(id, yes) {
+    return validId(id) ? {op: "connect.answer", id: id, on: yes === true} : null;
+}
+
+function unpair(id) {
+    return validId(id) ? {op: "connect.unpair", id: id} : null;
+}
+
+function allow(id, permission, on) {
+    return validId(id) && PERMISSIONS.indexOf(permission) >= 0 ? {op: "connect.allow", id: id, permission: permission, on: on === true} : null;
+}
+
+function ring(id) {
+    return validId(id) ? {op: "connect.ring", id: id} : null;
+}
+
+function refresh() {
+    return {op: "connect.refresh"};
+}
+
+function address(value, add) {
+    const a = String(value ?? "").trim();
+    return a !== "" && a.length <= 253 && !/[\x00-\x20\x7f]/.test(a) ? {op: "connect.address", address: a, on: add === true} : null;
+}

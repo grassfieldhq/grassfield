@@ -380,6 +380,18 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - Les widgets sont en Brume (classe panneau), en trois tailles.
 - Les widgets tiers ne sont pas dans la v1.
 
+### 6.14 Connect
+
+(Le § 6.13 est réservé par une pull request en cours.) Décisions Q-73 à Q-76, ADR-0093.
+
+- **R-6.14.1** Grassfield Connect relie l'ordinateur aux téléphones et aux autres ordinateurs de la personne : presse-papiers, fichiers, notifications, appels, reprise d'une session de travail. Sans compte, sans nuage : rien ne quitte ses appareils.
+- **R-6.14.2** Il parle des protocoles ouverts que les autres systèmes connaissent déjà ; Grassfield dessine toute l'interface.
+- **R-6.14.3** Il est désactivé par défaut. Désactivé, il ne coûte ni processus, ni mémoire, ni port ouvert.
+- **R-6.14.4** Chaque appareil a ses permissions. Ce qui agit sur l'ordinateur (pointeur, clavier, commandes) est fermé jusqu'à ce que la personne l'ouvre.
+- **R-6.14.5** Un mot de passe copié ne part jamais vers un autre appareil.
+- **R-6.14.6** L'interface dit ce qu'un appareil ne sait pas faire, au lieu de le laisser découvrir.
+- **R-6.14.7** On répond à un message du téléphone **dans la bulle**, sans ouvrir de fenêtre, dès que l'app du téléphone le permet. Quand elle ne le permet pas, aucun champ n'apparaît.
+
 ---
 
 ## 7. Comportements et interactions
@@ -575,6 +587,10 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-57 | 12 déc. | Fluidité des gestes phares | **99 % d'images à l'heure** sur la Vue d'ensemble, le changement de bureau, Sprout et le redimensionnement des fenêtres ; la porte P3 générale reste à 95 % (`docs/testing/gates.md`). |
 | Q-58 | 12 déc. | Troisième forme du Dock | **Plein air** (nom confirmé par le propriétaire), « complètement transparent » (demande du propriétaire) : ni étagère ni ligne d'horizon, les icônes seules sur le fond d'écran avec leurs traits (R-4.2.4), le séparateur et le voile de Brume au survol (R-4.2.1, R-4.2.6). La Ligne d'horizon reste la forme par défaut. Valeur `dock.form` : `open`. |
 | Q-59 | 13 déc. | Comptes dans Réglages | **Un panneau Utilisateurs complet**, via AccountsService (ADR-0077) : la liste des comptes ; ajouter un compte, standard ou administrateur ; supprimer un compte en gardant ou en effaçant son dossier personnel ; changer le nom complet, la photo et le mot de passe ; donner ou retirer le droit d'administrateur (le groupe `wheel`). Les changements d'un autre compte et du droit d'administrateur demandent le mot de passe d'un administrateur (polkit) ; son propre nom complet et sa propre photo ne demandent rien, comme AccountsService le prévoit ; son propre mot de passe passe par PAM comme `passwd`, avec le mot de passe actuel et sans administrateur, et le Coffre suit (décisions du 13 déc.). Le dernier administrateur ne perd jamais ce droit et le compte en cours n'est jamais supprimé ; l'écran verrouillé montre la photo d'AccountsService d'abord, puis `~/.face` (revue R12). |
+| Q-73 | 26 déc. | Connect : le moteur (ADR-0093) | **KDE Connect et PipeWire sous l'interface de Grassfield** : Grassfield dessine tout et décide des permissions ; il n'écrit pas son propre protocole réseau. |
+| Q-74 | 26 déc. | Connect : le calendrier | **Après la 1.0 publique** : construit sur ses propres branches, lot par lot, chacun avec sa revue de sécurité (R12). |
+| Q-75 | 26 déc. | Connect : l'activation | **Désactivé par défaut**, installé seulement quand la personne l'active. |
+| Q-76 | 26 déc. | Connect : le premier téléphone | **Android d'abord** ; les notifications de l'iPhone sans application viennent au lot C5. |
 
 Toutes les questions de direction sont tranchées.
 

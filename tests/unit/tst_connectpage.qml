@@ -1,0 +1,321 @@
+import QtQuick
+import QtTest
+import Grassfield.Ui
+import "../../apps/settings/qml/Connect.js" as Connect
+import "../../apps/settings/qml" as SettingsQml
+
+// Settings > Connect (ADR-0093; docs/specs/connect.md): what the two sources answer (Connect.js), what the pane shows and sends, and
+// the pairing sheet's stages, over a fake backend.
+TestCase {
+    id: testCase
+    name: "ConnectPage"
+    width: 760
+    height: 1100
+    visible: true
+    when: windowShown
+
+    readonly property string phone: "a1b2c3d4_e5f6_4789_8abc_def012345678"
+    readonly property string desk: "d1b2c3d4_e5f6_4789_8abc_def012345678"
+
+    Component {
+        id: fakeBackend
+        QtObject {
+            property bool devSession: false
+            property bool connectSignals: true
+            property var pendingActions: ({})
+            property var queries: []
+            property var acts: []
+            property var ops: []
+            property var followed: []
+            signal finished(string tag, bool ok, string output)
+            signal failed(string tag, string reason)
+            signal failureDetail(string tag, string detail)
+            signal busChanged(string what)
+            function followBus(what: string): void {
+                followed.push(what);
+            }
+            function query(argv: var, tag: string): void {
+                queries.push(argv);
+            }
+            function busQuery(what: string, tag: string): void {
+                queries.push(what);
+            }
+            function act(what: string, argv: var, tag: string): bool {
+                acts.push(argv);
+                return true;
+            }
+            function busAct(what: string, op: var, tag: string): bool {
+                ops.push(op);
+                return true;
+            }
+        }
+    }
+
+    Component {
+        id: serviceComp
+        SettingsQml.SystemService {}
+    }
+    Component {
+        id: pageComp
+        SettingsQml.ConnectPage {
+            width: 700
+            height: 1000
+        }
+    }
+    Component {
+        id: pairComp
+        SettingsQml.ConnectPairSheet {}
+    }
+    Component {
+        id: deviceComp
+        SettingsQml.ConnectDeviceSheet {}
+    }
+    Component {
+        id: spyComp
+        SignalSpy {}
+    }
+
+    function device(id: string, name: string, extra: var): var {
+        return Object.assign({id: id, name: name, kind: "phone", pairing: "none", reachable: true, code: "", failure: "", battery: -1, charging: false, lastSeen: 0,
+            canRing: true, usable: ["notifications", "files"], allowed: {notifications: true, files: true}}, extra ?? {});
+    }
+
+    function stateOf(devices: var): string {
+        return JSON.stringify({version: 1, running: true, engine: true, name: "desk", addresses: [], devices: devices});
+    }
+
+    function make(way: string, devices: var): var {
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        const system = createTemporaryObject(serviceComp, testCase, {backend: backend});
+        const page = createTemporaryObject(pageComp, testCase, {backend: backend, system: system});
+        verify(page);
+        backend.finished("connect.set", way !== "", way);
+        if (devices !== null)
+            backend.finished("connect.state", true, stateOf(devices));
+        return {backend: backend, system: system, page: page};
+    }
+
+    function lastOp(t: var): var {
+        return t.backend.ops[t.backend.ops.length - 1];
+    }
+
+    function texts(item: Item, out: var): var {
+        if (!item.visible)
+            return out;
+        const label = item as Text;
+        if (label && label.text !== "")
+            out.push(label.text);
+        for (const c of item.children)
+            texts(c, out);
+        return out;
+    }
+
+    function says(page: Item, words: string): bool {
+        return texts(page, []).some(t => t.indexOf(words) >= 0);
+    }
+
+    // ---- Connect.js ----
+
+    function test_waysOfTheCommand() {
+        compare(Connect.parseWay("on open\n"), {on: true, way: "open"});
+        compare(Connect.parseWay("off missing"), {on: false, way: "missing"});
+        for (const bad of ["", "on", "on ajar", "maybe open", "on open now", undefined])
+            compare(Connect.parseWay(bad), null);
+        compare(Connect.turn(true), ["/usr/lib/grassfield/grassfield-connect-set", "on"]);
+        compare(Connect.turn(false), ["/usr/lib/grassfield/grassfield-connect-set", "off"]);
+    }
+
+    function test_stateIsCheckedFieldByField() {
+        compare(Connect.parseState("nonsense"), null);
+        compare(Connect.parseState("{\"version\":2,\"devices\":[]}"), null);
+        compare(Connect.parseState("{\"running\":false}").running, false);
+        const s = Connect.parseState(stateOf([
+            device(phone, "", {battery: 140, kind: "toaster", code: "D8A6", failure: "bored", usable: ["files", "sorcery"], allowed: {files: "yes"}}),
+            device("../../etc", "bad id"), {id: desk, pairing: "married"}, null]));
+        compare(s.devices.length, 1);
+        const d = s.devices[0];
+        compare([d.name, d.battery, d.kind, d.code, d.failure, d.usable, d.allowed.files], [phone, -1, "other", "", "", ["files"], false]);
+    }
+
+    function test_rowsAreSortedAndSplit() {
+        const s = Connect.parseState(stateOf([
+            device(phone, "zed", {pairing: "paired", reachable: false}), device(desk, "bee", {pairing: "paired"}),
+            device("e1b2c3d4_e5f6_4789_8abc_def012345678", "ann"), device("f1b2c3d4_e5f6_4789_8abc_def012345678", "zoe", {pairing: "asking"}),
+            device("91b2c3d4_e5f6_4789_8abc_def012345678", "gone", {reachable: false})]));
+        compare(Connect.paired(s.devices).map(d => d.name), ["bee", "zed"]);
+        compare(Connect.nearby(s.devices).map(d => d.name), ["zoe", "ann"]);
+    }
+
+    function test_actionsRefuseWhatIsNotOne() {
+        compare(Connect.pair("x"), null);
+        compare(Connect.allow(phone, "clipboard", true), null);
+        compare(Connect.allow(phone, "files", 1), {op: "connect.allow", id: phone, permission: "files", on: false});
+        compare(Connect.address(" 10.0.0.7 ", true), {op: "connect.address", address: "10.0.0.7", on: true});
+        for (const bad of ["", "a b", "a\nb", "x".repeat(254)])
+            compare(Connect.address(bad, true), null);
+    }
+
+    // ---- the pane ----
+
+    function test_offItSaysWhatTurningItOnDoes_data() {
+        return [{tag: "missing", way: "off missing", words: "installs KDE Connect"}, {tag: "closed", way: "off closed", words: "opens the firewall"},
+            {tag: "none", way: "off none", words: ""}, {tag: "no command", way: "", words: "is not available"}];
+    }
+    function test_offItSaysWhatTurningItOnDoes(data) {
+        const t = make(data.way, null);
+        if (data.words !== "")
+            verify(says(t.page, data.words), data.words);
+        else
+            compare(t.page.about, "");
+        verify(!says(t.page, "Nearby Devices"));
+        verify(!says(t.page, "My Devices"));
+        compare(t.backend.followed, ["connect"]);
+    }
+
+    function test_theSwitchRunsTheCommandAndWaitsForIt() {
+        const t = make("off closed", null);
+        t.page.turn(true);
+        compare(t.backend.acts, [["/usr/lib/grassfield/grassfield-connect-set", "on"]]);
+        t.backend.pendingActions = {"connect.turn.act": "connect on"};
+        verify(t.page.turning);
+        verify(says(t.page, "Setting up Connect"));
+        t.backend.pendingActions = {};
+        t.backend.queries = [];
+        t.backend.finished("connect.turn.act", true, "");
+        compare(t.backend.queries, [Connect.QUERY, "connect.state"]);
+    }
+
+    function test_aFailureToTurnOnIsSaid() {
+        const t = make("off closed", null);
+        t.backend.failed("connect.turn.act", "another installation is running");
+        verify(says(t.page, "another installation is running"));
+    }
+
+    function test_onItListsTheDevicesAndAsksThemToShowThemselves() {
+        const t = make("on open", [device(phone, "Pixel", {pairing: "paired", battery: 64}), device(desk, "bureau")]);
+        verify(says(t.page, "Pixel"));
+        verify(says(t.page, "Battery 64 %"));
+        verify(says(t.page, "bureau"));
+        verify(says(t.page, "“desk”"));
+        compare(t.backend.ops, [{op: "connect.refresh"}]);
+        verify(!says(t.page, "firewall"));
+    }
+
+    function test_aClosedFirewallCanBeOpenedAgain() {
+        const t = make("on closed", []);
+        verify(says(t.page, "The firewall is closed"));
+        t.backend.finished("connect.set", true, "on other");
+        verify(says(t.page, "not managed here"));
+        verify(!says(t.page, "The firewall is closed"));
+    }
+
+    function test_aChangeDuringAReadingIsReadAfterIt() {
+        const t = make("on open", []);
+        t.backend.queries = [];
+        t.backend.busChanged("connect");
+        t.backend.busChanged("connect");
+        t.backend.busChanged("nm");
+        compare(t.backend.queries, ["connect.state"]);
+        t.backend.finished("connect.state", true, stateOf([]));
+        compare(t.backend.queries, ["connect.state", "connect.state"]);
+        t.backend.finished("connect.state", false, "");
+        compare(t.page.reading.running, true, "one late answer empties nothing");
+    }
+
+    function test_aDeviceThatAsksIsShownOnce() {
+        const t = make("on open", []);
+        const spy = createTemporaryObject(spyComp, testCase, {target: t.page, signalName: "pairRequested"});
+        const asks = stateOf([device(phone, "Pixel", {pairing: "asking", code: "D8A69204"})]);
+        t.backend.finished("connect.state", true, asks);
+        t.backend.finished("connect.state", true, asks);
+        compare(spy.count, 1);
+        compare(spy.signalArguments[0][0], phone);
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel")]));
+        t.backend.finished("connect.state", true, asks);
+        compare(spy.count, 2, "a new question is a new one");
+    }
+
+    // ---- the pairing sheet ----
+
+    function test_pairingFromHere() {
+        const t = make("on open", [device(phone, "Pixel", {failure: "refused"})]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        t.backend.ops = [];
+        sheet.openFor(phone);
+        verify(sheet.shown);
+        compare(lastOp(t), {op: "connect.pair", id: phone});
+        compare(sheet.stage, "asked", "the refusal of an earlier question is not this one's");
+        // An answer that was on its way when the service took the question says nothing about it.
+        t.page.refresh();
+        t.backend.finished("connect.act", true, "");
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {failure: "refused"})]));
+        compare(sheet.stage, "asked");
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "asked", code: "D8A69204"})]));
+        compare([sheet.stage, sheet.code, sheet.showCancel], ["asked", "D8A69204", false]);
+        verify(says(sheet, "D8A69204"));
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {failure: "timeout"})]));
+        compare(sheet.stage, "timeout");
+        verify(says(sheet, "did not answer in time"));
+        verify(!says(sheet, "D8A69204"));
+        sheet.extra("again");
+        compare(lastOp(t), {op: "connect.pair", id: phone});
+        compare(sheet.stage, "asked");
+        t.backend.finished("connect.act", true, "");
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "paired"})]));
+        verify(!sheet.shown, "paired: nothing is left to say");
+    }
+
+    function test_cancelCallsOffAQuestionAskedFromHere() {
+        const t = make("on open", [device(phone, "Pixel", {pairing: "asked", code: "D8A69204"})]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        t.backend.ops = [];
+        sheet.openFor(phone);
+        compare(t.backend.ops, [], "the question under way is not asked twice");
+        sheet.confirm();
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: false});
+        verify(!sheet.shown);
+    }
+
+    function test_answeringADeviceThatAsks() {
+        const t = make("on open", [device(phone, "Pixel", {pairing: "asking", code: "D8A69204"})]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        sheet.openFor(phone);
+        verify(sheet.showCancel);
+        sheet.handleKey(Qt.Key_Return, false);
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: false}, "Return never pairs");
+        sheet.openFor(phone);
+        sheet.confirm();
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true});
+        // The device takes its question back while the sheet is up.
+        sheet.openFor(phone);
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel")]));
+        verify(!sheet.shown);
+    }
+
+    function test_aQuestionThatCannotBeAskedIsSaid() {
+        const t = make("on open", [device(phone, "Pixel")]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        sheet.openFor(phone);
+        t.backend.failed("connect.act", "the device is no longer there");
+        t.backend.finished("connect.act", false, "");
+        compare(sheet.stage, "failed");
+        t.backend.finished("connect.state", true, stateOf([]));
+        compare(sheet.stage, "gone");
+        verify(says(sheet, "“Pixel” is no longer in reach"));
+    }
+
+    // ---- a device's sheet ----
+
+    function test_aDevicesPermissions() {
+        const t = make("on open", [device(phone, "Pixel", {pairing: "paired", battery: 64, charging: true, allowed: {notifications: true, files: false}})]);
+        const sheet = createTemporaryObject(deviceComp, testCase, {page: t.page});
+        sheet.openFor(phone);
+        verify(says(sheet, "64 %, charging"));
+        verify(says(sheet, "Send files and links here"));
+        verify(!says(sheet, "volume"), "only what the device can use");
+        t.page.allow(phone, "files", true);
+        compare(lastOp(t), {op: "connect.allow", id: phone, permission: "files", on: true});
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel")]));
+        verify(!sheet.shown, "unpaired from the other side");
+    }
+}

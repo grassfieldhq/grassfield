@@ -1,0 +1,24 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<!-- Grassfield Connect (ADR-0093, docs/specs/connect.md): served by grassfield-connect at /org/grassfield/Connect1 while Connect is
+     on, for Settings and Files. An error is org.grassfield.Connect1.Error.Unknown (no such device, or not in that state),
+     .Invalid (an argument) or .Failed (the engine refused or did not answer). -->
+<node name="/org/grassfield/Connect1">
+  <interface name="org.grassfield.Connect1">
+    <!-- JSON: {"version": 1, "engine": bool, "name": this computer's, "addresses": [...], "devices": [{"id", "name", "kind",
+         "pairing": "none" | "asked" (from here) | "asking" (by the device) | "paired", "reachable", "code", "failure": "" |
+         "refused" | "timeout", "battery": percent or -1, "charging", "lastSeen": seconds or 0, "canRing", "usable": [permission],
+         "allowed": {permission: bool}}]} -->
+    <method name="State"><arg name="state" type="s" direction="out"/></method>
+    <method name="Refresh"/>
+    <method name="RequestPairing"><arg name="device" type="s" direction="in"/></method>
+    <!-- accept false also takes back a pairing asked from here. -->
+    <method name="AnswerPairing"><arg name="device" type="s" direction="in"/><arg name="accept" type="b" direction="in"/></method>
+    <method name="Unpair"><arg name="device" type="s" direction="in"/></method>
+    <method name="SetPermission"><arg name="device" type="s" direction="in"/><arg name="permission" type="s" direction="in"/><arg name="on" type="b" direction="in"/></method>
+    <method name="Ring"><arg name="device" type="s" direction="in"/></method>
+    <method name="AddAddress"><arg name="address" type="s" direction="in"/></method>
+    <method name="RemoveAddress"><arg name="address" type="s" direction="in"/></method>
+    <signal name="Changed"/>
+  </interface>
+</node>

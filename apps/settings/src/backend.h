@@ -87,6 +87,8 @@ class Backend : public QObject
     Q_PROPERTY(QVariantMap pendingActions READ pendingActions NOTIFY pendingActionsChanged)
     // The system services' change signals are followed (followBus): the pages refresh on busChanged and stop their polls.
     Q_PROPERTY(bool busSignals READ busSignals NOTIFY busSignalsChanged)
+    // The same for Connect's service on the session bus (followBus("connect")).
+    Q_PROPERTY(bool connectSignals READ connectSignals NOTIFY connectSignalsChanged)
 
 public:
     explicit Backend(QObject *parent = nullptr);
@@ -131,13 +133,16 @@ public:
     bool reportTool() const;
     QVariantMap pendingActions() const { return m_actions.map(); }
     bool busSignals() const { return m_busSignals; }
+    bool connectSignals() const { return m_connectSignals; }
 
     // Instead of reading the system services every few seconds (the notes of the 2026 audit: wifi.state alone is a round trip
     // per access point and per saved profile, every 4 s), Settings follows their change signals on the system bus:
     // NetworkManager's and UPower's PropertiesChanged, BlueZ's PropertiesChanged, InterfacesAdded and InterfacesRemoved,
-    // AccountsService's UserAdded, UserDeleted and Changed (Users, ADR-0077). `what` is "nm", "bt", "power" or "accounts"; the first call subscribes (the connection is made on a worker; the match rules are added from
+    // AccountsService's UserAdded, UserDeleted and Changed (Users, ADR-0077), and on the session bus Connect's Changed and its
+    // coming and going (ADR-0093, connectSignals). `what` is "nm", "bt", "power", "accounts" or "connect"; the first call subscribes (the connection is made on a worker; the match rules are added from
     // this thread, which waits for nothing). busChanged(what) follows a change: at once, then at most once per kBusChangeMs while
-    // changes keep coming (an access point's strength changes at every scan). busSignals turns true once subscribed; until
+    // changes keep coming (an access point's strength changes at every scan; kConnectChangeMs for Connect, where someone waits for a
+    // code to compare). busSignals turns true once subscribed; until
     // then (no system bus, a test's backend) the pages keep their polls.
     Q_INVOKABLE void followBus(const QString &what);
 
@@ -204,6 +209,9 @@ public:
     // The canned `accounts.state` answer busQuery gives in a dev session (GRASSFIELD_ACCOUNTS_FIXTURE, "" otherwise): the visual
     // tests show Users without AccountsService and never the owner's own accounts (tests/visual/users-pane.sh, ADR-0077).
     static QString accountsFixture();
+    // The same for Connect (GRASSFIELD_CONNECT_FIXTURE, ADR-0093): {"way": grassfield-connect-set's two words, "state": the
+    // service's answer}, for `connect.state` and for the query of grassfield-connect-set.
+    static QString connectFixture();
     // Wi-Fi and Bluetooth over D-Bus (systembus.h): NetworkManager and BlueZ on the system bus, on a worker thread each, the
     // answer as finished(tag, ok, json) (failed(tag, reason) first when it did not work). `what`: "wifi.state" or "bt.state"
     // (read-only, also in a dev session); for General "host.state", "time.state", "time.zones", "locale.state" (system bus) and
@@ -215,7 +223,7 @@ public:
     // file system) and "fprint.state" (fprintd's reader and enrolled fingers), and the actions ssh.enable, disk.passphrase,
     // fprint.delete and fprint.enroll. ADR-0077 (Users) adds the read-only "accounts.state" (AccountsService's person accounts,
     // logind's signed-in users) and the account.* actions (accounts.h), each of which AccountsService asks polkit for. An enrolment sends each status fprintd gives as progress(tag, status) before its
-    // finished(tag, ...); stopEnroll() ends the one under way (the sheet closed), which then answers "enroll-stopped".
+    // finished(tag, ...); ADR-0093 (Connect) adds "connect.state" and the connect.* actions, on the session bus (connectbus.h); stopEnroll() ends the one under way (the sheet closed), which then answers "enroll-stopped".
     Q_INVOKABLE void busQuery(const QString &what, const QString &tag);
     Q_INVOKABLE bool busAct(const QString &what, const QVariantMap &op, const QString &tag);
     Q_INVOKABLE void stopEnroll();
@@ -302,6 +310,7 @@ signals:
     void desktopEntriesRead(const QString &tag, const QVariantList &entries);
     void pendingActionsChanged();
     void busSignalsChanged();
+    void connectSignalsChanged();
     void busChanged(const QString &what);
     // One status of fprintd's enrolment under way (fprint.enroll), as fprintd names it ("enroll-stage-passed", ...).
     void progress(const QString &tag, const QString &status);
@@ -313,14 +322,20 @@ private Q_SLOTS:
     void upowerSignal(const QDBusMessage &message);
     // Users (ADR-0077): AccountsService's UserAdded, UserDeleted and each account's Changed.
     void accountsSignal(const QDBusMessage &message);
+    // Connect (ADR-0093): its service's Changed, and the service coming or going (NameOwnerChanged for its name alone).
+    void connectSignal(const QDBusMessage &message);
 
 private:
     // Logs `detail` (when there is one) and emits failureDetail, then failed (see the signals).
     void fail(const QString &tag, const QString &reason, const QString &detail);
     void busChange(const QString &what);
     void subscribeBus();
+    void followConnect();
+    void answerFrom(const QString &tag, const QString &file, const QString &key = {});
     bool m_busSignals = false;
     bool m_subscribing = false;
+    bool m_connectSignals = false;
+    bool m_connectSubscribing = false;
     QSet<QString> m_followed;
     // The last failure written to the journal per tag (fail()): a repeat of it is not written again.
     QHash<QString, QString> m_loggedFailures;

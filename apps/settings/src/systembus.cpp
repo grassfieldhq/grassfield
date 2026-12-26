@@ -1,6 +1,7 @@
 #include "systembus.h"
 
 #include "accounts.h"
+#include "connectbus.h"
 #include "systemguard.h"
 
 #include <QByteArray>
@@ -532,6 +533,9 @@ bool isReadOnlyCall(const QString &service, const QString &iface, const QString 
 {
     // Users (ADR-0077): AccountsService's accounts and their properties, logind's signed-in users. Every change is an action.
     if (isAccountsReadCall(service, iface, member))
+        return true;
+    // Connect (ADR-0093): what its service says of itself and of the devices.
+    if (isConnectReadCall(service, iface, member))
         return true;
     // The General pane's services: their properties, the list of time zones and the user's unit files.
     if (service == kHostService || service == kTimeService || service == kSyncService || service == kLocaleService) {
@@ -1338,7 +1342,8 @@ bool sessionAction(const QVariantMap &op)
 {
     const QString name = op.value(QStringLiteral("op")).toString();
     // One's own password (ADR-0077 section 1b): passwd(1), then the Vault on the session bus.
-    return name.startsWith(QLatin1String("user.")) || name.startsWith(QLatin1String("privacy.")) || name == QLatin1String("account.setOwnPassword");
+    return name.startsWith(QLatin1String("user.")) || name.startsWith(QLatin1String("privacy.")) || name == QLatin1String("account.setOwnPassword")
+        || isConnectAction(op);
 }
 
 bool privilegedAction(const QVariantMap &op)
@@ -1410,6 +1415,9 @@ bool validAction(const QVariantMap &op)
     // Users (ADR-0077): accounts.h.
     if (isAccountAction(op))
         return validAccountAction(op);
+    // Connect (ADR-0093): connectbus.h.
+    if (isConnectAction(op))
+        return validConnectAction(op);
     return false;
 }
 
@@ -1625,6 +1633,10 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
     // Users (ADR-0077): AccountsService asks polkit itself for each change (accounts.h).
     if (isAccountAction(op))
         return runAccountAction(bus, op, systemAccountsHost());
+
+    // Connect (ADR-0093): Grassfield's own service on the session bus (connectbus.h).
+    if (isConnectAction(op))
+        return runConnectAction(bus, op);
 
     // General (ADR-0030): the service asks the polkit agent (interactive = true) and answers once the user did.
     if (name == QLatin1String("host.setName")) {

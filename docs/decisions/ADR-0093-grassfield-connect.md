@@ -1,9 +1,9 @@
 # ADR-0093: Grassfield Connect: phones and other computers
 
-Status: **Proposed** · Date: 2026-12-26 · Decider: owner (questions at the end) · Number: 0093 (0078 to 0092 are taken on `main` or in
+Status: **Accepted** (owner, 2026-12-26: Q-73 to Q-76); lot C1 built, R12 review due · Date: 2026-12-26 · Decider: owner · Number: 0093 (0078 to 0092 are taken on `main` or in
 open pull requests) · Related: ADR-0008 and ADR-0052 (the bridge, its socket, In Progress), ADR-0034 (the clipboard history and
 what it never records), ADR-0045 OC-13 (LocalSend), ADR-0074 (the In Progress capsule and its incoming call), ADR-0019 (run mode),
-ADR-0030 (system changes through polkit), #185 (phones over USB in Files), cahier des charges § 6.7, § 10, R-4.8.1, R-7.3, R-8.4 ·
+ADR-0030 (system changes through polkit), #185 (phones over USB in Files), cahier des charges § 6.7, § 6.14, § 10, R-4.8.1, R-7.3, R-8.4 ·
 Spec: `docs/specs/connect.md` · Bench: `spikes/connect/`
 
 **Security-sensitive (R12).** This ADR lets other devices reach the session over the network and opens the firewall. Every lot
@@ -150,8 +150,7 @@ Each is one or more pull requests, with its security review. The first gives val
 - **Calls**: PipeWire 1.6.12 serves `org.pipewire.Telephony` on the session bus by default (source, `telephony.c`; API since 1.4.0):
   `Dial`, `Answer`, `Hangup`, `SendTones`. KDE Connect alone can only show a call and mute its ring.
 
-**Not verified**: a real phone of any kind; Hyprland; the firewall rules; Bluetooth; Wi-Fi speeds; how to keep the package's
-autostart entry out of the Grassfield session (D6); the phones' side of D7, read in the projects' own documents and bug reports.
+**Not verified** then: a real phone of any kind; Hyprland; Bluetooth; Wi-Fi speeds; the phones' side of D7, read in the projects' own documents and bug reports.
 
 Sources: [KDE Connect 26.12.0](https://invent.kde.org/network/kdeconnect-kde/-/tree/v26.12.0) ·
 [its iOS README](https://github.com/KDE/kdeconnect-ios) (no notifications, no background) ·
@@ -167,22 +166,72 @@ Sources: [KDE Connect 26.12.0](https://invent.kde.org/network/kdeconnect-kde/-/t
 - We depend on another project's defaults: a test pins the list of its capabilities, so that a new one is closed until reviewed.
 - Memory: about 60 MB more while Connect is on, nothing while it is off.
 
-## Questions for the owner (decision numbers: the next free ones, Q-73 and after)
+## Owner's decisions (26 December 2026)
 
-1. **The engine.** (a) KDE Connect and PipeWire under Grassfield's interface (recommended); (b) our own implementation.
-2. **When.** (a) After the public 1.0, built meanwhile on its branches: every lot reopens R12, and 1.0 waits only for D1b and D1c
-   (recommended); (b) C1 and C2 in the 1.0.
-3. **Default.** (a) Off, installed when turned on (recommended); (b) installed with the desktop.
-4. **The first phone.** (a) Android first, then the iPhone in C5 (recommended: most of the gain, least risk); (b) the iPhone first.
+The owner accepted the four recommendations; the cahier has them (§ 6.14, R-6.14.1 to R-6.14.7).
 
-## Text proposed for the cahier (added when question 1 is answered)
+| Decision | Question | Answer |
+|---|---|---|
+| Q-73 | The engine | KDE Connect and PipeWire under Grassfield's interface, not a protocol of our own |
+| Q-74 | When | After the public 1.0, built meanwhile on its own branches: every lot reopens R12 |
+| Q-75 | Default | Off; installed when the person turns it on |
+| Q-76 | The first phone | Android first; an iPhone's notifications without an app in C5 |
 
-> ### 6.14 Connect
-> - **R-6.14.1** Grassfield Connect relie l'ordinateur aux téléphones et aux autres ordinateurs de la personne : presse-papiers,
->   fichiers, notifications, appels, reprise d'une session de travail. Sans compte, sans nuage : rien ne quitte ses appareils.
-> - **R-6.14.2** Il parle des protocoles ouverts que les autres systèmes connaissent déjà ; Grassfield dessine toute l'interface.
-> - **R-6.14.3** Il est désactivé par défaut. Désactivé, il ne coûte ni processus, ni mémoire, ni port ouvert.
-> - **R-6.14.4** Chaque appareil a ses permissions. Ce qui agit sur l'ordinateur (pointeur, clavier, commandes) est fermé
->   jusqu'à ce que la personne l'ouvre.
-> - **R-6.14.5** Un mot de passe copié ne part jamais vers un autre appareil.
-> - **R-6.14.6** L'interface dit ce qu'un appareil ne sait pas faire, au lieu de le laisser découvrir.
+The owner also asked for the answer to a message **in the notification itself** (R-6.14.7): "The reply in the bubble", below.
+
+## Lot C1 as built
+
+**D2.** `grassfield-connect` serves `org.grassfield.Connect1` to Settings only. The socket to the shell comes with C2, which needs
+it, and the merge of two engines with C3. It holds no network socket (`RestrictAddressFamilies=AF_UNIX`): only the engine does.
+
+**D1, how the engine is started.** By `grassfield-connect-engine.service`, bound to ours and started only when ours says it is ready, so
+that the permissions are on the disk before the first packet. Its wrapper changes no file of KDE Connect; it gives it an environment:
+- a `kdeconnect.notifyrc` that silences the engine's own pairing question, whose Accept button would skip the code;
+- an `xdg-open` that opens nothing for the engine: a sender can ask for the file it sends to be opened, and is refused. A click in our
+  notification opens it, and never a program, a script or a web page. This settles the point left "for the review" above.
+
+The engine is started again, once, when it lists a device it does not serve (the fault met on the bench). A device that has just left
+answers the same error, so the list is read again before concluding.
+
+**D3, the permissions.** Five switches: notifications, files and links, media (on at pairing), volume, this computer's notifications (off).
+Battery and Ring are always there. All the rest is closed **without a switch**: the clipboard until C2, calls until C3, and pointer,
+keyboard, commands, lock and files browsing until a lot asks for them. All 31 plugins of the engine have their line in `Policy.cpp`; an
+integration test compares it with the installed package, and a plugin nobody reviewed is written closed. A device paired outside
+Grassfield gets the policy when the service sees it. Links of a paired device open in the browser, and the text it shares goes to the
+clipboard: the engine does both by itself, and the switch for files and links covers them.
+
+**D5 and D6, the root helper.** `grassfield-connect-helper on | off`, two polkit actions told apart by that word:
+- `on` asks for an administrator's password. It installs `kdeconnect` through the Store's own helper (same rules: never a partial upgrade,
+  the same lock), then writes twelve rules in ufw: two port ranges for six private and link-local networks, never "from anywhere".
+- `off` asks for **no password**: Connect can always be closed. It takes out the rules that carry our comment and nothing else, also when ufw
+  is off or KDE Connect is gone, since a rule left there would open again with the firewall. A rule the person wrote is not taken over.
+
+No file of ours says "the firewall is open": `grassfield-connect-set` reads ufw's own rules. With another firewall Connect works, and
+the pane names the ports to open. KDE Connect's autostart entry stays out of the Grassfield session through a drop-in on the unit systemd makes
+from it; the Omarchy session keeps it.
+
+**Limits.** Files take their name in Downloads from the engine, which never writes over one. Text shared by a phone shows the engine's own
+notice, under its name, until C2 draws a phone's notifications. An application that asks for KDE Connect on the bus while Connect is off can
+start its daemon: the firewall is closed then, and ours takes its place when it starts.
+
+### Evidence for C1
+
+- With the real engine (26.12.0) and the pretend phone, `tests/integration/connect_engine.sh`, 26 checks: the policy of an older
+  pairing is written before the engine starts; the phone's question gives one notification, ours, with no Accept; nothing is paired until
+  the pane answers; the plugins loaded are exactly the open ones; the sender's "open it" is refused; a switch closes at once and stays
+  closed after a restart.
+- With the real ufw, polkit, pkexec and pacman in a container, `tests/integration/connect_helper.sh`, 16 checks: the password of `on`, none for
+  `off`, the twelve rules, the person's own rule kept.
+- **Not verified**: a real phone; Hyprland; the rules loaded in a running kernel (a container may not); Bluetooth; an update of KDE Connect.
+
+### The reply in the bubble (R-6.14.7, for C2)
+
+Tried end to end on the bench: the real engine, the pretend phone, and a small Quickshell notification server that says it accepts inline
+replies. The notification arrived with a reply field and its app's own name; the text typed came back to the phone as
+`kdeconnect.notification.reply`.
+
+- **Android**: any notification whose app offers a reply field on the phone can be answered here. KDE Connect has no list of apps, so WhatsApp,
+  Messenger and SMS apps are covered by that same rule; none of them was tried on a real phone. Text only, one reply per
+  notification; a new conversation cannot be started this way. KDE's bug reports mention replies to SMS that fail on some phones.
+- **iPhone**: no free text. The service it offers over Bluetooth (ANCS) has one positive and one negative action per notification.
+- Where no reply is possible, no field shows (CN-11).

@@ -150,6 +150,10 @@ bool isReadOnlyQuery(const QStringList &argv)
     // `hold-state` (ADR-0041 step 2a) is its other read-only question: pacman -Q of the local database and the build's record.
     if (program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set"))
         return args.isEmpty() || args == QStringList{QStringLiteral("hold-state")};
+    // Connect (ADR-0093): whether it is on for this account and whether the firewall lets the other devices in, two words that
+    // grassfield-connect-set prints with no argument (it reads systemd's and ufw's files). The installed file, never one on PATH.
+    if (program == QLatin1String("/usr/lib/grassfield/grassfield-connect-set"))
+        return args.isEmpty();
     // ADR-0045 (OC-6, OC-9, OC-10): Omarchy's own checks, each read in full (v4.0.6) and found to write nothing, so a dev
     // session may run them too; no argument comes from the page.
     //   omarchy-hw-fingerprint         exit status 0 when a USB fingerprint reader is there (it reads sysfs only)
@@ -380,7 +384,7 @@ bool isActionProgram(const QString &program)
     return program == QLatin1String("wpctl") || program == QLatin1String("xdg-open") || program == QLatin1String("omarchy-language")
         || program == QLatin1String("omarchy-powerprofiles-set") || program == QLatin1String("brightnessctl") || program == QLatin1String("lpoptions")
         || program == QLatin1String("timeout") || program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set")
-        || program == QLatin1String("/usr/lib/grassfield/grassfield-report")
+        || program == QLatin1String("/usr/lib/grassfield/grassfield-report") || program == QLatin1String("/usr/lib/grassfield/grassfield-connect-set")
         || program == QLatin1String("pw-play");
 }
 
@@ -468,7 +472,8 @@ bool isDisplayLine(const QString &line)
 
 bool asksForPassword(const QStringList &argv)
 {
-    return !argv.isEmpty() && (argv.first() == QLatin1String("omarchy-language") || argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-channel-set"));
+    return !argv.isEmpty() && (argv.first() == QLatin1String("omarchy-language") || argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-channel-set")
+                               || argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-connect-set"));
 }
 
 int actionTimeoutMs(const QStringList &argv, int requested)
@@ -478,6 +483,10 @@ int actionTimeoutMs(const QStringList &argv, int requested)
     constexpr int kReportMs = 90000;
     if (!argv.isEmpty() && argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-report"))
         return std::max(requested, kReportMs);
+    // Connect turned on the first time: the password, then the engine and what it needs are downloaded and installed.
+    constexpr int kInstallMs = 900000;
+    if (argv == QStringList{QStringLiteral("/usr/lib/grassfield/grassfield-connect-set"), QStringLiteral("on")})
+        return std::max(requested, kInstallMs);
     return asksForPassword(argv) ? std::max(requested, kPromptMs) : requested;
 }
 
@@ -575,6 +584,9 @@ bool isAllowedAction(const QStringList &argv)
         return argv.size() == 2
             && (argv.at(1) == QLatin1String("stable") || argv.at(1) == QLatin1String("beta") || argv.at(1) == QLatin1String("repair")
                 || argv.at(1) == QLatin1String("off") || argv.at(1) == QLatin1String("hold") || argv.at(1) == QLatin1String("unhold"));
+    // Connect (ADR-0093 D5): on (the polkit dialog when the engine or the firewall needs it) or off.
+    if (argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-connect-set"))
+        return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));
     // Printers: the user's default printer, or one queue's paper size (~/.cups/lpoptions).
     if (argv.first() == QLatin1String("lpoptions"))
         return (argv.size() == 3 && argv.at(1) == QLatin1String("-d") && isPrinterName(argv.at(2)))

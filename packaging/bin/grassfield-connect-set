@@ -1,0 +1,102 @@
+#!/bin/bash
+# Turns Grassfield Connect on and off for this account (ADR-0093 D5; docs/specs/connect.md CN-1). The user's command, also run by
+# Settings with no terminal; it refuses to run as root.
+#
+#   grassfield-connect-set           print two words: on | off, then what stands between this computer and the others:
+#                                      open     the firewall lets private networks reach Connect
+#                                      closed   it does not
+#                                      none     no firewall runs
+#                                      other    another firewall than ufw runs: Grassfield does not change it
+#                                      missing  the engine (KDE Connect) is not installed
+#   grassfield-connect-set on        install the engine and open the firewall if needed (an administrator's password, only then),
+#                                    then start Connect, now and at each login of the Grassfield session
+#   grassfield-connect-set off       stop it and close the firewall again (no password); the devices stay paired
+#
+# Exit: 0 done; 1 failed; 2 usage; 3 another installation is running; 4 the last system update did not finish; 5 the engine
+# cannot be installed on this system as it is; 6 the password was not given; 7 the Grassfield Store, whose helper installs it, is not here.
+#
+# Dev plumbing (ADR-0019, honoured only in a dev session: GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1"):
+# GRASSFIELD_CONNECT_PKEXEC and GRASSFIELD_CONNECT_SYSTEMCTL, stand-ins for pkexec and systemctl. Without them a dev session
+# changes nothing; GRASSFIELD_CONNECT_ROOT, a folder read in place of / for the firewall's files.
+set -uo pipefail
+
+helper=/usr/lib/grassfield/grassfield-connect-helper
+unit=grassfield-connect.service
+engine_unit=grassfield-connect-engine.service
+comment=grassfield-connect
+root="" pkexec=/usr/bin/pkexec systemctl=/usr/bin/systemctl
+if [[ ${GRASSFIELD_DEV:-} == 1 && ${GRASSFIELD_SESSION:-} != 1 ]]; then
+  root=${GRASSFIELD_CONNECT_ROOT:-}
+  pkexec=${GRASSFIELD_CONNECT_PKEXEC:-}
+  systemctl=${GRASSFIELD_CONNECT_SYSTEMCTL:-}
+fi
+
+fail() { # code message
+  echo "grassfield-connect-set: $2" >&2
+  exit "$1"
+}
+
+# Connect's rules are in ufw (which keeps a rule's comment in hexadecimal), whether it is enabled or not.
+opened() { grep -qs "^### tuple ### allow udp 1716 .* comment=$(printf %s "$comment" | od -An -tx1 | tr -d ' \n')\$" "$root/etc/ufw/user.rules"; }
+
+way() {
+  [[ -x $root/usr/bin/kdeconnectd ]] || { echo missing; return; }
+  if grep -qs '^ENABLED=yes' "$root/etc/ufw/ufw.conf"; then
+    opened && echo open || echo closed
+  elif [[ -n $systemctl ]] && "$systemctl" --quiet is-active firewalld.service nftables.service 2>/dev/null; then
+    echo other
+  else
+    echo none
+  fi
+}
+
+state() {
+  local on=off
+  [[ -n $systemctl ]] && "$systemctl" --user --quiet is-enabled "$unit" 2>/dev/null && on=on
+  echo "$on $(way)"
+}
+
+as_root() { # on | off
+  "$pkexec" "$helper" "$1"
+}
+
+((EUID != 0)) || fail 1 "run it as your user; it asks for permission itself"
+(($# <= 1)) || { echo "usage: grassfield-connect-set [on|off]" >&2; exit 2; }
+[[ -z ${1-} || (-n $pkexec && -n $systemctl) ]] || fail 1 "dev guard: $1 suppressed in a dev session"
+
+case ${1-} in
+  "")
+    state
+    ;;
+  on)
+    now=$(way)
+    [[ $now != missing || -x $root/usr/lib/grassfield/grassfield-store-helper ]] || fail 7 "KDE Connect cannot be installed without the Grassfield Store: install one or the other first"
+    case $now in
+      missing | closed)
+        as_root on
+        rc=$?
+        case $rc in
+          0) ;;
+          3) fail 3 "another installation is running: try again when it has finished" ;;
+          4) fail 4 "the last system update did not finish: update the system first" ;;
+          5) fail 5 "KDE Connect cannot be installed on this system as it is: update the system first" ;;
+          126 | 127) fail 6 "not allowed: the authentication was cancelled or refused, or no authentication agent answered" ;;
+          *) fail 1 "Connect could not be set up (exit $rc)" ;;
+        esac
+        ;;
+    esac
+    # The package's units and its autostart entry were just installed: the user manager reads them now.
+    "$systemctl" --user daemon-reload
+    "$systemctl" --user enable --now --quiet "$unit" || fail 1 "Connect did not start: see journalctl --user -u $unit"
+    ;;
+  off)
+    "$systemctl" --user disable --now --quiet "$unit" || fail 1 "Connect did not stop"
+    "$systemctl" --user stop --quiet "$engine_unit" || true
+    # Also while ufw is off or the engine is gone: turned on again later, ufw would open the ports for nobody.
+    ! opened || as_root off || fail 1 "Connect is off, but its ports are still open in the firewall"
+    ;;
+  *)
+    echo "usage: grassfield-connect-set [on|off]" >&2
+    exit 2
+    ;;
+esac

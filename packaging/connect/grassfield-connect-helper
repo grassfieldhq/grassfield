@@ -1,0 +1,79 @@
+#!/bin/bash -p
+# grassfield-connect-helper: the program of Grassfield Connect's two polkit actions (ADR-0093 D5, packaging/connect/
+# org.grassfield.connect.policy). SECURITY REVIEW REQUIRED (R12): it runs as root. Started only by grassfield-connect-set, as
+#   pkexec /usr/lib/grassfield/grassfield-connect-helper on    installs the engine if it is missing, through the Store's own helper
+#                                                              (its rules: a repository's app, never a partial upgrade), then lets
+#                                                              private and link-local addresses reach the engine's ports in ufw
+#   pkexec /usr/lib/grassfield/grassfield-connect-helper off   takes those rules out of ufw, and nothing else
+# Nothing comes from the caller but that word: the package, the ports and the networks are here. ufw keeps the rules in its own
+# files, which is also where grassfield-connect-set reads whether they are there (the comment names them).
+# Exit: 0 done; 1 failed; 2 usage; 3 another installation is running; 4 the last system update did not finish;
+# 5 the engine cannot be installed on this system as it is.
+if IFS= read -r -d '' _ 2>/dev/null </proc/$$/environ; then   # stderr first: without /proc, no message
+  exec /usr/bin/env -i /usr/bin/bash -p /usr/lib/grassfield/grassfield-connect-helper "$@"
+fi
+while read -r gc_var; do unset -v "$gc_var" 2>/dev/null; done < <(compgen -e)
+unset -v gc_var
+export PATH=/usr/bin LC_ALL=C
+IFS=$' \t\n'
+umask 022
+set -uo pipefail
+trap '' HUP PIPE
+cd / || exit 1
+
+GC_ENGINE=kdeconnect
+GC_STORE_HELPER=/usr/lib/grassfield/grassfield-store-helper
+GC_COMMENT=grassfield-connect
+# The private and link-local networks: the engine answers a home or an office, never the internet.
+GC_NETWORKS4=(10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16)
+GC_NETWORKS6=(fc00::/7 fe80::/10)
+# "port protocol": the discovery, then the links and the files (the engine takes the first free ones).
+GC_PORTS=("1716 udp" "1716:1764 tcp")
+GC_ADDED="^ufw allow from [0-9a-f.:/]+ to any port [0-9:]+ proto (udp|tcp) comment '$GC_COMMENT'\$"
+
+((EUID == 0)) || { echo "grassfield-connect-helper: must run as root" >&2; exit 2; }
+[[ $# == 1 && ($1 == on || $1 == off) ]] || { echo "usage: grassfield-connect-helper on|off" >&2; exit 2; }
+
+say() { echo "grassfield-connect-helper: $*" >&2; logger -t grassfield-connect-helper -p authpriv.notice -- "$*" 2>/dev/null || true; }
+
+if [[ $1 == on ]]; then
+  if ! pacman -Qq -- "$GC_ENGINE" >/dev/null 2>&1; then
+    op=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+    say "installing $GC_ENGINE (operation $op)"
+    "$GC_STORE_HELPER" install "$op" "$GC_ENGINE"
+    rc=$?
+    case $rc in
+      0) ;;
+      3 | 4 | 5) say "$GC_ENGINE is not installed: exit $rc"; exit "$rc" ;;
+      *) say "$GC_ENGINE is not installed: exit $rc"; exit 1 ;;
+    esac
+  fi
+  [[ -x /usr/bin/ufw ]] || { say "on: no ufw on this system, nothing to open"; exit 0; }
+  added=$(ufw show added 2>/dev/null) || { say "ufw cannot say its rules"; exit 1; }
+  for ports in "${GC_PORTS[@]}"; do
+    for network in "${GC_NETWORKS4[@]}" "${GC_NETWORKS6[@]}"; do
+      rule=(allow from "$network" to any port "${ports% *}" proto "${ports#* }")
+      # The person's own rule for the same thing stays theirs: `off` must not take it out.
+      [[ $'\n'$added$'\n' == *$'\n'"ufw ${rule[*]}"$'\n'* ]] && continue
+      if ! ufw "${rule[@]}" comment "$GC_COMMENT" >/dev/null 2>&1 </dev/null; then
+        # A system without IPv6 has nothing to open there.
+        [[ $network == *:* ]] && continue
+        say "ufw refused: ${rule[*]}"
+        exit 1
+      fi
+    done
+  done
+  say "on: ${GC_PORTS[*]} open to private networks"
+  exit 0
+fi
+
+[[ -x /usr/bin/ufw ]] || exit 0
+added=$(ufw show added 2>/dev/null) || { say "ufw cannot say its rules"; exit 1; }
+left=0
+while IFS= read -r line; do
+  [[ $line =~ $GC_ADDED ]] || continue
+  read -r -a rule <<<"${line% comment *}"
+  ufw --force delete "${rule[@]:1}" >/dev/null 2>&1 </dev/null || { say "ufw kept: ${rule[*]:1}"; left=1; }
+done <<<"$added"
+((left == 0)) || exit 1
+say "off: the ports are closed"

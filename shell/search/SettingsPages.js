@@ -9,6 +9,7 @@
 const PAGES = [
     {id: "wifi", icon: "wifi-3"},
     {id: "bluetooth", icon: "bluetooth"},
+    {id: "connect", icon: "phone"},
     {id: "sound", icon: "volume-3"},
     {id: "displays", icon: "display"},
     {id: "appearance", icon: "sun"},

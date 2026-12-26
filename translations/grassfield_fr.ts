@@ -4824,6 +4824,338 @@
     </message>
 </context>
 <context>
+    <name>ConnectAddressSheet</name>
+    <message>
+        <source>Add a device by address</source>
+        <translation>Ajouter un appareil par son adresse</translation>
+    </message>
+    <message>
+        <source>Type its host name or its IP address, as its network settings show it.</source>
+        <translation>Saisissez son nom d’hôte ou son adresse IP, comme l’indiquent ses réglages réseau.</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>Host name or IP address</source>
+        <translation>Nom d’hôte ou adresse IP</translation>
+    </message>
+    <message>
+        <source>This is not a host name or an IP address.</source>
+        <translation>Ce n’est ni un nom d’hôte ni une adresse IP.</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectDeviceSheet</name>
+    <message>
+        <source>Done</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Show its notifications here</source>
+        <translation>Afficher ses notifications ici</translation>
+    </message>
+    <message>
+        <source>Send files and links here</source>
+        <translation>Envoyer des fichiers et des liens ici</translation>
+    </message>
+    <message>
+        <source>Control what is playing</source>
+        <translation>Piloter la lecture en cours</translation>
+    </message>
+    <message>
+        <source>Change this computer’s volume</source>
+        <translation>Régler le volume de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Receive this computer’s notifications</source>
+        <translation>Recevoir les notifications de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Files go to Downloads, links open in the browser, text goes to the clipboard.</source>
+        <translation>Les fichiers vont dans Téléchargements, les liens s’ouvrent dans le navigateur, le texte va dans le presse-papiers.</translation>
+    </message>
+    <message>
+        <source>Each of the two controls the other’s music and videos.</source>
+        <translation>Chacun des deux pilote la musique et les vidéos de l’autre.</translation>
+    </message>
+    <message>
+        <source>Their whole text is sent to the device.</source>
+        <translation>Leur texte entier est envoyé à l’appareil.</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>État</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Connecté</translation>
+    </message>
+    <message>
+        <source>Not Connected</source>
+        <translation>Non connecté</translation>
+    </message>
+    <message>
+        <source>Last seen</source>
+        <translation>Vu pour la dernière fois</translation>
+    </message>
+    <message>
+        <source>Battery</source>
+        <translation>Batterie</translation>
+    </message>
+    <message>
+        <source>%1 %, charging</source>
+        <translation>%1&#xa0;%, en charge</translation>
+    </message>
+    <message>
+        <source>%1 %</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>This device may</source>
+        <translation>Cet appareil peut</translation>
+    </message>
+    <message>
+        <source>What this device may do is shown once it is connected.</source>
+        <translation>Ce que cet appareil peut faire s’affiche une fois qu’il est connecté.</translation>
+    </message>
+    <message>
+        <source>Make It Ring</source>
+        <translation>Le faire sonner</translation>
+    </message>
+    <message>
+        <source>Unpair…</source>
+        <translation>Dissocier…</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectPage</name>
+    <message>
+        <source>Connect</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
+        <source>Share files, notifications and media controls with your phone, your tablet and your other computers, over your own network.</source>
+        <translation>Partagez fichiers, notifications et commandes multimédias avec votre téléphone, votre tablette et vos autres ordinateurs, sur votre propre réseau.</translation>
+    </message>
+    <message>
+        <source>Not Connected – last seen %1</source>
+        <translation>Non connecté – vu pour la dernière fois&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Not Connected</source>
+        <translation>Non connecté</translation>
+    </message>
+    <message>
+        <source>Connected – Battery %1 %</source>
+        <translation>Connecté – Batterie %1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Connecté</translation>
+    </message>
+    <message>
+        <source>Connect is not available: a part of Grassfield is missing.</source>
+        <translation>Connect n’est pas disponible&#xa0;: il manque une partie de Grassfield.</translation>
+    </message>
+    <message>
+        <source>Setting up Connect. This can take a few minutes.</source>
+        <translation>Installation de Connect. Cela peut prendre quelques minutes.</translation>
+    </message>
+    <message>
+        <source>Turning on Connect installs KDE Connect, which speaks with your devices and also starts in the Omarchy session, and opens the firewall to private networks. An administrator’s password is needed.</source>
+        <translation>Activer Connect installe KDE Connect, qui dialogue avec vos appareils et démarre aussi dans la session Omarchy, et ouvre le pare-feu aux réseaux privés. Le mot de passe d’un administrateur est nécessaire.</translation>
+    </message>
+    <message>
+        <source>Turning on Connect opens the firewall to private networks. An administrator’s password is needed.</source>
+        <translation>Activer Connect ouvre le pare-feu aux réseaux privés. Le mot de passe d’un administrateur est nécessaire.</translation>
+    </message>
+    <message>
+        <source>Connect is not running. Turn it off, then on again.</source>
+        <translation>Connect ne fonctionne pas. Désactivez-le, puis réactivez-le.</translation>
+    </message>
+    <message>
+        <source>Other devices see this computer as “%1”.</source>
+        <translation>Les autres appareils voient cet ordinateur sous le nom «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>KDE Connect was removed</source>
+        <translation>KDE Connect a été supprimé</translation>
+    </message>
+    <message>
+        <source>The firewall is closed</source>
+        <translation>Le pare-feu est fermé</translation>
+    </message>
+    <message>
+        <source>Connect needs it to speak with your devices.</source>
+        <translation>Connect en a besoin pour dialoguer avec vos appareils.</translation>
+    </message>
+    <message>
+        <source>Your devices cannot reach this computer.</source>
+        <translation>Vos appareils ne peuvent pas joindre cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Open…</source>
+        <translation>Ouvrir…</translation>
+    </message>
+    <message>
+        <source>Install KDE Connect</source>
+        <translation>Installer KDE Connect</translation>
+    </message>
+    <message>
+        <source>Open the firewall to private networks</source>
+        <translation>Ouvrir le pare-feu aux réseaux privés</translation>
+    </message>
+    <message>
+        <source>The firewall is not managed here</source>
+        <translation>Le pare-feu n’est pas géré ici</translation>
+    </message>
+    <message>
+        <source>Let UDP port 1716 and TCP ports 1716 to 1764 through for your private networks.</source>
+        <translation>Laissez passer le port UDP 1716 et les ports TCP 1716 à 1764 pour vos réseaux privés.</translation>
+    </message>
+    <message>
+        <source>My Devices</source>
+        <translation>Mes appareils</translation>
+    </message>
+    <message>
+        <source>No paired devices</source>
+        <translation>Aucun appareil jumelé</translation>
+    </message>
+    <message>
+        <source>Nearby Devices</source>
+        <translation>Appareils à proximité</translation>
+    </message>
+    <message>
+        <source>On an Android phone or tablet, install KDE Connect and open it on the same network. On another computer, turn on Connect or open KDE Connect.</source>
+        <translation>Sur un téléphone ou une tablette Android, installez KDE Connect et ouvrez-le sur le même réseau. Sur un autre ordinateur, activez Connect ou ouvrez KDE Connect.</translation>
+    </message>
+    <message>
+        <source>Wants to pair with this computer</source>
+        <translation>Veut se jumeler avec cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Waiting for its answer</source>
+        <translation>En attente de sa réponse</translation>
+    </message>
+    <message>
+        <source>Answer…</source>
+        <translation>Répondre…</translation>
+    </message>
+    <message>
+        <source>Pair…</source>
+        <translation>Jumeler…</translation>
+    </message>
+    <message>
+        <source>Answer %1</source>
+        <translation>Répondre à %1</translation>
+    </message>
+    <message>
+        <source>Pair with %1</source>
+        <translation>Jumeler avec %1</translation>
+    </message>
+    <message>
+        <source>No devices found</source>
+        <translation>Aucun appareil trouvé</translation>
+    </message>
+    <message>
+        <source>Search Again</source>
+        <translation>Rechercher à nouveau</translation>
+    </message>
+    <message>
+        <source>Devices by Address</source>
+        <translation>Appareils par adresse</translation>
+    </message>
+    <message>
+        <source>For a device that is not found by itself, for example on a network that keeps its devices apart.</source>
+        <translation>Pour un appareil qui n’est pas trouvé de lui-même, par exemple sur un réseau qui isole ses appareils.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Retirer %1</translation>
+    </message>
+    <message>
+        <source>Another device</source>
+        <translation>Autre appareil</translation>
+    </message>
+    <message>
+        <source>Add Address…</source>
+        <translation>Ajouter une adresse…</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectPairSheet</name>
+    <message>
+        <source>“%1” wants to pair with this computer</source>
+        <translation>«&#xa0;%1&#xa0;» veut se jumeler avec cet ordinateur</translation>
+    </message>
+    <message>
+        <source>“%1” did not accept</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas accepté</translation>
+    </message>
+    <message>
+        <source>“%1” did not answer in time</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas répondu à temps</translation>
+    </message>
+    <message>
+        <source>“%1” is no longer in reach</source>
+        <translation>«&#xa0;%1&#xa0;» n’est plus à portée</translation>
+    </message>
+    <message>
+        <source>Pairing did not start</source>
+        <translation>Le jumelage n’a pas commencé</translation>
+    </message>
+    <message>
+        <source>Pair with “%1”</source>
+        <translation>Jumeler avec «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Pair only if both devices show this code. You choose afterwards what the device may do.</source>
+        <translation>Ne jumelez que si les deux appareils affichent ce code. Vous choisirez ensuite ce que l’appareil peut faire.</translation>
+    </message>
+    <message>
+        <source>Open KDE Connect on the device, then try again.</source>
+        <translation>Ouvrez KDE Connect sur l’appareil, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>If both devices show this code, accept on “%1”.</source>
+        <translation>Si les deux appareils affichent ce code, acceptez sur «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Pair</source>
+        <translation>Jumeler</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Don’t Pair</source>
+        <translation>Ne pas jumeler</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Code: %1</source>
+        <translation>Code&#xa0;: %1</translation>
+    </message>
+</context>
+<context>
     <name>ConnectWindow</name>
     <message>
         <source>Connect to Server</source>
@@ -10594,6 +10926,14 @@
     <message>
         <source>Keyboard</source>
         <translation>Clavier</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
+        <source>connect phone tablet android computer pair share files send notifications media kde connect</source>
+        <translation>connect téléphone tablette android ordinateur jumeler partager fichiers envoyer notifications multimédia kde connect</translation>
     </message>
     <message>
         <source>Network</source>
@@ -18671,6 +19011,22 @@
         <translation>le disque n’a pas répondu à temps</translation>
     </message>
     <message>
+        <source>another installation is running</source>
+        <translation>une autre installation est en cours</translation>
+    </message>
+    <message>
+        <source>the last system update did not finish: update the system first</source>
+        <translation>la dernière mise à jour du système n’est pas terminée&#xa0;: mettez d’abord le système à jour</translation>
+    </message>
+    <message>
+        <source>KDE Connect cannot be installed on this system as it is: update the system first</source>
+        <translation>KDE Connect ne peut pas être installé sur ce système en l’état&#xa0;: mettez d’abord le système à jour</translation>
+    </message>
+    <message>
+        <source>KDE Connect cannot be installed without the Grassfield Store: install one or the other first</source>
+        <translation>KDE Connect ne peut pas être installé sans Grassfield Store&#xa0;: installez d’abord l’un ou l’autre</translation>
+    </message>
+    <message>
         <source>the system did not complete it</source>
         <translation>le système ne l’a pas mené à bien</translation>
     </message>
@@ -18845,6 +19201,22 @@
     <message>
         <source>the system services cannot be reached</source>
         <translation>les services du système sont injoignables</translation>
+    </message>
+    <message>
+        <source>the device is no longer there</source>
+        <translation>l’appareil n’est plus là</translation>
+    </message>
+    <message>
+        <source>this is not a host name or an IP address</source>
+        <translation>ce n’est ni un nom d’hôte ni une adresse IP</translation>
+    </message>
+    <message>
+        <source>KDE Connect did not complete it</source>
+        <translation>KDE Connect n’a pas terminé</translation>
+    </message>
+    <message>
+        <source>its answer could not be read</source>
+        <translation>sa réponse n’a pas pu être lue</translation>
     </message>
 </context>
 <context>
@@ -19297,6 +19669,21 @@
     <message>
         <source>The Store can’t remove this app now.</source>
         <translation>Le Store ne peut pas supprimer cette app maintenant.</translation>
+    </message>
+</context>
+<context>
+    <name>UnpairDeviceSheet</name>
+    <message>
+        <source>Unpair “%1”?</source>
+        <translation>Dissocier «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The two devices forget each other. To use Connect between them again, pair them again.</source>
+        <translation>Les deux appareils s’oublient. Pour utiliser de nouveau Connect entre eux, jumelez-les de nouveau.</translation>
+    </message>
+    <message>
+        <source>Unpair</source>
+        <translation>Dissocier</translation>
     </message>
 </context>
 <context>
@@ -21472,6 +21859,44 @@
     <message>
         <source>Data sent/sec:</source>
         <translation>Données envoyées/s&#xa0;:</translation>
+    </message>
+</context>
+<context>
+    <name>gf::connect::Notices</name>
+    <message>
+        <source>Connect</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
+        <source>“%1” wants to connect</source>
+        <translation>«&#xa0;%1&#xa0;» veut se connecter</translation>
+    </message>
+    <message>
+        <source>Open Connect to compare the codes, then choose.</source>
+        <translation>Ouvrez Connect pour comparer les codes, puis choisissez.</translation>
+    </message>
+    <message>
+        <source>Open Connect</source>
+        <translation>Ouvrir Connect</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files in Downloads</source>
+        <translation>
+            <numerusform>%n fichier dans Téléchargements</numerusform>
+            <numerusform>%n fichiers dans Téléchargements</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Show in Folder</source>
+        <translation>Afficher dans le dossier</translation>
+    </message>
+    <message>
+        <source>Received from “%1”</source>
+        <translation>Reçu de «&#xa0;%1&#xa0;»</translation>
     </message>
 </context>
 <context>

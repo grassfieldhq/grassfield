@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Grassfield Connect (ADR-0093 D5): the two ways to run grassfield-connect-helper as root through pkexec, which tells them apart by
+     the helper's first argument.
+     - turn-on installs KDE Connect if it is missing and opens its ports to private networks: an administrator's password every time.
+     - turn-off only takes those rules out of the firewall: no password, so that Connect can always be closed.
+     Never for an inactive or remote session. -->
+<policyconfig>
+  <vendor>Grassfield</vendor>
+  <action id="org.grassfield.connect.turn-on">
+    <description>Turn on Connect</description>
+    <description xml:lang="fr">Activer Connect</description>
+    <message>Authentication is required to install what Connect needs and to let the devices of your network reach this computer</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour installer ce dont Connect a besoin et laisser les appareils de votre réseau joindre cet ordinateur</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/grassfield/grassfield-connect-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">on</annotate>
+  </action>
+  <action id="org.grassfield.connect.turn-off">
+    <description>Close Connect's ports in the firewall</description>
+    <description xml:lang="fr">Fermer les ports de Connect dans le pare-feu</description>
+    <message>Authentication is required to close Connect's ports in the firewall</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour fermer les ports de Connect dans le pare-feu</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/grassfield/grassfield-connect-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">off</annotate>
+  </action>
+</policyconfig>

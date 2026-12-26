@@ -102,7 +102,7 @@ moc=/usr/lib/qt6/moc
 "$moc" "$src/signalqueue.h" -o "$work/moc_signalqueue.cpp" 2>"$work/build.log" || { cat "$work/build.log"; die "moc failed on signalqueue.h"; }
 # accounts.cpp (Users, ADR-0077): systembus.cpp sends account.* actions there; Qt Gui for its picture's copy, libcrypt for the hash.
 g++ -std=c++17 -O1 -fPIC -Wno-sfinae-incomplete -I"$src" -I"$root/apps" -I/usr/include/qt6 -I/usr/include/qt6/QtCore -I/usr/include/qt6/QtDBus -I/usr/include/qt6/QtGui \
-  "$root/tests/integration/settings_dbus/probe.cpp" "$src/systembus.cpp" "$src/accounts.cpp" "$src/ownpassword.cpp" "$src/systemguard.cpp" "$src/busjobs.cpp" "$work/moc_signalqueue.cpp" -pthread -lQt6Core -lQt6Gui -lQt6DBus -lcrypt -lutil -lcrypto -o "$work/probe" 2>"$work/build.log" ||
+  "$root/tests/integration/settings_dbus/probe.cpp" "$src/systembus.cpp" "$src/accounts.cpp" "$src/ownpassword.cpp" "$src/connectbus.cpp" "$src/systemguard.cpp" "$src/busjobs.cpp" "$work/moc_signalqueue.cpp" -pthread -lQt6Core -lQt6Gui -lQt6DBus -lcrypt -lutil -lcrypto -o "$work/probe" 2>"$work/build.log" ||
   { cat "$work/build.log"; die "the probe did not build"; }
 
 # The private bus: a unix socket in the test's own directory; else loopback TCP with anonymous authentication (a sandbox that

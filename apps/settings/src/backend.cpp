@@ -38,6 +38,7 @@
 
 #include "busjobs.h"
 #include "accounts.h"
+#include "connectbus.h"
 #include "qtbuscaller.h"
 #include "systemguard.h"
 
@@ -81,6 +82,26 @@ QProcessEnvironment cLocaleEnvironment()
 
 // The tool's own words about a failure: the first non-empty line of stderr, else of stdout (bluetoothctl reports errors there).
 // English and a developer's (wpctl, bluetoothctl, pkexec): the journal and Show Details only, never the reason a page shows.
+const QString kConnectSet = QStringLiteral("/usr/lib/grassfield/grassfield-connect-set");
+
+// The written reason for grassfield-connect-set's exit status (ADR-0093 D5; its header lists them).
+QString writtenConnectFailure(int code)
+{
+    switch (code) {
+    case 3:
+        return QCoreApplication::translate("SystemBus", "another installation is running");
+    case 4:
+        return QCoreApplication::translate("SystemBus", "the last system update did not finish: update the system first");
+    case 5:
+        return QCoreApplication::translate("SystemBus", "KDE Connect cannot be installed on this system as it is: update the system first");
+    case 6:
+        return QCoreApplication::translate("SystemBus", "not allowed: the system refused the request");
+    case 7:
+        return QCoreApplication::translate("SystemBus", "KDE Connect cannot be installed without the Grassfield Store: install one or the other first");
+    }
+    return QCoreApplication::translate("SystemBus", "the system did not complete it");
+}
+
 QString toolMessage(const QByteArray &err, const QByteArray &out)
 {
     for (const QByteArray &src : {err, out}) {
@@ -275,9 +296,12 @@ void Backend::start(const QStringList &argv, const QString &tag, int timeoutMs, 
             if (p->property("timedOut").toBool()) {
                 fail(tag, QCoreApplication::translate("SystemBus", "timed out"), program + QStringLiteral(": stopped after its time limit")); // i18n-ignore: a log line
             } else {
-                const QString message = toolMessage(p->readAllStandardError(), out);
+                // grassfield-connect-set speaks last, after pacman and its own helper.
+                const bool connect = program == kConnectSet;
+                const QByteArray err = p->readAllStandardError().trimmed();
+                const QString message = toolMessage(connect ? err.mid(err.lastIndexOf('\n') + 1) : err, out);
                 const QString said = message.isEmpty() ? QStringLiteral("exit status %1").arg(code) : message; // i18n-ignore: a log line
-                fail(tag, writtenToolFailure(message), program + QStringLiteral(": ") + said);
+                fail(tag, connect ? writtenConnectFailure(code) : writtenToolFailure(message), program + QStringLiteral(": ") + said);
             }
         }
         emit finished(tag, ok, reduce ? reduce(out) : QString::fromUtf8(out));
@@ -316,6 +340,10 @@ void Backend::query(const QStringList &argv, const QString &tag, int timeoutMs, 
         if (!argv.isEmpty())
             qWarning().noquote() << "dev guard: refused a command that is not a read-only query:" << argv.first();
         emit finished(tag, false, QString());
+        return;
+    }
+    if (argv == QStringList{kConnectSet} && !connectFixture().isEmpty()) {
+        answerFrom(tag, connectFixture(), QStringLiteral("way"));
         return;
     }
     // Only by opt-in: a caller that counts its requests needs one answer each (counter-review of PR #6: a thumbnail asked for
@@ -505,6 +533,30 @@ QString Backend::accountsFixture()
     return grassfield::apps::runmode::devValue("ACCOUNTS_FIXTURE");
 }
 
+QString Backend::connectFixture()
+{
+    return grassfield::apps::runmode::devValue("CONNECT_FIXTURE");
+}
+
+// A dev session's canned answer (ADR-0019 dev plumbing): read here, answered on the next turn of the event loop like a bus
+// answer. `key`: that member of the file's object, as text.
+void Backend::answerFrom(const QString &tag, const QString &file, const QString &key)
+{
+    const QVariantMap r = readText(file);
+    bool ok = r.value(QStringLiteral("ok")).toBool();
+    QString text = r.value(QStringLiteral("text")).toString().trimmed();
+    if (!key.isEmpty()) {
+        const QJsonValue v = QJsonDocument::fromJson(text.toUtf8()).object().value(key);
+        ok = ok && !v.isUndefined();
+        text = v.isObject() ? QString::fromUtf8(QJsonDocument(v.toObject()).toJson(QJsonDocument::Compact)) : v.toString();
+    }
+    QTimer::singleShot(0, this, [this, tag, ok, text] {
+        if (!ok)
+            emit failed(tag, QCoreApplication::translate("SystemBus", "the answer file cannot be read"));
+        emit finished(tag, ok, ok ? text : QString());
+    });
+}
+
 void Backend::runUpdateChecker(const QString &tag)
 {
     using namespace grassfield::apps;
@@ -558,12 +610,18 @@ void Backend::runBus(const QString &tag, std::function<QString(grassfield::setti
 
 namespace {
 constexpr int kBusChangeMs = 1500;
+constexpr int kConnectChangeMs = 200; // its service gathers its own changes for 100 ms already, and one reading is one call
 const QString kPropertiesIface = QStringLiteral("org.freedesktop.DBus.Properties");
 const QString kObjectManagerIface = QStringLiteral("org.freedesktop.DBus.ObjectManager");
 } // namespace
 
 void Backend::followBus(const QString &what)
 {
+    if (what == QLatin1String("connect")) {
+        m_followed.insert(what);
+        followConnect();
+        return;
+    }
     if (what != QLatin1String("nm") && what != QLatin1String("bt") && what != QLatin1String("power") && what != QLatin1String("accounts"))
         return;
     m_followed.insert(what);
@@ -606,6 +664,35 @@ void Backend::subscribeBus()
     emit busSignalsChanged();
 }
 
+void Backend::followConnect()
+{
+    if (m_connectSignals || m_connectSubscribing)
+        return;
+    m_connectSubscribing = true;
+    m_bus->sessionJobs.start([](grassfield::settings::BusCaller &, QString *) { return QString(); },
+                             [this](const QString &reason, const QString &) {
+                                 m_connectSubscribing = false;
+                                 QDBusConnection bus(m_bus->sessionConnection.name());
+                                 if (!reason.isEmpty() || !bus.isConnected())
+                                     return;
+                                 const QString service = QStringLiteral("org.grassfield.Connect1"), dbus = QStringLiteral("org.freedesktop.DBus");
+                                 const bool ok = bus.connect(service, QStringLiteral("/org/grassfield/Connect1"), service, QStringLiteral("Changed"), this,
+                                                             SLOT(connectSignal(QDBusMessage)))
+                                     && bus.connect(dbus, QStringLiteral("/org/freedesktop/DBus"), dbus, QStringLiteral("NameOwnerChanged"), {service}, QString(), this,
+                                                    SLOT(connectSignal(QDBusMessage)));
+                                 if (!ok)
+                                     return;
+                                 m_connectSignals = true;
+                                 emit connectSignalsChanged();
+                             },
+                             kQueryJobMs);
+}
+
+void Backend::connectSignal(const QDBusMessage &)
+{
+    busChange(QStringLiteral("connect"));
+}
+
 void Backend::nmSignal(const QDBusMessage &)
 {
     busChange(QStringLiteral("nm"));
@@ -634,7 +721,7 @@ void Backend::busChange(const QString &what)
     if (!timer) {
         timer = new QTimer(this);
         timer->setSingleShot(true);
-        timer->setInterval(kBusChangeMs);
+        timer->setInterval(what == QLatin1String("connect") ? kConnectChangeMs : kBusChangeMs);
         connect(timer, &QTimer::timeout, this, [this, what] {
             // Changes came meanwhile: one more, and the window starts again.
             if (m_changedMeanwhile.remove(what)) {
@@ -657,26 +744,22 @@ void Backend::busQuery(const QString &what, const QString &tag)
     static const QStringList known{QStringLiteral("wifi.state"),    QStringLiteral("bt.state"),      QStringLiteral("host.state"),    QStringLiteral("time.state"),
                                    QStringLiteral("time.zones"),    QStringLiteral("locale.state"),  QStringLiteral("user.units"),    QStringLiteral("net.state"),
                                    QStringLiteral("power.state"),   QStringLiteral("privacy.state"), QStringLiteral("sharing.state"), QStringLiteral("disk.state"),
-                                   QStringLiteral("fprint.state"),  QStringLiteral("accounts.state")};
+                                   QStringLiteral("fprint.state"),  QStringLiteral("accounts.state"), QStringLiteral("connect.state")};
     if (!known.contains(what)) {
         qWarning().noquote() << "refused a bus query that is not known:" << what;
         emit finished(tag, false, QString());
         return;
     }
-    // A dev session's canned battery (ADR-0019 dev plumbing): read here, answered on the next turn of the event loop like a bus
-    // answer. The pages check it as they check UPower's (Power.js parseState).
+    // A dev session's canned battery (ADR-0019 dev plumbing). The pages check it as they check UPower's (Power.js parseState).
     // So does a dev session's canned list of accounts (GRASSFIELD_ACCOUNTS_FIXTURE, ADR-0077: the visual tests show Users without
     // AccountsService, and never the owner's own accounts). The page checks it as AccountsService's (Users.js parseState).
     const QString fixture = what == QLatin1String("power.state") ? powerFixture() : what == QLatin1String("accounts.state") ? accountsFixture() : QString();
     if (!fixture.isEmpty()) {
-        const QVariantMap r = readText(fixture);
-        const bool ok = r.value(QStringLiteral("ok")).toBool();
-        const QString text = r.value(QStringLiteral("text")).toString().trimmed();
-        QTimer::singleShot(0, this, [this, tag, ok, text] {
-            if (!ok)
-                emit failed(tag, QCoreApplication::translate("SystemBus", "the answer file cannot be read"));
-            emit finished(tag, ok, ok ? text : QString());
-        });
+        answerFrom(tag, fixture);
+        return;
+    }
+    if (what == QLatin1String("connect.state") && !connectFixture().isEmpty()) {
+        answerFrom(tag, connectFixture(), QStringLiteral("state"));
         return;
     }
     const QStringList own = userUnitDirs();
@@ -694,12 +777,13 @@ void Backend::busQuery(const QString &what, const QString &tag)
             : what == QLatin1String("sharing.state")             ? sharingState(bus)
             : what == QLatin1String("disk.state")                ? diskState(bus)
             : what == QLatin1String("fprint.state")              ? fingerprintState(bus)
+            : what == QLatin1String("connect.state")             ? connectState(bus)
                                                                  : userUnits(bus, own);
         if (!r.ok)
             return r.error.isEmpty() ? QCoreApplication::translate("SystemBus", "no answer") : r.error;
         *output = QString::fromUtf8(QJsonDocument(r.json).toJson(QJsonDocument::Compact));
         return QString();
-    }, kQueryJobMs, what == QLatin1String("user.units") || what == QLatin1String("privacy.state"));
+    }, kQueryJobMs, what == QLatin1String("user.units") || what == QLatin1String("privacy.state") || what == QLatin1String("connect.state"));
 }
 
 QStringList Backend::userUnitDirs() const

@@ -46,6 +46,8 @@ Window {
     readonly property var sections: [
         {id: "wifi", group: 1, title: qsTr("Wi-Fi"), icon: "wifi-3", keywords: qsTr("wireless network internet networkmanager")},
         {id: "bluetooth", group: 1, title: qsTr("Bluetooth"), icon: "bluetooth", keywords: qsTr("devices headphones pair connect")},
+        // Grassfield Connect (cahier des charges section 6.14, ADR-0093): the phones, tablets and other computers of the same person.
+        {id: "connect", group: 1, title: qsTr("Connect"), icon: "phone", keywords: qsTr("connect phone tablet android computer pair share files send notifications media kde connect")},
         {id: "network", group: 1, title: qsTr("Network"), icon: "network-wired", keywords: qsTr("ethernet wired ip address router dns firewall")},
         {id: "vpn", group: 1, title: qsTr("VPN"), icon: "vpn", keywords: qsTr("vpn wireguard openvpn tunnel")},
         {id: "battery", group: 1, title: qsTr("Battery"), icon: "battery", keywords: qsTr("battery power low power mode energy health charging charge limit hibernation hibernate swap")},
@@ -239,6 +241,8 @@ Window {
                     return wifiPage;
                 case "bluetooth":
                     return bluetoothPage;
+                case "connect":
+                    return connectPage;
                 case "network":
                     return networkPage;
                 case "vpn":
@@ -1088,6 +1092,43 @@ Window {
     }
 
     Component {
+        id: connectPage
+        ConnectPage {
+            backend: root.backend
+            system: sys
+            onDeviceRequested: id => connectDevice.openFor(id)
+            // A device that asks while another sheet is up waits in the list, with its Answer… button.
+            onPairRequested: id => {
+                if (!root.sheets.some(s => (s as Sheet).shown))
+                    connectPair.openFor(id);
+            }
+            onAddressRequested: connectAddress.openEmpty()
+        }
+    }
+
+    // Connect: a device's sheet, the code to compare, Unpair… and Add Address…; the page acts on the answers.
+    ConnectDeviceSheet {
+        id: connectDevice
+        page: root.pageItem as ConnectPage
+        onUnpairRequested: (id, name) => unpairDevice.openFor(id, name)
+    }
+
+    ConnectPairSheet {
+        id: connectPair
+        page: root.pageItem as ConnectPage
+    }
+
+    UnpairDeviceSheet {
+        id: unpairDevice
+        onUnpair: id => (root.pageItem as ConnectPage)?.unpair(id)
+    }
+
+    ConnectAddressSheet {
+        id: connectAddress
+        onAdd: address => (root.pageItem as ConnectPage)?.setAddress(address, true)
+    }
+
+    Component {
         id: soundPage
         SoundPage {
             backend: root.backend
@@ -1729,7 +1770,7 @@ Window {
 
     // Every sheet of the window. Each gives the keyboard focus back, when it closes, to what had it as the sheet appeared (the
     // page's button that opened it; Sheet.open shows the sheet before it moves the focus into its panel): focusBack.
-    readonly property list<Item> sheets: [batteryInfo, wifiPassword, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice,
+    readonly property list<Item> sheets: [batteryInfo, wifiPassword, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice, connectDevice, connectPair, unpairDevice, connectAddress,
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
         volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,

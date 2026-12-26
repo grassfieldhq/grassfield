@@ -221,6 +221,17 @@ for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notif
   d=$pk/systemd/$unit.service.d/10-grassfield.conf
   check bash -c 'grep -qx "ConditionEnvironment=!GRASSFIELD_SESSION=1" "$1" && grep -Eq "^  for unit in (.* )?$2( .*)?; do" "$3"' _ "$d" "$unit" "$pk/arch/PKGBUILD"
 done
+# Grassfield Connect (ADR-0093): its service waits for Settings > Connect, writes the permissions, and only then does the engine start;
+# the kdeconnect package's own autostart entry stays out of this session only.
+c=$pk/systemd/grassfield-connect.service e=$pk/systemd/grassfield-connect-engine.service
+desc="grassfield-connect.service: session-only, ready before its engine starts, gone with the session, enabled by nothing in the package"
+check bash -c 'grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" && grep -qx "Type=notify" "$1" && grep -qx "PartOf=graphical-session.target" "$1" && grep -qx "Wants=grassfield-connect-engine.service" "$1" && grep -qx "BindsTo=grassfield-connect.service" "$2" && grep -qx "After=grassfield-connect.service" "$2" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$2" && ! grep -q "^\[Install\]" "$2" && ! grep -rqs "grassfield-connect" "$3/config/hypr" "$3/packaging/arch/grassfield-desktop.install"' _ "$c" "$e" "$root"
+desc="grassfield-connect.service: no network of its own, NoNewPrivileges, seccomp, no option that needs a user namespace"
+check bash -c 'grep -qx "RestrictAddressFamilies=AF_UNIX" "$1" && grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && ! grep -qE "^(CapabilityBoundingSet|PrivateTmp|PrivateDevices|PrivateNetwork|ProtectSystem|ProtectHome|ProtectProc|ProtectKernelTunables|ReadWritePaths|ReadOnlyPaths)=" "$1"' _ "$c"
+desc="drop-in keeps KDE Connect's own autostart entry out of the Grassfield session only"
+check grep -qx "ConditionEnvironment=!GRASSFIELD_SESSION=1" "$pk/systemd/app-org.kde.kdeconnect.daemon@autostart.service.d/10-grassfield.conf"
+desc="Connect: every file of packaging/connect, both units, the drop-in and the service are installed and tested by the PKGBUILD; KDE Connect is only suggested"
+check bash -c 'for f in "$1"/connect/*; do grep -qF "\$root/packaging/connect/${f##*/}\"" "$1/arch/PKGBUILD" || exit 1; done; grep -qF "packaging/systemd/grassfield-connect.service\" \"\$root/packaging/systemd/grassfield-connect-engine.service\"" "$1/arch/PKGBUILD" && grep -qF "app-org.kde.kdeconnect.daemon@autostart.service.d/10-grassfield.conf" "$1/arch/PKGBUILD" && grep -qF "cmake --install \"\$srcdir/connect-build\"" "$1/arch/PKGBUILD" && grep -qF "\"\$srcdir/connect-build/connect-unit-tests\"" "$1/arch/PKGBUILD" && grep -qE "^    .kdeconnect: " "$1/arch/PKGBUILD" && ! grep -qE "^  (make)?depends=\(.*kdeconnect" "$1/arch/PKGBUILD"' _ "$pk"
 desc="every helper in packaging/bin and packaging/shims is executable and installed by one PKGBUILD line (regular files only)"
 check bash -c 'for f in "$1"/bin/* "$1"/shims/*; do [[ -d $f || -x $f ]] || exit 1; done; grep -qF "find \"\$root/packaging/bin\" -maxdepth 1 -type f -exec install -m755 -t \"\$pkgdir/usr/lib/grassfield/\" {} +" "$1/arch/PKGBUILD" && grep -qF "find \"\$root/packaging/shims\" -maxdepth 1 -type f -exec install -m755 -t \"\$pkgdir/usr/lib/grassfield/omarchy-shims/\" {} +" "$1/arch/PKGBUILD"' _ "$pk"
 desc="ADR-0035 D-3: session.lua puts the directory the PKGBUILD installs first in Hyprland's PATH (guard_path)"

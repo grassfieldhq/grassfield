@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: MIT
+// grassfield-connect: phones and other computers (ADR-0093, docs/specs/connect.md). It decides what each device may do, tells the
+// engine (kdeconnectd, its own unit) and serves org.grassfield.Connect1 to Settings and Files. It opens no network socket itself.
+//
+// Usage: grassfield-connect [--version]
+// Environment:
+//   GRASSFIELD_SESSION=1             required in the Grassfield session (the systemd unit checks it)
+//   GRASSFIELD_DEV=1                 development run (ADR-0019): refused on the owner's default session bus and on any bus with
+//                                    the systemd user manager; it must be given its own XDG_CONFIG_HOME
+//   GRASSFIELD_CONNECT_PLUGIN_DIR    development run only: the engine's plugins (default: Qt's plugin folder, kdeconnect/)
+// Exit status: 0 stopped by a signal, 1 the session bus closed (the unit restarts it), 2 environment error, 3 refused.
+
+#include "Log.h"
+#include "Service.h"
+#include "Wake.h"
+
+#include "BusLoss.h"
+#include "Safety.h"
+#include "translationloader.h"
+
+#include <QCoreApplication>
+#include <QDBusConnectionInterface>
+#include <QDir>
+#include <QLibraryInfo>
+#include <QProcess>
+#include <QSocketNotifier>
+#include <QStandardPaths>
+
+#include <csignal>
+#include <cstdio>
+#include <cstring>
+#include <sys/signalfd.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+
+using namespace gf::connect;
+
+namespace {
+    int stop(int code, const QString& why) {
+        log(why);
+        return code;
+    }
+
+    // sd_notify(3)'s one message, without libsystemd: the engine's unit starts only after it, once the policy is written.
+    void tellReady() {
+        const QByteArray path = qgetenv("NOTIFY_SOCKET");
+        sockaddr_un      address{};
+        if (path.isEmpty() || (path[0] != '/' && path[0] != '@') || size_t(path.size()) >= sizeof(address.sun_path))
+            return;
+        address.sun_family = AF_UNIX;
+        std::memcpy(address.sun_path, path.constData(), size_t(path.size()));
+        if (path[0] == '@')
+            address.sun_path[0] = '\0';
+        const int fd = ::socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+        if (fd < 0)
+            return;
+        const char ready[] = "READY=1";
+        if (::sendto(fd, ready, sizeof(ready) - 1, MSG_NOSIGNAL, reinterpret_cast<sockaddr*>(&address), socklen_t(offsetof(sockaddr_un, sun_path) + size_t(path.size()))) < 0)
+            log(QStringLiteral("cannot tell systemd that the service is ready"));
+        ::close(fd);
+    }
+}
+
+int main(int argc, char** argv) {
+    // Read from a signalfd in the event loop; blocked before any thread exists so that every thread inherits the mask.
+    sigset_t blocked;
+    sigemptyset(&blocked);
+    sigaddset(&blocked, SIGTERM);
+    sigaddset(&blocked, SIGINT);
+    pthread_sigmask(SIG_BLOCK, &blocked, nullptr);
+    const int signalFd = signalfd(-1, &blocked, SFD_CLOEXEC | SFD_NONBLOCK);
+    if (signalFd < 0)
+        pthread_sigmask(SIG_UNBLOCK, &blocked, nullptr);
+
+    QCoreApplication app(argc, argv);
+    QCoreApplication::setApplicationName(QStringLiteral("grassfield-connect"));
+    if (argc == 2 && qstrcmp(argv[1], "--version") == 0) {
+        std::printf("grassfield-connect %s\n", GRASSFIELD_VERSION);
+        return 0;
+    }
+    if (argc != 1) {
+        std::fprintf(stderr, "usage: grassfield-connect [--version]\n");
+        return 2;
+    }
+
+    // The menu bridge's guards: one copy of the run-mode rule and of "whose bus is this" (bridges/menu-bridge/src/Safety.h).
+    namespace guard = gf::menubridge;
+    const bool dev  = guard::devRun(qgetenv("GRASSFIELD_DEV"), qgetenv("GRASSFIELD_SESSION"));
+    if (!dev && !guard::sessionRun(qgetenv("GRASSFIELD_SESSION")))
+        return stop(3, QStringLiteral("refused: neither a Grassfield session (GRASSFIELD_SESSION=1) nor a development run (GRASSFIELD_DEV=1)"));
+    if (dev) {
+        // The owner's devices are never touched by a development run: neither their bus nor their pairings.
+        if (guard::isDefaultSessionBus(qEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS"), ::getuid()))
+            return stop(3, QStringLiteral("refused: a development run on the owner's session bus"));
+        if (qEnvironmentVariable("XDG_CONFIG_HOME").isEmpty() || QDir(qEnvironmentVariable("XDG_CONFIG_HOME")) == QDir(QDir::homePath() + QStringLiteral("/.config")))
+            return stop(3, QStringLiteral("refused: a development run needs an XDG_CONFIG_HOME of its own"));
+    }
+
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return stop(2, QStringLiteral("no session bus"));
+    if (dev && bus.interface()->isServiceRegistered(QStringLiteral("org.freedesktop.systemd1")).value())
+        return stop(3, QStringLiteral("refused: a development run on a bus with the systemd user manager"));
+
+    grassfield::i18n::install(grassfield::i18n::systemLanguage());
+
+    const QString      plugins = dev ? qEnvironmentVariable("GRASSFIELD_CONNECT_PLUGIN_DIR") : QString();
+    const EngineConfig config(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation),
+                              plugins.isEmpty() ? QLibraryInfo::path(QLibraryInfo::PluginsPath) + QStringLiteral("/kdeconnect") : plugins);
+
+    // Before anything else, and before the engine runs: a device paired earlier, here or with KDE Connect itself, gets the policy.
+    for (const QString& id : config.pairedDevices()) {
+        if (!config.applyPolicy(id))
+            return stop(2, QStringLiteral("cannot write the permissions of a paired device: the engine is not started"));
+    }
+
+    // A program started from a notification runs in a unit of its own: this service's limits are not its limits.
+    Notices notices(bus, [dev](const QStringList& argv) {
+        if (dev)
+            return log(QStringLiteral("development run: not started: %1").arg(argv.first()));
+        QProcess::startDetached(QStringLiteral("systemd-run"), QStringList{QStringLiteral("--user"), QStringLiteral("--collect"), QStringLiteral("--quiet"), QStringLiteral("--")} + argv);
+    });
+    Engine  engine(bus, config);
+    Service service(engine, notices);
+
+    // Two engines that start at the same moment can leave one listing a device it does not serve: it is started again, once.
+    bool restarted = false;
+    QObject::connect(&engine, &Engine::confused, &app, [&bus, &restarted, dev] {
+        if (restarted || dev)
+            return;
+        restarted = true;
+        log(QStringLiteral("the engine lists a device it does not serve: started again"));
+        QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.systemd1"), QStringLiteral("/org/freedesktop/systemd1"),
+                                                              QStringLiteral("org.freedesktop.systemd1.Manager"), QStringLiteral("RestartUnit"));
+        message.setArguments({QStringLiteral("grassfield-connect-engine.service"), QStringLiteral("replace")});
+        bus.asyncCall(message);
+    });
+
+    if (!bus.registerObject(QLatin1String(kConnectPath), &service, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)
+        || !bus.registerService(QLatin1String(kConnectService)))
+        return stop(2, QStringLiteral("%1 is already served on this bus").arg(QLatin1String(kConnectService)));
+
+    Wake wake([&engine] { engine.refresh(); });
+    if (!dev)
+        wake.follow(QDBusConnection::systemBus());
+
+    if (signalFd >= 0)
+        QObject::connect(new QSocketNotifier(signalFd, QSocketNotifier::Read, &app), &QSocketNotifier::activated, &app, [] { QCoreApplication::quit(); });
+    guard::BusLoss loss([] {
+        log(QStringLiteral("the session bus closed: stopping"));
+        QCoreApplication::exit(1);
+    });
+    bus.connect(QString(), QStringLiteral("/org/freedesktop/DBus/Local"), QStringLiteral("org.freedesktop.DBus.Local"), QStringLiteral("Disconnected"), &loss, SLOT(disconnected()));
+
+    engine.start();
+    tellReady();
+    log(QStringLiteral("%1, %2").arg(QLatin1String(GRASSFIELD_VERSION), dev ? QStringLiteral("development, private bus") : QStringLiteral("session")));
+    return QCoreApplication::exec();
+}

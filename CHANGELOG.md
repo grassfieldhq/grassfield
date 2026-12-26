@@ -6,6 +6,13 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New: Settings › Connect (owner decisions Q-73 to Q-76, ADR-0093, lot C1). Pair an Android phone, a tablet or another computer over
+  your own network, without an account or a cloud: its notifications show here, files and links come to Downloads and to the browser, each controls
+  the other's music, its battery is shown and it can be made to ring. **Off by default**: turning it on installs KDE Connect and opens the
+  firewall to private networks only, with an administrator's password; turning it off closes the firewall again. Both devices show the
+  same code before they are paired, and each device has its own permissions; what would control this computer stays closed.
+  The clipboard, replies in a notification and calls come in the next lots.
+
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
 

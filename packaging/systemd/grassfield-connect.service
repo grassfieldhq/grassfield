@@ -1,0 +1,44 @@
+[Unit]
+Description=Grassfield Connect (phones and other computers)
+Documentation=file:///usr/share/doc/grassfield/README.md
+# ADR-0093. Off until Settings > Connect turns it on (grassfield-connect-set enables it for this account): nothing starts it otherwise.
+# It writes what each device may do, says it is ready, and only then does the engine start.
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+Wants=grassfield-connect-engine.service
+# Only inside the Grassfield session: the Omarchy session keeps KDE Connect as its own package runs it.
+ConditionEnvironment=GRASSFIELD_SESSION=1
+
+[Service]
+Type=notify
+NotifyAccess=main
+Slice=session.slice
+ExecStart=/usr/bin/grassfield-connect
+Restart=on-failure
+# Back-off between restarts (systemd >= 254), as grassfield-menu-bridge.
+RestartSec=1
+RestartSteps=5
+RestartMaxDelaySec=30
+TimeoutStartSec=20
+TimeoutStopSec=5
+UMask=0077
+
+# Hardening without a user namespace (as grassfield-menu-bridge.service): it needs the two buses, the engine's folder in
+# ~/.config, and systemd-run for what a click opens. No network: the engine has it.
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+MemoryHigh=64M
+MemoryMax=128M
+TasksMax=16
+
+[Install]
+WantedBy=graphical-session.target

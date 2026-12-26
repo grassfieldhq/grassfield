@@ -1,0 +1,126 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Grassfield.Ui
+
+// Connect > a paired device (docs/specs/connect.md): its state, Make It Ring, what it may do (R-6.14.4: one switch per permission,
+// written at once and kept by the service; only the permissions this device can use) and Unpair…. Live: it reads the pane's device,
+// so a switch shows what the service recorded.
+Sheet {
+    id: root
+
+    property ConnectPage page: null
+    property string deviceId: ""
+    readonly property var device: root.page ? root.page.deviceOf(root.deviceId) : null
+
+    signal unpairRequested(string id, string name)
+
+    title: root.device ? root.device.name : ""
+    confirmText: qsTr("Done")
+    showCancel: false
+
+    function openFor(id: string): void {
+        root.deviceId = id;
+        root.open();
+    }
+
+    function titleOf(permission: string): string {
+        return permission === "notifications" ? qsTr("Show its notifications here") : permission === "files" ? qsTr("Send files and links here")
+            : permission === "media" ? qsTr("Control what is playing") : permission === "volume" ? qsTr("Change this computer’s volume") : qsTr("Receive this computer’s notifications");
+    }
+
+    function lineOf(permission: string): string {
+        return permission === "files" ? qsTr("Files go to Downloads, links open in the browser, text goes to the clipboard.") : permission === "media" ? qsTr("Each of the two controls the other’s music and videos.")
+            : permission === "mirror" ? qsTr("Their whole text is sent to the device.") : "";
+    }
+
+    // Unpaired from the other side meanwhile.
+    onDeviceChanged: {
+        if (root.shown && (root.device === null || root.device.pairing !== "paired"))
+            root.close();
+    }
+
+    // Built the first time the sheet opens, and kept (Sheet.bodyComponent).
+    bodyComponent: Component {
+        Column {
+            spacing: Tokens.spacingMd
+
+            SettingsGroup {
+                SettingsRow {
+                    title: qsTr("Status")
+                    valueText: !root.device ? "" : root.device.reachable ? qsTr("Connected") : qsTr("Not Connected")
+                }
+                SettingsRow {
+                    visible: root.device !== null && !root.device.reachable && root.device.lastSeen > 0
+                    title: qsTr("Last seen")
+                    valueText: visible ? root.page.when(root.device.lastSeen) : ""
+                }
+                SettingsRow {
+                    visible: root.device !== null && root.device.reachable && root.device.battery >= 0
+                    title: qsTr("Battery")
+                    valueText: !visible ? "" : root.device.charging ? qsTr("%1 %, charging").arg(root.device.battery) : qsTr("%1 %").arg(root.device.battery)
+                }
+            }
+
+            SettingsGroup {
+                visible: root.device !== null && root.device.usable.length > 0
+                caption: qsTr("This device may")
+
+                Repeater {
+                    // The names only: a switch that changes does not rebuild the rows.
+                    model: root.device ? root.device.usable : []
+
+                    delegate: SettingsRow {
+                        id: permission
+
+                        required property string modelData
+
+                        title: root.titleOf(permission.modelData)
+                        subtitle: root.lineOf(permission.modelData)
+                        Toggle {
+                            accessibleName: permission.title
+                            checked: root.device !== null && root.device.allowed[permission.modelData] === true
+                            onToggled: c => root.page.allow(root.deviceId, permission.modelData, c)
+                        }
+                    }
+                }
+            }
+
+            Text {
+                textFormat: Text.PlainText
+                visible: root.device !== null && root.device.usable.length === 0
+                width: parent.width
+                height: visible ? implicitHeight : 0
+                text: qsTr("What this device may do is shown once it is connected.")
+                wrapMode: Text.Wrap
+                color: Appearance.windowSecondary
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
+            Row {
+                spacing: Tokens.spacingSm
+
+                Button {
+                    push: true
+                    enabled: root.device !== null && root.device.reachable && root.device.canRing
+                    text: qsTr("Make It Ring")
+                    onClicked: root.page.ring(root.deviceId)
+                }
+
+                Button {
+                    push: true
+                    text: qsTr("Unpair…")
+                    onClicked: {
+                        const name = root.device ? root.device.name : "";
+                        root.close();
+                        root.unpairRequested(root.deviceId, name);
+                    }
+                }
+            }
+        }
+    }
+}

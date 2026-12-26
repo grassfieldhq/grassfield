@@ -1,0 +1,8 @@
+#!/bin/bash
+# The xdg-open of Grassfield Connect's engine (see grassfield-connect-engine): a received file waits for a click in the notification
+# or in Files, whatever its sender asked. Any other caller gets the real one.
+if grep -q '/grassfield-connect-engine\.service$' /proc/self/cgroup 2>/dev/null; then
+  echo "grassfield-connect: a sender asked to open what it sent: not opened" >&2
+  exit 0
+fi
+exec /usr/bin/xdg-open "$@"

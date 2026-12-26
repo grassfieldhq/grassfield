@@ -57,7 +57,7 @@ Your own data stays and can be removed by hand: `~/.config/grassfield`, `~/.loca
 | `shell/` | `grassfield-shell`: menu bar, Dock, Overview, Search, Quick Settings, notifications, lock, polkit, idle |
 | `ui/` | `Grassfield.Ui` QML design system: tokens, material, components |
 | `apps/` | Settings, Files, Preview, wallpaper tool |
-| `bridges/` | `grassfield-menu-bridge`: global menu (DBusMenu and appmenu) and app badges |
+| `bridges/` | `grassfield-menu-bridge`: global menu (DBusMenu and appmenu) and app badges; `grassfield-connect`: phones and other computers (ADR-0093) |
 | `compositor/` | `grassfield-compositor`, optional C++ Hyprland plugin |
 | `packaging/` | Arch package, systemd user units, session files, dconf, fontconfig, licences |
 | `branding/` | Grassfield's own icons and artwork (see `branding/LICENSES.md`) |
