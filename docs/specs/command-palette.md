@@ -343,7 +343,10 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
   (`search localModels`, which looks and answers `{state, models}`) when it is shown, when its window is active again and when the
   switch is turned on, again every `settings.modelRetryMs` while the shell looks. Without a model it says which part is missing. "Keep
   conversations" has no control: conversations are out of 1.0 (A4, A5).
-- **Not built here:** the row's wording when nothing is found (1.4), follow-up questions (A4, out of 1.0).
+- **When nothing is found** (slice 1.4): "No Results for “…”" stays, and Ask stands under it. It waits for the file search, as before, so the
+  notice does not blink. Return still does nothing by itself: a word mistyped is not a question.
+- **Not built here:** the other rows of N12 (Search Files for, Create Link, Create Text Replacement: they need a search from the command
+  line in Files and the panes E2 and E3), follow-up questions (A4, out of 1.0).
 - **Development:** a development session looks for Ollama only with `GRASSFIELD_LOCAL_MODEL=1`, so that no test reaches the owner's.
 - **Tests:** `tests/unit/tst_searchask.qml`, `tests/unit/tst_searchlocalmodel.qml`, and `tests/shell/search_ask.sh`: the real Search and
   the real `curl` against a stand-in on port 11434, in a network of its own; a proxy and the target of a redirect must see nothing.
@@ -414,7 +417,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | P11 | Detail view stack (push/pop, Esc/Backspace), plain text pane, Copy. | P3b | Unit: stack transitions; L1 screenshot. |
 | P12 | ANSI SGR subset parser (pure) and monospace streaming view (caps 1 MiB, 2 000 lines). | P11 | Unit: SGR colours mapped to tokens, every other escape stripped (OSC 8 links, cursor moves), caps. |
 | P13 | ⌘1, ⌘2, ⌘3 browse views on the chips. | P2 | Unit `ClipboardView.opensView`-style key tests on AZERTY scan codes; L1. |
-| P14 | Fallback rows on no results (Search Files for, Ask Local Model when present, Create Link / Text Replacement). | P11, (A2 for the AI row) | Unit: rows per state; L1 screenshot. |
+| P14 | Fallback rows on no results (Search Files for, Create Link / Text Replacement; Ask: **built**, section 3.8). | P11, (A2 for the AI row) | Unit: rows per state; L1 screenshot. |
 
 **Lane S: built-in commands** (`shell/search/Commands*.js` providers, calling `shell/services/*`)
 
@@ -488,7 +491,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 |---|---|---|---|
 | A1 | Spike + detection: loopback only, `/api/version` and `/api/tags`, cached 60 s, cloud/remote models excluded (method established in the spike from Ollama's API docs), absent → nothing shown. | — | Unit with a fake responder (XHR mocked): a non-loopback URL is impossible to configure; remote models dropped; timeouts. Spike notes in the spec. Opus review with A2. |
 | A2 | **Built** (section 3.8). Ask row + streaming answer into the detail pane (NDJSON, over `curl`: ADR-0067 D-4 amended), Stop, Copy, Paste. | A1, P11 | Unit: stream parser (partial lines, errors); the request body contains exactly the typed text; aborted on close and on lock. **Moved here from A1 (ADR-0067 D-4):** the proxy test (`http_proxy`, `https_proxy`, `all_proxy` set to a fake proxy that must see nothing while a loopback responder is reached). **The listener check is re-run right before each POST** (the 60 s detection cache is a time-of-check window). L1 with a fake local server (sandbox-local). |
-| A3 | Answer actions and the fallback row. | A2, P14 | Unit. |
+| A3 | **Built** (section 3.8). Answer actions and the fallback row. | A2, P14 | Unit. |
 | A4 | Conversation in the pane (follow-ups), memory only. | A2 | Unit: context window cap, New Conversation clears. |
 | A5 | Keep conversations (7 days, 0600 store, Clear). | A4, E4 | Unit: retention pruning, modes, clear. |
 | A6 | Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |

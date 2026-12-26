@@ -10,6 +10,7 @@ Format: one section per version, newest first.
   shows its answer beside the results as it is written, with Stop, Copy and Paste. The row says where the text goes. It is never
   selected for you, so Return after typing opens a result as before. Nothing but the text is sent, and nothing leaves the computer.
   Settings › Search › Ask turns it off, chooses the model and says how much memory it takes.
+  When nothing is found, Search says so and offers the question under it.
 
 - Fixed: Settings › General › Software Update asks the running shell to check, as it was meant to. Settings did not understand
   the shell's answer and ran a second check of its own each time.

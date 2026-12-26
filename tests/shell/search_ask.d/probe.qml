@@ -78,7 +78,7 @@ ShellRoot {
         check("Settings hears that it is looking", JSON.parse(search.ipc.localModels()).state === "looking");
         search.show("");
         search.setQuery("zqx lake");
-        check("no row without a model", search.items.length === 0);
+        check("no row without a model", search.items.length === 0 && search.nothingFound);
         when("the model", () => search.localModel.model !== "", offered);
     }
 
@@ -89,12 +89,13 @@ ShellRoot {
         check("the row joins the results", search.items.length === 1 && row.kind === "ask" && row.title === "zqx lake");
         check("the row says where it goes", row.subtitle.startsWith("On this computer") && row.subtitle.indexOf("test:1b") >= 0);
         check("it is not chosen for the person", search.selected === -1);
+        check("it does not hide that nothing was found", search.nothingFound);
         search.activateSelected(false);
         check("Return right after typing asks nothing", search.detail === null);
         search.move(1);
         check("Down chooses it", search.selected === 0);
         search.setQuery("lock");
-        check("last after the results, which are chosen", search.items.length > 1 && search.items[search.items.length - 1].kind === "ask" && search.selected === 0);
+        check("last after the results, which are chosen", !search.nothingFound && search.items.length > 1 && search.items[search.items.length - 1].kind === "ask" && search.selected === 0);
         search.toggleFilter(search.chips[0] ?? "commands");
         check("a chip shows results only", search.items.every(i => i.kind !== "ask"));
         ask("  what is a lake?  ");
