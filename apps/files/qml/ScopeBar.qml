@@ -283,7 +283,7 @@ Item {
                 id: valueField
                 anchors.verticalCenter: parent.verticalCenter
                 visible: criteria.valueKind === "text" || criteria.valueKind === "number" || criteria.valueKind === "date" || criteria.valueKind === "tag"
-                width: Tokens.filesCriteriaValueWidth
+                width: Math.min(Tokens.filesCriteriaValueWidth, criteria.share)
                 accessibleName: qsTr("Value")
                 text: criteria.valueKind === "date" ? root.app.searchDateText(criteria.row.value || "") : (criteria.row.value || "")
                 placeholderText: criteria.valueKind === "date" ? root.app.searchDateText(root.app.searchToday()) : criteria.valueKind === "tag" ? qsTr("Tag name") : ""
