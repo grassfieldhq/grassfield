@@ -647,7 +647,8 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         const auto *drive = driveOf(device);
         Place p;
         p.section = QStringLiteral("locations");
-        p.name = volume && !volume->label().isEmpty() ? volume->label() : device.description();
+        // Without a label, its size in the person's units, as the volumes below (Solid's own words are "256,0 Mio").
+        p.name = volume ? VolumeLogic::volumeName(volume->label(), volume->size()) : device.description();
         p.udi = device.udi();
         p.mounted = access->isAccessible();
         p.url = p.mounted ? QUrl::fromLocalFile(access->filePath()) : QUrl();
