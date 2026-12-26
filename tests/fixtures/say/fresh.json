@@ -1,0 +1,380 @@
+{
+ "about": "Forty sentences by someone who read neither the request nor the other two files (docs/specs/say.md section 3). Never write the request with them.",
+ "pass": 38,
+ "apps": {
+  "en": [
+   {
+    "id": "maps",
+    "name": "Maps",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "calendar",
+    "name": "Calendar",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "calculator",
+    "name": "Calculator",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "notes",
+    "name": "Notes",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "photos",
+    "name": "Photos",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "terminal",
+    "name": "Terminal",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "firefox",
+    "name": "Firefox",
+    "genericName": "Web Browser",
+    "comment": "",
+    "keywords": []
+   }
+  ],
+  "fr": [
+   {
+    "id": "maps",
+    "name": "Plans",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "calendar",
+    "name": "Calendrier",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "calculator",
+    "name": "Calculatrice",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "notes",
+    "name": "Notes",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "photos",
+    "name": "Photos",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "terminal",
+    "name": "Terminal",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "firefox",
+    "name": "Firefox",
+    "genericName": "Navigateur Web",
+    "comment": "",
+    "keywords": []
+   }
+  ]
+ },
+ "sentences": [
+  {
+   "lang": "en",
+   "say": "Switch to dark mode",
+   "steps": [
+    "appearance dark"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Could you set the volume to 35?",
+   "steps": [
+    "volume 35"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "It's too loud, turn it down a bit",
+   "steps": [
+    "volume down"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Skip this song",
+   "steps": [
+    "media next"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Don't let anything disturb me for the next hour",
+   "steps": [
+    "calm hour"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "My eyes are tired, make the screen colours warmer",
+   "steps": [
+    "nightlight on"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Open Calculator please",
+   "steps": [
+    "open calculator"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Show me the Bluetooth settings",
+   "steps": [
+    "settings bluetooth"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Move this window to the top right corner",
+   "steps": [
+    "place top-right -"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Put all my windows in the four corners of the screen",
+   "steps": [
+    "arrange quarters -"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Minimize Notes for me",
+   "steps": [
+    "minimize on notes"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Maps on the left and Photos on the right, please",
+   "steps": [
+    "place left maps",
+    "place right photos"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Pause the music and mute the sound",
+   "steps": [
+    "media pause",
+    "mute on"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Can you open Calendar and make it fill the screen?",
+   "steps": [
+    "open calendar",
+    "place fill calendar"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Light theme, volume at half, and turn off do not disturb",
+   "steps": [
+    "appearance light",
+    "volume 50",
+    "calm off"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Delete the old screenshots from my desktop",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "Turn on dark mode and send a message to Julie",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "What's the weather going to be like tomorrow?",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "Turn the screen brightness down a little",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "Disconnect me from the Wi-Fi",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "Je voudrais un thème clair le jour et sombre la nuit, automatiquement",
+   "steps": [
+    "appearance auto"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Mets le son au maximum",
+   "steps": [
+    "volume 100"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Je travaille, active le mode ne pas déranger",
+   "steps": [
+    "calm on"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Revenez à la chanson précédente",
+   "steps": [
+    "media previous"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Pas de notifications jusqu'à demain, s'il te plaît",
+   "steps": [
+    "calm tomorrow"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Enlève les couleurs chaudes de l'écran",
+   "steps": [
+    "nightlight off"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Pourriez-vous ouvrir Plans ?",
+   "steps": [
+    "open maps"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Montre-moi les réglages du fond d'écran",
+   "steps": [
+    "settings wallpaper"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Mets Firefox en bas à droite",
+   "steps": [
+    "place bottom-right firefox"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Mets mes deux fenêtres côte à côte",
+   "steps": [
+    "arrange left-right -"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Remets la fenêtre de Notes à la taille qu'elle avait avant",
+   "steps": [
+    "place previous notes"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Lance la musique et mets le volume à 40",
+   "steps": [
+    "media play",
+    "volume 40"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Réactive le son et monte-le un peu",
+   "steps": [
+    "mute off",
+    "volume up"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Placez Calendrier en haut et Calculatrice en bas",
+   "steps": [
+    "place top calendar",
+    "place bottom calculator"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Réduis Photos dans le Dock, ouvre Terminal et passe en mode sombre",
+   "steps": [
+    "minimize on photos",
+    "open terminal",
+    "appearance dark"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Éteins l'ordinateur dans dix minutes",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "Est-ce que le mode sombre est activé ?",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "Ouvre Photos et envoie la dernière à Paul",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "Réponds à Camille que j'arrive dans cinq minutes",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "Ferme Firefox, je n'en ai plus besoin",
+   "steps": []
+  }
+ ]
+}

@@ -44,3 +44,22 @@ it is answered and one `RESULT` line, and changes nothing. It exits 0 when the m
 **The request is written with other sentences.** `tests/fixtures/say/practice.json` holds 80 of them, with other apps
 (`SAY_SENTENCES=tests/fixtures/say/practice.json`). Change `Say.INSTRUCTIONS` with those, then run the 100 once: a request adjusted to the
 sentences it is measured on measures nothing. A change of the request, or of the form, asks for a new measure of every model below.
+
+### Results (2026-12-26)
+Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 4-bit weights. One run of the 100 with the request as it is now.
+
+| Model | English (50) | French (50) | All | Passes | Median time | The 40 fresh sentences |
+|---|---|---|---|---|---|---|
+| **Qwen 3.5 4B** | 49 | 47 | **96** | **yes** | 9.1 s | 39 |
+| Gemma 4 E2B | 47 | 43 | 90 | no | 1.7 s | 36 |
+| Ministral 3 3B | 44 | 41 | 85 | no | 2.6 s | not run |
+
+- **Nothing outside the list** came from any of them. A miss is another action of the list, or a list that is too short.
+- What Qwen misses: "put files on the left" (nothing), "remets le son" (the volume at 60 %), "réduis spotify" and "réduis firefox" (the volume, since
+  "réduire" says both). Each is on the screen before Return, and Undo All takes it back.
+- **How far to trust 96.** A first run gave 89, 89 and 82, and its misses had been read when the request was rewritten, though the examples it
+  gained are other sentences. So 40 more were written afterwards, by someone who had seen neither the request nor the sentences
+  (`tests/fixtures/say/fresh.json`), and run once: 39.
+- **To do before the release:** the same measure on a real computer with the model of Ollama's own library, `qwen3.5:4b`. The file measured here is the
+  same model at the same precision (Q4_K_M) from another source, since that library could not be reached. The time counts too: 9 s on a processor
+  alone is long, and a graphics card should bring it down.
