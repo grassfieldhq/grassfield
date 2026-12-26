@@ -47,6 +47,7 @@ def handler(name):
                 self.whole(200, b'{"version":"0.40.25"}')
             elif name == "ollama" and self.path == "/api/tags":
                 models = [{"name": "test:1b", "model": "test:1b", "size": 2000000000, "capabilities": ["completion"]},
+                          {"name": "vision:1b", "model": "vision:1b", "size": 2000000000, "capabilities": ["completion", "vision"]},
                           {"name": "away:cloud", "model": "away:cloud", "size": 400, "remote_host": "https://ollama.com:443"}]
                 self.whole(200, json.dumps({"models": models}).encode())
             else:

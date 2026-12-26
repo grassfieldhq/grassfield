@@ -86,6 +86,18 @@ TestCase {
         verify(Details.update(two, "a", null) === two);
     }
 
+    // A picture is a PNG held in memory, never an address that the shell would open.
+    function test_picture() {
+        const png = "iVBORw0KGgoAAAANSUhEUg==";
+        const level = p => Details.push([], {id: "a", title: "A", picture: p})[0].picture;
+        compare(level(png), png);
+        for (const bad of ["", undefined, 3, "https://example.org/x.png", "file:///etc/passwd", "/9j/4AAQ", png + "\"", "x" + png, png + "\n"])
+            compare(level(bad), "", String(bad));
+        const kept = Details.update(Details.push([], {id: "a", title: "A", picture: png}), "a", {message: "m"})[0];
+        compare(kept.picture, png, "another field changes: it stays");
+        compare(Details.update([kept], "a", {picture: "https://example.org"})[0].picture, "");
+    }
+
     function test_cleanText() {
         compare(Details.cleanText("a\r\nb\rc\n\td"), "a\nb\nc\n\td");
         compare(Details.cleanText("a\u0000b\u001b[31mc\u007f\u0085"), "ab[31mc");

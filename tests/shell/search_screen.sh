@@ -66,12 +66,19 @@ import json, sys
 entries = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 bodies = [json.loads(e["body"]) for e in entries if e["at"] == "ollama" and e["body"]]
 lake = "Un lac.\n  <b>Bleu</b> & $(id)"
-want = [(lake, "Question: How deep is it?"), (lake, "Summarize"), ("Snail water", "Question: what is it"), ("Snail water", "Question: what is it")]
+want = [(lake, "Question: How deep is it?"), (lake, "Summarize"), ("Snail water", "Question: what is it"), ("Snail water", "Question: what is it"),
+        (None, "Say what it shows"), (None, "Question: which month?")]
+chart = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 if len(bodies) != len(want):
     sys.exit("requests: %r" % bodies)
 for b, (text, what) in zip(bodies, want):
-    if b != {"model": "test:1b", "prompt": b["prompt"], "stream": True, "truncate": False, "shift": False, "think": False, "options": {"num_ctx": 4096}}:
+    common = {"prompt": b["prompt"], "stream": True, "truncate": False, "shift": False, "think": False}
+    if b != dict(common, **({"model": "test:1b", "options": {"num_ctx": 4096}} if text else {"model": "vision:1b", "images": [chart]})):
         sys.exit("seen: %r" % b)
+    if text is None:
+        if b["prompt"].count(what) != 1 or "<text>" in b["prompt"]:
+            sys.exit("prompt: %r" % b["prompt"])
+        continue
     if b["prompt"].count("<text>\n" + text + "\n</text>\n\n") != 1 or b["prompt"].count(what) != 1 or b["prompt"].count(text) != 1:
         sys.exit("prompt: %r" % b["prompt"])
 PY
@@ -79,8 +86,9 @@ desc="3 the screen is read when the person chooses, and each time in the same wa
 check seen "$tmp/screen/asked" reads <<'PY'
 import sys
 asked = open(sys.argv[1], encoding="utf-8").read().splitlines()
-# The ninth is stopped at once, perhaps before it wrote here.
-if asked not in (["text --print"] * 8, ["text --print"] * 9):
+# The last is stopped at once, perhaps before it wrote here.
+text, picture = ["text --print"], ["picture --print"]
+if asked not in (text * 2 + picture * 3 + text * 6, text * 2 + picture * 3 + text * 7):
     sys.exit("asked: %r" % asked)
 PY
 desc="4 the proxy and any other place saw nothing"
@@ -88,5 +96,5 @@ check bash -c '[[ -s $1 ]] && ! grep -qE "\"at\": \"(proxy|elsewhere)\"" "$1"' -
 desc="5 typing another question and closing Search each closed the connection"
 check test "$(grep -c '"at": "closed"' "$tmp/seen")" = 2
 desc="6 nothing of a text is in the shell's log or its folders"
-check bash -c '! grep -rE "Bleu|Snail water|How deep" "$@"' - "$tmp/out" "$tmp/state" "$tmp/config" "$tmp/cache" "$rt"
+check bash -c '! grep -rE "Bleu|Snail water|How deep|iVBORw0" "$@"' - "$tmp/out" "$tmp/state" "$tmp/config" "$tmp/cache" "$rt"
 exit $fail

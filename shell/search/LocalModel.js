@@ -189,6 +189,12 @@ function parseSizes(text) {
     return sizes;
 }
 
+// Those that say they read pictures (`capabilities`; an older Ollama says nothing, and none is then offered).
+function parseReaders(text) {
+    const o = _json(text);
+    return o && Array.isArray(o.models) ? o.models.filter(m => isLocalModel(m) && Array.isArray(m.capabilities) && m.capabilities.indexOf("vision") >= 0).map(m => m.name).sort() : [];
+}
+
 // The model to use: the setting when it is still installed, else the first one ("" without any).
 function chooseModel(models, wanted) {
     if (!Array.isArray(models) || models.length === 0)
@@ -210,10 +216,10 @@ function askCommand(base) {
 
 // The whole of what is sent: the model's name and the text, nothing added to it. A text longer than the model can read is an error, and
 // an answer longer than its room stops there: Ollama would cut the start of the text without a word (`truncate`, `shift`). `quick`: a model that reasons first is told not to (one
-// that never does takes the option too). `room`: how many tokens the text and its answer need, when that is more than a question's.
-function askBody(model, text, quick, room) {
+// that never does takes the option too). `room`: how many tokens the text and its answer need, when that is more than a question's. `picture`: one, in base64.
+function askBody(model, text, quick, room, picture) {
     return JSON.stringify(Object.assign({model: model, prompt: text, stream: true, truncate: false, shift: false}, quick === true ? {think: false} : {},
-        room > 0 ? {options: {num_ctx: room}} : {}));
+        room > 0 ? {options: {num_ctx: room}} : {}, picture ? {images: [picture]} : {}));
 }
 
 // One line of the answer: {text, done, full, error, bad}. `full`: it ended because the model had no room left. `error` is Ollama's own sentence, `bad` a line that is not Ollama's. A model's
@@ -245,7 +251,7 @@ function askFailure(error) {
 
 // ---- the detector -----------------------------------------------------------------------------------------------------------
 
-const ABSENT = {state: "absent", reason: "", version: "", models: [], sizes: {}, base: ""};
+const ABSENT = {state: "absent", reason: "", version: "", models: [], sizes: {}, readers: [], base: ""};
 
 // deps:
 //   newRequest()          -> an XMLHttpRequest-like (open, send, abort, onreadystatechange, readyState, status, responseText)
@@ -270,8 +276,8 @@ function create(deps) {
             d.log("search: local model: " + msg);
     }
 
-    function result(state, reason, version, models, base, sizes) {
-        return {state: state, reason: reason, version: version || "", models: models || [], sizes: sizes || {}, base: base || ""};
+    function result(state, reason, version, models, base, sizes, readers) {
+        return {state: state, reason: reason, version: version || "", models: models || [], sizes: sizes || {}, readers: readers || [], base: base || ""};
     }
 
     // One GET of a constant URL: cb(status, text) with status 0 on a timeout or a network error. A real QML XHR follows a
@@ -328,7 +334,7 @@ function create(deps) {
                     tryBase(i + 1, cb);
                     return;
                 }
-                cb(result("present", "", version, parseTags(text2), base, parseSizes(text2)));
+                cb(result("present", "", version, parseTags(text2), base, parseSizes(text2), parseReaders(text2)));
             });
         });
     }
@@ -379,7 +385,7 @@ function create(deps) {
         });
     }
 
-    // ask({model, text, quick, room, body}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`; `body`: the whole of what is sent, for a
+    // ask({model, text, quick, room, picture, body}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`; `body`: the whole of what is sent, for a
     // request of another form (Say.js `body`). `piece` gets the answer as it comes; `end`
     // is called once: "done", "stopped", "absent" (no Ollama any more, or the port is another user's), "model", "memory",
     // "silent" (STALL_MS without a word), "cut" (it ended before its end) or "failed". Nothing is called after it.
@@ -420,7 +426,7 @@ function create(deps) {
                 end("absent");
                 return;
             }
-            stopStream = d.startStream(askCommand(from.base), typeof request.body === "string" ? request.body : askBody(request.model, text, request.quick, request.room), line => {
+            stopStream = d.startStream(askCommand(from.base), typeof request.body === "string" ? request.body : askBody(request.model, text, request.quick, request.room, request.picture), line => {
                 if (over)
                     return;
                 beat();

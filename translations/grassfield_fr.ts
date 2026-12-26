@@ -8,6 +8,10 @@
         <translation>Demander à propos d’un texte à l’écran…</translation>
     </message>
     <message>
+        <source>Ask About a Picture on the Screen…</source>
+        <translation>Demander à propos d’une image à l’écran…</translation>
+    </message>
+    <message>
         <source>Draw an area. %1</source>
         <comment>%1: On this computer, with a model&apos;s name</comment>
         <translation>Tracez une zone. %1</translation>
@@ -15,6 +19,10 @@
     <message>
         <source>Text on the Screen</source>
         <translation>Texte à l’écran</translation>
+    </message>
+    <message>
+        <source>Picture on the Screen</source>
+        <translation>Image à l’écran</translation>
     </message>
     <message>
         <source>Nothing is sent before you ask.</source>
@@ -40,6 +48,19 @@
     <message>
         <source>Type a question about this text</source>
         <translation>Écrivez une question sur ce texte</translation>
+    </message>
+    <message>
+        <source>Type a question about this picture</source>
+        <translation>Écrivez une question sur cette image</translation>
+    </message>
+    <message>
+        <source>Describe</source>
+        <comment>a button: the model says what a picture shows</comment>
+        <translation>Décrire</translation>
+    </message>
+    <message>
+        <source>A model can misread a picture. Escape shows it again.</source>
+        <translation>Un modèle peut mal lire une image. Échap la montre à nouveau.</translation>
     </message>
     <message>
         <source>No text was found there.</source>
@@ -72,6 +93,14 @@
     <message>
         <source>translation</source>
         <translation>traduction</translation>
+    </message>
+    <message>
+        <source>image</source>
+        <translation>image</translation>
+    </message>
+    <message>
+        <source>describe</source>
+        <translation>décrire</translation>
     </message>
 </context>
 <context>
@@ -15445,6 +15474,11 @@
         <translation>Ce texte</translation>
     </message>
     <message>
+        <source>This Picture</source>
+        <comment>the results&apos; group while the field asks about a part of the screen</comment>
+        <translation>Cette image</translation>
+    </message>
+    <message>
         <source>Say</source>
         <comment>the results&apos; group whose row turns a sentence into actions</comment>
         <translation>Dire</translation>
@@ -15856,6 +15890,10 @@
         <translation>Copié le %1</translation>
     </message>
     <message>
+        <source>Return puts the question to the model with what is shown beside it</source>
+        <translation>Retour pose la question au modèle avec ce qui est affiché à côté</translation>
+    </message>
+    <message>
         <source>Clear History…</source>
         <translation>Effacer l’historique…</translation>
     </message>
@@ -15888,6 +15926,10 @@
         <translation>Demander à propos de ce texte</translation>
     </message>
     <message>
+        <source>Ask About This Picture</source>
+        <translation>Demander à propos de cette image</translation>
+    </message>
+    <message>
         <source>Type to search applications, files, calculations and commands</source>
         <translation>Saisissez pour rechercher des applications, des fichiers, des calculs et des commandes</translation>
     </message>
@@ -15898,10 +15940,6 @@
     <message>
         <source>Return keeps the command under this name, Escape does not</source>
         <translation>Entrée garde la commande sous ce nom, Échap l’abandonne</translation>
-    </message>
-    <message>
-        <source>Return puts the question to the model with the text beside it</source>
-        <translation>Retour pose la question au modèle avec le texte affiché à côté</translation>
     </message>
     <message>
         <source>More</source>

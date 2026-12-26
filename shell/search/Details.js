@@ -5,7 +5,8 @@
 // back one level. Pure functions, unit-tested (tests/unit/tst_searchdetails.qml); Search.qml holds the stack and runs the actions,
 // DetailPane.qml draws the top level.
 //
-// A level: {id, title, subtitle, text, state, message, actions}.
+// A level: {id, title, subtitle, picture, text, state, message, actions}.
+//   picture  a PNG held in memory, in base64, "" for none: shown over the text;
 //   state    "waiting" (nothing to show yet: the horizon line runs), "done" or "failed";
 //   text     what is read, always drawn as plain text (PV-8);
 //   message  a sentence of Grassfield's own under the text ("Waiting for an answer…", why it failed), "" for none;
@@ -61,11 +62,18 @@ function _actions(list) {
         .map(a => ({id: a.id, text: a.text}));
 }
 
-function _level(raw) {
+// `v` when it is a PNG in base64, else "". Never an address: a level cannot make the shell open a file or a page. `was`: the one the level
+// has already, which is not read again.
+function picture(v, was) {
+    return typeof v === "string" && (v === was || v.startsWith("iVBORw0KGgo") && /^[A-Za-z0-9+\/]+={0,2}$/.test(v)) ? v : "";
+}
+
+function _level(raw, was) {
     return {
         id: raw.id,
         title: _line(raw.title),
         subtitle: _line(raw.subtitle),
+        picture: picture(raw.picture, was ? was.picture : ""),
         text: cleanText(raw.text),
         state: STATES.indexOf(raw.state) >= 0 ? raw.state : "done",
         message: _line(raw.message),
@@ -104,7 +112,7 @@ function update(stack, id, patch) {
     const at = list.findIndex(l => l.id === id);
     if (at < 0 || !patch || typeof patch !== "object")
         return list;
-    const next = _level(Object.assign({}, list[at], patch, {id: id}));
+    const next = _level(Object.assign({}, list[at], patch, {id: id}), list[at]);
     if (next.title === "")
         next.title = list[at].title;
     return list.slice(0, at).concat([next], list.slice(at + 1));

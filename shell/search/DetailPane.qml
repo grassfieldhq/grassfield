@@ -25,6 +25,8 @@ Item {
     readonly property bool waiting: root.level !== null && root.level.state === "waiting"
     readonly property bool failed: root.level !== null && root.level.state === "failed"
     readonly property var actions: root.level !== null ? root.level.actions : []
+    // Of its own, so that a change of the level's other fields does not read it again.
+    readonly property string picture: root.level !== null ? root.level.picture : ""
 
     signal actionTriggered(id: string)
 
@@ -148,6 +150,21 @@ Item {
             width: flick.width
             spacing: Tokens.spacingMd
 
+            // As large as its own pixels, and never more than what the view shows at once with the message under it: the whole of it is seen.
+            Image {
+                objectName: "detailPicture"
+                readonly property real room: Math.max(0, root.maxHeight - flick.y - foot.space - (message.visible ? message.height + content.spacing : 0))
+                width: implicitHeight > 0 ? Math.min(implicitWidth / root.pixelRatio, parent.width, room * implicitWidth / implicitHeight) : 0
+                height: implicitWidth > 0 ? width * implicitHeight / implicitWidth : 0
+                visible: root.picture !== ""
+                source: root.picture !== "" ? "data:image/png;base64," + root.picture : ""
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                cache: false
+                Accessible.role: Accessible.Graphic
+                Accessible.name: root.level !== null ? root.level.title : ""
+            }
+
             Text {
                 id: body
                 objectName: "detailText"
@@ -167,6 +184,7 @@ Item {
             }
 
             Text {
+                id: message
                 objectName: "detailMessage"
                 width: parent.width
                 visible: text !== ""

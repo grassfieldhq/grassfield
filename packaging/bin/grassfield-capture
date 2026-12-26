@@ -59,6 +59,9 @@
 # The same area read for the shell's Search (ADR-0094 D-12, docs/specs/text-commands.md): its text goes to the standard output and nowhere
 # else: no copy, no notice, no result file. QR codes are not read (one may hold a password). Exit 0 with the text, 3 when no area
 # was chosen, 4 when there is no text in it, 5 without tesseract or its languages, 1 when it is refused or fails.
+#   grassfield-capture picture --print [--geometry "X,Y WxH"]
+# The area itself, for a model of the user's that reads pictures: a PNG in base64 on the standard output, PICTURE_PIXELS at most, and
+# nowhere else. The same exits.
 #   grassfield-capture selection --freeze [--save ...] [--pointer]   (ADR-0066 D-1, C4)
 #   grassfield-capture choose --token T (--geometry "X,Y WxH" | --cancel)
 # The frozen screen: after the shooting handshake every display is grabbed into $XDG_RUNTIME_DIR/grassfield/frozen/ (0700, files
@@ -85,6 +88,7 @@
 # plays when Settings > Sound > "Play user interface sound effects" is on (ADR-0047 B-5: pw-play, at the alert volume, through
 # the effects output), never in a development session (ADR-0019: the nested session runs on the owner's machine). Its notice
 # asks for no notification sound (the hint suppress-sound): the capture sound already answered.
+import base64
 import contextlib
 import ctypes
 import datetime
@@ -161,6 +165,8 @@ TOOL_OUTPUT_MAX = 4 * 1024 * 1024
 TEXT_MAX = 1 << 20
 # How `text --print` ends without a text: no area chosen, none in it, nothing to read it with.
 NOT_CHOSEN, NO_TEXT, NO_TOOL = 3, 4, 5
+# A model reads a picture by squares of about 30 pixels, each one a word more of its question: beyond this it takes minutes, or has no room.
+PICTURE_PIXELS = 1500000
 TESSERACT = ["--oem", "1", "--psm", "6", "--dpi", "300"]
 ZBAR = ["-q", "-Sdisable", "-Sqrcode.enable", "-"]
 LANGUAGE_NAME = re.compile(r"[A-Za-z0-9_]{1,32}")
@@ -1629,12 +1635,21 @@ def print_text(image):
     found = recognised(image)
     if not found:
         return NO_TOOL if found is None else NO_TEXT
+    return hand_over(found[:TEXT_MAX].encode("utf-8"))
+
+
+def hand_over(data):
     try:
-        sys.stdout.buffer.write(found[:TEXT_MAX].encode("utf-8"))
+        sys.stdout.buffer.write(data)
         sys.stdout.buffer.flush()
     except OSError:
         return 1
     return 0
+
+
+def picture_scale(sel, scale):
+    # grim's -s: two pixels for each of the desktop's at least, so that a model reads small letters, and PICTURE_PIXELS in all at most.
+    return "%.4f" % min(max(scale, 2.0), math.sqrt(PICTURE_PIXELS / (sel["w"] * sel["h"])))
 
 
 def text(opts):
@@ -1663,10 +1678,13 @@ def text(opts):
     with shooting("shot") as acknowledged:
         if session_locked():
             return 1
-        r = run(["grim", "-t", "ppm", "-g", geometry_text(sel), "-"], timeout=30)
+        form = ["-t", "png", "-s", picture_scale(sel, place_of(sel, monitors, "")[1])] if opts["print"] == "picture" else ["-t", "ppm"]
+        r = run(["grim"] + form + ["-g", geometry_text(sel), "-"], timeout=30)
         if r is None or r.returncode != 0 or not r.stdout:
             return 1
         image = r.stdout
+    if opts["print"] == "picture":
+        return hand_over(base64.b64encode(image))
     if opts["print"]:
         return print_text(image)
     place, scale = place_of(sel, monitors, "")
@@ -1945,8 +1963,8 @@ def parse(args):
             return {"action": "choose", "token": args[2], "cancel": False,
                     "geometry": {"x": int(m[1]), "y": int(m[2]), "w": int(m[3]), "h": int(m[4])}}
         return None
-    if args[:1] == ["text"]:
-        printed = args[1:2] == ["--print"]
+    if args[:1] == ["text"] or args[:2] == ["picture", "--print"]:
+        printed = args[0] if args[1:2] == ["--print"] else ""
         rest = args[2:] if printed else args[1:]
         m = GEOMETRY_ARG.fullmatch(rest[1]) if len(rest) == 2 and rest[0] == "--geometry" else None
         if not rest or (m and int(m[3]) > 0 and int(m[4]) > 0):
@@ -2010,6 +2028,7 @@ def main():
                          "       grassfield-capture selection --freeze [--save ...] [--pointer]\n"
                          "       grassfield-capture choose --token T (--geometry 'X,Y WxH' | --cancel)\n"
                          "       grassfield-capture text [--print] [--geometry 'X,Y WxH']\n"
+             "       grassfield-capture picture --print [--geometry 'X,Y WxH']\n"
                          "       grassfield-capture stop\n")
         return 2
     if opts["action"] == "stop":
