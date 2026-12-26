@@ -359,8 +359,8 @@ Une correction qui casse l'un de ces points n'est pas une correction.
 
 | Id | Pull request | Contenu | Taille | Suivi |
 |---|---|---|---|---|
-| E0.1 | Décisions et règles | Les six décisions du § 7 au cahier, § 13 (Q-60 et suivantes) ; la section « Fichiers et Regard » et ses règles R-x.y | S | à faire |
-| E0.2 | Documentation | Les lignes D1 à D6 du § 10 ; un renvoi vers cet audit dans `docs/specs/files.md` | S | à faire |
+| E0.1 | Décisions et règles | Les six décisions du § 7 au cahier, § 13 (Q-60 et suivantes) ; la section « Fichiers et Regard » et ses règles R-x.y | S | PR n° 139 |
+| E0.2 | Documentation | Les lignes D1 à D6 du § 10 ; un renvoi vers cet audit dans `docs/specs/files.md` | S | PR n° 141 |
 
 ### 8.3 Étape 1 : les neuf défauts
 
@@ -368,45 +368,45 @@ Le détail de chaque ligne est au § 4.
 
 | Id | Pull request | Dépend de | Taille | Suivi |
 |---|---|---|---|---|
-| E1.1 | Une recherche complète, qui dit ce qu'elle ne sait pas (Fichiers et Recherche du shell) | décision 3 ; amende l'ADR-0027 | M | à faire |
-| E1.2 | « Afficher dans le dossier » dans Fichiers | décision 2 ; nouvel ADR | M | à faire |
-| E1.3 | Regard sans impasse | — | M | à faire |
-| E1.4 | Clés USB, volumes verrouillés, Démonter | décision 6 ; R12 si `grassfield-askpass` change | M | à faire |
-| E1.5 | L'espace dans un nom tapé | — | S | à faire |
-| E1.6 | Une fiche pour plusieurs éléments | — | M | à faire |
-| E1.7 | La taille de la sélection | — | S | à faire |
-| E1.8 | Le nombre d'éléments glissés et le défilement au bord | — | S | à faire |
-| E1.9 | Les dépendances des vignettes | décision 6 | S | à faire |
+| E1.1 | Une recherche complète, qui dit ce qu'elle ne sait pas (Fichiers et Recherche du shell) | décision 3 ; amende l'ADR-0027 | M | PR n° 147 (noms) et n° 148 (contenu) |
+| E1.2 | « Afficher dans le dossier » dans Fichiers | décision 2 ; nouvel ADR | M | PR n° 149, **revue de sécurité** (ADR-0082) |
+| E1.3 | Regard sans impasse | — | M | PR n° 152 (ADR-0083) |
+| E1.4 | Clés USB, volumes verrouillés, Démonter | décision 6 ; R12 si `grassfield-askpass` change | M | PR n° 150 ; PR n° 151 pour le mot de passe, **revue R12**. Non vérifié sur un vrai disque : V2, V3 |
+| E1.5 | L'espace dans un nom tapé | — | S | PR n° 142 |
+| E1.6 | Une fiche pour plusieurs éléments | — | M | PR n° 145 |
+| E1.7 | La taille de la sélection | — | S | PR n° 143 |
+| E1.8 | Le nombre d'éléments glissés et le défilement au bord | — | S | PR n° 144. Non vérifié sous Wayland : V10 |
+| E1.9 | Les dépendances des vignettes | décision 6 | S | PR n° 146 (note sur EPS et Ghostscript pour la revue de sécurité) |
 
 ### 8.4 Étape 2 : égaler le Finder
 
 | Id | Pull request | Contenu | Où | Dépend de | Taille | Suivi |
 |---|---|---|---|---|---|---|
-| E2.1 | Liste complète | Colonnes au choix, déplaçables et élargissables ; vignettes et nombre d'éléments des dossiers ; dossiers dépliés sur place. Une pull request pour chacun des trois. | `FileList.qml`, `foldermodel.*`, `folderviews.*` | E1.7, E1.8 | L | à faire |
-| E2.2 | Taille et options de présentation | Taille des icônes par molette, clavier et curseur ; options par dossier ; « Utiliser par défaut » | `IconView.qml`, `folderviews.*`, jetons | E0.1 | M | à faire |
-| E2.3 | Regard au complet | a) plein écran, planche, sélection de Fichiers qui suit ; b) documents bureautiques dans un processus isolé, **revue de sécurité** | `apps/preview/`, `filesapp.cpp` | E1.3 ; décision 4 pour b) | L | à faire |
-| E2.4 | Tout retrouver au lancement | Fenêtres et onglets rouverts ; un seul processus pour toutes les fenêtres | `main.cpp`, `filesapp.cpp` | E1.2 | M | à faire |
-| E2.5 | Réglages de Fichiers | Dossier d'ouverture, corbeille à 30 jours, avertissement quand l'extension change, portée de recherche, barre latérale | `GlobalMenu.qml` (décision F-10), ADR-0020 | E1.1 | M | à faire |
-| E2.6 | Métadonnées | Appareil photo, durée, pages, commentaires, nom et extension ; fiche qui suit la sélection ; Annuler pour les tags et les commentaires | `InfoWindow.qml`, `PreviewPane.qml`, `batchops.cpp` | E1.6 ; ADR si une dépendance s'ajoute | M | à faire |
-| E2.7 | Actions rapides | Annoter, découper, convertir ou réduire une image, créer un PDF ; Annuler pour la rotation | `imagerotate.cpp`, `PreviewPane.qml`, `batchops.cpp` | — | M | à faire |
-| E2.8 | Grands dossiers | Moins d'une seconde au repos pour 50 000 éléments dans le banc (2,63 s aujourd'hui), et moins de mémoire | `foldermodel.*`, `imageproviders.cpp` | E2.1 | M | à faire |
-| E2.9 | Largeurs réglables | Barre latérale, colonnes, volet d'aperçu | `BrowserWindow.qml:782-792`, `ColumnView.qml`, `PreviewPane.qml` | — | S | à faire |
-| E2.10 | Nouveau fichier et modèles | Le dossier Modèles de l'utilisateur ; « Ouvrir dans une nouvelle fenêtre » | `filesapp.cpp`, `BrowserTab.qml`, `GlobalMenu.qml` | — | S | à faire |
-| E2.11 | Orca et matériel réel | Les vérifications V2, V3 et V6 à V8 du § 9, et leurs corrections | machine du propriétaire | E1.4 | S | à faire |
+| E2.1 | Liste complète | Colonnes au choix, déplaçables et élargissables ; vignettes et nombre d'éléments des dossiers ; dossiers dépliés sur place. Une pull request pour chacun des trois. | `FileList.qml`, `foldermodel.*`, `folderviews.*` | E1.7, E1.8 | L | PR n° 154 (colonnes), n° 155 (vignettes et nombre d'éléments) et n° 156 (dossiers dépliés) |
+| E2.2 | Taille et options de présentation | Taille des icônes par molette, clavier et curseur ; options par dossier ; « Utiliser par défaut » | `IconView.qml`, `folderviews.*`, jetons | E0.1 | M | PR n° 158 |
+| E2.3 | Regard au complet | a) plein écran, planche, sélection de Fichiers qui suit ; b) documents bureautiques dans un processus isolé, **revue de sécurité** | `apps/preview/`, `filesapp.cpp` | E1.3 ; décision 4 pour b) | L | a) PR n° 159 (ADR-0084) ; b) PR n° 160, **revue de sécurité** (ADR-0085). Non vérifié sous Hyprland : V15, V16 |
+| E2.4 | Tout retrouver au lancement | Fenêtres et onglets rouverts ; un seul processus pour toutes les fenêtres | `main.cpp`, `filesapp.cpp` | E1.2 | M | PR n° 162 (un seul processus, ADR-0086) et n° 163 (fenêtres et onglets). Non vérifié après une vraie déconnexion : V17 |
+| E2.5 | Réglages de Fichiers | Dossier d'ouverture, corbeille à 30 jours, avertissement quand l'extension change, portée de recherche, barre latérale | `GlobalMenu.qml` (décision F-10), ADR-0020 | E1.1 | M | PR n° 164 (réglages) et n° 165 (corbeille à 30 jours) |
+| E2.6 | Métadonnées | Appareil photo, durée, pages, commentaires, nom et extension ; fiche qui suit la sélection ; Annuler pour les tags et les commentaires | `InfoWindow.qml`, `PreviewPane.qml`, `batchops.cpp` | E1.6 ; ADR si une dépendance s'ajoute | M | PR n° 166 (commentaires, Annuler), n° 167 (ce que porte le fichier), **revue de sécurité** (ADR-0087), et n° 168 (nom, fiche de sélection) |
+| E2.7 | Actions rapides | Annoter, découper, convertir ou réduire une image, créer un PDF ; Annuler pour la rotation | `imagerotate.cpp`, `PreviewPane.qml`, `batchops.cpp` | — | M | PR n° 169 (rotation, Annuler), n° 170 (convertir, réduire, PDF) et n° 171 (annoter, découper) |
+| E2.8 | Grands dossiers | Moins d'une seconde au repos pour 50 000 éléments dans le banc (2,63 s aujourd'hui), et moins de mémoire | `foldermodel.*`, `imageproviders.cpp` | E2.1 | M | PR n° 157. Dans le banc, 50 000 fichiers en liste : 4,59 s avant, **0,93 s** après ; mémoire : 316 Mo avant, 286 Mo après |
+| E2.9 | Largeurs réglables | Barre latérale, colonnes, volet d'aperçu | `BrowserWindow.qml:782-792`, `ColumnView.qml`, `PreviewPane.qml` | — | S | PR n° 172 |
+| E2.10 | Nouveau fichier et modèles | Le dossier Modèles de l'utilisateur ; « Ouvrir dans une nouvelle fenêtre » | `filesapp.cpp`, `BrowserTab.qml`, `GlobalMenu.qml` | — | S | PR n° 173 |
+| E2.11 | Orca et matériel réel | Les vérifications V2, V3 et V6 à V8 du § 9, et leurs corrections | machine du propriétaire | E1.4 | S | non vérifié : demande la machine du propriétaire (V2, V3, V6 à V8) |
 
 ### 8.5 Étape 3 : entrer dans le 1 %
 
 | Id | Pull request | Contenu | Où | Dépend de | Taille | Suivi |
 |---|---|---|---|---|---|---|
-| E3.1 | Deux volets | Deux dossiers face à face dans une fenêtre, dans une forme de Grassfield | `BrowserWindow.qml`, `TabBar.qml` | décision 5 ; E2.1 | L | à faire |
-| E3.2 | File de transferts | Pause, reprise, ordre, vitesse, bilan à la fin | `ProgressWindow.qml`, `filesapp.cpp`, ADR-0052 | — | L | à faire |
-| E3.3 | Renommage avancé | Aperçu de tous les noms, expressions régulières, casse, date de prise de vue | `renamelogic.cpp`, `batchops.cpp`, `BrowserWindow.qml:1404-1413` | E2.6 pour la date | M | à faire |
-| E3.4 | Extensions | Actions et scripts déclarés par l'utilisateur, **revue de sécurité** | nouvel ADR | E0.1 | L | à faire |
-| E3.5 | Archives ouvertes comme des dossiers | Parcourir sans extraire (module `archive` de `kio-extras`, déjà installé), leur contenu dans Regard, autres formats en création, mot de passe | `archivelogic.cpp`, `archivejob.cpp`, ADR-0029 | — | M | à faire |
-| E3.6 | Téléphones, nuage, aperçu distant | Dans la barre latérale, comme les autres volumes. Modules `mtp` et `afc` de `kio-extras` déjà installés ; `kio-gdrive` (0,5 Mo) pour Google Drive | `placesmodel.cpp`, `apps/preview/` | E1.3 ; ADR si une dépendance s'ajoute | L | à faire |
-| E3.7 | État Git | Un signe par fichier, jamais la couleur seule, calculé hors du fil de l'interface | `foldermodel.*` | E2.1 | M | à faire |
-| E3.8 | Comparer, synchroniser, dédoublonner | Entre deux dossiers, ou avec un serveur | nouveau module | E3.1, E3.2 | L | à faire |
-| E3.9 | Accès administrateur | L'ADR-0028, avec **revue de sécurité R12** | polkit, `permissionlogic.cpp` | — | L | à faire |
+| E3.1 | Deux volets | Deux dossiers face à face dans une fenêtre, dans une forme de Grassfield | `BrowserWindow.qml`, `TabBar.qml` | décision 5 ; E2.1 | L | PR n° 174 (deux dossiers) et n° 175 (copier et déplacer vers l'autre) |
+| E3.2 | File de transferts | Pause, reprise, ordre, vitesse, bilan à la fin | `ProgressWindow.qml`, `filesapp.cpp`, ADR-0052 | — | L | PR n° 176 (pause, reprise, ordre, vitesse) et n° 177 (bilan). Non vérifié avec le shell : V22 |
+| E3.3 | Renommage avancé | Aperçu de tous les noms, expressions régulières, casse, date de prise de vue | `renamelogic.cpp`, `batchops.cpp`, `BrowserWindow.qml:1404-1413` | E2.6 pour la date | M | PR n° 178 |
+| E3.4 | Extensions | Actions et scripts déclarés par l'utilisateur, **revue de sécurité** | nouvel ADR | E0.1 | L | PR n° 179, **revue de sécurité** (ADR-0088). Non vérifié sous uwsm : V23 |
+| E3.5 | Archives ouvertes comme des dossiers | Parcourir sans extraire (module `archive` de `kio-extras`, déjà installé), leur contenu dans Regard, autres formats en création, mot de passe | `archivelogic.cpp`, `archivejob.cpp`, ADR-0029 | — | M | PR n° 180 (parcourir, ADR-0089), n° 182 (dans Regard) et n° 183 (formats, mot de passe), **revue de sécurité** pour ces deux-là. PR n° 181 : menu d'une sélection, corrigé en chemin |
+| E3.6 | Téléphones, nuage, aperçu distant | Dans la barre latérale, comme les autres volumes. Modules `mtp` et `afc` de `kio-extras` déjà installés ; `kio-gdrive` (0,5 Mo) pour Google Drive | `placesmodel.cpp`, `apps/preview/` | E1.3 ; ADR si une dépendance s'ajoute | L | PR n° 184 (serveurs, aperçu distant) et n° 185 (téléphones). Nuage : rien pour l'instant, décision Q-72 (n° 186, ADR-0090 : Google a retiré Drive à KDE) ; `usbmuxd` facultatif (n° 186). Non vérifié sur du matériel : V24, V25 |
+| E3.7 | État Git | Un signe par fichier, jamais la couleur seule, calculé hors du fil de l'interface | `foldermodel.*` | E2.1 | M | PR n° 187, **revue de sécurité** (ADR-0091) |
+| E3.8 | Comparer, synchroniser, dédoublonner | Entre deux dossiers, ou avec un serveur | nouveau module | E3.1, E3.2 | L | PR n° 188 (comparer), n° 189 (synchroniser) et n° 190 (doublons). Non vérifié avec un téléphone ou SMB : V26 |
+| E3.9 | Accès administrateur | L'ADR-0028, avec **revue de sécurité R12** | polkit, `permissionlogic.cpp` | — | L | PR n° 191, **revue R12** (ADR-0092). Non vérifié : la question du système à l'écran, V28 |
 
 ### 8.6 Où va chaque manque
 
@@ -457,16 +457,34 @@ plugin.
 
 | N° | Vérification | Commande ou geste | Attendu après correction |
 |---|---|---|---|
-| V1 | « Afficher dans le dossier » | `busctl --user call org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1 ShowItems ass 1 "file://$HOME/essai.txt" ""`, après `touch ~/essai.txt` | Fichiers s'ouvre, le fichier est sélectionné. Aujourd'hui : Folio |
-| V2 | Clé USB | `pacman -Q udiskie ; systemctl --user status grassfield-automount.service`, puis brancher une clé | La clé apparaît, montée |
-| V3 | Disque chiffré | Brancher une clé LUKS | Elle apparaît verrouillée, le mot de passe est demandé |
+| V1 | « Afficher dans le dossier » (n° 149) | `touch ~/essai.txt`, puis `busctl --user call org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1 ShowItems ass 1 "file://$HOME/essai.txt" ""` ; qui répond : `busctl --user status org.freedesktop.FileManager1 \| grep -E "Comm\|Unit"` | Fichiers s'ouvre, le fichier est sélectionné et n'est pas ouvert. Folio répond toujours dans la session Omarchy |
+| V2 | Clé USB (n° 150) | `pacman -Q udiskie ; systemctl --user status grassfield-automount.service`, brancher une clé, puis Ctrl+E dessus. « Démonter » d'un disque interne : clic droit dans la barre latérale | La clé apparaît, montée ; Ctrl+E l'éjecte ; un disque interne se démonte et reste dans la liste |
+| V3 | Disque chiffré (n° 151) | Brancher une clé LUKS et fermer la demande ; cliquer sur sa ligne, donner un mauvais mot de passe, puis le bon | Elle reste dans la barre latérale avec un cadenas ; le bandeau dit qu'elle reste verrouillée ; puis elle s'ouvre |
 | V4 | Fichier du jour | `touch "$(xdg-user-dir DOWNLOAD)/zebre-du-jour.txt"`, puis chercher « zebre » dans Fichiers et dans la Recherche du shell | Trouvé dans les deux |
 | V5 | Grand dossier | `mkdir ~/essai-50000 && cd ~/essai-50000 && seq -f 'f%06g.txt' 50000 \| xargs touch`, puis ouvrir ce dossier et le faire défiler | Fluide, ouvert en moins d'une seconde |
 | V6 | Lecteur d'écran | Orca lancé, parcourir la barre latérale, une vue, un menu, une feuille de conflit | Chaque contrôle est annoncé |
 | V7 | Serveurs | Se connecter en SMB, FTP, WebDAV et NFS ; lister, copier, couper le réseau pendant une copie | Une erreur lisible, aucune fenêtre figée |
 | V8 | LocalSend | Envoyer un fichier à un téléphone | Il arrive |
 | V9 | Menus | Ouvrir les menus de Fichiers dans la barre du shell | Complets, et ils suivent la sélection |
-| V10 | Glisser au bord | Tenir un fichier au bord bas d'une longue liste | La liste défile |
+| V10 | Glisser au bord, plusieurs éléments (n° 144) | Sélectionner trois fichiers, les tenir au bord bas d'une longue liste | Le nombre suit le pointeur, la liste défile |
+| V11 | Regard répond à tout (n° 152) | Espace sur un dossier, un tableur, un programme, puis « Ouvrir avec… » ; la même chose depuis le bureau | Une fiche à chaque fois ; l'application passe au premier plan ; rien ne s'exécute |
+| V12 | Mise à jour du paquet (n° 146) | `pacman -Qi grassfield \| grep -A6 -E "Depends\|Dépend"` après la mise à jour | udiskie, kimageformats et ffmpegthumbnailer présents ; les vignettes PDF et vidéo aussi |
+| V13 | Index facultatif (n° 147, n° 148) | `localsearch status`, puis une recherche dans Fichiers avec l'index, et sans (`systemctl --user stop localsearch-3.service`) | Les mêmes fichiers dans les deux cas ; sans index, un message le dit pour la recherche dans le contenu |
+| V14 | Contraste renforcé et échelle 1,25 | Réglages › Accessibilité, puis Écrans | La fiche de plusieurs éléments, le cadenas, le nombre glissé et les fiches de Regard restent lisibles |
+| V15 | Regard ouvert par Fichiers (n° 159) | Espace sur un fichier, puis F (plein écran) et G (planche) ; choisir un autre fichier dans Fichiers | Plein écran sans bandeau ni barre ; Regard suit la sélection et se ferme avec son onglet |
+| V16 | Bac à sable de l'aperçu bureautique (n° 160) | `systemd-run --user --scope --quiet --collect --property=MemoryMax=1610612736 --property=MemorySwapMax=0 --property=TasksMax=96 -- bwrap --unshare-user --unshare-net --ro-bind / / true; echo $?`, puis Espace sur un .docx | La commande écrit 0 ; le document s'affiche |
+| V17 | Fenêtres retrouvées (n° 162, n° 163) | Deux fenêtres, trois onglets ; se déconnecter, revenir, ouvrir Fichiers. Puis « Afficher dans le dossier » d'un navigateur, Fichiers caché par une autre fenêtre | Tout revient ; la fenêtre de Fichiers passe devant ; `pgrep -xc grassfield-file` écrit 1 (le nom est coupé à 15 lettres) |
+| V18 | Réglages et corbeille (n° 164, n° 165) | Fichier › Réglages… dans la barre des menus ; une clé qui a sa propre corbeille, avec un élément de plus de 30 jours | La fenêtre s'ouvre au bon endroit ; Fichiers dit combien d'éléments, et demande avant de supprimer |
+| V19 | Fiche et commentaires (n° 166 à n° 168) | Une photo de téléphone (HEIC), un fichier RAW, un film ; Ctrl+Alt+I, puis taper dans la liste | L'appareil, la date et la durée sont là ; la fiche suit la sélection et rend le clavier à la liste |
+| V20 | Actions rapides (n° 169 à n° 171) | Fichier › Actions rapides dans la barre des menus ; convertir une photo HEIC, puis une photo d'une clé FAT ou exFAT ; « Annoter une copie » | Les copies sont là, Ctrl+Z les retire ; l'éditeur de Capture s'ouvre sur la copie |
+| V21 | Lecteur d'écran, lignes E2.6 à E3.9 | Orca allumé : champ de commentaire et nom de la fiche, séparateurs de largeur, deux onglets face à face, bilan d'un transfert, liste de renommage, contenu d'une archive dans Regard, feuille « Compresser sous… », signes de Git, lignes de la comparaison et des doublons, feuille « Devenir propriétaire » | Chaque contrôle dit son nom et son état ; les lignes disent ce qui va leur arriver |
+| V22 | Deux dossiers et transferts (n° 174 à n° 177) | F3, puis Maj+F5 (copier) et Maj+F6 (déplacer), aussi sur un clavier à touche Fn ; tirer un fichier d'un dossier à l'autre ; une grosse copie : Pause et Reprendre depuis « En cours » du shell | La copie s'arrête, repart, et le bilan dit ce qui a manqué |
+| V23 | Actions de la personne (n° 179) | `mkdir -p ~/.local/share/grassfield/actions && printf "#!/bin/sh\nsleep 30; echo fini; exit 3\n" > ~/.local/share/grassfield/actions/Essai && chmod +x ~/.local/share/grassfield/actions/Essai`, puis Actions rapides › Essai sur un fichier, et Arrêter | Une question la première fois ; Arrêter arrête aussi `sleep` (`pgrep -a sleep`) ; sans arrêt, Fichiers montre « fini » et dit que l'action a échoué |
+| V24 | Serveurs (n° 184) | `sftp://` et `smb://` dans Aller au dossier ; Espace sur une photo et un PDF ; couper le réseau pendant une copie | Regard montre le fichier ; la coupure se dit, et Fichiers répond toujours |
+| V25 | Téléphones (n° 185) | Un Android et un iPhone (`sudo pacman -S --needed usbmuxd`, facultatif, n° 186) : brancher verrouillé, autoriser, copier dans les deux sens, débrancher pendant l'affichage | Le téléphone est dans la barre latérale sous son nom ; verrouillé, Fichiers dit quoi faire ; débranché, il le dit |
+| V26 | Comparer, synchroniser, doublons (n° 188 à n° 190) | Deux dossiers face à face, l'un sur un partage SMB, puis Affichage › Comparer les dossiers…, puis « Mettre les deux à jour » ; comparer à nouveau | Plus aucune différence ; si le serveur ne garde pas les dates, la seconde comparaison le montre |
+| V27 | Git (n° 187) | Un vrai projet avec Git LFS ou un gros historique, ouvert dans Fichiers, puis `git commit` dans un terminal | Les signes suivent sans ralentir la liste |
+| V28 | Devenir propriétaire (n° 191, après la revue R12) | `mkdir -p ~/Essai/Dossier && echo a > ~/Essai/Dossier/a.txt && sudo touch ~/Essai/note.txt && sudo chown -R root:root ~/Essai/Dossier`, puis afficher la fiche de `note.txt` et de `Dossier` › « Devenir propriétaire… » ; le dossier une fois avec « Et tout ce qu'il contient » ; une fois en refermant la question du système. Après : `ls -lR ~/Essai` | La question vient du prompteur de Grassfield ; la fiche montre le nouveau propriétaire ; question refermée, rien ne change et la fiche le dit |
 
 ## 10. Documentation à corriger
 
