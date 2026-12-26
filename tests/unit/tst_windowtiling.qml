@@ -266,6 +266,7 @@ TestCase {
         compare(WindowTiling.pickPending(true, "forgotten"), true);
         compare(WindowTiling.pickPending(false, "placed"), false);
         compare(WindowTiling.pickPending(false, "invalid"), false);
+        compare(WindowTiling.pickPending(true, "unfit"), false, "the window is larger than the place (A3-37)");
     }
 
     function test_gridStepMovesThroughTheTiles() {
@@ -657,6 +658,33 @@ TestCase {
         verify(numbered[0] !== spaces[0] && spaces[0].number === undefined, "new objects, the spaces untouched");
         compare(WindowTiling.numberDesktops(spaces, []).map(s => s.number).join(","), "1,2,3,4");
         compare(WindowTiling.numberDesktops([], splits).length, 0);
+    }
+
+    // A3-24, A3-25: a key of the Desktops goes to the number shown, the arrows along the row, and past the last one there is at most one empty.
+    function test_desktopTarget() {
+        const row = (active, counts, numbers) => counts.map((n, i) => ({id: [1, 3, 7][i], active: i === active, windows: n, number: numbers ? numbers[i] : i + 1}));
+        const to = (desktops, where, withWindow) => {
+            const t = WindowTiling.desktopTarget(desktops, where, withWindow === true);
+            return t === null ? "stay" : t.id === 0 ? "new" : String(t.id);
+        };
+        compare(to(row(0, [1, 1, 1]), "2"), "3", "the second of the row, whatever Hyprland calls it");
+        compare(to(row(0, [1, 1, 1]), "3"), "7");
+        compare(to(row(0, [1, 1, 1]), "1"), "stay");
+        compare(to(row(0, [1, 1, 1]), "4"), "new");
+        compare(to(row(0, [1, 1, 1]), "9"), "new", "past the last: one new Desktop");
+        compare(to(row(0, [1, 1, 0]), "9"), "7", "the last one is empty: that one");
+        compare(to(row(2, [1, 1, 0]), "9"), "stay");
+        compare(to(row(0, [1, 1, 1], [1, 0, 2]), "2"), "7", "a Split View Desktop has no number");
+        compare(to(row(0, [1, 1, 1]), "next"), "3");
+        compare(to(row(0, [1, 1, 1]), "previous"), "stay");
+        compare(to(row(2, [1, 1, 1]), "next"), "new");
+        compare(to(row(2, [1, 1, 0]), "next"), "stay", "no second empty Desktop");
+        compare(to(row(2, [1, 1, 1]), "next", true), "stay", "its only window would leave an empty Desktop for another");
+        compare(to(row(2, [1, 1, 2]), "next", true), "new");
+        compare(to(row(1, [1, 1, 0]), "5", true), "7");
+        compare(to([], "1"), "new");
+        compare(to(row(0, [1]), "previous", true), "stay");
+        compare(to(row(0, [1]), "elsewhere"), "stay");
     }
 
     // D41: each Split View Desktop right after its home, several in id order; one whose home is gone stays at its id.

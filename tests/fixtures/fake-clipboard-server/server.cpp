@@ -13,12 +13,13 @@
 //   PASTE <mime> <out path> [<bytes> <ms>]
 //                              asks the client that owns the selection for <mime>, writes what it sends to <out path>; with
 //                              <bytes> <ms>, reads at most <bytes> at a time and waits <ms> between reads (a slow reader)
+//   OTHER <mime>               the same read by a process of its own (an input method, a clipboard manager); reports OTHER_READ.
 //   STALL <mime>               asks the client that owns the selection for <mime> and never reads it; reports when the client
 //                              closes its end
 //   FINISH                     sends ext_data_control_device_v1.finished to every device (the client must make a new one)
 //   QUIT
 // stdout: READY, CLIENT <n>, BIND <global>, DEVICE, DEVICE_GONE, NOTIFIER, RECEIVE <mime>, SELECTION <mime>..., CLEARED, PASTED <mime> <bytes>, FINISHED,
-//         STALL_CLOSED <ms>.
+//         OTHER_READ, STALL_CLOSED <ms>.
 #include "ext-data-control-v1-server-protocol.h"
 #include "hyprland-lock-notify-v1-server-protocol.h"
 
@@ -42,6 +43,7 @@
 #include <poll.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 namespace
@@ -429,6 +431,27 @@ void paste(const std::string &mime, const std::string &out, size_t chunk, int de
     }).detach();
 }
 
+// Another program than the window reads the selection (an input method, a clipboard manager): a process of its own holds the pipe.
+void other(const std::string &mime)
+{
+    int fds[2];
+    if (!g.clientSource || ::pipe2(fds, O_CLOEXEC) != 0)
+        return;
+    const pid_t child = ::fork();
+    if (child == 0) {
+        ::close(fds[1]);
+        char buf[4096];
+        while (::read(fds[0], buf, sizeof buf) > 0) { }
+        ::_exit(0);
+    }
+    ::close(fds[0]);
+    ext_data_control_source_v1_send_send(g.clientSource->resource, mime.c_str(), fds[1]);
+    wl_display_flush_clients(g.display);
+    ::close(fds[1]);
+    ::waitpid(child, nullptr, 0);
+    say("OTHER_READ");
+}
+
 void stall(const std::string &mime)
 {
     if (!g.clientSource)
@@ -502,6 +525,10 @@ void command(const std::string &line)
             delayMs = 0;
         }
         paste(mime, out, chunk, delayMs);
+    } else if (verb == "OTHER") {
+        std::string mime;
+        in >> mime;
+        other(mime);
     } else if (verb == "STALL") {
         std::string mime;
         in >> mime;

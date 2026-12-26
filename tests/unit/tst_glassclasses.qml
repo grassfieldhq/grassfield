@@ -105,7 +105,7 @@ TestCase {
             {tag: "weather location", path: "shell/widgets/LocationEditor.qml", classes: []},
             {tag: "switcher", path: "shell/switcher/SwitcherWindow.qml", classes: ["panel"]},
             {tag: "Plateaus plates", path: "shell/plateaus/Tier.qml", classes: ["panel"]},
-            {tag: "Plateaus drag ghost", path: "shell/plateaus/Plateaus.qml", classes: ["panel"]},
+            {tag: "Plateaus' line of the groups that do not fit, and the drag ghost", path: "shell/plateaus/Plateaus.qml", classes: ["panel", "panel"]},
             {tag: "About This Wallpaper", path: "shell/desktop/AttributionCard.qml", classes: []},
             {tag: "menu bar", path: "shell/menubar/MenuBar.qml", classes: ["bar", "bar"]},
             {tag: "Search", path: "shell/search/SearchPanel.qml", classes: ["overlay", "overlay"]},

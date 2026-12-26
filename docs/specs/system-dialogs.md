@@ -727,7 +727,10 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   the flags allow interaction, with the sheet's Wi-Fi alert ("The Wi-Fi network “%1” requires a WPA2 password." / "… a WPA3
   password." / "… a WEP password." / "… requires WPA2 enterprise credentials.", "Asked by this computer’s network service."
   (NetworkManager under Details), "Username: …"
-  for enterprise (read-only), Show password (never selectable or copyable, 9-34), Cancel / Join), always held until a click
+  for enterprise (read-only), Show password (never selectable or copyable, 9-34), Cancel / Join; the sentence takes up to three
+  lines), and after a refused password (`REQUEST_NEW`: the prompt's `retry`) "The password was not accepted. Type it again.", or
+  for enterprise "The network’s server could not be verified, or it refused this account." (audit 2, A2a-01 and A2a-07), always
+  held until a click
   past the guard (9-28); Join answers the secrets, Cancel
   `UserCanceled`; `CancelGetSecrets` closes it (shown or queued, `AgentCanceled`); a request unanswered after 110 s is
   withdrawn (`NoSecrets`, NetworkManager stops waiting at 120 s); `SaveSecrets` is refused (`Failed`: nothing is stored in

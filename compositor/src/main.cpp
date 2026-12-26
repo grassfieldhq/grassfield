@@ -15,6 +15,7 @@
 #include "LayerPointer.hpp"
 #include "Minimize.hpp"
 #include "MonitorPresented.hpp"
+#include "StickyKeys.hpp"
 #include "MonitorReapply.hpp"
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
@@ -150,7 +151,19 @@ namespace {
         // full-screen window and the release of that press are cancelled together (ADR-0015 P6), and so are a press on a
         // shared edge's handle and its release (tiling.md TL30): Hyprland returns before its held-button state for a
         // cancelled event, so the pair leaves it unchanged.
+        // Whether the person is typing (core/Typing.hpp): asked by the session's Lua when an application wants the front
+        // (hl.plugin.grassfield.typing; config/hypr/grassfield/attention.lua). Only the moment and the kind of the latest keys are kept.
+        l.push_back(ev.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo& info) {
+            gf::keyPath("typing", [](const IKeyboard::SKeyEvent& key, Event::SCallbackInfo& /*info*/) {
+                constexpr auto kCommand = gf::compat::kModSuper | gf::compat::kModCtrl | gf::compat::kModAlt;
+                if (key.state == WL_KEYBOARD_KEY_STATE_PRESSED)
+                    state().typing.key(key.keycode, (gf::compat::heldModifiers() & kCommand) != 0, gf::monotonicMs());
+            }, e, info);
+        }));
+        l.push_back(ev.input.touch.down.listen([](const ITouch::SDownEvent& /*e*/, Event::SCallbackInfo& /*info*/) { state().typing.click(); }));
         l.push_back(ev.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) {
+            if (e.state == WL_POINTER_BUTTON_STATE_PRESSED)
+                state().typing.click();
             // A shell layer mapped or took the keyboard under the resting pointer and its pointer focus is not refreshed yet
             // (a button was held, no pointer device, or the press came in the same event loop pass): a press is delivered
             // at the right place, a release schedules the refresh after Hyprland handled it (FR51).
@@ -198,6 +211,7 @@ namespace {
         }));
         // The revealed titlebar of a full-screen window: Hyprland draws no decoration in full screen (P6).
         l.push_back(gf::compat::onRenderStage([](eRenderStage stage, gf::compat::RenderContext* ctx) {
+            gf::compat::noteWindowRender(stage, ctx);
             if (stage == RENDER_POST_WINDOWS && ctx)
                 CGrassfieldTitlebar::drawRevealed();
         }));
@@ -305,6 +319,7 @@ namespace {
         step("layer pointer", [] { gf::layerPointer::stop(); });   // layer listener and event-loop callback removed
         step("monitors reapply", [] { gf::monitorReapply::stop(); }); // a reapply still scheduled dropped (its callback is in this library)
         step("monitor presented", [] { gf::monitorPresented::stop(); }); // per-monitor present, DPMS and mode listeners removed
+        step("sticky keys", [] { gf::stickyKeys::stop(); }); // key listener and event-loop callback removed
         step("appmenu", [] { gf::appmenuServer::stop(); }); // no wl_resource may point into this library after dlclose
         step("events", [] { gf::ipc::stopEvents(); });      // after the appmenu clears: waiting events posted, timer removed
         step("ipc", [] { gf::ipc::unregisterAll(); });
@@ -517,6 +532,11 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             gf::guarded("monitor presented rollback", [] { gf::monitorPresented::stop(); });
             gf::log(Log::WARN, "monitor presented listeners failed to register; monitor-presented not advertised");
         }
+        // Optional: without it the bar does not show which key Sticky Keys holds; the keys hold all the same (xkb).
+        gf::guarded("sticky keys start", [] {
+            if (!gf::stickyKeys::start())
+                gf::log(Log::WARN, "sticky keys listener failed to register; the bar shows no held key");
+        });
         if (!gf::ipc::registerAll())
             gf::log(Log::WARN, "some IPC entry points failed to register");
         // ADR-0036 D78: window-tiling is known now; client-chrome windows' own maximize becomes the plugin's Zoom (Fill).

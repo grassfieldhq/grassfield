@@ -72,8 +72,10 @@ if [[ -r $real ]]; then
 fi
 api=/usr/include/hyprland/src/plugins/PluginAPI.hpp
 if [[ -r $api ]]; then
+  # The same text, put together by hand (0.56) or by std::format (0.57).
   formula=$(tr -d ' \n' <"$api")
-  [[ $formula == *'GIT_COMMIT_HASH}+"_aq_"+stripPatch(AQUAMARINE_VERSION)+"_hu_"+stripPatch(HYPRUTILS_VERSION)+"_hg_"+stripPatch(HYPRGRAPHICS_VERSION)+"_hc_"+stripPatch(HYPRCURSOR_VERSION)+"_hlg_"+stripPatch(HYPRLANG_VERSION)'* ]] \
+  [[ $formula == *'GIT_COMMIT_HASH}+"_aq_"+stripPatch(AQUAMARINE_VERSION)+"_hu_"+stripPatch(HYPRUTILS_VERSION)+"_hg_"+stripPatch(HYPRGRAPHICS_VERSION)+"_hc_"+stripPatch(HYPRCURSOR_VERSION)+"_hlg_"+stripPatch(HYPRLANG_VERSION)'* \
+    || $formula == *'"{}_aq_{}_hu_{}_hg_{}_hc_{}_hlg_{}",GIT_COMMIT_HASH,stripPatch(AQUAMARINE_VERSION),stripPatch(HYPRUTILS_VERSION),stripPatch(HYPRGRAPHICS_VERSION),stripPatch(HYPRCURSOR_VERSION),stripPatch(HYPRLANG_VERSION))'* ]] \
     && pass "Hyprland's PluginAPI.hpp still computes the hash this way" \
     || bad "Hyprland's PluginAPI.hpp computes its client hash differently: update abi_of, abi-stamp.cmake and compositor.lua"
 fi

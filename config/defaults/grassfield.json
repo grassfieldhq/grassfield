@@ -5,7 +5,8 @@
   "material": {
     "transparency": 0.25,
     "profile": "balanced",
-    "level": "mist"
+    "level": "mist",
+    "lowered": false
   },
   "accessibility": {
     "reduceTransparency": false,
@@ -96,7 +97,8 @@
     "showIcons": true,
     "iconSize": "medium",
     "sortBy": "none",
-    "showVolumes": true
+    "showVolumes": true,
+    "groupKinds": false
   },
   "desktops": {
     "names": []
@@ -156,7 +158,9 @@
   "pointer": {
     "size": 24,
     "outlineColor": "#ffffff",
-    "fillColor": "#000000"
+    "fillColor": "#000000",
+    "doubleClickMs": 400,
+    "openWithOneClick": false
   },
   "capture": {
     "mode": "selection",

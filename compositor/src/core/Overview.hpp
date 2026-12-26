@@ -107,6 +107,23 @@ namespace gf::overview {
 
     std::string_view reasonName(Reason reason);
 
+    // What a workspace presents full screen (Hyprland's mode on it): nothing, a maximized window, or a full-screen one.
+    enum class WorkspaceFullscreen : uint8_t {
+        None,
+        Maximized,
+        Fullscreen,
+    };
+
+    // Whether the overview may transform the windows of a workspace. Not while it presents a window maximized or full screen:
+    // Hyprland then draws only that window there (renderWorkspaceWindowsFullscreen skips the floating windows of the
+    // monitor), so the others would be transformed into empty places. The shell shows such a workspace with thumbnails.
+    bool transformsWorkspace(WorkspaceFullscreen presented);
+
+    // Why a request of `listed` windows is refused as a whole (Reason::None: it is not). `presented`: one of them, itself not full screen, is
+    // on a workspace that transformsWorkspace leaves out. With a second display the request used to go on for the other display's windows
+    // and left empty places on this one (audit of 2026-12-25, A3-27): the shell shows every desktop with thumbnails instead.
+    Reason refusal(size_t listed, size_t accepted, bool presented);
+
     // Why Hyprland focused a window while an overview is shown (the glue maps Hyprland's focus reasons).
     enum class FocusCause : uint8_t {
         UserOrOther,  // a click, a key binding, a dispatch, anything not listed below

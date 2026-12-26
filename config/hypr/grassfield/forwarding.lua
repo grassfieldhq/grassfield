@@ -1,12 +1,41 @@
 -- Keys forwarded to the focused window (Super as ⌘, GF-024): word navigation on Alt+arrows, Command+number and Command+Up
--- on Super. Kept out of bindings.lua on purpose: the Settings Keyboard page parses that file's literal `bind("KEYS", "Description"`
--- lines and every description there needs an entry in apps/settings/qml/Bindings.js and the fr catalog (the page reads this
--- file's literal bind() and word_key() lines too). Loaded by core.lua for the real and the nested session.
+-- on Super. A description needs an entry in ui/Grassfield/Ui/Bindings.js and the fr catalog: the lists of shortcuts show it.
+-- Loaded by core.lua for the real and the nested session.
+
+-- bindings.lua has run (core.lua): the keys of the keyboard are set up, and the letters and signs it bound are marked.
+local keys_of = require("grassfield.keys")
+local session = require("grassfield.bindings")
+session = type(session) == "table" and session or {}
+
+-- A key the person gave to an action of the session (Settings > Keyboard, ADR-0083) goes to it, not to the application.
+local own_ok, own = pcall(require, "grassfield.shortcuts")
+if not own_ok then own = nil end
 
 local function bind(keys, description, dispatcher, opts)
+  -- The keys learnt on Windows take these chords (bindings.lua, windows_keys).
+  if session.windows_keys and session.windows_keys[keys] then return end
   opts = opts or {}
   opts.description = description
-  hl.bind(keys, dispatcher, opts)
+  keys = keys_of.chord(keys)
+  keys_of.mark(keys)
+  if own and own.given[own.canonical(keys)] then return end
+  hl.bind(keys, keys_of.first(keys, dispatcher), opts)
+end
+-- An action of the session that is bound here because its key depends on the ones above: the person can change it as those of bindings.lua.
+local function bind_action(keys, description, dispatcher)
+  keys = keys_of.chord(keys)
+  keys_of.mark(keys)
+  for _, now in ipairs(own and own.keys(keys, description) or { keys }) do
+    hl.bind(now, keys_of.first(now, dispatcher), { description = description })
+  end
+end
+
+local function bind_chords(chords, description, opts)
+  for _, c in ipairs(chords) do
+    local own = {}
+    for k, v in pairs(opts or {}) do own[k] = v end
+    bind(c[1], description, c[2], own)
+  end
 end
 
 -- A forwarded key's release survives a config reload (audit 2026-11-30, G5). Hyprland drops every hl.timer of the old Lua
@@ -50,6 +79,7 @@ end
 -- follows Omarchy's universal clipboard (default/hypr/bindings/clipboard.lua): one send_shortcut can leave synthetic key
 -- state stuck (https://github.com/hyprwm/Hyprland/discussions/14099).
 local function forward(mods, key)
+  key = keys_of.to_send(key)
   local id = mods .. "\t" .. key
   known[id] = { mods = mods, key = key }
   return function()
@@ -82,25 +112,7 @@ local function release_dropped()
   end
 end
 
--- The class of the window that receives the forwarded chord, lower case; "" when a shell panel (a layer surface such as
--- Search, the switcher, a menu) or nothing holds the keyboard (CIO-08): the chord goes to the keyboard's holder, and
--- Hyprland keeps the last window active while a panel has the keys, so the active window would decide for Search. With the
--- compositor plugin it asks it (hl.plugin.grassfield.keyboard_holder); without it, a mapped layer that takes the keyboard
--- exclusively holds it, else the active window does.
-local function holder_class()
-  local ok, holder = pcall(function() return hl.plugin.grassfield.keyboard_holder() end)
-  if ok and type(holder) == "string" then
-    return (holder:match("^window:(.*)$") or ""):lower()
-  end
-  local listed, layers = pcall(hl.get_layers)
-  for _, layer in ipairs(listed and type(layers) == "table" and layers or {}) do
-    if layer.mapped and layer.interactivity == 1 then
-      return ""
-    end
-  end
-  local window = hl.get_active_window()
-  return window and (window.class or ""):lower() or ""
-end
+local holder_class = keys_of.holder_class
 
 -- Terminals (Omarchy's definition, default/hypr/apps/terminals.lua, plus the common ones) keep Alt+arrows: tmux, vim and readline bind them.
 local TERMINAL_CLASSES = { "alacritty", "kitty", "com.mitchellh.ghostty", "foot", "footclient", "org.codeberg.dnkl.foot", "wezterm", "org.wezfurlong.wezterm",
@@ -123,7 +135,8 @@ end
 
 -- Word navigation: Alt+arrows move by word in every text field, the habit kept with Super as ⌘. Toolkits on
 -- Linux use Ctrl for words, so Alt+Left/Right (with Shift: select, with Backspace/Delete: delete) reach the focused window
--- as the Ctrl chord they understand. Browsers lose Alt+Left/Right for history: Super+[ and Super+] send it.
+-- as the Ctrl chord they understand. Browsers lose Alt+Left/Right for history: Super+[ and Super+] send it, or the two keys right
+-- of P where [ and ] need another key held (^ and $ on a French keyboard; ö and ä on a German one, whose "+" is right of P).
 local function word_key(keys, description, mods, key)
   local to_ctrl = forward(mods, key)
   local unchanged = forward(keys:find("SHIFT", 1, true) and "ALT SHIFT" or "ALT", key)
@@ -141,8 +154,6 @@ word_key("ALT + SHIFT + LEFT", "Select to the previous word", "CTRL SHIFT", "Lef
 word_key("ALT + SHIFT + RIGHT", "Select to the next word", "CTRL SHIFT", "Right")
 word_key("ALT + BACKSPACE", "Delete the previous word", "CTRL", "BackSpace")
 word_key("ALT + DELETE", "Delete the next word", "CTRL", "Delete")
-bind("SUPER + bracketleft", "Back", forward("ALT", "Left"))
-bind("SUPER + bracketright", "Forward", forward("ALT", "Right"))
 
 -- Command+C/V/X/A/Z: the editing keys, with Super as ⌘. Omarchy's default/hypr/bindings/clipboard.lua is not loaded here, so without
 -- these binds the chord reaches the application with Super held and the letter is typed. Every toolkit takes the Ctrl
@@ -174,7 +185,7 @@ bind("SUPER + SHIFT + Z", "Redo", terminal_aware("CTRL SHIFT", "Z"), { repeating
 -- typed in the document. Not in the list: the letters the session keeps for the window (Q, W, M, H: bindings.lua), and
 -- those above. In a terminal the letters belong to the shell inside it: only the terminals' own commands go through, with
 -- Ctrl+Shift as terminals have them (new window, new tab, find), the others do nothing.
--- The commands most applications share have a line of their own, so the shortcut sheet lists them.
+-- The commands most applications share have a name, so the shortcut list shows them; the others have none and are not in it.
 bind("SUPER + N", "New", terminal_aware("CTRL", "N", "CTRL SHIFT"))
 bind("SUPER + O", "Open", terminal_aware("CTRL", "O"))
 bind("SUPER + S", "Save", terminal_aware("CTRL", "S"))
@@ -183,24 +194,65 @@ bind("SUPER + F", "Find", terminal_aware("CTRL", "F", "CTRL SHIFT"))
 bind("SUPER + P", "Print", terminal_aware("CTRL", "P"))
 bind("SUPER + R", "Reload", terminal_aware("CTRL", "R"))
 for _, letter in ipairs({ "B", "D", "E", "G", "I", "J", "K", "L", "U", "Y" }) do
-  bind("SUPER + " .. letter, "Command+" .. letter .. " in the application", terminal_aware("CTRL", letter))
+  if keys_of.letter_free("SUPER", letter) then bind("SUPER + " .. letter, nil, terminal_aware("CTRL", letter)) end
 end
 for _, letter in ipairs({ "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "R", "S", "T", "U", "V", "X", "Y" }) do
-  bind("SUPER + SHIFT + " .. letter, "Command+Shift+" .. letter .. " in the application", terminal_aware("CTRL SHIFT", letter))
+  if keys_of.letter_free("SUPER + SHIFT", letter) then bind("SUPER + SHIFT + " .. letter, nil, terminal_aware("CTRL SHIFT", letter)) end
 end
--- Command+comma opens the application's settings; Command+minus, equal and 0 change its zoom, in terminals too. The keys by
--- their symbol without Shift, so they are the same on every layout; the 0 by position, as the numbers below.
-bind("SUPER + comma", "Settings of the application", terminal_aware("CTRL", "comma"))
-bind("SUPER + minus", "Zoom out in the application", forward("CTRL", "minus"), { repeating = true })
-bind("SUPER + equal", "Zoom in in the application", forward("CTRL", "equal"), { repeating = true })
-bind("SUPER + SHIFT + equal", "Zoom in in the application", forward("CTRL SHIFT", "equal"), { repeating = true })
-bind("SUPER + code:19", "Actual size in the application", forward("CTRL", "code:19"))
+-- An application's own command on a sign, wherever the keyboard has it: the application receives the key as it is typed there.
+local function bind_sign(signs, description, handler, opts)
+  for _, c in ipairs(keys_of.sign("SUPER", signs)) do
+    bind(c.chord, description, handler(c.shift and "CTRL SHIFT" or "CTRL", c.key), opts and { repeating = opts.repeating })
+  end
+end
+-- Command+comma opens the application's settings; Command with - and with = or + change its zoom, in terminals too (the
+-- keypad's as well).
+bind_sign({ "comma" }, "Settings of the application", terminal_aware)
+bind_sign({ "minus" }, "Zoom out in the application", forward, { repeating = true })
+bind_sign({ "plus", "equal" }, "Zoom in in the application", forward, { repeating = true })
+-- Where = is a key of its own, + is that key with Shift: the same command.
+if keys_of.free("SUPER + SHIFT + equal") then
+  bind("SUPER + SHIFT + equal", "Zoom in in the application", forward("CTRL SHIFT", "equal"), { repeating = true })
+end
+bind("SUPER + KP_Subtract", "Zoom out in the application", forward("CTRL", "KP_Subtract"), { repeating = true })
+bind("SUPER + KP_Add", "Zoom in in the application", forward("CTRL", "KP_Add"), { repeating = true })
+
+local back, ahead = "bracketleft", "bracketright"
+if #keys_of.sign("SUPER", { back }) == 0 or #keys_of.sign("SUPER", { ahead }) == 0 or keys_of.sign("SUPER", { back })[1].shift then
+  back, ahead = keys_of.side_by_side("SUPER")
+end
+if back then
+  bind("SUPER + " .. back, "Back", forward("ALT", "Left"))
+  bind("SUPER + " .. ahead, "Forward", forward("ALT", "Right"))
+end
 
 -- Command+number and Command+Up: the keys an application advertises with Ctrl (Files views Ctrl+1..4, Preview Zoom to Fit
 -- Ctrl+9, a browser's tabs, Files Enclosing Folder Ctrl+Up, which is the Overview's here) are sent by Super+1..9 and
--- Super+Up. Bound by keycode, so they work on every layout.
+-- Super+Up; Command+0 is the actual size. By place, so they are the digit keys of every layout; where a sign above has one of them (on a
+-- French keyboard the sixth is "-"), that digit is typed with Shift, as everywhere on that keyboard.
+-- The application receives the digit: with Shift where the layout gives digits so (Ctrl and the key alone is Ctrl+é, which Qt
+-- and GTK do not take for Ctrl+2). Chromium and what is built on it read the place and refuse the Shift.
+local CHROMIUM = { "^chrom", "^google%-chrome", "^brave", "^microsoft%-edge", "^vivaldi", "^opera", "^helium", "^thorium", "^code", "^vscodium",
+  "^codium", "^cursor", "^slack", "^discord", "^vesktop", "^signal", "^spotify", "^element", "^obsidian", "^md%.obsidian", "^notion", "^figma",
+  "^teams", "^1password", "^bitwarden", "^typora", "^electron", "^claude" }
+local function chromium_focused()
+  local class = holder_class()
+  for _, pattern in ipairs(CHROMIUM) do
+    if class:find(pattern) then return true end
+  end
+  return false
+end
+local function digit(n)
+  local code, with = keys_of.digit_to_send(n)
+  if not with then return forward("CTRL", code) end
+  local typed, place = forward("CTRL " .. with, code), forward("CTRL", with == "SHIFT" and code or "code:" .. ((n == 0 and 10 or n) + 9))
+  return function()
+    if chromium_focused() then place() else typed() end
+  end
+end
+bind_chords(keys_of.digit("SUPER", 0, digit(0)), "Actual size in the application")
 for number = 1, 9 do
-  bind("SUPER + code:" .. tostring(number + 9), "Command+" .. number .. " in the application", forward("CTRL", "code:" .. tostring(number + 9)))
+  bind_chords(keys_of.digit("SUPER", number, digit(number)), "Tab or view 1 to 9 in the application")
 end
 
 -- Command+arrows, the text habit kept: Left/Right go to the line start/end, Up/Down to the document start/end, with Shift
@@ -247,5 +299,28 @@ bind("SUPER + BACKSPACE", "Delete to the beginning of the line", function()
   select_to_line_start()
   hl.timer(delete_back, { timeout = 60, type = "oneshot" })
 end)
+
+-- The key above Tab (grave on a US layout, ² on AZERTY), by place: it is there on every keyboard. Where another shortcut's sign or
+-- letter is on it, the key beside the left Shift, else the one beside Return.
+for _, code in ipairs({ 49, 94, 51 }) do
+  if session.next_window and keys_of.free("SUPER + code:" .. code) then
+    bind_action("SUPER + code:" .. code, "Next window of the application", session.next_window)
+    break
+  end
+end
+
+-- F1 is the application's help. On the desktop and in Grassfield's own windows, which have none, it shows the shortcuts (as Super+F1),
+-- unless the person gave the list other keys (session.shortcuts_sheet is nil then).
+if session.shortcuts_sheet then
+  local help = forward("", "F1")
+  bind("F1", "Keyboard shortcuts", function()
+    local class = holder_class()
+    if class == "" or class:find("^org%.grassfield%.") or class == "grassfield-notes" then
+      hl.dispatch(session.shortcuts_sheet)
+    else
+      help()
+    end
+  end)
+end
 
 release_dropped()

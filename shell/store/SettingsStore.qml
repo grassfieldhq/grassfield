@@ -342,6 +342,8 @@ Scope {
     // The Mist's level (Settings > Appearance > Material; cahier des charges Q-8, docs/design-system.md section 4.2): "opaque",
     // "mist" (the default) or "light" (Light Mist).
     readonly property string mistLevel: read("material.level")
+    // This computer draws without a graphics card and the shell lowered the effects once (services/Drawing.qml).
+    readonly property bool materialLowered: read("material.lowered")
     readonly property bool reduceTransparency: read("accessibility.reduceTransparency")
     readonly property bool reduceMotion: read("accessibility.reduceMotion")
     readonly property bool increaseContrast: read("accessibility.increaseContrast")
@@ -442,6 +444,7 @@ Scope {
     readonly property string desktopIconSize: read("desktop.iconSize")
     readonly property string desktopSortBy: read("desktop.sortBy")
     readonly property bool desktopShowVolumes: read("desktop.showVolumes")
+    readonly property bool desktopGroupKinds: read("desktop.groupKinds")
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}, from the stored list [{id, name}] cleaned on read
     // (DesktopNames.fromStored: desktop ids only, one line of plain text of at most overview.desktopNameMax characters, at most 64
     // names). The shell owns the key.
@@ -493,6 +496,8 @@ Scope {
     readonly property int pointerSize: read("pointer.size")
     readonly property string pointerOutlineColor: read("pointer.outlineColor")
     readonly property string pointerFillColor: read("pointer.fillColor")
+    readonly property int doubleClickMs: read("pointer.doubleClickMs")
+    readonly property bool openWithOneClick: read("pointer.openWithOneClick")
     // The wallpaper settings, complete and valid (WallpaperConfig.normalize: an invalid field reads as its default).
     // The shell only reads them; the Settings app writes them.
     readonly property var wallpaper: stable("wallpaper", root.unsafeFile ? WallpaperConfig.normalize({}) : WallpaperConfig.normalize({
@@ -622,6 +627,14 @@ Scope {
         change("accessibility.reduceMotion", value);
     }
 
+    // What a computer without a graphics card gets, or gives back (services/DrawingLogic.js): only these three keys.
+    function applyDrawing(changes: var): void {
+        for (const key of ["material.lowered", "material.level", "accessibility.reduceMotion"]) {
+            if (changes[key] !== undefined)
+                change(key, SettingsContract.normalize(key, changes[key]));
+        }
+    }
+
     // A picture as the wallpaper: of `screen` when it has one of its own (WallpaperConfig.sourceOverridden), else of every display.
     function setWallpaperPicture(path: string, screen: var): void {
         const display = screen ? DisplayScope.identity(screen) : null;
@@ -728,6 +741,10 @@ Scope {
 
     function setDesktopSortBy(value: string): void {
         change("desktop.sortBy", value);
+    }
+
+    function setDesktopGroupKinds(value: bool): void {
+        change("desktop.groupKinds", value);
     }
 
     function setMenubarShowBackground(value: bool): void {

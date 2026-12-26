@@ -1,0 +1,20 @@
+// Sticky Keys (Settings > Accessibility > Keyboard; ADR-0083): each modifier key latches. Pressed and let go, it holds for the next
+// key; pressed twice, it stays until it is pressed a third time; held down with another key, it works as always. The rule goes by
+// what the key types (Shift_L, ISO_Level3_Shift...), not by where the key is, so it is the same with every layout.
+partial xkb_compatibility "sticky_keys" {
+    virtual_modifiers LevelThree, Alt, Super;
+    interpret.repeat = False;
+
+    override interpret Shift_L { action = LatchMods(modifiers=Shift,clearLocks,latchToLock); };
+    override interpret Shift_R { action = LatchMods(modifiers=Shift,clearLocks,latchToLock); };
+    override interpret Shift_L+AnyOf(all) { action = LatchMods(modifiers=Shift,clearLocks,latchToLock); };
+    override interpret Shift_R+AnyOf(all) { action = LatchMods(modifiers=Shift,clearLocks,latchToLock); };
+    override interpret Control_L+AnyOf(all) { action = LatchMods(modifiers=Control,clearLocks,latchToLock); };
+    override interpret Control_R+AnyOf(all) { action = LatchMods(modifiers=Control,clearLocks,latchToLock); };
+    override interpret Alt_L+Any { virtualModifier = Alt; action = LatchMods(modifiers=modMapMods,clearLocks,latchToLock); };
+    override interpret Alt_R+Any { virtualModifier = Alt; action = LatchMods(modifiers=modMapMods,clearLocks,latchToLock); };
+    override interpret Super_L+Any { virtualModifier = Super; action = LatchMods(modifiers=modMapMods,clearLocks,latchToLock); };
+    override interpret Super_R+Any { virtualModifier = Super; action = LatchMods(modifiers=modMapMods,clearLocks,latchToLock); };
+    override interpret ISO_Level3_Shift+Any { useModMapMods = level1; virtualModifier = LevelThree; action = LatchMods(modifiers=LevelThree,clearLocks,latchToLock); };
+    override interpret ISO_Level3_Shift { action = LatchMods(modifiers=LevelThree,clearLocks,latchToLock); };
+};

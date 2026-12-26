@@ -1,8 +1,7 @@
 .pragma library
 .import "Ranking.js" as Ranking
 
-// Pure helpers for the Documents/Files and Recent providers: parsing of `localsearch search`
-// and `plocate` output, and of recently-used.xbel. All input is untrusted text.
+// Pure helpers for the Documents/Files and Recent providers: parsing of find-files.py's answer and of recently-used.xbel. All input is untrusted text.
 
 function baseName(path) {
     const i = path.lastIndexOf("/");
@@ -63,37 +62,28 @@ function hasHiddenSegment(path, home) {
     return rel.split("/").some(seg => seg.startsWith("."));
 }
 
-// `localsearch search` prints one `file://` URI per line (possibly indented / colored).
-function parseLocalsearch(text, home, limit) {
+// find-files.py's answer: one line per result, "d" (a folder) or "f", the time of its last change, the path. Its paths are checked
+// again here (under home, nothing hidden): [{path, dir, stamp}].
+function parseFound(text, home) {
     const out = [];
-    const clean = text.replace(/\x1b\[[0-9;]*m/g, "");
-    for (const line of clean.split("\n")) {
-        const m = /(file:\/\/\S+)/.exec(line);
-        if (!m)
-            continue;
-        const path = homePath(fileUrlToPath(m[1]), home);
+    for (const line of String(text).split("\n")) {
+        const m = /^([df])\t(-?\d+)\t(\/.*)$/.exec(line);
+        const path = m ? homePath(m[3], home) : "";
         if (path !== "")
-            out.push(path);
-        if (out.length >= limit)
-            break;
+            out.push({path: path, dir: m[1] === "d", stamp: m[2]});
     }
     return out;
 }
 
-// plocate prints one absolute path per line: keep paths under home without hidden segments.
-// Basename prefix matches first.
-function parsePlocate(text, query, home, limit) {
-    const q = Ranking.norm(query);
-    const hits = [];
-    for (const line of text.split("\n")) {
-        const path = homePath(line, home);
-        if (path === "")
-            continue;
-        const name = Ranking.norm(baseName(path));
-        hits.push({path: path, rank: name.startsWith(q) ? 0 : (name.indexOf(q) >= 0 ? 1 : 2)});
-    }
-    hits.sort((a, b) => a.rank - b.rank || a.path.length - b.path.length);
-    return hits.slice(0, limit).map(h => h.path);
+// Whether a file's name holds every word of the folded query, in any order (as find-files.py reads names).
+function nameMatches(path, q) {
+    const name = Ranking.norm(baseName(path));
+    return q.split(/\s+/).every(w => name.indexOf(w) >= 0);
+}
+
+// The pictures shown by their own look (the kinds the desktop shows so, IconsLogic.isImage).
+function isPicture(path) {
+    return /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(path);
 }
 
 // The user's XDG folders that file results favour (Ranking.xdgBonus), from user-dirs.dirs (xdg-user-dirs-update writes it in

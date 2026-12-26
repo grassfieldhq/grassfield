@@ -17,7 +17,9 @@
 #   5a B zoomed (Grassfield Zoom = Hyprland maximized) with A raised in front of it: a press on the visible part of B
 #      brings the zoomed B to the front (owner report 2026-10-23, zoomed Spotify stayed behind Chrome)
 #   5b A activated by the focus dispatcher: in front of the zoomed B again; B stays zoomed
-#   6 B full-screen, A activated: B keeps its full-screen state
+#   6 B full-screen, A activated: B keeps its full-screen state and A is drawn over it; B activated again: B comes
+#      back in front of A (owner report 2026-12-20: switching back to a full-screen game with Super+Tab left the
+#      terminals drawn above it), and A activated again: A comes back over B
 #   7 A moved to workspace 2, activated: its Desktop is shown and A is active
 # Without grassfield-compositor B is placed with the move dispatcher (scripts/dev/nested-up.sh --no-plugin).
 # Exit: 0 PASS, 1 FAIL, 2 usage or environment error. Log and captures: .dev/window-stacking/run-<timestamp>.*
@@ -191,7 +193,8 @@ sleep 0.6
 read -r bx by bw bh _ _ < <(geom gf-stack-b)
 say "5c B un-zoomed back at ($bx,$by) ${bw}x${bh}"
 
-# 6 Full-screen is left alone: B full-screen, A activated: B keeps its full-screen state and A is not drawn over it.
+# 6 Full-screen keeps its state; a window activated over it comes in front, and the full-screen window takes the front
+# back when it is activated again.
 dispatch "hl.dsp.window.fullscreen({ mode = 'fullscreen', window = 'address:$b_addr' })"
 sleep 0.8
 fs_before=$(clients | jq -r --arg a "$b_addr" '.[] | select(.address == $a) | .fullscreen')
@@ -200,8 +203,22 @@ sleep 0.8
 fs_after=$(clients | jq -r --arg a "$b_addr" '.[] | select(.address == $a) | .fullscreen')
 colour=$(pixel "$ox" "$oy")
 say "6 B full-screen ($fs_before), A activated: B now $fs_after, pixel ($ox,$oy) = $colour"
-check "full-screen state of B unchanged by the raise" "$([[ $fs_before == "$fs_after" && $fs_before != 0 ]] && echo 0 || echo 1)" "fullscreen $fs_before -> $fs_after"
+check "full-screen state of B unchanged by the activation of A" "$([[ $fs_before == "$fs_after" && $fs_before != 0 ]] && echo 0 || echo 1)" "fullscreen $fs_before -> $fs_after"
+check "A activated over the full-screen B is in front" "$([[ $colour == ff0000 ]] && echo 0 || echo 1)" "pixel ($ox,$oy) = $colour, order: $(order)"
 shot fullscreen
+dispatch "hl.dsp.focus({ window = 'address:$b_addr' })"
+sleep 0.8
+colour=$(pixel "$ox" "$oy")
+allow_a=$(clients | jq -r --arg a "$a_addr" '.[] | select(.address == $a) | .allowedOverFullscreen')
+say "6 B (full-screen) activated again: pixel ($ox,$oy) = $colour, A allowedOverFullscreen = $allow_a"
+check "full-screen B back in front of A after activation" "$([[ $colour == 0000ff ]] && echo 0 || echo 1)" "pixel ($ox,$oy) = $colour, order: $(order)"
+check "A no longer allowed over the full-screen window" "$([[ $allow_a == false ]] && echo 0 || echo 1)" "allowedOverFullscreen: $allow_a"
+shot fullscreen-b-front
+dispatch "hl.dsp.focus({ window = 'address:$a_addr' })"
+sleep 0.8
+colour=$(pixel "$ox" "$oy")
+say "6 A activated once more over the full-screen B: pixel ($ox,$oy) = $colour"
+check "A comes back over the full-screen B when activated" "$([[ $colour == ff0000 ]] && echo 0 || echo 1)" "pixel ($ox,$oy) = $colour, order: $(order)"
 dispatch "hl.dsp.window.fullscreen({ mode = 'fullscreen', window = 'address:$b_addr', action = 'unset' })"
 sleep 0.5
 

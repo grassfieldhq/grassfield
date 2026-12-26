@@ -7,7 +7,7 @@ import "System.js" as System
 // addresses): for Wi-Fi the band, the link rate and the security, for Ethernet the speed; then the IPv4 address, subnet mask
 // and router, the name servers, the IPv6 address and the hardware address, read-only, and for a Wi-Fi network Disconnect (the one
 // this computer is on: a click on its row only opens this sheet, U11), Forget This
-// Network… and, for the one this computer is on, Share Network… (a QR code, ShareNetworkSheet.qml, ADR-0045 OC-10). `device`
+// Network…, Address and DNS… (its own address and name servers: NetworkAddressSheet) and, for the one this computer is on, Share Network… (a QR code, ShareNetworkSheet.qml, ADR-0045 OC-10). `device`
 // is a device of `net.state` (System.parseNetState); `net` the Wi-Fi network (null for Ethernet).
 Sheet {
     id: root
@@ -22,6 +22,7 @@ Sheet {
     signal forgetRequested(var net)
     signal shareRequested(var net)
     signal disconnectRequested
+    signal addressesRequested(string name, var device)
 
     readonly property string ip4: root.device && root.device.ip4.length > 0 ? root.device.ip4[0] : ""
     readonly property string ip6: root.device && root.device.ip6.length > 0 ? root.device.ip6[0] : ""
@@ -95,6 +96,17 @@ Sheet {
                     onClicked: {
                         root.close();
                         root.disconnectRequested();
+                    }
+                }
+
+                Button {
+                    objectName: "detailsAddresses"
+                    visible: root.device !== null && root.device.uuid !== ""
+                    push: true
+                    text: qsTr("Address and DNS…")
+                    onClicked: {
+                        root.close();
+                        root.addressesRequested(root.title, root.device);
                     }
                 }
 

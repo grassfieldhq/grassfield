@@ -167,6 +167,10 @@ namespace gf::stages {
 
     // The strip band of a monitor: the bounding box of its tiles, expanded by `margin` (overlap test of active windows).
     Box stripBand(std::span<const Box> tiles, double margin);
+    // Whether a window stands on the strip's band (ST13): its frame does, its surface with the titlebar (`bar` high) above it. Not its
+    // shadow: the soft one reaches 68 px round the window, so on a 14-inch laptop a window clear of the tiles by 70 px sent them away
+    // (audit of 2026-12-25, A3-12).
+    bool coversBand(const Box& surface, double bar, const Box& band);
 
     // Where the windows of the strip stage in `slot` (0 = the first tile) are drawn: one entry per window, same order as
     // `surfacesBackToFront`. In tile `slot` when the strip has one (shifted off the monitor while the strip is hidden or the

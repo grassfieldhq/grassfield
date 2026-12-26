@@ -160,6 +160,22 @@ TEST(PortalValues, TheControlsSideBecomesTheButtonLayout)
     EXPECT_FALSE(values(readInput(json(R"({"windows": {"controlsSide": "right"}})")), kNoon) == values(readInput(json("{}")), kNoon));
 }
 
+// A8-14: the time between the two clicks of a double click (pointer.doubleClickMs), an int32 as GNOME's own setting is, within the
+// schema's range; what is not a number is the default.
+TEST(PortalValues, TheDoubleClickTimeReachesTheApps)
+{
+    const auto ms = [](const char *text) {
+        return SettingsBackend::toMap(values(readInput(json(text)), kNoon)).value(QStringLiteral("org.gnome.desktop.peripherals.mouse")).value(QStringLiteral("double-click"));
+    };
+    EXPECT_EQ(ms("{}").toInt(), 400);
+    EXPECT_EQ(ms("{}").typeId(), QMetaType::Int);
+    EXPECT_EQ(ms(R"({"pointer": {"doubleClickMs": 900}})").toInt(), 900);
+    EXPECT_EQ(ms(R"({"pointer": {"doubleClickMs": 10}})").toInt(), 200);
+    EXPECT_EQ(ms(R"({"pointer": {"doubleClickMs": 90000}})").toInt(), 1500);
+    EXPECT_EQ(ms(R"({"pointer": {"doubleClickMs": "slow"}})").toInt(), 400);
+    EXPECT_FALSE(values(readInput(json(R"({"pointer": {"doubleClickMs": 900}})")), kNoon) == values(readInput(json("{}")), kNoon));
+}
+
 // Text Size (accessibility.textSize, 1 to 1.3; the UI audit of 2026-12-09, section 10.5): org.gnome.desktop.interface
 // text-scaling-factor, a double, kept within the schema's range.
 TEST(PortalValues, TextSizeBecomesTheTextScalingFactor)
@@ -319,9 +335,9 @@ TEST(SettingsBackend, AnswersFromTheFileAndSignalsOnlyWhatChanged)
     options.clock = [] { return kNoon; };
     SettingsBackend backend(options);
 
-    EXPECT_EQ(backend.ReadAll({}).size(), 3);
+    EXPECT_EQ(backend.ReadAll({}).size(), 4);
     EXPECT_EQ(backend.ReadAll({QStringLiteral("org.gnome.*")}).keys(),
-              (QStringList{QStringLiteral("org.gnome.desktop.interface"), QStringLiteral("org.gnome.desktop.wm.preferences")}));
+              (QStringList{QStringLiteral("org.gnome.desktop.interface"), QStringLiteral("org.gnome.desktop.peripherals.mouse"), QStringLiteral("org.gnome.desktop.wm.preferences")}));
     EXPECT_EQ(backend.ReadAll({QStringLiteral("org.gnome.desktop.interface")}).keys(), QStringList{QStringLiteral("org.gnome.desktop.interface")});
     EXPECT_EQ(backend.Read(QStringLiteral("org.gnome.desktop.interface"), QStringLiteral("gtk-theme")).variant().toString(),
               QStringLiteral("Grassfield-pink"));
@@ -560,9 +576,10 @@ TEST(SettingsBackend, AnnouncesEveryValueOnce)
     });
     backend.announceAll();
     // Four of org.freedesktop.appearance, six of org.gnome.desktop.interface (text-scaling-factor since the UI audit of
-    // 2026-12-09, the pointer's theme and size since 2026-12-10), button-layout of org.gnome.desktop.wm.preferences.
-    EXPECT_EQ(count, 11);
-    EXPECT_EQ(announced.size(), 11);
+    // 2026-12-09, the pointer's theme and size since 2026-12-10), button-layout of org.gnome.desktop.wm.preferences,
+    // double-click of org.gnome.desktop.peripherals.mouse.
+    EXPECT_EQ(count, 12);
+    EXPECT_EQ(announced.size(), 12);
     EXPECT_EQ(announced.value(QStringLiteral("org.gnome.desktop.interface cursor-size")).toInt(), 24);
     EXPECT_EQ(announced.value(QStringLiteral("org.gnome.desktop.interface gtk-theme")).toString(), QStringLiteral("Grassfield-red"));
     EXPECT_EQ(announced.value(QStringLiteral("org.gnome.desktop.wm.preferences button-layout")).toString(),

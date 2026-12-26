@@ -167,7 +167,7 @@ check bash -c 'grep -q "hl.bind(\"SUPER + SHIFT + code:11\", capture(\"text\")" 
 desc="capture toolbar: Super+Shift+5 (by keycode) opens the shell's toolbar, bound once (bindings.lua, not system.lua); Ctrl+Super+Esc runs grassfield-capture stop in the real session (ADR-0045 OC-1)"
 check bash -c 'grep -q "bind(\"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:14" "$2" && grep -q "hl.bind(\"SUPER + CTRL + ESCAPE\", capture(\"stop\")" "$2" && ! grep -q "ESCAPE" <(grep -v "SUPER + ALT + ESCAPE\|CTRL + SHIFT + ESCAPE" "$1")' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
 desc="screenshots and the capture toolbar: the numeric keypad's 3, 4 and 5 (keycodes 89, 83 and 84, the same with NumLock on or off) do what the top row's do, each bound once, outside Settings' list of literal bind() lines"
-check bash -c 'grep -q "hl.bind(\"SUPER + SHIFT + code:89\", capture(\"screen\")" "$2" && grep -q "hl.bind(\"SUPER + SHIFT + code:83\", capture(\"selection\")" "$2" && grep -q "hl.bind(\"SUPER + SHIFT + code:84\", shell(\"capture\", \"toggle\"), { description = \"Screenshot and recording options\" })" "$1" && ! grep -q "code:84" "$2" && ! grep -Eq "code:(83|89)" "$1" && ! grep -Eq "^bind\(\"[^\"]*code:(83|84|89)" "$1" && for k in 83 84 89; do [ "$(grep -c "code:$k\"" "$1" "$2" | awk -F: "{ s += \$2 } END { print s }")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
+check bash -c 'grep -q "hl.bind(\"SUPER + SHIFT + code:89\", capture(\"screen\")" "$2" && grep -q "hl.bind(\"SUPER + SHIFT + code:83\", capture(\"selection\")" "$2" && grep -q "also(\"SUPER + SHIFT + code:84\", \"SUPER + SHIFT + code:14\", \"Screenshot and recording options\", shell(\"capture\", \"toggle\"))" "$1" && ! grep -q "code:84" "$2" && ! grep -Eq "code:(83|89)" "$1" && ! grep -Eq "^bind\(\"[^\"]*code:(83|84|89)" "$1" && for k in 83 84 89; do [ "$(grep -c "code:$k\"" "$1" "$2" | awk -F: "{ s += \$2 } END { print s }")" = 1 ] || exit 1; done' _ "$root/config/hypr/grassfield/bindings.lua" "$sys"
 # Hyprland's code:N is the xkb keycode (evdev + 8): the installed keymap data must give these keys those numbers.
 xkb_codes=/usr/share/X11/xkb/keycodes/evdev
 if [[ -r $xkb_codes ]]; then
@@ -318,6 +318,8 @@ check bash -c 'grep -qx "ConditionEnvironment=!GRASSFIELD_SESSION=1" "$1" && gre
 # must not wait 90 s on an agent that ignores SIGTERM (it ran in the Grassfield session and timed the prompter's start out).
 desc="the session environment carries GRASSFIELD_SESSION=1 before the compositor starts; the bt-agent drop-in orders it after graphical-session.target and kills it at once (it ignores SIGTERM)"
 check bash -c 'grep -qx "export GRASSFIELD_SESSION=1" "$1" && grep -qx "After=graphical-session.target" "$2" && grep -qx "\[Service\]" "$2" && grep -qx "KillSignal=SIGKILL" "$2"' _ "$pk/uwsm/env-grassfield" "$pk/systemd/bt-agent.service.d/10-grassfield.conf"
+desc="session environment: the session's class reaches the user manager, whose units ask for it (localsearch's indexer; audit A4-23)"
+check grep -qx "export XDG_SESSION_CLASS=user" "$pk/uwsm/env-grassfield"
 # udiskie's password command (ADR-0035 D-9, step 9c): grassfield-askpass, built and installed with the bridge, where the
 # automount unit runs it, the disk's name one argument of udiskie's own formatting.
 desc="grassfield-automount.service runs udiskie with grassfield-askpass as its password command; the helper is built and installed to /usr/lib/grassfield"

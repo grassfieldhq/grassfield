@@ -21,10 +21,10 @@ TestCase {
     }
 
     function test_temperature() {
-        compare(Units.answer("100f to c").text, "37.7778 C");
-        compare(Units.answer("0 c to f").text, "32 F");
+        compare(Units.answer("100f to c").text, "37.7778 °C");
+        compare(Units.answer("0 c to f").text, "32 °F");
         compare(Units.answer("0 C in K").text, "273.15 K");
-        compare(Units.answer("-40 f to c").text, "-40 C");
+        compare(Units.answer("-40 f to c").text, "-40 °C");
     }
 
     function test_dataSizes() {
@@ -88,12 +88,12 @@ TestCase {
         const g = fr.groupSeparator;
         compare(Units.answer("25 km in mi", en).text, "15.5343 mi");
         compare(Units.answer("1 TB to B", en).text, "1,000,000,000,000 B");
-        compare(Units.answer("1 TB to B", fr).text, "1" + g + "000" + g + "000" + g + "000" + g + "000 B");
+        compare(Units.answer("1 TB to B", fr).text, "1" + g + "000" + g + "000" + g + "000" + g + "000 octets");
         compare(Units.answer("123456 mm en km", fr).text, "0,1235 km");
-        compare(Units.answer("2147,483648 mo en go", fr).text, "2,1475 GB");
+        compare(Units.answer("2147,483648 mo en go", fr).text, "2,1475 Go");
         compare(Units.answer("1 km en m", fr).text, "1" + g + "000 m");
         compare(Units.answer("0 c en k", fr).text, "273,15 K");
-        compare(Units.answer("100 f en c", fr).text, "37,7778 C");
+        compare(Units.answer("100 f en c", fr).text, "37,7778 °C");
         compare(Units.answer("1 mm en m", fr).text, "0,001 m");
         compare(Units.answer("3 mm en km", fr).text, "0,000003 km");
         // The value stays exact; only the text rounds.
@@ -104,11 +104,11 @@ TestCase {
         const g = fr.groupSeparator;
         compare(Units.answer("25 kilomètres en miles", fr).to, "mi");
         compare(Units.answer("10 pouces en centimètres", fr).text, "25,4 cm");
-        compare(Units.answer("3 pieds en pouces", fr).text, "36 in");
+        compare(Units.answer("3 pieds en pouces", fr).text, "36 pouces");
         compare(Units.answer("2 livres en kilogrammes", fr).text, "0,9072 kg");
-        compare(Units.answer("500 grammes en onces", fr).text, "17,637 oz");
-        compare(Units.answer("2 Go en Mo", fr).text, "2" + g + "000 MB");
-        compare(Units.answer("1 Kio en o", fr).text, "1" + g + "024 B");
+        compare(Units.answer("500 grammes en onces", fr).text, "17,637 onces");
+        compare(Units.answer("2 Go en Mo", fr).text, "2" + g + "000 Mo");
+        compare(Units.answer("1 Kio en o", fr).text, "1" + g + "024 octets");
         compare(Units.answer("10 km en kg", fr), null);
     }
 
@@ -116,6 +116,24 @@ TestCase {
     function ut(s, loc) {
         const r = Units.answer(s, loc);
         return r ? r.text : null;
+    }
+
+    // A conversion asked in French answers in French (audit S1-12).
+    function test_answersWithFrenchUnits() {
+        const g = fr.groupSeparator;
+        compare(Units.answer("5 Go en Mo", fr).text, "5" + g + "000 Mo");
+        compare(Units.answer("100 octets en ko", fr).text, "0,1 Ko");
+        compare(Units.answer("1 To en Go", fr).text, "1" + g + "000 Go");
+        compare(Units.answer("2000 Go en To", fr).text, "2 To");
+        compare(Units.answer("5 Go to Mo", fr).text, "5" + g + "000 Mo", "“to” between two units is still the English word");
+        compare(Units.answer("3 semaines en jours", fr).text, "21 jours");
+        compare(Units.answer("36 heures en jours", fr).text, "1,5 jour", "several from 2 up");
+        compare(Units.answer("20 °C en °F", fr).text, "68 °F");
+        compare(Units.answer("0 °C en kelvin", fr).text, "273,15 K");
+        compare(Units.answer("2 m en pieds", fr).text, "6,5617 pieds");
+        compare(Units.answer("1 kg en livres", fr).text, "2,2046 livres");
+        compare(Units.answer("5 GB in MB", en).text, "5,000 MB", "English keeps its symbols");
+        compare(Units.answer("3 weeks in days", en).text, "21 d");
     }
 
     function test_speed() {
@@ -147,7 +165,7 @@ TestCase {
         compare(ut("2 FL OZ in cups"), "0.25 cup");
         compare(ut("1 cup to fl oz"), "8 fl oz");
         compare(ut("1 fluid ounce to ml"), "29.5735 mL");
-        compare(ut("2 litres en gallons", fr), "0,5283 gal");
+        compare(ut("2 litres en gallons", fr), "0,5283 gallon");
     }
 
     function test_time() {

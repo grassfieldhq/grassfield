@@ -23,6 +23,10 @@ Rectangle {
     // The ring's colour: the horizon line's where it holds on the surface, else the text colour.
     property color ringColor: Accent.focusRing(Appearance.colors.accentLine, root.surface, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
 
+    // A second line of the same width round the first one, for a ring that lies on a picture no single colour shows on (the Overview's windows
+    // on the wallpaper; docs/design-system.md section 12.13); none by default.
+    property color edgeColor: "transparent"
+
     // How far the ring's outer edge is from the item's: the gap, then the ring; nothing inside.
     // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the ring and its gap are whole device pixels.
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
@@ -39,4 +43,15 @@ Rectangle {
     // Not a target of the pointer: the item under it keeps every click.
     enabled: false
     Accessible.ignored: true
+
+    Rectangle {
+        objectName: "selectionRingEdge"
+        anchors.fill: parent
+        anchors.margins: -root.ringWidth
+        visible: root.edgeColor.a > 0
+        radius: root.radius > 0 ? root.radius + root.ringWidth : 0
+        color: "transparent"
+        border.width: root.ringWidth
+        border.color: root.edgeColor
+    }
 }

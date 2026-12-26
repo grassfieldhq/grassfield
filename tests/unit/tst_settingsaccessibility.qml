@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
+import "../../apps/settings/qml/Keyboard.js" as Keyboard
 
 // Settings > Accessibility (cahier des charges § 11; docs/audits/settings-parity-2026-10-26.md § Accessibility): a hub whose
 // compact rows open Zoom, Display, Motion, Alerts and Keyboard, and those sub-panes writing their keys. The store is a fake; the
@@ -145,15 +146,61 @@ TestCase {
         compare(opened, ["accessibility-screen-reader", "accessibility-zoom", "accessibility-display", "accessibility-motion", "accessibility-alerts", "accessibility-keyboard"]);
     }
 
+    // An object that lives as long as the test case (a page reads it until it is gone).
+    function made(component: Component, properties: var): var {
+        return component.createObject(testCase, properties);
+    }
+
     // Accessibility > Keyboard leads to what helps typing; what the compositor cannot do is one line, not a switch.
     function test_keyboardPageLeadsSomewhere() {
-        const page = createTemporaryObject(keyboardComponent, testCase);
+        const page = createTemporaryObject(keyboardComponent, testCase, {backend: testCase.made(keyboardBackend, {})});
         const opened = [];
         page.open.connect(id => opened.push(id));
         for (const t of ["Key repeat and delay", "Zoom from the keyboard"])
             find(page.contentItem, i => i.title === t && i.navigation === true).clicked();
         compare(opened, ["keyboard", "accessibility-zoom"]);
-        verify(find(page.contentItem, i => i.title === "Sticky Keys and Slow Keys" && i.navigation === false));
+        verify(find(page.contentItem, i => i.title === "Slow Keys" && i.navigation === false));
+    }
+
+    // A8-18 (ADR-0083): Sticky Keys is a switch where its xkb option is installed; it writes keyboard.lua and keeps what the Keyboard
+    // pane chose there.
+    function test_stickyKeys() {
+        const bare = createTemporaryObject(keyboardComponent, testCase, {backend: testCase.made(keyboardBackend, {})});
+        verify(!find(bare.contentItem, i => i.title === "Sticky Keys").visible, "no switch that would do nothing");
+        const files = {"/usr/share/xkeyboard-config.d/grassfield/compat/grassfield": "x", "/cfg/keyboard.lua": Keyboard.serialize({rate: 25})};
+        const backend = testCase.made(keyboardBackend, {files: files});
+        const page = createTemporaryObject(keyboardComponent, testCase, {backend: backend});
+        const toggle = find(page.contentItem, i => i.objectName === "stickyKeys");
+        verify(toggle.visible && !toggle.checked);
+        // The Keyboard pane wrote the file since.
+        backend.files["/cfg/keyboard.lua"] = Keyboard.serialize({rate: 5});
+        toggle.toggled(true);
+        verify(toggle.checked);
+        compare(Keyboard.parse(backend.files["/cfg/keyboard.lua"]), {rate: 5, stickyKeys: true});
+        backend.failure = "disk full";
+        toggle.toggled(false);
+        verify(toggle.checked, "not saved: as it was");
+        verify(page.writeError !== "");
+        backend.failure = "";
+        toggle.toggled(false);
+        compare(Keyboard.parse(backend.files["/cfg/keyboard.lua"]), {rate: 5});
+    }
+
+    Component {
+        id: keyboardBackend
+        QtObject {
+            property string configFile: "/cfg/grassfield.json"
+            property var files: ({})
+            property string failure: ""
+            function readText(path: string): var {
+                return files[path] !== undefined ? {ok: true, text: files[path]} : {ok: false, text: ""};
+            }
+            function writeText(path: string, text: string): string {
+                if (failure === "")
+                    files[path] = text;
+                return failure;
+            }
+        }
     }
 
     Component {

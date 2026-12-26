@@ -143,6 +143,11 @@ function parseLine(text) {
 }
 
 // An "I" line: the item's metadata (never its full text).
+function pixelsOf(text) {
+    const m = /^([1-9]\d{0,4})x([1-9]\d{0,4})$/.exec(String(text === undefined ? "" : text));
+    return m ? {w: Number(m[1]), h: Number(m[2])} : null;
+}
+
 function parseItem(f) {
     if (!f || f[0] !== "I" || f.length < 13 || !/^[0-9a-f]{16}$/.test(f[1]))
         return null;
@@ -159,7 +164,9 @@ function parseItem(f) {
         title: f[9],
         excerpt: f[10],
         thumbnail: f[11],
-        app: f[12]
+        app: f[12],
+        // A picture's own size, {w, h}, null when the helper did not say it.
+        pixels: pixelsOf(f[13])
     };
 }
 

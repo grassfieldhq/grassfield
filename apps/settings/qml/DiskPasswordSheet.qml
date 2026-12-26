@@ -34,6 +34,10 @@ Sheet {
     confirmText: qsTr("Change Password")
     confirmEnabled: !root.busy && root.form !== null && Setups.passwordsReady(root.form.currentField.text, root.form.newField.text, root.form.verifyField.text)
     holdInput: root.busy
+    // The fields take nothing while the answer is awaited: what is typed then (for the administrator's prompt, before it is there)
+    // never lands in one of them. The keyboard waits in the sheet.
+    keepsKeyboard: root.busy
+    onBusyChanged: Qt.callLater(root.reclaimKeyboard)
     // The request goes when the button is pressed; the answer closes the sheet or shows why (below).
     confirmHandler: () => {
         const form = root.form;
@@ -166,6 +170,8 @@ Sheet {
     }
 
     bodyComponent: Component {
-        Form {}
+        Form {
+            enabled: !root.busy
+        }
     }
 }

@@ -342,7 +342,7 @@ Scope {
                     names.push(name);
                     return {from: m.from, to: target + "/" + name};
                 }));
-                Popups.confirm(clash.length === 1 ? qsTr("“%1” already has an item named “%2”").arg(folder).arg(Logic.baseName(clash[0].to))
+                Popups.confirm(clash.length === 1 ? qsTr("“%1” already has an item named “%2”").arg(folder).arg(DisplayName.text(Logic.baseName(clash[0].to)))
                     : qsTr("“%1” already has items with %n of these names", "", clash.length).arg(folder),
                     qsTr("Nothing is replaced. With Keep Both, a number is added to the new name."), qsTr("Keep Both"), "desktopkeepboth", {}, false);
             }

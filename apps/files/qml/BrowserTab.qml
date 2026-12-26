@@ -297,6 +297,40 @@ FocusScope {
         root.selectChild(previous);
     }
 
+    // Items this tab was opened to show (Files --select): selected once their folder is listed. One that is not there,
+    // or that is hidden, is said: another application asked for it, the person may wait for it.
+    property var wantedItems: []
+    function showItems(urls: var): void {
+        root.wantedItems = urls;
+        for (const url of urls)
+            root.folder.expect(url, false);
+        root.checkWanted();
+    }
+
+    function checkWanted(): void {
+        if (root.wantedItems.length === 0 || !root.folder || root.folder.loading)
+            return;
+        const missing = root.folder.error === "" ? root.wantedItems.filter(url => root.folder.rowForUrl(url) < 0) : [];
+        // A folder slower to list than an expectation lasts: asked again, now that its rows are there.
+        for (const url of root.wantedItems)
+            if (missing.indexOf(url) < 0 && !root.folder.isSelected(root.folder.rowForUrl(url)))
+                root.folder.expect(url, false);
+        root.wantedItems = [];
+        if (missing.length === 0)
+            return;
+        const name = decodeURIComponent(String(missing[0]).replace(/\/+$/, "").replace(/^.*\//, ""));
+        // The banner, not the status bar: the window has just opened, and the message must last until it is looked at.
+        root.win.showBanner(name.startsWith(".") && !root.app.showHidden ? qsTr("“%1” is hidden: Show Hidden Files shows it.").arg(DisplayName.text(name))
+                                                                         : qsTr("“%1” isn’t in this folder.").arg(DisplayName.text(name)));
+    }
+
+    Connections {
+        target: root.wantedItems.length > 0 ? root.folder : null
+        function onLoadingChanged(): void {
+            root.checkWanted();
+        }
+    }
+
     // A view chosen for the shown folder: it opens in that view from now on (F-3).
     function setViewMode(mode: string): void {
         const m = Nav.normalizeViewMode(mode);

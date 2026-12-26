@@ -1,10 +1,8 @@
 .pragma library
 
-// Read-only parser for the Grassfield bindings file (config/hypr/grassfield/bindings.lua), shared by the shell's shortcut sheet
-// (Super+/) and Settings > Keyboard:
-// extracts the literal `bind("KEYS", "Description", ...)` lines (and the `word_key(...)` lines of forwarding.lua). Loops and computed keys are skipped.
-
-const BIND = /^\s*(?:bind|word_key)\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"/;
+// The keyboard shortcuts of the session, for the shell's shortcut sheet (Super+/) and Settings > Keyboard: read from the compositor
+// (`hyprctl binds -j`, the binds that are really there: config/hypr/grassfield's bindings.lua, forwarding.lua and system.lua, and the
+// person's own), named by the keys of the person's keyboard (keysigns.lua, scripts/dev/gen-key-signs.py).
 
 // Key names in English; the Keyboard page shows each through qsTranslate("Bindings", name) (translateKeys).
 const NAMES = {
@@ -15,28 +13,24 @@ const NAMES = {
     "UP": QT_TRANSLATE_NOOP("Bindings", "Up"), "DOWN": QT_TRANSLATE_NOOP("Bindings", "Down"),
     "LEFT": QT_TRANSLATE_NOOP("Bindings", "Left"), "RIGHT": QT_TRANSLATE_NOOP("Bindings", "Right"),
     "BACKSPACE": QT_TRANSLATE_NOOP("Bindings", "Backspace"), "DELETE": QT_TRANSLATE_NOOP("Bindings", "Delete"),
-    "comma": QT_TRANSLATE_NOOP("Bindings", ","), "slash": QT_TRANSLATE_NOOP("Bindings", "/"),
-    "minus": QT_TRANSLATE_NOOP("Bindings", "-"), "equal": QT_TRANSLATE_NOOP("Bindings", "="), "code:19": QT_TRANSLATE_NOOP("Bindings", "0"),
+    "comma": QT_TRANSLATE_NOOP("Bindings", ","), "semicolon": QT_TRANSLATE_NOOP("Bindings", ";"), "slash": QT_TRANSLATE_NOOP("Bindings", "/"),
+    "minus": QT_TRANSLATE_NOOP("Bindings", "-"), "equal": QT_TRANSLATE_NOOP("Bindings", "="),
     "bracketleft": QT_TRANSLATE_NOOP("Bindings", "["), "bracketright": QT_TRANSLATE_NOOP("Bindings", "]"),
     // The key above Tab, bound by keycode so that it works on every layout (grave on US, a different symbol on AZERTY).
     "code:49": QT_TRANSLATE_NOOP("Bindings", "Key above Tab"),
-    // The 8, = and - keys of the zoom shortcuts, also by keycode.
-    "code:17": QT_TRANSLATE_NOOP("Bindings", "8"), "code:21": QT_TRANSLATE_NOOP("Bindings", "="), "code:20": QT_TRANSLATE_NOOP("Bindings", "-"),
-    // The U, I, J and K keys of the tiling quarters, by keycode (the same place on QWERTY and AZERTY).
-    "code:30": QT_TRANSLATE_NOOP("Bindings", "U"), "code:31": QT_TRANSLATE_NOOP("Bindings", "I"),
-    "code:44": QT_TRANSLATE_NOOP("Bindings", "J"), "code:45": QT_TRANSLATE_NOOP("Bindings", "K"),
-    // The L key of the tiling popover, by keycode likewise.
-    "code:46": QT_TRANSLATE_NOOP("Bindings", "L"),
-    // The 5 key of the capture toolbar (Shift-Super-5), by keycode likewise.
-    "code:14": QT_TRANSLATE_NOOP("Bindings", "5"),
+    "plus": "+", "colon": ":", "period": ".", "semicolon": ";", "grave": "`", "apostrophe": "'",
+    "PRINT": QT_TRANSLATE_NOOP("Bindings", "Print Screen"),
+    // The keys a person may give to an action (OwnShortcuts.js).
+    "HOME": QT_TRANSLATE_NOOP("Bindings", "Home"), "END": QT_TRANSLATE_NOOP("Bindings", "End"),
+    "PAGE_UP": QT_TRANSLATE_NOOP("Bindings", "Page Up"), "PAGE_DOWN": QT_TRANSLATE_NOOP("Bindings", "Page Down"),
     "mouse:272": QT_TRANSLATE_NOOP("Bindings", "Left Mouse Button"),
     "mouse:273": QT_TRANSLATE_NOOP("Bindings", "Right Mouse Button")
 };
 
-// The literal descriptions of config/hypr/grassfield/bindings.lua and forwarding.lua, by the group the shortcut sheet shows them in,
+// The descriptions of the binds of config/hypr/grassfield (bindings.lua, forwarding.lua and system.lua), by the group the shortcut sheet shows them in,
 // listed for translation: a description is shown through qsTranslate("Bindings", description) (an unlisted one stays in English, at
 // the end). A plain string is one that is shown under another name (UI_NAMES).
-// tests/unit/tst_settingsstore.qml checks that every literal description of the real files is listed here.
+// tests/unit/tst_settingsstore.qml checks that every description of the real session's binds is listed here.
 const GROUPS = [
     {id: "apps", title: QT_TRANSLATE_NOOP("Bindings", "Applications"), items: [
         QT_TRANSLATE_NOOP("Bindings", "Quit the application"),
@@ -67,6 +61,7 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Zoom in in the application"),
         QT_TRANSLATE_NOOP("Bindings", "Zoom out in the application"),
         QT_TRANSLATE_NOOP("Bindings", "Actual size in the application"),
+        QT_TRANSLATE_NOOP("Bindings", "Tab or view 1 to 9 in the application"),
         QT_TRANSLATE_NOOP("Bindings", "Back"),
         QT_TRANSLATE_NOOP("Bindings", "Forward")
     ]},
@@ -88,10 +83,9 @@ const GROUPS = [
         "Next Space",
         "Move the window to the previous Space",
         "Move the window to the next Space",
-        QT_TRANSLATE_NOOP("Bindings", "Bring Plateau 1 forward"),
-        QT_TRANSLATE_NOOP("Bindings", "Bring Plateau 2 forward"),
-        QT_TRANSLATE_NOOP("Bindings", "Bring Plateau 3 forward"),
-        QT_TRANSLATE_NOOP("Bindings", "Bring Plateau 4 forward"),
+        QT_TRANSLATE_NOOP("Bindings", "Go to Desktop 1 to 9"),
+        QT_TRANSLATE_NOOP("Bindings", "Move the window to Desktop 1 to 9"),
+        QT_TRANSLATE_NOOP("Bindings", "Bring plateau 1 to 4 forward"),
         QT_TRANSLATE_NOOP("Bindings", "Move the window to a plateau of its own"),
         QT_TRANSLATE_NOOP("Bindings", "Focus the plateaus")
     ]},
@@ -151,7 +145,11 @@ const GROUPS = [
     {id: "system", title: QT_TRANSLATE_NOOP("Bindings", "System"), items: [
         QT_TRANSLATE_NOOP("Bindings", "Keyboard shortcuts"),
         "Notification Center",
+        QT_TRANSLATE_NOOP("Bindings", "Screenshot of the screen"),
+        QT_TRANSLATE_NOOP("Bindings", "Screenshot of a selection"),
         QT_TRANSLATE_NOOP("Bindings", "Screenshot and recording options"),
+        QT_TRANSLATE_NOOP("Bindings", "Capture text from the screen"),
+        QT_TRANSLATE_NOOP("Bindings", "Stop the screen recording"),
         QT_TRANSLATE_NOOP("Bindings", "Lock screen"),
         QT_TRANSLATE_NOOP("Bindings", "Focus the menu bar"),
         QT_TRANSLATE_NOOP("Bindings", "Focus the status menus"),
@@ -167,7 +165,16 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Brightness up"),
         QT_TRANSLATE_NOOP("Bindings", "Brightness down"),
         QT_TRANSLATE_NOOP("Bindings", "Keyboard brightness up"),
-        QT_TRANSLATE_NOOP("Bindings", "Keyboard brightness down")
+        QT_TRANSLATE_NOOP("Bindings", "Keyboard brightness down"),
+        QT_TRANSLATE_NOOP("Bindings", "Displays"),
+        // The caps of a keyboard or of the computer: not in the list (below), named here for a screen reader's sake and the tests'.
+        QT_TRANSLATE_NOOP("Bindings", "Mute the microphone"),
+        QT_TRANSLATE_NOOP("Bindings", "Play or pause"),
+        QT_TRANSLATE_NOOP("Bindings", "Next track"),
+        QT_TRANSLATE_NOOP("Bindings", "Previous track"),
+        QT_TRANSLATE_NOOP("Bindings", "Keyboard light"),
+        QT_TRANSLATE_NOOP("Bindings", "Turn the trackpad on or off"),
+        QT_TRANSLATE_NOOP("Bindings", "Power button")
     ]}
 ];
 const DESCRIPTIONS = GROUPS.reduce((all, g) => all.concat(g.items), []);
@@ -189,19 +196,120 @@ function uiName(description) {
     return UI_NAMES[description] !== undefined ? UI_NAMES[description] : description;
 }
 
-function unescapeLua(s) {
-    return s.replace(/\\(["\\])/g, "$1");
+// The keys of the layouts, from the text of keysigns.lua: {"fr": {"15": ["-", "6"], ...}} for the layouts asked, [the sign alone, the
+// one with Shift] by X keycode. A layout it does not know is left out (Bindings then names the keys as on a US keyboard).
+function signs(text, layouts) {
+    const out = {};
+    const head = /codes = \{ ([0-9, ]+) \}/.exec(String(text));
+    if (!head)
+        return out;
+    const codes = head[1].split(", ");
+    for (const line of String(text).split("\n")) {
+        const m = /^\{ "([^"]*)", "((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)" \},$/.exec(line);
+        if (!m)
+            continue;
+        const names = m[1].split(" ");
+        for (const layout of layouts) {
+            if (names.indexOf(layout) < 0)
+                continue;
+            const plain = Array.from(m[2].replace(/\\(.)/g, "$1")), shifted = Array.from(m[3].replace(/\\(.)/g, "$1"));
+            const keys = {};
+            codes.forEach((code, i) => keys[code] = [plain[i] ?? " ", shifted[i] ?? " "]);
+            out[layout] = keys;
+        }
+    }
+    return out;
+}
+
+// The name of a layout in keysigns.lua: "fr", "fr:bepo".
+function layoutName(source) {
+    return source && source.layout ? source.layout + (source.variant ? ":" + source.variant : "") : "";
+}
+
+// What is printed on the key `code` that a shortcut names: the digit on a digit key, though it takes Shift on some keyboards; the
+// letter or the sign on any other.
+function printed(code, keys) {
+    const name = "code:" + code;
+    if (NAMES[name] !== undefined)
+        return NAMES[name];
+    const pair = keys ? keys[String(code)] : undefined;
+    if (!pair)
+        return code >= 10 && code <= 19 ? String((code - 9) % 10) : name;
+    const digit = pair.find(sign => /^[0-9]$/.test(sign));
+    const sign = digit ?? (pair[0] !== " " ? pair[0] : pair[1]);
+    return sign === " " ? name : sign.toUpperCase();
+}
+
+const SIGNS = {"minus": "-", "equal": "=", "plus": "+", "slash": "/", "comma": ",", "bracketleft": "[", "bracketright": "]", "colon": ":",
+    "period": ".", "semicolon": ";"};
+const MODIFIERS = [[64, "SUPER"], [4, "CTRL"], [8, "ALT"], [1, "SHIFT"]];
+// The keypad's twins of the digit keys and of + and -: the same shortcut twice.
+const KEYPAD = [79, 80, 81, 83, 84, 85, 87, 88, 89, 90];
+
+// The shortcuts among the binds of the compositor (`reply`: the text of `hyprctl binds -j`): [{keys: "Super + Shift + Q", description}] in their
+// order, each once. `keys`: the signs of the layout in use (signs()), null for an unknown one. Left out: what has no description (the application's
+// own letters: the sheet says it in one sentence), releases (but Super alone, which opens Apps), the keypad's twins, and a sign that
+// this layout does not give on a key alone (the key of the other layout, when there are two).
+function fromBinds(reply, keys) {
+    let list = [];
+    try {
+        list = JSON.parse(reply);
+    } catch (e) {
+        return [];
+    }
+    const out = [];
+    const seen = {};
+    const plain = keys ? Object.keys(keys).map(code => keys[code][0]) : null;
+    for (const b of (Array.isArray(list) ? list : [])) {
+        const description = typeof b.description === "string" ? b.description : "";
+        const key = typeof b.key === "string" ? b.key : "";
+        const code = b.keycode > 0 ? b.keycode : 0;
+        if (description === "" || b.submap || (key === "" && code === 0) || /^(switch:|KP_)/.test(key) || KEYPAD.indexOf(code) >= 0)
+            continue;
+        const alone = /^Super_[LR]$/i.test(key) && description === "Apps";
+        if (b.release === true && !alone)
+            continue;
+        const sign = SIGNS[key.toLowerCase()] ?? (/^[a-z]$/i.test(key) ? key.toLowerCase() : "");
+        if (sign !== "" && plain !== null && plain.indexOf(sign) < 0)
+            continue;
+        const held = alone ? [] : MODIFIERS.filter(m => (b.modmask & m[0]) !== 0).map(m => NAMES[m[1]]);
+        const name = held.concat([alone ? NAMES.SUPER : code > 0 ? printed(code, keys) : prettyKey(key)]).join(" + ");
+        const id = name + "\u0000" + description;
+        if (seen[id])
+            continue;
+        seen[id] = true;
+        out.push({keys: name, description: description});
+    }
+    return out;
 }
 
 function prettyKey(token) {
     const t = token.trim();
-    if (NAMES[t] !== undefined)
-        return NAMES[t];
+    const name = NAMES[t] ?? NAMES[t.toUpperCase()] ?? NAMES[t.toLowerCase()];
+    if (name !== undefined)
+        return name;
     return t.length === 1 ? t.toUpperCase() : t;
 }
 
-function prettyKeys(keys) {
-    return keys.split("+").map(prettyKey).join(" + ");
+// Keys that differ by their digit alone, as one: ["Super + 1", ... "Super + 9"] is "Super + 1…9", and a digit reached another way
+// stays beside it. Runs of three or more.
+function runs(keys) {
+    const out = [];
+    let at = 0;
+    while (at < keys.length) {
+        const m = /^(.*)([0-9])$/.exec(keys[at]);
+        let end = at;
+        while (m && end + 1 < keys.length && keys[end + 1] === m[1] + (Number(m[2]) + end + 1 - at))
+            end++;
+        if (end - at >= 2) {
+            out.push({first: keys[at], last: keys[end].slice(m[1].length)});
+            at = end + 1;
+        } else {
+            out.push({first: keys[at], last: ""});
+            at++;
+        }
+    }
+    return out;
 }
 
 // "Super + Shift + Q" with each key name passed through tr (the page's qsTranslate); other keys stay as they are.
@@ -209,50 +317,34 @@ function translateKeys(keys, tr) {
     return String(keys).split(" + ").map(k => tr(k)).join(" + ");
 }
 
-// Returns [{keys, description}] in file order; duplicate (keys, description) pairs are dropped.
-function parse(text) {
-    const out = [];
-    const seen = {};
-    for (const line of String(text).split("\n")) {
-        if (/^\s*--/.test(line))
-            continue;
-        const m = BIND.exec(line);
-        if (!m)
-            continue;
-        const keys = prettyKeys(unescapeLua(m[1]));
-        const description = unescapeLua(m[2]);
-        const id = keys + "\u0000" + description;
-        if (seen[id])
-            continue;
-        seen[id] = true;
-        out.push({keys: keys, description: description});
-    }
-    return out;
-}
-
 // Lower case without accents: what the sheet's search compares.
 function plain(text) {
     return String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-// Every action of the bindings `text`, by its description there: {description: {title, keys: [text]}}, `tr` and `label` as rows() takes
+// The keys of one action of `list` (fromBinds()), as shown. The media keys are named by their caps: they are not shortcuts to learn.
+function keysOf(list, description, tr, label) {
+    return runs(list.filter(b => b.description === description && !/XF86/.test(b.keys)).map(b => b.keys)).map(k => shownKeys(k, tr, label));
+}
+
+// One of runs() as it is shown: "Super+1…9".
+function shownKeys(run, tr, label) {
+    return label(translateKeys(run.first, tr).split(" + ").join("+")) + (run.last !== "" ? "…" + run.last : "");
+}
+
+// Every action of `list` that has a key, by its description: {description: {title, keys: [text]}}, `tr` and `label` as rows() takes
 // them. The Help sheet names the actions of its pages with it (shell/overlay/HelpPanel.qml).
-function actions(text, tr, label) {
-    const list = parse(text);
+function actions(list, tr, label) {
     const out = {};
     for (const b of list) {
-        if (/XF86/.test(b.keys))
-            continue;
-        const key = label(translateKeys(b.keys, tr).split(" + ").join("+"));
-        if (out[b.description])
-            out[b.description].keys.push(key);
-        else
-            out[b.description] = {title: tr(uiName(b.description)), keys: [key]};
+        const keys = out[b.description] ? [] : keysOf(list, b.description, tr, label);
+        if (keys.length > 0)
+            out[b.description] = {title: tr(uiName(b.description)), keys: keys};
     }
     return out;
 }
 
-// The rows of the shortcut sheet: the shortcuts of `list` (parse()) by group, in the order of GROUPS, several keys of one action in
+// The rows of the shortcut sheet: the shortcuts of `list` (fromBinds()) by group, in the order of GROUPS, several keys of one action in
 // one row, only the rows holding every word of `query` (in the action, its keys or its group, as shown). `tr` translates a
 // text of the "Bindings" context, `label` writes a shortcut ("Super+Shift+N") in the device's style. [{group, title, keys: [text]}].
 function rows(list, query, tr, label) {
@@ -262,9 +354,7 @@ function rows(list, query, tr, label) {
     for (const g of groups) {
         const names = g.items !== null ? g.items : list.map(b => b.description).filter((d, i, all) => DESCRIPTIONS.indexOf(d) < 0 && all.indexOf(d) === i);
         for (const description of names) {
-            // The media keys are named by their caps: they are not shortcuts to learn.
-            const keys = list.filter(b => b.description === description && !/XF86/.test(b.keys))
-                .map(b => label(translateKeys(b.keys, tr).split(" + ").join("+")));
+            const keys = keysOf(list, description, tr, label);
             if (keys.length === 0)
                 continue;
             const row = {group: tr(g.title), title: tr(uiName(description)), keys: keys};

@@ -51,7 +51,13 @@ function kindKey(item) {
     return item.formatted === true ? "formatted" : "text";
 }
 
-// The image format a row names ("PNG image"), from the item's MIME types; "" when none is known.
+// What a picture's line says of it before the time: its format and its size, those that are known.
+function imageFacts(item) {
+    const size = item && item.pixels ? [item.pixels.w + " × " + item.pixels.h] : [];
+    return [imageFormat(item)].filter(f => f !== "").concat(size);
+}
+
+// The image format a row names ("PNG"), from the item's MIME types; "" when none is known.
 function imageFormat(item) {
     const mimes = item && Array.isArray(item.mimes) ? item.mimes : [];
     if (mimes.indexOf("image/png") >= 0)

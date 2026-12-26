@@ -24,7 +24,7 @@ TestCase {
     function words(extra) {
         const t = {subtitleSystem: "System command", subtitleWindow: "Window", appearance: "Toggle Appearance", appearanceWords: ["theme"],
             appearanceDark: "Dark", appearanceLight: "Light", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
-            showDesktop: "Show Desktop", showDesktopWords: [], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
+            showDesktop: "Show Desktop", showDesktopWords: [], emoji: "Emoji & Characters", emojiWords: ["emoji"], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
@@ -44,7 +44,7 @@ TestCase {
     }
 
     function sysAct() {
-        return {appearance: rec("appearance"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"),
+        return {appearance: rec("appearance"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"), emoji: rec("emoji"),
             volume: rec("volume"), media: rec("media")};
     }
 
@@ -89,7 +89,7 @@ TestCase {
 
     function test_systemEachIdCallsItsFunction() {
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
-        const want = {"sys.saver": "startSaver", "sys.appearance": "appearance:false", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop",
+        const want = {"sys.saver": "startSaver", "sys.appearance": "appearance:false", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop", "sys.emoji": "emoji",
             "sys.volume.up": "volume:up", "sys.volume.down": "volume:down", "sys.volume.mute": "volume:mute", "sys.media.toggle": "media:toggle",
             "sys.media.next": "media:next", "sys.media.previous": "media:previous"};
         for (const id of Object.keys(want)) {
@@ -242,6 +242,27 @@ TestCase {
     }
 
     // The query and the title are compared without punctuation, and a no-break space is a space.
+    // "heure" and "demain" are words of the timed rows' titles and ask for no Calm (audit S1-27); Calm's own words do.
+    function test_timeWordsDoNotTurnCalmOn() {
+        const fr = {calmTurnOn: "Activer Calme", calmHour: "Calme pendant 1 heure", calmTomorrow: "Calme jusqu’à demain", calmName: "calme", calmWords: ["silencieux", "ne pas déranger"]};
+        const r = reg(Builtin.toggleCommands(words(fr), togState(), togAct(), refuses));
+        const ordered = q => Commands.match(r, q).filter(h => Commands.ordered(h.cmd, q, false)).map(h => h.cmd.id);
+        compare(ordered("heure"), []);
+        compare(ordered("1 heure"), []);
+        compare(ordered("demain"), []);
+        verify(Commands.match(r, "heure").length > 0, "the row is still listed");
+        compare(ordered("calme 1 heure"), ["set.calm.hour"]);
+        compare(ordered("silence demain")[0], "set.calm.tomorrow");
+        compare(ordered("calme")[0], "set.calm");
+    }
+
+    // Emoji & Characters is found by its everyday names (audit A13-05).
+    function test_emojiIsFound() {
+        const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
+        for (const q of ["emoji", "émoji", "emojis", "smiley", "symbole", "symbol", "caractères spéciaux", "accents"])
+            compare(Commands.match(r, q)[0].cmd.id, "sys.emoji", q);
+    }
+
     function test_windowCommandsMatchWithoutPunctuationAndNbsp() {
         const r = reg(Builtin.windowCommands(words(), ctx(), winAct(), refuses));
         for (const w of ["move window left", "move window: left", "Move  Window:Left", "window left"])

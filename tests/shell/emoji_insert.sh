@@ -6,7 +6,7 @@
 set -uo pipefail   # no -e: every check runs and prints PASS or FAIL
 root=$(cd "$(dirname "$0")/../.." && pwd)
 script=$root/shell/services/emoji-insert.sh
-tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-${TMPDIR:-/tmp}}/emoji-insert.XXXXXX")
+tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-${TMPDIR:-/tmp}}/emoji-insert.XXXXXX") || exit 1
 trap 'rm -rf "$tmp"' EXIT
 fail=0
 check() { if [[ $2 == 0 ]]; then echo "PASS: $1"; else echo "FAIL: $1"; fail=1; fi; }

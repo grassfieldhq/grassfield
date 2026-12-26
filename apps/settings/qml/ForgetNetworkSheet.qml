@@ -10,7 +10,9 @@ Sheet {
     signal forget(var net)
 
     title: root.net ? qsTr("Forget Wi-Fi network “%1”?").arg(root.net.label) : ""
-    message: qsTr("This computer will no longer join this network on its own, and its saved password is removed.")
+    // An open network has no password to remove (audit 2, A2a-11).
+    message: root.net && root.net.secured ? qsTr("This computer will no longer join this network on its own, and its saved password is removed.")
+        : qsTr("This computer will no longer join this network on its own.")
     confirmText: qsTr("Forget")
     destructive: true
 

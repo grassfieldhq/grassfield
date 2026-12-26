@@ -8,8 +8,8 @@
 # dispatcher calls (window move, focus) go through scripts/nestctl. Expected geometry: tests/compositor/titlebar_geometry.sh.
 #
 #   1 foot A (a third-party window), active, pointer away: the three lights at their centres (+-0.75 px), 14 px across
-#     (+-1), no glyph; the bar GF_TB_HEIGHT rows tall, its last row the one-point hairline in the rule's colour (titlebar.rule*
-#     over the bar, ADR-0039 step 21), flush with the window's left edge and the surface (no gap); its
+#     (+-1), no glyph; the bar GF_TB_HEIGHT rows tall, its own colour down to its last row (no line under
+#     it), flush with the window's left edge and the surface (no gap); its
 #     top corners rounded like the window, decoration.rounding (17, ADR-0024 C-1: one radius for every window; the inset of
 #     the first fill pixels on the corner's diagonal within 1 px of the drawn corner's 45-degree point, int(rounding x
 #     rounding_power / 2 x scale) x (1 - 2^(-1/power)): 5 at 17, scale 1; a square corner gives 0-1; measured on Hyprland
@@ -157,17 +157,9 @@ crops() { # <name> <x> <y> <w>: 2x crops (nearest neighbour) of the lights and o
 
 # The palette the titlebar is measured against: the design tokens of the appearance shown (ui/tokens/tokens.json "titlebar").
 token_hex() { jq -r --arg k "$1" '.titlebar[$k].value' "$root/ui/tokens/tokens.json" | tr -d '#'; }
-token_num() { jq -r --arg k "$1" '.titlebar[$k].value' "$root/ui/tokens/tokens.json"; }
-# The hairline in the bar's last row (ADR-0039 step 21): titlebar.rule<A> at titlebar.ruleOpacity<A> over the bar's colour.
-rule_hex() { # <Dark|Light>
-  python3 -I -c 'import sys
-bar, rule, a = sys.argv[1], sys.argv[2], float(sys.argv[3])
-print("".join("%02x" % round(int(rule[i:i + 2], 16) * a + int(bar[i:i + 2], 16) * (1 - a)) for i in (0, 2, 4)))' \
-    "$(token_hex "background$1")" "$(token_hex "rule$1")" "$(token_num "ruleOpacity$1")"
-}
 palette_for() { # <dark|light>
   local a=${1^}
-  palette_opts=("bar=$(token_hex "background$a")" "inactive=$(token_hex "inactiveButton$a")" "rule=$(rule_hex "$a")")
+  palette_opts=("bar=$(token_hex "background$a")" "inactive=$(token_hex "inactiveButton$a")")
 }
 palette_for Dark
 measure() { # <name> <x> <y> <w> [radius] -> key=value lines in $run/<name>.txt, loaded into m[...]
@@ -237,13 +229,13 @@ check_glyphs() { # <label> <0 = expect glyphs on all three | 1 = expect none>
   check "$label" "$ok" "dark glyph pixels: close ${m[close_glyph]}, minimize ${m[minimize_glyph]}, zoom ${m[zoom_glyph]}"
 }
 
-check_bar() { # <label>: the bar's colour, then its one-point hairline in the last row, the rule's colour (ADR-0039 step 21);
+check_bar() { # <label>: the bar's colour down to the surface, no line in its last row;
   # in the dark appearance the rim's row along its top and its column along its side (FR57)
   local ok=0 rim
   rim=$(rim_px)
-  ((m[rule_rows] == 1 && m[rim_rows] == rim && m[bar_rows] + m[rule_rows] + m[rim_rows] == GF_TB_HEIGHT && m[bar_bottom_gap] == 0 && m[bar_left_gap] == 0)) || ok=1
+  ((m[rim_rows] == rim && m[bar_rows] + m[rim_rows] == GF_TB_HEIGHT && m[bar_bottom_gap] == 0 && m[bar_left_gap] == 0)) || ok=1
   ((rim == 0)) || ((${m[rim_left_rows]:-0} == ${m[rim_left_expected]:--1})) || ok=1
-  check "$1: titlebar" "$ok" "${m[rim_rows]} rows of rim, ${m[bar_rows]} of bar colour and ${m[rule_rows]} of the rule (${m[rule_colour]}; expected $rim, $((GF_TB_HEIGHT - 1 - rim)) and 1), gaps: bottom row ${m[bar_bottom_gap]} px off the rule, left column inside the rim ${m[bar_left_gap]} px; rim on the left side ${m[rim_left_rows]:--} of ${m[rim_left_expected]:--} px"
+  check "$1: titlebar" "$ok" "${m[rim_rows]} rows of rim and ${m[bar_rows]} of bar colour (last row ${m[last_row_colour]}; expected $rim and $((GF_TB_HEIGHT - rim))), gaps: bottom row ${m[bar_bottom_gap]} px off the bar's colour, left column inside the rim ${m[bar_left_gap]} px; rim on the left side ${m[rim_left_rows]:--} of ${m[rim_left_expected]:--} px"
 }
 
 check_junction() { # <label>: no curve where the content meets the bar (the content's own pixels fill the cut corners)
@@ -403,8 +395,8 @@ if [[ -x $settings ]]; then
     crops settings "$sx" "$sy" "$sw"
     measure settings "$sx" "$sy" "$sw" "$(rounding_of "$s_addr")"
     if ((plugin)); then
-      ((${m[bar_rows]:-1} == 0 && ${m[rule_rows]:-1} == 0))
-      check "Settings (client chrome): no plugin bar above it" $? "${m[bar_rows]} rows of the plugin bar colour and ${m[rule_rows]} of its rule above the surface (expected 0)"
+      ((${m[bar_rows]:-1} == 0))
+      check "Settings (client chrome): no plugin bar above it" $? "${m[bar_rows]} rows of the plugin bar colour above the surface (expected 0)"
     fi
     # The corner on the app's own top edge (its toolbar colour, measured with no plugin bar): the measurement above looks
     # for the plugin bar, absent by design here, and finds no corner (integrator run 2026-10-24: diagonal inset -1).

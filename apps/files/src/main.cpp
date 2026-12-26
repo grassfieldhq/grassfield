@@ -12,6 +12,7 @@
 #include "filelogic.h"
 #include "filesapp.h"
 #include "globalmenu.h"
+#include "inputcolors.h"
 #include "keywindow.h"
 #include "windowchrome.h"
 #include "appicons.h"
@@ -161,6 +162,9 @@ int main(int argc, char *argv[])
     // --info: the Get Info window of each location instead of a browser window (the desktop's Get Info).
     const QCommandLineOption infoOption(QStringLiteral("info"), QObject::tr("Show the card of each location."));
     parser.addOption(infoOption);
+    // --select: each location's folder, the location selected in it ("show in folder").
+    const QCommandLineOption selectOption(QStringLiteral("select"), QObject::tr("Show each location selected in its folder."));
+    parser.addOption(selectOption);
     parser.process(app);
     // --info shows its window only once the folder listing ended: KIO jobs hold quit locks, and the last one released with
     // no window open yet would quit the app before the window appears. It quits when its last window closes instead.
@@ -189,10 +193,12 @@ int main(int argc, char *argv[])
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the
     // windows down still see it.
     FilesApp files(urls);
+    files.setSelectInitial(parser.isSet(selectOption));
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
     new grassfield::apps::KeyWindow(&engine);
+    GrassfieldInput::followColors(&engine);
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH adds the repo in dev.
     engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
     // addImportPath puts a path before the ones searched so far, so the system directory above would shadow the tree's own

@@ -337,6 +337,21 @@ TEST(StagesGeometry, StripBand) {
     EXPECT_EQ(stripBand(std::vector<Box>{}, 10), (Box{}));
 }
 
+// Audit of 2026-12-25, A3-12: a 14-inch laptop (1280 x 720), tiles up to x 220, a 700 px window in the middle: 70 px free between them,
+// and the window's shadow (68 px round it) over the band. The plateaus stay.
+TEST(StagesLayout, AShadowDoesNotCoverTheStrip) {
+    const Box band = stripBand(std::vector<Box>{Box{16, 100, 204, 128}, Box{16, 260, 204, 128}}, 8);
+    EXPECT_EQ(band, (Box{8, 92, 220, 304}));
+    const Box window{290, 85, 700, 500};
+    EXPECT_FALSE(coversBand(window, 32, band));
+    EXPECT_TRUE(coversBand(Box{window.x - 68, window.y - 68, window.w + 136, window.h + 136}, 32, band)) << "what the shadow's box answered";
+    EXPECT_TRUE(coversBand(Box{227, 85, 700, 500}, 32, band)) << "one pixel over it";
+    EXPECT_FALSE(coversBand(Box{228, 85, 700, 500}, 32, band)) << "beside it";
+    EXPECT_TRUE(coversBand(Box{100, 420, 300, 200}, 32, band)) << "its titlebar over the band's foot";
+    EXPECT_FALSE(coversBand(Box{100, 420, 300, 200}, 0, band)) << "a window without the plugin's titlebar";
+    EXPECT_FALSE(coversBand(window, 32, Box{})) << "no tiles";
+}
+
 // ---- the shell's work items (stages.md "Shell side", 2026-10-23) ----
 
 // Work item 3: an op:on update with fewer tiles retargets every strip window; the glue animates each one from where it is

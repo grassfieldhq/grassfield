@@ -330,6 +330,8 @@ selection").
   path bar and Go to Folder; never passed to KIO).
 - Recents location `grassfield-recents:/` (Files-internal, like a tag search); it reads `$XDG_DATA_HOME/recently-used.xbel`
   (`~/.local/share` without it) and never writes it (decision F-5; KIO's open jobs add the files Files opens).
+- `grassfield-files --select -- PATH...` opens the folder of each path with it selected (one window per folder, `navlogic.h`
+  `startWindows`); one that is not there, or hidden, is said by its name in the window's banner. Settings' diagnostic report uses it.
 - Desktop entry `org.grassfield.Files.desktop`: `Exec=grassfield-files %U`, `Icon=org.grassfield.Files` (own icon, branding/icons/apps, hicolor),
   `MimeType=inode/directory;`.
 - Environment: `GRASSFIELD_FILES_QML` (dev QML dir, read in a dev session only), `GRASSFIELD_FILES_NO_LAUNCH=1` (scripted tests: opening
@@ -508,8 +510,8 @@ installed (not built here).
 - The global menu has no Help menu (there is no help content) and no Window menu of its own: tab switching is under
   View, the window actions are the shell's T0 Window menu. Info windows export no menu (the bar shows T0 there).
 - Window position: a Wayland client cannot place its window, so a new window (New Window, a dragged-out tab) opens
-  where the compositor puts it, today exactly over the previous one (centred); the size is remembered. Position memory and
-  cascading belong to the compositor's placement rules (ADR-0026 part 2, not done: it needs the nested session).
+  where the compositor puts it, centred, or one step down and to the right of the previous one (ADR-0026, the cascade); the size is remembered, the position of the
+  last close is not (ADR-0026 part 2, not built).
 - View Options (Cmd+J) do not exist yet, so the defaults cannot be changed: the view and sort of folders without their own
   are `view/mode`, `view/sortKey`, `view/sortDescending` as written before PR 1 (else icons by name), and a choice made
   in a folder is that folder's only (F-3). "Use as Defaults" comes with View Options, which PR 2 moved to later (FP-47,
@@ -564,7 +566,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 ### Windows and tabs
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
 |---|---|---|---|---|---|---|
-| FP-1 | New Finder Window ⌘N | done (PR 1: opens at the home folder, at the kept size) | Finder-Home | — | a new window opens over the previous one: placement is the compositor's (ADR-0026) | 1 |
+| FP-1 | New Finder Window ⌘N | done (PR 1: opens at the home folder, at the kept size) | Finder-Home | — | a new window opens one step down and to the right of the previous one: placement is the compositor's (ADR-0026) | 1 |
 | FP-2 | New Tab ⌘T; the tab bar appears with the second tab | done (PR 1: at the new-window location, last) | none | — | — | 1 |
 | FP-3 | View > Show/Hide Tab Bar ⇧⌘T (bar shown with one tab) | done (PR 1) | none | — | — | 1 |
 | FP-4 | Tab bar look (equal-width tabs, close × on hover, + at the end, selected tab) | done (PR 1, measured on the AppKit tab bar of a macOS 26 capture; hover not measured) | none (visual NOT verified until a capture is supplied) | — | — | 1 |
@@ -576,7 +578,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-10 | Drop files on a tab: copy or move into its folder; hovering a tab during a drag switches to it (spring-loaded) | done (PR 1) | none | KIO copy/move (`FilesApp.drop`) | — | 1 |
 | FP-11 | Reopen the last closed tab | done (PR 1, this session's tabs) | none (no Finder item; Safari's ⇧⌘T) | in-app stack | ⇧⌘T is Finder's Show Tab Bar, so File > Reopen Closed Tab takes ⌥⇧⌘T (decision F-2) | 1 |
 | FP-12 | ⌘-double-click a folder opens it in a new tab; Open in New Tab in the menu | done (PR 1) | none | — | — | 1 |
-| FP-13 | The window remembers its size and position; new windows cascade | partial (PR 1: the size; position and cascade wait for ADR-0026 part 2) | none | size: Files (QSettings); position and cascade: compositor `placement.lua` (ADR-0026) | a Wayland client cannot place its own window | 1 (size), compositor lane (position) |
+| FP-13 | The window remembers its size and position; new windows cascade | partial (PR 1: the size; the cascade since 2026-12-25, ADR-0026 amendment, `tests/shell/placement_windows.sh`; the position of the last close is not kept) | none | size: Files (QSettings); position and cascade: compositor `placement.lua` (ADR-0026) | a Wayland client cannot place its own window | 1 (size), compositor lane (position) |
 | FP-14 | Each folder remembers its view settings (view, sort, grouping, icon size; View Options "Always open in…", "Use as Defaults") | partial (PR 1: view and sort per folder; PR 2: grouping; View Options later, FP-47; the defaults cannot be changed until then: FP-86) | none | per-user store keyed by URL (decision F-3) | macOS keeps them in `.DS_Store` inside the folder; Files writes nothing into folders | 1 (view, sort), 2 (grouping), later (View Options) |
 | FP-15 | Window menu: Minimize ⌘M, Zoom, Fill, Center, Move & Resize, Full Screen, Cycle Through Windows ⌘\`, Bring All to Front, window list | partial: the shell's T0 Window menu (menubar.md); the tab items in View (PR 1) | Finder-Menu | compositor | the window list and tab items of Finder's Window menu need the app's own Window menu: Move Tab to New Window and Merge All Windows go into the exported View menu until then (decision F-10) | 1 |
 | FP-16 | Windows and tabs restored at the next launch | missing | none | QSettings | — | later |

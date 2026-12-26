@@ -200,3 +200,26 @@ TEST(CanonicalUrl, TheTrashHasOneAddress)
         EXPECT_EQ(NavLogic::canonicalUrl(QUrl(QString::fromLatin1(other))), QUrl(QString::fromLatin1(other))) << other;
     EXPECT_EQ(NavLogic::sidebarUrl(QUrl(QStringLiteral("trash:///"))), trash);
 }
+
+// "show in folder" (grassfield-files --select) opens one window a folder, the items selected; plain locations open
+// one window each, as they did.
+TEST(NavLogic, StartWindows)
+{
+    using namespace NavLogic;
+    const auto url = [](const char *text) { return QUrl(QString::fromUtf8(text)); };
+    const QList<QUrl> items{url("file:///home/u/a%20b.txt"), url("file:///srv/c%23"), url("file:///home/u/Folder/"), url("file:///home/u/a%20b.txt"), url("file:///top"), url("file:///")};
+    const QList<StartWindow> shown = startWindows(items, true);
+    ASSERT_EQ(shown.size(), 4);
+    EXPECT_EQ(shown.at(0).folder, url("file:///home/u"));
+    EXPECT_EQ(shown.at(0).select, (QList<QUrl>{url("file:///home/u/a%20b.txt"), url("file:///home/u/Folder")}));
+    EXPECT_EQ(shown.at(1).folder, url("file:///srv"));
+    EXPECT_EQ(shown.at(1).select, QList<QUrl>{url("file:///srv/c%23")});
+    EXPECT_EQ(shown.at(2).folder, url("file:///"));
+    EXPECT_EQ(shown.at(2).select, QList<QUrl>{url("file:///top")});
+    EXPECT_EQ(shown.at(3).folder, url("file:///")) << "a root is shown itself";
+    EXPECT_TRUE(shown.at(3).select.isEmpty());
+    const QList<StartWindow> plain = startWindows({url("file:///home/u"), url("trash:/")}, false);
+    ASSERT_EQ(plain.size(), 2);
+    EXPECT_EQ(plain.at(0).folder, url("file:///home/u"));
+    EXPECT_TRUE(plain.at(0).select.isEmpty());
+}

@@ -37,6 +37,8 @@ FocusScope {
                 items: Logic.search(Emoji.list, Emoji.groups, root.query, Emoji.titles)
             }
         ] : root.baseSections
+    // The category bar's buttons, [{section, id, title}]: one for each section, one for all the characters that are no emoji.
+    readonly property var barSections: root.baseSections.map((s, i) => ({section: i, id: s.id, title: s.title})).filter((s, i, all) => i === 0 || !Logic.isCharacters(s.id) || !Logic.isCharacters(all[i - 1].id))
     readonly property var rowList: Logic.rows(root.shownSections, root.columns, !root.searching)
     readonly property var lengths: root.shownSections.map(s => s.items.length)
     readonly property int total: root.lengths.reduce((a, b) => a + b, 0)
@@ -87,6 +89,12 @@ FocusScope {
         return r < 0 ? "" : root.rowList[r].items[index - root.rowList[r].start];
     }
 
+    // The next skin tone, from none to the darkest and back (its button, Ctrl+T; ES-11).
+    function nextTone(): void {
+        Emoji.setTone((Emoji.tone + 1) % (Logic.TONES + 1));
+        toneButton.Accessible.announce(toneButton.accessibleName);
+    }
+
     function chooseCurrent(): void {
         const glyph = root.glyphAt(root.current);
         if (glyph !== "")
@@ -122,7 +130,7 @@ FocusScope {
         id: field
         x: Tokens.emojiPadding
         y: Tokens.emojiPadding
-        width: root.width - 2 * Tokens.emojiPadding
+        width: root.width - 2 * Tokens.emojiPadding - toneButton.width - Tokens.spacingSm
         // The popover's one text input holds the keyboard focus and shows the focus ring (R-8.3): the ring says where typing goes,
         // the selected cell says what Return inserts.
         focus: true
@@ -142,7 +150,36 @@ FocusScope {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                 root.chooseCurrent();
                 event.accepted = true;
+            } else if (event.key === Qt.Key_T && event.modifiers === Qt.ControlModifier) {
+                root.nextTone();
+                event.accepted = true;
             }
+        }
+    }
+
+    // The skin tone of the hands and people: a hand in the tone chosen, a click takes the next one (ES-11).
+    ToolButton {
+        id: toneButton
+        objectName: "emojiTone"
+
+        readonly property var names: [qsTr("no skin tone"), qsTr("light skin"), qsTr("medium-light skin"), qsTr("medium skin"), qsTr("medium-dark skin"), qsTr("dark skin")]
+
+        anchors.right: parent.right
+        anchors.rightMargin: Tokens.emojiPadding
+        y: field.y + (field.height - height) / 2
+        focusPolicy: Qt.NoFocus
+        enabled: Emoji.state === "ready"
+        accessibleName: qsTr("Skin tone: %1 (%2)", "the tone, then its shortcut").arg(toneButton.names[Emoji.tone]).arg(qsTr("Ctrl+T"))
+        onClicked: root.nextTone()
+
+        Text {
+            anchors.centerIn: parent
+            textFormat: Text.PlainText
+            text: Emoji.shown(String.fromCodePoint(0x270B))
+            color: Appearance.colors.text
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyTitleSize
+            Accessible.ignored: true
         }
     }
 
@@ -205,10 +242,10 @@ FocusScope {
                         width: Tokens.emojiCellSize
                         height: Tokens.emojiCellSize
                         Accessible.role: Accessible.Button  // button-ok: a cell of the emoji grid
-                        // The glyph and its first keyword (a grinning face, "grinning"): more than the raw glyph (R-8.2).
+                        // The glyph and its name (a grinning face, "grinning"): more than the raw glyph (R-8.2). The field keeps the
+                        // keyboard, so the chosen cell says it is the focused one and a screen reader reads it at each arrow (audit A8-02).
                         Accessible.name: Logic.cellName(cell.modelData, Emoji.keywords[cell.modelData])
                         Accessible.selected: cell.selected
-                        // The keyboard stays in the search field: a screen reader says the cell the arrows reach from this.
                         Accessible.focused: cell.selected
                         Accessible.onPressAction: Emoji.choose(cell.modelData)
 
@@ -250,7 +287,7 @@ FocusScope {
                         Text {
                             anchors.centerIn: parent
                             textFormat: Text.PlainText
-                            text: cell.modelData
+                            text: Emoji.shown(cell.modelData)
                             // A glyph drawn as text (a symbol without colour) takes the text colour.
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily
@@ -303,7 +340,7 @@ FocusScope {
     Row {
         id: bar
 
-        readonly property int count: root.baseSections.length
+        readonly property int count: root.barSections.length
 
         x: Tokens.emojiPadding
         y: root.height - Tokens.emojiBarHeight + (Tokens.emojiBarHeight - Tokens.emojiBarButtonSize) / 2
@@ -312,19 +349,34 @@ FocusScope {
         Accessible.name: qsTr("Categories")
 
         Repeater {
-            model: root.baseSections
+            model: root.barSections
 
             delegate: ToolButton {
-                required property var modelData
-                required property int index
+                id: barButton
 
-                iconName: Logic.ICONS[modelData.id] || Logic.ICONS.all
-                accessibleName: modelData.title
+                required property var modelData
+
+                readonly property bool characters: Logic.isCharacters(modelData.id)
+
+                iconName: barButton.characters ? "" : Logic.ICONS[modelData.id] || Logic.ICONS.all
+                accessibleName: barButton.characters ? qsTr("Letters and Signs") : modelData.title
                 checkable: true
                 radio: true
-                checked: root.topSection === index
+                checked: root.topSection === modelData.section || barButton.characters && root.topSection > modelData.section
                 // The regular icon button, its 28 box and 20 symbol (UI audit of 2026-12-12, K14: a 16 symbol in the 28 box).
-                onClicked: root.goTo(index)
+                onClicked: root.goTo(modelData.section)
+
+                // The characters have no symbol of their own: one of them stands for them.
+                Text {
+                    anchors.centerIn: parent
+                    visible: barButton.characters
+                    textFormat: Text.PlainText
+                    text: Logic.CHARACTERS_GLYPH
+                    color: Appearance.colors.text
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyTitleSize
+                    Accessible.ignored: true
+                }
             }
         }
     }

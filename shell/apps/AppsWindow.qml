@@ -63,6 +63,35 @@ Scope {
             id: blur
             item: frame
             radius: Tokens.radiusPanel
+
+            // Only while a menu is open: a Loader keeps its last size once it unloads.
+            Region {
+                item: root.controller.menuKey !== "" ? menuLoader : null
+                radius: Tokens.radiusMenu
+            }
+        }
+
+        // Where the open menu hangs, in the window.
+        property point menuAt: Qt.point(0, 0)
+
+        // The menu of an item: at the pointer, or under the item for the keyboard; the View menu under its button.
+        function openMenu(key: string, item: Item, x: real, y: real): void {
+            const p = item.mapToItem(win.contentItem, x, y);
+            win.menuAt = Qt.point(p.x, p.y);
+            root.controller.openMenu(key);
+        }
+
+        function openViewMenu(): void {
+            win.openMenu(root.controller.viewChip, viewButton, viewButton.width, viewButton.height + Tokens.spacingXs);
+        }
+
+        function openSelectedMenu(): void {
+            const c = root.controller;
+            if (c.selected < 0 || c.selected >= c.items.length)
+                return;
+            const cell = grid.itemAtIndex(c.selected);
+            if (cell)
+                win.openMenu(c.items[c.selected].id, cell, cell.width / 2, cell.height / 2);
         }
 
         Region {
@@ -179,8 +208,30 @@ Scope {
             }
 
             function onSelectedChanged(): void {
-                if (root.controller.selected >= 0)
-                    grid.positionViewAtIndex(root.controller.selected, GridView.Contain);
+                const at = root.controller.selected;
+                // The first row with the room above it, as the panel opens.
+                if (at >= 0 && at < root.controller.grid.cols)
+                    grid.toBeginning();
+                else if (at >= 0)
+                    grid.positionViewAtIndex(at, GridView.Contain);
+            }
+
+            function onLevelShown(): void {
+                grid.toBeginning();
+            }
+
+            // A folder just made, or renamed from its menu: its name is there to be typed over.
+            function onNameFolder(): void {
+                Qt.callLater(() => {
+                    nameField.forceActiveFocus(Qt.OtherFocusReason);
+                    nameField.selectAll();
+                });
+            }
+
+            function onMenuKeyChanged(): void {
+                // The keyboard goes back where it was as the menu closes.
+                if (root.controller.menuKey === "" && !nameField.activeFocus)
+                    host.focusZone(root.controller.zone);
             }
         }
 
@@ -197,13 +248,15 @@ Scope {
                 c.setZone(z);
                 if (z === "search")
                     field.forceActiveFocus();
+                else if (z === "elsewhere")
+                    storeButton.visible ? storeButton.forceActiveFocus(Qt.TabFocusReason) : webButton.forceActiveFocus(Qt.TabFocusReason);
                 else
                     keys.forceActiveFocus();
             }
 
-            // Tab order: search, chips, grid (the grid is skipped while it is empty).
+            // Tab order: search, chips, grid (while it is empty, the two ways on of a search that found nothing).
             function cycleZone(dir: int): void {
-                const order = c.items.length > 0 ? zones : ["search", "chips"];
+                const order = c.items.length > 0 ? zones : c.searching ? ["search", "chips", "elsewhere"] : ["search", "chips"];
                 const i = Math.max(0, order.indexOf(c.zone));
                 focusZone(order[(i + dir + order.length) % order.length]);
             }
@@ -224,9 +277,30 @@ Scope {
                 c.viewLast = Math.min(n - 1, (Math.floor((Math.max(0, grid.contentY) + grid.height - 1) / cellH) + 1) * cols - 1);
             }
 
+            // Return or Space on the ringed stop of the row under the heading.
+            function pressChip(): void {
+                if (c.chipFocus === c.viewChip)
+                    win.openViewMenu();
+                else if (c.chipFocus === "back")
+                    c.leaveFolder();
+                else if (c.chipFocus === "name")
+                    c.nameFolder();
+                else
+                    c.selectCategory(c.chipFocus);
+            }
+
             function handleKey(event: var, inField: bool): void {
                 event.accepted = true;
                 const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+                // The selected item's menu, and its place in the person's order (A13).
+                if (c.zone === "grid" && (event.key === Qt.Key_Menu || event.key === Qt.Key_F10 && shift)) {
+                    win.openSelectedMenu();
+                    return;
+                }
+                if (c.zone === "grid" && (event.modifiers & Qt.ControlModifier) && c.selected >= 0 && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Home].indexOf(event.key) >= 0) {
+                    c.place(c.items[c.selected].id, event.key === Qt.Key_Home ? 0 : c.selected + (event.key === Qt.Key_Left ? -1 : 1));
+                    return;
+                }
                 const pageRows = Model.visibleRows(grid.height, c.grid.cellH);
                 switch (event.key) {
                 case Qt.Key_Alt:
@@ -244,6 +318,8 @@ Scope {
                     }
                     if (field.text !== "")
                         field.text = "";
+                    else if (c.folderId !== "")
+                        c.leaveFolder();
                     else
                         c.hide();
                     return;
@@ -255,13 +331,13 @@ Scope {
                 case Qt.Key_Return:
                 case Qt.Key_Enter:
                     if (c.zone === "chips")
-                        c.selectCategory(c.chipFocus);
+                        pressChip();
                     else
                         c.activateSelected();
                     return;
                 case Qt.Key_Space:
                     if (c.zone === "chips") {
-                        c.selectCategory(c.chipFocus);
+                        pressChip();
                         return;
                     }
                     break;
@@ -280,7 +356,7 @@ Scope {
                         else if (event.key === Qt.Key_Right)
                             c.moveChip(1);
                         else
-                            c.moveChip(event.key === Qt.Key_Home ? -c.chips.length : c.chips.length);
+                            c.moveChip(event.key === Qt.Key_Home ? -c.chipStops.length : c.chipStops.length);
                         return;
                     }
                     c.move(event.key === Qt.Key_Left ? "left" : (event.key === Qt.Key_Right ? "right" : (event.key === Qt.Key_Home ? "home" : "end")), pageRows);
@@ -357,13 +433,15 @@ Scope {
                             padding: Tokens.launcherPadding,
                             // The heading, the field and the chips stand on the grid's column: the first icon's edge under the
                             // heading's start, the last icon's under the field's end (UI audit 2026-12-09, 5.7).
-                            inset: Model.columnInset(root.controller.grid.cellW, Tokens.launcherIconSize),
+                            inset: Model.columnInset(root.controller.tileGrid.cellW, Tokens.launcherIconSize),
                             headingWidth: heading.implicitWidth,
                             headingHeight: heading.implicitHeight,
                             fieldWidth: Tokens.launcherFieldWidth,
                             fieldHeight: field.implicitHeight,
                             gap: Tokens.spacingMd
                         }))
+
+                    readonly property bool inFolder: root.controller.folderId !== "" && !root.controller.searching
 
                     anchors.fill: parent
                     opacity: win.progress
@@ -436,8 +514,9 @@ Scope {
 
                         x: panel.header.columnX - ringRoom
                         y: panel.header.chipsY - ringRoom
-                        width: panel.header.columnWidth + 2 * ringRoom
+                        width: panel.header.columnWidth - viewButton.width - Tokens.spacingSm + 2 * ringRoom
                         height: Tokens.launcherChipHeight + 2 * ringRoom
+                        visible: !panel.inFolder
                         contentWidth: chipRow.width + 2 * ringRoom
                         contentHeight: height
                         clip: true
@@ -475,7 +554,81 @@ Scope {
                         }
                     }
 
-                    // Scrolling grid, alphabetical (or ranked while searching).
+                    // An open folder, in the place of the chips (which browse every app): back to all the apps, and its name, a field like
+                    // any other: a click or Return edits it, Return or leaving it keeps it, Esc gives the change up.
+                    ToolButton {
+                        id: backButton
+                        objectName: "appsFolderBack"
+                        visible: panel.inFolder
+                        x: panel.header.columnX
+                        y: panel.header.chipsY + (Tokens.launcherChipHeight - height) / 2
+                        navigation: "back"
+                        accessibleName: qsTr("All Apps")
+                        focusPolicy: Qt.NoFocus
+                        onClicked: root.controller.leaveFolder()
+
+                        FocusRing {
+                            shapeRadius: Tokens.radiusControl
+                            visible: root.controller.zone === "chips" && root.controller.chipFocus === "back"
+                        }
+                    }
+
+                    TextField {
+                        id: nameField
+                        objectName: "appsFolderName"
+
+                        // The name as kept: what an edit given up goes back to.
+                        readonly property string kept: panel.inFolder ? root.controller.nameOf(root.controller.folderId) : ""
+
+                        visible: panel.inFolder
+                        x: backButton.x + backButton.width + Tokens.spacingSm
+                        y: panel.header.chipsY + (Tokens.launcherChipHeight - height) / 2
+                        width: Math.min(Tokens.launcherFieldWidth, viewButton.x - Tokens.spacingSm - x)
+                        focusPolicy: Qt.ClickFocus
+                        maximumLength: 60
+                        Accessible.name: qsTr("Folder name")
+                        onKeptChanged: text = kept
+                        onEditingFinished: {
+                            root.controller.renameFolder(root.controller.folderId, text);
+                            text = kept;
+                        }
+                        Keys.onPressed: event => {
+                            if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Tab, Qt.Key_Down].indexOf(event.key) >= 0) {
+                                host.focusZone("grid");
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Escape) {
+                                text = kept;
+                                host.focusZone("grid");
+                                event.accepted = true;
+                            }
+                        }
+
+                        FocusRing {
+                            shapeRadius: Tokens.radiusControl
+                            visible: root.controller.zone === "chips" && root.controller.chipFocus === "name" && !nameField.activeFocus
+                        }
+                    }
+
+                    // The View menu: as icons or as a list, and the way back from an order of one's own to the names (A13).
+                    ToolButton {
+                        id: viewButton
+                        objectName: "appsView"
+                        x: panel.header.columnX + panel.header.columnWidth - width
+                        y: panel.header.chipsY + (Tokens.launcherChipHeight - height) / 2
+                        iconName: root.controller.listView ? "list" : "grid"
+                        accessibleName: qsTr("View")
+                        menuButton: true
+                        focusPolicy: Qt.NoFocus
+                        checked: root.controller.menuKey === root.controller.viewChip
+                        onClicked: win.openViewMenu()
+
+                        FocusRing {
+                            shapeRadius: Tokens.radiusControl
+                            visible: root.controller.zone === "chips" && root.controller.chipFocus === root.controller.viewChip
+                        }
+                    }
+
+                    // Scrolling grid, in the person's arrangement, alphabetical, or ranked while searching.
                     AppsGrid {
                         id: grid
 
@@ -500,6 +653,12 @@ Scope {
                         removable: item => root.controller.removableItem(item)
                         onDeleteRequested: item => root.controller.requestDelete(item)
                         onHoldStarted: root.controller.startEditing()
+                        list: root.controller.listView
+                        movable: root.controller.arranged.length > 1
+                        acceptsDrops: root.controller.folderId === ""
+                        onMenuRequested: (item, x, y) => win.openMenu(item.id, grid, x, y)
+                        onMovedTo: (id, index) => root.controller.place(id, index)
+                        onDroppedOnto: (id, target) => root.controller.dropOnto(id, target)
                         onContentYChanged: host.updateView()
                         onHeightChanged: host.updateView()
                     }
@@ -507,6 +666,7 @@ Scope {
                     // A search that matches no app, in the shared state form (StateMessage: body size, the secondary colour of
                     // the panel's Mist), a third of the way down the grid.
                     StateMessage {
+                        id: noResults
                         objectName: "appsNoResults"
                         x: grid.x
                         y: grid.y + grid.height * Tokens.launcherEmptyOffsetFraction
@@ -515,6 +675,51 @@ Scope {
                         visible: root.controller.items.length === 0
                         glyph: "search"
                         text: qsTr("No results")
+                    }
+
+                    // The ways on (audit A13-06; Search offers the same two): the Store, the web.
+                    Row {
+                        id: elsewhere
+                        objectName: "appsElsewhere"
+
+                        // Its two ends, for the arrows.
+                        function other(): void {
+                            const next = storeButton.activeFocus ? webButton : storeButton.visible ? storeButton : webButton;
+                            next.forceActiveFocus(Qt.TabFocusReason);
+                        }
+
+                        visible: root.controller.items.length === 0 && root.controller.searching
+                        x: grid.x + (grid.width - width) / 2
+                        y: grid.y + grid.height * Tokens.launcherEmptyOffsetFraction + noResults.height + Tokens.spacingMd
+                        spacing: Tokens.spacingSm
+
+                        Keys.onPressed: event => {
+                            const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+                            event.accepted = true;
+                            if (event.key === Qt.Key_Left || event.key === Qt.Key_Right)
+                                elsewhere.other();
+                            else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
+                                host.cycleZone(event.key === Qt.Key_Backtab || shift ? -1 : 1);
+                            else if (event.key === Qt.Key_Up || event.key === Qt.Key_Escape)
+                                host.focusZone("search");
+                            else
+                                event.accepted = false;
+                        }
+
+                        Button {
+                            id: storeButton
+                            visible: Apps.hasStore()
+                            push: true
+                            text: qsTr("Search the Store")
+                            onClicked: root.controller.searchElsewhere("store")
+                        }
+
+                        Button {
+                            id: webButton
+                            push: true
+                            text: qsTr("Search the Web")
+                            onClicked: root.controller.searchElsewhere("web")
+                        }
                     }
 
                     // The grid's pages (owner decision Q-53, docs/design-system.md section 12.22): a line of dashes along the panel's
@@ -541,6 +746,43 @@ Scope {
                         }
                     }
                 }
+            }
+
+            // The open menu (an item's, or View's), inside this window: it covers the screen and holds the keyboard. A press outside
+            // the menu closes it and is swallowed.
+            MouseArea {
+                anchors.fill: parent
+                z: 900
+                visible: root.controller.menuKey !== ""
+                acceptedButtons: Qt.AllButtons
+                onPressed: mouse => {
+                    const menu = menuLoader.item as PopupMenu;
+                    if (!menu || !menu.containsPoint(mouse.x, mouse.y))
+                        root.controller.menuKey = "";
+                }
+            }
+
+            Loader {
+                id: menuLoader
+
+                readonly property real menuWidth: (item as Item)?.width ?? 0
+                // The View menu hangs from its right edge, an item's from its top left (the pointer).
+                readonly property point placed: MenuPlace.place({x: root.controller.menuKey === root.controller.viewChip ? win.menuAt.x - menuWidth : win.menuAt.x, y: win.menuAt.y}, {w: menuWidth, h: (item as Item)?.height ?? 0}, {w: win.width, h: win.height}, Tokens.panelPopupMargin)
+
+                z: 901
+                x: placed.x
+                y: placed.y
+                active: root.controller.menuKey !== ""
+                sourceComponent: PopupMenu {
+                    // Over the panel's own icons, which no blur softens: the opaque Mist.
+                    opaque: true
+                    bounds: win.contentItem
+                    model: root.controller.menuModel
+                    accessibleName: root.controller.menuItem?.name ?? qsTr("View")
+                    onActivated: item => root.controller.runMenu(item.id)
+                    onCloseRequested: root.controller.menuKey = ""
+                }
+                onLoaded: (item as Item).forceActiveFocus()
             }
         }
     }

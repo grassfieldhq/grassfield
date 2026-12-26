@@ -126,7 +126,7 @@ function nodeName(name) {
 }
 
 // The wpctl argument lists of one press of a volume key on `node`, in order ([] for an unknown key): 5 points, never above `max`;
-// up gives a muted output its sound back.
+// up gives a muted output its sound back; `microphone` is the default source, whatever the output.
 function keyCommands(direction, node, max, muted) {
     if (direction === "up")
         return [["set-volume", "-l", String(max), node, "5%+"]].concat(muted ? [["set-mute", node, "0"]] : []);
@@ -134,6 +134,8 @@ function keyCommands(direction, node, max, muted) {
         return [["set-volume", node, "5%-"]];
     if (direction === "mute")
         return [["set-mute", node, "toggle"]];
+    if (direction === "microphone")
+        return [["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]];
     return [];
 }
 

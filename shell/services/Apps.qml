@@ -381,6 +381,12 @@ Singleton {
         Quickshell.execDetached(context);
     }
 
+    // The MIME types a file's name says, its own first, then those it is a kind of (DockModel.mimeTypesOf); [] for none, or before the
+    // database is read.
+    function mimeTypes(path: string): var {
+        return mimeData && mimeData.ready ? DockModel.mimeTypesOf(path, mimeData) : [];
+    }
+
     // The theme's icon for the type a file's name says: its own ("text-csv"), else that of its family in the shared database ("application/
     // epub+zip": x-office-document), "" when the theme has neither or the database is not read yet. The rule of Files (QMimeType).
     function typeIcon(path: string): string {
@@ -395,13 +401,18 @@ Singleton {
     // MimeType keys of the desktop entries and the shared MIME database (dock/mime-data.sh), rebuilt with the entry list.
     // Until it has loaded nothing accepts a drop.
     property var mimeData: DockModel.parseMimeData("")
+    // The database was read once, with something in it or not: who needs it to draw waits for this, never for its content.
+    property bool mimeRead: false
 
     Process {
         id: mimeScan
         property bool again: false
         command: ["sh", Quickshell.shellPath("dock/mime-data.sh")]
         stdout: StdioCollector {
-            onStreamFinished: root.mimeData = DockModel.parseMimeData(text)
+            onStreamFinished: {
+                root.mimeData = DockModel.parseMimeData(text);
+                root.mimeRead = true;
+            }
         }
         onRunningChanged: {
             if (!running && again) {
@@ -642,20 +653,74 @@ Singleton {
     // environment. A real session runs the command unchanged, in a scope of its own (the application it opens lives there).
     function openDetached(argv: var): void {
         if (!devSession) {
-            const environment = launchEnvironment();
-            const open = folderAware(argv);
-            whenScopeKnown(() => {
-                if (Object.keys(environment).length === 0)
-                    Quickshell.execDetached(root.scoped(open));
-                else
-                    Quickshell.execDetached({
-                        "command": root.scoped(open),
-                        "environment": environment
-                    });
-            });
+            startDetached(folderAware(argv));
             return;
         }
         devOpen(argv);
+    }
+
+    // An argv that starts applications, in a scope of its own, with the environment every launch gets.
+    function startDetached(argv: var): void {
+        const environment = launchEnvironment();
+        whenScopeKnown(() => {
+            if (Object.keys(environment).length === 0)
+                Quickshell.execDetached(root.scoped(argv));
+            else
+                Quickshell.execDetached({
+                    "command": root.scoped(argv),
+                    "environment": environment
+                });
+        });
+    }
+
+    // Shows a file or a folder in Files, selected in its folder: the desktops' common request (org.freedesktop.FileManager1, ShowItems)
+    // when a program of Grassfield answers it, else its folder is opened (show-items.sh). A dev session opens the folder.
+    function showInFiles(path: string): void {
+        const folder = path.slice(0, Math.max(1, path.lastIndexOf("/")));
+        if (devSession)
+            openDetached(["gio", "open", folder]);
+        else
+            startDetached(["bash", Quickshell.shellPath("services/show-items.sh"), AppLaunch.fileUrl(path), folder]);
+    }
+
+    // Whether an app is kept in the Dock, and keeping it there or not (the Dock's own list and rules, DockModel).
+    function inDock(id: string): bool {
+        return Settings.dockPinned.some(kept => DockModel.sameApp(kept, id, app => root.lookup(app)));
+    }
+
+    function keepInDock(id: string, keep: bool): void {
+        const find = app => root.lookup(app);
+        Settings.setDockPinned(keep ? DockModel.pin(Settings.dockPinned, id, find) : DockModel.unpinKey(Settings.dockPinned, id, find));
+    }
+
+    // The Store (Apps' Remove, "Search the Store"): a dev session runs the tree's own build (apps/store/build-direct.sh), a real one the
+    // installed program.
+    readonly property string storeProgram: Mode.dev ? (Mode.devValue("STORE_CMD") || Quickshell.shellPath("../.dev/build/grassfield-store")) : "grassfield-store"
+
+    function hasStore(): bool {
+        return DesktopEntries.byId("org.grassfield.Store") !== null;
+    }
+
+    // One page of the Store (`--page=`), through the launch path of every app of Grassfield (ADR-0011): its own scope in a real session (a
+    // restart of the shell never closes it, and it never shares the shell's CPU quota), the pointer size and colour theme the person chose.
+    function openStore(args: var): void {
+        whenScopeKnown(() => Quickshell.execDetached({
+                "command": root.scoped([root.storeProgram].concat(args)),
+                "environment": root.ownAppEnvironment()
+            }));
+    }
+
+    // Search and Apps found nothing for these words: the Store's own search, or the person's browser with its own search engine
+    // (search-web.sh). A dev session starts no browser (its open policy refuses the address).
+    function searchStore(words: string): void {
+        openStore(["--page=search:" + words.slice(0, 200)]);
+    }
+
+    function searchWeb(words: string): void {
+        if (devSession)
+            openDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(words)]);
+        else
+            startDetached(["sh", Quickshell.shellPath("services/search-web.sh"), words]);
     }
 
     // A short helper that is not an application (gio trash): never in a scope of its own, only an application is. Same

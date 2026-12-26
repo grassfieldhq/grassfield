@@ -13,6 +13,20 @@ TestCase {
     visible: true
     when: windowShown
 
+    // A2a-31: the names that start with what is typed come first, then a word that does, then the rest; accents and case do not count.
+    function test_searchLayouts() {
+        const all = [{layout: "es", variant: "ast", name: "Asturien (Espagne, avec le H et le L pointés)", english: "Asturian (Spain)"},
+            {layout: "es", variant: "cat", name: "Catalan (Espagne)", english: "Catalan (Spain)"}, {layout: "es", variant: "", name: "Espagnol", english: "Spanish"},
+            {layout: "latam", variant: "", name: "Espagnol (Amérique latine)", english: "Spanish (Latin American)"}, {layout: "fr", variant: "", name: "Français", english: "French"}];
+        compare(Keyboard.searchLayouts(all, "espag").map(l => l.name.split(" ")[0]), ["Espagnol", "Espagnol", "Asturien", "Catalan"]);
+        compare(Keyboard.searchLayouts(all, "ÉSPAGNOL").length, 2);
+        compare(Keyboard.searchLayouts(all, "spanish")[0].layout, "es");
+        compare(Keyboard.searchLayouts(all, "latine").map(l => l.layout), ["latam"]);
+        compare(Keyboard.searchLayouts(all, "fr").map(l => l.layout), ["fr"]);
+        compare(Keyboard.searchLayouts(all, "").length, 5);
+        compare(Keyboard.searchLayouts(all, "zzz"), []);
+    }
+
     function test_parseAndSerialize() {
         compare(Keyboard.parse(""), {});
         const text = Keyboard.serialize({rate: 15, delay: 600, sources: [{layout: "us", variant: ""}, {layout: "fr", variant: "bepo"}]});
@@ -40,13 +54,29 @@ TestCase {
         compare(Keyboard.serialize({rate: 500, delay: 7, sources: [{layout: "US", variant: ""}]}).indexOf("="), -1);
     }
 
+    // Hyprland takes at most 2000 ms: a longer delay in the file is no delay at all, never an error across the screen (A12-05).
+    function test_delayWithinTheCompositorsLimit() {
+        compare(Keyboard.parse("return {\n  repeat_delay = 3000,\n}\n"), {});
+        compare(Keyboard.parse("return {\n  repeat_delay = 2000,\n}\n"), {delay: 2000});
+        verify(Keyboard.DELAYS.every(d => d <= Keyboard.MAX_DELAY));
+        compare(Keyboard.serialize({delay: 2500}).indexOf("repeat_delay"), -1);
+    }
+
+    function test_superAloneAndWindowsKeys() {
+        const text = Keyboard.serialize({superAlone: "off", windowsKeys: true});
+        verify(text.indexOf('super_alone = "off",') > 0 && text.indexOf("windows_keys = true,") > 0, text);
+        compare(Keyboard.parse(text), {superAlone: "off", windowsKeys: true});
+        compare(Keyboard.parse('return {\n  super_alone = "on",\n  windows_keys = "yes",\n}\n'), {});
+    }
+
     function test_sessionAndStops() {
         compare(Keyboard.sessionSources("KEYMAP=fr\nXKBLAYOUT=fr\nXKBVARIANT=bepo\n"), [{layout: "fr", variant: "bepo"}]);
         compare(Keyboard.sessionSources('XKBLAYOUT="us,de"\nXKBVARIANT=",nodeadkeys"\n'), [{layout: "us", variant: ""}, {layout: "de", variant: "nodeadkeys"}]);
         compare(Keyboard.sessionSources(""), [{layout: "us", variant: ""}]);
-        // Omarchy's 40 and 250 are stops: the session's values sit on a stop.
+        // The session's 40 a second and half a second are stops, and so is Omarchy's 250 ms.
         compare(Keyboard.RATES[Keyboard.nearestIndex(Keyboard.RATES, Keyboard.SESSION_RATE)], 40);
-        compare(Keyboard.DELAYS[Keyboard.nearestIndex(Keyboard.DELAYS, Keyboard.SESSION_DELAY)], 250);
+        compare(Keyboard.DELAYS[Keyboard.nearestIndex(Keyboard.DELAYS, Keyboard.SESSION_DELAY)], 500);
+        verify(Keyboard.DELAYS.indexOf(250) >= 0);
         compare(Keyboard.RATES.length, 8);
         compare(Keyboard.DELAYS.length, 6);
         compare(Keyboard.RATES[0], 0);
@@ -82,6 +112,11 @@ TestCase {
             property string bindingsFile: "/nowhere/bindings.lua"
             property var files: ({})
             property var writes: []
+            property var asked: []
+            signal finished(string tag, bool ok, string output)
+            function query(argv: var, tag: string): void {
+                asked.push(argv.join(" ") + " " + tag);
+            }
             // ADR-0045: a command on PATH (none here) and Omarchy's read-only checks (recorded nowhere: no answer comes).
             function hasCommand(name: string): bool {
                 return false;
@@ -119,7 +154,7 @@ TestCase {
         const page = createTemporaryObject(comp, testCase, {backend: backend, store: store, width: 700, height: 900});
         // Nothing chosen: the session's values and layout.
         compare(page.rateIndex, 6);
-        compare(page.delayIndex, 5);
+        compare(page.delayIndex, Keyboard.DELAYS.indexOf(500));
         compare(page.sources, [{layout: "fr", variant: ""}]);
         page.change("rate", 15);
         compare(backend.writes.length, 1);
@@ -128,6 +163,27 @@ TestCase {
         page.setSources([{layout: "fr", variant: ""}, {layout: "us", variant: "intl"}]);
         compare(Keyboard.parse(backend.writes[1].text), {rate: 15, sources: [{layout: "fr", variant: ""}, {layout: "us", variant: "intl"}]});
         compare(page.sources.length, 2);
+    }
+
+    // The list is what the compositor answers when the button is pressed (A3-06), an empty one when it does not.
+    function test_shortcutsAreAskedToTheCompositor() {
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/KeyboardPage.qml"));
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: createTemporaryObject(fakeStore, testCase), width: 700, height: 900});
+        shortcutsSpy.target = page;
+        const answer = JSON.stringify([{modmask: 64, key: "", keycode: 11, description: "Go", release: false, submap: ""}]);
+        backend.finished("keyboard.binds", true, answer);
+        compare(shortcutsSpy.signalArguments[0][0], answer);
+        compare(shortcutsSpy.signalArguments[0][1], null, "no table of the keyboards there");
+        backend.finished("keyboard.binds", false, "");
+        compare(shortcutsSpy.signalArguments[1][0], "");
+        backend.finished("other", true, "");
+        compare(shortcutsSpy.count, 2);
+    }
+
+    SignalSpy {
+        id: shortcutsSpy
+        signalName: "shortcutsRequested"
     }
 
     SignalSpy {
@@ -259,6 +315,88 @@ TestCase {
         compare(Keyboard.loginKeyboard([{layout: "us; rm", variant: ""}]), null);
         verify(!Keyboard.sameSources([{layout: "us", variant: ""}], [{layout: "us", variant: "intl"}]));
         verify(Keyboard.sameSources([{layout: "us"}], [{layout: "us", variant: ""}]));
+    }
+
+    // A12-01 (ADR-0083): Omarchy's input methods stand beside the layouts: offered first, added in Omarchy's terminal, listed from fcitx5's
+    // profile and taken out through it.
+    Component {
+        id: methodBackend
+        QtObject {
+            property string configFile: "/home/u/.config/grassfield/grassfield.json"
+            property bool omarchy: true
+            property string profile: "[Groups/0]\nName=Default\nDefault Layout=fr\n[Groups/0/Items/0]\nName=keyboard-fr\nLayout=\n[Groups/0/Items/1]\nName=hangul\nLayout=us\n"
+            property var ops: []
+            signal finished(string tag, bool ok, string output)
+            signal failed(string tag, string reason)
+            function readText(path: string): var {
+                return path === "/home/u/.config/fcitx5/profile" ? {ok: true, exists: true, text: profile} : {ok: false, exists: false, text: ""};
+            }
+            function hasCommand(name: string): bool {
+                return omarchy && name === "omarchy-setup-input";
+            }
+            function act(what: string, op: var, tag: string): bool {
+                ops.push(op);
+                return true;
+            }
+            function busy(tag: string): bool {
+                return false;
+            }
+        }
+    }
+
+    // An object that lives as long as the test case (a page reads it until it is gone).
+    function made(component: Component, properties: var): var {
+        return component.createObject(testCase, properties);
+    }
+
+    function test_inputMethods() {
+        const backend = testCase.made(methodBackend, {});
+        const sheet = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/InputSourcesSheet.qml")), testCase, {width: 700, height: 900, backend: backend, system: backend});
+        const layouts = {names: {fr: "French"}, all: [{layout: "jp", variant: "", name: "Japonais", english: "Japanese"}, {layout: "jp", variant: "kana", name: "Japonais (Kana)", english: "Japanese (Kana)"}]};
+        let asked = null;
+        const setups = [];
+        sheet.addRequested.connect((l, used, offered) => asked = {layouts: l, used: used, offered: offered});
+        sheet.methodRequested.connect(id => setups.push(id));
+        sheet.openWith([{layout: "fr", variant: ""}], layouts);
+        compare(sheet.methods, ["hangul"]);
+        verify(findChild(sheet, "inputMethods").visible);
+        verify(sheet.message.indexOf("Ctrl+Space") > 0);
+        compare(sheet.offered().map(m => m.method), ["mozc", "pinyin", "chewing", "cangjie5"], "the one in use is not offered again");
+        sheet.addRequested(layouts, sheet.sources, sheet.offered());
+        // The picker: the method first for "japan" in either language, then the layouts of that name.
+        const picker = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/LayoutPickerSheet.qml")), testCase, {width: 700, height: 900});
+        const picked = [];
+        picker.picked.connect(s => picked.push(s));
+        picker.openWith(asked.layouts, asked.used, asked.offered);
+        picker.setField("japan");
+        compare(picker.matches.map(m => m.method ?? m.layout + m.variant), ["mozc", "jp", "jpkana"]);
+        picker.setField("日本");
+        compare(picker.matches.map(m => m.method), ["mozc"]);
+        // The picker is closed by then: the sheet that follows keeps the keyboard.
+        const open = [];
+        picker.picked.connect(() => open.push(picker.shown));
+        picker.confirm();
+        compare(picked, [{method: "mozc"}]);
+        compare(open, [false]);
+        sheet.add(picked[0]);
+        compare(setups, ["input-mozc"]);
+        verify(!sheet.shown, "Omarchy's sheet follows");
+        compare(sheet.sources.length, 1, "no layout was added");
+        // Taken out: fcitx5 is given the rest, then asked to keep it.
+        sheet.openWith([{layout: "fr", variant: ""}], layouts);
+        sheet.removeMethod("hangul");
+        compare(backend.ops[0].slice(6), ["SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "1", "keyboard-fr", ""]);
+        backend.finished("input-method.act", true, "");
+        compare(backend.ops[1].slice(6), ["Save"]);
+        backend.profile = backend.profile.replace(/\[Groups\/0\/Items\/1\][^]*$/, "");
+        backend.finished("input-method-save.act", true, "");
+        compare(sheet.methods, []);
+        verify(!findChild(sheet, "inputMethods").visible);
+        sheet.removeMethod("hangul");
+        verify(sheet.errorText !== "");
+        // Without Omarchy's command nothing is offered.
+        backend.omarchy = false;
+        compare(sheet.offered(), []);
     }
 
     function test_inputSourcesDrag() {

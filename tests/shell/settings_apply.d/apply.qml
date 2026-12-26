@@ -68,6 +68,7 @@ ShellRoot {
         ["desktop.sortBy", "name", () => Settings.desktopSortBy === "name"],
         ["desktop.sortBy", "bogus", () => Settings.desktopSortBy === "none"],
         ["desktop.showVolumes", false, () => Settings.desktopShowVolumes === false],
+        ["desktop.groupKinds", true, () => Settings.desktopGroupKinds === true],
         ["menubar.showBackground", true, () => Settings.menubarShowBackground === true],
         ["menubar.autoHide", "always", () => Settings.menubarAutoHide === "always"],
         ["menubar.autoHide", "bogus", () => Settings.menubarAutoHide === "fullscreen"],
@@ -170,7 +171,9 @@ ShellRoot {
         ["icons.folderColor", "#8e5bea", () => Settings.folderColor === "#8e5bea"],
         ["pointer.size", 48, () => Settings.pointerSize === 48],
         ["pointer.outlineColor", "#ff0000", () => Settings.pointerOutlineColor === "#ff0000"],
-        ["pointer.fillColor", "#00ff00", () => Settings.pointerFillColor === "#00ff00"]
+        ["pointer.fillColor", "#00ff00", () => Settings.pointerFillColor === "#00ff00"],
+        ["pointer.doubleClickMs", 900, () => Settings.doubleClickMs === 900],
+        ["pointer.openWithOneClick", true, () => Settings.openWithOneClick === true]
     ]
 
     // As shell.qml: the settings drive Appearance (appearance is "light" from the first step on).

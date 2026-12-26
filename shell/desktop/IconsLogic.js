@@ -56,6 +56,12 @@ function labelLines(name, fits, elide) {
     return rest === "" ? first : first + "\n" + (fits(rest) ? rest : elide(rest));
 }
 
+// The label of a group: its name over `note` ("12 files"), or, when the name does not fit on one line, the name on two with the number
+// after it ("Feuilles de" / "calcul (3)"): the name is never cut to make room for the count.
+function groupLabel(name, note, count, fits, elide) {
+    return fits(name) && fits(note) ? name + "\n" + note : labelLines(name + " (" + count + ")", fits, elide);
+}
+
 // ---- grid ---------------------------------------------------------------------------------------
 
 // {cols, rows} that fit in a work area of w x h px.
@@ -618,7 +624,132 @@ function parseClipboardProbe(text) {
 
 // A drive on the desktop is named in the layout, the selection and the positions by its mount point: a file's name never has a "/".
 function isVolume(name) {
-    return typeof name === "string" && name.startsWith("/");
+    return typeof name === "string" && name.startsWith("/") && !isGroup(name);
+}
+
+// ---- the files grouped by kind (Group by Kind, desktop.groupKinds) ---------------------------------
+
+// A group's key in the layout: "/group/<kind>" (a drive's key is a path under /run/media, and no file name has a slash).
+const GROUP = "/group/";
+
+function groupKey(kind) {
+    return GROUP + kind;
+}
+
+function isGroup(name) {
+    return typeof name === "string" && name.startsWith(GROUP);
+}
+
+// A file or a folder of the desktop, and nothing else of its layout.
+function isFile(name) {
+    return typeof name === "string" && name !== "" && !name.startsWith("/");
+}
+
+// The kinds, in the order of their groups on the desktop, with the theme's icon of each (freedesktop's generic names). The words and
+// the rules are those of Files (View > Group By > Kind: FileLogic::kindCategoryOf, compared by tests/unit/tst_desktopicons.qml).
+const KINDS = ["pdf", "document", "spreadsheet", "presentation", "image", "movie", "music", "application", "archive", "other"];
+const KIND_ICONS = {pdf: "application-pdf", document: "x-office-document", spreadsheet: "x-office-spreadsheet", presentation: "x-office-presentation",
+    image: "image-x-generic", movie: "video-x-generic", music: "audio-x-generic", application: "application-x-executable",
+    archive: "package-x-generic", other: "text-x-generic"};
+const KIND_RULES = [
+    ["pdf", ["application/pdf"], []],
+    ["presentation", ["application/vnd.oasis.opendocument.presentation", "application/vnd.ms-powerpoint", "application/x-iwork-keynote-sffkey"],
+        ["application/vnd.openxmlformats-officedocument.presentationml."]],
+    ["spreadsheet", ["application/vnd.oasis.opendocument.spreadsheet", "application/vnd.ms-excel", "text/csv", "text/tab-separated-values"],
+        ["application/vnd.openxmlformats-officedocument.spreadsheetml."]],
+    ["image", [], ["image/"]],
+    ["movie", [], ["video/"]],
+    ["music", [], ["audio/"]],
+    ["application", ["application/x-desktop", "application/x-executable", "application/vnd.appimage", "application/x-pie-executable"], []],
+    ["archive", ["application/zip", "application/x-tar", "application/gzip", "application/x-7z-compressed", "application/x-xz", "application/x-bzip2",
+        "application/zstd", "application/vnd.rar", "application/x-rar", "application/x-compressed-tar", "application/x-cd-image"], []],
+    ["document", ["application/rtf", "application/msword", "application/vnd.oasis.opendocument.text", "application/epub+zip", "text/plain"],
+        ["application/vnd.openxmlformats-officedocument.wordprocessingml.", "text/"]]
+];
+
+// The kind of a file from its MIME types, its own first, then those it is a kind of.
+function kindOf(mimeTypes) {
+    for (const type of mimeTypes || []) {
+        for (const [kind, exact, prefixes] of KIND_RULES) {
+            if (exact.indexOf(type) >= 0 || prefixes.some(p => type.startsWith(p)))
+                return kind;
+        }
+    }
+    return "other";
+}
+
+// The items of a grouped desktop from its names in their order (`ordered`): the folders, then one item for each kind, in the order of
+// KINDS: its group when it has several files, the file itself when it is alone (a group of one would only hide a name). `kind(name)`:
+// kindOf's answer; `isDir(name)`. Returns {items: [name or group key], groups: {group key: [names]}}.
+function groupItems(ordered, kind, isDir) {
+    const items = [];
+    const by = {};
+    for (const n of ordered) {
+        if (isDir(n)) {
+            items.push(n);
+            continue;
+        }
+        const k = kind(n);
+        (by[k] = by[k] || []).push(n);
+    }
+    const groups = {};
+    for (const k of KINDS) {
+        const names = by[k] || [];
+        if (names.length > 1) {
+            items.push(groupKey(k));
+            groups[groupKey(k)] = names;
+        } else if (names.length === 1) {
+            items.push(names[0]);
+        }
+    }
+    return {items: items, groups: groups};
+}
+
+// The layout of a grouped desktop: the items one after the other, the files of the open group (`open`, its key, "" for none) right
+// after its own tile. A group with more files than there is room for shows the first ones, then a tile that says how many are not
+// shown, so that opening one group never hides the others. Returns layoutAll's {lay, more}, and `run`: the slots of the open group, its
+// tile first, for the plate behind it.
+function layoutGrouped(items, groups, open, cols, rows, blocked) {
+    const count = n => isGroup(n) ? groups[n].length : 1;
+    const free = Object.keys(arrange(Array.from({length: cols * rows}, (_, i) => "s" + i), cols, rows, blocked)).length;
+    if (items.length > free) {
+        // Not even the closed groups have room: the last slot says so, as on a desktop that is not grouped.
+        const lay = arrange(items.slice(0, Math.max(0, free - 1)), cols, rows, blocked);
+        const at = arrange(items.slice(0, Math.max(0, free - 1)).concat([MORE]), cols, rows, blocked)[MORE];
+        const left = items.slice(Math.max(0, free - 1)).reduce((sum, n) => sum + count(n), 0);
+        return {lay: lay, more: at ? {col: at.col, row: at.row, count: left} : null, run: []};
+    }
+    const inside = own(groups, open) || [];
+    const room = free - items.length;
+    const all = inside.length <= room;
+    const shown = all ? inside : inside.slice(0, Math.max(0, room - 1));
+    const list = [];
+    for (const n of items) {
+        list.push(n);
+        if (n === open)
+            list.push(...shown, ...(all || room < 1 ? [] : [MORE]));
+    }
+    const lay = arrange(list, cols, rows, blocked);
+    const at = lay[MORE];
+    const run = inside.length === 0 ? [] : [open].concat(shown, at ? [MORE] : []).map(n => lay[n]);
+    delete lay[MORE];
+    return {lay: lay, more: at ? {col: at.col, row: at.row, count: inside.length - shown.length} : null, run: run};
+}
+
+// The key of the "N more" tile in a layout.
+const MORE = "/";
+
+// The columns of slots of a run, unbroken from top to bottom: [{col, row, rows}] (a widget in the way starts another one).
+function runColumns(run) {
+    const out = [];
+    for (const s of run) {
+        const last = out[out.length - 1];
+        if (last && last.col === s.col && last.row + last.rows === s.row)
+            last.rows++;
+        else
+            out.push({col: s.col, row: s.row, rows: 1});
+    }
+    return out;
 }
 
 // The removable drives in use, from `findmnt --poll -P -o ACTION,TARGET,SOURCE,LABEL` lines or a first `findmnt -P -o
@@ -793,11 +924,13 @@ function launcherVerdict(launcher, installed, allowed) {
 // Whether the desktop may show its icons: the surface is sized, the settings file was read (the Dock edge and size move the
 // grid), the widgets file was read (widgets block slots), the positions file was read and the folder's first complete listing
 // is in. Before that nothing is exposed (not a default layout, not an empty or partial folder), so no icon appears and then
-// moves or goes. `in` is {width, height, settings, widgets, positions, listed}.
+// moves or goes. `in` is {width, height, settings, widgets, positions, listed,
+// kinds}: `kinds` is false while the files are to be grouped by kind and their types cannot be told yet.
 function settledOn(inputs) {
     if (!inputs)
         return false;
-    return inputs.width > 0 && inputs.height > 0 && inputs.settings === true && inputs.widgets === true && inputs.positions === true && inputs.listed === true;
+    return inputs.width > 0 && inputs.height > 0 && inputs.settings === true && inputs.widgets === true && inputs.positions === true && inputs.listed === true
+        && inputs.kinds !== false;
 }
 
 // Desktop folder: the configured override, else the XDG desktop dir, else ~/Desktop. An XDG answer

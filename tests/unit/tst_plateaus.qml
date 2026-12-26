@@ -31,7 +31,8 @@ TestCase {
             edgeMargin: Tokens.spacingMd,
             maxTiers: Tokens.plateausMaxTiers,
             revealZone: Tokens.plateausRevealZone,
-            labelRoom: Tokens.plateausLabelRoom
+            labelRoom: Tokens.plateausLabelRoom,
+            ringRoom: 2 * (Tokens.selectionRingWidth + Tokens.selectionRingGap)
         })
     readonly property var screen: ({x: 0, y: 0, width: 1920, height: 1080})
     readonly property var insets: ({left: 0, top: Tokens.menubarHeight, bottom: 0})
@@ -125,7 +126,8 @@ TestCase {
         compare(Tiers.capacity(100, t), 1);
         compare(Tiers.capacity(100000, t), Tokens.plateausMaxTiers);
         compare(Tiers.tileCount(0, 1000, t), 1);
-        compare(Tiers.tileCount(20, 1000, t), Tiers.capacity(1000, t));
+        compare(Tiers.tileCount(20, 1000, t), Tiers.capacity(1000 - Tiers.moreHeight(t), t), "the line that says how many more has its place");
+        compare(Tiers.tileCount(Tiers.capacity(1000, t), 1000, t), Tiers.capacity(1000, t), "every group fits: no line, no place kept");
         for (const h of [300, 652, 964]) {
             const n = Tiers.capacity(h, t);
             verify(Tiers.stackHeight(n, t) <= h || n === 1, h + ": " + n + " tiers fit");
@@ -178,6 +180,35 @@ TestCase {
         verify(g.surface.w >= g.box.x + g.box.w + Tokens.plateausLabelRoom, "room for a plate's full name beside it");
         compare(g.edge.w, Tokens.plateausRevealZone);
         compare(g.edge.h, g.surface.h);
+    }
+
+    // Audit of 2026-12-25, A3-09: the ring round the front tier has its room under it, Dock or no Dock.
+    function test_theFrontTiersRingIsWhole() {
+        for (const ins of [insets, {left: 0, top: insets.top, bottom: 90}]) {
+            const g = Tiers.geometry(screen, ins, 2, t);
+            const foot = g.tiers[0].outline.y + g.tiers[0].outline.h;
+            verify(g.surface.h - foot >= Tokens.selectionRingWidth + Tokens.selectionRingGap, "under the front tier: " + (g.surface.h - foot));
+            verify(g.surface.y + g.surface.h <= screen.y + screen.height, "on the display");
+            compare(g.surface.y + foot, screen.y + screen.height - Math.max(ins.bottom, t.edgeMargin), "the tier stays where it was");
+        }
+    }
+
+    // S1-28: the groups that have no tier are told, on a line over the last one.
+    function test_theGroupsThatDoNotFitAreTold() {
+        const ins = {left: 0, top: Tokens.menubarHeight, bottom: 80};
+        const small = {x: 0, y: 0, width: 1366, height: 768};
+        const avail = small.height - ins.top - t.edgeMargin - ins.bottom;
+        const n = Tiers.tileCount(8, avail, t);
+        verify(n >= 3 && n < 8, "tiers: " + n);
+        compare(Tiers.moreCount(8, n), 8 - n);
+        compare(Tiers.moreCount(n, n), 0);
+        const g = Tiers.geometry(small, ins, n, t, 8 - n);
+        const last = g.tiers[n - 1];
+        verify(g.more !== null && g.more.y >= 0 && g.more.y + g.more.h <= last.tile.y, "over the last tier, on the surface");
+        compare([g.more.x, g.more.w, g.more.h], [last.plate.x, last.plate.w, t.plateHeight], "a plate as the tier's own");
+        verify(inside(g.more, g.box), "the pointer reaches it");
+        compare(Tiers.geometry(small, ins, n, t, 0).more, null);
+        compare(Tiers.geometry(small, ins, n, t).more, null);
     }
 
     function test_aDockOnTheLeftPushesTheTiersRight() {
@@ -425,7 +456,7 @@ TestCase {
         let b;
         while ((b = bind.exec(lua)) !== null)
             verify(!/\bStages?\b/i.test(b[1]), "a shortcut's description: " + b[1]);
-        verify(lua.indexOf("\"Bring Plateau \" .. n .. \" forward\"") > 0);
+        verify(lua.indexOf("\"Bring plateau 1 to 4 forward\"") > 0);
         verify(lua.indexOf("bind(\"SUPER + ALT + P\", \"Focus the plateaus\", shell(\"stages\", \"keyboard\"))") > 0, "the keyboard's way in");
         compare(SearchIndex.matchPages(SearchIndex.pages(), "plateaus")[0].page.id, "windows", "Search and Settings find the page by the word");
     }

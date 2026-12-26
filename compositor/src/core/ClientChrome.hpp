@@ -88,6 +88,8 @@ namespace gf::chrome {
         bool     clientHasObject = false;
         bool     framed          = false;
         bool     csdChrome       = false;
+        bool     chromium        = false; // the client is Chromium or built on it (enginePakPath), not one of its web apps
+        bool     fixedSize       = false; // the window cannot be resized (a splash screen)
     };
 
     // The client draws its own title bar, proved by the protocol alone: a KDE client request, or a decoration manager bound,
@@ -103,7 +105,18 @@ namespace gf::chrome {
     // is client_side; server_side, a mode left to the compositor (0) or any other value keeps the plugin's titlebar (its
     // "system title bar", which Omarchy 4.6 sets in every Chromium profile). A KDE client request still proves a header bar
     // first, and without an xdg object the rules above decide, as for any window.
+    // The same request tells the same thing for every other window of Chromium's engine (Brave, Edge, Electron applications:
+    // audit of 2026-12-25, A11-16), whose frameless windows draw their own controls: a list of names cannot follow them. Not a
+    // window of fixed size (a splash screen draws none), nor a browser's web app ("chrome-<site>-<profile>", isWebApp), which asks
+    // for no frame and draws none.
     bool drawsOwnTitlebar(const DecorationRequest& request);
+    // The file that lies beside the program of every Chromium and Electron release, as seen from the client's own root (a
+    // Flatpak's paths are its sandbox's): "/proc/<pid>/root/<dir>/chrome_100_percent.pak"; "" for no program. `exe`: what
+    // /proc/<pid>/exe names, " (deleted)" after an update included.
+    std::string enginePakPath(std::string_view exe, int pid);
+    // The app id of a browser's web app window.
+    bool isWebApp(std::string_view appId);
+
 
     // What one commit shows of a window's frame: its xdg window geometry (xdg_surface.set_window_geometry, surface-local,
     // layout px) against its surface (surfaceW x surfaceH, layout px). xdg-shell defines the window geometry as the window's
@@ -124,6 +137,20 @@ namespace gf::chrome {
     };
     FrameRead frameRead(const titlebar::Rect& geometry, double surfaceW, double surfaceH);
 
+    // Whether a window that opened without a frame is asked to show the one it may have (told for a moment that it is not maximized). GTK 4 is
+    // the toolkit that knows KDE's decoration protocol only. It makes an object for a window without a header bar and none for a window that
+    // draws its own, whose shadow is the proof (the frame read at the map); but a window that asks to be maximized from its start, as
+    // every one closed while it believed it was, opens without its shadow, and looks like one that draws no bar at all: it got a second
+    // title bar (audit of 2026-12-25, A2b-04). `framed`: proved already, by an earlier window of the application.
+    bool asksForFrame(bool kdeManager, bool xdgManager, bool clientHasObject, bool framed, FrameRead atMap);
+    // The commits a window told that it is at its own size may make, once it acknowledged it, before it is told again that it is maximized, when
+    // none shows a frame.
+    inline constexpr uint8_t kNormalCommitsMax = 6;
+    // A window's box grew by the margin of the frame it showed when it was asked to: larger on a side by kFrameGrowthMax at most, smaller on
+    // none, and in its place. Anything else is the person's or the session's doing.
+    inline constexpr double kFrameGrowthMax = 64.0;
+    bool grewForFrame(const titlebar::Rect& before, const titlebar::Rect& now);
+
     // Whether a window draws its own frame, from its frame reads.
     //   Kept: a frame read at the window's first buffer (`firstBuffer`: the map, not the plugin's start over windows already
     //   mapped), or kFrameReadsToKeep consecutive Inside reads, is the window's for its life: only its negotiation can take
@@ -143,9 +170,13 @@ namespace gf::chrome {
     inline constexpr uint8_t kFrameReadsToKeep   = 4;
     class CFrameEvidence {
       public:
-        void atMap(FrameRead read, bool firstBuffer);
+        // `known`: a window of the same application drew its own frame before, in this session: one that opens without its frame
+        // (enlarged when it was last closed) is one of them from its first buffer.
+        void atMap(FrameRead read, bool firstBuffer, bool known = false);
         // A commit's read; true when framed() changed.
         bool onCommit(FrameRead read, bool sized);
+        // The window showed its frame when it was asked to (asksForFrame): the window's for its life.
+        void prove();
         bool framed() const;
         bool kept() const;
 
@@ -162,7 +193,8 @@ namespace gf::chrome {
     // or anything else. Exact names.
     enum class DecorationInterface : uint8_t {
         Other,
-        Manager,
+        XdgManager,
+        KdeManager,
         Object,
     };
     DecorationInterface decorationInterface(std::string_view interfaceName);

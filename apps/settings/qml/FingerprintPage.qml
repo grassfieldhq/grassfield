@@ -99,6 +99,17 @@ SettingsPage {
     }
 
 
+    // Looked for, and none: said, so that nobody searches this page for it (audit 2, A2a-27).
+    SettingsGroup {
+        objectName: "noReader"
+        visible: root.reader === false
+        caption: qsTr("Fingerprint")
+
+        EmptyListRow {
+            text: qsTr("No fingerprint reader was found on this computer.")
+        }
+    }
+
     // Before Omarchy's setup: one row with Set Up….
     SettingsGroup {
         visible: root.reader === true && !root.fingerprintSetUp

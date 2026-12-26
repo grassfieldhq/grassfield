@@ -186,6 +186,9 @@ TestCase {
         compare(parse(nm({}, {ssid: "Caf\u00e9\n\u202eevil"})).message.network.ssid, "Caf\u00e9 evil", "the SSID flattened");
         for (const security of ["wpa3", "wep"])
             verify(parse(nm({}, {security: security})).ok, security);
+        // The password given before was refused.
+        compare(m.network.retry, false);
+        compare(parse(nm({}, {retry: true})).message.network.retry, true);
     }
 
     function test_networkPromptRefused_data() {
@@ -194,6 +197,7 @@ TestCase {
             {tag: "texts", p: nm({texts: {title: "Authentication required"}})},
             {tag: "missing network", p: (() => { const p = nm(); delete p.network; return p; })()},
             {tag: "network extra key", p: nm({}, {password: "x"})},
+            {tag: "retry not true", p: nm({}, {retry: "yes"})},
             {tag: "unknown security", p: nm({}, {security: "owe"})},
             {tag: "SSID over its cap", p: nm({}, {ssid: "s".repeat(65)})},
             {tag: "an SSID that shows nothing", p: nm({}, {ssid: "\u202e \n"})},

@@ -2,7 +2,7 @@
 # Gate P4 (master-prompt section 10): Search file results <= 300 ms on 100k files; app results <= 50 ms per keystroke
 # (GF-008 residual tool). Honest verdicts, never a PASS the measurement cannot support:
 #
-#   PROXY         the file provider alone (the same plocate argv as shell/search/Search.qml, on a fixture of N files) is within
+#   PROXY         the file provider alone (shell/search/find-files.py as Search.qml runs it, on a fixture of N files) is within
 #                 the limit. It excludes the shell's merge, ranking and render: a lower bound, not the gate.
 #   PASS / FAIL   only from the shell's own timestamps (--shell-log-apps: a log of a real shell that ran the queries, lines
 #                 "search keystroke->results M ms"). The shell does not yet timestamp file results end to end (its line
@@ -71,11 +71,11 @@ PY
       report files "NOT VERIFIED" "(updatedb failed: $(head -n1 "$fixture/updatedb.err"))"
     else
       times=()
-      # Search.qml's argv: plocate -i -b -l 1500 -d <db> -- <term>; terms of one, three and many hits, and none.
+      # Search.qml's argv; terms of one, three and many hits, and none.
       for term in alpha report 4711 zzzz notes-9; do
         for ((r = 0; r < runs; r++)); do
           t0=$(date +%s%N)
-          timeout 2 plocate -i -b -l 1500 -d "$fixture/plocate.db" -- "$term" >/dev/null 2>&1
+          timeout -k 1 8 python3 -I "$root/shell/search/find-files.py" --db "$fixture/plocate.db" "$fixture/root" "$term" >/dev/null 2>&1
           t1=$(date +%s%N)
           times+=($(((t1 - t0) / 1000000)))
         done
@@ -83,7 +83,7 @@ PY
       summary=$(printf '%s\n' "${times[@]}" | stats)
       p95=$(printf '%s\n' "${times[@]}" | p95_of)
       count=$(find "$fixture/root" -type f | wc -l)
-      detail="plocate on $count files, $summary ms (limit $limit ms; excludes the shell's merge, ranking and render)"
+      detail="find-files on $count files, $summary ms (limit $limit ms; excludes the shell's merge, ranking and render)"
       if ((count < files)); then
         report files "NOT VERIFIED" "(fixture has $count of $files files)"
       elif ((p95 > limit)); then

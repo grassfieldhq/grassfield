@@ -96,7 +96,8 @@ passwd(1) does, and the Vault (gnome-keyring's login keyring) follows the new pa
   of passwd and PAM go behind Show Details with any password removed; the sheet says "the current password is not correct",
   "the new password was not accepted", "it was changed too recently", "the password could not be changed". A wrong current
   password counts as one failure for pam_faillock (`deny=10 unlock_time=120` in system-auth), as it does for passwd in a
-  terminal.
+  terminal. The sheet keeps the current password in its masked field until the answer (second audit, A2a-28): only passwd's "not
+  correct" empties it, so a refused new password is typed again alone. It is held nowhere else, and closing the sheet empties it.
 - **After the new password went in twice** (review of the Users pane, LOW-2), shadow may already hold it, whatever passwd does
   next. A step or the whole running out then, passwd ending by a signal, its output overflowing, or passwd exiting 0 without
   its words of success (counter-review, LOW-1), is **not** reported as a failure: the sheet says "Your password may have changed: the system stopped answering after the new one. Try the new password

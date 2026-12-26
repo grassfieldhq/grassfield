@@ -6,11 +6,14 @@ import "Displays.js" as Displays
 // Displays > Arrange…: the displays as tiles in proportion to their logical size; drag one (or move a focused one with the arrow
 // keys) and it snaps beside the nearest other along a whole edge (Displays.snapBeside). Done hands the new positions back
 // (`arranged`), which the page tries as one change (ADR-0031). The main display's tile has the solid menu bar; dragging that
-// bar onto another display makes it the main display on Done (`mainChosen`; ADR-0044).
+// bar onto another display makes it the main display on Done (`mainChosen`; ADR-0044). A display plugged in or out while the sheet is
+// open joins or leaves it (`live`); with one display left there is nothing to arrange, and the sheet closes.
 Sheet {
     id: root
 
     property var monitors: []
+    // The displays the page knows now ([] while another page is shown).
+    property var live: []
     // The main display's output name: its tile has the solid menu bar (ADR-0044).
     property string mainName: ""
     // The display the menu bar was dragged to in this sheet (the main display until then).
@@ -33,6 +36,24 @@ Sheet {
         root.placed = p;
         root.barOn = root.mainName;
         root.open();
+    }
+
+    onLiveChanged: {
+        const names = list => list.map(m => m.name).sort().join("\n");
+        if (!root.shown || root.live.length === 0 || names(root.live) === names(root.monitors))
+            return;
+        if (root.live.length < 2) {
+            root.cancel();
+            return;
+        }
+        // Those that stay keep the place given here; a new one comes where it is; what is left is mended (Displays.settle).
+        const p = {};
+        for (const m of root.live)
+            p[m.name] = root.placed[m.name] ?? {x: m.x, y: m.y};
+        root.monitors = root.live;
+        root.placed = Displays.settle(root.live.map(m => Object.assign({}, m, p[m.name])), root.live[0].name);
+        if (!root.live.some(m => m.name === root.barOn))
+            root.barOn = root.live.some(m => m.name === root.mainName) ? root.mainName : root.live[0].name;
     }
 
     // The display placed under (x, y), in layout pixels, or "".
@@ -160,7 +181,7 @@ Sheet {
                         border.color: Appearance.colors.separator
                         activeFocusOnTab: true
                         Accessible.role: Accessible.Button  // button-ok: a display's picture, dragged to arrange
-                        Accessible.name: Displays.isBuiltIn(tile.modelData) ? qsTr("Built-in Display") : (String(tile.modelData.model).trim() || tile.modelData.name)
+                        Accessible.name: Displays.nameFor(tile.modelData, root.monitors, qsTr("Built-in Display"), qsTr("%1 (%2)", "a display's model (its connector)"))
                         Accessible.description: tile.isMain ? qsTr("Main display. At %1, %2").arg(tile.where.x).arg(tile.where.y) : qsTr("At %1, %2").arg(tile.where.x).arg(tile.where.y)
                         readonly property bool isMain: tile.modelData.name === root.barOn
 

@@ -4,10 +4,11 @@ import Grassfield.Ui
 import "System.js" as System
 
 // Network (docs/audits/settings-parity-2026-10-26.md § Network and VPN): the services as rows of one group with their state,
-// the connected ones and the Firewall first, the others under Other Services. NetworkManager over D-Bus, read
-// only (`net.state`); Wi-Fi opens the Wi-Fi pane, an Ethernet service a sheet with its addresses (NetworkDetailsSheet, through
-// Main.qml). The Firewall row shows ufw's or firewalld's state (ufw: its unit and ENABLED= of /etc/ufw/ufw.conf); changing it
-// needs root and is not built. First, Airplane Mode (AirplaneGroup), where there is a radio.
+// the connected ones, the Proxy and the Firewall first, the others under Other Services. NetworkManager over D-Bus (`net.state`);
+// Wi-Fi opens the Wi-Fi pane, an Ethernet service a sheet with its addresses (NetworkDetailsSheet, through Main.qml), from which
+// they are changed (NetworkAddressSheet). Proxy: the session's (ProxySheet). The Firewall row shows ufw's or firewalld's state (ufw:
+// its unit and ENABLED= of /etc/ufw/ufw.conf), says what it means when it is off, and turns ufw on through Omarchy's terminal
+// (only root may: TerminalSetupSheet). First, Airplane Mode (AirplaneGroup), where there is a radio.
 SettingsPage {
     id: root
 
@@ -16,6 +17,8 @@ SettingsPage {
 
     signal openRequested(string id)
     signal detailsRequested(string name, var device)
+    signal proxyRequested(var proxy)
+    signal setupRequested(string id)
 
     title: qsTr("Network")
 
@@ -23,6 +26,8 @@ SettingsPage {
     property bool answered: false
     // ufw's own switch (true, false or null when unknown).
     property var ufwEnabled: null
+    // The session's proxy (System.parseProxy), null until it is read (or without GNOME's settings): no row then.
+    property var proxy: null
 
     readonly property bool firewallOn: root.net !== null && root.net.firewall.active && (root.net.firewall.name !== "ufw" || root.ufwEnabled === true)
 
@@ -88,6 +93,10 @@ SettingsPage {
         root.system.queryBus("net.state", "net.state");
     }
 
+    function readProxy(): void {
+        root.system.query(["gsettings", "list-recursively", "org.gnome.system.proxy"], "net.proxy");
+    }
+
     Connections {
         target: root.backend
         ignoreUnknownSignals: true
@@ -102,6 +111,8 @@ SettingsPage {
         function onFinished(tag: string, ok: bool, output: string): void {
             if (tag === "net.state")
                 root.setState(ok ? System.parseNetState(output) : null);
+            else if (tag === "net.proxy")
+                root.proxy = ok ? System.parseProxy(output) : null;
         }
     }
 
@@ -117,6 +128,7 @@ SettingsPage {
         if (typeof root.backend.followBus === "function")
             root.backend.followBus("nm");
         root.refresh();
+        root.readProxy();
     }
 
     // One service, a navigation row of the one anatomy (SettingsRow): its symbol, its name, a status line with its dot.
@@ -140,13 +152,27 @@ SettingsPage {
         system: root.system
     }
 
-    // The services in use and the firewall, in one group.
+    // The services in use, the proxy and the firewall, in one group.
     SettingsGroup {
         visible: activeModel.count > 0 || root.net !== null
+        footnote: root.net === null || root.firewallOn || (root.net.firewall.name === "ufw" && root.net.firewall.active && root.ufwEnabled === null) ? ""
+            : qsTr("Without a firewall, the other devices of a network can reach the apps of this computer that wait for connections. Turn it on when you use networks you do not know.")
 
         Repeater {
             model: activeModel
             delegate: ServiceRow {}
+        }
+
+        SettingsRow {
+            objectName: "proxyRow"
+            visible: root.net !== null && root.proxy !== null
+            title: qsTr("Proxy")
+            symbol: "globe"
+            navigation: true
+            subtitle: root.proxy === null || root.proxy.mode === "none" ? qsTr("None", "no proxy") : root.proxy.mode === "auto" ? qsTr("By a configuration file")
+                : root.proxy.port > 0 ? root.proxy.host + ":" + root.proxy.port : root.proxy.host
+            accessibleDetail: subtitle
+            onClicked: root.proxyRequested(root.proxy)
         }
 
         SettingsRow {
@@ -156,6 +182,15 @@ SettingsPage {
             subtitle: root.net === null || root.net.firewall.name === "" ? qsTr("Not installed") : root.firewallOn ? qsTr("Active") : qsTr("Inactive")
             dotColor: root.firewallOn ? Appearance.colors.statusOn : Appearance.windowSecondary
             accessibleDetail: subtitle
+
+            Button {
+                objectName: "firewallOn"
+                visible: root.net !== null && root.net.firewall.name === "ufw" && root.ufwEnabled === false
+                push: true
+                text: qsTr("Turn On…")
+                Accessible.name: qsTr("Turn the firewall on…")
+                onClicked: root.setupRequested("firewall-on")
+            }
         }
     }
 

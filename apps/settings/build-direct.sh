@@ -30,7 +30,7 @@ if [[ ${1:-} == "--tests" ]]; then
     suffix="-asan"
   fi
   # shellcheck disable=SC2046
-  g++ -std=c++17 -O2 -Wall -Wextra -Wno-sfinae-incomplete -fPIC "${extra[@]}" -I"$here/src" -I"$here/.." -I"$out" $(pkg-config --cflags Qt6Core Qt6Gui Qt6DBus) \
+  g++ -std=c++17 -O2 -Wall -Wextra -Wno-sfinae-incomplete -fPIC "${extra[@]}" -I"$here/src" -I"$here/.." -I"$root/ui/i18n" -I"$out" $(pkg-config --cflags Qt6Core Qt6Gui Qt6DBus) \
     "$root/tests/unit/settings/tst_systemguard.cpp" "$root/tests/unit/settings/tst_systembus.cpp" "$here/src/systemguard.cpp" "$here/src/systembus.cpp" "$here/src/busjobs.cpp" "$root/tests/unit/settings/tst_busjobs.cpp" \
     "$here/src/accounts.cpp" "$here/src/ownpassword.cpp" "$root/tests/unit/settings/tst_accounts.cpp" "$root/tests/unit/settings/tst_ownpassword.cpp" \
     "$here/src/backend.cpp" "$here/../files/src/applicationslogic.cpp" "$out/moc_backend.cpp" "$out/moc_signalqueue.cpp" "$root/tests/unit/settings/tst_backend.cpp" \

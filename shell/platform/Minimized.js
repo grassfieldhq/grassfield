@@ -243,8 +243,8 @@ function overviewFocusCall(target, id) {
     return guardedPluginCall("overview_focus", ["\"" + json.replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\""]);
 }
 
-// Reduce Motion for the animations Hyprland itself runs (A11Y-06; the shell cannot draw them): a window's sprout as it opens
-// (cahier des charges R-7.2, R-7.3), its closing and the Spaces slide become fades in place of at most motion.reducedMax
+// Reduce Motion for the animations Hyprland itself runs (A11Y-06; the shell cannot draw them): a window's fade as it opens
+// (Q-54: no visible source; cahier des charges R-7.3), its closing and the Spaces slide become fades in place of at most motion.reducedMax
 // (speed 1 = 100 ms): the window keeps its size (popin 100%) and only its fade runs, which the fadeIn and fadeOut leaves time;
 // window moves stop animating. `normal` mirrors config/hypr/grassfield/looknfeel.lua (tests/unit/tst_minimized.qml checks the
 // two agree; tests/unit/tst_sprout.qml holds the sprout to its tokens); the call is a Lua function sent through the same
@@ -252,7 +252,7 @@ function overviewFocusCall(target, id) {
 // API) does nothing. Nothing in it comes from outside.
 var motionLeaves = {
     normal: [
-        {leaf: "windowsIn", speed: 3.5, bezier: "gfSprout", style: "popin 85%"},
+        {leaf: "windowsIn", speed: 2.2, bezier: "gfDecelerate", style: "popin 100%"},
         {leaf: "windowsOut", speed: 1.2, bezier: "gfAccelerate", style: "popin 96%"},
         {leaf: "fadeIn", speed: 2.2, bezier: "gfDecelerate"},
         {leaf: "fadeOut", speed: 1.2, bezier: "gfAccelerate"},
@@ -294,15 +294,16 @@ function motionCall(reduced) {
 // tests/compositor/blur_events.sh): the request socket answers a dispatch with "ok", or with "error: ...: unknown config key
 // '...'" when hl.config does not know a key (also when the call is wrapped in pcall); Hyprland emits NO socket2 event for a
 // push, and exactly one "configreloaded" for a config reload (the push that follows it emits none). blurAnswer() reads that
-// answer. "" for anything but integers in range (callers must not dispatch it).
+// answer. "" for anything but integers in range (callers must not dispatch it). `off`: no blur at all (a computer without a graphics
+// card at the Opaque level, services/Drawing.qml: nothing would show through, and the processor draws it at each frame).
 // 0 passes (the Reduced effects): no blur, one switch for every surface; any other count turns it on again.
 var blurLimits = {sizeMin: 1, sizeMax: 64, passesMin: 0, passesMax: 6};
 
-function blurCall(size, passes) {
+function blurCall(size, passes, off) {
     const ok = (v, lo, hi) => typeof v === "number" && isFinite(v) && Math.floor(v) === v && v >= lo && v <= hi;
     if (!ok(size, blurLimits.sizeMin, blurLimits.sizeMax) || !ok(passes, blurLimits.passesMin, blurLimits.passesMax))
         return "";
-    if (passes === 0)
+    if (passes === 0 || off === true)
         return "function() hl.config({ decoration = { blur = { enabled = false } } }) end";
     return "function() hl.config({ decoration = { blur = { enabled = true, size = " + size + ", passes = " + passes + " } } }) end";
 }
@@ -498,6 +499,14 @@ function focusRequest(id) {
     if (!/^[1-9][0-9]{0,8}$/.test(ws))
         return "";
     return "hl.dsp.focus({ workspace = \"" + ws + "\" })";
+}
+
+// The window in front to the workspace `id`, the view with it; "" if invalid.
+function sendRequest(id) {
+    const ws = String(id);
+    if (!/^[1-9][0-9]{0,8}$/.test(ws))
+        return "";
+    return "hl.dsp.window.move({ workspace = \"" + ws + "\", follow = true })";
 }
 
 // Focus of a window by address (keyboard included), "" if invalid. Unlike the protocol `activate`, this gives the keyboard
