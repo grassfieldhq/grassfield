@@ -81,6 +81,12 @@ Platform.MenuBar {
             enabled: bar.expanded
             onTriggered: bar.editor.selectAll()
         }
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Emoji & Characters…").replace("&", "&&")
+            enabled: bar.expanded
+            onTriggered: bar.win.backend.openEmojiPanel()
+        }
     }
 
     Platform.Menu {

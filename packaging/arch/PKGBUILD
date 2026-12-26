@@ -563,6 +563,8 @@ package_grassfield-desktop() {
   install -Dm644 "$root/packaging/dconf/profile-local" "$pkgdir/usr/share/grassfield/dconf/profile-local"
   install -Dm644 "$root/packaging/fontconfig/fonts.conf" "$pkgdir/usr/share/grassfield/fontconfig/fonts.conf"
   install -Dm644 "$root/packaging/xdg-config/kwalletrc" "$pkgdir/usr/share/grassfield/xdg-config/kwalletrc"
+  # fcitx5's quick phrases and clipboard list open on no key in this session (Super+; is Emoji & Characters).
+  install -Dm644 -t "$pkgdir/usr/share/grassfield/xdg-config/fcitx5/conf" "$root"/packaging/xdg-config/fcitx5/conf/*.conf
   # Text opens in a graphical editor in this session, whatever a person chose winning (owner decision Q-63).
   install -Dm644 "$root/packaging/xdg-config/mimeapps.list" "$pkgdir/usr/share/grassfield/xdg-config/mimeapps.list"
   dconf compile "$srcdir/grassfield.db" "$root/packaging/dconf/grassfield.d"

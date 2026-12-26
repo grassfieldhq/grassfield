@@ -313,8 +313,10 @@ bind("SUPER + SPACE", "Search", shell("search", "toggle"))
 -- The clipboard history in Search (ADR-0034, docs/specs/clipboard.md CB-5): opens Search in its Clipboard view; again closes it.
 bind("SUPER + CTRL + V", "Clipboard history", shell("search", "clipboard"))
 -- Emoji & Characters (owner decision Q-25; ADR-0045 OC-3, docs/specs/clipboard.md ES-1): the popover at the pointer; again
--- closes it. The shell refuses it while the session is locked.
+-- closes it. The shell refuses it while the session is locked. Super+; is the key people bring from Windows (audit A13-04; fcitx5's quick
+-- phrases, which had it, have no key in this session: packaging/xdg-config/fcitx5).
 bind("SUPER + CTRL + SPACE", "Emoji & Characters", shell("emoji", "toggle"))
+bind("SUPER + SEMICOLON", "Emoji & Characters", shell("emoji", "toggle"))
 -- Apps: F4 (owner decision Q-36) and the dedicated Apps media key (docs/specs/apps.md A11).
 bind("F4", "Apps", shell("apps", "toggle"))
 bind("XF86LaunchA", "Apps", shell("apps", "toggle"))

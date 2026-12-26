@@ -6,6 +6,7 @@
 #include "memotrash.h"
 #include "printdocument.h"
 #include "runmode.h"
+#include "shellcall.h"
 #include "shortcutstyle.h"
 
 #include <QClipboard>
@@ -230,6 +231,11 @@ QString MemosApp::tagFor(const QString &id) const
         return {};
     const Memo &m = m_memos.at(i);
     return memoTag(m.id, m.hasPosition, m.x, m.y);
+}
+
+void MemosApp::openEmojiPanel()
+{
+    grassfield::apps::openEmojiPanel();
 }
 
 void MemosApp::refreshFrames()

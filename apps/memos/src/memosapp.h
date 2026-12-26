@@ -66,6 +66,8 @@ public:
     Q_INVOKABLE bool moveToTrash(const QString &title, const QString &text);
     // The memo window's xdg-toplevel tag now (memo:<id>[@x,y], hyprframes.h), from the frames read last.
     Q_INVOKABLE QString tagFor(const QString &id) const;
+    // The Edit menu's Emoji & Characters… (apps/shellcall.h).
+    Q_INVOKABLE void openEmojiPanel();
     // Reads the window frames from Hyprland on the worker thread; framesRead() follows once they are applied (always, also
     // when the compositor does not answer). A collapse and a New Memo wait for it (the corner the memo has now).
     Q_INVOKABLE void refreshFrames();

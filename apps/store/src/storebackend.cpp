@@ -9,6 +9,7 @@
 #include "chromecaps.h"
 #include "fetch.h"
 #include "runmode.h"
+#include "shellcall.h"
 #include "shortcutstyle.h"
 #include "storeenv.h"
 #include "translationloader.h"
@@ -1018,6 +1019,11 @@ QVariantList StoreBackend::search(const QString &query) const
     for (const int i : searchApps(m_snapshot->apps, query, m_language))
         out.append(view::summary(m_snapshot->apps.at(i), m_language));
     return out;
+}
+
+void StoreBackend::openEmojiPanel()
+{
+    grassfield::apps::openEmojiPanel();
 }
 
 void StoreBackend::searchAsync(const QString &query)

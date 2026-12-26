@@ -590,6 +590,7 @@
  {"path": "tests/shell/write_private.sh", "layer": "logic"},
  {"path": "tests/shell/emoji_insert.sh", "layer": "logic"},
  {"path": "tests/shell/find_files.sh", "layer": "logic"},
+ {"path": "tests/shell/input_method_keys.sh", "layer": "logic"},
  {"path": "tests/shell/search_web.sh", "layer": "logic"},
  {"path": "tests/shell/show_items.sh", "layer": "logic"},
  {"path": "tests/shell/activity_projection.sh", "layer": "logic"},
