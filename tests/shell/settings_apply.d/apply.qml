@@ -68,6 +68,7 @@ ShellRoot {
         ["desktop.sortBy", "name", () => Settings.desktopSortBy === "name"],
         ["desktop.sortBy", "bogus", () => Settings.desktopSortBy === "none"],
         ["desktop.showVolumes", false, () => Settings.desktopShowVolumes === false],
+        ["desktop.groupKinds", true, () => Settings.desktopGroupKinds === true],
         ["menubar.showBackground", true, () => Settings.menubarShowBackground === true],
         ["menubar.autoHide", "always", () => Settings.menubarAutoHide === "always"],
         ["menubar.autoHide", "bogus", () => Settings.menubarAutoHide === "fullscreen"],

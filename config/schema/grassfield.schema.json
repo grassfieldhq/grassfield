@@ -780,6 +780,11 @@
           "type": "boolean",
           "default": true,
           "description": "Memory sticks and external drives in use are on the desktop, beside its files (docs/specs/desktop.md)."
+        },
+        "groupKinds": {
+          "type": "boolean",
+          "default": false,
+          "description": "The desktop's files are grouped by kind: one tile for each kind, which opens in place (docs/specs/desktop.md)."
         }
       }
     },

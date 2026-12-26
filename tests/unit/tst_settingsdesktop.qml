@@ -415,6 +415,11 @@ TestCase {
         verify(box.checked);
         mouseClick(box);
         compare(last(t.store), {"desktop.showVolumes": false});
+        const group = named(t.page.contentItem, "Group the desktop’s files by kind");
+        verify(group);
+        verify(!group.checked);
+        mouseClick(group);
+        compare(last(t.store), {"desktop.groupKinds": true});
         const size = named(t.page.contentItem, "Icon size on the desktop");
         verify(size);
         compare(size.value, "medium");

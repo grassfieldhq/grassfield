@@ -680,6 +680,7 @@
  {"path": "tests/shell/cursors.sh", "layer": "logic"},
  {"path": "tests/shell/cursors_cancel.sh", "layer": "logic"},
  {"path": "tests/shell/dconf_profile.sh", "layer": "data"},
+ {"path": "tests/shell/desktop_groups.sh", "layer": "headless"},
  {"path": "tests/shell/desktop_icon_wallpaper.sh", "layer": "data"},
  {"path": "tests/shell/desktop_menu_actions.sh", "layer": "headless"},
  {"path": "tests/shell/desktop_new_folder.sh", "layer": "headless"},

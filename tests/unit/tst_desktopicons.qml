@@ -459,6 +459,90 @@ TestCase {
         compare(Logic.layoutAll(["a"], {}, 1, 1, {"0,0": true}, false).more, null, "no slot at all");
     }
 
+    // A11-49, Group by Kind: the kinds are those of Files, word for word of its rules (P-1: one file, one kind everywhere).
+    function test_theKindsAreThoseOfFiles() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../apps/files/src/filelogic.cpp"), false);
+        xhr.send();
+        const text = xhr.responseText;
+        const from = text.indexOf("static const QList<Rule> rules = {");
+        const block = text.slice(from, text.indexOf("\n    };", from));
+        verify(from > 0 && block.length > 0);
+        const rules = {};
+        let kind = "";
+        const word = /KindCategory::(\w+)|QStringLiteral\("([^"]+)"\)/g;
+        for (let m = word.exec(block); m !== null; m = word.exec(block)) {
+            if (m[1])
+                rules[kind = m[1].toLowerCase()] = [];
+            else
+                rules[kind].push(m[2]);
+        }
+        const ours = {};
+        for (const [name, exact, prefixes] of Logic.KIND_RULES)
+            ours[name] = exact.concat(prefixes);
+        compare(JSON.stringify(ours), JSON.stringify(rules), "the same types in the same order");
+        compare(Object.keys(Logic.KIND_ICONS).join(), Logic.KINDS.join(), "an icon for each kind");
+    }
+
+    function test_kindOf_data() {
+        return [{tag: "pdf", types: ["application/pdf"], kind: "pdf"}, {tag: "csv", types: ["text/csv", "text/plain"], kind: "spreadsheet"},
+            {tag: "script", types: ["application/x-shellscript", "application/x-executable", "text/plain"], kind: "application"},
+            {tag: "png", types: ["image/png"], kind: "image"}, {tag: "epub", types: ["application/epub+zip", "application/zip"], kind: "document"},
+            {tag: "unknown", types: [], kind: "other"}];
+    }
+    function test_kindOf(d) {
+        compare(Logic.kindOf(d.types), d.kind);
+    }
+
+    readonly property var kinds: ({txt: "document", png: "image", csv: "spreadsheet"})
+    function grouped(names) {
+        return Logic.groupItems(names, n => testCase.kinds[n.split(".").pop()] ?? "other", n => n.indexOf(".") < 0);
+    }
+
+    // The folders first, then a tile for each kind with several files; a file alone of its kind stays itself.
+    function test_groupItems() {
+        const g = grouped(["a.png", "b.txt", "c.png", "Dossier", "s.csv", "z.txt"]);
+        compare(g.items, ["Dossier", "/group/document", "s.csv", "/group/image"]);
+        compare(g.groups["/group/image"], ["a.png", "c.png"], "in the order they came");
+        compare(g.groups["/group/document"], ["b.txt", "z.txt"]);
+        verify(Logic.isGroup("/group/image") && !Logic.isVolume("/group/image") && !Logic.isFile("/group/image"));
+        verify(Logic.isVolume("/run/media/awa/X") && !Logic.isGroup("/run/media/awa/X"));
+        verify(Logic.isFile("a.png") && !Logic.isFile("") && !Logic.isFile(Logic.MORE));
+    }
+
+    function test_layoutGrouped() {
+        const g = grouped(["a.png", "b.txt", "c.png", "d.png", "Dossier", "z.txt"]);
+        const closed = Logic.layoutGrouped(g.items, g.groups, "", 3, 4, {});
+        compare(Object.keys(closed.lay), ["Dossier", "/group/document", "/group/image"], "closed: no file of a group");
+        compare(closed.run, []);
+        compare(closed.more, null);
+        // Open: its files right after its tile, the items after them move on.
+        const open = Logic.layoutGrouped(g.items, g.groups, "/group/document", 3, 4, {});
+        compare(Logic.visualOrder(open.lay), ["Dossier", "/group/document", "b.txt", "z.txt", "/group/image"]);
+        compare(Logic.runColumns(open.run), [{col: 0, row: 1, rows: 3}]);
+        // Over two columns, and around a widget.
+        const wide = Logic.layoutGrouped(g.items, g.groups, "/group/image", 3, 4, {"1,1": true});
+        compare(Logic.visualOrder(wide.lay), ["Dossier", "/group/document", "/group/image", "a.png", "c.png", "d.png"]);
+        compare(Logic.runColumns(wide.run), [{col: 0, row: 2, rows: 2}, {col: 1, row: 0, rows: 1}, {col: 1, row: 2, rows: 1}]);
+    }
+
+    // A group larger than the room left shows its first files and how many are not shown; the other items keep a slot.
+    function test_aLargeGroupNeverHidesTheOthers() {
+        const g = grouped(["1.png", "2.png", "3.png", "4.png", "a.txt", "b.txt", "Dossier"]);
+        const l = Logic.layoutGrouped(g.items, g.groups, "/group/document", 1, 4, {});
+        compare(Logic.visualOrder(l.lay), ["Dossier", "/group/document", "/group/image"]);
+        compare(l.more, {col: 0, row: 2, count: 2});
+        const m = Logic.layoutGrouped(g.items, g.groups, "/group/image", 1, 5, {});
+        compare(Logic.visualOrder(m.lay), ["Dossier", "/group/document", "/group/image", "1.png"]);
+        compare(m.more, {col: 0, row: 4, count: 3});
+        const none = Logic.layoutGrouped(g.items, g.groups, "/group/image", 1, 3, {});
+        compare(Object.keys(none.lay).length, 3, "no room at all: the tiles alone");
+        // Not even the tiles have room: the last slot counts the files, not the groups.
+        const small = Logic.layoutGrouped(g.items, g.groups, "", 1, 2, {});
+        compare(Object.keys(small.lay), ["Dossier"]);
+        compare(small.more, {col: 0, row: 1, count: 6});
+    }
+
     // A11-49: an order that is kept reads no stored slot.
     function test_aKeptOrder() {
         const lay = Logic.layoutAll(["c", "a", "b"], {a: {col: 3, row: 3}}, 4, 2, {}, true).lay;

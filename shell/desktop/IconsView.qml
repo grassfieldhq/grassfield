@@ -89,7 +89,8 @@ FocusScope {
         settings: Settings.loaded,
         widgets: Widgets.loaded,
         positions: files.positionsLoaded,
-        listed: files.entriesListed
+        listed: files.entriesListed,
+        kinds: !Settings.desktopGroupKinds || Apps.mimeRead
     })
     // Widgets of this screen are never overlapped: slots under a widget tile are not available to
     // icons (widgets win; the icons move to the next free slot).
@@ -122,17 +123,34 @@ FocusScope {
             Logic.put(out, e.name, {isDir: e.isDir, size: e.size, modified: e.modified, created: Logic.own(files.created, e.name) || 0});
         return out;
     }
+    // The files are grouped by kind (Group by Kind, desktop.groupKinds): the folders, then one tile for each kind that has several
+    // files, which opens in place. Without the types' database nothing can be told of a file, and they stay as they are.
+    readonly property bool grouped: Settings.desktopGroupKinds && Apps.mimeData.ready
+    // The desktop places its icons itself: a kept order, or groups. No slot is stored then; those of before come back afterwards.
+    readonly property bool arranged: kept || grouped
+    readonly property var ordered: kept ? Logic.orderBy(files.names, keptOrder, orderMeta) : grouped ? Logic.sortNames(files.names) : files.names
+    readonly property var parts: grouped ? Logic.groupItems(ordered, n => Logic.kindOf(Apps.mimeTypes(files.path(n))), n => files.isDir(n)) : ({items: ordered, groups: {}})
+    // The open group, "" for none: one at a time, closed when the desktop starts.
+    property string openGroup: ""
+    onPartsChanged: {
+        if (openGroup !== "" && !Logic.placed(parts.groups, openGroup))
+            openGroup = "";
+    }
     // Every item the desktop has, the drives first; in the kept order when there is one.
-    readonly property var allNames: volumeKeys.concat(kept ? Logic.orderBy(files.names, keptOrder, orderMeta) : files.names)
-    readonly property var laid: ready && iconsHere ? Logic.layoutAll(allNames, files.positions, grid.cols, grid.rows, blocked, kept) : ({lay: {}, more: null})
+    readonly property var allNames: volumeKeys.concat(parts.items)
+    readonly property var laid: !ready || !iconsHere ? ({lay: {}, more: null, run: []}) : grouped ? Logic.layoutGrouped(allNames, parts.groups, openGroup, grid.cols, grid.rows, blocked)
+        : Logic.layoutAll(allNames, files.positions, grid.cols, grid.rows, blocked, kept)
     readonly property var lay: laid.lay
     // The tile that leads to the items that have no slot, {col, row, count}, or null (Logic.layoutAll).
     readonly property var more: laid.more
-    readonly property string moreKey: "/"
+    readonly property string moreKey: Logic.MORE
+    // The groups' tiles: {key, kind, count}, and the columns of slots the open one covers ({col, row, rows}).
+    readonly property var groupTiles: Object.keys(parts.groups).filter(k => Logic.placed(lay, k)).map(k => ({key: k, kind: k.slice(Logic.GROUP.length), count: parts.groups[k].length}))
+    readonly property var openColumns: Logic.runColumns(laid.run ?? [])
     readonly property var layWithMore: more === null ? lay : Logic.merged(lay, {[moreKey]: more})
     readonly property var shown: files.shownVolumes.map(v => ({name: v.key, path: v.path, isDir: true, label: v.label, stamp: ""})).concat(files.entries.map(e => ({name: e.name, path: e.path, isDir: e.isDir, label: "", stamp: e.modified + ":" + e.size}))).filter(e => Logic.placed(lay, e.name))
     // The selected files and folders (what the operations act on), and the selected drives, which only open and eject.
-    readonly property var selectedNames: Object.keys(selected).filter(n => selected[n] === true && Logic.placed(lay, n) && !Logic.isVolume(n))
+    readonly property var selectedNames: Object.keys(selected).filter(n => selected[n] === true && Logic.placed(lay, n) && Logic.isFile(n))
     readonly property var selectedVolumes: Object.keys(selected).filter(n => selected[n] === true && Logic.placed(lay, n) && Logic.isVolume(n))
     readonly property var selectedPaths: selectedNames.map(n => files.path(n))
     // The key of the last Align By, what Keep This Order keeps.
@@ -216,8 +234,8 @@ FocusScope {
         id: syncTimer
         interval: 0
         onTriggered: {
-            // A kept order writes no slot: those of before come back when it ends.
-            if (!root.ready || root.kept)
+            // A kept order and groups write no slot: those of before come back when they end.
+            if (!root.ready || root.arranged)
                 return;
             const pos = root.files.positions;
             const add = Logic.newSlots(root.lay, pos);
@@ -235,6 +253,51 @@ FocusScope {
         // On whole device pixels: the icons and labels stay crisp at a fractional scale (UI audit 2026-11-05, LOW).
         const dpr = root.pixelRatio;
         return Qt.rect(PixelGrid.snap(leftInset + s.x, dpr), PixelGrid.snap(topInset + s.y, dpr), root.cellW, root.cellH);
+    }
+
+    // The name of a kind's group: the words of Files (View > Group By > Kind).
+    function kindName(kind: string): string {
+        switch (kind) {
+        case "pdf":
+            return qsTr("PDF Documents");
+        case "document":
+            return qsTr("Documents");
+        case "spreadsheet":
+            return qsTr("Spreadsheets");
+        case "presentation":
+            return qsTr("Presentations");
+        case "image":
+            return qsTr("Images");
+        case "movie":
+            return qsTr("Movies");
+        case "music":
+            return qsTr("Music");
+        case "application":
+            return qsTr("Applications");
+        case "archive":
+            return qsTr("Archives");
+        }
+        return qsTr("Other");
+    }
+
+    // Opens a group in place, or closes it; the cursor stays on its tile. The files that were selected in it are no longer.
+    function toggleGroup(key: string): void {
+        openGroup = openGroup === key ? "" : key;
+        selectOnly(key);
+    }
+
+    // Opens the group that holds `name`: a file about to be renamed is in sight.
+    function reveal(name: string): void {
+        const key = Object.keys(parts.groups).find(k => parts.groups[k].indexOf(name) >= 0);
+        if (key !== undefined)
+            openGroup = key;
+    }
+
+    // A press on a tile that is no file (a group, "N more"): it alone is selected.
+    function pressTile(key: string): void {
+        restoreFocus();
+        commitRenameOnPress();
+        selectOnly(key);
     }
 
     function openMore(): void {
@@ -297,7 +360,10 @@ FocusScope {
 
     // Opens the rename field of one icon.
     function beginRename(name: string): void {
-        if (name === "" || !Logic.placed(lay, name) || Logic.isVolume(name))
+        if (!Logic.isFile(name))
+            return;
+        reveal(name);
+        if (!Logic.placed(lay, name))
             return;
         selectOnly(name);
         renameError = "";
@@ -394,7 +460,17 @@ FocusScope {
         const paths = selectedPaths;
         const kind = menuKind;
         const volumes = selectedVolumes;
+        const tile = current;
         closeMenu("item");
+        if (action === "groupKinds") {
+            Settings.setDesktopGroupKinds(!Settings.desktopGroupKinds);
+            return;
+        }
+        if (kind === "group") {
+            if (action === "open")
+                toggleGroup(tile);
+            return;
+        }
         if (kind === "volume") {
             if (action === "open")
                 openNames(volumes);
@@ -454,10 +530,10 @@ FocusScope {
     }
 
     // Clean Up By: every icon in the chosen order (name, kind, size, dates), packed from the top-right corner, the drives first. When an
-    // order is kept, the chosen one is kept instead.
+    // order is kept, or the files are grouped (each group then has its files in it), the chosen one is kept instead.
     function cleanUpBy(key: string): void {
         root.lastOrder = key;
-        if (root.kept) {
+        if (root.arranged) {
             Settings.setDesktopSortBy(key);
             return;
         }
@@ -525,7 +601,7 @@ FocusScope {
         };
         band = b;
         const next = Object.assign({}, bandBase);
-        for (const n of Logic.inRect(rects(), b))
+        for (const n of Logic.inRect(rects(), b).filter(n => !Logic.isGroup(n)))
             next[n] = true;
         selected = next;
     }
@@ -555,7 +631,7 @@ FocusScope {
         if (!placeKnown(drop))
             return "";
         const n = iconAt(drop.x, drop.y);
-        return n !== "" && !Logic.isVolume(n) && files.isDir(n) && draggedNames(drop).indexOf(n) < 0 ? n : "";
+        return Logic.isFile(n) && files.isDir(n) && draggedNames(drop).indexOf(n) < 0 ? n : "";
     }
 
     // A drop on the desktop. On a folder icon, the items go into it (desktop icons move, anything else is copied). Elsewhere,
@@ -567,7 +643,7 @@ FocusScope {
         dropFolder = "";
         if (folder !== "") {
             const internal = cargo !== null ? cargo.names : [];
-            const paths = internal.length > 0 ? internal.filter(n => Logic.placed(lay, n) && !Logic.isVolume(n)).map(n => files.path(n))
+            const paths = internal.length > 0 ? internal.filter(n => Logic.placed(lay, n) && Logic.isFile(n)).map(n => files.path(n))
                 : (drop.hasUrls ? Logic.parseUriList(drop.getDataAsString("text/uri-list")) : []);
             if (paths.length === 0) {
                 drop.accept(Qt.IgnoreAction);
@@ -578,8 +654,8 @@ FocusScope {
             return;
         }
         if (cargo !== null && Logic.placed(lay, cargo.anchor)) {
-            // A kept order is the desktop's own: the icons go back to their place in it; so do they without a known place to go to.
-            if (!root.kept && placeKnown(drop)) {
+            // A kept order and groups are the desktop's own: the icons go back to their place; so do they without a known place to go to.
+            if (!root.arranged && placeKnown(drop)) {
                 const want = Logic.slotAt(drop.x - cargo.hx - leftInset, drop.y - cargo.hy - topInset, areaW, root.cellW, root.cellH, grid.cols, grid.rows);
                 const names = cargo.names.filter(n => Logic.placed(lay, n));
                 // Only the moved icons' slots are stored: an icon shown out of its stored slot for now keeps it (audit A-19).
@@ -598,7 +674,7 @@ FocusScope {
             return;
         const want = Logic.slotAt(drop.x - root.cellW / 2 - leftInset, drop.y - root.cellH / 2 - topInset, areaW, root.cellW, root.cellH, grid.cols, grid.rows);
         const added = files.importPaths(paths, false, null);
-        if (root.kept || !placeKnown(drop))
+        if (root.arranged || !placeKnown(drop))
             return;
         // Reserve slots for the new names next to the drop point.
         const taken = {};
@@ -660,17 +736,23 @@ FocusScope {
             // Return renames the selected file (the habit kept); opening is Ctrl+O or a double click. The "N more" tile only opens.
             if (root.moreCurrent)
                 root.openMore();
+            else if (Logic.isGroup(root.current))
+                root.toggleGroup(root.current);
             else if (root.selectedNames.length === 1)
                 root.beginRename(root.selectedNames[0]);
             event.accepted = true;
         } else if (ctrl && event.key === Qt.Key_O && root.fileKeyActions) {
             if (root.moreCurrent)
                 root.openMore();
+            else if (Logic.isGroup(root.current))
+                root.toggleGroup(root.current);
             root.openNames(root.selectedVolumes.concat(root.selectedNames));
             event.accepted = true;
         } else if (event.key === Qt.Key_Space && !ctrl) {
             // Glance at the selected files (Space again closes it; folders are skipped by Glance itself).
-            if (root.selectedPaths.length > 0)
+            if (Logic.isGroup(root.current))
+                root.toggleGroup(root.current);
+            else if (root.selectedPaths.length > 0)
                 GlanceApp.toggle(root.selectedPaths);
             event.accepted = true;
         } else if (event.key === Qt.Key_F2 && root.fileKeyActions) {
@@ -702,7 +784,7 @@ FocusScope {
             event.accepted = true;
         } else if (ctrl && event.key === Qt.Key_A) {
             const all = {};
-            for (const n of Object.keys(root.lay))
+            for (const n of Object.keys(root.lay).filter(n => !Logic.isGroup(n)))
                 all[n] = true;
             root.selected = all;
             event.accepted = true;
@@ -711,7 +793,7 @@ FocusScope {
             // under its current icon, the desktop's menu at the top left of the icon area when nothing is selected.
             if (root.current !== "" && root.selected[root.current] && !root.moreCurrent) {
                 const r = root.rectOf(root.current);
-                root.openMenu(Logic.isVolume(root.current) ? "volume" : "icon", r.x + r.width / 2, r.y + r.height / 2);
+                root.openMenu(Logic.isGroup(root.current) ? "group" : Logic.isVolume(root.current) ? "volume" : "icon", r.x + r.width / 2, r.y + r.height / 2);
             } else {
                 root.openMenu("desktop", root.leftInset, root.topInset);
             }
@@ -810,6 +892,64 @@ FocusScope {
         }
     }
 
+    // The plate behind an open group, its tile and its files, column by column.
+    Repeater {
+        model: CaptureState.hidesDesktopIcons ? [] : root.openColumns
+
+        Rectangle {
+            id: plate
+
+            required property var modelData
+            readonly property point at: {
+                const s = Logic.slotPos(modelData.col, modelData.row, root.areaW, root.cellW, root.cellH);
+                return Qt.point(PixelGrid.snap(root.leftInset + s.x, root.pixelRatio), PixelGrid.snap(root.topInset + s.y, root.pixelRatio));
+            }
+
+            objectName: "groupPlate"
+            x: at.x
+            y: at.y
+            width: root.cellW
+            height: modelData.rows * root.cellH - Tokens.spacingXs
+            radius: Tokens.radiusControl
+            color: Appearance.withAlpha(Appearance.darkColors.text, Tokens.desktopIconGroupPlateOpacity)
+        }
+    }
+
+    // The groups' tiles.
+    Repeater {
+        model: ScriptModel {
+            values: root.groupTiles
+            objectProp: "key"
+        }
+
+        delegate: DesktopIcon {
+            id: groupTile
+
+            required property var modelData
+
+            objectName: "desktopGroup"
+            visible: !CaptureState.hidesDesktopIcons
+            name: modelData.key
+            isDir: false
+            filePath: ""
+            volumeLabel: root.kindName(modelData.kind)
+            note: qsTr("%n files", "", modelData.count)
+            kindIcon: Logic.KIND_ICONS[modelData.kind]
+            open: root.openGroup === modelData.key
+            iconSize: root.iconSize
+            width: root.cellW
+            height: root.cellH
+            x: root.rectOf(modelData.key).x
+            y: root.rectOf(modelData.key).y
+            selected: root.current === modelData.key
+            key: root.isKey
+            movable: false
+            onPressedIcon: (modifiers, right) => root.pressTile(modelData.key)
+            onActivated: root.toggleGroup(modelData.key)
+            onMenuRequested: (px, py) => root.openMenu("group", px, py)
+        }
+    }
+
     Repeater {
         model: ScriptModel {
             values: root.shown
@@ -872,7 +1012,7 @@ FocusScope {
         selected: root.moreCurrent
         key: root.isKey
         movable: false
-        onPressedIcon: (modifiers, right) => root.selectOnly(root.moreKey)
+        onPressedIcon: (modifiers, right) => root.pressTile(root.moreKey)
         onActivated: root.openMore()
         onMenuRequested: (px, py) => root.openMenu("desktop", px, py)
     }
@@ -981,6 +1121,8 @@ FocusScope {
                 openWithReady: root.files.openWithReady
                 iconSize: Settings.desktopIconSize
                 keptOrder: root.keptOrder
+                groupKinds: Settings.desktopGroupKinds
+                groupOpen: root.openGroup === root.current
                 onChoose: action => root.applyMenu(action)
                 onCloseRequested: root.closeMenu("esc")
             }

@@ -378,6 +378,12 @@ Singleton {
         Quickshell.execDetached(context);
     }
 
+    // The MIME types a file's name says, its own first, then those it is a kind of (DockModel.mimeTypesOf); [] for none, or before the
+    // database is read.
+    function mimeTypes(path: string): var {
+        return mimeData && mimeData.ready ? DockModel.mimeTypesOf(path, mimeData) : [];
+    }
+
     // The theme's icon for the type a file's name says: its own ("text-csv"), else that of its family in the shared database ("application/
     // epub+zip": x-office-document), "" when the theme has neither or the database is not read yet. The rule of Files (QMimeType).
     function typeIcon(path: string): string {
@@ -392,13 +398,18 @@ Singleton {
     // MimeType keys of the desktop entries and the shared MIME database (dock/mime-data.sh), rebuilt with the entry list.
     // Until it has loaded nothing accepts a drop.
     property var mimeData: DockModel.parseMimeData("")
+    // The database was read once, with something in it or not: who needs it to draw waits for this, never for its content.
+    property bool mimeRead: false
 
     Process {
         id: mimeScan
         property bool again: false
         command: ["sh", Quickshell.shellPath("dock/mime-data.sh")]
         stdout: StdioCollector {
-            onStreamFinished: root.mimeData = DockModel.parseMimeData(text)
+            onStreamFinished: {
+                root.mimeData = DockModel.parseMimeData(text);
+                root.mimeRead = true;
+            }
         }
         onRunningChanged: {
             if (!running && again) {

@@ -5440,6 +5440,10 @@
 <context>
     <name>DesktopIcon</name>
     <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
         <source>Rename %1</source>
         <translation>Renommer %1</translation>
     </message>
@@ -5597,6 +5601,18 @@
     <message>
         <source>Show memory sticks and external drives on the desktop</source>
         <translation>Afficher les clés USB et les disques externes sur le bureau</translation>
+    </message>
+    <message>
+        <source>Group files</source>
+        <translation>Grouper les fichiers</translation>
+    </message>
+    <message>
+        <source>By Kind</source>
+        <translation>Par type</translation>
+    </message>
+    <message>
+        <source>Group the desktop’s files by kind</source>
+        <translation>Grouper les fichiers du bureau par type</translation>
     </message>
     <message>
         <source>Icon size</source>
@@ -9840,6 +9856,14 @@
         <translation>Éjecter «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
+        <source>Group by Kind</source>
+        <translation>Grouper par type</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
         <source>Paste Picture</source>
         <translation>Coller l’image</translation>
     </message>
@@ -9911,6 +9935,53 @@
     <message>
         <source>Desktop</source>
         <translation>Bureau</translation>
+    </message>
+    <message>
+        <source>PDF Documents</source>
+        <translation>Documents PDF</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <source>Spreadsheets</source>
+        <translation>Feuilles de calcul</translation>
+    </message>
+    <message>
+        <source>Presentations</source>
+        <translation>Présentations</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Movies</source>
+        <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musique</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>Applications</translation>
+    </message>
+    <message>
+        <source>Archives</source>
+        <translation>Archives</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Autres</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n fichier</numerusform>
+            <numerusform>%n fichiers</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%n more items</source>
