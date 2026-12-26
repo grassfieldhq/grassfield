@@ -435,6 +435,108 @@ TestCase {
         compare(find(t.win.page, i => i.stop !== undefined && i.visible).Accessible.description, "Waiting for permission…");
     }
 
+    // On the app's page the words stand beside the ring (audit 2, A6-09): the download's amount, then the count; Stop while it
+    // downloads, and what happened when it came too late (A11-53).
+    function test_whatTheOperationIsDoing() {
+        const t = make({startPage: "app:org.example.Paint"});
+        tryVerify(() => button(t, "Install Paint") !== null);
+        const op = {id: "op3", app: "org.example.Paint", name: "Paint", kind: "install", path: "helper", state: "authorizing", blocked: false, done: 0, total: 4, progress: -1, stoppable: false};
+        t.backend.operations = [op];
+        const words = find(t.win.page, i => i.objectName === "operationWords" && i.visible);
+        verify(words);
+        compare(words.text, "Waiting for permission…");
+        t.backend.operations = [Object.assign({}, op, {state: "running", stoppable: true})];
+        compare(words.text, "Preparing the installation…");
+        t.backend.operations = [Object.assign({}, op, {state: "running", receivedText: "312 MB", sizeText: "312 MB", progress: 0.7, stoppable: true})];
+        compare(words.text, "Checking what was downloaded…");
+        t.backend.operations = [Object.assign({}, op, {state: "running", receivedText: "45 MB", sizeText: "312 MB", progress: 0.1, stoppable: true})];
+        const ring = find(t.win.page, i => i.stop !== undefined && i.indeterminate !== undefined && i.visible);
+        compare(words.text, "Downloading: 45 MB of 312 MB");
+        verify(words.x >= ring.x + ring.width);
+        verify(!words.truncated);
+        verify(!ring.indeterminate);
+        compare(ring.value, 0.1);
+        compare(ring.Accessible.name, "Stop installing Paint");
+        mouseClick(ring);
+        verify(t.backend.calls.indexOf("stop:op3") >= 0);
+        t.backend.operations = [Object.assign({}, op, {state: "running", stopping: true})];
+        compare(words.text, "Stopping…");
+        t.backend.operations = [Object.assign({}, op, {state: "checking", stopping: true})];
+        compare(words.text, "Stopping…", "not “Finishing the installation…”");
+        t.backend.operations = [Object.assign({}, op, {state: "running", tooLate: true, done: 1})];
+        compare(words.text, "Too late to stop: the installation is finishing…");
+        t.backend.operations = [Object.assign({}, op, {state: "checking", progress: 1})];
+        compare(words.text, "Finishing the installation…");
+    }
+
+    // A disabled button's reason lies over the page, not under its next lines (audit 2, A6-21), and inside the window.
+    function test_theReasonIsOverThePage() {
+        const t = make({startPage: "app:org.example.Paint"});
+        t.backend.blocks = {"org.example.Paint": {get: "offline"}};
+        t.backend.revision++;
+        const tip = find(t.win.contentItem, i => i.objectName === "storeButtonTip" && i.text === "This computer is offline.");
+        verify(tip);
+        compare(tip.parent, t.win.contentItem);
+        verify(tip.x >= 0 && tip.x + tip.width <= t.win.width);
+    }
+
+    // A full disk and a connection cut say so, with what to do (audit 2, A6-19); Details opens at the end of the output.
+    function test_whyItFailed() {
+        const t = make();
+        const notice = find(t.win.contentItem, i => i.objectName === "operationNotice");
+        const lines = [];
+        for (let i = 0; i < 80; i++)
+            lines.push("resolving dependencies " + i);
+        const failed = outcome => ({"org.example.Paint": {kind: "install", name: "Paint", outcome: outcome, present: 0, total: 1, details: lines.concat(["error: the reason"]).join("\n")}});
+        t.backend.results = failed("noSpace");
+        compare(notice.text, "“Paint”: There is not enough room on the disk to install it.");
+        compare(notice.actions.map(a => a.text), ["See Storage", "Try Again", "Details…", "Close"]);
+        notice.acted("storage");
+        verify(t.backend.calls.indexOf("openStorage") >= 0);
+        t.backend.results = failed("connection");
+        compare(notice.text, "“Paint”: The connection was lost during the download. Check it, then try again.");
+        notice.acted("details");
+        const view = find(textSheet(t), i => i.objectName === "textSheetView");
+        verify(view);
+        tryVerify(() => view.contentHeight > view.height && Math.abs(view.contentY - (view.contentHeight - view.height)) < 1);
+        textSheet(t).confirm();
+
+        // Known before the password: the sheet says what is missing, and opens Storage.
+        t.backend.plans = {"org.example.Paint": {refusal: "noSpace", needed: "1.2 GB", room: "300 MB"}};
+        t.win.requestGet(t.backend.app("org.example.Paint"));
+        const s = sheet(t);
+        tryVerify(() => s.plan !== null);
+        compare(s.title, "There isn’t enough room on the disk");
+        compare(s.message, "It needs 1.2 GB, and 300 MB are free. Make room, then try again.");
+        compare(s.confirmText, "See Storage");
+        t.backend.calls = [];
+        s.confirm();
+        compare(t.backend.calls, ["openStorage"]);
+    }
+
+    // The app's translation is said on its sheet, and the installed apps' come from Settings (audit 2, A6-17).
+    function test_translations() {
+        const t = make();
+        t.backend.plans = {"org.example.Paint": {refusal: "", translated: true, packages: [{name: "paint", version: "1-1"}, {name: "paint-fr", version: "1-1"}]},
+                           "store:translations": {refusal: "", packages: [{name: "paint-fr", version: "1-1"}]}};
+        t.win.requestGet(t.backend.app("org.example.Paint"));
+        const s = sheet(t);
+        tryVerify(() => s.plan !== null);
+        compare(s.message, "Its translation into your language comes with it.\n\nThese packages will be installed:");
+        s.cancel();
+        t.win.openPage("translations");
+        tryVerify(() => s.visible && s.plan !== null);
+        compare(s.title, "Install the translations of your apps?");
+        s.confirm();
+        verify(t.backend.calls.indexOf("install:store:translations") >= 0);
+        t.backend.plans = {"store:translations": {refusal: "unavailable", detail: "translated"}};
+        t.win.openPage("translations");
+        tryVerify(() => s.visible && s.plan !== null);
+        compare(s.title, "There is nothing to translate");
+        compare(s.message, "Your apps are already in your language, or have no translation to add.");
+        s.confirm();
+    }
+
     // A hand-over ("--page=uninstall:<entry>", from the launcher or Files, or any D-Bus peer: ADR-0046 D1) only OPENS the Store's own
     // alert: the Store's name and the packages -Rns takes, Delete, Cancel the default. Nothing is removed until Delete is pressed
     // here: Return and Escape cancel, and no path of the hand-over calls uninstall.

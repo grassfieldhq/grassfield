@@ -166,6 +166,8 @@ bool isRevealInFiles(const QStringList &argv, const QString &home);
 //                                                                       openvpn (VPN), sudo ufw enable (Network > Firewall)
 //   omarchy-voxtype-model                                               Keyboard > Dictation > Language Model… (it opens Omarchy's
 //                                                                       floating terminal itself)
+//   grassfield-store --page=translations                                Language & Region > Install… (the apps' translations):
+//                                                                       the Store opens its sheet, which asks
 // Exactly these argument vectors, nothing else.
 bool isLaunch(const QStringList &argv);
 

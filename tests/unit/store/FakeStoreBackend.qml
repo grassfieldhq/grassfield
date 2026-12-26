@@ -169,6 +169,10 @@ QtObject {
         calls.push("openSoftwareUpdate");
         return true;
     }
+    function openStorage() {
+        calls.push("openStorage");
+        return true;
+    }
 
     function quitWhenIdle() {
         calls.push("quitWhenIdle");

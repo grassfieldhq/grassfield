@@ -3,7 +3,7 @@ import Grassfield.Ui
 import "Store.js" as Store
 
 // One card of the hero carousel (spec SR4): the card role's corner (radius.group), the eyebrow in sentence case at the title
-// weight, a title of two lines in Fraunces and one line of text in white (the UI audit of 2026-12-09, 5.12: the eyebrow in
+// weight, a title of two lines in Fraunces and a sentence of up to three lines in white (the UI audit of 2026-12-09, 5.12: the eyebrow in
 // capitals was another store's). The artwork is Grassfield's own (ADR-0037 e.10): the
 // app's icon large on a tint taken from it, darkened until white text on it holds A2 (StoreView::heroTint), lighter
 // towards the icon; an app whose icon gives no colour gets the neutral tint.
@@ -98,13 +98,17 @@ FocusScope {
     }
 
     ElidedText {
+        objectName: "sentence"
         x: Tokens.storeHeroTextInset
-        // Under the title's last line, whether it has one line or two.
+        // Under the title's last line, whether it has one line or two; whole, on the lines it needs (R-8.5: French is longer).
         y: title.y + title.baselineOffset + (title.lineCount - 1) * Tokens.storeHeroTitleLineHeight + Tokens.storeHeroTextGap - baselineOffset
         width: Tokens.storeHeroTextWidth
         textFormat: Text.PlainText
         text: root.item.text
-        maximumLineCount: 1
+        wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
+        maximumLineCount: 3
         color: Appearance.withAlpha(Tokens.storeHeroText, Tokens.storeHeroSecondaryOpacity)
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeHeroBodySize

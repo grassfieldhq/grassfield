@@ -36,7 +36,7 @@ FocusScope {
         const r = item.mapToItem(flick.contentItem, 0, 0, item.width, item.height);
         // What shows of the page: below the toolbar, with a margin on both sides.
         const viewTop = Tokens.windowUnifiedHeight + Tokens.storeFocusScrollMargin;
-        const viewBottom = flick.height - Tokens.storeFocusScrollMargin;
+        const viewBottom = flick.height - Math.max(Tokens.storeFocusScrollMargin, root.bottomInset);
         let y = flick.contentY;
         if (r.y + r.height > y + viewBottom)
             y = r.y + r.height - viewBottom;
@@ -49,6 +49,9 @@ FocusScope {
     readonly property Item focusedItem: root.Window.activeFocusItem
     onFocusedItemChanged: if (root.focusedItem)
         root.reveal(root.focusedItem)
+
+    // The room the notices over the bottom of the page take (Main.qml): the page's end scrolls clear of them.
+    property real bottomInset: 0
 
     property alias flickable: flick
     default property alias content: column.data
@@ -84,7 +87,7 @@ FocusScope {
         id: flick
         anchors.fill: parent
         contentWidth: width
-        contentHeight: header.height + column.implicitHeight + Tokens.storePageBottom
+        contentHeight: header.height + column.implicitHeight + Math.max(Tokens.storePageBottom, root.bottomInset)
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         onContentHeightChanged: root.applyPending()
