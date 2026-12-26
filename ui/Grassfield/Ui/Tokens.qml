@@ -3866,6 +3866,8 @@ QtObject {
     readonly property int ongoingCapsuleGap: 4
     // owner decision Q-51 (ADR-0074 P4): the capsule never outgrows the popover it opens; a longer title is elided with its tooltip (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
     readonly property int ongoingCapsuleMaxWidth: ongoingPopoverWidth
+    // owner's rule CN-12 (ADR-0093, lot C3): the capsule of a phone's call that rings has Decline and Answer at its end, so it may grow to the widest a menu does and keep the caller's name whole [ref: docs/cahier-des-charges.md; docs/specs/connect.md § Behaviour; docs/decisions/ADR-0093-grassfield-connect.md]
+    readonly property int ongoingCallCapsuleMaxWidth: menuMaxWidth
     // owner decision Q-51 (ADR-0074 P1): the publishing app's icon at the optical size 20, one of the two symbol sizes (owner decision Q-49, docs/design-system.md section 6) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
     readonly property int ongoingCapsuleIconSize: 20
     // owner decisions Q-51 and Q-53 (ADR-0074 P1): the progress is the horizon line along the capsule's lower edge, at the Dock's line weight (R-4.2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]

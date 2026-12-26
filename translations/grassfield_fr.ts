@@ -4441,6 +4441,33 @@
     </message>
 </context>
 <context>
+    <name>CallControls</name>
+    <message>
+        <source>Muted</source>
+        <translation>Micro coupé</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Couper le micro</translation>
+    </message>
+    <message>
+        <source>Keypad</source>
+        <translation>Clavier</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <translation>Son</translation>
+    </message>
+    <message>
+        <source>Star</source>
+        <translation>Étoile</translation>
+    </message>
+    <message>
+        <source>Hash</source>
+        <translation>Dièse</translation>
+    </message>
+</context>
+<context>
     <name>CaptureThumbnailCard</name>
     <message>
         <source>Screen recording</source>
@@ -4888,6 +4915,10 @@
         <translation>Envoyer des fichiers et des liens ici</translation>
     </message>
     <message>
+        <source>Say who is calling</source>
+        <translation>Dire qui appelle</translation>
+    </message>
+    <message>
         <source>Share the clipboard</source>
         <translation>Partager le presse-papiers</translation>
     </message>
@@ -4902,6 +4933,10 @@
     <message>
         <source>Receive this computer’s notifications</source>
         <translation>Recevoir les notifications de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>The name or the number of who is calling comes here. To answer here, connect the phone in Bluetooth.</source>
+        <translation>Le nom ou le numéro de la personne qui appelle s’affiche ici. Pour répondre ici, connectez le téléphone en Bluetooth.</translation>
     </message>
     <message>
         <source>Files go to Downloads, links open in the browser, text goes to the clipboard.</source>
@@ -4934,6 +4969,10 @@
     <message>
         <source>the clipboard</source>
         <translation>le presse-papiers</translation>
+    </message>
+    <message>
+        <source>who is calling</source>
+        <translation>qui appelle</translation>
     </message>
     <message>
         <source>what is playing</source>
@@ -5156,6 +5195,30 @@
     <message>
         <source>No paired devices</source>
         <translation>Aucun appareil jumelé</translation>
+    </message>
+    <message>
+        <source>Calls</source>
+        <translation>Appels</translation>
+    </message>
+    <message>
+        <source>A phone connected in Bluetooth shows its calls here. Its sound comes to this computer only when you answer here.</source>
+        <translation>Un téléphone connecté en Bluetooth affiche ses appels ici. Leur son ne vient sur cet ordinateur que si vous répondez ici.</translation>
+    </message>
+    <message>
+        <source>Calls of “%1”</source>
+        <translation>Appels de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>No phone connected in Bluetooth</source>
+        <translation>Aucun téléphone connecté en Bluetooth</translation>
+    </message>
+    <message>
+        <source>Bluetooth…</source>
+        <translation>Bluetooth…</translation>
+    </message>
+    <message>
+        <source>Open Bluetooth settings</source>
+        <translation>Ouvrir les réglages Bluetooth</translation>
     </message>
     <message>
         <source>Nearby Devices</source>
@@ -10982,6 +11045,10 @@
         <translation>Accessibilité</translation>
     </message>
     <message>
+        <source>connect phone tablet android computer pair share files send notifications calls media kde connect</source>
+        <translation>connect téléphone tablette android ordinateur jumeler associer partager fichiers envoyer notifications appels médias kde connect</translation>
+    </message>
+    <message>
         <source>battery power low power mode energy health charging charge limit hibernation hibernate swap</source>
         <translation>batterie énergie mode économie d’énergie état charge limite de charge hibernation hiberner fichier d’échange</translation>
     </message>
@@ -11064,10 +11131,6 @@
     <message>
         <source>Connect</source>
         <translation>Connect</translation>
-    </message>
-    <message>
-        <source>connect phone tablet android computer pair share files send notifications media kde connect</source>
-        <translation>connect téléphone tablette android ordinateur jumeler partager fichiers envoyer notifications multimédia kde connect</translation>
     </message>
     <message>
         <source>Network</source>
@@ -22022,6 +22085,81 @@
     <message>
         <source>Data sent/sec:</source>
         <translation>Données envoyées/s&#xa0;:</translation>
+    </message>
+</context>
+<context>
+    <name>gf::connect::Calls</name>
+    <message>
+        <source>Phone</source>
+        <translation>Téléphone</translation>
+    </message>
+    <message>
+        <source>Unknown Number</source>
+        <translation>Numéro inconnu</translation>
+    </message>
+    <message>
+        <source>Hang Up</source>
+        <translation>Raccrocher</translation>
+    </message>
+    <message>
+        <source>Move the Call Here</source>
+        <translation>Prendre l’appel ici</translation>
+    </message>
+    <message>
+        <source>Incoming call on “%1”</source>
+        <translation>Appel entrant sur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <translation>Refuser</translation>
+    </message>
+    <message>
+        <source>Answer</source>
+        <translation>Répondre</translation>
+    </message>
+    <message>
+        <source>Calling with “%1”</source>
+        <translation>Numérotation avec «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Call on “%1”</source>
+        <translation>Appel sur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The sound is on “%1”.</source>
+        <translation>Le son est sur «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>On hold on “%1”</source>
+        <translation>En attente sur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <translation>Reprendre</translation>
+    </message>
+    <message>
+        <source>“%1” did not take it. Use the phone.</source>
+        <translation>«&#xa0;%1&#xa0;» ne l’a pas accepté. Utilisez le téléphone.</translation>
+    </message>
+    <message>
+        <source>The sound of the call stayed on the phone</source>
+        <translation>Le son de l’appel est resté sur le téléphone</translation>
+    </message>
+    <message>
+        <source>The call could not be answered</source>
+        <translation>Impossible de répondre à l’appel</translation>
+    </message>
+    <message>
+        <source>The call could not be ended</source>
+        <translation>Impossible de mettre fin à l’appel</translation>
+    </message>
+    <message>
+        <source>The call could not be resumed</source>
+        <translation>Impossible de reprendre l’appel</translation>
+    </message>
+    <message>
+        <source>Incoming call</source>
+        <translation>Appel entrant</translation>
     </message>
 </context>
 <context>

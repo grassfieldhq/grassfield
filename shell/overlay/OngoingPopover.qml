@@ -9,7 +9,8 @@ import "../platform/Ongoing.js" as Ongoing
 // An ongoing activity's popover (popup kind "ongoing", ADR-0052 D6), under its menu bar item: the publishing app's icon and
 // name (the desktop entry the bridge verified, never anything the app drew), the title and subtitle it published (plain
 // text), its progress bar or its time, and at most three buttons the shell draws with the app's labels. A button sends its
-// action to the app and closes the popover. Locked (the bar is not shown then; a defence in depth): "In Progress", the kind's
+// action to the app and closes the popover. A phone's call (Grassfield Connect, CN-12) keeps it open to its end, with the controls of
+// CallControls while its sound is here. Locked (the bar is not shown then; a defence in depth): "In Progress", the kind's
 // symbol and the progress only. Closes when the activity ends. Drawn on the one popover form with its tail (Popover, below).
 FocusScope {
     id: root
@@ -26,6 +27,7 @@ FocusScope {
     readonly property bool redacted: root.alive && root.item.redacted
     readonly property var entry: root.alive && root.item.app !== "" ? Apps.lookup(root.item.app) : null
     readonly property string appName: root.alive && root.item.app !== "" ? Apps.nameFor(root.item.app) : ""
+    readonly property bool phoneCall: root.alive && Ongoing.isPhoneCall(root.item)
     readonly property real pad: Tokens.quicksettingsPadding
     // It appears at once, as the menu bar's menus do, and leaves by a fade where it stands over motion.normal on the exit curve
     // (PanelMotion; docs/design-system.md section 8): the Overlay keeps it drawn through the fade, with no input, and sets
@@ -53,6 +55,10 @@ FocusScope {
     // Left/Right: the previous or next status menu, as Now Playing.
     Keys.onLeftPressed: Popups.stepMenu(-1)
     Keys.onRightPressed: Popups.stepMenu(1)
+    Keys.onPressed: event => {
+        if (controls.press(event.text))
+            event.accepted = true;
+    }
     onAliveChanged: {
         if (!root.alive && root.panelMotion.shown)
             Qt.callLater(Popups.close);
@@ -136,7 +142,7 @@ FocusScope {
         Row {
             width: parent.width
             spacing: Tokens.spacingSm
-            visible: root.alive && root.shown.kind !== "time"
+            visible: root.alive && root.shown.kind !== "time" && !root.phoneCall
 
             ProgressBar {
                 id: bar
@@ -160,6 +166,14 @@ FocusScope {
             }
         }
 
+        CallControls {
+            id: controls
+            width: parent.width
+            visible: root.phoneCall && root.item.phase === "active" && root.item.here === true
+            activityId: root.activityId
+            phone: root.phoneCall ? root.item.phone : ""
+        }
+
         // The app's buttons (at most three), in the order it gave them, right-aligned like a dialog's buttons.
         Row {
             anchors.right: parent.right
@@ -172,11 +186,15 @@ FocusScope {
                 delegate: Button {
                     required property var modelData
 
+                    objectName: "ongoingAction-" + modelData.id
                     push: true
+                    primary: root.phoneCall && modelData.id === "answer"
+                    destructive: root.phoneCall && (modelData.id === "decline" || modelData.id === "hang-up")
                     text: modelData.label
                     onClicked: {
                         MenuBridge.ongoingAction(root.activityId, modelData.id);
-                        Popups.close();
+                        if (!root.phoneCall)
+                            Popups.close();
                     }
                 }
             }

@@ -20,6 +20,7 @@ SettingsPage {
     signal pairRequested(string id)
     signal clipboardRequested(string id, string name)
     signal addressRequested
+    signal bluetoothRequested
 
     title: qsTr("Connect")
     headingDetail: qsTr("Share files, notifications and media controls with your phone, your tablet and your other computers, over your own network.")
@@ -50,6 +51,7 @@ SettingsPage {
     // The engine answers: devices can come and go.
     readonly property bool live: root.on && root.reading !== null && root.reading.engine
     readonly property var devices: root.reading !== null ? root.reading.devices : []
+    readonly property var phones: root.reading !== null ? root.reading.phones : []
     readonly property var addresses: root.reading !== null ? root.reading.addresses : []
 
     // The rows of the lists, keyed by the device: a reading updates, inserts and removes rows in place.
@@ -122,6 +124,10 @@ SettingsPage {
 
     function setAddress(address: string, add: bool): void {
         root.system.act(add ? "connect add address" : "connect remove address", Connect.address(address, add), "connect.act");
+    }
+
+    function setCalls(address: string, on: bool): void {
+        root.system.act("connect calls", Connect.calls(address, on), "connect.act");
     }
 
     function search(): void {
@@ -300,6 +306,43 @@ SettingsPage {
         EmptyListRow {
             visible: pairedModel.count === 0
             text: qsTr("No paired devices")
+        }
+    }
+
+    // The calls come over Bluetooth, from a phone paired in Bluetooth settings: any phone, with or without an app of Connect.
+    SettingsGroup {
+        visible: root.on && root.reading !== null && root.reading.running
+        caption: qsTr("Calls")
+        footnote: qsTr("A phone connected in Bluetooth shows its calls here. Its sound comes to this computer only when you answer here.")
+
+        Repeater {
+            model: root.phones
+
+            delegate: SettingsRow {
+                id: caller
+
+                required property var modelData
+
+                title: qsTr("Calls of “%1”").arg(caller.modelData.name)
+                symbol: "phone"
+                Toggle {
+                    objectName: "calls-" + caller.modelData.address
+                    accessibleName: caller.title
+                    checked: caller.modelData.calls
+                    onToggled: c => root.setCalls(caller.modelData.address, c)
+                }
+            }
+        }
+
+        SettingsRow {
+            visible: root.phones.length === 0
+            title: qsTr("No phone connected in Bluetooth")
+            Button {
+                push: true
+                text: qsTr("Bluetooth…")
+                Accessible.name: qsTr("Open Bluetooth settings")
+                onClicked: root.bluetoothRequested()
+            }
         }
     }
 

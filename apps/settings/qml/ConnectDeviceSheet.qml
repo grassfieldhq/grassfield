@@ -25,13 +25,14 @@ Sheet {
     }
 
     function titleOf(permission: string): string {
-        return permission === "notifications" ? qsTr("Show its notifications here") : permission === "files" ? qsTr("Send files and links here")
+        return permission === "notifications" ? qsTr("Show its notifications here") : permission === "calls" ? qsTr("Say who is calling") : permission === "files" ? qsTr("Send files and links here")
             : permission === "clipboard" ? qsTr("Share the clipboard")
             : permission === "media" ? qsTr("Control what is playing") : permission === "volume" ? qsTr("Change this computer’s volume") : qsTr("Receive this computer’s notifications");
     }
 
     function lineOf(permission: string): string {
-        return permission === "files" ? qsTr("Files go to Downloads, links open in the browser, text goes to the clipboard.")
+        return permission === "calls" ? qsTr("The name or the number of who is calling comes here. To answer here, connect the phone in Bluetooth.")
+            : permission === "files" ? qsTr("Files go to Downloads, links open in the browser, text goes to the clipboard.")
             : permission === "clipboard" ? (root.handheld ? qsTr("What you copy here can be pasted there, except passwords. What you copy there is sent from its KDE Connect app.")
                                                           : qsTr("What you copy on one can be pasted on the other, except passwords."))
             : permission === "media" ? qsTr("Each of the two controls the other’s music and videos.")
@@ -42,7 +43,7 @@ Sheet {
     readonly property bool handheld: root.device !== null && (root.device.kind === "phone" || root.device.kind === "tablet")
 
     function shortOf(permission: string): string {
-        return permission === "notifications" ? qsTr("its notifications") : permission === "files" ? qsTr("files and links") : permission === "clipboard" ? qsTr("the clipboard")
+        return permission === "notifications" ? qsTr("its notifications") : permission === "calls" ? qsTr("who is calling") : permission === "files" ? qsTr("files and links") : permission === "clipboard" ? qsTr("the clipboard")
             : permission === "media" ? qsTr("what is playing") : permission === "volume" ? qsTr("this computer’s volume") : qsTr("this computer’s notifications");
     }
 

@@ -38,6 +38,7 @@ overshoot 3 %, settle), the one hover rule (Q-46), the blur rule for fades (Q-47
    time or the percent (tabular figures), and the progress as a **horizon line** along the capsule's lower edge
    (`accentLine`, the line weight of the Dock, its length the progress; an indeterminate activity's line is pale and pulses as
    the Dock's launching line, still under Reduce Motion). No button in the capsule: a click opens the popover.
+   (ADR-0093, lot C3: one exception, a phone's call that rings, with Decline and Answer.)
 3. **Popover** (as built): the details and the app's buttons, on a click on the item or on the capsule.
 
 ### P2. When the capsule shows

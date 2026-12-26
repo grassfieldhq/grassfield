@@ -28,6 +28,12 @@ bool isId(const QVariant &v)
     return isText(v, 38) && id.match(v.toString()).hasMatch();
 }
 
+bool isPhone(const QVariant &v)
+{
+    static const QRegularExpression address(QRegularExpression::anchoredPattern(QStringLiteral("([0-9A-F]{2}:){5}[0-9A-F]{2}")));
+    return isText(v, 17) && address.match(v.toString()).hasMatch();
+}
+
 bool isSwitch(const QVariant &v)
 {
     return v.metaType() == QMetaType::fromType<bool>();
@@ -98,6 +104,8 @@ bool validConnectAction(const QVariantMap &op)
     }
     if (name == QLatin1String("connect.address"))
         return op.size() == 3 && isSwitch(on) && isText(op.value(QStringLiteral("address")), 253);
+    if (name == QLatin1String("connect.calls"))
+        return op.size() == 3 && isSwitch(on) && isPhone(op.value(QStringLiteral("address")));
     return false;
 }
 
@@ -127,6 +135,9 @@ QString runConnectAction(BusCaller &bus, const QVariantMap &op)
     } else if (name == QLatin1String("connect.address")) {
         member = on ? QStringLiteral("AddAddress") : QStringLiteral("RemoveAddress"); // i18n-ignore: D-Bus method names
         args = {op.value(QStringLiteral("address")).toString()};
+    } else if (name == QLatin1String("connect.calls")) {
+        member = QStringLiteral("SetCalls"); // i18n-ignore: a D-Bus method name
+        args = {op.value(QStringLiteral("address")).toString(), on};
     }
     const BusReply r = bus.call(kService, kPath, kService, member, args, kActMs);
     if (r.ok)

@@ -364,19 +364,30 @@ Scope {
         target: MenuBridge
 
         function onOngoingMoment(moment: var): void {
-            root.moments = OngoingLogic.offer(root.moments, moment, OngoingLogic.admits(moment, root.momentContext(moment)), Tokens.ongoingMomentQueueMax, Date.now());
+            root.offerMoment(moment);
+        }
+        // Answered, declined or given up: its capsule goes with it.
+        function onOngoingChanged(): void {
+            root.moments = OngoingLogic.settle(root.moments, MenuBridge.ongoing, Date.now());
         }
     }
+    function offerMoment(moment: var): void {
+        root.moments = OngoingLogic.offer(root.moments, moment, OngoingLogic.admits(moment, root.momentContext(moment)), Tokens.ongoingMomentQueueMax, Date.now());
+    }
     // The lock, a full-screen window or an open menu folds the shown capsule at once and drops the waiting moments: nothing stale
-    // comes back after it.
+    // comes back after it, but a phone's call that still rings does.
     readonly property bool momentsBlocked: OngoingLogic.blocks({
         locked: SessionState.locked,
         fullscreen: root.capsuleBar ? root.capsuleBar.fullscreen : false,
         menuOpen: root.capsuleBar ? root.capsuleBar.menuOpen : false
     })
     onMomentsBlockedChanged: {
-        if (root.momentsBlocked)
+        if (root.momentsBlocked) {
             root.moments = OngoingLogic.noMoments();
+            return;
+        }
+        for (const moment of OngoingLogic.ringing(MenuBridge.ongoing, Date.now()))
+            root.offerMoment(moment);
     }
     // Its time: ongoing.momentMs from when it came forward; held while the pointer rests on the capsule or its item, folded as the
     // pointer leaves.
@@ -400,7 +411,8 @@ Scope {
         }
     }
     function foldDue(): void {
-        if (root.momentDue && !root.momentHeld) {
+        // A phone's call stays while it rings.
+        if (root.momentDue && !root.momentHeld && !OngoingLogic.rings(root.moments.shown ? root.moments.shown.item : null)) {
             root.momentDue = false;
             root.moments = OngoingLogic.next(root.moments, Date.now());
         }
@@ -2189,6 +2201,7 @@ Scope {
                     else
                         root.dismissMoment();
                 }
+                onActed: (id, action) => MenuBridge.ongoingAction(id, action)
             }
             Timer {
                 id: capsuleRest

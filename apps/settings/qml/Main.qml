@@ -47,7 +47,7 @@ Window {
         {id: "wifi", group: 1, title: qsTr("Wi-Fi"), icon: "wifi-3", keywords: qsTr("wireless network internet networkmanager")},
         {id: "bluetooth", group: 1, title: qsTr("Bluetooth"), icon: "bluetooth", keywords: qsTr("devices headphones pair connect")},
         // Grassfield Connect (cahier des charges section 6.14, ADR-0093): the phones, tablets and other computers of the same person.
-        {id: "connect", group: 1, title: qsTr("Connect"), icon: "phone", keywords: qsTr("connect phone tablet android computer pair share files send notifications media kde connect")},
+        {id: "connect", group: 1, title: qsTr("Connect"), icon: "phone", keywords: qsTr("connect phone tablet android computer pair share files send notifications calls media kde connect")},
         {id: "network", group: 1, title: qsTr("Network"), icon: "network-wired", keywords: qsTr("ethernet wired ip address router dns firewall")},
         {id: "vpn", group: 1, title: qsTr("VPN"), icon: "vpn", keywords: qsTr("vpn wireguard openvpn tunnel")},
         {id: "battery", group: 1, title: qsTr("Battery"), icon: "battery", keywords: qsTr("battery power low power mode energy health charging charge limit hibernation hibernate swap")},
@@ -1103,6 +1103,7 @@ Window {
                     connectPair.openFor(id);
             }
             onAddressRequested: connectAddress.openEmpty()
+            onBluetoothRequested: root.select("bluetooth")
             // The sheet with the code closes in the same reading, and gives the keyboard back first.
             onClipboardRequested: (id, name) => Qt.callLater(() => connectClipboard.openFor(id, name))
         }

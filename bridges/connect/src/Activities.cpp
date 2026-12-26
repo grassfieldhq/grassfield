@@ -61,6 +61,11 @@ namespace gf::connect {
             line.insert(QStringLiteral("progress"), std::clamp(*shown.wanted.progress, 0.0, 1.0));
         if (shown.wanted.started > 0)
             line.insert(QStringLiteral("started"), shown.wanted.started);
+        if (!shown.wanted.phase.isEmpty()) {
+            line.insert(QStringLiteral("phase"), shown.wanted.phase);
+            line.insert(QStringLiteral("here"), shown.wanted.here);
+            line.insert(QStringLiteral("phone"), shown.wanted.address);
+        }
         shown.sent = shown.wanted;
         shown.told = true;
         shown.at   = monotonicMs();
@@ -73,7 +78,7 @@ namespace gf::connect {
         for (Shown& shown : m_shown) {
             if (shown.told && shown.sent == shown.wanted)
                 continue;
-            const qint64 left = shown.told ? shown.at + kIntervalMs - now : 0;
+            const qint64 left = shown.told && shown.sent.phase == shown.wanted.phase && shown.sent.here == shown.wanted.here ? shown.at + kIntervalMs - now : 0;
             if (left <= 0)
                 tell(shown);
             else

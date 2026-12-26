@@ -10,7 +10,8 @@
 namespace grassfield::settings {
 
 //   connectState  {"running": false} while Connect is off (nobody owns the name: that is an answer, not a failure), else the
-//                 service's own State with "running": true: {"version", "engine", "name", "addresses": [...], "devices": [...]}
+//                 service's own State with "running": true: {"version", "engine", "name", "addresses": [...], "devices": [...],
+//                 "phones": [...]}
 StateResult connectState(BusCaller &bus);
 
 // The one call a dev session may send (systembus.h isReadOnlyCall): State. Every other one changes something.
@@ -25,6 +26,7 @@ bool isConnectReadCall(const QString &service, const QString &iface, const QStri
 //   connect.allow {id, permission, on}    SetPermission(id, permission, on)
 //   connect.ring {id}                     Ring(id)
 //   connect.address {address, on}         AddAddress(address) or RemoveAddress(address)
+//   connect.calls {address, on}           SetCalls(address, on): the calls of a phone connected in Bluetooth
 bool isConnectAction(const QVariantMap &op);
 bool validConnectAction(const QVariantMap &op);
 // One action; "" on success, else the written reason.

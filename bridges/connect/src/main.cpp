@@ -12,6 +12,7 @@
 //                                    a development run without it has none)
 // Exit status: 0 stopped by a signal, 1 the session bus closed (the unit restarts it), 2 environment error, 3 refused.
 
+#include "Calls.h"
 #include "Log.h"
 #include "PhoneNotes.h"
 #include "Service.h"
@@ -130,8 +131,14 @@ int main(int argc, char** argv) {
     Activities activities;
     Transfers  transfers(bus, engine, activities);
     Sender     sender(engine, notices, activities, transfers, QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/grassfield/connect"));
-    Service    service(engine, notices, sender);
     PhoneNotes notes(engine, notices);
+
+    // The calls of the phones connected over Bluetooth (lot C3). A development run asks a system bus of its own only.
+    Telephony      telephony(bus);
+    BluetoothNames names(dev && qEnvironmentVariable("DBUS_SYSTEM_BUS_ADDRESS").isEmpty() ? QDBusConnection(QStringLiteral("none")) : QDBusConnection::systemBus());
+    MediaPause     media(bus);
+    Calls          calls(telephony, activities, notices, grants, names, media);
+    Service service(engine, notices, sender, calls);
 
     // Two engines that start at the same moment can leave one listing a device it does not serve: it is started again, once.
     bool restarted = false;
@@ -155,7 +162,7 @@ int main(int argc, char** argv) {
 
     const QString socket = dev ? qEnvironmentVariable("GRASSFIELD_CONNECT_SOCKET") : qEnvironmentVariable("XDG_RUNTIME_DIR") + QStringLiteral("/grassfield/connect.sock");
     ShellLink     link(socket);
-    Shell         shell(bus, engine, link, activities, transfers, sender, notices);
+    Shell         shell(bus, engine, link, activities, transfers, sender, notices, calls);
     if (!socket.isEmpty() || !dev) {
         // Connect still works from Settings and Files without it.
         if (const QString error = link.listen(); !error.isEmpty())
@@ -175,6 +182,7 @@ int main(int argc, char** argv) {
     bus.connect(QString(), QStringLiteral("/org/freedesktop/DBus/Local"), QStringLiteral("org.freedesktop.DBus.Local"), QStringLiteral("Disconnected"), &loss, SLOT(disconnected()));
 
     engine.start();
+    telephony.start();
     tellReady();
     log(QStringLiteral("%1, %2").arg(QLatin1String(GRASSFIELD_VERSION), dev ? QStringLiteral("development, private bus") : QStringLiteral("session")));
     return QCoreApplication::exec();

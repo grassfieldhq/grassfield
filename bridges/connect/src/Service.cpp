@@ -22,12 +22,21 @@ namespace gf::connect {
         return name.match(address).hasMatch();
     }
 
-    Service::Service(Engine& engine, Notices& notices, Sender& sender, QObject* parent) : QObject(parent), m_engine(engine), m_notices(notices), m_sender(sender) {
+    Service::Service(Engine& engine, Notices& notices, Sender& sender, Calls& calls, QObject* parent)
+        : QObject(parent), m_engine(engine), m_notices(notices), m_sender(sender), m_calls(calls) {
         m_changed.setSingleShot(true);
         m_changed.setInterval(kChangedMs);
         connect(&m_changed, &QTimer::timeout, this, &Service::Changed);
         connect(&m_engine, &Engine::changed, this, [this] {
             watchBatteries();
+            if (!m_changed.isActive())
+                m_changed.start();
+        });
+        connect(&m_engine, &Engine::callAnnounced, this, [this](const QString& id, const QString& number, const QString& name) {
+            if (const Device* device = m_engine.device(id))
+                m_calls.announced(device->name, number, name);
+        });
+        connect(&m_calls, &Calls::changed, this, [this] {
             if (!m_changed.isActive())
                 m_changed.start();
         });
@@ -46,11 +55,15 @@ namespace gf::connect {
         QJsonArray devices;
         for (const Device& device : m_engine.devices())
             devices.append(toJson(device));
+        QJsonArray phones;
+        for (const Calls::Phone& phone : m_calls.phones())
+            phones.append(QJsonObject{{QStringLiteral("address"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("calls"), phone.allowed}});
         const QJsonObject state{{QStringLiteral("version"), 1},
                                 {QStringLiteral("engine"), m_engine.running()},
                                 {QStringLiteral("name"), m_engine.computerName()},
                                 {QStringLiteral("addresses"), QJsonArray::fromStringList(m_engine.addresses())},
-                                {QStringLiteral("devices"), devices}};
+                                {QStringLiteral("devices"), devices},
+                                {QStringLiteral("phones"), phones}};
         return QString::fromUtf8(QJsonDocument(state).toJson(QJsonDocument::Compact));
     }
 
@@ -87,6 +100,8 @@ namespace gf::connect {
     void Service::Unpair(const QString& device) { m_engine.unpair(device, answer()); }
 
     void Service::SetPermission(const QString& device, const QString& permission, bool on) { m_engine.setPermission(device, permission, on, answer()); }
+
+    void Service::SetCalls(const QString& address, bool on) { answer()(m_calls.setAllowed(address, on)); }
 
     void Service::Ring(const QString& device) { m_engine.ring(device, answer()); }
 

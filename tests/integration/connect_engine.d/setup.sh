@@ -155,4 +155,4 @@ finish() {
   exit "$fail"
 }
 enabled() { sed -n 's/^\(kdeconnect_[a-z_]*\)Enabled=true$/\1/p' "$XDG_CONFIG_HOME/kdeconnect/$1/config" | sort | tr '\n' ' '; }
-open_at_pairing="kdeconnect_battery kdeconnect_findmyphone kdeconnect_mpriscontrol kdeconnect_mprisremote kdeconnect_notifications kdeconnect_share "
+open_at_pairing="kdeconnect_battery kdeconnect_findmyphone kdeconnect_mpriscontrol kdeconnect_mprisremote kdeconnect_notifications kdeconnect_share kdeconnect_telephony "

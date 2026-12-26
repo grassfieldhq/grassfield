@@ -26,6 +26,7 @@ namespace gf::connect {
         const QString kRing       = QStringLiteral("org.kde.kdeconnect.device.findmyphone");
         const QString kClipboard  = QStringLiteral("org.kde.kdeconnect.device.clipboard");
         const QString kNotes      = QStringLiteral("org.kde.kdeconnect.device.notifications");
+        const QString kTelephony  = QStringLiteral("org.kde.kdeconnect.device.telephony");
         const QString kNote       = QStringLiteral("org.kde.kdeconnect.device.notifications.notification");
         const QString kProperties = QStringLiteral("org.freedesktop.DBus.Properties");
         constexpr int kTimeoutMs  = 5000;
@@ -65,6 +66,7 @@ namespace gf::connect {
         m_bus.connect(kService, any, kShare, QStringLiteral("shareReceived"), this, SLOT(onShare(QDBusMessage)));
         for (const char* signal : {"notificationPosted", "notificationRemoved"})
             m_bus.connect(kService, any, kNotes, QLatin1String(signal), this, SLOT(onNote(QDBusMessage)));
+        m_bus.connect(kService, any, kTelephony, QStringLiteral("callReceived"), this, SLOT(onCall(QDBusMessage)));
         m_bus.connect(kService, any, kNote, QStringLiteral("ready"), this, SLOT(onNote(QDBusMessage)));
         m_bus.connect(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"), QStringLiteral("org.freedesktop.DBus"), QStringLiteral("NameOwnerChanged"),
                       {kService}, QString(), this, SLOT(onOwner(QString, QString, QString)));
@@ -326,6 +328,13 @@ namespace gf::connect {
             emit noteGone(id, number);
         else
             emit notePosted(id, number);
+    }
+
+    // A missed call is left out: the phone sends its own notification for it.
+    void Engine::onCall(const QDBusMessage& message) {
+        const QString id = idOf(message.path());
+        if (device(id) && message.arguments().value(0).toString() == QLatin1String("callReceived"))
+            emit callAnnounced(id, message.arguments().value(1).toString(), message.arguments().value(2).toString());
     }
 
     // ---- what Grassfield asks ------------------------------------------------------------------------------------------------

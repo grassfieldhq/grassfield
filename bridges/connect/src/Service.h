@@ -2,6 +2,7 @@
 
 // org.grassfield.Connect1 (dbus/org.grassfield.Connect1.xml): what Settings and Files see of Connect.
 
+#include "Calls.h"
 #include "Engine.h"
 #include "Notices.h"
 #include "Sender.h"
@@ -22,7 +23,7 @@ namespace gf::connect {
         Q_CLASSINFO("D-Bus Interface", "org.grassfield.Connect1")
 
       public:
-        Service(Engine& engine, Notices& notices, Sender& sender, QObject* parent = nullptr);
+        Service(Engine& engine, Notices& notices, Sender& sender, Calls& calls, QObject* parent = nullptr);
 
         static constexpr int kMaxAddresses = 16;
         // Several changes at once (a device that connects sends six signals) are one Changed.
@@ -36,6 +37,7 @@ namespace gf::connect {
         Q_SCRIPTABLE void    AnswerPairing(const QString& device, bool accept);
         Q_SCRIPTABLE void    Unpair(const QString& device);
         Q_SCRIPTABLE void    SetPermission(const QString& device, const QString& permission, bool on);
+        Q_SCRIPTABLE void    SetCalls(const QString& address, bool on);
         Q_SCRIPTABLE void    Ring(const QString& device);
         Q_SCRIPTABLE void    SendFiles(const QString& device, const QStringList& paths);
         Q_SCRIPTABLE void    AddAddress(const QString& address);
@@ -53,8 +55,9 @@ namespace gf::connect {
         Engine&       m_engine;
         Notices&      m_notices;
         Sender&       m_sender;
+        Calls&        m_calls;
         QSet<QString> m_low; // the devices whose battery was said to be low
-        QTimer   m_changed;
+        QTimer        m_changed;
     };
 
 } // namespace gf::connect

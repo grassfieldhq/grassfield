@@ -81,6 +81,8 @@ namespace gf::connect {
         // A phone's notification is there, or changed; or is gone from the phone.
         void notePosted(const QString& id, const QString& number);
         void noteGone(const QString& id, const QString& number);
+        // A phone rings. That it stopped, or was answered, the engine does not say.
+        void callAnnounced(const QString& id, const QString& number, const QString& name);
         // The engine lists a device it does not serve (two engines started at the same moment, ADR-0093 Evidence).
         void confused();
 
@@ -91,6 +93,7 @@ namespace gf::connect {
         void onBattery(const QDBusMessage& message);
         void onShare(const QDBusMessage& message);
         void onNote(const QDBusMessage& message);
+        void onCall(const QDBusMessage& message);
 
       private:
         using Answer = std::function<void(const QDBusMessage& reply)>;

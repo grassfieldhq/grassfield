@@ -4,6 +4,7 @@
 // passed the filters, the lock.
 
 #include "Activities.h"
+#include "Calls.h"
 #include "Engine.h"
 #include "Notices.h"
 #include "Sender.h"
@@ -19,7 +20,7 @@ namespace gf::connect {
         Q_OBJECT
 
       public:
-        Shell(const QDBusConnection& bus, Engine& engine, ShellLink& link, Activities& activities, Transfers& transfers, Sender& sender, Notices& notices, QObject* parent = nullptr);
+        Shell(const QDBusConnection& bus, Engine& engine, ShellLink& link, Activities& activities, Transfers& transfers, Sender& sender, Notices& notices, Calls& calls, QObject* parent = nullptr);
 
         static constexpr int kStateMs = 100;
 
@@ -40,6 +41,7 @@ namespace gf::connect {
         Activities&              m_activities;
         Transfers&               m_transfers;
         Sender&                  m_sender;
+        Calls&                   m_calls;
         QTimer                   m_state;
         QJsonObject              m_told;
         QHash<QString, QString>  m_choosing; // the portal's request -> the device

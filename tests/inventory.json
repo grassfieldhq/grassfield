@@ -425,6 +425,7 @@
  {"path": "tests/integration/connect_helper.sh", "layer": "logic", "runner": "bare"},
  {"path": "tests/integration/connect_engine.sh", "layer": "logic", "runner": "test.sh"},
  {"path": "tests/integration/connect_carry.sh", "layer": "logic", "runner": "test.sh"},
+ {"path": "tests/integration/connect_calls.sh", "layer": "logic", "runner": "test.sh"},
  {"path": "tests/integration/store_run.sh", "layer": "logic", "runner": "bare"},
  {"path": "tests/integration/update_helper.sh", "layer": "logic", "runner": "bare"},
  {"path": "tests/integration/update_migrate.sh", "layer": "logic", "runner": "bare"},
@@ -1035,6 +1036,7 @@
  {"path": "tests/ci/retarget.py", "layer": "logic"},
  {"path": "tests/unit/tst_mistphase.qml", "layer": "headless"},
  {"path": "tests/shell/menubar_capsule.sh", "layer": "headless"},
+ {"path": "tests/shell/menubar_call.sh", "layer": "headless"},
  {"path": "tests/visual/scenarios/ongoing-capsule.sh", "layer": "visual", "runner": "bare"}
 ]
 }

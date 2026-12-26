@@ -176,13 +176,15 @@ Singleton {
         function onActivity(msg: var): void {
             const item = Ongoing.parse(msg);
             if (item)
-                root.receiveOngoing(Object.assign(item, {source: "connect"}));
+                root.receiveOngoing(Object.assign(item, {source: "connect"}, Ongoing.callOf(msg)));
         }
         function onActivityEnded(id: string): void {
             root.receiveOngoingEnd(id);
+            Audio.keepCallMutes(Ongoing.phonesWithCalls(root.ongoing));
         }
         function onLost(): void {
             root.ongoing = Ongoing.without(root.ongoing, "connect");
+            Audio.keepCallMutes([]);
         }
     }
 

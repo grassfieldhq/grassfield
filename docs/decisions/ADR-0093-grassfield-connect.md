@@ -271,3 +271,29 @@ replies. The notification arrived with a reply field and its app's own name; the
   notification; a new conversation cannot be started this way. KDE's bug reports mention replies to SMS that fail on some phones.
 - **iPhone**: no free text. The service it offers over Bluetooth (ANCS) has one positive and one negative action per notification.
 - Where no reply is possible, no field shows (CN-11).
+
+## Lot C3 as built
+
+**D5, the calls.** PipeWire's native backend registers the hands-free role by default and serves `org.pipewire.Telephony` on the session bus: no setting of WirePlumber is
+changed and no second Bluetooth program runs. Calls therefore work with an iPhone as with an Android phone, and without KDE Connect on it; the group "Calls" of the
+pane lists the phones by their Bluetooth name, apart from the paired devices.
+
+**The sound stays on the phone until someone answers here.** By default PipeWire takes any call's sound as soon as the phone offers it, so a phone in a pocket answered by hand would
+be heard on the desk. `RejectSCO` is set for each phone as it arrives. `grassfield-connect` stopped or absent, PipeWire goes back to its own rule.
+
+**Buttons in the capsule.** ADR-0074 P1 says that the capsule has none (Q-51.3). CN-12, accepted with Q-73, asks for Answer and Decline there: a call does not wait for a
+second click. The exception is a ringing phone call and nothing else.
+
+**What the engine adds** is the caller's name (its telephony plugin, open at pairing under "Say who is calling"), which many phones do not send over Bluetooth, and, for a
+phone that is not connected in Bluetooth, a notification that somebody calls.
+
+**A defect found on the way**, older than this lot: at 1.25 a capsule clamped to the bar's right inset changed its size while it was coming, since a popup learns its scale only once
+shown, and sway drew nothing. It now takes the bar's scale. Whether Hyprland drew it is not known.
+
+### Evidence for C3
+
+- `tests/integration/connect_calls.sh`, 23 checks: PipeWire 1.6.12 and WirePlumber 0.5.21 as installed, against a pretend phone that speaks the Hands-Free Profile.
+- `tests/unit/connect/tst_connect.cpp`: the sound that comes late, is refused or is taken back, several phones, the names, the music, with plain and ASan/UBSan builds.
+- `tests/shell/menubar_call.sh`: the real bar, capsule and popover.
+- **Not verified**: a real phone; the sound itself, its echo and its delay (there is no Bluetooth in the kernel of the machine that built this); the mute of a real call's stream;
+  a click on the capsule's buttons under Hyprland.

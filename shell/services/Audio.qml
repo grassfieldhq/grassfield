@@ -147,6 +147,61 @@ Singleton {
         }
     }
 
+    // ---- the microphone during a phone's call (R-6.14.1, CN-12) ----
+    // While a call's sound is here, PipeWire has a stream that takes the microphone to the phone: "bluez_output.AA_BB_CC_DD_EE_FF.1".
+    // Muting it leaves the microphone to everything else. WirePlumber keeps a stream's mute for the next time, and the next call must
+    // not start muted: a stream that comes is put as asked, and what was asked is forgotten with the phone's last call.
+    readonly property var callStreams: {
+        const all = Pipewire.nodes ? Pipewire.nodes.values : [];
+        return all.filter(n => n.isStream && n.name.startsWith("bluez_output."));
+    }
+    property var callMutes: []
+
+    function callStream(phone: string): var {
+        return root.callStreams.find(n => phone !== "" && n.name.toUpperCase().replace(/_/g, ":").includes("." + phone)) ?? null;
+    }
+    function callMuted(phone: string): bool {
+        return root.callMutes.includes(phone);
+    }
+    function muteCall(phone: string, muted: bool): void {
+        root.backendWrite("call microphone", () => {
+            root.callMutes = root.callMutes.filter(p => p !== phone).concat(muted ? [phone] : []);
+            root.settleCalls();
+        });
+    }
+    // The phones that still have a call, by Bluetooth address.
+    function keepCallMutes(phones: var): void {
+        root.callMutes = root.callMutes.filter(p => phones.includes(p));
+    }
+    function settleCalls(): void {
+        if (root.devSession)
+            return;
+        for (const node of root.callStreams) {
+            const muted = root.callMutes.some(p => root.callStream(p) === node);
+            if (node.ready && node.audio && node.audio.muted !== muted)
+                node.audio.muted = muted;
+        }
+    }
+
+    PwObjectTracker {
+        objects: root.callStreams
+    }
+
+    Instantiator {
+        model: root.callStreams
+
+        delegate: Connections {
+            required property var modelData
+
+            target: modelData
+            Component.onCompleted: root.settleCalls()
+
+            function onReadyChanged(): void {
+                root.settleCalls();
+            }
+        }
+    }
+
     function describe(node: var): string {
         return node.nickname !== "" ? node.nickname : (node.description !== "" ? node.description : node.name);
     }

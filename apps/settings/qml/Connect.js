@@ -6,7 +6,7 @@
 const SET = "/usr/lib/grassfield/grassfield-connect-set";
 
 // The permissions the service knows, in the order the device's sheet lists them (bridges/connect/src/Policy.cpp).
-const PERMISSIONS = ["notifications", "files", "clipboard", "media", "volume", "mirror"];
+const PERMISSIONS = ["notifications", "calls", "files", "clipboard", "media", "volume", "mirror"];
 const PAIRINGS = ["none", "asked", "asking", "paired"];
 const KINDS = ["phone", "tablet", "laptop", "desktop", "tv"];
 const WAYS = ["open", "closed", "none", "other", "missing"];
@@ -57,7 +57,15 @@ function parseDevice(raw) {
     };
 }
 
-// The service's state: {running, engine, name, addresses, devices}; null when it cannot be read.
+// A phone connected over Bluetooth that takes calls.
+function validPhone(address) {
+    return typeof address === "string" && /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(address);
+}
+function parsePhone(raw) {
+    return raw !== null && typeof raw === "object" && validPhone(raw.address) ? {address: raw.address, name: text(raw.name, 64), calls: raw.calls === true} : null;
+}
+
+// The service's state: {running, engine, name, addresses, devices, phones}; null when it cannot be read.
 function parseState(json) {
     let raw = null;
     try {
@@ -68,7 +76,7 @@ function parseState(json) {
     if (raw === null || typeof raw !== "object")
         return null;
     if (raw.running === false)
-        return {running: false, engine: false, name: "", addresses: [], devices: []};
+        return {running: false, engine: false, name: "", addresses: [], devices: [], phones: []};
     if (raw.version !== 1 || !Array.isArray(raw.devices))
         return null;
     return {
@@ -76,7 +84,8 @@ function parseState(json) {
         engine: raw.engine === true,
         name: text(raw.name, 128),
         addresses: Array.isArray(raw.addresses) ? raw.addresses.filter(a => typeof a === "string" && a !== "").slice(0, 32).map(a => a.slice(0, 253)) : [],
-        devices: raw.devices.map(parseDevice).filter(d => d !== null).slice(0, MAX_DEVICES)
+        devices: raw.devices.map(parseDevice).filter(d => d !== null).slice(0, MAX_DEVICES),
+        phones: (Array.isArray(raw.phones) ? raw.phones : []).map(parsePhone).filter(p => p !== null).slice(0, MAX_DEVICES)
     };
 }
 
@@ -117,7 +126,9 @@ function pending(devices) {
 
 // What a paired device has not: said in its sheet (R-6.14.6). Nothing while it is not known yet.
 function missing(device) {
-    return device && device.usable.length > 0 ? PERMISSIONS.filter(p => device.usable.indexOf(p) < 0) : [];
+    // A computer has no calls: nothing it lacks.
+    const all = device && (device.kind === "laptop" || device.kind === "desktop") ? PERMISSIONS.filter(p => p !== "calls") : PERMISSIONS;
+    return device && device.usable.length > 0 ? all.filter(p => device.usable.indexOf(p) < 0) : [];
 }
 
 function glyph(kind) {
@@ -142,6 +153,9 @@ function allow(id, permission, on) {
     return validId(id) && PERMISSIONS.indexOf(permission) >= 0 ? {op: "connect.allow", id: id, permission: permission, on: on === true} : null;
 }
 
+function calls(address, on) {
+    return validPhone(address) ? {op: "connect.calls", address: address, on: on === true} : null;
+}
 function ring(id) {
     return validId(id) ? {op: "connect.ring", id: id} : null;
 }

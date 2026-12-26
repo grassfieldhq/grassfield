@@ -13,8 +13,9 @@ namespace gf::connect {
         const QString kPortalRequest = QStringLiteral("org.freedesktop.portal.Request");
     }
 
-    Shell::Shell(const QDBusConnection& bus, Engine& engine, ShellLink& link, Activities& activities, Transfers& transfers, Sender& sender, Notices& notices, QObject* parent)
-        : QObject(parent), m_bus(bus), m_engine(engine), m_notices(notices), m_link(link), m_activities(activities), m_transfers(transfers), m_sender(sender) {
+    Shell::Shell(const QDBusConnection& bus, Engine& engine, ShellLink& link, Activities& activities, Transfers& transfers, Sender& sender, Notices& notices, Calls& calls,
+                 QObject* parent)
+        : QObject(parent), m_bus(bus), m_engine(engine), m_notices(notices), m_link(link), m_activities(activities), m_transfers(transfers), m_sender(sender), m_calls(calls) {
         m_state.setSingleShot(true);
         m_state.setInterval(kStateMs);
         connect(&m_state, &QTimer::timeout, this, &Shell::sendState);
@@ -66,7 +67,7 @@ namespace gf::connect {
             case Kind::ChooseFiles: choose(request.device); break;
             case Kind::Action: {
                 const QString key = m_activities.keyOf(request.id);
-                if (request.action == QLatin1String("stop") && !key.isEmpty()) {
+                if (!key.isEmpty() && !m_calls.act(key, request.action) && request.action == QLatin1String("stop")) {
                     m_transfers.stop(key);
                     m_sender.stop(key);
                 }

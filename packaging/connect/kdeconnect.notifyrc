@@ -10,3 +10,10 @@ Action=
 
 [Event/batteryLow]
 Action=
+
+# Who is calling: in the menu bar when the phone is connected over Bluetooth, else in a notification of ours (Calls.h).
+[Event/callReceived]
+Action=
+
+[Event/missedCall]
+Action=

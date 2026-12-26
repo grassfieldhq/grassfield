@@ -115,7 +115,10 @@ colour). Along its lower edge, on the straight run between its corners, the **ho
 `accentLine` where it holds `control.focusRingMinContrast` on the Mist, else the text colour (`Accent.focusRing`, as every line
 and ring on the Mist); an activity that tells no amount draws it pale and pulsing as the Dock's launching line, still under
 Reduce Motion; a call draws none. No button in the capsule: a click opens the activity's popover (an ended activity's capsule
-folds instead: nothing is left to open). Drawn by `shell/menubar/OngoingCapsule.qml`; the line is drawn there with the tokens
+folds instead: nothing is left to open). **One exception**, a phone's call that rings (`docs/specs/connect.md` CN-12, ADR-0093 lot C3): Decline then Answer end the row, in the
+place of the time, the capsule is at most `ongoing.callCapsuleMaxWidth` (400) wide, and it stays as long as the phone rings, not `ongoing.momentMs`; a menu, the lock or a
+full-screen window cuts it as any other, and it comes back after them while the phone still rings. Once the call is answered or given up its buttons no longer act, and
+the capsule folds as it was drawn, without another word. Drawn by `shell/menubar/OngoingCapsule.qml`; the line is drawn there with the tokens
 (Grassfield.Ui's shared horizon progress can take its place when it lands).
 
 **When.** At a **moment**, for `ongoing.momentMs` (4 s), then it folds back into its item (owner decision Q-51.1, moments only):
@@ -155,7 +158,8 @@ and the OSD use); hover on the bar the pointer is on.
 surface under the bar. It reaches from the bar's top so the menu shadow round the capsule is never cut along the bar (UI audit of
 2026-12-12, O10), the shadow's reach (`shadow.menuBlur` + `shadow.menuOffsetY`) round it within the screen, its left edge on a
 whole number of device pixels (`Ongoing.js` `frame`, `gridStep`: 4 logical px at 1.25), the capsule's edges and line on the
-device grid (ADR-0073); its input region is the capsule and the gap above it, so the bar's items and the windows under the shadow
+device grid (ADR-0073, with the bar's own ratio: a popup knows its own only once it shows, and a size that changed as it came left a capsule against the right
+inset undrawn at 1.25); its input region is the capsule and the gap above it, so the bar's items and the windows under the shadow
 keep every click. The bar's popups blur by the layer rule `gf-menubar-popup-blur` and its own `BackgroundEffect` region, which
 follows the capsule's scale (`scaledRect`; a region that follows an item ignores its scale, UI audit O6) and is asked for from
 half its fade, in and out (`Appearance.blurShown`, Q-47).

@@ -79,7 +79,8 @@ namespace {
                 open.append(it.key());
         }
         EXPECT_EQ(open, (QStringList{QStringLiteral("kdeconnect_battery"), QStringLiteral("kdeconnect_findmyphone"), QStringLiteral("kdeconnect_mpriscontrol"),
-                                     QStringLiteral("kdeconnect_mprisremote"), QStringLiteral("kdeconnect_notifications"), QStringLiteral("kdeconnect_share")}));
+                                     QStringLiteral("kdeconnect_mprisremote"), QStringLiteral("kdeconnect_notifications"), QStringLiteral("kdeconnect_share"),
+                                     QStringLiteral("kdeconnect_telephony")}));
         EXPECT_EQ(states.size(), 31);
     }
 
@@ -191,6 +192,16 @@ namespace {
         writeFile(path, ("{\"version\":1,\"granted\":{\"" + kPhone + "\":[\"files\",\"mousepad\",\"clipboard\"],\"../x\":[\"clipboard\"]}}").toUtf8());
         EXPECT_EQ(Grants(dir.path()).of(kPhone), QStringList{clipboard});
         EXPECT_TRUE(Grants(dir.path()).of(QStringLiteral("../x")).isEmpty());
+        EXPECT_TRUE(Grants(dir.path()).calls(QStringLiteral("AA:BB:CC:DD:EE:0F")));
+        {
+            Grants grants(dir.path());
+            EXPECT_TRUE(grants.setCalls(QStringLiteral("AA:BB:CC:DD:EE:0F"), false));
+            EXPECT_TRUE(grants.setCalls(QStringLiteral("AA:BB:CC:DD:EE:01"), false));
+            EXPECT_TRUE(grants.setCalls(QStringLiteral("AA:BB:CC:DD:EE:01"), true));
+        }
+        EXPECT_FALSE(Grants(dir.path()).calls(QStringLiteral("AA:BB:CC:DD:EE:0F")));
+        EXPECT_TRUE(Grants(dir.path()).calls(QStringLiteral("AA:BB:CC:DD:EE:01")));
+        EXPECT_EQ(Grants(dir.path()).of(kPhone), QStringList{clipboard});
         writeFile(path, ("{\"version\":2,\"granted\":{\"" + kPhone + "\":[\"clipboard\"]}}").toUtf8());
         EXPECT_TRUE(Grants(dir.path()).of(kPhone).isEmpty());
     }
@@ -412,6 +423,113 @@ namespace {
         QList<uint>         closed;
     };
 
+    // PipeWire's Telephony service with one phone, "Pixel" for BlueZ, and a music player.
+    class FakePhone : public QDBusVirtualObject {
+      public:
+        using Interfaces = QMap<QString, QVariantMap>;
+        using Objects    = QMap<QDBusObjectPath, Interfaces>;
+
+        explicit FakePhone(const QDBusConnection& bus) : m_bus(bus) {
+            qDBusRegisterMetaType<Interfaces>();
+            qDBusRegisterMetaType<Objects>();
+            for (const QString& path : {kRoot, QStringLiteral("/"), QStringLiteral("/org/mpris/MediaPlayer2")})
+                m_bus.registerVirtualObject(path, this, path == kRoot ? QDBusConnection::SubPath : QDBusConnection::SingleNode);
+        }
+        ~FakePhone() override {
+            for (const QString& path : {kRoot, QStringLiteral("/"), QStringLiteral("/org/mpris/MediaPlayer2")})
+                m_bus.unregisterObject(path, path == kRoot ? QDBusConnection::UnregisterTree : QDBusConnection::UnregisterNode);
+        }
+
+        void here() {
+            for (const char* name : {"org.pipewire.Telephony", "org.bluez", "org.mpris.MediaPlayer2.music"})
+                ASSERT_TRUE(m_bus.registerService(QLatin1String(name)));
+        }
+        void connects() {
+            connected = true;
+            added(kRoot, kGateway, gateway());
+        }
+        // A new call, or one that moves on.
+        void call(const QString& number, const QString& state, const QString& name = QStringLiteral("call1")) {
+            const bool known = calls.contains(name);
+            calls[name]      = {{QStringLiteral("LineIdentification"), number}, {QStringLiteral("IncomingLine"), QString()}, {QStringLiteral("Name"), QString()},
+                                {QStringLiteral("Multiparty"), false}, {QStringLiteral("State"), state}};
+            if (known)
+                changed(pathOf(name), kCall, calls.value(name));
+            else
+                added(kGateway, pathOf(name), {{kCall, calls.value(name)}});
+        }
+        void ends(const QString& name = QStringLiteral("call1")) {
+            calls.remove(name);
+            QDBusMessage gone = QDBusMessage::createSignal(kGateway, QStringLiteral("org.freedesktop.DBus.ObjectManager"), QStringLiteral("InterfacesRemoved"));
+            gone.setArguments({QVariant::fromValue(QDBusObjectPath(pathOf(name))), QStringList{kCall}});
+            m_bus.send(gone);
+        }
+        void soundIs(const QString& state) {
+            sound = state;
+            changed(kGateway, kTransport, {{QStringLiteral("State"), state}});
+        }
+
+        QString introspect(const QString&) const override { return {}; }
+        bool    handleMessage(const QDBusMessage& asked, const QDBusConnection& bus) override {
+            const QString what = asked.member();
+            if (what == QLatin1String("GetManagedObjects")) {
+                Objects objects;
+                if (asked.path() == QLatin1String("/"))
+                    objects[QDBusObjectPath(QStringLiteral("/org/bluez/hci0/dev_1"))][QStringLiteral("org.bluez.Device1")] = {{QStringLiteral("Address"), QStringLiteral("AA:BB:CC:DD:EE:0F")},
+                                                                                                                             {QStringLiteral("Alias"), QStringLiteral("Pi\u202Exel")}};
+                else if (asked.path() == kRoot && connected)
+                    objects[QDBusObjectPath(kGateway)] = gateway();
+                else if (asked.path() == kGateway)
+                    for (auto it = calls.cbegin(); it != calls.cend(); ++it)
+                        objects[QDBusObjectPath(pathOf(it.key()))][kCall] = it.value();
+                return bus.send(asked.createReply(QVariant::fromValue(objects)));
+            }
+            if (what == QLatin1String("Get"))
+                return bus.send(asked.createReply(QVariant::fromValue(QDBusVariant(playing))));
+            if (what == QLatin1String("Pause") || what == QLatin1String("Play")) {
+                playing = what == QLatin1String("Pause") ? QStringLiteral("Paused") : QStringLiteral("Playing");
+                return true;
+            }
+            if (what == QLatin1String("Set")) {
+                refuses = asked.arguments().value(2).value<QDBusVariant>().variant().toBool();
+                acts.append(refuses ? QStringLiteral("refuse") : QStringLiteral("allow"));
+            } else {
+                acts.append((asked.path().section(QLatin1Char('/'), -1) + QLatin1Char(' ') + what + QLatin1Char(' ') + asked.arguments().value(0).toString()).trimmed());
+            }
+            if (fails.contains(what))
+                return bus.send(asked.createErrorReply(QStringLiteral("org.pipewire.Telephony.Error.Failed"), QString()));
+            return bus.send(asked.createReply());
+        }
+
+        QStringList                acts;
+        QSet<QString>              fails;
+        QMap<QString, QVariantMap> calls;
+        QString                    sound = QStringLiteral("idle"), playing = QStringLiteral("Playing");
+        bool                       connected = false, refuses = false;
+
+      private:
+        const QString kRoot = QStringLiteral("/org/pipewire/Telephony"), kGateway = kRoot + QStringLiteral("/ag0"), kCall = QStringLiteral("org.pipewire.Telephony.Call1"),
+                      kTransport = QStringLiteral("org.pipewire.Telephony.AudioGatewayTransport1");
+
+        QString    pathOf(const QString& name) const { return kGateway + QLatin1Char('/') + name; }
+        Interfaces gateway() const {
+            return {{QStringLiteral("org.pipewire.Telephony.AudioGateway1"), {{QStringLiteral("Address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}}},
+                    {kTransport, {{QStringLiteral("State"), sound}, {QStringLiteral("RejectSCO"), refuses}}}};
+        }
+        void added(const QString& from, const QString& path, const Interfaces& interfaces) {
+            QDBusMessage signal = QDBusMessage::createSignal(from, QStringLiteral("org.freedesktop.DBus.ObjectManager"), QStringLiteral("InterfacesAdded"));
+            signal.setArguments({QVariant::fromValue(QDBusObjectPath(path)), QVariant::fromValue(interfaces)});
+            m_bus.send(signal);
+        }
+        void changed(const QString& path, const QString& interface, const QVariantMap& values) {
+            QDBusMessage signal = QDBusMessage::createSignal(path, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("PropertiesChanged"));
+            signal.setArguments({interface, values, QStringList()});
+            m_bus.send(signal);
+        }
+
+        QDBusConnection m_bus;
+    };
+
     class OnABus : public ::testing::Test {
       protected:
         void SetUp() override {
@@ -436,6 +554,9 @@ namespace {
             link.reset();
             notes.reset();
             service.reset();
+            calls.reset();
+            telephony.reset();
+            phone.reset();
             sender.reset();
             transfers.reset();
             activities.reset();
@@ -459,17 +580,23 @@ namespace {
             activities = std::make_unique<Activities>();
             transfers  = std::make_unique<Transfers>(*m_connectBus, *client, *activities);
             sender     = std::make_unique<Sender>(*client, *notices, *activities, *transfers, m_dir.path() + QStringLiteral("/cache"));
-            service    = std::make_unique<Service>(*client, *notices, *sender);
+            phone      = std::make_unique<FakePhone>(*m_engineBus);
+            telephony  = std::make_unique<Telephony>(*m_connectBus);
+            names      = std::make_unique<BluetoothNames>(*m_connectBus);
+            media      = std::make_unique<MediaPause>(*m_connectBus);
+            calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *names, *media);
+            service    = std::make_unique<Service>(*client, *notices, *sender, *calls);
             notes      = std::make_unique<PhoneNotes>(*client, *notices);
             ASSERT_TRUE(transfers->serve());
             ASSERT_TRUE(QDir(m_dir.path()).mkpath(QStringLiteral("run")));
             QFile::setPermissions(m_dir.path() + QStringLiteral("/run"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
             link  = std::make_unique<ShellLink>(m_dir.path() + QStringLiteral("/run/connect.sock"));
-            shell = std::make_unique<Shell>(*m_connectBus, *client, *link, *activities, *transfers, *sender, *notices);
+            shell = std::make_unique<Shell>(*m_connectBus, *client, *link, *activities, *transfers, *sender, *notices, *calls);
             ASSERT_EQ(link->listen(), QString());
             ASSERT_TRUE(m_connectBus->registerObject(QLatin1String(kConnectPath), service.get(), QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals));
             ASSERT_TRUE(m_connectBus->registerService(QLatin1String(kConnectService)));
             client->start();
+            telephony->start();
         }
 
         void engineArrives() { ASSERT_TRUE(m_engineBus->registerService(QStringLiteral("org.kde.kdeconnect"))); }
@@ -527,6 +654,11 @@ namespace {
         std::unique_ptr<Transfers>     transfers;
         std::unique_ptr<Sender>        sender;
         std::unique_ptr<PhoneNotes>    notes;
+        std::unique_ptr<FakePhone>     phone;
+        std::unique_ptr<Telephony>     telephony;
+        std::unique_ptr<BluetoothNames> names;
+        std::unique_ptr<MediaPause>    media;
+        std::unique_ptr<Calls>         calls;
         std::unique_ptr<ShellLink>     link;
         std::unique_ptr<Shell>         shell;
         std::unique_ptr<Service>       service;
@@ -555,7 +687,7 @@ namespace {
         EXPECT_EQ(paired.value(QLatin1String("code")).toString(), QString());
         EXPECT_TRUE(paired.value(QLatin1String("charging")).toBool());
         EXPECT_EQ(paired.value(QLatin1String("allowed")).toObject(),
-                  (QJsonObject{{QStringLiteral("notifications"), true}, {QStringLiteral("files"), true}, {QStringLiteral("clipboard"), false}, {QStringLiteral("media"), true}, {QStringLiteral("volume"), false}, {QStringLiteral("mirror"), false}}));
+                  (QJsonObject{{QStringLiteral("notifications"), true}, {QStringLiteral("calls"), true}, {QStringLiteral("files"), true}, {QStringLiteral("clipboard"), false}, {QStringLiteral("media"), true}, {QStringLiteral("volume"), false}, {QStringLiteral("mirror"), false}}));
     }
 
     TEST_F(OnABus, NothingIsAskedWhenThePolicyCannotBeWritten) {
@@ -1061,6 +1193,200 @@ namespace {
         ASSERT_TRUE(waitFor([this] { return !server.shown.isEmpty(); }));
         EXPECT_FALSE(waitFor([this] { return server.shown.size() > 1; }, 200));
         EXPECT_EQ(server.shown.first().value(3).toString(), QStringLiteral("“Ama's phone” is low on battery"));
+    }
+
+    // ---- calls ---------------------------------------------------------------------------------------------------------------------
+
+    TEST(Calls, ANumberIsTheSameHoweverItIsWritten) {
+        EXPECT_TRUE(sameNumber(QStringLiteral("+237 6 99 12 34 56"), QStringLiteral("699123456")));
+        EXPECT_TRUE(sameNumber(QStringLiteral("0033612345678"), QStringLiteral("06 12 34 56 78")));
+        EXPECT_TRUE(sameNumber(QStringLiteral("112"), QStringLiteral("112")));
+        EXPECT_FALSE(sameNumber(QStringLiteral("112"), QStringLiteral("0112")));
+        EXPECT_FALSE(sameNumber(QStringLiteral("699123456"), QStringLiteral("699123457")));
+        EXPECT_FALSE(sameNumber(QString(), QString()));
+        EXPECT_EQ(phaseOf(QStringLiteral("alerting")), Call::Phase::Dialing);
+        EXPECT_FALSE(phaseOf(QStringLiteral("disconnected")));
+    }
+
+    class OnThePhone : public OnABus {
+      protected:
+        void ready() {
+            paired();
+            phone->here();
+            phone->connects();
+            shell = std::make_unique<FakeShell>(m_dir.path() + QStringLiteral("/run/connect.sock"));
+            ASSERT_TRUE(shell->hello());
+            ASSERT_TRUE(waitFor([this] { return phone->refuses && !calls->phones().isEmpty() && calls->phones().first().name == QStringLiteral("Pixel"); }));
+        }
+        bool shows(const QString& phase, const QStringList& actions, bool here = false) {
+            return shell->last(QStringLiteral("ongoing"), [&](const QJsonObject& line) {
+                QStringList ids;
+                for (const QJsonValue& action : line.value(QLatin1String("actions")).toArray())
+                    ids.append(action.toObject().value(QLatin1String("id")).toString());
+                return line.value(QLatin1String("phase")).toString() == phase && ids == actions && line.value(QLatin1String("here")).toBool() == here;
+            });
+        }
+        QString says(const char* field) const { return shell->lines.value(QStringLiteral("ongoing")).value(QLatin1String(field)).toString(); }
+        void    press(const QByteArray& action) { shell->say("{\"type\":\"ongoing-action\",\"id\":\"" + says("id").toLatin1() + "\",\"action\":\"" + action + "\"}"); }
+        bool    did(const QStringList& acts) {
+            const bool same = waitFor([&] { return phone->acts == acts; });
+            if (!same)
+                ADD_FAILURE() << phone->acts.join(QStringLiteral(", ")).toStdString();
+            phone->acts.clear();
+            return same;
+        }
+
+        const QStringList          kRings{QStringLiteral("decline"), QStringLiteral("answer")}, kThere{QStringLiteral("hang-up"), QStringLiteral("move-here")}, kHere{QStringLiteral("hang-up")};
+        std::unique_ptr<FakeShell> shell;
+    };
+
+    TEST_F(OnThePhone, ACallIsAnsweredHereAndItsSoundComesWithIt) {
+        ready();
+        EXPECT_TRUE(did({QStringLiteral("refuse")}));
+        phone->call(QString(), QStringLiteral("incoming"));
+        ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));
+        EXPECT_EQ(says("title"), QStringLiteral("Unknown Number"));
+        // The number comes a moment later, and the name from the contacts of the same phone, over the network.
+        phone->call(QStringLiteral("+237699123456"), QStringLiteral("incoming"));
+        ASSERT_TRUE(shell->last(QStringLiteral("ongoing"), [](const QJsonObject& l) { return l.value(QLatin1String("title")).toString() == QLatin1String("+237699123456"); }));
+        calls->announced(QStringLiteral("Ama's phone"), QStringLiteral("699 12 34 56"), QStringLiteral("Ewa\u202E"));
+        ASSERT_TRUE(shell->last(QStringLiteral("ongoing"), [](const QJsonObject& l) { return l.value(QLatin1String("title")).toString() == QLatin1String("Ewa"); }));
+        EXPECT_EQ(says("subtitle"), QStringLiteral("Incoming call on “Pixel”"));
+        EXPECT_EQ(says("kind"), QStringLiteral("call"));
+        EXPECT_EQ(says("phone"), QStringLiteral("AA:BB:CC:DD:EE:0F"));
+        EXPECT_EQ(phone->playing, QStringLiteral("Playing"));
+        // Names are kept a while only, a few at a time; a call keeps its own.
+        for (int i = 0; i <= Calls::kMaxKnown; ++i)
+            calls->announced(QStringLiteral("Ama's phone"), QStringLiteral("67700000%1").arg(i, 2, 10, QLatin1Char('0')), QStringLiteral("Somebody %1").arg(i));
+
+        press("answer");
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("call1 Answer")}));
+        phone->call(QStringLiteral("+237699123456"), QStringLiteral("active"));
+        phone->soundIs(QStringLiteral("active"));
+        ASSERT_TRUE(shows(QStringLiteral("active"), kHere, true));
+        EXPECT_EQ(says("title"), QStringLiteral("Ewa"));
+        EXPECT_GT(shell->lines.value(QStringLiteral("ongoing")).value(QLatin1String("started")).toDouble(), 1e12);
+        EXPECT_TRUE(waitFor([this] { return phone->playing == QStringLiteral("Paused"); }));
+        press("tone-7");
+        press("tone-hash");
+        press("tone-x");
+        press("resume");
+        EXPECT_TRUE(did({QStringLiteral("ag0 SendTones 7"), QStringLiteral("ag0 SendTones #")}));
+        // The phone takes the sound back, and gives it again.
+        phone->soundIs(QStringLiteral("idle"));
+        EXPECT_TRUE(waitFor([&] { return shows(QStringLiteral("active"), kThere); }));
+        EXPECT_EQ(says("subtitle"), QStringLiteral("The sound is on “Pixel”."));
+        press("move-here");
+        EXPECT_TRUE(did({QStringLiteral("ag0 Activate")}));
+        phone->soundIs(QStringLiteral("active"));
+        EXPECT_TRUE(waitFor([&] { return shows(QStringLiteral("active"), kHere, true); }));
+        press("hang-up");
+        EXPECT_TRUE(did({QStringLiteral("call1 Hangup")}));
+        phone->ends();
+        EXPECT_TRUE(shell->last(QStringLiteral("ongoing-end")));
+        EXPECT_TRUE(did({QStringLiteral("refuse")}));
+        EXPECT_TRUE(waitFor([this] { return phone->playing == QStringLiteral("Playing"); }));
+        EXPECT_TRUE(server.shown.isEmpty());
+    }
+
+    // CN-13: what is not answered here stays on the phone, sound and microphone.
+    TEST_F(OnThePhone, ACallTakenOnThePhoneStaysThere) {
+        ready();
+        phone->call(QStringLiteral("112"), QStringLiteral("incoming"));
+        ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));
+        phone->call(QStringLiteral("112"), QStringLiteral("active"));
+        ASSERT_TRUE(shows(QStringLiteral("active"), kThere));
+        EXPECT_FALSE(waitFor([this] { return !phone->refuses; }, 300));
+        phone->ends();
+        EXPECT_TRUE(did({QStringLiteral("refuse")}));
+    }
+
+    // Answered here, but the phone did not bring the sound: it is asked, and what it refuses is said.
+    TEST_F(OnThePhone, AsksForTheSoundThatDoesNotCome) {
+        ready();
+        phone->fails.insert(QStringLiteral("Activate"));
+        phone->call(QStringLiteral("112"), QStringLiteral("incoming"));
+        ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));
+        press("answer");
+        ASSERT_TRUE(waitFor([this] { return phone->acts.contains(QStringLiteral("call1 Answer")); }));
+        phone->call(QStringLiteral("112"), QStringLiteral("active"));
+        ASSERT_TRUE(shows(QStringLiteral("active"), kHere, true)); // on its way
+        ASSERT_TRUE(waitFor([this] { return !server.shown.isEmpty(); }));
+        EXPECT_TRUE(did({QStringLiteral("refuse"), QStringLiteral("allow"), QStringLiteral("call1 Answer"), QStringLiteral("ag0 Activate")}));
+        EXPECT_EQ(server.shown.first().value(3).toString(), QStringLiteral("The sound of the call stayed on the phone"));
+        EXPECT_TRUE(waitFor([&] { return shows(QStringLiteral("active"), kThere); }));
+    }
+
+    TEST_F(OnThePhone, ASecondCallWaitsAndTheFirstIsHeld) {
+        ready();
+        phone->call(QStringLiteral("111"), QStringLiteral("active"));
+        ASSERT_TRUE(shows(QStringLiteral("active"), kThere));
+        phone->acts.clear();
+        phone->call(QStringLiteral("222"), QStringLiteral("waiting"), QStringLiteral("call2"));
+        ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));
+        EXPECT_EQ(says("title"), QStringLiteral("222"));
+        press("answer");
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 HoldAndAnswer")}));
+        phone->call(QStringLiteral("111"), QStringLiteral("held"));
+        ASSERT_TRUE(shows(QStringLiteral("held"), {QStringLiteral("hang-up"), QStringLiteral("resume")}, true));
+        press("resume");
+        EXPECT_TRUE(did({QStringLiteral("ag0 SwapCalls")}));
+    }
+
+    TEST_F(OnThePhone, APhoneMayKeepItsCalls) {
+        ready();
+        const auto phones = [this] { return state().value(QLatin1String("phones")).toArray(); };
+        EXPECT_EQ(phones(), (QJsonArray{QJsonObject{{QStringLiteral("address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Pixel")}, {QStringLiteral("calls"), true}}}));
+        EXPECT_EQ(call(QStringLiteral("SetCalls"), {QStringLiteral("AA:BB:CC:DD:EE:01"), false}), QStringLiteral("Unknown"));
+        phone->call(QStringLiteral("112"), QStringLiteral("incoming"));
+        ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));
+        EXPECT_EQ(call(QStringLiteral("SetCalls"), {QStringLiteral("AA:BB:CC:DD:EE:0F"), false}), QString());
+        EXPECT_TRUE(shell->last(QStringLiteral("ongoing-end")));
+        EXPECT_FALSE(phones().first().toObject().value(QLatin1String("calls")).toBool(true));
+        phone->acts.clear();
+        press("answer");
+        phone->call(QStringLiteral("112"), QStringLiteral("active"));
+        EXPECT_FALSE(waitFor([this] { return !phone->acts.isEmpty() || phone->playing != QStringLiteral("Playing"); }, 300));
+    }
+
+    // Without Bluetooth, the phone's own word is a notification without buttons.
+    TEST_F(OnThePhone, ACallOverTheNetworkOnlyIsAnnounced) {
+        ready();
+        QDBusMessage rings = QDBusMessage::createSignal(QStringLiteral("/modules/kdeconnect/devices/") + kPhone + QStringLiteral("/telephony"), QStringLiteral("org.kde.kdeconnect.device.telephony"),
+                                                        QStringLiteral("callReceived"));
+        rings.setArguments({QStringLiteral("missedCall"), QStringLiteral("112"), QStringLiteral("Ewa")});
+        m_engineBus->send(rings);
+        rings.setArguments({QStringLiteral("callReceived"), QStringLiteral("112"), QStringLiteral("Ewa")});
+        m_engineBus->send(rings);
+        ASSERT_TRUE(waitFor([this] { return !server.shown.isEmpty(); }));
+        const QVariantList notice = server.shown.first();
+        EXPECT_EQ(notice.value(3).toString(), QStringLiteral("Ewa"));
+        EXPECT_EQ(notice.value(4).toString(), QStringLiteral("Incoming call"));
+        EXPECT_TRUE(notice.value(5).toStringList().isEmpty());
+        EXPECT_EQ(qdbus_cast<QVariantMap>(notice.value(6)).value(QStringLiteral("x-kde-origin-name")).toString(), QStringLiteral("Ama's phone"));
+
+        // Over Bluetooth too: the menu bar says it, once.
+        m_engineBus->send(rings);
+        phone->call(QStringLiteral("112"), QStringLiteral("incoming"));
+        ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));
+        EXPECT_FALSE(waitFor([this] { return server.shown.size() > 1; }, Calls::kAloneMs + 300));
+        EXPECT_EQ(says("title"), QStringLiteral("Ewa"));
+    }
+
+    // A call that goes on when Connect starts keeps its sound where it is; PipeWire going away takes the calls with it.
+    TEST_F(OnThePhone, JoinsACallUnderWay) {
+        paired();
+        phone->sound     = QStringLiteral("active");
+        phone->connected = true;
+        phone->calls.insert(QStringLiteral("call1"), {{QStringLiteral("LineIdentification"), QStringLiteral("112")}, {QStringLiteral("State"), QStringLiteral("active")}});
+        shell = std::make_unique<FakeShell>(m_dir.path() + QStringLiteral("/run/connect.sock"));
+        ASSERT_TRUE(shell->hello());
+        phone->here();
+        ASSERT_TRUE(shows(QStringLiteral("active"), kHere, true));
+        EXPECT_FALSE(phone->refuses);
+        ASSERT_TRUE(m_engineBus->unregisterService(QStringLiteral("org.pipewire.Telephony")));
+        EXPECT_TRUE(shell->last(QStringLiteral("ongoing-end")));
+        EXPECT_TRUE(waitFor([this] { return calls->phones().isEmpty(); }));
     }
 
 } // namespace

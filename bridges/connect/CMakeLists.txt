@@ -24,6 +24,10 @@ set(CONNECT_LOGIC
     src/Activities.cpp src/Activities.h
     src/Transfers.cpp src/Transfers.h
     src/Sender.cpp src/Sender.h
+    src/Telephony.cpp src/Telephony.h
+    src/BluetoothNames.cpp src/BluetoothNames.h
+    src/MediaPause.cpp src/MediaPause.h
+    src/Calls.cpp src/Calls.h
     src/ShellLink.cpp src/ShellLink.h
     src/Shell.cpp src/Shell.h
     src/Service.cpp src/Service.h

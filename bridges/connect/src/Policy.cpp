@@ -7,6 +7,7 @@ namespace gf::connect {
     const QList<Permission>& permissions() {
         static const QList<Permission> list{
             {QStringLiteral("notifications"), true, {QStringLiteral("kdeconnect_notifications")}},
+            {QStringLiteral("calls"), true, {QStringLiteral("kdeconnect_telephony")}},
             {QStringLiteral("files"), true, {QStringLiteral("kdeconnect_share")}},
             {QStringLiteral("clipboard"), false, {QStringLiteral("kdeconnect_clipboard")}, true},
             {QStringLiteral("media"), true, {QStringLiteral("kdeconnect_mpriscontrol"), QStringLiteral("kdeconnect_mprisremote")}},
@@ -38,8 +39,7 @@ namespace gf::connect {
             QStringLiteral("kdeconnect_remotesystemvolume"), QStringLiteral("kdeconnect_runcommand"),
             QStringLiteral("kdeconnect_screensaver_inhibit"), QStringLiteral("kdeconnect_sftp"),
             QStringLiteral("kdeconnect_shareinputdevices"), QStringLiteral("kdeconnect_shareinputdevicesremote"),
-            QStringLiteral("kdeconnect_sms"),               QStringLiteral("kdeconnect_telephony"),
-            QStringLiteral("kdeconnect_virtualmonitor"),
+            QStringLiteral("kdeconnect_sms"),               QStringLiteral("kdeconnect_virtualmonitor"),
         };
         return list;
     }

@@ -8,6 +8,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSaveFile>
 
 namespace gf::connect {
@@ -36,6 +37,11 @@ namespace gf::connect {
             if (isDeviceId(it.key()) && !list.isEmpty())
                 m_granted.insert(it.key(), list);
         }
+        static const QRegularExpression address(QRegularExpression::anchoredPattern(QStringLiteral("([0-9A-F]{2}:){5}[0-9A-F]{2}")));
+        for (const QJsonValue& value : root.value(QStringLiteral("withoutCalls")).toArray()) {
+            if (address.match(value.toString()).hasMatch() && calls(value.toString()) && m_withoutCalls.size() < kMaxWithoutCalls)
+                m_withoutCalls.append(value.toString());
+        }
     }
 
     bool Grants::set(const QString& device, const QString& permission, bool on) {
@@ -46,17 +52,28 @@ namespace gf::connect {
             list.append(permission);
         if (list.isEmpty())
             next.remove(device);
-        return save(next);
+        return save(next, m_withoutCalls);
+    }
+
+    bool Grants::setCalls(const QString& address, bool on) {
+        QStringList next = m_withoutCalls;
+        next.removeAll(address);
+        if (!on) {
+            next.append(address);
+            if (next.size() > kMaxWithoutCalls)
+                next.removeFirst();
+        }
+        return save(m_granted, next);
     }
 
     bool Grants::forget(const QString& device) {
         QMap<QString, QStringList> next = m_granted;
         next.remove(device);
-        return save(next);
+        return save(next, m_withoutCalls);
     }
 
-    bool Grants::save(const QMap<QString, QStringList>& granted) {
-        if (granted == m_granted)
+    bool Grants::save(const QMap<QString, QStringList>& granted, const QStringList& withoutCalls) {
+        if (granted == m_granted && withoutCalls == m_withoutCalls)
             return true;
         QJsonObject devices;
         for (auto it = granted.cbegin(); it != granted.cend(); ++it)
@@ -65,10 +82,11 @@ namespace gf::connect {
         QSaveFile file(m_path);
         if (!file.open(QIODevice::WriteOnly) || !file.setPermissions(QFile::ReadOwner | QFile::WriteOwner))
             return false;
-        file.write(QJsonDocument(QJsonObject{{QStringLiteral("version"), 1}, {QStringLiteral("granted"), devices}}).toJson());
+        file.write(QJsonDocument(QJsonObject{{QStringLiteral("version"), 1}, {QStringLiteral("granted"), devices}, {QStringLiteral("withoutCalls"), QJsonArray::fromStringList(withoutCalls)}}).toJson());
         if (!file.commit())
             return false;
-        m_granted = granted;
+        m_granted      = granted;
+        m_withoutCalls = withoutCalls;
         return true;
     }
 

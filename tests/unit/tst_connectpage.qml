@@ -240,6 +240,26 @@ TestCase {
         compare(spy.count, 2, "a new question is a new one");
     }
 
+    // The phones connected over Bluetooth, whose calls come here (R-6.14.1).
+    function test_theCallsOfAPhone() {
+        const t = make("on open", []);
+        const spy = createTemporaryObject(spyComp, testCase, {target: t.page, signalName: "bluetoothRequested"});
+        verify(says(t.page, "No phone connected in Bluetooth"));
+        const read = phones => t.backend.finished("connect.state", true, JSON.stringify(Object.assign(JSON.parse(stateOf([])), {phones: phones})));
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true}, {address: "aa", name: "x", calls: true}, null]);
+        compare(t.page.phones, [{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true}]);
+        verify(says(t.page, "Calls of “Pixel”"));
+        verify(!says(t.page, "No phone connected"));
+        const toggle = findChild(t.page, "calls-AA:BB:CC:DD:EE:0F");
+        verify(toggle.checked);
+        toggle.toggled(false);
+        compare(lastOp(t), {op: "connect.calls", address: "AA:BB:CC:DD:EE:0F", on: false});
+        compare(Connect.calls("AA:BB", true), null);
+        compare(spy.count, 0);
+        t.backend.finished("connect.state", true, JSON.stringify({running: false}));
+        verify(!says(t.page, "in Bluetooth"));
+    }
+
     // ---- the pairing sheet ----
 
     function test_pairingFromHere() {
@@ -327,7 +347,7 @@ TestCase {
     // R-6.14.6: what a device has not is said, once it is known what it has.
     function test_aDeviceSaysWhatItHasNot() {
         const paired = more => [device(phone, "Pixel", Object.assign({pairing: "paired"}, more))];
-        const t = make("on open", paired({usable: ["notifications", "files", "clipboard", "media", "volume"], allowed: {}}));
+        const t = make("on open", paired({usable: ["notifications", "calls", "files", "clipboard", "media", "volume"], allowed: {}}));
         const sheet = createTemporaryObject(deviceComp, testCase, {page: t.page});
         sheet.openFor(phone);
         verify(says(sheet, "Its app does not offer: this computer’s notifications."));

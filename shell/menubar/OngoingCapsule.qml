@@ -10,7 +10,8 @@ import "../platform/Ongoing.js" as OngoingLogic
 // section 12.5): an ongoing activity's item grows downward from its own place in the menu bar into one row of Highland Mist
 // hanging ongoing.capsuleGap under the bar: the publishing app's icon, the title, the time or the percent (a check when done,
 // the word when stopped), and the progress as a horizon line along its lower edge. It comes at a moment (the bar's moment queue)
-// or while the pointer rests on the item; a click opens the activity's popover. Never centred, never black, never a pill: the
+// or while the pointer rests on the item; a click opens the activity's popover. A phone's call that rings has Decline and Answer
+// at its end (CN-12), and stays while it rings. Never centred, never black, never a pill: the
 // menus' corner (radius.menu).
 //
 // It is a popup of the bar's own surface (part of the bar, not a second layer under it: ADR-0074, Consequences), without a
@@ -51,6 +52,8 @@ PopupWindow {
     signal noPlace(string id)
     // A click on the capsule: the bar opens the activity's popover (or folds an ended activity's moment).
     signal clicked(string id)
+    // Decline or Answer.
+    signal acted(string id, string action)
 
     // The item as it is now (its time, its progress), else as it was last seen.
     readonly property var liveItem: {
@@ -63,7 +66,10 @@ PopupWindow {
         }
         return null;
     }
-    readonly property var item: root.liveItem ?? (root.drawn ? root.drawn.item : null)
+    // A call that rings no more keeps its row while its capsule folds: no button turns into something else under the pointer.
+    readonly property bool ringOver: root.drawn !== null && OngoingLogic.rings(root.drawn.item) && !OngoingLogic.rings(root.liveItem)
+    readonly property var item: root.ringOver ? root.drawn.item : root.liveItem ?? (root.drawn ? root.drawn.item : null)
+    readonly property var buttons: root.item ? OngoingLogic.capsuleButtons(root.item) : []
     readonly property string outcome: root.drawn && root.drawn.outcome ? root.drawn.outcome : ""
     readonly property bool redacted: root.item !== null && root.item.redacted === true
     readonly property var entry: root.item && !root.redacted && root.item.app !== "" ? Apps.lookup(root.item.app) : null
@@ -97,8 +103,9 @@ PopupWindow {
     readonly property real gap: Tokens.spacingSm
     // The trailing text's room at its widest digits (tabular figures): the capsule keeps its width while the seconds change.
     readonly property real trailingWidth: root.trailing.kind === "check" ? check.implicitWidth : root.trailingText !== "" ? trailingMetrics.advanceWidth : 0
-    readonly property real contentWidth: 2 * root.pad + Tokens.ongoingCapsuleIconSize + root.gap + titleMetrics.advanceWidth + (root.trailingWidth > 0 ? root.gap + root.trailingWidth : 0)
-    readonly property real capsuleWidth: PixelGrid.snapUp(OngoingLogic.capsuleWidth(root.contentWidth, root.anchorWidth, Tokens.ongoingCapsuleMaxWidth), root.ratio)
+    readonly property real endWidth: root.buttons.length > 0 ? buttonRow.implicitWidth : root.trailingWidth
+    readonly property real contentWidth: 2 * root.pad + Tokens.ongoingCapsuleIconSize + root.gap + titleMetrics.advanceWidth + (root.endWidth > 0 ? root.gap + root.endWidth : 0)
+    readonly property real capsuleWidth: PixelGrid.snapUp(OngoingLogic.capsuleWidth(root.contentWidth, root.anchorWidth, root.buttons.length > 0 ? Tokens.ongoingCallCapsuleMaxWidth : Tokens.ongoingCapsuleMaxWidth), root.ratio)
     readonly property real capsuleX: PixelGrid.snap(OngoingLogic.capsuleX(root.anchorX, root.capsuleWidth, root.bar.width, Tokens.menubarInsetLeft, Tokens.menubarInsetRight), root.ratio)
     readonly property real capsuleTop: Tokens.menubarHeight + Tokens.ongoingCapsuleGap
     readonly property var frame: OngoingLogic.frame(root.capsuleX, root.capsuleWidth, root.capsuleTop, Tokens.ongoingCapsuleHeight, root.bar.width, material.shadowMargin, root.ratio)
@@ -154,8 +161,8 @@ PopupWindow {
         if (root.folding)
             return; // the fold's end syncs again
         if (root.drawn && w && w.id === root.drawn.id) {
-            if ((w.outcome ?? null) !== (root.drawn.outcome ?? null))
-                root.drawn = {id: w.id, outcome: w.outcome, item: root.item};
+            if ((w.outcome ?? null) !== (root.drawn.outcome ?? null) || root.ringOver)
+                root.drawn = {id: w.id, outcome: w.outcome, item: root.liveItem ?? root.drawn.item};
             return;
         }
         if (root.drawn) {
@@ -255,6 +262,11 @@ PopupWindow {
 
     // The last state of a live activity, kept for its fold when it goes.
     onLiveItemChanged: {
+        // Read here: `ringOver` itself may be told after this.
+        if (root.drawn && OngoingLogic.rings(root.drawn.item) && !OngoingLogic.rings(root.liveItem)) {
+            Qt.callLater(root.sync);
+            return;
+        }
         if (root.liveItem && root.drawn && !root.folding)
             root.drawn = {id: root.drawn.id, outcome: root.drawn.outcome, item: root.liveItem};
     }
@@ -329,7 +341,9 @@ PopupWindow {
         objectName: "ongoingCapsule"
 
         // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
-        property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+        // The bar's, on the same output: this window's own is only known once it shows, and a size that changes as it comes left it
+        // undrawn at 1.25 (seen under sway).
+        property real pixelRatio: PixelGrid.ratio(root.bar, Screen.devicePixelRatio)
 
         x: root.frame.capsuleX
         y: root.capsuleTop
@@ -387,7 +401,7 @@ PopupWindow {
             objectName: "ongoingCapsuleTitle"
             x: appIcon.x + Tokens.ongoingCapsuleIconSize + root.gap
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, body.width - x - root.pad - (root.trailingWidth > 0 ? root.gap + root.trailingWidth : 0))
+            width: Math.max(0, body.width - x - root.pad - (root.endWidth > 0 ? root.gap + root.endWidth : 0))
             host: hoverZone
             hostHovered: hoverZoneHover.hovered
             textFormat: Text.PlainText
@@ -406,7 +420,7 @@ PopupWindow {
             anchors.verticalCenter: parent.verticalCenter
             width: root.trailingWidth
             horizontalAlignment: Text.AlignRight
-            visible: root.trailingText !== ""
+            visible: root.trailingText !== "" && root.buttons.length === 0
             textFormat: Text.PlainText
             text: root.trailingText
             color: Appearance.colors.textSecondary
@@ -474,7 +488,34 @@ PopupWindow {
             }
         }
 
-        // No button in the capsule (ADR-0074 P1): a click opens the activity's popover.
+        // Decline and Answer of a call that rings, in the popover's order.
+        Row {
+            id: buttonRow
+            objectName: "ongoingCapsuleButtons"
+            anchors.right: parent.right
+            anchors.rightMargin: root.pad
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: root.gap
+            visible: root.buttons.length > 0
+            enabled: !root.folding && !root.ringOver
+
+            Repeater {
+                model: root.buttons
+
+                delegate: Button {
+                    required property var modelData
+
+                    objectName: "ongoingCapsule-" + modelData.id
+                    push: true
+                    primary: modelData.id === "answer"
+                    destructive: modelData.id === "decline"
+                    text: modelData.label
+                    onClicked: root.acted(root.drawnId, modelData.id)
+                }
+            }
+        }
+
+        // No other button in the capsule (ADR-0074 P1): a click opens the activity's popover.
         TapHandler {
             enabled: !root.folding
             onTapped: {

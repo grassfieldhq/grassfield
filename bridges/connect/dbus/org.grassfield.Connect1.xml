@@ -8,7 +8,8 @@
     <!-- JSON: {"version": 1, "engine": bool, "name": this computer's, "addresses": [...], "devices": [{"id", "name", "kind",
          "pairing": "none" | "asked" (from here) | "asking" (by the device) | "paired", "reachable", "code", "failure": "" |
          "refused" | "timeout", "battery": percent or -1, "charging", "lastSeen": seconds or 0, "canRing", "usable": [permission],
-         "allowed": {permission: bool}}]} -->
+         "allowed": {permission: bool}}], "phones": [{"address", "name", "calls": bool}]}. "phones": those connected over Bluetooth
+         that take calls; "calls" says that theirs show here. -->
     <method name="State"><arg name="state" type="s" direction="out"/></method>
     <method name="Refresh"/>
     <method name="RequestPairing"><arg name="device" type="s" direction="in"/></method>
@@ -16,6 +17,8 @@
     <method name="AnswerPairing"><arg name="device" type="s" direction="in"/><arg name="accept" type="b" direction="in"/></method>
     <method name="Unpair"><arg name="device" type="s" direction="in"/></method>
     <method name="SetPermission"><arg name="device" type="s" direction="in"/><arg name="permission" type="s" direction="in"/><arg name="on" type="b" direction="in"/></method>
+    <!-- A phone of "phones", by its Bluetooth address. -->
+    <method name="SetCalls"><arg name="address" type="s" direction="in"/><arg name="on" type="b" direction="in"/></method>
     <method name="Ring"><arg name="device" type="s" direction="in"/></method>
     <!-- Absolute paths of files and folders, at most 500. A folder arrives as a zip archive. -->
     <method name="SendFiles"><arg name="device" type="s" direction="in"/><arg name="paths" type="as" direction="in"/></method>

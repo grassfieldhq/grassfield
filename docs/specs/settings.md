@@ -231,7 +231,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
      between this computer and the others. Off, a line says what turning it on changes (KDE Connect installed, which then starts in the
      Omarchy session too, the firewall opened to private networks, an administrator's password); while it works, "Setting up Connect. This can
      take a few minutes."; a failure keeps its reason under the switch. On, a row says what is missing, with its button: KDE Connect
-     removed (Install…), the firewall closed (Open…), another firewall (the ports to open, no button). My Devices: the paired devices, connected
+     removed (Install…), the firewall closed (Open…), another firewall (the ports to open, no button). Calls (lot C3): a switch for each phone connected in Bluetooth, "Calls of “Pixel”", or "No phone connected in Bluetooth" with Bluetooth…, which opens that pane. My Devices: the paired devices, connected
      ones first, each opening its sheet: status or last seen, battery, "This device may" with one switch per permission the
      device can use, one line for what its app does not offer (R-6.14.6), Make It Ring, Unpair… (asked first). Nearby Devices: Pair…, or Answer… for a device that asks; none found: Search Again; the
      footnote says what to install on the other device. Devices by Address: Add Address… (a host name or an IP address) and Remove. The
