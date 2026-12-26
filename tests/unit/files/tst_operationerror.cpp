@@ -119,6 +119,13 @@ TEST(OperationErrorTest, AVolumeThatDoesNotOpenOrLeaveSaysWhy)
     EXPECT_TRUE(ejectFailure(QStringLiteral("CLE"), true).contains(QStringLiteral("still in use")));
 }
 
+TEST(OperationErrorTest, OnlyAVolumesTopBearsTheVolumesName)
+{
+    for (const char *path : {"/", "/home", "/run/media/awa", "/run/media/awa/nothing here"})
+        EXPECT_EQ(OperationError::volumeTitle(QUrl::fromLocalFile(QString::fromUtf8(path))), QString()) << path;
+    EXPECT_EQ(OperationError::volumeTitle(QUrl(QStringLiteral("smb://nas/run/media/a/b"))), QString());
+}
+
 TEST(OperationErrorTest, AServerThatDoesNotAnswerIsNamedWithoutACodeOfItsKind)
 {
     using KioPromptLogic::folderError;

@@ -370,7 +370,7 @@ void GrassfieldAskUserAction::askConflict(const Conflict &conflict, bool keep)
     const QVariantMap request{
         {kKind, QStringLiteral("conflict")},
         {QStringLiteral("name"), itemName(conflict.dest)},
-        {QStringLiteral("folder"), itemName(folder)},
+        {QStringLiteral("folder"), OperationError::volumeTitle(folder).isEmpty() ? itemName(folder) : OperationError::volumeTitle(folder)},
         {QStringLiteral("mode"), mode},
         // Overwrite onto a folder: KIO writes into it (a merge), it does not replace it (RenameDialog's "Write Into",
         // renamedialog.cpp:304-312). KIO never offers Overwrite for a file onto a folder (copyjob.cpp:2521-2524), and a move

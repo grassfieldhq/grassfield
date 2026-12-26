@@ -1019,7 +1019,9 @@ QVariantList FilesApp::pathSegments(const QUrl &url) const
     const QUrl folder = search ? TagLogic::searchFolder(url) : url;
     const QList<FileLogic::Segment> segments = FileLogic::pathSegments(folder, QDir::homePath(), tr("Computer"), tr("Trash"));
     for (const FileLogic::Segment &s : segments) {
-        const QString title = s.url.isLocalFile() ? ServerDocuments::folderTitle(s.url.toLocalFile()) : QString();
+        QString title = OperationError::volumeTitle(s.url);
+        if (title.isEmpty() && s.url.isLocalFile())
+            title = ServerDocuments::folderTitle(s.url.toLocalFile());
         out.append(QVariantMap{{QStringLiteral("label"), title.isEmpty() ? s.label : title}, {QStringLiteral("url"), s.url}});
     }
     if (search)
@@ -5046,7 +5048,9 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
     if (!sources.isEmpty() && !verb.isEmpty()) {
         progress.verb = verb;
         progress.item = sources.first().fileName();
-        progress.destination = destination.adjusted(QUrl::StripTrailingSlash).fileName();
+        progress.destination = OperationError::volumeTitle(destination);
+        if (progress.destination.isEmpty())
+            progress.destination = destination.adjusted(QUrl::StripTrailingSlash).fileName();
     }
     progress.clock.start();
     m_progress.insert(job, progress);

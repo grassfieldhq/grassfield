@@ -758,9 +758,11 @@ QString FolderModel::title() const
     }
     if (isSearch())
         return TagLogic::displayName(TagLogic::searchTag(m_url));
-    const QString copy = m_url.isLocalFile() ? ServerDocuments::folderTitle(m_url.toLocalFile()) : QString();
-    if (!copy.isEmpty())
-        return copy;
+    QString named = OperationError::volumeTitle(m_url);
+    if (named.isEmpty() && m_url.isLocalFile())
+        named = ServerDocuments::folderTitle(m_url.toLocalFile());
+    if (!named.isEmpty())
+        return named;
     const QList<FileLogic::Segment> segments = FileLogic::pathSegments(m_url, QDir::homePath(), tr("Computer"), tr("Trash"));
     return segments.isEmpty() ? m_url.toDisplayString() : segments.last().label;
 }

@@ -23,6 +23,8 @@ struct Place {
 };
 // The place of `url`, read from the mount table (a local path) or from the address.
 Place placeOf(const QUrl &url);
+// What to call the top of a removable volume that has no label (its folder bears a number); "" for anything else.
+QString volumeTitle(const QUrl &url);
 
 struct Facts {
     QString item; // the name of the item the error is about ("" when none is known)

@@ -1,9 +1,12 @@
 #include "operationerror.h"
 
 #include "filelogic.h"
+#include "navlogic.h"
 #include "volumelogic.h"
 
 #include <QCoreApplication>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QLocale>
 #include <QStorageInfo>
@@ -85,8 +88,20 @@ Place placeOf(const QUrl &url)
     place.root = volume.rootPath();
     place.device = QString::fromLocal8Bit(volume.device());
     // udisks2 names the mount point after the label; a volume without one gets its number, which says nothing.
-    place.name = VolumeLogic::volumeName(volume.name(), quint64(std::max<qint64>(0, volume.bytesTotal())));
+    // Its size as the sidebar has it, the device's: the file system on it is a little smaller.
+    QFile size(QStringLiteral("/sys/class/block/%1/size").arg(QFileInfo(QFileInfo(place.device).canonicalFilePath()).fileName()));
+    const quint64 sectors = size.open(QIODevice::ReadOnly) ? size.readAll().trimmed().toULongLong() : 0;
+    place.name = VolumeLogic::volumeName(volume.name(), sectors > 0 ? sectors * 512 : quint64(std::max<qint64>(0, volume.bytesTotal())));
     return place;
+}
+
+QString volumeTitle(const QUrl &url)
+{
+    const QString path = url.isLocalFile() ? QDir::cleanPath(url.toLocalFile()) : QString();
+    if (path.isEmpty() || NavLogic::removableRoot(path) != path)
+        return QString();
+    const Place place = placeOf(url);
+    return place.root == path ? place.name : QString();
 }
 
 int serverError(int error, const QString &said)
