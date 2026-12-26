@@ -47,6 +47,22 @@ TestCase {
         verify(items.find(i => i.id === "showAll").enabled === false);
     }
 
+    // The computers on which the window can go on (docs/specs/connect.md CN-14): before the app's windows, each by its name; nothing without one.
+    function test_continueOn() {
+        verify(ids(model.windowMenu(ctx({}))).indexOf("continueOn") < 0);
+        verify(ids(model.windowMenu(ctx({continueTo: []}))).indexOf("continueOn") < 0);
+        const items = model.windowMenu(ctx({continueTo: [{id: "b", name: "Study"}, {id: "c", name: "x".repeat(300)}]}));
+        const at = items.findIndex(i => i.id === "bringAll");
+        const last = items.slice(at + 1, at + 4);
+        verify(items[at + 4].separator);
+        compare(items[at + 5].id, "window");
+        verify(last[0].separator);
+        compare([last[1].id, last[1].device, last[1].text], ["continueOn", "b", "Continue on “Study”"]);
+        verify(last[2].text.length < 80, "a long name is cut");
+        verify(ids(model.windowMenu(ctx({continueTo: [{id: "b", name: "Study"}], focusedWindow: null}))).indexOf("continueOn") < 0, "no window in front");
+        verify(ids(model.windowMenu(ctx({continueTo: [{id: "b", name: "Study"}], displayOnly: true}))).indexOf("continueOn") < 0);
+    }
+
     function test_appMenuShowAllEnabledWhenHidden() {
         verify(model.appMenu(ctx({hiddenCount: 1})).find(i => i.id === "showAll").enabled);
         verify(!model.appMenu(ctx({othersCount: 0})).find(i => i.id === "hideOthers").enabled);

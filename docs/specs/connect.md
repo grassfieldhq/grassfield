@@ -25,8 +25,8 @@ on a phone and the package that turning Connect on installs. The words of other 
 | CN-12 | **Calls** of a phone connected in Bluetooth, any phone, without an app: an incoming call brings the In Progress capsule forward (Q-51) with the caller's name or number, Decline and Answer, for as long as it rings; during it, its popover has Hang Up, Mute, Keypad and the output. A second call is answered over the first, which waits (Resume). Calm lets it through when the person said so. What plays here pauses while one talks and goes on after | C3 built |
 | CN-13 | The sound of a call goes to the computer only when it is answered here ("Move the Call Here" brings it later); the phone can take it back at any time, and it is then not asked again | C3 built |
 | CN-17 | A paired phone that is **not** connected in Bluetooth only says who is calling, in a notification without a button (the permission "Say who is calling"); its name also names the number that rings in Bluetooth | C3 built |
-| CN-14 | **Continue on <computer>** in the Window menu of an app that can say what it shows; the other computer offers it, and opens it on a click only | C4 |
-| CN-15 | **Resume the Session of <computer>**: named desktops, their apps and documents, as a list with check boxes; what can't be opened here is said | C4 |
+| CN-14 | **Continue on <computer>** in the Window menu of an app that can say what it shows; the other computer offers it, and opens it on a click only | C4 built |
+| CN-15 | **Resume the Session of <computer>**: named desktops, their apps and documents, as a list with check boxes; what can't be opened here is said | C4 built |
 | CN-16 | An iPhone's notifications, without an app; its two actions as buttons under the phone's own words; no reply field (the phone offers none) | C5 |
 
 ## Parts
@@ -42,6 +42,9 @@ on a phone and the package that turning Connect on installs. The words of other 
 
 | `grassfield-clipboard-helper --announce` | Says that something was copied and what kind, never what (`docs/specs/clipboard.md`); run by the shell only while a device that may have the clipboard is connected |
 | `shell/services/Connect.qml`, `ConnectLogic.js` | The shell's end of `connect/1`: the devices for Quick Settings, a copy that passed the filters, the lock, the activities handed to `MenuBridge` |
+| `bridges/connect/marker/`, in `/usr/lib/grassfield/connect/plugins/kdeconnect/` | A plugin for the engine with a description and no code: two Grassfield computers know each other by it (see "Between two Grassfield computers") |
+| `shell/services/SessionResume.qml`, `ResumeLogic.js`, `shell/overlay/ResumePanel.qml` | The shell's part of Continue on and Resume Its Session: what is open here, the list of what is open there, opening each thing on its desktop |
+| `apps/shownwindows.h` | In Files and Preview: what each window shows, on `org.grassfield.Shown1` |
 | `apps/files/src/connectdevices.cpp` | Files' end, over `org.grassfield.Connect1`; it never starts the service |
 
 Ports: UDP 1716 and TCP 1716 to 1764, from 10/8, 172.16/12, 192.168/16, 169.254/16, fc00::/7 and fe80::/10.
@@ -61,7 +64,7 @@ person says no; kept as `withoutCalls` in `connect.json`). `SetCalls(address, on
 
 ### `connect/1`, the socket to the shell
 
-`$XDG_RUNTIME_DIR/grassfield/connect.sock` (0600, one shell at a time), one JSON object a line, 4 KiB at most. Beside it the file `connect-ready` exists
+`$XDG_RUNTIME_DIR/grassfield/connect.sock` (0600, one shell at a time), one JSON object a line, 256 KiB at most. Beside it the file `connect-ready` exists
 while the service listens: the shell watches that file and never polls.
 
 | From the shell | |
@@ -71,11 +74,18 @@ while the service listens: the shell watches that file and never polls.
 | `changed` | the clipboard changed and may not leave: what was waiting is dropped |
 | `copied` (`pid`) | a copy that passed ADR-0034's filters: it goes to the devices that may have it, unless the engine itself made it |
 | `ring`, `send-clipboard`, `choose-files` (`seq`, `device`) | answered by `answer` (`seq`, `error`: empty, or a sentence for the person). `choose-files` opens the desktop's file chooser (the portal) |
+| `continue` (`seq`, `device`, `window`: `app`, `name`, `title`, `pid`, `url`) | offers what this window shows to another Grassfield computer |
+| `ask-session` (`seq`, `device`) | asks what is open there: `session` comes, then `answer`; or `answer` alone with `closed`, `busy`, `silent` or `unknown` |
+| `take` (`device`, `id`, `items`) | the items of that session to open here, by their number: an `open` comes for each |
+| `windows` (`id`, `desktops`: `name`, `windows`) | the answer to the service's `windows` |
 | `ongoing-action` (`id`, `action`) | the Stop of a transfer; of a call: `answer`, `decline`, `hang-up`, `resume`, `move-here`, `tone-0` to `tone-9`, `tone-star`, `tone-hash` |
 
 | From the service | |
 |---|---|
-| `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`) |
+| `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`, `session`) |
+| `windows` (`id`) | another computer that may ask, asks what is open here |
+| `session` (`device`, `id`, `desktops`: `name`, `items`: `app`, `name`, `title`, `kind`, `size`, `standing`) | what is open there. `kind`: `app`, `file`, `folder`, `url`. `standing`: `here`, `copy` (the document comes to Downloads), `absent` |
+| `open` (`device`, `id`, `item`, `kind`, `app`, `path`, `url`, `page`, `safe`) | something to open now, that the person chose; `id` is empty and `item` −1 for an offer |
 | `ongoing`, `ongoing-end` | an activity in the words of `org.grassfield.Ongoing1` (ADR-0052), twice a second at most. A call adds `phase` (`ringing`, `dialing`, `active`, `held`), `here` (its sound is on this computer) and `phone` (its Bluetooth address), and a change of these leaves at once |
 
 ### Permissions
@@ -87,6 +97,7 @@ while the service listens: the shell watches that file and never polls.
 | `files` | Send files and links here (links open in the browser, text goes to the clipboard) | on |
 | `media` | Control what is playing, both ways | on |
 | `clipboard` | Share the clipboard, both ways | asked in a sheet right after the pairing, off without an answer |
+| `session` | Ask what is open here (another Grassfield computer only) | off |
 | `volume` | Change this computer's volume | off |
 | `mirror` | Receive this computer's notifications | off |
 
@@ -144,12 +155,42 @@ that service (`Telephony.cpp`), decides (`Calls.cpp`) and shows each call as an 
   `shell/services/Audio.qml` (`muteCall`).
 - **Not drawn**: placing a call, contacts, voicemail, conferences. While the session is locked a call shows as "In Progress", without a button (ADR-0052 D4).
 
+### Between two Grassfield computers
+
+**They know each other** by a word of ours in the engine's own list of what a device takes and sends, `grassfield.connect.1`: the engine reads it from the
+description of a plugin without code, which it never loads (`EnabledByDefault: false`, and the policy writes it closed). A phone, or a computer with KDE Connect alone,
+has none: neither row nor switch shows for it.
+
+**They speak** by addresses: the engine's "share a link" carries `grassfield-connect:` and a small JSON document (`Peer.cpp`: 32 desktops, 200 items, 512 KiB). It is
+no page of the web, so an engine writes no file for it and opens nothing, and the service alone reads it. No second port, no second pairing. `offer`, `got`, `fetch`, `ask`,
+`session`, `no` (`closed`, `busy`, `gone`). An answer is waited for 6 s.
+
+**Continue on “Studio”** (CN-14) stands in the Window menu, before the app's windows, when the app in front can say what it shows, one row a computer: Files (its folder), Preview (its document and page), and any app whose player
+says an address over MPRIS. A browser says nothing more than that: its page does not go. The other computer shows "Continue “Report.pdf” from “Atelier”" with Open. Nothing
+is copied before that click; the same document in the same place there (path from the home folder, size, time) opens without a copy. When it cannot be done, a notice says why.
+
+**Resume Its Session…** (CN-15), in Connect's detail of Quick Settings: a panel with what is open there by desktop, a check box for each thing, all that opens ticked. A line under each says what becomes of
+it: "Copied here, 2.4 MB", "This folder isn’t on this computer", "Not installed on this computer" (these two cannot be ticked). Up and Down move, Space ticks, Return opens, Esc closes. Refused there,
+the panel says where to allow it. **That computer must be on and awake, with its session unlocked**: it is asked at that moment, and nothing of its session is kept anywhere else.
+
+**Each thing goes to its desktop**: a named desktop to the one of that name here, or to a new one of that name; what is on a desktop without a name to the desktop shown, then to new ones. The window is looked for
+by its app for 30 s; one that opens nothing new (a page in a browser that runs already) moves nothing. A window's size and place, unsaved changes and what is inside an app other than ours do not come.
+
+**What another computer may make this one do**: nothing without a click here. An app starts only if it is installed, by its id; a page opens with the browser chosen here; a document opens with
+Preview when it was in Preview, else with the app chosen here for its type, never with one that the other computer names; one that may be a program is shown in Files. While
+the session is locked nothing opens: it waits for the unlock.
+
+`org.grassfield.Shown1` (session bus, `org.grassfield.Shown.p<pid>`, `/org/grassfield/Shown`): `Windows() → s`, a JSON list of `{title, url, page, key}`. Read-only, asked for and never watched. A window that
+means nothing elsewhere (the Trash, a search, a server) says an empty address; a Glance is not a document that is open.
+
 ## Fluidity
 
 | What | Target | Where it stands |
 |---|---|---|
 | A copy reaches the other computer | 150 ms at most on a home network | 41 to 47 ms on the bench |
 | A known device is back after wake or a network change | 5 s at most | the engine is asked at once; not measured with a device |
+| Continue on: the offer shows on the other computer | 1 s at most | 75 ms on the bench, two engines on one machine |
+| A small document opens there after the click | 1 s at most | 450 ms on the bench |
 | An incoming call shows here | 1 s at most after the phone rings | not measured |
 | At rest | no wake-up from Connect; P1 and P2 pass with it on | on the bench, the engine alone: see ADR-0093 |
 
@@ -158,7 +199,7 @@ restarts. After a wake or a network change (logind, NetworkManager), `grassfield
 
 ## States, each in light, dark, French and at 1366 × 768
 
-C3 adds: a call that rings, that one makes on the phone, that goes on here or on the phone, that waits; the keypad; muted; no phone in Bluetooth, one, several. C1 draws: off · not installed · being set up · on, no device · nearby, not paired · asking · asked by a device · refused, no answer, gone · paired and
+C4 adds: Continue on with one computer, several, none; the panel that waits, not shared, no answer, nothing open, its list; an app or a folder that is not here. C3 adds: a call that rings, that one makes on the phone, that goes on here or on the phone, that waits; the keypad; muted; no phone in Bluetooth, one, several. C1 draws: off · not installed · being set up · on, no device · nearby, not paired · asking · asked by a device · refused, no answer, gone · paired and
 connected · paired, not connected · firewall closed · another firewall · KDE Connect removed · the service stopped. C2 adds: the clipboard question · Quick Settings with one device, several, none
 connected, none paired (no tile) · a reply being written, sent, refused · a transfer in progress, stopped, failed. **Not drawn**: an old phone app the engine
 refuses; it writes it to its journal and does not say so on the bus.
@@ -178,6 +219,9 @@ refuses; it writes it to its journal and does not say so on the bus.
 - A caller's name and number are the phone's text: cut to 64 characters, shown as plain text, kept in memory for two minutes or the length of the call and never written, not even in the journal.
 - For the review: a call can be answered, and its microphone opened, by a click only: no line from a device, and nothing on a bus of ours, does it. Any program of the
   session can do the same through PipeWire's own service, with or without Connect.
+- For the review (C4): what a computer may learn is behind `session`, off at pairing: titles of windows, names of desktops and documents, addresses of pages that play, paths from the home folder, never
+  absolute ones. Only a document it was told of can be fetched, for 12 hours, and not once the switch is off; a document offered by Continue on can be fetched under `files`.
+- For the review (C4): any program of the session can ask `org.grassfield.Shown1` what Files and Preview show. It could already read their windows' titles, and the files.
 - For the review: `off` without a password; the engine runs without systemd hardening, since a browser it starts would inherit it.
 
 ## Tests
@@ -190,6 +234,8 @@ refuses; it writes it to its journal and does not say so on the bus.
 - `tests/integration/connect_calls.sh`: the installed PipeWire and WirePlumber, and a pretend phone that speaks the Hands-Free Profile
   (`tests/fixtures/fake-bluez-phone.py`): ringing, answering, the keypad, a second call, hanging up, declining, answering on the phone, the switch. No radio, so no sound.
 - `tests/shell/menubar_call.sh`: the real menu bar and popover with a call, over the service's own lines; `tests/unit/tst_ongoing.qml`.
+- `tests/integration/connect_session.sh`: the real engine and a pretend Grassfield computer: the plugin that is listed and never loaded, Continue on both ways, a click, the switch, resuming.
+- `tests/shell/connect_resume.sh`: the shell's real SessionResume and panel: what is told, the list and its keys, what opens, on which desktop, the lock; `tests/unit/tst_resume.qml`, `tst_appmenumodel.qml`.
 - `tests/integration/connect_engine.sh`: the real engine and a pretend phone, on a private bus and network; SKIPs without KDE Connect.
 - `tests/shell/connect_set.sh`: the command and the helper with stand-ins; `tests/integration/connect_helper.sh` (bare command): the real ufw, polkit,
   pkexec and pacman in a throwaway container.

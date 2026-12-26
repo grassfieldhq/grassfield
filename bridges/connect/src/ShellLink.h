@@ -4,6 +4,8 @@
 // shell at a time. A file beside it, connect-ready, tells a waiting shell that it can connect: Connect is off for most people, and
 // the shell must not try again and again. What the shell sends is checked here (the socket is a trust boundary, as the bridge's).
 
+#include "Sessions.h"
+
 #include <QByteArray>
 #include <QJsonObject>
 #include <QLocalServer>
@@ -16,14 +18,17 @@
 namespace gf::connect {
 
     struct ShellRequest {
-        enum class Kind { Hello, Lock, Changed, Copied, Ring, SendClipboard, ChooseFiles, Action };
+        enum class Kind { Hello, Lock, Changed, Copied, Ring, SendClipboard, ChooseFiles, Action, Continue, AskSession, Take, Windows };
         Kind        kind   = Kind::Hello;
         int         seq    = 0;     // answered with the same number; 0: no answer wanted
         bool        locked = true;  // Lock
         qint64      pid    = 0;     // Copied: the process the copy came from, 0 unknown
-        QString     device;         // Ring, SendClipboard, ChooseFiles
-        QString     id;             // Action: the activity
+        QString     device;         // Ring, SendClipboard, ChooseFiles, Continue, AskSession, Take
+        QString     id;             // Action: the activity; Take: the session; Windows: the question
         QString     action;         // Action: its button
+        OpenWindow         window;   // Continue
+        QList<OpenDesktop> desktops; // Windows
+        QList<int>         items;    // Take
     };
     // One line of the shell; nullopt when it is not one of these, whole.
     std::optional<ShellRequest> shellRequest(const QByteArray& line);
@@ -40,7 +45,8 @@ namespace gf::connect {
         bool    connected() const { return !m_shell.isNull(); }
         void    send(const QJsonObject& line);
 
-        static constexpr int kMaxLine     = 4096;
+        // The windows of a whole session, with their titles.
+        static constexpr int kMaxLine     = 256 * 1024;
         static constexpr int kMaxBadLines = 32;
 
       signals:

@@ -1,6 +1,7 @@
 #include "Notices.h"
 
 #include "Device.h"
+#include "Timers.h"
 
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
@@ -41,14 +42,31 @@ namespace gf::connect {
         m_bus.connect(kName, kPath, kName, QStringLiteral("NotificationReplied"), this, SIGNAL(replied(uint, QString)));
     }
 
-    void Notices::send(const QString& title, const QString& body, const QStringList& actions, int timeoutMs, const std::function<void(uint)>& sent) {
+    void Notices::send(const QString& title, const QString& body, const QStringList& actions, int timeoutMs, const std::function<void(uint)>& sent, uint replaces) {
         // Kept out of what a device receives of this computer's notifications: it is about a device.
         const QVariantMap hints{{QStringLiteral("x-kdeconnect-source-device"), QStringLiteral("connect")}};
-        post({tr("Connect"), QStringLiteral("org.grassfield.Connect"), title, body, actions, hints, timeoutMs, 0}, sent);
+        post({tr("Connect"), QStringLiteral("org.grassfield.Connect"), title, body, actions, hints, timeoutMs, replaces}, sent);
     }
 
     void Notices::say(const QString& title, const QString& body) {
         send(title, body, {}, -1, [](uint) {});
+    }
+
+    void Notices::offer(const QString& key, const QString& title, const QString& body, const QString& button, const std::function<void()>& click,
+                        const std::function<void()>& shown) {
+        const QStringList actions = button.isEmpty() ? QStringList() : QStringList{QStringLiteral("default"), button, QStringLiteral("open"), button};
+        send(title, body, actions, -1,
+             [this, key, click, shown, opens = !button.isEmpty()](uint number) {
+                 m_offers.insert(key, number);
+                 m_clicks.remove(number);
+                 if (opens)
+                     m_clicks.insert(number, [this, number, click](const QString&) {
+                         m_clicks.remove(number); // one click, once
+                         click();
+                     });
+                 shown();
+             },
+             m_offers.value(key));
     }
 
     void Notices::close(uint number) {
@@ -102,7 +120,7 @@ namespace gf::connect {
 
     void Notices::sendArrivals(const QString& id) {
         const Arrivals arrivals = m_arrivals.take(id);
-        arrivals.timer->deleteLater();
+        retire(arrivals.timer);
         const QString path = arrivals.paths.last();
         const bool    one  = arrivals.paths.size() == 1;
         const QString body = one ? cleanText(QFileInfo(path).fileName(), 120) : tr("%n files in Downloads", nullptr, int(arrivals.paths.size()));
@@ -129,7 +147,9 @@ namespace gf::connect {
     void Notices::onClosed(uint number, uint reason) {
         emit closed(number, reason);
         m_clicks.remove(number);
-        m_pairing.removeIf([number](const QHash<QString, uint>::iterator& it) { return it.value() == number; });
+        const auto same = [number](const QHash<QString, uint>::iterator& it) { return it.value() == number; };
+        m_pairing.removeIf(same);
+        m_offers.removeIf(same);
     }
 
 } // namespace gf::connect

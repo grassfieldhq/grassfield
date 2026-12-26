@@ -1,6 +1,7 @@
 #include "Calls.h"
 
 #include "Device.h"
+#include "Timers.h"
 
 #include <QDateTime>
 #include <QDeadlineTimer>
@@ -59,12 +60,11 @@ namespace gf::connect {
         connect(&m_telephony, &Telephony::gatewayChanged, this, [this](const QString& gateway) {
             // It came: taken back by the phone a moment later, it is not asked again.
             if (Sound& sound = m_sound[gateway]; sound.waiting && m_telephony.gateway(gateway)->sound)
-                std::exchange(sound.waiting, nullptr)->deleteLater();
+                retire(std::exchange(sound.waiting, nullptr));
             showAll(gateway);
         });
         connect(&m_telephony, &Telephony::gatewayRemoved, this, [this](const QString& gateway) {
-            if (const Sound sound = m_sound.take(gateway); sound.waiting)
-                sound.waiting->deleteLater();
+            retire(m_sound.take(gateway).waiting);
             emit changed();
         });
         connect(&m_telephony, &Telephony::callChanged, this, [this](const QString& path) {
@@ -210,8 +210,7 @@ namespace gf::connect {
         if (m_telephony.calls(gateway).isEmpty() && m_sound.contains(gateway)) {
             Sound& sound = m_sound[gateway];
             sound.wanted = false;
-            if (sound.waiting)
-                std::exchange(sound.waiting, nullptr)->deleteLater();
+            retire(std::exchange(sound.waiting, nullptr));
             m_telephony.refuse(gateway, true);
         }
         follow();
@@ -252,7 +251,7 @@ namespace gf::connect {
         sound.waiting->setSingleShot(true);
         connect(sound.waiting, &QTimer::timeout, this, [this, gateway] {
             Sound& now = m_sound[gateway];
-            std::exchange(now.waiting, nullptr)->deleteLater();
+            retire(std::exchange(now.waiting, nullptr));
             const Gateway*    phone = m_telephony.gateway(gateway);
             const QList<Call> calls = m_telephony.calls(gateway);
             const bool        going = std::any_of(calls.cbegin(), calls.cend(), [](const Call& c) { return !rings(c); });

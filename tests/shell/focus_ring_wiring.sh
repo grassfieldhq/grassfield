@@ -56,7 +56,7 @@ desc="the Grassfield menu opens Force Quit as the item was chosen (a click or Re
 check bash -c 'grep -q "onActivated: (item, byPointer) =>" "$0" \
   && grep -q "Popups.withPointer(byPointer, () => Popups.openCentered(\"forcequit\", {}));" "$0"' shell/overlay/SystemMenu.qml
 
-for f in shell/overlay/VolumeMenu.qml shell/overlay/ForceQuitPanel.qml shell/overlay/StackPopup.qml; do
+for f in shell/overlay/VolumeMenu.qml shell/overlay/ForceQuitPanel.qml shell/overlay/ResumePanel.qml shell/overlay/StackPopup.qml; do
   desc="$f: the focus it gives on open is the pointer's after a click (KeyFocus.pointer)"
   check grep -q "pointer: Popups.openedByPointer" "$f"
 done

@@ -58,6 +58,11 @@ namespace gf::connect {
         // Local files, each an absolute path that was checked.
         void shareFiles(const QString& id, const QStringList& paths, Done done);
 
+        // A message to another Grassfield computer (Peer.h). It goes the way of a link, so files must be allowed here.
+        void say(const QString& id, const QString& peerAddress, Done done);
+        // Whether `id` is one, connected, and can be told something.
+        bool hearsUs(const QString& id) const;
+
         // A phone's notifications, by the engine's own number.
         using NoteRead = std::function<void(const QVariantMap& properties)>; // empty when it is gone
         void readNote(const QString& id, const QString& number, NoteRead read);
@@ -78,6 +83,8 @@ namespace gf::connect {
         void pairingAsked(const QString& id);
         void pairingEnded(const QString& id);
         void fileReceived(const QString& id, const QString& path);
+        // Another Grassfield computer says something (Peer.h): not read yet.
+        void told(const QString& id, const QString& peerAddress);
         // A phone's notification is there, or changed; or is gone from the phone.
         void notePosted(const QString& id, const QString& number);
         void noteGone(const QString& id, const QString& number);

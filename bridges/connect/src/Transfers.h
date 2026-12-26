@@ -28,6 +28,7 @@ namespace gf::connect {
         // `key` as given to Activities.
         void stop(const QString& key);
         bool sending() const;
+        bool receiving() const;
 
         static constexpr int kMaxViews = 8;
         // A transfer shorter than this shows nothing: its notification says it arrived.

@@ -59,6 +59,9 @@ Window {
     // ADR-0015: the window draws its own chrome; the apps' tagger (apps/windowchrome.h) names its role for the
     // compositor, whose plugin then draws no titlebar on it.
     property string gfChromeRole: "browser"
+    // What this window shows, read when Connect asks (apps/shownwindows.h): a folder on the disk; the Trash, a search or a server
+    // mean nothing on another computer.
+    readonly property url gfShows: browserWin.tab && String(browserWin.tab.url).startsWith("file:") ? browserWin.tab.url : ""
     property string bannerText: ""
     // The registrar is there: the window exports its menus to the global menu bar (GlobalMenu.qml).
     readonly property bool globalMenu: browserWin.manager.globalMenu

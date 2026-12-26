@@ -18,12 +18,14 @@ namespace gf::connect {
         QString     id;
         bool        atPairing;
         QStringList plugins;
-        // Its choice is in Grassfield's own file (Grants.h), and its plugins are open only while the session is unlocked: they are
-        // written closed whenever the engine starts.
-        bool        whileUnlocked = false;
+        // Its choice is in Grassfield's own file (Grants.h). Its plugins, when it has any, are open only while the session is unlocked:
+        // they are written closed whenever the engine starts.
+        bool        kept = false;
+        // A plugin the device must have for this to mean anything, when that is not one of `plugins`.
+        QString     needs = {};
     };
 
-    // In the order the pane shows them: notifications, files, clipboard, media, volume, mirror.
+    // In the order the pane shows them: notifications, calls, files, clipboard, session, media, volume, mirror.
     const QList<Permission>& permissions();
     const Permission*        permission(const QString& id);
 

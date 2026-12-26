@@ -74,7 +74,7 @@ fi
 until_ok found_display || { echo "SKIP $name: no Wayland compositor here"; exit 0; }
 
 # The notification server: one line of JSON for each notification, and for each one closed. org.grassfield.Test1 on the same object does what
-# a person would: Reply(number, text), Close(number).
+# a person would: Reply(number, text), Act(number, action), Close(number).
 python3 -I - "$tmp/notices" <<'X' &
 import json, sys
 import gi
@@ -87,6 +87,7 @@ xml = """<node><interface name="org.freedesktop.Notifications">
 <method name="GetServerInformation"><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/></method>
 </interface><interface name="org.grassfield.Test1">
 <method name="Reply"><arg type="u" direction="in"/><arg type="s" direction="in"/></method>
+<method name="Act"><arg type="u" direction="in"/><arg type="s" direction="in"/></method>
 <method name="Close"><arg type="u" direction="in"/></method>
 </interface></node>"""
 def tell(signal, signature, *values):
@@ -104,6 +105,9 @@ def call(bus, sender, path, interface, method, args, invocation):
         invocation.return_value(None)
     elif method == "Reply":
         tell("NotificationReplied", "(us)", *args.unpack())
+        invocation.return_value(None)
+    elif method == "Act":
+        tell("ActionInvoked", "(us)", *args.unpack())
         invocation.return_value(None)
     elif method == "Close":
         tell("NotificationClosed", "(uu)", args.unpack()[0], 2)
@@ -131,6 +135,10 @@ echo '0::/user.slice/user-1000.slice/user@1000.service/session.slice/grassfield-
 sed -e "s|/usr/lib/grassfield/connect|$tmp/lib|" -e "s|/usr/share/grassfield/connect|$root/packaging/connect|" "$root/packaging/connect/grassfield-connect-engine" >"$tmp/engine"
 sed -e "s|/proc/self/cgroup|$tmp/cgroup|" -e "s|^if |echo \"\$*\" >>$tmp/opened; if |" -e "s|/usr/bin/xdg-open|/bin/false|" "$root/packaging/connect/xdg-open" >"$tmp/lib/xdg-open"
 chmod +x "$tmp/engine" "$tmp/lib/xdg-open"
+# The plugin without code by which Grassfield computers know each other: built beside the service (build-direct.sh, or CMake's name).
+mkdir -p "$tmp/lib/plugins/kdeconnect"
+marker=$(ls "$(dirname "$bin")"/{connect-plugins/kdeconnect/,}grassfield_connect.so 2>/dev/null | head -1)
+[[ -z $marker ]] || cp "$marker" "$tmp/lib/plugins/kdeconnect/"
 touch "$tmp/opened"
 
 K=/modules/kdeconnect

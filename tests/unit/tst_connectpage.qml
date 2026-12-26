@@ -360,6 +360,21 @@ TestCase {
         verify(!says(sheet, "does not offer"));
     }
 
+    // Between two Grassfield computers (CN-15): a switch of its own, off, that says what it lets the other one read; never missing elsewhere.
+    function test_aComputerMayAskWhatIsOpen() {
+        const paired = more => [device(phone, "Study", Object.assign({pairing: "paired", kind: "desktop"}, more))];
+        const t = make("on open", paired({usable: ["files", "clipboard", "session", "media", "volume", "mirror"], allowed: {files: true}}));
+        const sheet = createTemporaryObject(deviceComp, testCase, {page: t.page});
+        sheet.openFor(phone);
+        verify(says(sheet, "Ask what is open here"));
+        verify(says(sheet, "the names of your desktops, apps and documents"));
+        t.page.allow(phone, "session", true);
+        compare(lastOp(t), {op: "connect.allow", id: phone, permission: "session", on: true});
+        t.backend.finished("connect.state", true, stateOf(paired({usable: ["files", "clipboard", "media", "volume", "mirror"]})));
+        verify(!says(sheet, "Ask what is open here"));
+        verify(says(sheet, "Its app does not offer: its notifications."), "not named where there is no Grassfield");
+    }
+
     // CN-7: the clipboard is asked about once, right after a pairing, whoever asked for it.
     function test_theClipboardIsAskedAboutAfterAPairing() {
         const all = {usable: ["files", "clipboard"], allowed: {files: true}};

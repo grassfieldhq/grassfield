@@ -30,7 +30,7 @@ network streams, image adjustments, HEIC unless a Qt plugin is installed, syntax
 single instance.
 
 ## Behavior
-1. P1 Command line: `grassfield-preview [--glance] [--] <path-or-file-url>…`. Arguments are validated in
+1. P1 Command line: `grassfield-preview [--glance] [--page <n>] [--] <path-or-file-url>…` (`--page`: the page a PDF opens at, from 1). Arguments are validated in
    `src/previewlogic.cpp`: a path (relative ones against the current directory) or a `file:` URL (empty host or
    `localhost`, no query or fragment). Any other scheme (`http`, `ftp`, `smb`, `data`…), a remote file host, a
    directory, a device, a FIFO or a missing file is refused with one message on stderr and in the window. At most 200

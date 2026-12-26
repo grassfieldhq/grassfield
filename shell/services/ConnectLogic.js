@@ -9,11 +9,18 @@ const protocol = "connect/1";
 const limits = {
     line: 256 * 1024, // characters of one line
     devices: 32,
-    name: 64
+    name: 64,
+    title: 200,
+    desktops: 32,
+    items: 200, // of a session, all desktops together
+    path: 8192
 };
 const kinds = ["phone", "tablet", "laptop", "desktop", "tv"];
 // What can be asked of a device from here.
-const abilities = ["ring", "clipboard", "files"];
+// `session`: another Grassfield computer (Continue on, Resume Its Session).
+const abilities = ["ring", "clipboard", "files", "session"];
+const itemKinds = ["app", "file", "folder", "url"];
+const standings = ["here", "copy", "absent"];
 
 function isDevice(id) {
     return typeof id === "string" && /^[A-Za-z0-9_-]{32,38}$/.test(id);
@@ -34,8 +41,64 @@ function device(value) {
     };
 }
 
+function isExchange(id) {
+    return typeof id === "string" && /^[0-9a-f]{16}$/.test(id);
+}
+
+function isAppId(id) {
+    return typeof id === "string" && /^[A-Za-z0-9_][A-Za-z0-9_.@+-]{0,127}$/.test(id);
+}
+
+// What another computer has open: {name, items: [{app, name, title, kind, size, standing}]}; null when one item is not understood
+// (the others are known by their number).
+function sessionDesktops(value) {
+    if (!Array.isArray(value) || value.length > limits.desktops)
+        return null;
+    const out = [];
+    let count = 0;
+    for (const desktop of value) {
+        const items = [];
+        for (const item of (desktop && Array.isArray(desktop.items) ? desktop.items : [])) {
+            if (!item || itemKinds.indexOf(item.kind) < 0 || standings.indexOf(item.standing) < 0 || ++count > limits.items)
+                return null;
+            items.push({
+                app: isAppId(item.app) ? item.app : "",
+                name: Bridge.plainText(item.name, limits.name),
+                title: Bridge.plainText(item.title, limits.title),
+                kind: item.kind,
+                size: Number.isInteger(item.size) && item.size > 0 ? item.size : 0,
+                standing: item.standing
+            });
+        }
+        out.push({name: Bridge.plainText(desktop ? desktop.name : "", limits.name), items: items});
+    }
+    return out;
+}
+
+// Something to open here: {device, id (the session, "" for an offer), item (its number there, -1), kind, app, path, url, page, safe}.
+function opening(msg) {
+    const text = value => typeof value === "string" && value.length <= limits.path && value.indexOf("\u0000") < 0 ? value : "";
+    const out = {
+        device: msg.device,
+        id: isExchange(msg.id) ? msg.id : "",
+        item: Number.isInteger(msg.item) && msg.item >= 0 ? msg.item : -1,
+        kind: msg.kind,
+        app: isAppId(msg.app) ? msg.app : "",
+        path: text(msg.path),
+        url: text(msg.url),
+        page: Number.isInteger(msg.page) && msg.page > 0 ? msg.page : 0,
+        safe: msg.safe === true
+    };
+    if (!isDevice(out.device) || itemKinds.indexOf(out.kind) < 0)
+        return null;
+    if (out.kind === "app" ? out.app === "" : out.kind === "url" ? !/^https?:\/\/[^\s]+$/.test(out.url) : !out.path.startsWith("/"))
+        return null;
+    return out;
+}
+
 // One line -> {type: "state", devices} | {type: "ongoing", msg} (the raw object, for Ongoing.js parse) | {type: "ongoing-end", id}
-// | {type: "answer", seq, error}, or null.
+// | {type: "answer", seq, error} | {type: "windows", id} (what is open here is asked for) | {type: "session", device, id, desktops}
+// | {type: "open", opening}, or null.
 function parse(line) {
     if (typeof line !== "string" || line.length > limits.line)
         return null;
@@ -56,6 +119,16 @@ function parse(line) {
         return {type: "ongoing", msg: msg};
     case "ongoing-end":
         return typeof msg.id === "string" && /^[0-9a-f]{16}$/.test(msg.id) ? {type: "ongoing-end", id: msg.id} : null;
+    case "windows":
+        return isExchange(msg.id) ? {type: "windows", id: msg.id} : null;
+    case "session": {
+        const desktops = sessionDesktops(msg.desktops);
+        return desktops && isDevice(msg.device) && isExchange(msg.id) ? {type: "session", device: msg.device, id: msg.id, desktops: desktops} : null;
+    }
+    case "open": {
+        const what = opening(msg);
+        return what ? {type: "open", opening: what} : null;
+    }
     case "answer":
         return Number.isInteger(msg.seq) && msg.seq > 0 ? {type: "answer", seq: msg.seq, error: typeof msg.error === "string" ? msg.error : "failed"} : null;
     }
@@ -87,7 +160,7 @@ function helloLine() {
     return line("hello", {v: protocol});
 }
 
-// `type`: ring, send-clipboard, choose-files.
-function deviceLine(type, id, seq) {
-    return isDevice(id) ? line(type, {device: id, seq: seq}) : "";
+// `type`: ring, send-clipboard, choose-files, ask-session; continue with {window}, take with {id, items}.
+function deviceLine(type, id, seq, more) {
+    return isDevice(id) ? line(type, Object.assign({device: id, seq: seq}, more || {})) : "";
 }

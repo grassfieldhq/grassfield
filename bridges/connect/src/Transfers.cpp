@@ -1,6 +1,7 @@
 #include "Transfers.h"
 
 #include "Log.h"
+#include "Timers.h"
 
 #include <QDBusConnectionInterface>
 #include <QLocale>
@@ -129,7 +130,7 @@ namespace gf::connect {
 
     void Transfers::end(int number) {
         const View view = m_views.take(number);
-        view.timer->deleteLater();
+        retire(view.timer);
         m_activities.end(key(number));
         if (view.state.value(QStringLiteral("destUrl")).toString().isEmpty())
             emit sent();
@@ -147,6 +148,10 @@ namespace gf::connect {
 
     bool Transfers::sending() const {
         return std::any_of(m_views.cbegin(), m_views.cend(), [](const View& v) { return v.state.value(QStringLiteral("destUrl")).toString().isEmpty(); });
+    }
+
+    bool Transfers::receiving() const {
+        return std::any_of(m_views.cbegin(), m_views.cend(), [](const View& v) { return !v.state.value(QStringLiteral("destUrl")).toString().isEmpty(); });
     }
 
 } // namespace gf::connect

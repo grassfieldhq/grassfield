@@ -1829,6 +1829,10 @@
         <translation>Tout ramener au premier plan</translation>
     </message>
     <message>
+        <source>Continue on “%1”</source>
+        <translation>Continuer sur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
         <source>%1 (minimized)</source>
         <translation>%1 (réduite)</translation>
     </message>
@@ -4923,6 +4927,10 @@
         <translation>Partager le presse-papiers</translation>
     </message>
     <message>
+        <source>Ask what is open here</source>
+        <translation>Demander ce qui est ouvert ici</translation>
+    </message>
+    <message>
         <source>Control what is playing</source>
         <translation>Piloter la lecture en cours</translation>
     </message>
@@ -4949,6 +4957,10 @@
     <message>
         <source>What you copy on one can be pasted on the other, except passwords.</source>
         <translation>Ce que vous copiez sur l’un peut être collé sur l’autre, sauf les mots de passe.</translation>
+    </message>
+    <message>
+        <source>To resume this session there: the names of your desktops, apps and documents, and the documents that are chosen. Only while this computer is unlocked.</source>
+        <translation>Pour reprendre cette session là-bas&#xa0;: les noms de vos bureaux, apps et documents, et les documents choisis. Seulement quand cet ordinateur est déverrouillé.</translation>
     </message>
     <message>
         <source>Each of the two controls the other’s music and videos.</source>
@@ -5088,6 +5100,10 @@
     <message>
         <source>Send Files…</source>
         <translation>Envoyer des fichiers…</translation>
+    </message>
+    <message>
+        <source>Resume Its Session…</source>
+        <translation>Reprendre sa session…</translation>
     </message>
     <message>
         <source>“%1” did not answer.</source>
@@ -14373,6 +14389,10 @@
         <translation>Afficher d’abord le fichier numéro &lt;n&gt; des fichiers donnés (0 est le premier).</translation>
     </message>
     <message>
+        <source>Open the document at page &lt;n&gt; (1 is the first).</source>
+        <translation>Ouvrir le document à la page &lt;n&gt; (1 est la première).</translation>
+    </message>
+    <message>
         <source>Local files or file: URLs.</source>
         <translation>Fichiers locaux ou URL file:.</translation>
     </message>
@@ -14667,6 +14687,69 @@
     <message>
         <source>More room</source>
         <translation>Plus de place</translation>
+    </message>
+</context>
+<context>
+    <name>ResumePanel</name>
+    <message>
+        <source>Resume the Session of “%1”</source>
+        <translation>Reprendre la session de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Choose what to open on this computer. Documents are copied to Downloads.</source>
+        <translation>Choisissez ce qui s’ouvre sur cet ordinateur. Les documents sont copiés dans Téléchargements.</translation>
+    </message>
+    <message>
+        <source>“%1” does not share its session with this computer. Allow it there, in Settings › Connect.</source>
+        <translation>«&#xa0;%1&#xa0;» ne partage pas sa session avec cet ordinateur. Autorisez-le là-bas, dans Réglages&#xa0;› Connect.</translation>
+    </message>
+    <message>
+        <source>“%1” cannot say what is open now. Try again in a moment.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas dire ce qui est ouvert pour l’instant. Réessayez dans un moment.</translation>
+    </message>
+    <message>
+        <source>“%1” did not answer. Files must be allowed for this computer there, in Settings › Connect.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas répondu. Les fichiers doivent y être autorisés pour cet ordinateur, dans Réglages&#xa0;› Connect.</translation>
+    </message>
+    <message>
+        <source>Nothing is open on “%1”.</source>
+        <translation>Rien n’est ouvert sur «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” is not connected.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas connecté.</translation>
+    </message>
+    <message>
+        <source>Not installed on this computer</source>
+        <translation>Pas installée sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>%1 · This folder isn’t on this computer</source>
+        <translation>%1 · Ce dossier n’est pas sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>%1 · Copied here, %2</source>
+        <translation>%1 · Copié ici, %2</translation>
+    </message>
+    <message>
+        <source>Desktop %1</source>
+        <translation>Bureau %1</translation>
+    </message>
+    <message>
+        <source>Asking “%1” what is open there…</source>
+        <translation>Demande à «&#xa0;%1&#xa0;» de ce qui y est ouvert…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
     </message>
 </context>
 <context>
@@ -22259,6 +22342,65 @@
     <message>
         <source>%1 % left.</source>
         <translation>Il reste %1&#xa0;%.</translation>
+    </message>
+</context>
+<context>
+    <name>gf::connect::Sessions</name>
+    <message>
+        <source>“%1” cannot be continued on “%2”</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas continuer sur «&#xa0;%2&#xa0;»</translation>
+    </message>
+    <message>
+        <source>It shows nothing that another computer can open.</source>
+        <translation>Rien de ce qui y est affiché ne peut s’ouvrir sur un autre ordinateur.</translation>
+    </message>
+    <message>
+        <source>“%1” did not answer</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas répondu</translation>
+    </message>
+    <message>
+        <source>Check that it is awake, and that files are allowed for this computer there, in Settings › Connect.</source>
+        <translation>Vérifiez qu’il n’est pas en veille, et que les fichiers y sont autorisés pour cet ordinateur, dans Réglages&#xa0;› Connect.</translation>
+    </message>
+    <message>
+        <source>This computer has the same document.</source>
+        <translation>Cet ordinateur a le même document.</translation>
+    </message>
+    <message>
+        <source>%1, copied to Downloads when you open it.</source>
+        <translation>%1, copié dans Téléchargements quand vous l’ouvrez.</translation>
+    </message>
+    <message>
+        <source>The same folder on this computer.</source>
+        <translation>Le même dossier sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>This folder isn’t on this computer.</source>
+        <translation>Ce dossier n’est pas sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Continue “%1” from “%2”</source>
+        <translation>Continuer «&#xa0;%1&#xa0;» depuis «&#xa0;%2&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>“%1” did not come</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas arrivé</translation>
+    </message>
+    <message>
+        <source>“%1” does not share its session with this computer any more.</source>
+        <translation>«&#xa0;%1&#xa0;» ne partage plus sa session avec cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>It is no longer where it was on “%1”.</source>
+        <translation>Il n’est plus à sa place sur «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” did not send it.</source>
+        <translation>«&#xa0;%1&#xa0;» ne l’a pas envoyé.</translation>
     </message>
 </context>
 <context>

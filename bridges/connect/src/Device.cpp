@@ -55,7 +55,7 @@ namespace gf::connect {
         static const QStringList pairing{QStringLiteral("none"), QStringLiteral("asked"), QStringLiteral("asking"), QStringLiteral("paired")};
         QJsonObject              allowedNow;
         for (const Permission& p : permissions())
-            allowedNow.insert(p.id, p.whileUnlocked ? device.granted.contains(p.id) : allowed(device.plugins, p));
+            allowedNow.insert(p.id, p.kept ? device.granted.contains(p.id) : allowed(device.plugins, p));
         return {{QStringLiteral("id"), device.id},
                 {QStringLiteral("name"), device.name},
                 {QStringLiteral("kind"), device.kind},

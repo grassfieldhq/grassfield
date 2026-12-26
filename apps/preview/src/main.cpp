@@ -15,6 +15,7 @@
 #include "translationloader.h"
 #include "globalmenu.h"
 #include "keywindow.h"
+#include "shownwindows.h"
 #include "windowchrome.h"
 #include "previewapp.h"
 #include "previewlogic.h"
@@ -69,6 +70,8 @@ int main(int argc, char *argv[])
     parser.addOption(glanceOption);
     const QCommandLineOption startOption(QStringLiteral("start"), QObject::tr("Show file number <n> of the given files first (0 is the first)."), QStringLiteral("n"));
     parser.addOption(startOption);
+    const QCommandLineOption pageOption(QStringLiteral("page"), QObject::tr("Open the document at page <n> (1 is the first)."), QStringLiteral("n"));
+    parser.addOption(pageOption);
     parser.addPositionalArgument(QStringLiteral("files"), QObject::tr("Local files or file: URLs."), QStringLiteral("[files...]"));
     parser.process(app);
 
@@ -90,11 +93,16 @@ int main(int argc, char *argv[])
                                                              : preview::classify(args.paths.constFirst()) == preview::Kind::Image);
     // --start <n> only applies to the files named on the command line.
     PreviewApp backend(args.paths, args.errors, glance, browsing ? 0 : qMax(0, parser.value(startOption).toInt()), browsing);
+    backend.setStartPage(qMax(0, parser.value(pageOption).toInt()));
     const preview::BrowseKinds browseKinds = glance ? preview::BrowseKinds::Previewable : preview::BrowseKinds::ImagesOnly;
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
     new grassfield::apps::KeyWindow(&engine);
+    // The document of the window, for whoever goes on with it on another computer (docs/specs/connect.md CN-14, CN-15). A Glance is a look,
+    // not a document that is open.
+    if (!glance)
+        (new grassfield::apps::ShownWindows(&engine))->serve(QDBusConnection::sessionBus());
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH adds the repo in dev.
     engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
     // addImportPath puts a path before the ones searched so far, so the system directory above would shadow the tree's own

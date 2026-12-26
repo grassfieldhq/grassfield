@@ -297,3 +297,31 @@ shown, and sway drew nothing. It now takes the bar's scale. Whether Hyprland dre
 - `tests/shell/menubar_call.sh`: the real bar, capsule and popover.
 - **Not verified**: a real phone; the sound itself, its echo and its delay (there is no Bluetooth in the kernel of the machine that built this); the mute of a real call's stream;
   a click on the capsule's buttons under Hyprland.
+
+## Lot C4 as built
+
+**D8, the session.** Better than planned: not a file that the service recognises, but an address (`grassfield-connect:`…) that the engine carries as a shared link. A file would have stayed in Downloads of
+a computer that does not know what it is; the address leaves nothing, since the engine opens web pages only. 53 KB were carried unchanged.
+
+**The mark of a Grassfield computer.** The engine tells the other side which plugins it has, and offers no other way to say "I am Grassfield". A plugin with a description and no code
+(`grassfield_connect.so`, 15 KB) adds our word to that list; `QT_PLUGIN_PATH` of the engine's unit names its folder. It is never loaded. **On the network**, the word is seen by the devices the engine
+speaks to, paired or not: they learn that this is a Grassfield computer, as its name often says already.
+
+**Who can say what they show** (the lot's first question): Files and Preview, by a small read-only interface of ours; and any app with a media player, by MPRIS, which gives a film or a video's page. The browsers
+of Arch do not say the page of a tab outside of that, and nothing was built to read it from their files. Everything else resumes as its application, without a document.
+
+**What a session needs**: the other computer on, awake and unlocked, at that moment. No copy of a session is kept for later on either side; a server would be needed for that, and Connect has none.
+
+**A named desktop is matched by its name**, the only thing two computers share; the compositor's numbers never leave.
+
+**Two crashes found on the way**, of lots C2 and C3: a transfer that ended as it was about to show, and a call's sound that came as it was about to be asked for, each let a timer fire once more for
+something gone, and `grassfield-connect` stopped (its unit starts it again). Seen once on a loaded machine; both have a test that failed before the fix, and every timer is now retired in one way
+(`bridges/connect/src/Timers.h`).
+
+### Evidence for C4
+
+- Two real engines and two real services in two containers on one private network: paired, an offer shown after 75 ms, the document open at its page 450 ms after the click, a session refused,
+  then allowed, listed and resumed. By hand, not in the suite.
+- `tests/integration/connect_session.sh`, 20 checks: the real engine 26.12.0 against a pretend Grassfield computer.
+- `tests/unit/connect/tst_connect.cpp` (the protocol, both ends, plain and ASan/UBSan), `tests/shell/connect_resume.sh`, `tests/unit/tst_resume.qml`.
+- **Not verified**: two real computers; the move of a real window to its desktop under Hyprland (the shell's own silent move is used); the page of a real browser.

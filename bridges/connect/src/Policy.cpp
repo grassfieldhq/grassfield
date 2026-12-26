@@ -1,5 +1,7 @@
 #include "Policy.h"
 
+#include "Peer.h"
+
 #include <algorithm>
 
 namespace gf::connect {
@@ -10,6 +12,8 @@ namespace gf::connect {
             {QStringLiteral("calls"), true, {QStringLiteral("kdeconnect_telephony")}},
             {QStringLiteral("files"), true, {QStringLiteral("kdeconnect_share")}},
             {QStringLiteral("clipboard"), false, {QStringLiteral("kdeconnect_clipboard")}, true},
+            // What is open here, for a Grassfield computer that asks (lot C4): no plugin does it, grassfield-connect answers itself.
+            {QStringLiteral("session"), false, {}, true, kPeerPlugin},
             {QStringLiteral("media"), true, {QStringLiteral("kdeconnect_mpriscontrol"), QStringLiteral("kdeconnect_mprisremote")}},
             {QStringLiteral("volume"), false, {QStringLiteral("kdeconnect_systemvolume")}},
             {QStringLiteral("mirror"), false, {QStringLiteral("kdeconnect_sendnotifications")}},
@@ -30,6 +34,8 @@ namespace gf::connect {
 
     const QStringList& reviewedClosed() {
         static const QStringList list{
+            // Ours, without code: it is there to be listed (bridges/connect/marker), and loading it could only fail.
+            kPeerPlugin,
             QStringLiteral("kdeconnect_connectivity_report"), QStringLiteral("kdeconnect_contacts"), QStringLiteral("kdeconnect_digitizer"),
             QStringLiteral("kdeconnect_findthisdevice"),    QStringLiteral("kdeconnect_lockdevice"),
             QStringLiteral("kdeconnect_mmtelephony"),       QStringLiteral("kdeconnect_mousepad"),
@@ -54,7 +60,7 @@ namespace gf::connect {
             out.insert(plugin, true);
         for (const Permission& p : permissions()) {
             for (const QString& plugin : p.plugins)
-                out.insert(plugin, !p.whileUnlocked && recorded.value(plugin, p.atPairing));
+                out.insert(plugin, !p.kept && recorded.value(plugin, p.atPairing));
         }
         return out;
     }
@@ -66,7 +72,8 @@ namespace gf::connect {
     QStringList usable(const QStringList& supportedPlugins) {
         QStringList out;
         for (const Permission& p : permissions()) {
-            if (std::any_of(p.plugins.cbegin(), p.plugins.cend(), [&supportedPlugins](const QString& s) { return supportedPlugins.contains(s); }))
+            const QStringList wanted = p.needs.isEmpty() ? p.plugins : QStringList{p.needs};
+            if (std::any_of(wanted.cbegin(), wanted.cend(), [&supportedPlugins](const QString& s) { return supportedPlugins.contains(s); }))
                 out.append(p.id);
         }
         return out;

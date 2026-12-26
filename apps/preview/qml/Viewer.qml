@@ -31,6 +31,9 @@ Window {
     // ADR-0015: the window draws its own chrome (the unified toolbar below); the apps' tagger (apps/windowchrome.h) names
     // its role for the compositor, whose plugin then draws no titlebar on it.
     property string gfChromeRole: "viewer"
+    // What this window shows, read when Connect asks (apps/shownwindows.h): the document and its page.
+    readonly property url gfShows: content.info.url ?? ""
+    readonly property int gfShowsPage: viewerWin.isPdf ? (viewerWin.view?.currentPage ?? 0) + 1 : 0
     readonly property int fileCount: viewerWin.backend.files.length
     readonly property bool canGoPrevious: viewerWin.current > 0
     readonly property bool canGoNext: viewerWin.current < viewerWin.fileCount - 1

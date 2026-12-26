@@ -14,8 +14,8 @@ namespace gf::connect {
     }
 
     Shell::Shell(const QDBusConnection& bus, Engine& engine, ShellLink& link, Activities& activities, Transfers& transfers, Sender& sender, Notices& notices, Calls& calls,
-                 QObject* parent)
-        : QObject(parent), m_bus(bus), m_engine(engine), m_notices(notices), m_link(link), m_activities(activities), m_transfers(transfers), m_sender(sender), m_calls(calls) {
+                 Sessions& sessions, QObject* parent)
+        : QObject(parent), m_bus(bus), m_engine(engine), m_notices(notices), m_link(link), m_activities(activities), m_transfers(transfers), m_sender(sender), m_calls(calls), m_sessions(sessions) {
         m_state.setSingleShot(true);
         m_state.setInterval(kStateMs);
         connect(&m_state, &QTimer::timeout, this, &Shell::sendState);
@@ -31,8 +31,12 @@ namespace gf::connect {
         // Without a shell nobody says that the session is unlocked.
         connect(&m_link, &ShellLink::left, this, [this] {
             m_hello = false;
+            m_sessions.setShell(false);
             m_engine.setUnlocked(false);
         });
+        connect(&m_sessions, &Sessions::windowsWanted, this, [this](const QString& id) { m_link.send({{QStringLiteral("type"), QStringLiteral("windows")}, {QStringLiteral("id"), id}}); });
+        connect(&m_sessions, &Sessions::listed, this, &Shell::sendSession);
+        connect(&m_sessions, &Sessions::opened, this, &Shell::sendOpening);
     }
 
     Engine::Done Shell::answer(int seq) {
@@ -47,6 +51,7 @@ namespace gf::connect {
         if (request.kind == Kind::Hello) {
             m_hello = true;
             m_told  = {};
+            m_sessions.setShell(true);
             sendState();
             m_activities.replay();
             return;
@@ -65,6 +70,10 @@ namespace gf::connect {
             case Kind::Ring: m_engine.ring(request.device, answer(request.seq)); break;
             case Kind::SendClipboard: m_engine.sendClipboard(request.device, answer(request.seq)); break;
             case Kind::ChooseFiles: choose(request.device); break;
+            case Kind::Continue: m_sessions.continueOn(request.device, request.window, answer(request.seq)); break;
+            case Kind::AskSession: m_sessions.ask(request.device, answer(request.seq)); break;
+            case Kind::Take: m_sessions.take(request.device, request.id, request.items); break;
+            case Kind::Windows: m_sessions.windows(request.id, request.desktops); break;
             case Kind::Action: {
                 const QString key = m_activities.keyOf(request.id);
                 if (!key.isEmpty() && !m_calls.act(key, request.action) && request.action == QLatin1String("stop")) {
@@ -91,6 +100,8 @@ namespace gf::connect {
                 can.append(QStringLiteral("clipboard"));
             if (allowed(device.plugins, files) && usable(device.supported).contains(files.id))
                 can.append(QStringLiteral("files"));
+            if (device.supported.contains(kPeerPlugin) && allowed(device.plugins, files))
+                can.append(QStringLiteral("session"));
             devices.append(QJsonObject{{QStringLiteral("id"), device.id},
                                        {QStringLiteral("name"), device.name},
                                        {QStringLiteral("kind"), device.kind},
@@ -104,6 +115,40 @@ namespace gf::connect {
             return;
         m_told = state;
         m_link.send(state);
+    }
+
+    void Shell::sendSession(const QString& device, const QString& id, const QList<ItemDesktop>& desktops) {
+        if (!m_hello)
+            return;
+        static const QStringList standings{QStringLiteral("here"), QStringLiteral("copy"), QStringLiteral("absent")};
+        QJsonArray               list;
+        for (const ItemDesktop& desktop : desktops) {
+            QJsonArray items;
+            for (const Item& item : desktop.items)
+                items.append(QJsonObject{{QStringLiteral("app"), item.app},
+                                         {QStringLiteral("name"), item.name},
+                                         {QStringLiteral("title"), item.title},
+                                         {QStringLiteral("kind"), kindName(item.kind)},
+                                         {QStringLiteral("size"), item.size},
+                                         {QStringLiteral("standing"), standings.at(int(m_sessions.standing(item)))}});
+            list.append(QJsonObject{{QStringLiteral("name"), desktop.name}, {QStringLiteral("items"), items}});
+        }
+        m_link.send({{QStringLiteral("type"), QStringLiteral("session")}, {QStringLiteral("device"), device}, {QStringLiteral("id"), id}, {QStringLiteral("desktops"), list}});
+    }
+
+    void Shell::sendOpening(const Opening& opening) {
+        if (!m_hello)
+            return;
+        m_link.send({{QStringLiteral("type"), QStringLiteral("open")},
+                     {QStringLiteral("device"), opening.device},
+                     {QStringLiteral("id"), opening.id},
+                     {QStringLiteral("item"), opening.index},
+                     {QStringLiteral("kind"), kindName(opening.item.kind)},
+                     {QStringLiteral("app"), opening.item.app},
+                     {QStringLiteral("path"), opening.path},
+                     {QStringLiteral("url"), opening.item.url},
+                     {QStringLiteral("page"), opening.item.page},
+                     {QStringLiteral("safe"), opening.safe}});
     }
 
     void Shell::choose(const QString& device) {

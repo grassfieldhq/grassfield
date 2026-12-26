@@ -27,6 +27,7 @@ Sheet {
     function titleOf(permission: string): string {
         return permission === "notifications" ? qsTr("Show its notifications here") : permission === "calls" ? qsTr("Say who is calling") : permission === "files" ? qsTr("Send files and links here")
             : permission === "clipboard" ? qsTr("Share the clipboard")
+            : permission === "session" ? qsTr("Ask what is open here")
             : permission === "media" ? qsTr("Control what is playing") : permission === "volume" ? qsTr("Change this computer’s volume") : qsTr("Receive this computer’s notifications");
     }
 
@@ -35,6 +36,7 @@ Sheet {
             : permission === "files" ? qsTr("Files go to Downloads, links open in the browser, text goes to the clipboard.")
             : permission === "clipboard" ? (root.handheld ? qsTr("What you copy here can be pasted there, except passwords. What you copy there is sent from its KDE Connect app.")
                                                           : qsTr("What you copy on one can be pasted on the other, except passwords."))
+            : permission === "session" ? qsTr("To resume this session there: the names of your desktops, apps and documents, and the documents that are chosen. Only while this computer is unlocked.")
             : permission === "media" ? qsTr("Each of the two controls the other’s music and videos.")
             : permission === "mirror" ? qsTr("Their whole text is sent to the device.") : "";
     }

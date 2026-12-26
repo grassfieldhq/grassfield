@@ -22,7 +22,7 @@ namespace gf::connect {
         return name.match(address).hasMatch();
     }
 
-    Service::Service(Engine& engine, Notices& notices, Sender& sender, Calls& calls, QObject* parent)
+    Service::Service(Engine& engine, Notices& notices, Sender& sender, Calls& calls, Sessions& sessions, QObject* parent)
         : QObject(parent), m_engine(engine), m_notices(notices), m_sender(sender), m_calls(calls) {
         m_changed.setSingleShot(true);
         m_changed.setInterval(kChangedMs);
@@ -45,8 +45,8 @@ namespace gf::connect {
                 m_notices.pairingAsked(id, device->name);
         });
         connect(&m_engine, &Engine::pairingEnded, &m_notices, &Notices::pairingEnded);
-        connect(&m_engine, &Engine::fileReceived, this, [this](const QString& id, const QString& path) {
-            if (const Device* device = m_engine.device(id))
+        connect(&m_engine, &Engine::fileReceived, this, [this, &sessions](const QString& id, const QString& path) {
+            if (const Device* device = m_engine.device(id); device && !sessions.arrived(id, path))
                 m_notices.fileReceived(id, device->name, path);
         });
     }

@@ -138,7 +138,10 @@ int main(int argc, char** argv) {
     BluetoothNames names(dev && qEnvironmentVariable("DBUS_SYSTEM_BUS_ADDRESS").isEmpty() ? QDBusConnection(QStringLiteral("none")) : QDBusConnection::systemBus());
     MediaPause     media(bus);
     Calls          calls(telephony, activities, notices, grants, names, media);
-    Service service(engine, notices, sender, calls);
+    // Continue and resume, between two Grassfield computers (lot C4).
+    Shown    shown(bus);
+    Sessions sessions(engine, notices, shown, transfers, QDir::homePath());
+    Service  service(engine, notices, sender, calls, sessions);
 
     // Two engines that start at the same moment can leave one listing a device it does not serve: it is started again, once.
     bool restarted = false;
@@ -162,7 +165,7 @@ int main(int argc, char** argv) {
 
     const QString socket = dev ? qEnvironmentVariable("GRASSFIELD_CONNECT_SOCKET") : qEnvironmentVariable("XDG_RUNTIME_DIR") + QStringLiteral("/grassfield/connect.sock");
     ShellLink     link(socket);
-    Shell         shell(bus, engine, link, activities, transfers, sender, notices, calls);
+    Shell         shell(bus, engine, link, activities, transfers, sender, notices, calls, sessions);
     if (!socket.isEmpty() || !dev) {
         // Connect still works from Settings and Files without it.
         if (const QString error = link.listen(); !error.isEmpty())

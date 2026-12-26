@@ -31,7 +31,7 @@ namespace gf::connect {
         qint64       lastSeen = 0; // seconds since the epoch, 0 unknown
         QStringList  supported;    // the engine's plugins that this device can use
         PluginStates plugins;
-        QStringList  granted;      // the permissions Grassfield keeps itself (Permission::whileUnlocked)
+        QStringList  granted;      // the permissions Grassfield keeps itself (Permission::kept)
 
         bool operator==(const Device&) const = default;
     };

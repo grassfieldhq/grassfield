@@ -6,7 +6,7 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
-- New: Settings › Connect (owner decisions Q-73 to Q-76, ADR-0093, lots C1 to C3). Pair an Android phone, a tablet or another computer over
+- New: Settings › Connect (owner decisions Q-73 to Q-76, ADR-0093, lots C1 to C4). Pair an Android phone, a tablet or another computer over
   your own network, without an account or a cloud: its notifications show here, files and links come to Downloads and to the browser, each controls
   the other's music, its battery is shown and it can be made to ring. **Off by default**: turning it on installs KDE Connect and opens the
   firewall to private networks only, with an administrator's password; turning it off closes the firewall again. Both devices show the
@@ -20,6 +20,9 @@ Format: one section per version, newest first.
   - **Calls**: a phone connected in Bluetooth, Android or iPhone, shows its calls in the menu bar with Decline and Answer. Answered here, the sound comes to
     this computer, with Mute, a keypad and the choice of the output; answered on the phone, it stays there and can be moved here. What was playing
     pauses. Each phone can be switched off in Settings › Connect.
+  - **Between two Grassfield computers**: Continue on “Studio”, in the Window menu, offers the folder of Files, the document of Preview (at its page) or what plays to
+    the other computer, where one click opens it. Resume Its Session…, in Quick Settings, lists what is open there by desktop; what you choose opens
+    here, each thing on the desktop of the same name, and the documents are copied. Each computer says whether the other may ask, and that is off until you say so.
 - Fixed: at a fractional scale, a capsule of In Progress against the right edge of the menu bar could stay undrawn.
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which

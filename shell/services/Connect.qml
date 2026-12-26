@@ -21,7 +21,7 @@ Singleton {
         return runtime ? String(runtime) + "/grassfield/connect.sock" : "";
     }
     readonly property bool connected: socket.connected
-    // [{id, name, kind, reachable, battery (-1 unknown), charging, can: [ring, clipboard, files]}]: the paired devices, connected first
+    // [{id, name, kind, reachable, battery (-1 unknown), charging, can: [ring, clipboard, files, session]}]: the paired devices, connected first
     property var devices: []
     // The compositor's lock state as the announcing helper reads it, while it runs.
     property bool helperLocked: false
@@ -31,6 +31,11 @@ Singleton {
     // or what was sent is no longer on the clipboard.
     property var last: null
 
+    // Between two Grassfield computers (lot C4; SessionResume.qml): another one asks what is open here; what is open there; something to
+    // open here, that someone clicked.
+    signal windowsAsked(string id)
+    signal sessionTold(var msg)
+    signal openAsked(var opening)
     // A parsed "ongoing" JSON object, and the end of one. `lost`: the service went away with everything it showed.
     signal activity(var msg)
     signal activityEnded(string id)
@@ -60,9 +65,44 @@ Singleton {
         root.send(Logic.line("ongoing-action", {id: id, action: action}));
     }
 
+    // Asks what is open on `id`; `done(error)`: "" once sessionTold came, else why not. Nothing is asked while locked.
+    function askSession(id: string, done: var): void {
+        if (SessionState.locked || !root.can(id, "session")) {
+            done("unknown");
+            return;
+        }
+        root.seq++;
+        root.waiting = Object.assign({}, root.waiting, {[root.seq]: done});
+        root.send(Logic.deviceLine("ask-session", id, root.seq));
+    }
+    // Opens these items of the session `session` of `id` here: openAsked for each, when it is there.
+    function take(id: string, session: string, items: var): void {
+        root.send(Logic.deviceLine("take", id, 0, {id: session, items: items}));
+    }
+    // Offers `window` ({app, name, title, pid, url}) to `id`. The service says it when that does not work.
+    function continueOn(id: string, window: var): void {
+        if (!SessionState.locked && root.can(id, "session"))
+            root.send(Logic.deviceLine("continue", id, 0, {window: window}));
+    }
+    // What is open here: [{name, windows: [{app, name, title, pid, url}]}], the answer to windowsAsked.
+    function tellWindows(id: string, desktops: var): void {
+        root.send(Logic.line("windows", {id: id, desktops: desktops}));
+    }
+
     // ---- the socket ----
 
     property int seq: 0
+    // {seq: function(error)}: what waits for its answer.
+    property var waiting: ({})
+    function answered(seq: int, error: string): void {
+        const done = root.waiting[seq];
+        if (!done)
+            return;
+        const left = Object.assign({}, root.waiting);
+        delete left[seq];
+        root.waiting = left;
+        done(error);
+    }
 
     function ask(id: string, action: string, line: var): void {
         root.last = null;
@@ -101,7 +141,17 @@ Singleton {
         case "ongoing-end":
             root.activityEnded(msg.id);
             break;
+        case "windows":
+            root.windowsAsked(msg.id);
+            break;
+        case "session":
+            root.sessionTold(msg);
+            break;
+        case "open":
+            root.openAsked(msg.opening);
+            break;
         case "answer":
+            root.answered(msg.seq, msg.error);
             // An answer to something asked before the last one is no news.
             if (msg.seq === root.seq && root.last)
                 root.last = Object.assign({}, root.last, {
@@ -151,6 +201,7 @@ Singleton {
             }
             root.devices = [];
             root.last = null;
+            Object.keys(root.waiting).forEach(seq => root.answered(Number(seq), "failed"));
             root.lost();
         }
     }

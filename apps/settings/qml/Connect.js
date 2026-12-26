@@ -6,7 +6,7 @@
 const SET = "/usr/lib/grassfield/grassfield-connect-set";
 
 // The permissions the service knows, in the order the device's sheet lists them (bridges/connect/src/Policy.cpp).
-const PERMISSIONS = ["notifications", "calls", "files", "clipboard", "media", "volume", "mirror"];
+const PERMISSIONS = ["notifications", "calls", "files", "clipboard", "session", "media", "volume", "mirror"];
 const PAIRINGS = ["none", "asked", "asking", "paired"];
 const KINDS = ["phone", "tablet", "laptop", "desktop", "tv"];
 const WAYS = ["open", "closed", "none", "other", "missing"];
@@ -126,8 +126,9 @@ function pending(devices) {
 
 // What a paired device has not: said in its sheet (R-6.14.6). Nothing while it is not known yet.
 function missing(device) {
-    // A computer has no calls: nothing it lacks.
-    const all = device && (device.kind === "laptop" || device.kind === "desktop") ? PERMISSIONS.filter(p => p !== "calls") : PERMISSIONS;
+    // A computer has no calls, and a session only Grassfield can say: nothing they lack.
+    const computer = device && (device.kind === "laptop" || device.kind === "desktop");
+    const all = PERMISSIONS.filter(p => p !== "session" && !(computer && p === "calls"));
     return device && device.usable.length > 0 ? all.filter(p => device.usable.indexOf(p) < 0) : [];
 }
 

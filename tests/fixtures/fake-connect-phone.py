@@ -7,10 +7,12 @@ usage: fake-connect-phone.py HOST DEVICE_ID FOLDER
   DEVICE_ID  the computer's own id (org.kde.kdeconnect.daemon.selfId)
   FOLDER     keeps the phone's id and certificate: the same folder is the same phone; what the computer sends goes to its "received"
 
-The variable GF_PHONE_PAUSE makes it stop for so many seconds in the middle of each file it receives.
+The variable GF_PHONE_PAUSE makes it stop for so many seconds in the middle of each file it receives. With GF_PHONE_GRASSFIELD=1 it is
+another computer with Grassfield Connect.
 
-One command a line: pair | accept | unpair | battery N | notify | call | file NAME open|quiet | send TYPE JSON | quit
+One command a line: pair | accept | unpair | battery N | notify | call | file NAME open|quiet | send TYPE JSON | say JSON | quit
 """
+import base64
 import json
 import os
 import select
@@ -24,13 +26,18 @@ import uuid
 from pathlib import Path
 
 PORT = 1716
-NAME = "Test phone"
+COMPUTER = os.environ.get("GF_PHONE_GRASSFIELD") == "1"
+NAME = "Test computer" if COMPUTER else "Test phone"
+KIND = "desktop" if COMPUTER else "phone"
 SENDS = ["kdeconnect.notification", "kdeconnect.telephony", "kdeconnect.battery", "kdeconnect.clipboard", "kdeconnect.share.request",
          "kdeconnect.runcommand.request", "kdeconnect.mousepad.request", "kdeconnect.mpris",
          "kdeconnect.mpris.request", "kdeconnect.lock.request"]
 TAKES = ["kdeconnect.notification", "kdeconnect.notification.reply", "kdeconnect.notification.request", "kdeconnect.notification.action",
          "kdeconnect.telephony.request_mute", "kdeconnect.clipboard", "kdeconnect.clipboard.connect", "kdeconnect.findmyphone.request",
          "kdeconnect.runcommand", "kdeconnect.battery", "kdeconnect.mpris", "kdeconnect.share.request"]
+if COMPUTER:
+    SENDS.append("grassfield.connect.1")
+    TAKES.append("grassfield.connect.1")
 
 
 def packet(kind, extra=None, **body):
@@ -88,7 +95,7 @@ def main():
     # In the clear: who connects, to whom. The side that opened the connection is then the TLS server.
     raw.sendall(packet("kdeconnect.identity", deviceId=device, deviceName=NAME, protocolVersion=8, targetDeviceId=target, targetProtocolVersion=8))
     link = context.wrap_socket(raw, server_side=True)
-    link.sendall(packet("kdeconnect.identity", deviceId=device, deviceName=NAME, deviceType="phone", protocolVersion=8,
+    link.sendall(packet("kdeconnect.identity", deviceId=device, deviceName=NAME, deviceType=KIND, protocolVersion=8,
                         incomingCapabilities=TAKES, outgoingCapabilities=SENDS))
     print("connected", device, flush=True)
 
@@ -116,6 +123,9 @@ def main():
             link.sendall(packet("kdeconnect.share.request", {"payloadSize": len(content),
                                                              "payloadTransferInfo": {"port": listener.getsockname()[1]}},
                                 filename=name, open=how == "open", numberOfFiles=1, totalPayloadSize=len(content)))
+        elif word == "say":  # to another Grassfield computer: a message carried as an address
+            text = base64.urlsafe_b64encode(json.dumps(json.loads(rest)).encode()).decode().rstrip("=")
+            link.sendall(packet("kdeconnect.share.request", url="grassfield-connect:" + text))
         elif word == "send":
             kind, _, body = rest.partition(" ")
             link.sendall(packet(kind, **json.loads(body)))
@@ -145,6 +155,9 @@ def main():
                 line, pending = pending.split(b"\n", 1)
                 got = json.loads(line)
                 print("<<", got["type"], json.dumps(got["body"])[:300], flush=True)
+                scheme, _, text = str(got["body"].get("url", "")).partition(":")
+                if scheme == "grassfield-connect":
+                    print("said", base64.urlsafe_b64decode(text + "=" * (-len(text) % 4)).decode(), flush=True)
                 if got["type"] == "kdeconnect.share.request" and "port" in got.get("payloadTransferInfo", {}):
                     target = Path(sys.argv[3]) / "received" / Path(got["body"]["filename"]).name
                     threading.Thread(target=fetch, args=(host, got["payloadTransferInfo"]["port"], got["payloadSize"], target), daemon=True).start()

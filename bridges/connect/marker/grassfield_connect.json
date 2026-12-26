@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Description": "Tells another computer that Grassfield Connect runs here",
+        "EnabledByDefault": false,
+        "Name": "Grassfield Connect"
+    },
+    "X-KdeConnect-OutgoingPacketType": ["grassfield.connect.1"],
+    "X-KdeConnect-SupportedPacketType": ["grassfield.connect.1"]
+}

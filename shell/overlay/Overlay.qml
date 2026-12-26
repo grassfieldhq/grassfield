@@ -596,6 +596,8 @@ Variants {
                     return forceQuit;
                 case "sharePicker":
                     return sharePicker;
+                case "resume":
+                    return resumePanel;
                 case "confirm":
                     return confirmDialog;
                 case "appabout":
@@ -725,6 +727,11 @@ Variants {
         Component {
             id: forceQuit
             ForceQuitPanel {}
+        }
+
+        Component {
+            id: resumePanel
+            ResumePanel {}
         }
 
         Component {

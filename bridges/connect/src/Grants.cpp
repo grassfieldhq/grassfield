@@ -31,7 +31,7 @@ namespace gf::connect {
             QStringList       list;
             for (const QJsonValue& value : it.value().toArray()) {
                 known = permission(value.toString());
-                if (known && known->whileUnlocked && !list.contains(known->id))
+                if (known && known->kept && !list.contains(known->id))
                     list.append(known->id);
             }
             if (isDeviceId(it.key()) && !list.isEmpty())

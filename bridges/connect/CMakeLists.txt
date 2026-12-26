@@ -22,12 +22,16 @@ set(CONNECT_LOGIC
     src/Notices.cpp src/Notices.h
     src/PhoneNotes.cpp src/PhoneNotes.h
     src/Activities.cpp src/Activities.h
+    src/Timers.h
     src/Transfers.cpp src/Transfers.h
     src/Sender.cpp src/Sender.h
     src/Telephony.cpp src/Telephony.h
     src/BluetoothNames.cpp src/BluetoothNames.h
     src/MediaPause.cpp src/MediaPause.h
     src/Calls.cpp src/Calls.h
+    src/Peer.cpp src/Peer.h
+    src/Shown.cpp src/Shown.h
+    src/Sessions.cpp src/Sessions.h
     src/ShellLink.cpp src/ShellLink.h
     src/Shell.cpp src/Shell.h
     src/Service.cpp src/Service.h
@@ -38,6 +42,12 @@ add_executable(grassfield-connect src/main.cpp src/Wake.h ${BRIDGE}/BusLoss.h ${
 target_include_directories(grassfield-connect PRIVATE ${BRIDGE} ../../ui/i18n)
 target_link_libraries(grassfield-connect PRIVATE Qt6::Core Qt6::DBus Qt6::Network)
 install(TARGETS grassfield-connect RUNTIME DESTINATION bin)
+
+# The plugin without code by which Grassfield computers know each other: the engine reads its description from a folder of ours.
+add_library(grassfield-connect-marker MODULE marker/Marker.cpp marker/grassfield_connect.json)
+target_link_libraries(grassfield-connect-marker PRIVATE Qt6::Core)
+set_target_properties(grassfield-connect-marker PROPERTIES PREFIX "" OUTPUT_NAME grassfield_connect)
+install(TARGETS grassfield-connect-marker LIBRARY DESTINATION lib/grassfield/connect/plugins/kdeconnect)
 install(FILES dbus/org.grassfield.Connect1.xml DESTINATION share/dbus-1/interfaces)
 
 # Unit tests (gtest), also built by build-direct.sh --tests and run by scripts/dev/test.sh.

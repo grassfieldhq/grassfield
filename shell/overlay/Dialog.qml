@@ -207,5 +207,7 @@ FocusScope {
         }
 
         onChildrenChanged: Qt.callLater(equalize)
+        // A button that comes while the sheet is open (Open, once there is a list) takes its place in the row.
+        onVisibleChildrenChanged: Qt.callLater(equalize)
     }
 }

@@ -8,6 +8,7 @@
 #include "Engine.h"
 #include "Notices.h"
 #include "Sender.h"
+#include "Sessions.h"
 #include "ShellLink.h"
 #include "Transfers.h"
 
@@ -20,7 +21,7 @@ namespace gf::connect {
         Q_OBJECT
 
       public:
-        Shell(const QDBusConnection& bus, Engine& engine, ShellLink& link, Activities& activities, Transfers& transfers, Sender& sender, Notices& notices, Calls& calls, QObject* parent = nullptr);
+        Shell(const QDBusConnection& bus, Engine& engine, ShellLink& link, Activities& activities, Transfers& transfers, Sender& sender, Notices& notices, Calls& calls, Sessions& sessions, QObject* parent = nullptr);
 
         static constexpr int kStateMs = 100;
 
@@ -30,6 +31,9 @@ namespace gf::connect {
       private:
         void take(const ShellRequest& request);
         void sendState();
+        // The session of a device, for the person to choose from; something to open.
+        void sendSession(const QString& device, const QString& id, const QList<ItemDesktop>& desktops);
+        void sendOpening(const Opening& opening);
         // The desktop's own file chooser (the portal), then the files go to `device`.
         void choose(const QString& device);
         Engine::Done answer(int seq);
@@ -42,6 +46,7 @@ namespace gf::connect {
         Transfers&               m_transfers;
         Sender&                  m_sender;
         Calls&                   m_calls;
+        Sessions&                m_sessions;
         QTimer                   m_state;
         QJsonObject              m_told;
         QHash<QString, QString>  m_choosing; // the portal's request -> the device

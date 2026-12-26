@@ -1,6 +1,7 @@
 #include "Engine.h"
 
 #include "Log.h"
+#include "Peer.h"
 
 #include <QDBusArgument>
 #include <QDBusConnectionInterface>
@@ -311,8 +312,14 @@ namespace gf::connect {
     }
 
     void Engine::onShare(const QDBusMessage& message) {
-        const QString id  = idOf(message.path());
-        const QUrl    url = QUrl(message.arguments().value(0).toString());
+        const QString id   = idOf(message.path());
+        const QString what = message.arguments().value(0).toString();
+        if (isPeerAddress(what)) {
+            if (hearsUs(id))
+                emit told(id, what);
+            return;
+        }
+        const QUrl url(what);
         // A link is not a file: the engine opens it in the browser by itself.
         if (device(id) && url.isLocalFile())
             emit fileReceived(id, url.toLocalFile());
@@ -413,9 +420,9 @@ namespace gf::connect {
         const Device*     known  = device(id);
         const Permission* wanted = permission(name);
         // What Grassfield keeps itself can be chosen while the codes are compared: it opens once the device is paired.
-        if (!known || !wanted || (known->pairing != Pairing::Paired && !(wanted->whileUnlocked && known->pairing != Pairing::None)))
+        if (!known || !wanted || (known->pairing != Pairing::Paired && !(wanted->kept && known->pairing != Pairing::None)))
             return done(QStringLiteral("unknown"));
-        if (wanted->whileUnlocked) {
+        if (wanted->kept) {
             if (!m_grants.set(id, name, on))
                 return done(QStringLiteral("failed"));
             m_devices[id].granted = m_grants.of(id);
@@ -462,7 +469,7 @@ namespace gf::connect {
         const PluginStates recorded = m_config.recorded(id);
         PluginStates       wanted;
         for (const Permission& p : permissions()) {
-            if (!p.whileUnlocked)
+            if (!p.kept)
                 continue;
             bool open = m_unlocked && known->granted.contains(p.id);
             if (open && p.id == QLatin1String("clipboard") && !m_config.quietClipboard(id)) {
@@ -515,6 +522,17 @@ namespace gf::connect {
         for (const QString& path : paths)
             urls.append(QString::fromLatin1(QUrl::fromLocalFile(path).toEncoded()));
         act(kDevices + id + QStringLiteral("/share"), kShare, QStringLiteral("shareUrls"), {urls}, done);
+    }
+
+    bool Engine::hearsUs(const QString& id) const {
+        const Device* known = ready(id);
+        return known && known->supported.contains(kPeerPlugin) && allowed(known->plugins, *permission(QStringLiteral("files")));
+    }
+
+    void Engine::say(const QString& id, const QString& peerAddress, Done done) {
+        if (!hearsUs(id) || !isPeerAddress(peerAddress))
+            return done(QStringLiteral("unknown"));
+        act(kDevices + id + QStringLiteral("/share"), kShare, QStringLiteral("shareUrls"), {QStringList{peerAddress}}, done);
     }
 
     void Engine::readNote(const QString& id, const QString& number, NoteRead read) {

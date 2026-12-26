@@ -12,13 +12,13 @@ mkdir -p "$out/connect-moc"
 # GCC 16 warns inside Qt headers (-Wsfinae-incomplete); keep our own warnings visible.
 cxxflags=(-std=c++20 -O2 -g -Wall -Wextra -Wno-sfinae-incomplete -fPIC "-DGRASSFIELD_VERSION=\"$(tr -d "[:space:]" <"$root/VERSION")\"") # VERSION: the one version source
 logic=("$bridge/Safety.cpp")
-for unit in Policy Grants EngineConfig Device Engine Notices PhoneNotes Activities Transfers Sender Telephony BluetoothNames MediaPause Calls ShellLink Shell Service; do
+for unit in Policy Grants EngineConfig Device Engine Notices PhoneNotes Activities Transfers Sender Telephony BluetoothNames MediaPause Calls Peer Shown Sessions ShellLink Shell Service; do
   logic+=("$here/src/$unit.cpp")
 done
 
 moc=/usr/lib/qt6/moc
 [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
-for class in Engine Notices PhoneNotes Activities Transfers Sender Telephony BluetoothNames MediaPause Calls ShellLink Shell Service; do
+for class in Engine Notices PhoneNotes Activities Transfers Sender Telephony BluetoothNames MediaPause Calls Shown Sessions ShellLink Shell Service; do
   "$moc" "$here/src/$class.h" -o "$out/connect-moc/moc_$class.cpp"
   logic+=("$out/connect-moc/moc_$class.cpp")
 done
@@ -43,3 +43,9 @@ fi
 g++ "${cxxflags[@]}" -I"$here/src" -I"$bridge" -I"$root/ui/i18n" "$here/src/main.cpp" "${logic[@]}" \
   "$out/connect-moc/moc_Wake.cpp" "$out/connect-moc/moc_BusLoss.cpp" "${qt[@]}" -o "$out/grassfield-connect"
 echo "built $out/grassfield-connect"
+
+# The plugin without code by which Grassfield computers know each other (marker/Marker.cpp).
+mkdir -p "$out/connect-plugins/kdeconnect"
+"$moc" "$here/marker/Marker.cpp" -o "$out/connect-moc/Marker.moc"
+g++ "${cxxflags[@]}" -shared -I"$out/connect-moc" "$here/marker/Marker.cpp" "${qt[@]}" -o "$out/connect-plugins/kdeconnect/grassfield_connect.so"
+echo "built $out/connect-plugins/kdeconnect/grassfield_connect.so"

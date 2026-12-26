@@ -118,11 +118,11 @@ check "gone there, gone here" true "$(closed)"
 
 # 3
 mkdir -p "$HOME/Holiday 2026/deep"
-head -c 32000000 /dev/urandom >"$HOME/a b.bin" # more than the kernel buffers on its own
+head -c 128000000 /dev/urandom >"$HOME/a b.bin" # its second half is more than the kernel buffers on its own (32 MB and more)
 echo "a page" >"$HOME/Holiday 2026/deep/page.txt"
 check "Files sends a file and a folder" "()" "$(connect SendFiles "$phone" "['$HOME/a b.bin', '$HOME/Holiday 2026']")"
 until_ok grep -q '^received Holiday 2026.zip' "$tmp/phone.log"
-until_ok grep -q '^received a b.bin 32000000' "$tmp/phone.log"
+until_ok grep -q '^received a b.bin 128000000' "$tmp/phone.log"
 check "the file arrives whole" "$(sha256sum <"$HOME/a b.bin")" "$(sha256sum <"$tmp/phone/received/a b.bin")"
 check "the folder as an archive" "a page" "$(bsdtar -xOf "$tmp/phone/received/Holiday 2026.zip" "Holiday 2026/deep/page.txt" 2>&1)"
 check "the transfer showed" "transfer|Sending to “Test phone”" "$(jq -rs 'map(select(.type == "ongoing" and .kind == "transfer"))[0] | "\(.kind)|\(.title)"' "$tmp/shell")"
@@ -135,7 +135,7 @@ until_ok told '.type == "ongoing" and .kind == "transfer"'
 echo "{\"type\":\"ongoing-action\",\"id\":\"$(jq -rs 'map(select(.type == "ongoing"))[0].id' "$tmp/shell")\",\"action\":\"stop\"}" >&6
 until_ok told '.type == "ongoing-end"'
 until_ok bash -c "[[ \$(grep -c '^received a b.bin' '$tmp/phone.log') == 2 ]]"
-check "Stop stops it" yes "$([[ $(stat -c %s "$tmp/phone/received/a b.bin") -lt 32000000 ]] && echo yes || echo no)"
+check "Stop stops it" yes "$([[ $(stat -c %s "$tmp/phone/received/a b.bin") -lt 128000000 ]] && echo yes || echo no)"
 check "a relative path is refused" 1 "$(connect SendFiles "$phone" "['a b.bin']" | grep -c Error.Invalid)"
 connect SetPermission "$phone" files false >/dev/null
 check "nothing leaves once files are switched off" 1 "$(connect SendFiles "$phone" "['$HOME/a b.bin']" | grep -c 'Connect1.Error')"

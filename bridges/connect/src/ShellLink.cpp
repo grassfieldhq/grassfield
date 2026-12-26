@@ -5,10 +5,18 @@
 #include "Safety.h"
 
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
 
 namespace gf::connect {
+
+    namespace {
+        OpenWindow openWindow(const QJsonObject& object) {
+            return {object.value(QStringLiteral("app")).toString().left(128), cleanText(object.value(QStringLiteral("name")).toString(), 64),
+                    object.value(QStringLiteral("title")).toString().left(1000), object.value(QStringLiteral("pid")).toInteger(), object.value(QStringLiteral("url")).toString().left(8192)};
+        }
+    }
 
     std::optional<ShellRequest> shellRequest(const QByteArray& line) {
         using Kind = ShellRequest::Kind;
@@ -16,7 +24,10 @@ namespace gf::connect {
                                                 {QStringLiteral("changed"), Kind::Changed},
                                                 {QStringLiteral("copied"), Kind::Copied},        {QStringLiteral("ring"), Kind::Ring},
                                                 {QStringLiteral("send-clipboard"), Kind::SendClipboard},
-                                                {QStringLiteral("choose-files"), Kind::ChooseFiles},     {QStringLiteral("ongoing-action"), Kind::Action}};
+                                                {QStringLiteral("choose-files"), Kind::ChooseFiles},     {QStringLiteral("ongoing-action"), Kind::Action},
+                                                {QStringLiteral("continue"), Kind::Continue},            {QStringLiteral("ask-session"), Kind::AskSession},
+                                                {QStringLiteral("take"), Kind::Take},                    {QStringLiteral("windows"), Kind::Windows}};
+        static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[0-9a-f]{16}")));
         const QJsonObject object = QJsonDocument::fromJson(line).object();
         const auto        kind   = kinds.constFind(object.value(QStringLiteral("type")).toString());
         if (kind == kinds.cend())
@@ -39,7 +50,6 @@ namespace gf::connect {
             case Kind::Changed: break;
             case Kind::Copied: request.pid = object.value(QStringLiteral("pid")).toInt(); break;
             case Kind::Action: {
-                static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[0-9a-f]{16}")));
                 static const QRegularExpression action(QRegularExpression::anchoredPattern(QStringLiteral("[a-z][a-z0-9-]{0,31}")));
                 request.id     = object.value(QStringLiteral("id")).toString();
                 request.action = object.value(QStringLiteral("action")).toString();
@@ -47,10 +57,37 @@ namespace gf::connect {
                     return std::nullopt;
                 break;
             }
+            case Kind::Windows: {
+                const QJsonArray desktops = object.value(QStringLiteral("desktops")).toArray();
+                request.id                = object.value(QStringLiteral("id")).toString();
+                if (!id.match(request.id).hasMatch() || desktops.size() > kMaxPeerDesktops)
+                    return std::nullopt;
+                for (const QJsonValue& value : desktops) {
+                    OpenDesktop desktop;
+                    desktop.name = cleanText(value.toObject().value(QStringLiteral("name")).toString(), 64);
+                    for (const QJsonValue& window : value.toObject().value(QStringLiteral("windows")).toArray()) {
+                        if (desktop.windows.size() < kMaxPeerItems)
+                            desktop.windows.append(openWindow(window.toObject()));
+                    }
+                    request.desktops.append(desktop);
+                }
+                break;
+            }
             default:
                 request.device = object.value(QStringLiteral("device")).toString();
                 if (!isDeviceId(request.device))
                     return std::nullopt;
+                if (request.kind == Kind::Continue)
+                    request.window = openWindow(object.value(QStringLiteral("window")).toObject());
+                if (request.kind != Kind::Take)
+                    break;
+                request.id = object.value(QStringLiteral("id")).toString();
+                if (!id.match(request.id).hasMatch())
+                    return std::nullopt;
+                for (const QJsonValue& item : object.value(QStringLiteral("items")).toArray()) {
+                    if (request.items.size() < kMaxPeerItems)
+                        request.items.append(item.toInt(-1));
+                }
         }
         return request;
     }

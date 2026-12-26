@@ -6,6 +6,7 @@
 #include "Engine.h"
 #include "Notices.h"
 #include "Sender.h"
+#include "Sessions.h"
 
 #include <QDBusContext>
 #include <QTimer>
@@ -23,7 +24,7 @@ namespace gf::connect {
         Q_CLASSINFO("D-Bus Interface", "org.grassfield.Connect1")
 
       public:
-        Service(Engine& engine, Notices& notices, Sender& sender, Calls& calls, QObject* parent = nullptr);
+        Service(Engine& engine, Notices& notices, Sender& sender, Calls& calls, Sessions& sessions, QObject* parent = nullptr);
 
         static constexpr int kMaxAddresses = 16;
         // Several changes at once (a device that connects sends six signals) are one Changed.

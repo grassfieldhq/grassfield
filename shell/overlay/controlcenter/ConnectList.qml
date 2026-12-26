@@ -137,6 +137,15 @@ Column {
                 }
             }
 
+            // Another Grassfield computer (lot C4): the panel that lists it takes the place of this one.
+            ListRow {
+                visible: Connect.can(device.deviceId, "session")
+                checkable: false
+                iconName: "desktop"
+                text: qsTr("Resume Its Session…")
+                onActivated: SessionResume.start(device.deviceId)
+            }
+
             Caption {
                 objectName: "failure"
                 visible: device.asked && Connect.last.failed

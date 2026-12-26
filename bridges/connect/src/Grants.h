@@ -1,7 +1,7 @@
 #pragma once
 
 // The permissions Grassfield keeps itself, since the engine's own file says "closed" whenever the session is locked (Policy.h,
-// whileUnlocked), and the phones whose calls stay on them, known by their Bluetooth address: ~/.config/grassfield/connect.json,
+// kept), and the phones whose calls stay on them, known by their Bluetooth address: ~/.config/grassfield/connect.json,
 // {"version": 1, "granted": {"<device>": ["clipboard"]}, "withoutCalls": ["AA:BB:CC:DD:EE:FF"]}, 0600.
 
 #include <QMap>

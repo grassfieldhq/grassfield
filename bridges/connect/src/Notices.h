@@ -41,6 +41,9 @@ namespace gf::connect {
         void pairingEnded(const QString& id);
         // Files that arrive together make one notification: it is sent once none came for kTogetherMs.
         void fileReceived(const QString& id, const QString& deviceName, const QString& path);
+        // Something that a click opens (`button` "": nothing to open, only told). One for each `key`: a new one takes the place of the last.
+        // `shown` once the server has it.
+        void offer(const QString& key, const QString& title, const QString& body, const QString& button, const std::function<void()>& click, const std::function<void()>& shown);
         // One sentence and its detail, nothing to click.
         void say(const QString& title, const QString& body);
 
@@ -69,12 +72,13 @@ namespace gf::connect {
         };
 
         void sendArrivals(const QString& id);
-        void send(const QString& title, const QString& body, const QStringList& actions, int timeoutMs, const std::function<void(uint number)>& sent);
+        void send(const QString& title, const QString& body, const QStringList& actions, int timeoutMs, const std::function<void(uint number)>& sent, uint replaces = 0);
 
         QDBusConnection                                              m_bus;
         Launch                                                       m_launch;
         QHash<uint, std::function<void(const QString& action)>>      m_clicks;
         QHash<QString, uint>                                         m_pairing; // device -> its notification
+        QHash<QString, uint>                                         m_offers; // key -> its notification
         QHash<QString, Arrivals>                                     m_arrivals;
     };
 
