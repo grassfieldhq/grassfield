@@ -3545,19 +3545,8 @@ void FilesApp::moveHere(const QUrl &destination, QObject *folder)
     const QList<QUrl> urls = KioDialogs::pastableItems(QGuiApplication::clipboard()->mimeData());
     if (urls.isEmpty() || refuseApplicationItems(urls))
         return;
-    // The checks of a drop (drop()): nothing goes into itself, and an item already in this folder stays (KIO raised a
-    // conflict sheet for a move onto itself).
     const QUrl dest = destination.adjusted(QUrl::StripTrailingSlash);
-    QList<QUrl> sources;
-    for (const QUrl &u : urls) {
-        const QUrl clean = u.adjusted(QUrl::StripTrailingSlash);
-        if (clean == dest || clean.isParentOf(dest)) {
-            emit operationFailed(tr("“%1” can’t be moved or copied into itself.").arg(FileLogic::displayName(clean.fileName())));
-            return;
-        }
-        if (clean.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) != dest)
-            sources << clean;
-    }
+    const QList<QUrl> sources = goingInto(dest, urls);
     if (sources.isEmpty())
         return;
     QPointer<QObject> target = folder;
@@ -3565,6 +3554,48 @@ void FilesApp::moveHere(const QUrl &destination, QObject *folder)
         if (!refuseTwin(this, facts.names, sources))
             startMoveHere(sources, dest, target);
     });
+}
+
+void FilesApp::transfer(const QList<QUrl> &urls, const QUrl &destination, QObject *folder, bool move)
+{
+    if (urls.isEmpty() || refuseApplicationItems({destination}) || refuseApplicationItems(urls))
+        return;
+    const QUrl dest = destination.adjusted(QUrl::StripTrailingSlash);
+    const auto isThere = [&dest](const QUrl &u) { return u.adjusted(QUrl::StripTrailingSlash).adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) == dest; };
+    if (std::all_of(urls.cbegin(), urls.cend(), isThere)) {
+        emit operationFailed(urls.size() == 1 ? tr("“%1” is already in that folder.").arg(FileLogic::displayName(urls.constFirst().adjusted(QUrl::StripTrailingSlash).fileName()))
+                                              : tr("These items are already in that folder."));
+        return;
+    }
+    const QList<QUrl> sources = goingInto(dest, urls);
+    if (sources.isEmpty())
+        return;
+    QPointer<QObject> target = folder;
+    withDestination(this, dest, sources, false, [this, sources, dest, target, move](const DestinationFacts &facts) {
+        if (refuseTwin(this, facts.names, sources))
+            return;
+        if (move)
+            startMoveHere(sources, dest, target);
+        else
+            startPaste(sources, false, dest, target);
+    });
+}
+
+QList<QUrl> FilesApp::goingInto(const QUrl &dest, const QList<QUrl> &urls)
+{
+    // The checks of a drop (drop()): nothing goes into itself, and an item already in this folder stays (KIO raised a
+    // conflict sheet for a move onto itself).
+    QList<QUrl> sources;
+    for (const QUrl &u : urls) {
+        const QUrl clean = u.adjusted(QUrl::StripTrailingSlash);
+        if (clean == dest || clean.isParentOf(dest)) {
+            emit operationFailed(tr("“%1” can’t be moved or copied into itself.").arg(FileLogic::displayName(clean.fileName())));
+            return {};
+        }
+        if (clean.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash) != dest)
+            sources << clean;
+    }
+    return sources;
 }
 
 void FilesApp::startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const QPointer<QObject> &target)

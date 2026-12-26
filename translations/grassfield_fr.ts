@@ -3461,6 +3461,14 @@
         </translation>
     </message>
     <message>
+        <source>Nothing can be put in the other folder.</source>
+        <translation>Rien ne peut être mis dans l’autre dossier.</translation>
+    </message>
+    <message>
+        <source>What is in this folder can’t be moved.</source>
+        <translation>Le contenu de ce dossier ne peut pas être déplacé.</translation>
+    </message>
+    <message>
         <source>Text File</source>
         <translation>Fichier texte</translation>
     </message>
@@ -3529,6 +3537,10 @@
     <message>
         <source>Open in New Window</source>
         <translation>Ouvrir dans une nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>Open Beside</source>
+        <translation>Ouvrir à côté</translation>
     </message>
     <message>
         <source>Ctrl+Alt+T</source>
@@ -3607,6 +3619,22 @@
             <numerusform>Copier %n élément en tant que chemin d’accès</numerusform>
             <numerusform>Copier %n éléments en tant que chemins d’accès</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Copy to “%1”</source>
+        <translation>Copier vers «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Shift+F5</source>
+        <translation>Maj+F5</translation>
+    </message>
+    <message>
+        <source>Move to “%1”</source>
+        <translation>Déplacer vers «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Shift+F6</source>
+        <translation>Maj+F6</translation>
     </message>
     <message>
         <source>Share…</source>
@@ -7525,6 +7553,14 @@
         </translation>
     </message>
     <message>
+        <source>“%1” is already in that folder.</source>
+        <translation>«&#xa0;%1&#xa0;» est déjà dans ce dossier.</translation>
+    </message>
+    <message>
+        <source>These items are already in that folder.</source>
+        <translation>Ces éléments sont déjà dans ce dossier.</translation>
+    </message>
+    <message>
         <source>Items in the Trash can’t be renamed.</source>
         <translation>Les éléments de la Corbeille ne peuvent pas être renommés.</translation>
     </message>
@@ -9023,6 +9059,10 @@
         <translation>Ouvrir dans une nouvelle fenêtre</translation>
     </message>
     <message>
+        <source>Open Beside</source>
+        <translation>Ouvrir à côté</translation>
+    </message>
+    <message>
         <source>Unmount</source>
         <translation>Démonter</translation>
     </message>
@@ -9061,6 +9101,14 @@
             <numerusform>Déplacer %n élément ici</numerusform>
             <numerusform>Déplacer %n éléments ici</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Copy to the Other Folder</source>
+        <translation>Copier vers l’autre dossier</translation>
+    </message>
+    <message>
+        <source>Move to the Other Folder</source>
+        <translation>Déplacer vers l’autre dossier</translation>
     </message>
     <message>
         <source>Two Folders</source>
@@ -17412,6 +17460,10 @@
     <message>
         <source>Open in New Window</source>
         <translation>Ouvrir dans une nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>Open Beside</source>
+        <translation>Ouvrir à côté</translation>
     </message>
     <message>
         <source>Move to Trash</source>

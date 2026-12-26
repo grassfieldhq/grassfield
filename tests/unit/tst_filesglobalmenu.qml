@@ -235,6 +235,33 @@ TestCase {
         verify(!two.checked && !other.enabled);
     }
 
+    // Edit > Copy and Move to the Other Folder; File > Open Beside.
+    function test_betweenTwoFolders() {
+        const tab = fakeWin.tab;
+        const ran = [];
+        fakeWin.tab = Object.assign({}, tab, {otherFolder: null, itemsEditable: m => m.writable, sendSelection: move => ran.push(move), runAction: id => ran.push(id)});
+        const bar = createTemporaryObject(menuComponent, test);
+        const copy = findAny(bar, "Copy to the Other Folder");
+        const move = findAny(bar, "Move to the Other Folder");
+        const beside = findAny(bar, "Open Beside");
+        select([1], {1: true});
+        verify(!copy.enabled && !move.enabled, "one folder, or one that takes nothing");
+        verify(beside.enabled);
+        fakeWin.tab = Object.assign({}, fakeWin.tab, {otherFolder: folderItem});
+        verify(copy.enabled && move.enabled);
+        folderItem.writable = false;
+        verify(copy.enabled && !move.enabled, "what can't leave its folder is copied");
+        folderItem.writable = true;
+        verify(move.enabled);
+        copy.triggered();
+        move.triggered();
+        beside.triggered();
+        compare(ran, [false, true, "beside"]);
+        select([], {});
+        verify(!copy.enabled && !move.enabled && !beside.enabled);
+        fakeWin.tab = tab;
+    }
+
     // File > Open in New Tab and Open in New Window, for one folder; File > New File, an empty file and the person's templates.
     function test_newWindowAndNewFile() {
         const tab = fakeWin.tab;

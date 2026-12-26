@@ -955,6 +955,38 @@ TEST_F(FileOps, MoveItemHereOnTheItemsOwnPlaceMovesNothing)
     EXPECT_FALSE(present(d("dir/sub/dir")));
 }
 
+// Copy and Move to the Other Folder: the items go in, the clipboard keeps what it holds, one Undo each; what is already there, or would go into
+// itself, is said and nothing runs.
+TEST_F(FileOps, ItemsGoStraightIntoTheOtherFolder)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    write(d("a.txt"), "a");
+    write(d("b.txt"), "b");
+    QDir().mkpath(d("other"));
+    app.copyToClipboard({url(d("b.txt"))}, true);
+    app.transfer({url(d("a.txt"))}, url(d("other/")), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return read(d("other/a.txt")) == QByteArray("a") && app.jobs().isEmpty(); }));
+    EXPECT_TRUE(present(d("a.txt")));
+    EXPECT_TRUE(app.cutPending()) << "what was cut is still cut";
+    write(d("c.txt"), "c");
+    app.transfer({url(d("c.txt"))}, url(d("other")), nullptr, true);
+    ASSERT_TRUE(waitFor([&] { return read(d("other/c.txt")) == QByteArray("c") && !present(d("c.txt")) && app.jobs().isEmpty(); }));
+    EXPECT_TRUE(app.cutPending());
+    app.undo();
+    EXPECT_TRUE(waitFor([&] { return present(d("c.txt")) && !present(d("other/c.txt")); }));
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('\n')).toStdString();
+
+    app.transfer({url(d("other/a.txt"))}, url(d("other")), nullptr, true);
+    app.transfer({url(d("other/a.txt"))}, url(d("other")), nullptr, false);
+    EXPECT_EQ(told.messages.size(), 2) << "already there";
+    app.transfer({url(d("other"))}, url(d("other")), nullptr, false);
+    EXPECT_EQ(told.messages.size(), 3) << "into itself";
+    EXPECT_TRUE(app.jobs().isEmpty());
+    EXPECT_EQ(read(d("other/a.txt")), QByteArray("a"));
+    app.cancelCut();
+}
+
 // New File: an empty text file or a copy of a template, under a free name, twice in a row too; one Undo moves it to the Trash with
 // what was written in it, Redo brings it back.
 TEST_F(FileOps, ANewFileIsAFreeNameAndOneUndoStep)

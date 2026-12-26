@@ -8,6 +8,7 @@ Format: one section per version, newest first.
 
 - New, Files: two folders face to face in one window (View > Two Folders, F3). They are two tabs shown together: each keeps its view and its selection, and
   F6 or a click goes from one to the other. A tab's menu puts any tab beside the current one, and the window comes back so at the next start.
+- New, Files: Copy to and Move to the other folder (Shift+F5, Shift+F6) when two folders are shown, and Open Beside for a folder.
 - New, Files: New File, in the menu of a folder's background and in File, makes an empty text file or a copy of one of your templates: the files of your
   Templates folder, which the same menu opens. Undo moves the new file to the Trash.
 - New, Files: Open in New Window, beside Open in New Tab, for a folder and for a folder of the sidebar.

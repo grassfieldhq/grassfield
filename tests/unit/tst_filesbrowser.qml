@@ -296,6 +296,11 @@ TestCase {
         property int sidebarWidth: 0
         property int previewWidth: 0
         property real leftFolderShare: 0
+        // Copy and Move to the other folder.
+        property var sent: []
+        function transfer(urls: var, destination: url, folder: var, move: bool): void {
+            fakeApp.sent = fakeApp.sent.concat([{urls: urls, into: folder, move: move}]);
+        }
         // The default options (View Options > Use as Default).
         property var defaultView: ({})
         function setDefaultView(view: var): void {
@@ -1058,6 +1063,50 @@ TestCase {
         compare(kept === beside, false);
     }
 
+    // Copy and Move to the other folder, with the keys and from the menu; Open Beside.
+    function test_betweenTwoFolders() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const first = browser.tab;
+        first.folder.selected = [0];
+        first.folder.selectedCount = 1;
+        const menu = () => first.itemMenu(first.folder).map(i => i.id);
+        verify(!menu().includes("copyToOther"), "one folder");
+        fakeApp.sent = [];
+        test.type(Qt.Key_F5, Qt.ShiftModifier);
+        compare(fakeApp.sent, []);
+
+        // Beside, and the keyboard stays.
+        browser.openBeside("file:///sandbox/Folder");
+        const second = browser.facing;
+        verify(second !== null && browser.tab === first && browser.tabs.indexOf(second) === 1);
+        compare(String(second.place), "file:///sandbox/Folder");
+        const row = first.itemMenu(first.folder).find(i => i.id === "moveToOther");
+        verify(row.enabled);
+        compare(row.name, second.title);
+        tryVerify(() => first.view.activeFocus);
+        test.type(Qt.Key_F5, Qt.ShiftModifier);
+        test.type(Qt.Key_F6, Qt.ShiftModifier);
+        compare(fakeApp.sent.length, 2);
+        compare(fakeApp.sent[0].move, false);
+        compare(fakeApp.sent[1].move, true);
+        verify(fakeApp.sent[0].into === second.targetFolder && fakeApp.sent[0].urls.length === 1);
+        compare(browser.tab, first, "the keyboard stays");
+        // Again: the same second folder goes there.
+        browser.openBeside("file:///sandbox/Other");
+        verify(browser.facing === second && browser.tabs.length === 2);
+        compare(String(second.place), "file:///sandbox/Other");
+
+        // Nothing can be put there: said, dimmed in the menu.
+        second.folder.writable = false;
+        verify(first.otherFolder === null && !first.itemMenu(first.folder).find(i => i.id === "copyToOther").enabled);
+        browser.notice = "";
+        test.type(Qt.Key_F5, Qt.ShiftModifier);
+        compare(fakeApp.sent.length, 2);
+        verify(browser.notice.length > 0);
+        second.folder.writable = true;
+    }
+
     // They come back at the next start.
     function test_twoFoldersOfLastTime() {
         const files = test.openFiles(false);
@@ -1268,8 +1317,8 @@ TestCase {
         const item = items.find(i => i.id === "terminal");
         verify(item !== undefined, "a folder's menu has New Terminal at Folder");
         verify(item.enabled);
-        const from = items.findIndex(i => i.id === "newTab");
-        compare(items.slice(from, from + 3).map(i => i.id), ["newTab", "newWindow", "terminal"], "right after Open in New Tab and Open in New Window");
+        const from = items.findIndex(i => i.id === "newWindow");
+        compare(items.slice(from, from + 3).map(i => i.id), ["newWindow", "beside", "terminal"], "right after the other ways to open it");
         tab.runAction("terminal", folder);
         compare(fakeApp.terminals.length, 2);
         // The keyboard: the selected folder.

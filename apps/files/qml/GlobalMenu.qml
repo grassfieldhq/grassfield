@@ -31,6 +31,8 @@ Platform.MenuBar {
     readonly property bool writable: bar.folder !== null && bar.folder.writable
     // Where Paste, Move Item Here and New Folder put items: the title's folder (BrowserTab.targetFolder, audit F11).
     readonly property var target: bar.tab ? bar.tab.targetFolder : null
+    // Two folders: the other one takes items (BrowserTab.otherFolder).
+    readonly property bool otherFolder: bar.tab?.otherFolder !== undefined && bar.tab.otherFolder !== null
     readonly property bool targetWritable: bar.target !== null && bar.target !== undefined && bar.target.writable
     // Items can be renamed, cut and trashed (BrowserTab.itemsEditable: a writable folder or a tag search).
     readonly property bool editable: bar.folder !== null && !bar.inTrash && (bar.folder.writable || bar.folder.isSearch)
@@ -216,6 +218,11 @@ Platform.MenuBar {
             text: qsTr("Open in New Window")
             enabled: bar.keysHere && bar.oneFolder
             onTriggered: bar.tab.runAction("newWindow", bar.folder)
+        }
+        Platform.MenuItem {
+            text: qsTr("Open Beside")
+            enabled: bar.keysHere && bar.oneFolder
+            onTriggered: bar.tab.runAction("beside", bar.folder)
         }
         Platform.Menu {
             id: openWithMenu
@@ -463,6 +470,19 @@ Platform.MenuBar {
             shortcut: "Ctrl+Alt+V"
             enabled: bar.selectionKeysHere && bar.app.canPaste && bar.targetWritable
             onTriggered: bar.tab.moveHere(null)
+        }
+        // Two folders (BrowserWindow.facing): straight into the other one.
+        Platform.MenuItem {
+            text: qsTr("Copy to the Other Folder")
+            shortcut: "Shift+F5"
+            enabled: bar.selectionKeysHere && bar.count > 0 && bar.otherFolder
+            onTriggered: bar.tab.sendSelection(false)
+        }
+        Platform.MenuItem {
+            text: qsTr("Move to the Other Folder")
+            shortcut: "Shift+F6"
+            enabled: bar.selectionKeysHere && bar.count > 0 && bar.otherFolder && bar.tab.itemsEditable(bar.folder)
+            onTriggered: bar.tab.sendSelection(true)
         }
         Platform.MenuItem {
             text: qsTr("Select All")
