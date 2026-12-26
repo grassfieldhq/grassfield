@@ -90,7 +90,8 @@ GridView {
         scriptModel.values = items;
         if (keepScroll) {
             forceLayout();
-            contentY = Math.max(0, Math.min(y, contentHeight + topMargin + bottomMargin - height));
+            // The margin above the first row is part of the way: a grid at its top stays there.
+            contentY = Math.max(originY - topMargin, Math.min(y, originY + contentHeight + bottomMargin - height));
         }
     }
 

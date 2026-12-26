@@ -208,11 +208,15 @@ Scope {
             }
 
             function onSelectedChanged(): void {
-                if (root.controller.selected >= 0)
-                    grid.positionViewAtIndex(root.controller.selected, GridView.Contain);
+                const at = root.controller.selected;
+                // The first row with the room above it, as the panel opens.
+                if (at >= 0 && at < root.controller.grid.cols)
+                    grid.toBeginning();
+                else if (at >= 0)
+                    grid.positionViewAtIndex(at, GridView.Contain);
             }
 
-            function onFolderShown(): void {
+            function onLevelShown(): void {
                 grid.toBeginning();
             }
 
@@ -429,7 +433,7 @@ Scope {
                             padding: Tokens.launcherPadding,
                             // The heading, the field and the chips stand on the grid's column: the first icon's edge under the
                             // heading's start, the last icon's under the field's end (UI audit 2026-12-09, 5.7).
-                            inset: Model.columnInset(root.controller.grid.cellW, Tokens.launcherIconSize),
+                            inset: Model.columnInset(root.controller.tileGrid.cellW, Tokens.launcherIconSize),
                             headingWidth: heading.implicitWidth,
                             headingHeight: heading.implicitHeight,
                             fieldWidth: Tokens.launcherFieldWidth,

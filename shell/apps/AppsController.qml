@@ -311,7 +311,7 @@ Scope {
         rebuildItems();
         if (keyNav && zone === "grid")
             selected = 0;
-        folderShown(id);
+        levelShown();
     }
 
     // Back to the first level, on the folder that was open.
@@ -323,7 +323,8 @@ Scope {
             selected = Math.max(0, Model.indexOfId(items, id));
     }
 
-    signal folderShown(string id)
+    // Another level or another view is shown: the grid starts at its top.
+    signal levelShown
     // A folder was just made: its name is ready to be typed over.
     signal nameFolder
 
@@ -456,9 +457,11 @@ Scope {
         case "viewGrid":
         case "viewList":
             arrange(Arrangement.withView(arrangement, id === "viewList" ? "list" : "grid"), "");
+            levelShown();
             return;
         case "byName":
             arrange(Arrangement.byName(arrangement), "");
+            levelShown();
             return;
         }
         if (item === null)

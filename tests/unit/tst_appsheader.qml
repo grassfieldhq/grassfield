@@ -209,7 +209,7 @@ TestCase {
         compare(Model.columnInset(50, 62), 0, "never outside the cell");
         compare(Model.headerLayout(844, opts()).headingX, 20, "no inset: the padding");
         const text = source("shell/apps/AppsWindow.qml");
-        verify(text.indexOf("inset: Model.columnInset(root.controller.grid.cellW, Tokens.launcherIconSize)") > 0, "the window passes the grid's inset");
+        verify(text.indexOf("inset: Model.columnInset(root.controller.tileGrid.cellW, Tokens.launcherIconSize)") > 0, "the window passes the grid's inset, as a list too");
         verify(/x: panel\.header\.columnX - ringRoom/.test(text) && /width: panel\.header\.columnWidth - viewButton\.width - Tokens\.spacingSm \+ 2 \* ringRoom/.test(text), "the chips on the column, up to the View button");
         verify(/id: viewButton[\s\S]{0,120}x: panel\.header\.columnX \+ panel\.header\.columnWidth - width/.test(text), "which ends on it");
     }
