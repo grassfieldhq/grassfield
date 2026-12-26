@@ -635,6 +635,10 @@ FocusScope {
                 return (cells.itemAt(index)?.implicitWidth ?? 0) + 2 * Tokens.spacingSm;
             }
 
+            // What Git says of the item ("" nothing).
+            readonly property string gitSign: row.model.gitSign ?? ""
+            readonly property string gitText: row.model.gitText ?? ""
+
             readonly property bool renaming: root.tab.isRenaming(root.model, row.url)
             // Folders expanded in place: how deep the row is under them, and whether it is one.
             readonly property int depth: root.expands ? row.model.depth ?? 0 : 0
@@ -669,7 +673,7 @@ FocusScope {
             height: Tokens.filesListRowHeight
             opacity: row.dimmed ? Tokens.materialDisabledOpacity : row.hidden || row.cut ? Tokens.filesHiddenOpacity : 1
             Accessible.role: Accessible.Row
-            Accessible.name: DisplayName.text(row.name)
+            Accessible.name: row.gitText === "" ? DisplayName.text(row.name) : qsTr("%1, %2", "an item and what Git says of it").arg(DisplayName.text(row.name)).arg(row.gitText)
             Accessible.description: root.columnIds.map(id => row.cellText(id)).filter(t => t !== "").join(", ")
             Accessible.selectable: true
             Accessible.selected: row.selected
@@ -725,7 +729,7 @@ FocusScope {
                 anchors.left: icon.right
                 anchors.leftMargin: Tokens.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
-                width: root.nameWidth - icon.x - icon.width - 2 * Tokens.spacingSm - (rowDots.visible ? rowDots.width + Tokens.spacingSm : 0)
+                width: root.nameWidth - icon.x - icon.width - 2 * Tokens.spacingSm - (rowDots.visible ? rowDots.width + Tokens.spacingSm : 0) - (rowGit.visible ? rowGit.width + Tokens.spacingSm : 0)
                 text: DisplayName.text(row.name)
                 // Names start at the left edge, also one that starts with a right-to-left letter (Finder; Qt aligns such a
                 // text right by itself; integrator nested pass of step 5c, NIT).
@@ -789,6 +793,20 @@ FocusScope {
                 sourceComponent: TagDots {
                     colors: row.tagColors
                     ringColor: row.emphasized ? Appearance.colors.selection : Appearance.windowFill
+                }
+            }
+
+            // What Git says, at the end of the name's room: the signs of a folder read in one column.
+            Loader {
+                id: rowGit
+                active: row.gitSign !== ""
+                visible: active && !row.renaming
+                x: root.nameWidth - width - Tokens.spacingSm
+                anchors.verticalCenter: parent.verticalCenter
+                sourceComponent: GitSign {
+                    sign: row.gitSign
+                    name: row.gitText
+                    color: row.secondary
                 }
             }
 

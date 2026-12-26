@@ -167,6 +167,9 @@ class FilesApp : public QObject
     // A rename that changes the extension of a file asks first (rename/warnExtension, on).
     Q_PROPERTY(bool warnsExtension READ warnsExtension WRITE setWarnsExtension NOTIFY prefsChanged)
     // Opening an archive shows what it holds (ADR-0089) instead of expanding it.
+    // The folders of a Git project show what changed in them (docs/specs/files.md, Git); whether Git is there to say it.
+    Q_PROPERTY(bool showsGit READ showsGit WRITE setShowsGit NOTIFY prefsChanged)
+    Q_PROPERTY(bool hasGit READ hasGit CONSTANT)
     Q_PROPERTY(bool archivesAsFolders READ archivesAsFolders WRITE setArchivesAsFolders NOTIFY prefsChanged)
     // The search field looks in the folder shown (search/inFolder, off: in the home folder).
     Q_PROPERTY(bool searchesFolder READ searchesFolder WRITE setSearchesFolder NOTIFY prefsChanged)
@@ -309,6 +312,11 @@ public:
     bool restoresWindows() const;
     void setRestoresWindows(bool on);
     void setNewWindowUrl(const QUrl &url); // empty: the home folder
+    bool showsGit() const;
+    void setShowsGit(bool on);
+    bool hasGit() const;
+    // Files' own windows show it, not the Open and Save panels: called by Files' main before its first window.
+    void followGit();
     bool archivesAsFolders() const;
     void setArchivesAsFolders(bool on);
     bool warnsExtension() const;
@@ -897,6 +905,7 @@ private:
     // Before m_places: Grassfield's KIO delegate is in place before the first job (the Trash listing) starts.
     KioPrompts *m_prompts = nullptr;
     PlacesModel *m_places = nullptr;
+    bool m_readsGit = false;
     SavedSearches *m_savedSearches = nullptr;
     quint64 m_completionGeneration = 0;
     // Stored lists read back: valid URLs only, bounded.

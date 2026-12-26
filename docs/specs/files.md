@@ -387,6 +387,9 @@ selection").
 | Contents rows in a folder without an index: the phrase as plain text, no link, nothing hidden, no large or binary file, never the user's ripgrep configuration (it can name a program); several rows; the home folder is not read; a folder reached through a link is searched (E1.1) | `tests/unit/files/tst_search.cpp` (`FileSearchContents.*`, `AFolderReachedThroughALinkIsSearched`; skipped without `rg`) | L0 |
 | What a search lacks is said with the status bar hidden: in the empty view, above the results, never while it runs; the home folder is offered once (E1.1) | `tests/unit/tst_filesbrowser.qml` (`test_aSearchSaysWhatItLacks`, `test_searchScopesAreTwoPlaces`) | L0 |
 | Glance on items of another place (E3.6): asked, got, shown, left, too large, unreadable, written again, a folder's first items, at most eight copies, none left after; the addresses never leave Files | `tests/unit/files/tst_glancecopies.cpp`, `tst_glancelink.cpp`, `tests/unit/preview/tst_previewapp.cpp`, `tests/unit/tst_previewglance.qml` | L0 |
+| What Git says (E3.7): each line of its answer, folders, a repository found from any folder in it, linked working trees; a program that hangs or says too much; asked again after a commit; a repository received runs nothing and writes nothing (with bubblewrap) | `tests/unit/files/tst_gitwatch.cpp` |
+| The rows of a project have their signs, follow Git, and lose them with the setting or out of the project | `tests/unit/files/tst_foldergit.cpp` |
+| A sign has a name in every view, for a screen reader too; the name keeps its room; the status bar says the project (E3.7) | `tests/unit/tst_filesgit.qml`, `tests/unit/tst_filescolumns.qml`, `tests/unit/tst_filesbrowser.qml` |
 | Phones among the places (E3.6): addresses, names, the child's list read back and bounded, a child that hangs or fails, the place kept while the phone changes its address, the sentence of a locked one, a server's question closed; the tab and its history take the address it answers with; Try Again and the keyboard | `tests/unit/files/tst_phones.cpp` (gtest), `tests/unit/tst_filesbrowser.qml` (`test_aPhoneAnswersUnderItsName`, `test_aFolderThatMayAnswerTheNextTime`), `tests/unit/tst_filessidebar.qml` | L0 |
 | A space in a typed name (E1.5): "Photo 7" is typed whole, Glance stays shut; Space alone, or once the typing has rested, opens it | `tests/unit/tst_filesbrowser.qml` (`test_spaceInATypedName`) | L0 |
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
@@ -1198,6 +1201,7 @@ another browser, it goes there. Each choice applies at once, to every window, wi
 | New windows and tabs open in | Home, Recents, Desktop, Documents, Downloads, Pictures, Music, Videos; the folder shown in the browser; the one chosen before | `windows/newWindow` (an address; absent: the home folder) |
 | The search field looks in | Home, The Folder Shown (`BrowserTab.startScope`: a folder of this computer other than the home folder; the scope bar changes it for one search) | `search/inFolder` |
 | Ask before a file's extension changes | on, off | `rename/warnExtension` |
+| Show what changed in a Git project (when Git is there) | on, off | `git/shown` |
 | Delete what has been in the Trash for more than 30 days | off, on | `trash/removeOld`; `trash/lastLook` (the last day it was done) |
 | Sidebar | the places Files lists itself, each shown or not: Recents, Home, Applications, the user's folders that exist, Computer, Network, Trash | `sidebar/hidden` |
 - With "A New Window" the windows of last time are not kept at all: the list on the disk is emptied when the choice is made.
@@ -1369,6 +1373,29 @@ those of Files, in the item menu, in the preview pane's strip and in File, for t
 - **While it runs** it has a line in the window of the transfers, with Stop: the program and what it started are asked to end, then ended after 3 seconds. A
   failure says the last five lines it wrote. What it did is not in Undo.
 - **Not there** for items on a server, in the Trash or in Applications, nor in an Open or Save panel.
+
+## Git
+
+R-6.13.6, R-6.13.10, R-6.13.12, R-6.13.14 (audit of 2026-12-25, E3.7; ADR-0091). In a folder of a Git project, what changed since the last commit has a sign.
+
+| Sign | Name | Which |
+|---|---|---|
+| Pencil | Modified; Changes Inside for a folder | changed, or changed again after it was added |
+| Plus | New | Git doesn't follow it yet; a folder all of which is new, and what it holds |
+| Check mark | Ready to Commit | all that changed in it is in the next commit |
+| Warning triangle | In Conflict; Conflict Inside for a folder | both sides of a merge changed it |
+
+- **Where**: at the end of the name's room in the list and the columns; on a small plate (`files.gitPlateSize`) at the top right corner of the icon in the icons and the
+  gallery. In the colour of the text, never a colour of its own. The name of the sign is its tooltip, a part of what a screen reader says of the item, and the row Git of the card and
+  of the preview pane. As committed, or ignored: no sign.
+- **The project**: "Branch main, 3 changes" at the left of the status bar when it is shown, and on the row Git of the card of the folder shown.
+- **When**: at once in a folder of a project that is shown already, else when Git has answered. Again after a change in the folder, a commit in a terminal, and when Files comes to the front
+  (`GitWatch`: one question at a time for a project). A long project is asked less often.
+- **Which folders**: those of a local disk. Not a server's, a search's, nor an Open or Save panel's.
+- **Git runs in the sandbox** (`GitLogic::command`), the project to read only: a repository received can name programs that Git would run. Files changes nothing in it.
+- **Files Settings > Git projects**: Show what changed (on). The group is there when Git and bubblewrap are.
+- **Not said**: what the person's own filters would change (Git LFS, line endings set for the account). A project Git can't read in 15 seconds, or at all, is said in
+  the status bar.
 
 ## Archives as folders
 

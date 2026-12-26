@@ -232,6 +232,20 @@ Window {
                 }
             }
 
+            // Only where there is a Git to ask, and a sandbox to ask it in.
+            Group {
+                visible: root.app.hasGit
+                text: qsTr("Git projects")
+                detail: qsTr("A sign on what is new, modified, ready to commit or in conflict. Files only reads the project.")
+
+                SwitchRow {
+                    label: qsTr("Show what changed")
+                    switchName: "settingsGit"
+                    checked: root.app.showsGit
+                    onToggled: on => root.app.showsGit = on
+                }
+            }
+
             // A dev session never touches the Trash (ADR-0011).
             Group {
                 visible: !root.app.devSession

@@ -83,6 +83,8 @@ TestCase {
         }
         // Applications that could open the files: always one, so that only the menu's own rule can empty the list.
         property bool archivesAsFolders: false
+        property bool showsGit: true
+        property bool hasGit: true
         // The folder of the selected archive ("": it is no archive).
         property string archive: ""
         function archiveFolder(url: url): url {

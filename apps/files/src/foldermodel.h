@@ -28,6 +28,7 @@
 #include <vector>
 
 class FolderStyleStore;
+class GitWatch;
 class KDirLister;
 class KJob;
 class OrgKdeKDirNotifyInterface;
@@ -85,6 +86,8 @@ class FolderModel : public QSortFilterProxyModel
     // What KIO said when the listing failed (its errorString(), a developer's text), "" otherwise: the view's Show Details only;
     // `error` is the written sentence (KioPromptLogic::folderError).
     Q_PROPERTY(QString errorDetail READ errorDetail NOTIFY errorChanged)
+    // The project of the folder shown, when it is in a Git repository: its branch and how many changes. "" otherwise.
+    Q_PROPERTY(QString gitSummary READ gitSummary NOTIFY gitChanged)
     // Asking again may do: the listing itself failed or was given up (a server, a phone, a disk), not the question asked of it.
     Q_PROPERTY(bool errorRetries READ errorRetries NOTIFY errorChanged)
     Q_PROPERTY(bool isTrash READ isTrash NOTIFY urlChanged)
@@ -163,6 +166,9 @@ public:
         DepthRole,
         ExpandedRole,
         ExpandingRole,
+        // What Git says of the item (gitlogic.h): the symbol of its sign and its name, "" for nothing.
+        GitSignRole,
+        GitTextRole,
     };
     Q_ENUM(Roles)
 
@@ -194,6 +200,9 @@ public:
     QString error() const { return m_error; }
     QString errorDetail() const { return m_errorDetail; }
     bool errorRetries() const { return m_errorRetries; }
+    QString gitSummary() const;
+    // Whether what Git says of the items is asked for at all (FilesApp: a setting, and Files' own windows only).
+    void setReadsGit(bool on);
     bool isTrash() const { return m_url.scheme() == QLatin1String("trash"); }
     bool writable() const;
     QString title() const;
@@ -320,6 +329,7 @@ signals:
     void loadingChanged();
     void freeSpaceChanged();
     void errorChanged();
+    void gitChanged();
     void rootChanged();
     void previewSizeChanged();
     void groupsChanged();
@@ -366,6 +376,13 @@ private:
     QUrl placeAt(int row) const;
     void setCurrent(const QUrl &url);
     void setError(const QString &error, const QString &detail = QString(), bool retries = false);
+    // The repository of the folder shown is looked for (again when `anew`), off the GUI thread; its signs follow.
+    void followGit(bool anew = false);
+    void setGit(const std::shared_ptr<GitWatch> &watch, const QString &folder);
+    // Items came, went or changed: Git is asked again, once the listing they are part of has ended.
+    void itemsMoved(const QList<QUrl> &urls);
+    // Where Git has `item`, from the top of the repository; "" when it is not in it.
+    QString gitPathOf(const KFileItem &item) const;
     // Whether the folder shown is on a server (what KIO calls the internet): nothing tells when it changes.
     bool onServer() const;
     void checkExpected();
@@ -513,6 +530,13 @@ private:
     QString m_error;
     QString m_errorDetail;
     bool m_errorRetries = false;
+    bool m_readsGit = false;
+    std::shared_ptr<GitWatch> m_git;
+    QMetaObject::Connection m_gitAnswers;
+    QString m_gitFolder; // the folder shown, canonical, once it is known to be in the repository of m_git
+    QString m_gitAskedFor; // the folder whose repository was looked for last
+    quint64 m_gitAsked = 0;
+    bool m_gitStale = false; // items moved while a listing was under way
     bool m_listed = false; // the folder shown was listed once, whatever became of it since
     std::shared_ptr<std::atomic_bool> m_archiveCheck;
     QSet<QUrl> m_selected;

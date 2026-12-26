@@ -1420,12 +1420,28 @@ Window {
             width: parent.width
             height: visible ? PixelGrid.snapUp(Tokens.filesStatusBarHeight, browserWin.pixelRatio) : 0
             Accessible.role: Accessible.StatusBar
-            Accessible.name: statusText.text
+            Accessible.name: gitText.visible ? qsTr("%1. %2", "the status bar: the items shown, then the Git project").arg(statusText.text).arg(gitText.text) : statusText.text
 
             Rectangle {
                 width: parent.width
                 height: browserWin.hairline
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+            }
+
+            // The Git project of the folder shown, in the room the count leaves (docs/specs/files.md, "Git").
+            ElidedText {
+                id: gitText
+                objectName: "gitText"
+                textFormat: Text.PlainText
+                anchors.left: parent.left
+                anchors.leftMargin: Tokens.spacingMd
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, (parent.width - statusText.implicitWidth) / 2 - 2 * Tokens.spacingMd)
+                visible: text !== "" && browserWin.notice === "" && browserWin.app.activity === ""
+                text: browserWin.folder?.gitSummary ?? ""
+                color: Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
             }
 
             ElidedText {

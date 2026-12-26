@@ -346,6 +346,8 @@ TestCase {
             return "";
         }
         property bool archivesAsFolders: false
+        property bool showsGit: true
+        property bool hasGit: true
         function archiveFolder(url: url): url {
             return "";
         }

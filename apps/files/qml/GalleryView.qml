@@ -344,12 +344,16 @@ FocusScope {
             // A file the Open or Save panel cannot take (FolderModel.chooser).
             required property bool dimmed
             required property var tagColors
+            required property var model
+            // What Git says of the item ("" nothing).
+            readonly property string gitSign: cell.model.gitSign ?? ""
+            readonly property string gitText: cell.model.gitText ?? ""
 
             width: Tokens.filesGalleryStripCellWidth
             height: strip.height
             opacity: cell.dimmed ? Tokens.materialDisabledOpacity : cell.hidden || cell.cut ? Tokens.filesHiddenOpacity : 1
             Accessible.role: Accessible.ListItem
-            Accessible.name: DisplayName.text(cell.name)
+            Accessible.name: cell.gitText === "" ? DisplayName.text(cell.name) : qsTr("%1, %2", "an item and what Git says of it").arg(DisplayName.text(cell.name)).arg(cell.gitText)
             Accessible.selectable: true
             Accessible.selected: cell.selected
             Accessible.onPressAction: root.tab.activate(cell.index, root.model, Qt.NoModifier)
@@ -421,6 +425,18 @@ FocusScope {
                 folderGlyph: cell.folderGlyph
                 thumbnail: cell.thumbnail
                 emblem: cell.emblem
+            }
+
+            // What Git says, at the picture's top right corner.
+            Loader {
+                active: cell.gitSign !== ""
+                anchors.right: stripIcon.right
+                anchors.top: stripIcon.top
+                sourceComponent: GitSign {
+                    plate: true
+                    sign: cell.gitSign
+                    name: cell.gitText
+                }
             }
 
             // Colour tags at the thumbnail's bottom right corner.
