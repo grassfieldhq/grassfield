@@ -27,6 +27,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/placesymbols.cpp ${GF_FILES_SRC}/placesymbols.h
     ${GF_FILES_SRC}/diskprobe.cpp ${GF_FILES_SRC}/diskprobe.h
     ${GF_FILES_SRC}/volumelogic.cpp ${GF_FILES_SRC}/volumelogic.h
+    ${GF_FILES_SRC}/volumeactions.cpp ${GF_FILES_SRC}/volumeactions.h
     ${GF_FILES_SRC}/imageproviders.cpp ${GF_FILES_SRC}/imageproviders.h
     ${GF_FILES_SRC}/filelogic.cpp ${GF_FILES_SRC}/filelogic.h
     ${GF_FILES_SRC}/launchguard.cpp ${GF_FILES_SRC}/launchguard.h

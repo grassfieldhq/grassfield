@@ -335,13 +335,18 @@ TEST(PlacesModelDisk, UdisksVolumesAreListedInLocations)
     EXPECT_EQ(places.data(places.index(d), PlacesModel::UrlRole).toUrl(), QUrl::fromLocalFile(QStringLiteral("/run/media/u/abc")));
     EXPECT_EQ(places.rowForUrl(QUrl::fromLocalFile(QStringLiteral("/run/media/u/abc/Photos"))), -1);
     EXPECT_EQ(places.rowForUrl(QUrl::fromLocalFile(QStringLiteral("/run/media/u/abc"))), d);
-    // A mounted one opens at once; Eject on an internal disk does nothing (never an unmount from the sidebar).
+    // Every mounted volume but the system's can be unmounted (R-6.13.11; the sidebar left an internal disk mounted before); it is
+    // not ejected. (The unmount itself: tst_volumeactions.cpp.)
+    EXPECT_FALSE(places.data(places.index(g), PlacesModel::UnmountableRole).toBool());
+    EXPECT_TRUE(places.data(places.index(d), PlacesModel::UnmountableRole).toBool());
+    EXPECT_FALSE(places.data(places.index(d), PlacesModel::EjectableRole).toBool());
+    // A mounted one opens at once.
     QUrl opened;
     QObject::connect(&places, &PlacesModel::mounted, &places, [&](const QUrl &url) { opened = url; });
     places.mount(d);
     EXPECT_EQ(opened, QUrl::fromLocalFile(QStringLiteral("/run/media/u/abc")));
-    places.eject(d);
-    EXPECT_TRUE(places.data(places.index(d), PlacesModel::MountedRole).toBool());
+    places.eject(g); // not mounted: nothing to do
+    EXPECT_FALSE(places.data(places.index(g), PlacesModel::BusyRole).toBool());
     places.setUdisksVolumes({});
     EXPECT_EQ(rowOf(games.path), -1);
     EXPECT_EQ(rowOf(data.path), -1);

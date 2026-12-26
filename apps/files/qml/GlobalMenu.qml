@@ -219,7 +219,8 @@ Platform.MenuBar {
             onTriggered: bar.win.manager.closeAllWindows()
         }
         Platform.MenuItem {
-            text: qsTr("Eject")
+            // A volume that does not leave its drive is unmounted.
+            text: bar.win.ejectUnmounts === true ? qsTr("Unmount") : qsTr("Eject")
             shortcut: "Ctrl+E"
             enabled: bar.keysHere && bar.win.canEject === true
             onTriggered: bar.win.ejectVolume()

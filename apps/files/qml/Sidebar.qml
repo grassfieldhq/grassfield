@@ -146,15 +146,18 @@ FocusScope {
         }
     }
 
-    // Eject (File > Eject, Ctrl+E, and Eject in the sidebar item's context menu): the volume of the row the
-    // keyboard is on while the sidebar has the focus, else the one whose folder is shown; -1 when that is not an ejectable,
-    // idle volume. The toolbar buttons are out of the Tab chain, so this is the keyboard path to the eject button.
+    // Eject, or Unmount for a volume that does not leave its drive (File > Eject, Ctrl+E, and the sidebar item's context menu):
+    // the volume of the row the keyboard is on while the sidebar has the focus, else the one whose folder is shown; -1 when that
+    // is not a mounted, idle volume (the system's own is never one). The toolbar buttons are out of the Tab chain, so this is the keyboard path to the eject button.
     property int ejectRow: -1
+    // ejectRow only unmounts: the menus say so.
+    property bool ejectUnmounts: false
 
     function updateEject(): void {
         const row = list.activeFocus ? root.keyRow : root.currentRow;
         const item = row >= 0 ? list.itemAtIndex(row) as PlaceRow : null;
-        root.ejectRow = item && item.ejectable && !item.busy ? row : -1;
+        root.ejectRow = item && (item.ejectable || item.unmountable) && !item.busy ? row : -1;
+        root.ejectUnmounts = root.ejectRow >= 0 && item.unmountable;
     }
 
     // Unmounts (and ejects) the volume of ejectRow; false when there is none.
@@ -366,6 +369,7 @@ FocusScope {
         required property string kind
         required property bool mounted
         required property bool ejectable
+        required property bool unmountable
         required property bool busy
         required property string tag
         required property int tagColor
@@ -399,9 +403,9 @@ FocusScope {
                     else if (id === "delete")
                         root.app.removeSavedSearch(entry.tag);
                 }, list, keyboard);
-            } else if (entry.ejectable && !entry.busy) {
-                // A removable volume: Eject (the same action as the button on the row).
-                root.tab.win.menuLayer.open([{id: "eject", text: qsTr("Eject")}], x, y, id => {
+            } else if ((entry.ejectable || entry.unmountable) && !entry.busy) {
+                // A removable volume: Eject (the same action as the button on the row). Any other but the system's: Unmount.
+                root.tab.win.menuLayer.open([{id: "eject", text: entry.ejectable ? qsTr("Eject") : qsTr("Unmount")}], x, y, id => {
                     if (id === "eject")
                         root.places.eject(entry.index);
                 }, list, keyboard);

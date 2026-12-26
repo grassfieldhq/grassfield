@@ -1,8 +1,9 @@
 [Unit]
 Description=Grassfield removable media (mounts USB drives and cards when they are connected)
 Documentation=file:///usr/share/doc/grassfield/README.md
-# Connected volumes are mounted and shown in Files; Omarchy's session starts udiskie for this and Grassfield does not
-# load that autostart. udiskie only asks udisks2 over the system bus (polkit decides); it has no tray and no notifications.
+# Connected volumes are mounted and shown in Files (R-6.13.11). udiskie does it: a dependency of the package (owner decision
+# Q-71), since Omarchy 4.6.3 no longer installs it and mounts with a program of its own, started by its session's autostart, which
+# Grassfield does not load. udiskie only asks udisks2 over the system bus (polkit decides); it has no tray and no notifications.
 PartOf=graphical-session.target
 After=graphical-session.target
 Requisite=graphical-session.target
