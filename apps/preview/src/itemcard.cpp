@@ -59,13 +59,17 @@ Opener openerOf(const QString &path)
     return {QStringLiteral("open"), facts.mimeType};
 }
 
+QStringList iconNamesOfType(const QString &mimeType)
+{
+    const QMimeType type = QMimeDatabase().mimeTypeForName(mimeType);
+    return type.isValid() ? QStringList{type.iconName(), type.genericIconName(), QStringLiteral("text-x-generic")} : QStringList{QStringLiteral("text-x-generic")};
+}
+
 QStringList iconNames(const QString &path)
 {
     const QFileInfo info(path);
-    if (!info.isDir()) {
-        const QMimeType type = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault);
-        return {type.iconName(), type.genericIconName(), QStringLiteral("text-x-generic")};
-    }
+    if (!info.isDir())
+        return iconNamesOfType(QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault).name());
     static const QList<QPair<QStandardPaths::StandardLocation, QString>> roles = {
         {QStandardPaths::DesktopLocation, QStringLiteral("user-desktop")},      {QStandardPaths::DocumentsLocation, QStringLiteral("folder-documents")},
         {QStandardPaths::DownloadLocation, QStringLiteral("folder-download")},  {QStandardPaths::MusicLocation, QStringLiteral("folder-music")},

@@ -248,8 +248,14 @@ selection").
       (`FolderModel::lookAt`), scrolled into view. The other way too: selecting another item in Files shows it.
     - **Several selected**: the arrows go through these, the selection stays, and the keyboard goes to the item shown. Over 200, the window
       says "Glance shows 200 of the N items selected."
-    - Folders are included; an item of the Trash is looked at where it lies. An item of a server is not skipped in silence: the banner
-      says to copy it to this computer first. An application has no content: Space shows its card (R-6.13.5, ADR-0083).
+    - Folders are included; an item of the Trash is looked at where it lies. An application has no content: Space shows its card (R-6.13.5,
+      ADR-0083).
+    - **An item that is not on this computer** (a server, a phone, the inside of an archive) has its card at once: its name, its kind, its size and its date,
+      as Files lists them. If its content could show, Files gets a copy of it (`GlanceCopies`, `LocalCopy`; ADR-0084, amendment), the card says how far that
+      is, and the content takes its place. Only the item shown is got, one at a time; going to another stops it. 64 MB at most: a larger one keeps its
+      card, which says so. A folder says how many items it holds and shows the first five. What fails is said on the card. The copies are the
+      person's alone (0700, 0400) and go with Glance, at most eight at a time; the one opened with the Viewer stays a day at most. Glance's button opens the
+      item itself, as Return does in the window, never its copy.
     - The Glance window takes the focus. Blocked by `GRASSFIELD_FILES_NO_LAUNCH=1` like every launch. A missing binary, or a Glance that
       stops by itself, is said in the banner (R-6.13.3).
 13. F13 Appearance: light/dark and Reduce Motion follow `grassfield.json` (read only, watched); app windows are
@@ -379,6 +385,7 @@ selection").
 | Search (ADR-0027): location round trips, criteria on facts, saved search JSON and file names, the walk, localsearch and plocate stand-ins (root and hidden filtering, no match vs error, Contents needs the index), the disk completing both (a file newer than the database, a folder the index skips, each path once), a program that hangs, the bound that stopped it, superseded runs, the saved searches store (0600, same name replaces), an empty smart folder asks for nothing | `tests/unit/files/tst_search.cpp` (gtest, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
 | Contents rows in a folder without an index: the phrase as plain text, no link, nothing hidden, no large or binary file, never the user's ripgrep configuration (it can name a program); several rows; the home folder is not read; a folder reached through a link is searched (E1.1) | `tests/unit/files/tst_search.cpp` (`FileSearchContents.*`, `AFolderReachedThroughALinkIsSearched`; skipped without `rg`) | L0 |
 | What a search lacks is said with the status bar hidden: in the empty view, above the results, never while it runs; the home folder is offered once (E1.1) | `tests/unit/tst_filesbrowser.qml` (`test_aSearchSaysWhatItLacks`, `test_searchScopesAreTwoPlaces`) | L0 |
+| Glance on items of another place (E3.6): asked, got, shown, left, too large, unreadable, written again, a folder's first items, at most eight copies, none left after; the addresses never leave Files | `tests/unit/files/tst_glancecopies.cpp`, `tst_glancelink.cpp`, `tests/unit/preview/tst_previewapp.cpp`, `tests/unit/tst_previewglance.qml` | L0 |
 | A space in a typed name (E1.5): "Photo 7" is typed whole, Glance stays shut; Space alone, or once the typing has rested, opens it | `tests/unit/tst_filesbrowser.qml` (`test_spaceInATypedName`) | L0 |
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
@@ -446,7 +453,8 @@ selection").
 - Environment: `GRASSFIELD_FILES_QML` (dev QML dir, read in a dev session only), `GRASSFIELD_FILES_NO_LAUNCH=1` (scripted tests: opening
   reports an error instead of starting apps, logged), `QT_LOGGING_RULES="grassfield.files.debug=true"` (listing
   times, selection and expectation traces).
-- Glance: `FilesApp.glance(list, owner)` runs `grassfield-preview --glance --follow -- <paths>`; the program is
+- Glance: `FilesApp.glance(list, owner)` runs `grassfield-preview --glance --follow -- <paths>` (`--away <item>` in their place when the first item is not
+  on this computer: its name, kind and size, never its address); the program is
   `GRASSFIELD_PREVIEW_CMD` (dev, may carry arguments), else `grassfield-preview` next to the Files binary, else the PATH.
 
 ## Dependencies (verified 2026-10-17)

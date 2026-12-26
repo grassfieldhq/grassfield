@@ -1518,6 +1518,7 @@ QVariantMap FolderModel::glanceList() const
     const int first = qBound(0, at - kMax / 2, qMax(0, count - kMax));
     QList<QUrl> urls;
     QList<QUrl> places;
+    QVariantList facts;
     int current = 0;
     for (int i = first; i < qMin(count, first + kMax); ++i) {
         const int row = several ? selected.at(i) : i;
@@ -1528,9 +1529,18 @@ QVariantMap FolderModel::glanceList() const
             current = int(urls.size());
         urls.append(url);
         places.append(placeAt(row));
+        QVariantMap known;
+        if (const KFileItem item = itemAt(row); !item.isNull() && !places.constLast().isLocalFile())
+            known = {{QStringLiteral("name"), item.text()},
+                     {QStringLiteral("mimeType"), item.isDir() ? QString() : item.currentMimeType().name()},
+                     {QStringLiteral("folder"), item.isDir()},
+                     {QStringLiteral("size"), item.entry().contains(KIO::UDSEntry::UDS_SIZE) ? qint64(item.size()) : qint64(-1)},
+                     {QStringLiteral("changed"), item.time(KFileItem::ModificationTime)}};
+        facts.append(known);
     }
     return {{QStringLiteral("urls"), QVariant::fromValue(urls)},
             {QStringLiteral("places"), QVariant::fromValue(places)},
+            {QStringLiteral("facts"), facts},
             {QStringLiteral("current"), current},
             {QStringLiteral("several"), several},
             {QStringLiteral("total"), int(selected.size())}};

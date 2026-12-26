@@ -11,6 +11,8 @@ Format: one section per version, newest first.
 - New, Files: Compress As… makes a zip, a 7z or a compressed tar, under the name you want, and a zip with a password.
 - New, Files: expanding an archive under a password asks for it. Files could only say no.
 - Fixed, Files: closing the last window while an archive was being made or expanded lost it without a word. Files ends it first.
+- New, Glance: Space shows items that are not on this computer: a server's, a phone's, those inside an archive. A copy is made for the time of the look, 64 MB at
+  most, and the card says how far it is.
 - New, Glance: Space on an archive shows what it holds: its items in their folders, their sizes, and what it weighs once expanded.
 - Fixed, Glance: a long text scrolls with the arrow and Page keys at once. It never had the keyboard.
 - New, Files: an archive can be opened as a folder, without being expanded (Open as Folder in its menu). Items are opened, copied or dragged out of it.

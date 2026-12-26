@@ -7,6 +7,8 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QImageReader>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QTextStream>
 #include <QUrl>
@@ -21,6 +23,8 @@
 #include "glanceinput.h"
 #include "previewlogic.h"
 #include "textrender.h"
+
+namespace wire = grassfield::apps::glancewire;
 
 #ifndef GRASSFIELD_PREVIEW_QML_DIR
 #define GRASSFIELD_PREVIEW_QML_DIR "/usr/share/grassfield/preview/qml"
@@ -78,6 +82,10 @@ int main(int argc, char *argv[])
     QCommandLineOption followOption(QStringLiteral("follow"));
     followOption.setFlags(QCommandLineOption::HiddenFromHelp);
     parser.addOption(followOption);
+    // The first item, when it is not on this computer: what Files knows of it (glancewire::Away).
+    QCommandLineOption awayOption(QStringLiteral("away"), {}, QStringLiteral("item"));
+    awayOption.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(awayOption);
     parser.addPositionalArgument(QStringLiteral("files"), QObject::tr("Local files or file: URLs."), QStringLiteral("[files...]"));
     parser.process(app);
 
@@ -85,7 +93,14 @@ int main(int argc, char *argv[])
     // Wayland app_id: matches org.grassfield.Preview.desktop; Glance has its own (window rule).
     app.setDesktopFileName(glance ? QStringLiteral("org.grassfield.Preview.Glance") : QStringLiteral("org.grassfield.Preview"));
 
-    const preview::Arguments args = preview::resolveArguments(parser.positionalArguments(), QDir::currentPath(), glance);
+    preview::Arguments args = preview::resolveArguments(parser.positionalArguments(), QDir::currentPath(), glance);
+    QList<wire::Away> away;
+    if (glance && parser.isSet(followOption) && args.paths.isEmpty())
+        away = wire::awayOf({QJsonDocument::fromJson(parser.value(awayOption).toUtf8()).object()});
+    if (!away.isEmpty()) {
+        away.first().path.clear();
+        args.paths << away.constFirst().key;
+    }
     QTextStream err(stderr);
     for (const QString &message : args.errors)
         err << "grassfield-preview: " << message << Qt::endl;
@@ -97,7 +112,7 @@ int main(int argc, char *argv[])
     // The opened file is shown at once; the folder is listed in a worker thread and the arrows and "n of N" follow.
     const bool browsing = args.paths.size() == 1 && (glance || preview::classify(args.paths.constFirst()) == preview::Kind::Image);
     // --start <n> only applies to the files named on the command line.
-    PreviewApp backend(args.paths, args.errors, glance, browsing ? 0 : qMax(0, parser.value(startOption).toInt()), browsing);
+    PreviewApp backend(args.paths, args.errors, glance, browsing ? 0 : qMax(0, parser.value(startOption).toInt()), browsing, nullptr, away);
     const preview::BrowseKinds browseKinds = glance ? preview::BrowseKinds::Everything : preview::BrowseKinds::ImagesOnly;
 
     QQmlApplicationEngine engine;
@@ -137,17 +152,32 @@ int main(int argc, char *argv[])
     std::unique_ptr<GlanceInput> input;
     if (glance && parser.isSet(followOption)) {
         input = std::make_unique<GlanceInput>(0, 1);
-        QObject::connect(input.get(), &GlanceInput::items, &backend, [&backend](const grassfield::apps::glancewire::Items &items) {
-            // Checked again, as the command line is.
-            backend.setItems(preview::resolveArguments(items.paths, QDir::currentPath(), true).paths, items.look, items.around);
+        // Checked again, as the command line is.
+        const auto checked = [](const QString &path) { return preview::resolveArguments({path}, QDir::currentPath(), true).paths.value(0); };
+        const auto know = [&backend, checked](QList<wire::Away> items) {
+            for (wire::Away &item : items)
+                item.path = item.path.isEmpty() ? QString() : checked(item.path);
+            backend.setAway(items);
+        };
+        QObject::connect(input.get(), &GlanceInput::away, &backend, know);
+        QObject::connect(input.get(), &GlanceInput::items, &backend, [&backend, checked, know](const wire::Items &items) {
+            know(items.away);
+            QStringList paths;
+            for (const QString &one : items.paths) {
+                const QString path = wire::isKey(one) ? one : checked(one);
+                if (!path.isEmpty() && !paths.contains(path))
+                    paths.append(path);
+            }
+            backend.setItems(paths, items.look, items.around);
         });
-        QObject::connect(input.get(), &GlanceInput::closed, &backend, [&backend, browsing, browseKinds](bool heard) {
+        QObject::connect(input.get(), &GlanceInput::closed, &backend, [&backend, browsing, browseKinds, first = args.paths.value(0)](bool heard) {
             if (heard)
                 QCoreApplication::quit(); // its window of Files closed, or asked it to
-            else if (browsing)
+            else if (browsing && !wire::isKey(first))
                 backend.startBrowse(browseKinds);
         });
-        QObject::connect(&backend, &PreviewApp::looked, input.get(), &GlanceInput::report);
+        QObject::connect(&backend, &PreviewApp::asks, input.get(), &GlanceInput::report);
+        QObject::connect(&backend, &PreviewApp::looked, input.get(), [&input](const QString &path) { input->report(path); });
     }
     const auto listItems = [&backend, &input, browsing, browseKinds] {
         if (input)

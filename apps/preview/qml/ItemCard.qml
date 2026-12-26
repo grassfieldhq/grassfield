@@ -31,9 +31,11 @@ Item {
         return opener.open();
     }
 
-    // What is being made of it (the pages of an office document, the list of an archive), "" for nothing: the card says so with a line, then gives it
-    // its place.
+    // What is being made of it (the pages of an office document, the list of an archive, a copy of an item of another place), "" for nothing: the card
+    // says so with a line, then gives it its place.
     property string preparing: ""
+    // How far that is, 0 to 1; below 0: not known.
+    property real progress: -1
 
     // The folder's size: summed up on the backend's worker while the card shows it.
     property int weighing: 0
@@ -49,7 +51,7 @@ Item {
         root.folderWeight = "";
         if (root.weighing !== 0)
             root.backend.cancelWeigh();
-        root.weighing = root.isFolder && root.info.items !== undefined ? root.backend.requestWeight(root.fileIndex) : 0;
+        root.weighing = root.isFolder && root.info.items !== undefined && root.info.away !== true ? root.backend.requestWeight(root.fileIndex) : 0;
     }
 
     Connections {
@@ -68,7 +70,7 @@ Item {
     // "Folder", or the type's own words.
     readonly property string kindText: DisplayName.text(root.info.type ?? "")
     readonly property string sizeText: !root.isFolder ? (root.info.weight ?? "")
-        : root.count === "" ? "" : qsTr("%1 · %2", "how many items a folder holds, then their size").arg(root.count).arg(root.weighing !== 0 ? qsTr("Calculating…") : root.folderWeight)
+        : root.count === "" || root.info.away === true ? root.count : qsTr("%1 · %2", "how many items a folder holds, then their size").arg(root.count).arg(root.weighing !== 0 ? qsTr("Calculating…") : root.folderWeight)
     readonly property string note: root.failed ? qsTr("Files could not be started.") : root.preparing !== "" ? root.preparing : (root.info.error ?? "")
 
     Accessible.role: Accessible.StaticText
@@ -158,7 +160,8 @@ Item {
                     bottom: parent.bottom
                 }
                 width: Tokens.previewCardIconSize
-                indeterminate: true
+                value: Math.max(0, root.progress)
+                indeterminate: root.progress < 0
                 accessibleName: root.preparing
             }
         }

@@ -17,6 +17,8 @@ public:
 
     void start() override;
     QUrl source() const { return m_source; }
+    // Ends, with `sentence`, once more than `bytes` came: a source may not say its size, or not the true one.
+    void setMost(qint64 bytes, const QString &sentence);
     // The copy, once it is there.
     QString path() const { return m_path; }
 
@@ -36,4 +38,6 @@ private:
     QString m_folder;
     QString m_path;
     QTimer m_poll;
+    qint64 m_most = -1;
+    QString m_tooMuch;
 };

@@ -25,15 +25,16 @@ Window {
     // fitted into that window.
     // The kind and a picture's size only (PreviewApp.inspectFirst): the content itself is inspected on the worker.
     readonly property var firstInfo: win.backend.inspectFirst()
+    // The same for the item the window has the size of now.
+    property var fitted: win.firstInfo
     // The screen the size was computed for, and whether the window may still be refitted (see fitToScreen).
     property string sizedFor: ""
     property bool placing: true
 
     // Window size for the first file on a screen of sw x sh pixels.
-    function sizeFor(sw: real, sh: real): size {
+    function sizeFor(sw: real, sh: real, info: var): size {
         const maxW = sw * Tokens.previewGlanceScreenFraction;
         const maxH = sh * Tokens.previewGlanceScreenFraction;
-        const info = win.firstInfo;
         let c = Qt.size(Tokens.previewGlanceMediaWidth, info.kind === "folder" ? Tokens.previewGlanceFolderHeight : Tokens.previewGlanceCardHeight);
         if (info.ok === true) {
             switch (info.kind) {
@@ -79,7 +80,7 @@ Window {
             return;
         win.placing = false;
         win.sizedFor = s.name;
-        const target = win.sizeFor(s.width, s.height);
+        const target = win.sizeFor(s.width, s.height, win.fitted);
         win.request(target.width, target.height);
     }
 
@@ -121,8 +122,8 @@ Window {
 
     title: content.info.name ? DisplayName.text(content.info.name) : qsTr("Glance")
     // Initial size: Qt's first screen (the primary output); fitToScreen corrects it after the mapping.
-    width: win.sizeFor(Screen.width, Screen.height).width
-    height: win.sizeFor(Screen.width, Screen.height).height
+    width: win.sizeFor(Screen.width, Screen.height, win.firstInfo).width
+    height: win.sizeFor(Screen.width, Screen.height, win.firstInfo).height
     minimumWidth: Tokens.previewGlanceMinWidth
     minimumHeight: Tokens.previewGlanceMinHeight
     visible: true
@@ -159,6 +160,16 @@ Window {
             win.current = win.backend.startIndex;
             if (win.fileCount < 2)
                 win.sheetShown = false;
+        }
+
+        // Made for the card of an item of another place: it takes the size of the first content that shows.
+        function onFirstArrived(): void {
+            const s = win.screen;
+            win.fitted = win.backend.inspectFirst();
+            if (win.fullScreen || win.sheetShown || !s || s.width <= 0)
+                return;
+            const target = win.sizeFor(s.width, s.height, win.fitted);
+            win.request(target.width, target.height);
         }
 
         function onAsked(index: int): void {

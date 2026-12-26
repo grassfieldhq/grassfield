@@ -244,7 +244,8 @@ public:
     Q_INVOKABLE void selectUrls(const QList<QUrl> &urls);
     Q_INVOKABLE QList<QUrl> selectedUrls() const;
     // What a Glance goes through (GlanceLink, ADR-0084): the selection, or for one item what the window shows around it, in its order.
-    // {urls, places: where each lies on this computer, a trashed item's file, current, several, total: how many are selected}; at most
+    // {urls, places: where each lies on this computer, a trashed item's file, facts: what is known of those that are not on it ({name, mimeType, folder,
+    // size, changed}), current, several, total: how many are selected}; at most
     // glancewire::kMaxItems, {} without a selection.
     Q_INVOKABLE QVariantMap glanceList() const;
     // The keyboard goes to `url` and the view to it; the selection stays.

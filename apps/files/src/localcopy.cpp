@@ -35,6 +35,12 @@ LocalCopy::LocalCopy(const QUrl &source, QObject *parent)
     });
 }
 
+void LocalCopy::setMost(qint64 bytes, const QString &sentence)
+{
+    m_most = bytes;
+    m_tooMuch = sentence;
+}
+
 QString LocalCopy::root()
 {
     return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/grassfield/files-copies");
@@ -64,7 +70,15 @@ void LocalCopy::start()
     m_path = m_folder + QLatin1Char('/') + name;
     KIO::FileCopyJob *copy = KIO::file_copy(m_source, QUrl::fromLocalFile(m_path), 0600, KIO::HideProgressInfo);
     copy->setUiDelegate(nullptr);
-    connect(copy, &KJob::processedAmountChanged, this, [this](KJob *, KJob::Unit unit, qulonglong amount) { setProcessedAmount(unit, amount); });
+    connect(copy, &KJob::processedAmountChanged, this, [this](KJob *job, KJob::Unit unit, qulonglong amount) {
+        if (unit == KJob::Bytes && m_most >= 0 && amount > qulonglong(m_most)) {
+            removeSubjob(job);
+            job->kill();
+            failed(m_tooMuch);
+            return;
+        }
+        setProcessedAmount(unit, amount);
+    });
     connect(copy, &KJob::totalAmountChanged, this, [this](KJob *, KJob::Unit unit, qulonglong amount) { setTotalAmount(unit, amount); });
     addSubjob(copy);
     m_poll.start();
