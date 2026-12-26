@@ -10,3 +10,5 @@ FrozenTool 1.0 FrozenTool.qml
 FrozenToolBar 1.0 FrozenToolBar.qml
 FrozenView 1.0 FrozenView.qml
 FrozenLoupe 1.0 FrozenLoupe.qml
+CaptureDraw 1.0 CaptureDraw.qml
+DrawBar 1.0 DrawBar.qml

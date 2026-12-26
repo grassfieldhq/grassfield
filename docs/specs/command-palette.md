@@ -368,7 +368,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | S6 | Toggles batch 1: Wi-Fi, Bluetooth, Airplane, Do Not Disturb (+ for 1 hour / until tomorrow), Night Light (B7, B10). | P2 | Unit: title follows state ("Turn Wi-Fi Off"); calls the Control Center functions; DND expiry restores. |
 | S7 | Toggles batch 2: Dark Mode, Reduce Motion, Reduce Transparency, Dock Hiding, Menu Bar Hiding, Stages, Microphone. | S6 | Unit as S6; `tests/ci/ui_names.py` passes on the new strings. |
 | S8 | System state answers (B8). | P2 | Unit: answer text from fake services, en/fr; no network call (grep test: no `http` in the provider). |
-| S9 | Pick Color and Ruler (the capture toolbar's requests). **Built** with ADR-0079 lot 9 (`BuiltinCommands.js` `captureCommands`). | ADR-0066 A5, A6 | Unit: each command asks for its tool; not offered while the helper is busy; refused under the lock. |
+| S9 | Pick Color and Ruler (the capture toolbar's requests). **Built** with ADR-0079 lot 9 (`BuiltinCommands.js` `captureCommands`), and Draw on Screen with lot 11 (§ 3.5 of the capture spec; listed while the helper is busy too). | ADR-0066 A5, A6 | Unit: each command asks for its tool; not offered while the helper is busy; refused under the lock. |
 | S10 | Timers (B11). | S1 | Unit: parse "10 min", "1h30", "10 minutes thé"; notification at end (fake clock); Cancel. |
 | S11 | New Memo, Memos provider read of the store (ADR-0051 format, read-only, size caps). | P2 | Unit with a fixture store; malformed store gives no rows. |
 | S12 | Search Memos rows and open. | S11 | L1 screenshot. |

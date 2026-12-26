@@ -168,7 +168,7 @@ The "Slices" column names the §4 slices that build the feature. An M or L row l
 | R4 | Microphone choice [S1] | yes, any input | default input only | PipeWire sources by name, passed to `-a`. | S | — | C7 |
 | R5 | System audio [S1] | no | no | `-a "default_output\|default_input"`, as Omarchy ([S6] :344-:356); off by default. | S | Records what other apps play: off by default. | C7 |
 | R6 | Show or hide cursor [S1] | Show Mouse Pointer | yes (`-cursor`) | Unchanged. | — | — | — |
-| R7 | Show clicks [S1] | no | no | A plugin observer of pointer buttons (beside main.cpp:138) sends IPC to `CaptureClicks.qml`, which draws ripples on screen, so the KMS recording records them. Active only in the `recording` phase. | M | Click positions only. Nested first. | D1, A11 |
+| R7 | Show clicks [S1] | no | no | A plugin observer of pointer buttons (feature `pointer-clicks`, compositor.md FR63) says where each press is; `shell/osd/PointerMarksWindow.qml` draws a ring there, so the KMS recording records it. During a recording (`capture.showClicks`) and, since ADR-0079, outside one (`accessibility.showClicks`): § 3.4. **Built.** | M | Click positions only, nothing while locked. | D1, A11 |
 | R8 | Show keystrokes [S1] | no | no | A plugin observer of keys (beside main.cpp:191) feeds the same overlay. **Owner decision Q-3 (2026-11-22): yes, protected.** | L | Can show passwords: opt-in per recording, suppressed under the lock, polkit or secret sheets, key sinks and `no_screen_share`; opus review. | D2 (last; owner said yes) |
 | R9 | Camera overlay [S1] | no | no | `grassfield-screenshot --camera`: a round floating window (Qt Multimedia `Camera`), window rule, corners and sizes, closed with the recording. The shell never opens the camera. | M | Camera only on request. | B23, B24 |
 | R10 | Quality, FPS, resolution [S1][S2] | no | fixed: 60 fps, display size up to 4K | `--fps 30\|60`, `--quality` (`-q`), and the app settings. | S | — | C7 |
@@ -416,6 +416,65 @@ The app is named **Capture** in English and French (owner decision Q-25); its Sp
 
 **Components (UI audit of 2026-12-12, K12).** The editor's colours are a choice of one (`SwatchRow`, `exclusive`): the chosen colour in the selection ring, the hovered one on the hover halo (they were one ring), the keyboard's swatch in the focus ring; one Tab stop, Left and Right move, Return or Space choose.
 
+### 3.4 The pointer's marks (Show Clicks, Find Pointer)
+
+**Show Clicks** (ADR-0066 D-8, slices D1 and A11; ADR-0079 § 5, R-6.14.10): a ring opens where a pointer button is pressed, on the screen and
+so in a recording or a shared screen.
+- **When.** While a recording runs, with the toolbar's Options › Show Clicks (`capture.showClicks`, a recording's modes only), or all
+  the time, with Settings › Accessibility › Display › Pointer › Show clicks or Search's Turn Show Clicks On
+  (`accessibility.showClicks`). Both are off by default. While the second is on, the toolbar's row is checked and unavailable: it
+  has nothing to add. No key is bound.
+- **Without the compositor extension** (or an older one) nothing says where the clicks are: none of the three is offered.
+- **What the shell learns.** The place of each press and nothing else (compositor.md FR63): never a key, nor which button or
+  window. It keeps nothing. `services/PointerMarks` asks only while a setting wants it, never while the session is locked, and says
+  so again each time the extension announces itself.
+- **The ring** (`shell/osd/PointerRing.qml`): the accent, `presentation.clickStroke` wide, between two hairlines of the colour of its
+  text, so it is seen whatever is under it. It opens from the pointer to `presentation.clickSize` 48 (twice
+  `pointer.size` when that is more) and fades over `motion.slow`.
+  Under Reduce Motion it is still: shown at its size for `presentation.clickHoldMs`, then a fade of at most 100 ms.
+- **The surface** (`grassfield-pointer-marks`, one Overlay window for each display) takes no input and no keyboard, and is mapped only
+  while a ring shows, so an idle display has no surface of it. It is built while the clicks are asked for or the pointer is
+  being found.
+
+**Find Pointer** (ADR-0079 § 5, R-6.14.10): a ring of the accent closes on the pointer.
+- **How.** A shake of the pointer (compositor.md FR64), while Settings › Accessibility › Display › Pointer › Shake to find the pointer
+  is on (`accessibility.findPointer`, on by default: the habit; the row needs the compositor extension); the key Super+Alt+9, beside the
+  screen zoom's 8; Search's Find Pointer. The key and Search work without the extension: Hyprland says where the pointer is
+  (`cursorpos`, read only). Nothing while the session is locked, and the lock ends a ring that shows.
+- **The ring** starts `presentation.findFrom` 420 wide and closes in `motion.panel` on `presentation.findSize` 64 (twice `pointer.size` when
+  that is more), stays `presentation.findHoldMs`, then fades in `motion.normal`. While it shows it goes with the pointer, from display to
+  display (`cursorpos` once a frame; nothing is asked at rest). A second find while it shows closes it again. Under Reduce Motion
+  it is still: there at its closed size for as long, coming and going in a fade of at most 100 ms.
+
+### 3.5 Draw on Screen
+
+A pen, an arrow, a rectangle and a highlighter over the live screen, or over the screen frozen under them (ADR-0079 § 5, R-6.14.10;
+« Annoter l’écran »).
+- **Entry.** The capture toolbar's third tool (`draw-screen`, beside Pick Color and Ruler) and Search's Draw on Screen (`Capture.startTool`). Unlike the
+  frozen screen's tools it does not need an idle helper, so it can be used in a recording. No key is bound.
+- **The drawing is the capture editor's.** The QML module `Grassfield.Drawing` (`ui/drawing`) compiles in the editor's shapes and
+  geometry, its undo stack, its tools and its scene model (`apps/screenshot/src`: `annotations`, `layers`, `undostack`, `toolcontroller`,
+  `layermodel`) and installs its scene (`ShapeScene.qml`): one source, two users. `ScreenDrawing` names the four tools of here and holds
+  no document: it neither reads nor writes a file. The strokes have the editor's own widths and smoothing; Shift keeps an arrow or a
+  marker on a 45-degree line and a rectangle square. The shell reads the module on the first use (`CaptureDraw.qml` is built by its
+  file, not by its type), so it costs nothing before, and a shell without it only lacks this tool.
+- **The surface** (`grassfield-capture-draw`, `shell/capture/CaptureDraw.qml`): as the frozen screen's (§ 3.1), one Overlay window for each display,
+  all Exclusive while it is open. The pointer draws and does not reach what is under it. The displays share one drawing: a line may
+  cross from one to the next, and there is one undo.
+- **The bar** (`DrawBar.qml`, on every display; the frozen tools' plate and place): Close, the four tools (P, A, R, H, the editor's letters),
+  the editor's seven colours (red at first; the tool and the colour are kept until the shell ends), Undo (Ctrl+Z) and Freeze the Screen.
+- **Live or frozen.** Freeze the Screen takes the helper's `freeze` pictures, as Pick Color does, and shows them under the drawing,
+  which is not in them; pressed again, the live screen comes back. The helper is let go once every display shows its picture, so
+  its frames leave the disk at once. It needs an idle helper: during a recording the button is unavailable. When the pictures do not come
+  (`capture.freezeWaitMs`, or the helper gives up) the screen stays live.
+- **Nothing is saved** unless the person captures the screen: with the keys, or with the toolbar, which opens over the drawing and
+  leaves it open, as does a screenshot's own frozen screen (ExclusiveSurfaces, `over` and `under`). Every other full-attention surface
+  closes it. The bar is not in the picture: the shell acknowledges the `shooting` phase only once it is off the screen
+  (`CaptureState.drawingReady`). A recording shows the bar as it shows everything else.
+- **Closing.** Esc (or Close) erases the drawing and leaves; the lock and a security sheet that may hold the keyboard do the same. The
+  next one starts empty. Nothing opens it under the lock or such a sheet (`CaptureDraw.begin`).
+- Not built: a line, an ellipse, text, widths, an eraser. The decision asks for none.
+
 ## 4. Slice plan
 
 Each slice is at most one day for one writing agent in its own worktree. Each lists its acceptance tests, using the existing
@@ -453,7 +512,7 @@ gitleaks.
 | A8 | Options batch: Remember Last Selection switch, Capture Previous Area, Hide Desktop Icons, Calm (Do Not Disturb before lot 6, Quiet before Q-42) while recording, 3 s timer, Show Floating Thumbnail. **Built** in the shell (`capture.rememberSelection` is the one new key). The helper's `--timer` list still stops at 10 (lane C: add `3` to `TIMERS`, usage text and its L0 test). | C8 | Unit: `menuModel` rows and checks per mode, `choice` mapping; DND restored after a recording; desktop icons hidden while the phase is not idle. |
 | A9 | Recording card: first frame (from B20), duration, Play, Trim and Save as GIF buttons. | A3, B20 | Unit: card model for a recording result; L1 screenshot. |
 | A10 | Show Last Thumbnail from the history. | A2, B14 | Unit: reads the newest index entry; a missing file shows nothing. |
-| A11 | `CaptureClicks.qml`: ripples from the plugin capability, only while recording. | D1 | Unit: ripple model; hidden without the capability. L1 nested with the plugin. |
+| A11 | Rings from the plugin capability while recording, and outside a recording (ADR-0079 § 5). **Built** as `shell/osd/PointerMarksWindow.qml` (not `CaptureClicks.qml`: they also show without a capture), `shell/services/PointerMarks.qml`, `shell/platform/PointerReports.qml` (§ 3.4). | D1 | `tst_pointermarks.qml`, `tests/shell/pointer_marks.sh` (the real window offscreen: hidden without the capability, mapped only while a ring shows, ended by the lock). L1 nested with the plugin: `capture-suite.sh` phase `marks`. |
 | A12 | Auto-scroll button on the scroll plate. | D3, A7 | Unit: shown only with the capability; L1 nested. |
 | A13 | Menu bar item listing locked pins. | B12 | Unit: item shown only while a pin is locked; release calls the pin's IPC. |
 | A14 | The toolbar's Capture Selected Window passes `window --address <the window clicked>` (the address from the platform's window list) instead of `--geometry`. Without an address it keeps `--geometry`. | C9 | Unit `tst_capturemodel.qml`: `helperArgs` for the window mode with and without an address; the address validated (`0x` and hex). L1: a click on a covered window. |
@@ -494,7 +553,7 @@ gitleaks.
 
 | # | Slice | Depends on | Acceptance tests |
 |---|---|---|---|
-| D1 | Capability and IPC for pointer-button events, observed beside main.cpp:138, only while the shell says it is recording. | — | Plugin gtest for the filter; graceful degradation; gates C1 to C3. |
+| D1 | Capability and IPC for pointer-button events, observed beside main.cpp:138, only while the shell asks for them. **Built**: feature `pointer-clicks` (compositor.md FR63, ADR-0007 amendment of 2026-12-25). | — | gtest `PointerClicks.*`; graceful degradation; gates C1 to C3. |
 | D2 | Key events for keystroke display. **Blocked until the owner answers Q-3.** If the answer is yes: opt-in, suppressed under the lock, sheets, key sinks and `no_screen_share`, with an opus security review. | D1, A11, Q-3 | Plugin gtest for each suppression case; opus reviewer PASS. |
 | D3 | Synthetic axis events for auto-scroll, refused under the lock and while a sheet is up. | — | Plugin gtest; nested L1; gates C1 to C3. |
 

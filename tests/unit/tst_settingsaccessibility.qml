@@ -178,6 +178,32 @@ TestCase {
         verify(named(t.page.contentItem, "Pointer fill colour"));
     }
 
+    // Show clicks (ADR-0079 section 5): offered only with the compositor extension, off by default.
+    function test_showClicks() {
+        compare(SettingsContract.ALL_DEFAULTS["accessibility.showClicks"], false);
+        const t = make(displayComponent);
+        const row = find(t.page.contentItem, i => i.title === "Show clicks");
+        verify(row);
+        compare(row.visible, false, "not offered without the extension");
+        t.page.canShowClicks = true;
+        compare(row.visible, true);
+        named(t.page.contentItem, "Show clicks").toggled(true);
+        compare(last(t.store), {"accessibility.showClicks": true});
+    }
+
+    // Find Pointer by a shake (ADR-0079 section 5): offered only with the compositor extension, on by default.
+    function test_findPointer() {
+        compare(SettingsContract.ALL_DEFAULTS["accessibility.findPointer"], true);
+        const t = make(displayComponent);
+        const row = find(t.page.contentItem, i => i.title === "Shake to find the pointer");
+        verify(row);
+        compare(row.visible, false);
+        t.page.canFindPointer = true;
+        compare(row.visible, true);
+        named(t.page.contentItem, "Shake to find the pointer").toggled(false);
+        compare(last(t.store), {"accessibility.findPointer": false});
+    }
+
     // The contrast guard (ADR-0014 amendment 2026-12-10, A2 for glyphs): a pair under 3:1 is warned about in words, first in the
     // Pointer footnote, and kept: the pane writes nothing back.
     function test_pointerContrastWarning() {

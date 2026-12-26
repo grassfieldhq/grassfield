@@ -2,3 +2,5 @@ module qs.osd
 singleton Osd 1.0 Osd.qml
 OsdWindow 1.0 OsdWindow.qml
 EdgeFlashWindow 1.0 EdgeFlashWindow.qml
+PointerMarksWindow 1.0 PointerMarksWindow.qml
+PointerRing 1.0 PointerRing.qml

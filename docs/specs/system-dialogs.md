@@ -1709,9 +1709,9 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
     (`capture-text`). All four stay whatever the kind, so the bar keeps its width and nothing moves under the pointer when
     the kind changes: a video is of the whole screen or an area, so One Window and Text in an Area are disabled for a video,
     and both video areas while a recording runs;
-  - **the frozen screen's tools** (ADR-0079 § 3.2; `docs/specs/capture-suite.md` § 3.1): a group of two buttons, Pick Color
-    (`eyedropper`) and Ruler (`ruler`), named for a screen reader and in their tooltips. Each closes the toolbar and starts;
-    both are disabled while the helper is not idle;
+  - **the tools** (ADR-0079 § 3.2 and § 5; `docs/specs/capture-suite.md` § 3.1 and § 3.5): a group of three buttons, Pick Color
+    (`eyedropper`), Ruler (`ruler`) and Draw on Screen (`draw-screen`), named for a screen reader and in their tooltips. Each closes the
+    toolbar and starts; the first two are disabled while the helper is not idle;
   - **Options**: a single-button group, its caption and a chevron (`capture.toolbarChevronSize`), pressed in while its menu
     is open;
   - the action, Capture or Record (the shared primary `Button`, a push button on the groups' middle line).
@@ -1767,7 +1767,8 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
   on is acknowledged to the helper only once the icons' surface has presented two frames since they were hidden, or after 400 ms. The toolbar's mode Capture Text (after Selected Portion) draws the same frame and
   runs `grassfield-capture text --geometry`; Shift-Super-2 and the keypad's 2 run `grassfield-capture text` (ADR-0066 A4).
   Options also offers **Freeze the Screen First** (« Figer l’écran d’abord », `capture.freeze`) for a picture of an area or a
-  window: SC9a. It is unavailable while a Delay is set.
+  window: SC9a. It is unavailable while a Delay is set. For a video it offers **Show Clicks** (« Montrer les clics »,
+  `capture.showClicks`), only with the compositor extension: `docs/specs/capture-suite.md` § 3.4.
 - SC9a The frozen screen (ADR-0066 A5 and A6; as built in `docs/specs/capture-suite.md` § 3.1, "The frozen screen, as built").
   With the option on and no Delay, the toolbar draws no frame and tints no window: Capture runs `selection --freeze` or
   `window --freeze`, the helper grabs every display, and the choice is made on the pictures, with the loupe. Shift-Super-4

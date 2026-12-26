@@ -428,7 +428,7 @@ function clip(r, bounds) {
 }
 
 // The toggles of the Options menu: their key in capture.* and the value when the setting is not a boolean (the schema's default).
-var TOGGLES = {showPointer: false, freeze: false, showThumbnail: true, rememberSelection: true, hideDesktopIcons: false, recordCalm: false};
+var TOGGLES = {showPointer: false, freeze: false, showThumbnail: true, rememberSelection: true, hideDesktopIcons: false, recordCalm: false, showClicks: false};
 
 function toggled(options, key) {
     const v = (options || {})[key];
@@ -437,11 +437,11 @@ function toggled(options, key) {
 
 // The Options menu (PopupMenu rows), each a section with its header and a check on the current choice: Save to and Timer (not for
 // Capture Text, whose text goes to the clipboard), Microphone for a recording, then Options: Show Floating Thumbnail, Remember Last
-// Selection (the frame modes), Show Mouse Pointer (not for Capture Text), Freeze Screen (an area, a window), Hide Desktop Icons, Calm While Recording (a recording), and
+// Selection (the frame modes), Show Mouse Pointer (not for Capture Text), Freeze Screen (an area, a window), Hide Desktop Icons, Calm While Recording and Show Clicks (a recording), and
 // the Capture Previous Area action (Capture Selected Portion; unavailable while the last frame is not remembered). `labels` holds
 // the translated texts (the QML's qsTr), by key: saveTo screenshots videos desktop documents clipboard preview timer none three
 // five ten microphone micNone micDefault options showThumbnail rememberSelection showPointer freeze hideDesktopIcons recordCalm
-// previousArea (`screenshots` names a screenshot's default folder, `videos` a recording's: one choice, `location:screenshots`).
+// showClicks previousArea (`screenshots` names a screenshot's default folder, `videos` a recording's: one choice, `location:screenshots`).
 function menuModel(mode, options, labels) {
     const o = options || {};
     const l = labels || {};
@@ -478,6 +478,9 @@ function menuModel(mode, options, labels) {
     toggle("hideDesktopIcons", l.hideDesktopIcons);
     if (record)
         toggle("recordCalm", l.recordCalm);
+    // Only with the compositor extension, which says where the clicks are (ADR-0066 D-8); on already for every click, it has nothing to add.
+    if (record && o.canShowClicks === true)
+        rows.push({id: "showClicks:toggle", text: l.showClicks, checked: toggled(o, "showClicks") || o.clicksAlways === true, enabled: o.clicksAlways !== true});
     if (mode === "selection")
         rows.push({separator: true}, {id: "previous:run", text: l.previousArea, enabled: toggled(o, "rememberSelection")});
     return rows;

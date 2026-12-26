@@ -105,4 +105,23 @@ TestCase {
         verify(overview.open !== apps.open);
         verify(!search.open);
     }
+
+    // Draw on Screen (`under`) stays under what captures the screen (`over`) and gives way to any other; opening, it closes them all.
+    function test_whatCapturesOpensOverTheDrawing() {
+        const [drawing, toolbar, other] = [overview, apps, search];
+        coordinator.surfaces = [
+            {target: drawing, under: true, close: () => drawing.dismiss()},
+            {target: toolbar, over: true, close: () => toolbar.dismiss()},
+            {target: other, close: () => other.dismiss()}
+        ];
+        drawing.open = true;
+        toolbar.open = true;
+        verify(drawing.open && toolbar.open);
+        other.open = true;
+        verify(!drawing.open && !toolbar.open);
+        toolbar.open = true;
+        verify(!other.open);
+        drawing.open = true;
+        verify(drawing.open && !toolbar.open);
+    }
 }

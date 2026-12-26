@@ -233,10 +233,11 @@ does not check its gate.
 | switcher | next, previous, release, quit, hide | action | SUPER+TAB, SUPER+SHIFT+TAB, SUPER release, SUPER+Q, SUPER+H while the switcher is up |
 | switcher | right, left, cancel, status | dev | tests (arrows and Esc reach the switcher through its keyboard grab) |
 | capture | toggle | action | SUPER+SHIFT+5 (`config/hypr/grassfield/bindings.lua`): opens or closes the capture toolbar (ADR-0045 OC-1); refused while locked (`SessionState.refuses`); starts no capture by itself: only the toolbar's own action runs `grassfield-capture`, after the user chose it |
-| capture | open, close, status, tool | dev | the toolbar's nested checks; `tool <name>` starts Pick Color or Ruler as its button does; `status` returns the toolbar's mode and options and the capture helper's phase, never a file name |
+| capture | open, close, status, tool | dev | the toolbar's nested checks; `tool <name>` starts Pick Color, Ruler or Draw on Screen as its button does; `status` returns the toolbar's mode and options, the capture helper's phase and whether a drawing is open, never a file name |
 | windows | minimize, tile, arrange, tilePopover, nextOutput, hide, cycleApp, showDesktop | action | SUPER+M, SUPER+CTRL+arrows/R/U/I/J/K/RETURN/C, SUPER+CTRL+SHIFT+arrows and SUPER+CTRL+ALT+SHIFT+arrows (`arrange`: a layout of the catalogue), SUPER+CTRL+L (`tilePopover`: the tiling popover of the focused window), SUPER+CTRL+ALT+LEFT/RIGHT (`nextOutput`: the focused window onto the next output), SUPER+H, SUPER+`, SUPER+F3 (Show Desktop: moves windows aside and back, never launches or reads anything); the tiling functions move only the focused window and the next ones of its output, through the plugin's validated verbs (docs/specs/tiling.md TL26) |
 | layouts | arrange, next, previous, edit | action | SUPER+CTRL+O (`arrange`: the windows of the desktop into its active layout), SUPER+CTRL+P and SUPER+CTRL+SHIFT+P (`next`, `previous`: which layout is active on the desktop shown), Grassfield Settings › Windows › Edit Layouts… (`edit` opens the Layout Editor; it answers `ok`, `locked` or `unavailable`); each refused while locked first; no layout, name or window is returned (docs/specs/tiling.md TL37, TL38) |
 | zoom | toggle, zoomIn, zoomOut | action | SUPER+ALT+8, SUPER+ALT+= and SUPER+ALT+- (`config/hypr/grassfield/bindings.lua`); change `accessibility.zoom` and `zoomLevel` only |
+| pointer | find | action | SUPER+ALT+9 (`config/hypr/grassfield/bindings.lua`): asks Hyprland where the pointer is (`cursorpos`, read only) and draws a ring there; answers nothing to the caller, and does nothing while locked (`SessionState.locked`) |
 | notifications | toggleCenter | action | SUPER+N, screen corner (in process) |
 | notifications | calm, status | dev | `calm` (Calm, Q-42; was `dnd`) would let another process silence notices (security notices too) |
 | notifications | invoke, clearAll, dismissAll | fixtures | runs another app's action / removes history |
@@ -538,7 +539,8 @@ shell no longer relies on that alone:
   `toggle`, `openCentered`, `confirm` and `notice` go through `open`), `Search.show`, `AppsController.show`,
   `Overview.show` (also its own `locked`), `Notifications.toggleCenter` / `openWidgetGallery`, `Dock.enterKeyboardMode`,
   the frozen screen (`CaptureFrozen.follow`, ADR-0066 A5: it also closes for a security sheet that may hold the keyboard) and its tools
-  (`Capture.startTool`, ADR-0079 § 3.2),
+  (`Capture.startTool`, ADR-0079 § 3.2), Draw on Screen (`CaptureDraw.begin`, ADR-0079 § 5: it too closes for such a sheet, and closing
+  erases the drawing),
   the desktop's context menu and attribution card (`IconsView.openMenu` / `openAbout`), the widget menu (an Overlay
   layer with the keyboard, `DesktopWidgets` `onMenuRequested`; review of 1d2c856), and the window commands of IPC target
   `windows` (minimize, tile, arrange, tilePopover, nextOutput, hide, cycleApp). The Switcher already refused

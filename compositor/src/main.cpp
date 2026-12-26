@@ -19,6 +19,7 @@
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
 #include "Plugin.hpp"
+#include "PresentationPointer.hpp"
 #include "Stages.hpp"
 #include "Tiling.hpp"
 #include "Titlebar.hpp"
@@ -137,6 +138,8 @@ namespace {
             // press was the plugin's, so Hyprland counts no held button).
             if (!gf::tiler::edgeOwnsPointer())
                 CGrassfieldTitlebar::onGlobalMouseMove();
+            // Whether the pointer is being shaken, for the shell's Find Pointer (only while it asked: core/PointerShake.hpp).
+            gf::guarded("presentation motion", [] { gf::presentation::beforePointerMotion(); });
         }));
         // The zoom light's hover starts over across the session lock (tiling.md TL22, D24; integrator nested rerun of 25e757c).
         if (g_pSessionLockManager) {
@@ -155,6 +158,8 @@ namespace {
             // (a button was held, no pointer device, or the press came in the same event loop pass): a press is delivered
             // at the right place, a release schedules the refresh after Hyprland handled it (FR51).
             gf::guarded("layer pointer press", [&] { gf::layerPointer::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
+            // Where a press happened, for the shell's Show Clicks (only while it asked: core/PointerClicks.hpp).
+            gf::guarded("presentation press", [&] { gf::presentation::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
             gf::guarded("stages pointer guard", [&] { gf::stager::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
             // A press after an overview focus request wins over the target the shell named (recorded only).
             gf::guarded("overview focus press", [&] { gf::overviewFocus::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
@@ -306,6 +311,7 @@ namespace {
         step("keep on top", [] { gf::keepOnTop::stop(); });       // no order kept any more; frame listener and callback removed
         step("cursor refresh", [] { gf::cursorRefresh::stop(); }); // trailing-refresh timer removed (its callback is in this library)
         step("layer pointer", [] { gf::layerPointer::stop(); });   // layer listener and event-loop callback removed
+        step("presentation pointer", [] { gf::presentation::stop(); }); // every report off
         step("monitors reapply", [] { gf::monitorReapply::stop(); }); // a reapply still scheduled dropped (its callback is in this library)
         step("monitor presented", [] { gf::monitorPresented::stop(); }); // per-monitor present, DPMS and mode listeners removed
         step("appmenu", [] { gf::appmenuServer::stop(); }); // no wl_resource may point into this library after dlclose

@@ -27,7 +27,8 @@ TestCase {
             showDesktop: "Show Desktop", showDesktopWords: [], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
-            subtitleCapture: "Capture", pickColor: "Pick Color", pickColorWords: ["color picker"], ruler: "Ruler", rulerWords: ["measure"],
+            subtitleCapture: "Capture", pickColor: "Pick Color", pickColorWords: ["color picker"], ruler: "Ruler", rulerWords: ["measure"], draw: "Draw on Screen", drawWords: ["annotate"],
+            findPointer: "Find Pointer", findPointerWords: ["cursor"], clicksTurnOn: "Turn Show Clicks On", clicksTurnOff: "Turn Show Clicks Off", clicksWords: ["pointer"],
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
             activeLayout: "Active Layout", nextLayout: "Next Layout", editLayouts: "Edit Layouts…", layoutWords: ["zones"],
             nextDisplay: "Move Window to Next Display", previousDisplay: "Move Window to Previous Display", displayWords: ["monitor"],
@@ -142,6 +143,23 @@ TestCase {
         compare(calls, ["tool:color", "tool:ruler"]);
         const busy = reg(Builtin.captureCommands(words(), {idle: false}, {tool: rec("tool")}, refuses));
         compare(Commands.match(busy, "ruler").length, 0, "a recording runs: the screen cannot be frozen");
+        verify(runId(busy, "capture.draw"), "but it can be drawn on");
+        compare(calls, ["tool:color", "tool:ruler", "tool:draw"]);
+    }
+
+    // Show Clicks (ADR-0079 section 5): one row whose title reads its state, only with the compositor extension's capability.
+    function test_showClicks() {
+        const act = {tool: rec("tool"), showClicks: rec("showClicks"), findPointer: rec("findPointer")};
+        const row = st => Commands.find(reg(Builtin.captureCommands(words(), st, act, refuses)), "set.clicks");
+        compare(row({idle: false, canShowClicks: true, showClicks: false}).title, "Turn Show Clicks On", "a recording changes nothing to it");
+        compare(row({idle: true, canShowClicks: true, showClicks: true}).title, "Turn Show Clicks Off");
+        const without = reg(Builtin.captureCommands(words(), {idle: true, canShowClicks: false, showClicks: false}, act, refuses));
+        compare(Commands.match(without, "show clicks").length, 0);
+        verify(runId(reg(Builtin.captureCommands(words(), {idle: true, canShowClicks: true, showClicks: false}, act, refuses)), "set.clicks"));
+        compare(calls, ["showClicks:true"]);
+        // Find Pointer needs no extension: Hyprland says where the pointer is.
+        verify(runId(without, "pointer.find"));
+        compare(calls, ["showClicks:true", "findPointer"]);
     }
 
     function test_nothingRunsWhileLocked() {

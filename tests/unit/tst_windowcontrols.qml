@@ -599,6 +599,14 @@ TestCase {
             verify(WindowActions.minimizeAvailable(text), "unknown state keeps it enabled: " + text);
     }
 
+    // ADR-0066 D-8: an option that needs the plugin is offered only when the file says the plugin has the feature.
+    function test_featureAvailableNeedsAYes() {
+        verify(WindowActions.featureAvailable('{"v":1,"pluginPresent":true,"features":["decorations","pointer-clicks"]}', "pointer-clicks"));
+        for (const text of ["", "not json", "[]", "null", '{"v":2,"pluginPresent":true,"features":["pointer-clicks"]}', '{"v":1,"pluginPresent":true}',
+                '{"v":1,"pluginPresent":false,"features":["pointer-clicks"]}', '{"v":1,"pluginPresent":true,"features":["decorations"]}'])
+            compare(WindowActions.featureAvailable(text, "pointer-clicks"), false, text);
+    }
+
     function test_toolbarDimsAndDisablesMinimizeWhenUnavailable() {
         const u = make(toolbarComponent, {canMinimize: false});
         verify(!u.controls.minimizeButton.buttonEnabled);

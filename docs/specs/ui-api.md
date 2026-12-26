@@ -382,8 +382,9 @@ Properties added to a public type (not machine-checked: the block above tracks t
   unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
 
 ## Compiled types of `Grassfield.I18n`
-`Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
-public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.
+`Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads at its start is `Grassfield.I18n` (`ui/i18n`), so a compiled
+public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen's own and loaded on its first use:
+`docs/specs/capture-suite.md` § 3.5.) Not machine-checked (the block above tracks the qmldir). Append-only, one line each.
 
 - 2026-11-24 `add TimeZones singleton` (`ui/i18n/timezones.h`): zones and cities from the system tzdata (`QTimeZone`, city
   table from `zone1970.tab`, read-only, parsed once, a missing file leaves the zones Qt lists), and DST-correct conversion of

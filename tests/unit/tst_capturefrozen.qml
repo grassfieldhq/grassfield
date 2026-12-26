@@ -38,6 +38,11 @@ TestCase {
         compare(Frozen.follow(frozenState({kind: "tool"}), "", ""), null, "a tool nobody asked for");
         compare(Frozen.follow(frozenState({kind: "tool"}), "", "screenshot"), null);
         compare(Frozen.follow(frozenState({kind: "tool"}), "", "ruler").tool, "ruler");
+        // Draw on Screen's pictures are its own: neither shown nor cancelled here.
+        verify(Frozen.drawingsOwn(frozenState({kind: "tool"}), "draw"));
+        verify(!Frozen.drawingsOwn(frozenState({kind: "tool"}), "ruler"));
+        verify(!Frozen.drawingsOwn(frozenState({}), "draw"), "a screenshot's");
+        verify(!Frozen.drawingsOwn(frozenState({kind: "tool", phase: "idle"}), "draw"));
         compare(Frozen.follow(frozenState({}), "", "ruler").tool, "", "a picture's frozen screen is no tool's");
     }
 

@@ -25,6 +25,16 @@ Format: one section per version, newest first.
   your desktops with the place of each window, under a name, and opens them again from Search or the Overview: the windows already
   open go back to their places, the missing apps start. It keeps no title, document or address, and opens nothing at login.
 
+- New: tools to present and to teach (ADR-0079, lot 11). Shake the pointer, or press Super+Alt+9, and a ring closes on it. Show Clicks
+  opens a ring at each click, in a recording or all the time. Both are in Settings › Accessibility › Display. Draw on Screen, from the
+  capture toolbar or Search, puts a pen, an arrow, a rectangle and a highlighter over the screen, live or frozen; Esc erases it all, and
+  nothing is saved unless you capture the screen.
+
+- New: your own keyboard (ADR-0079, lot 12). In Settings › Keyboard, change the keys of Grassfield's shortcuts: a chord already taken
+  says who has it, and Lock Screen, Stop an App and the end of a recording always keep their own. Swap Caps Lock with Ctrl or Esc, and
+  Alt with Super; the pane names your Compose key and shows how to type é, œ or ñ with it. Super+F1 opens the Shortcut Sheet: the
+  shortcuts of Grassfield and those of the app in front, with a field to filter them.
+
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
 

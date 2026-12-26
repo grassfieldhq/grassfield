@@ -839,6 +839,32 @@ The forms of the custom layouts. Their tokens name this section as their source.
 - **The test** (R-0.4): the habit is a small picture that stays in view; the form is a card without a bar, a play button or a tail to
   grab.
 
+### 12.25 The frozen screen, the pointer's marks and the drawing (R-6.14.7, R-6.14.10, ADR-0079; lots 9 and 11)
+Behaviour: `docs/specs/capture-suite.md` 3.1, 3.4 and 3.5.
+- **The loupe** (`capture.loupe*`): a square of device pixels eight times their size, 136 wide, on a plate of the panel class with
+  the floating corner (6.1). A grid of middle grey between the pixels, the pixel looked at framed in the middle, one line of
+  digits under it. Opaque: what it magnifies is a picture in the same window, which no blur reaches.
+- **The Ruler** (`capture.ruler*`): near-white lines with a dark rim on both sides, a bar across each end. Seen on any picture, and
+  never by its colour alone.
+- **The bar of a tool** (Pick Color, Ruler, Draw on Screen): the capture toolbar's plate at the capture toolbar's place, Close first,
+  then the tools, then what belongs to the tool in hand. A colour is a disc; the one in hand has a ring round it.
+- **A mark of the pointer** is a ring of the accent between two hairlines of the accent's own text colour. **A click opens** it
+  from the pointer (`presentation.clickSize` 48); **finding closes** it on the pointer (`presentation.findFrom` 420 to
+  `findSize` 64, heavier). It never covers the pointer. Reduce Motion: a still ring at its size, then the short fade.
+- **The test** (R-0.4): the habit is a shake that finds the pointer and a mark at each click; the form is a ring that closes on
+  the pointer, which keeps its size, and not a pointer that grows.
+
+### 12.26 Shortcuts (R-6.14.11, R-6.14.12, ADR-0079; lot 12)
+Behaviour: `docs/specs/settings.md` "Shortcuts, modifier keys and accents" and `docs/specs/menubar.md` "Shortcut Sheet".
+- **Keys are words**: "Super+Ctrl+Left", in the person's language, never the symbols of one maker's keyboard.
+- **A chord that can be changed** is a quiet button at the right of its row; while it waits for the new keys it is a field (12.8) with
+  its focus ring, which shows the keys held. Keys that cannot go are plain secondary text beside it. A refusal is a sentence under the row
+  that names who has the keys.
+- **The Shortcut Sheet** is a sheet of the shell (12.10), `panel.shortcutSheetWidth` wide: a search field, then two list wells side by side,
+  the app in front at the left and Grassfield at the right. Group titles are the menus' own names. It has one button, Done.
+- **The test** (R-0.4): the habit is one key that shows the shortcuts; the form is a sheet with a field that filters it, not a plate that
+  lasts as long as a key is held.
+
 ---
 
 ## 13. Words

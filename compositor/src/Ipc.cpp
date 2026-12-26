@@ -13,6 +13,7 @@
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
 #include "Plugin.hpp"
+#include "PresentationPointer.hpp"
 #include "Surfaces.hpp"
 #include "Stages.hpp"
 #include "Tiling.hpp"
@@ -227,7 +228,8 @@ namespace gf::ipc {
                                                 frameProbe::ready() && state().hyprctlFramesCommand != nullptr && state().hyprctlFramesStartCommand != nullptr,
                                                 appmenuAvailable(), tilingArrangeAvailable(), tileHoverAvailable(), tilingGroupsAvailable(),
                                                 sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable(),
-                                                monitorPresentedAvailable(), state().luaConfigRegistered, customLayoutsAvailable(), dragLayoutsAvailable(), keepOnTopAvailable());
+                                                monitorPresentedAvailable(), state().luaConfigRegistered, customLayoutsAvailable(), dragLayoutsAvailable(), keepOnTopAvailable(),
+                                                state().luaConfigRegistered);
             return gfc::capabilitiesJson(features);
         }
     } // namespace
@@ -387,6 +389,8 @@ namespace gf::ipc {
                         CGrassfieldTitlebar::onAppearanceChanged();
                     return;
                 }
+                if (key.ok && value.ok && presentation::config(key.view(), value.view()))
+                    return;
                 // Window tiling (core/Tiling.hpp): the switches of Desktop & Dock > Windows (tiling.md TL32).
                 if (const auto sw = key.ok && value.ok ? tiling::switchOf(key.view()) : std::nullopt) {
                     const auto on = tiling::parseBool(value.view());

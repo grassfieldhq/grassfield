@@ -8,9 +8,10 @@
 #             AppsController.show, Overview.show, Notifications.toggleCenter/openWidgetGallery, Dock.enterKeyboardMode,
 #             the four window commands (IPC target "windows"), Switcher.step, the exit cover (ExitCover.cover), Emoji &
 #             Symbols (Emoji.toggle, and Emoji.place once the pointer's answer came), the capture toolbar (Capture.show,
-#             and the capture it triggered once the toolbar is gone), the frozen screen (CaptureFrozen.follow);
+#             and the capture it triggered once the toolbar is gone), the frozen screen (CaptureFrozen.follow), Draw on Screen
+#             (CaptureDraw.begin);
 #   closing   each surface closes when the lock engages (Popups, Search, Apps, Notification Center, Overview, Dock keyboard
-#             mode, Switcher, the capture toolbar, the frozen screen);
+#             mode, Switcher, the capture toolbar, the frozen screen, Draw on Screen);
 #   routes    every IPC action that opens a surface goes through that entry point (search toggle, apps toggle/open,
 #             overview toggle/open, notifications toggleCenter, menubar open/panel, dock keyboard), and the screen corners
 #             call those IPC actions;
@@ -194,6 +195,20 @@ expect("shell/capture/CaptureFrozen.qml: Exclusive only while it shows", len(re.
        and re.search(r"keyboardFocus:\s*win\.shown\s*\?\s*WlrKeyboardFocus\.Exclusive\s*:\s*WlrKeyboardFocus\.None", frozen_code) is not None)
 expect("shell/capture/Capture.qml gives the frozen screen the lock state",
        re.search(r"CaptureFrozen\s*\{\s*id:\s*frozenScreen\s*controller:\s*root\s*locked:\s*root\.locked\s*\}", code(capture)) is not None)
+# ADR-0079 section 5: Draw on Screen, the same surfaces over the live screen. One place opens it (begin), which refuses while locked
+# first and while a security sheet may hold the keyboard; the lock and such a sheet close it, and closing erases the drawing.
+draw = read("shell/capture/CaptureDraw.qml")
+draw_code = code(draw)
+first_decision("shell/capture/CaptureDraw.qml", "begin", 'if (SessionState.refuses("screen drawing"))', lines=1)
+expect("shell/capture/CaptureDraw.qml: only begin() opens it, and not while a security sheet may hold the keyboard",
+       len(re.findall(r"\bopen\s*=\s*true\b", draw_code)) == 1
+       and re.search(r"if\s*\(SessionState\.securityKeyboard\s*\|\|\s*open\)\s*return;[\s\S]*?\bopen\s*=\s*true;", code(function(draw, "begin") or "")) is not None)
+expect("shell/capture/CaptureDraw.qml: a security sheet closes it",
+       re.search(r"onSecurityKeyboardChanged\(\)[^{]*\{\s*if\s*\(SessionState\.securityKeyboard\)\s*root\.close\(\);", draw_code) is not None)
+expect("shell/capture/CaptureDraw.qml: closing hides it, lets its pictures go and erases the drawing",
+       re.search(r"open\s*=\s*false;\s*thaw\(\);\s*drawing\.clear\(\);", code(function(draw, "close") or "")) is not None)
+expect("shell/capture/CaptureDraw.qml: Exclusive only while it is open", len(re.findall(r"WlrKeyboardFocus\.Exclusive", draw_code)) == 1
+       and re.search(r"keyboardFocus:\s*root\.open\s*\?\s*WlrKeyboardFocus\.Exclusive\s*:\s*WlrKeyboardFocus\.None", draw_code) is not None)
 # Opus re-review of the ADR-0045 security fixes (MINOR): the toolbar's per-display keyboard hand-over maps a surface as
 # Exclusive, which takes the keyboard from a polkit or secret sheet open over it. While SessionState.authorizing nothing is
 # made Exclusive: the toolbar asks for the keyboard only through holdsKeyboard, which is set true in followKeyboard after the
@@ -326,6 +341,7 @@ closes("shell/desktop/DesktopWidgets.qml", r"target:\s*SessionState.*?onLockedCh
 closes("shell/services/Emoji.qml", r"target:\s*SessionState.*?onLockedChanged.*?root\.placing\s*=\s*false;.*?root\.cancelInsert\(\"locked\"\)", "stops placing the panel and drops a waiting insertion when the session locks")
 closes("shell/capture/Capture.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*hide\(\);\s*\}", "closes the toolbar when the session locks")
 closes("shell/capture/CaptureFrozen.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*close\(\);\s*\}", "closes the frozen screen when the session locks")
+closes("shell/capture/CaptureDraw.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked\)\s*root\.close\(\)", "closes Draw on Screen when the session locks")
 
 # IPC actions route through the refusing entry points.
 def route(path, target, name, pattern):
@@ -887,7 +903,7 @@ for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.q
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
   shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
-  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/WindowSets.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/capture/CaptureFrozen.qml shell/services/PopupKinds.js \
+  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/WindowSets.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/capture/CaptureFrozen.qml shell/capture/CaptureDraw.qml shell/services/PopupKinds.js \
   shell/services/LockClient.qml; do
   mkdir -p "$mut/$(dirname "$f")"
   cp "$root/$f" "$mut/$f"
@@ -1033,6 +1049,11 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/capture/CaptureFrozen.qml#        if (next !== null && !SessionState.securityKeyboard)#        if (next !== null)' \
   'shell/capture/CaptureFrozen.qml#            if (SessionState.securityKeyboard)\n                root.answer("");#            ;' \
   'shell/capture/CaptureFrozen.qml#win.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None#WlrKeyboardFocus.Exclusive' \
+  'shell/capture/CaptureDraw.qml#        if (SessionState.refuses("screen drawing"))\n            return;#        ;' \
+  'shell/capture/CaptureDraw.qml#SessionState.securityKeyboard || open#open' \
+  'shell/capture/CaptureDraw.qml#            if (SessionState.locked)\n                root.close();#            ;' \
+  'shell/capture/CaptureDraw.qml#            if (SessionState.securityKeyboard)\n                root.close();#            ;' \
+  'shell/capture/CaptureDraw.qml#root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None#WlrKeyboardFocus.Exclusive' \
   'shell/capture/Capture.qml#        controller: root\n        locked: root.locked#        controller: root' \
   'shell/capture/CaptureToolbar.qml#            if (win.sheetOpen) {\n                win.holdsKeyboard = false;\n                return;\n            }\n#' \
   'shell/capture/CaptureToolbar.qml#                win.holdsKeyboard = win.wantsKeyboard && !win.sheetOpen;#                win.holdsKeyboard = win.wantsKeyboard;' \

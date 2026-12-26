@@ -106,6 +106,16 @@
           "type": "boolean",
           "description": "Flash the screen edge on an alert sound: every alert bell also lights the active display's edge in Highland Mist (cahier des charges section 13, Q-27).",
           "default": false
+        },
+        "showClicks": {
+          "type": "boolean",
+          "description": "Show Clicks: a ring opens where a pointer button is pressed, all the time (cahier des charges R-6.14.10). Needs the compositor extension.",
+          "default": false
+        },
+        "findPointer": {
+          "type": "boolean",
+          "description": "Find Pointer by a shake: shaking the pointer closes a ring on it (cahier des charges R-6.14.10). Needs the compositor extension; the key and Search find it either way.",
+          "default": true
         }
       }
     },
@@ -1521,6 +1531,11 @@
           "type": "boolean",
           "default": false,
           "description": "Options > Calm While Recording: banners are held back while a recording runs (a runtime silence: calm.on is never written). Replaces capture.recordDnd (read from it when absent)."
+        },
+        "showClicks": {
+          "type": "boolean",
+          "default": false,
+          "description": "Options > Show Clicks (recordings): a ring opens where a pointer button is pressed while the screen is recorded, and the recording shows it. Needs the compositor extension."
         },
         "historyRetention": {
           "type": "string",

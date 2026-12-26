@@ -28,6 +28,9 @@ Window {
     property string gfChromeRole: "settings"
     // False when the shell says the compositor plugin is absent: the minimize light is greyed (ADR-0015 Q4b).
     property bool canMinimize: true
+    // The plugin says where the clicks are and when the pointer is shaken (Accessibility > Display).
+    property bool canShowClicks: false
+    property bool canFindPointer: false
     // The title of the shown section (the toolbar's title, once the pane's heading has scrolled away; headingInView).
     readonly property string sectionTitle: {
         if (root.notificationApp !== "")
@@ -84,7 +87,7 @@ Window {
         {id: "default-apps", parent: "general", title: qsTr("Default Apps"), icon: "apps", keywords: qsTr("default apps web browser email mail reader terminal open documents with spreadsheets presentations pdf pictures music videos archives text code")},
         {id: "sharing", parent: "general", title: qsTr("Sharing"), icon: "transfer", keywords: qsTr("sharing remote login ssh server")},
         {id: "accessibility-zoom", parent: "accessibility", title: qsTr("Zoom"), icon: "zoom-in", keywords: qsTr("accessibility magnify magnifier zoom level larger screen")},
-        {id: "accessibility-display", parent: "accessibility", title: qsTr("Display"), icon: "eye", keywords: qsTr("accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill")},
+        {id: "accessibility-display", parent: "accessibility", title: qsTr("Display"), icon: "eye", keywords: qsTr("accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill find shake show clicks")},
         {id: "accessibility-motion", parent: "accessibility", title: qsTr("Motion"), icon: "motion", keywords: qsTr("accessibility reduce motion animations")},
         {id: "accessibility-alerts", parent: "accessibility", title: qsTr("Alerts"), icon: "flag", keywords: qsTr("accessibility hearing deaf alert sound flash screen edge visual alert")},
         {id: "accessibility-keyboard", parent: "accessibility", title: qsTr("Keyboard"), icon: "key", keywords: qsTr("accessibility sticky keys slow keys")},
@@ -170,7 +173,10 @@ Window {
 
     function readCapabilities(): void {
         const file = root.backend.readText(root.backend.capabilitiesFile);
-        root.canMinimize = WindowActions.minimizeAvailable(file.exists && file.ok ? file.text : "");
+        const text = file.exists && file.ok ? file.text : "";
+        root.canMinimize = WindowActions.minimizeAvailable(text);
+        root.canShowClicks = WindowActions.featureAvailable(text, "pointer-clicks");
+        root.canFindPointer = WindowActions.featureAvailable(text, "pointer-shake");
     }
 
     // The window goes away, closed (Ctrl+W, its close light: src/main.cpp only hides it, and the app lives on while About This
@@ -1163,6 +1169,8 @@ Window {
         id: accessibilityDisplayPage
         AccessibilityDisplayPage {
             store: cfg
+            canShowClicks: root.canShowClicks
+            canFindPointer: root.canFindPointer
         }
     }
 

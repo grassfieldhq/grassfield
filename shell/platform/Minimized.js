@@ -383,6 +383,8 @@ function shadowCall(colour, active, inactive) {
 // appearance: the appearance the shell shows (feature "appearance"): the compositor-drawn titlebars follow it (audit UX-06).
 // stagesEnabled: Settings windows.stages (feature "stages-available"; ADR-0013, owner decision D-4).
 // controlsSide: Settings windows.controlsSide (feature "capsule"; cahier des charges R-4.1.5): the side of the titlebar's capsule.
+// pointerClicks: whether the plugin says where each press of a pointer button is (feature "pointer-clicks"; PointerReports.qml).
+// pointerShake: whether it says that the pointer is being shaken (feature "pointer-shake").
 // accentColors: "accent,accentText,accentLine" of the appearance shown, each "#rrggbb" (feature "capsule"): the capsule's hover
 // tint and the horizon line of the active window (R-4.1.3, R-4.1.8), which the plugin's tokens cannot know (the accent is the
 // user's). A key's rule is its list of values, or a pattern.
@@ -400,6 +402,8 @@ var pluginConfig = {
     appearance: ["dark", "light"],
     stagesEnabled: ["true", "false"],
     controlsSide: ["left", "right"],
+    pointerClicks: ["true", "false"],
+    pointerShake: ["true", "false"],
     accentColors: /^#[0-9a-f]{6},#[0-9a-f]{6},#[0-9a-f]{6}$/
 };
 

@@ -19,6 +19,7 @@ TestCase {
             "hideDesktopIcons": ["boolean", false, null],
             "systemAudio": ["boolean", false, null],
             "recordCalm": ["boolean", false, null],
+            "showClicks": ["boolean", false, null],
             "historyRetention": ["string", "week", ["day", "week", "month"]],
             "format": ["string", "png", ["png", "jpeg", "webp"]],
             "standardResolution": ["boolean", false, null],
@@ -75,6 +76,8 @@ TestCase {
         compare(SettingsContract.DEFAULTS["capture.systemAudio"], false);
         compare(SettingsContract.DEFAULTS["capture.recordCalm"], false);
         compare(SettingsContract.DEFAULTS["capture.freeze"], false);
+        compare(SettingsContract.DEFAULTS["capture.showClicks"], false);
+        compare(SettingsContract.DEFAULTS["accessibility.showClicks"], false);
         compare(SettingsContract.DEFAULTS["capture.historyRetention"], "week");
     }
 }

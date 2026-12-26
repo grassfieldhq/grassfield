@@ -289,6 +289,8 @@ event titlebar-reveal: output revealed
 event layout-strip: state address output layout zone unfitZones
 event kept: windows
 event monitor-reapplied: monitor dpms
+event pointer-click: x y
+event pointer-shake: x y
 event frames: clock marks monitors name presented refreshHz renders t total unit what loop beats stalls work
 event frames-recording: ms recording
 event presented: monitors
@@ -308,7 +310,7 @@ feature decorations minimize config appmenu overview desktop-focus desktop-focus
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
 feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule tiling-custom-layouts tiling-drag-layouts
-feature keep-on-top
+feature keep-on-top pointer-clicks pointer-shake
 verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange layouts active_layouts layout_strip tile_popover move_to group_front split unsplit keep window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
 ```
 
@@ -440,3 +442,16 @@ Lot 10 of ADR-0079 (cahier R-6.14.9; docs/specs/compositor.md "Keep on Top"). Fe
 - Event `kept`: `{"windows":["<address>",…]}`, the whole set, the first kept first, after each request and each kept window that closes. A
   shell that starts, or sees a new `capabilities` event, asks for it with `state`.
 - The set belongs to a load of the plugin, and a window to the set until it closes or unmaps.
+
+## Amendment 2026-12-25: the places of the clicks and the shake (additive)
+For Show Clicks (ADR-0066 slices D1 and A11, ADR-0079 section 5). Feature `pointer-clicks` while `config` is
+registered: the shell may push `config("pointerClicks", "true" | "false")`. While it is `true`, each press of a pointer button posts
+`{"v":"gfc/1","type":"pointer-click","x":N,"y":N}`: where the pointer was, in layout coordinates, whole pixels. Nothing else is
+said (not the button, the window, a release, a motion, and never a key). Off at load, silent while the session is locked, and at most
+8 places at once, then 20 a second: what is over is dropped, so that a virtual pointer's flood leaves the event budget to the
+other events. Contract and mechanism: docs/specs/compositor.md FR63.
+
+For Find Pointer (ADR-0079 section 5): feature `pointer-shake`, always together with `pointer-clicks`, last in the list. While the shell
+pushed `config("pointerShake", "true")`, a shake of the pointer posts `{"v":"gfc/1","type":"pointer-shake","x":N,"y":N}`, where the
+pointer was when the shake was seen, at most once per 1.5 s; no path of the pointer is kept or sent. The ring then follows the pointer by
+Hyprland's own `cursorpos`, which is also how the key and Search find it without the plugin. Contract: docs/specs/compositor.md FR64.

@@ -691,6 +691,12 @@ ShellRoot {
         activeAsync: Settings.visualAlert && !root.deferredHeld
         EdgeFlashWindow {}
     }
+    // The pointer's marks (Show Clicks and Find Pointer, ADR-0079 section 5; docs/specs/capture-suite.md § 3.4): built while they are asked
+    // for, and mapped only while one shows.
+    LazyLoader {
+        activeAsync: (PointerMarks.clicksOn || PointerMarks.finding) && !root.deferredHeld
+        PointerMarksWindow {}
+    }
     // Log Out, Restart and Shut Down end under one fade to the ground (ADR-0040 ID-10; grassfield-session-end asks for it).
     // Built right after "started", not before (ADR-0056, R1): nothing asks for it at login, and its IPC target "session" is there
     // within a tick of the first frame, long before a person can end the session.
@@ -1200,18 +1206,19 @@ ShellRoot {
         }
     }
 
-    // Opening Overview, Apps, Search, the app switcher, the capture toolbar, the Layout Editor or the part picker closes the others: the
-    // keyboard follows the visible top surface.
+    // Opening Overview, Apps, Search, the app switcher, the capture toolbar, the Layout Editor, the part picker or Draw on Screen closes
+    // the others: the keyboard follows the visible top surface. What captures the screen leaves the drawing: it is captured with it.
     ExclusiveSurfaces {
         surfaces: [
             {target: root.overviewSurface, close: () => root.overviewSurface.requestCloseForOther()},
             {target: root.appsSurface, close: () => root.appsSurface.hide()},
             {target: root.searchSurface, close: () => root.searchSurface.hide()},
             {target: switcher, close: () => switcher.cancel()},
-            {target: root.captureSurface, close: () => root.captureSurface.hide()},
+            {target: root.captureSurface, over: true, close: () => root.captureSurface.hide()},
             {target: layoutEditor, close: () => layoutEditor.hide()},
             {target: partPicker, close: () => partPicker.hide()},
-            {target: root.captureSurface ? root.captureSurface.frozen : null, close: () => root.captureSurface.frozen.answer("")}
+            {target: root.captureSurface ? root.captureSurface.frozen : null, over: true, close: () => root.captureSurface.frozen.answer("")},
+            {target: root.captureSurface ? root.captureSurface.drawing : null, under: true, close: () => root.captureSurface.drawing.close()}
         ]
     }
 

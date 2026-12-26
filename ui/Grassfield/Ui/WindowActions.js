@@ -133,3 +133,14 @@ function minimizeAvailable(text) {
         return true;
     return o.features.indexOf("minimize") >= 0;
 }
+
+// Whether the compositor plugin says, in the same file, that it offers `feature`: an option it needs is not shown without it
+// (ADR-0066 D-8), so anything but a readable file that lists it is a no.
+function featureAvailable(text, feature) {
+    try {
+        const o = JSON.parse(text);
+        return !!o && o.v === 1 && o.pluginPresent === true && Array.isArray(o.features) && o.features.indexOf(feature) >= 0;
+    } catch (e) {
+        return false;
+    }
+}

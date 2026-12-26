@@ -224,8 +224,10 @@ if [[ ${GRASSFIELD_UNIT_ENV:-} == 1 ]]; then
   done
 fi
 
-# Grassfield.I18n (ui/i18n) and the compiled catalogs (scripts/dev/i18n-build.sh), rebuilt when stale.
+# Grassfield.I18n (ui/i18n), Grassfield.Drawing (ui/drawing) and the compiled catalogs (scripts/dev/i18n-build.sh), rebuilt when
+# stale. Without the drawing module the shell only lacks Draw on Screen.
 "$root/ui/i18n/build-direct.sh" >&2
+"$root/ui/drawing/build-direct.sh" >&2 || echo "shell-run: Grassfield.Drawing did not build: no Draw on Screen" >&2
 "$root/scripts/dev/i18n-build.sh" >&2
 
 # grassfield-stack-helper (ADR-0025, the Dock's folder stacks): built when missing or older than its sources or Files'

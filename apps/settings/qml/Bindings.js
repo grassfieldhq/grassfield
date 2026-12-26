@@ -17,8 +17,8 @@ const NAMES = {
     "bracketleft": QT_TRANSLATE_NOOP("Bindings", "["), "bracketright": QT_TRANSLATE_NOOP("Bindings", "]"),
     // The key above Tab, bound by keycode so that it works on every layout (grave on US, a different symbol on AZERTY).
     "code:49": QT_TRANSLATE_NOOP("Bindings", "Key above Tab"),
-    // The 8, = and - keys of the zoom shortcuts, also by keycode.
-    "code:17": QT_TRANSLATE_NOOP("Bindings", "8"), "code:21": QT_TRANSLATE_NOOP("Bindings", "="), "code:20": QT_TRANSLATE_NOOP("Bindings", "-"),
+    // The 8, = and - keys of the zoom shortcuts and the 9 of Find Pointer, also by keycode.
+    "code:17": QT_TRANSLATE_NOOP("Bindings", "8"), "code:18": QT_TRANSLATE_NOOP("Bindings", "9"), "code:21": QT_TRANSLATE_NOOP("Bindings", "="), "code:20": QT_TRANSLATE_NOOP("Bindings", "-"),
     // The U, I, J and K keys of the tiling quarters, by keycode (the same place on QWERTY and AZERTY).
     "code:30": QT_TRANSLATE_NOOP("Bindings", "U"), "code:31": QT_TRANSLATE_NOOP("Bindings", "I"),
     "code:44": QT_TRANSLATE_NOOP("Bindings", "J"), "code:45": QT_TRANSLATE_NOOP("Bindings", "K"),
@@ -63,6 +63,7 @@ const DESCRIPTIONS = [
     QT_TRANSLATE_NOOP("Bindings", "Move the window to the display on the left"),
     QT_TRANSLATE_NOOP("Bindings", "Move the window to the display on the right"),
     QT_TRANSLATE_NOOP("Bindings", "Show the tiling options of the window"),
+    QT_TRANSLATE_NOOP("Bindings", "Find the pointer"),
     QT_TRANSLATE_NOOP("Bindings", "Arrange the windows in the active layout"),
     QT_TRANSLATE_NOOP("Bindings", "Use the next layout on this desktop"),
     QT_TRANSLATE_NOOP("Bindings", "Use the previous layout on this desktop"),

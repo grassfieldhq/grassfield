@@ -176,9 +176,10 @@ if want headless && compgen -G "tests/security/tst_*.qml" >/dev/null; then
 fi
 # Quickshell-level tests (real stores and files, reloads, hostile files): each tests/shell/<name>/shell.qml and
 # tests/security/<name>/shell.qml prints PASS/FAIL. Run offscreen and detached from any compositor session.
-# The i18n tests import the Grassfield.I18n plugin and read the compiled catalogs.
+# The i18n tests import the Grassfield.I18n plugin and read the compiled catalogs; Draw on Screen imports Grassfield.Drawing.
 if want headless; then
   ui/i18n/build-direct.sh >/dev/null
+  ui/drawing/build-direct.sh >/dev/null
   scripts/dev/i18n-build.sh >/dev/null
 fi
 for dir in tests/shell/*/ tests/security/*/; do
@@ -262,7 +263,7 @@ done
 # (every suite should be listed; one that is not goes to its position K mod N) and keep the sums even.
 declare -A gtest_shard4=(
   [tests/unit/files]=0 [tests/unit/preview]=0 [tests/unit/secrets-handover]=0 [tests/unit/portal-settings]=0 [tests/unit/memos]=0
-  [tests/unit/store]=1 [tests/unit/menu-bridge]=1 [tests/unit/timezones]=1
+  [tests/unit/store]=1 [tests/unit/menu-bridge]=1 [tests/unit/timezones]=1 [tests/unit/drawing]=1
   [tests/unit/activity]=2 [tests/unit/prompter]=2 [tests/unit/stack-helper]=2
   [tests/unit/portal]=3 [tests/unit/settings]=3 [tests/unit/wallpaper-tool]=3 [tests/unit/clipboard-helper]=3 [tests/unit/screenshot]=3
 )
@@ -315,6 +316,10 @@ gtest_suite tests/unit/wallpaper-tool "apps/wallpaper-tool/build-direct.sh --tes
 # here, then again with ASan and UBSan.
 gtest_suite tests/unit/timezones "ui/i18n/build-direct.sh --tests >/dev/null && ui/i18n/build-direct.sh --tests --asan >/dev/null" \
   "QT_QPA_PLATFORM=offscreen .dev/build/timezones-unit-tests --gtest_brief=1" "QT_QPA_PLATFORM=offscreen .dev/build/timezones-unit-tests-asan --gtest_brief=1"
+# Grassfield.Drawing (Draw on Screen, ADR-0079 section 5): the capture editor's drawing code behind the shell's four tools, built
+# here, then again with ASan and UBSan.
+gtest_suite tests/unit/drawing "ui/drawing/build-direct.sh --tests >/dev/null && ui/drawing/build-direct.sh --tests --asan >/dev/null" \
+  ".dev/build/drawing-unit-tests --gtest_brief=1" ".dev/build/drawing-unit-tests-asan --gtest_brief=1"
 # grassfield-stack-helper (ADR-0025) logic: the orders, the window, the scan, the race of a vanishing file, the escaping: built
 # here, then again with ASan and UBSan. The process itself is tests/shell/stack_helper.sh.
 gtest_suite tests/unit/stack-helper "apps/stack-helper/build-direct.sh --tests >/dev/null && apps/stack-helper/build-direct.sh --tests --asan" \

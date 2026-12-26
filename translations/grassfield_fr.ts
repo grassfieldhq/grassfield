@@ -434,6 +434,22 @@
         <translation>Pointeur</translation>
     </message>
     <message>
+        <source>Shake to find the pointer</source>
+        <translation>Secouer pour retrouver le pointeur</translation>
+    </message>
+    <message>
+        <source>A ring closes on the pointer when you shake it.</source>
+        <translation>Un anneau se referme sur le pointeur quand vous le secouez.</translation>
+    </message>
+    <message>
+        <source>Show clicks</source>
+        <translation>Montrer les clics</translation>
+    </message>
+    <message>
+        <source>A ring opens where you press a button, on the screen and in what you share or record.</source>
+        <translation>Un anneau s’ouvre là où vous appuyez sur un bouton, à l’écran et dans ce que vous partagez ou enregistrez.</translation>
+    </message>
+    <message>
         <source>Applying the new pointer colours…</source>
         <translation>Application des nouvelles couleurs du pointeur…</translation>
     </message>
@@ -2730,6 +2746,10 @@
         <translation>8</translation>
     </message>
     <message>
+        <source>9</source>
+        <translation>9</translation>
+    </message>
+    <message>
         <source>U</source>
         <translation>U</translation>
     </message>
@@ -3032,6 +3052,10 @@
     <message>
         <source>Emoji &amp; Characters</source>
         <translation>Émojis et caractères</translation>
+    </message>
+    <message>
+        <source>Find the pointer</source>
+        <translation>Retrouver le pointeur</translation>
     </message>
     <message>
         <source>Keyboard brightness down</source>
@@ -4221,6 +4245,46 @@
         <translation>pixels</translation>
     </message>
     <message>
+        <source>Find Pointer</source>
+        <translation>Retrouver le pointeur</translation>
+    </message>
+    <message>
+        <source>cursor</source>
+        <translation>curseur</translation>
+    </message>
+    <message>
+        <source>mouse</source>
+        <translation>souris</translation>
+    </message>
+    <message>
+        <source>Turn Show Clicks On</source>
+        <translation>Montrer les clics</translation>
+    </message>
+    <message>
+        <source>Turn Show Clicks Off</source>
+        <translation>Ne plus montrer les clics</translation>
+    </message>
+    <message>
+        <source>pointer</source>
+        <translation>pointeur</translation>
+    </message>
+    <message>
+        <source>presentation</source>
+        <translation>présentation</translation>
+    </message>
+    <message>
+        <source>Draw on Screen</source>
+        <translation>Annoter l’écran</translation>
+    </message>
+    <message>
+        <source>annotate</source>
+        <translation>annoter</translation>
+    </message>
+    <message>
+        <source>pen</source>
+        <translation>crayon</translation>
+    </message>
+    <message>
         <source>window</source>
         <translation>fenêtre</translation>
     </message>
@@ -4561,6 +4625,17 @@
     </message>
 </context>
 <context>
+    <name>CaptureDraw</name>
+    <message>
+        <source>Draw on Screen</source>
+        <translation>Annoter l’écran</translation>
+    </message>
+    <message>
+        <source>Drag to draw. Esc erases the drawing and closes.</source>
+        <translation>Faites glisser pour dessiner. Échap efface le dessin et ferme.</translation>
+    </message>
+</context>
+<context>
     <name>CaptureFrozen</name>
     <message>
         <source>Frozen Screen</source>
@@ -4717,6 +4792,10 @@
         <translation>Calme pendant l’enregistrement</translation>
     </message>
     <message>
+        <source>Show Clicks</source>
+        <translation>Montrer les clics</translation>
+    </message>
+    <message>
         <source>Capture the Last Area Again</source>
         <translation>Capturer à nouveau la dernière zone</translation>
     </message>
@@ -4755,6 +4834,10 @@
     <message>
         <source>Ruler</source>
         <translation>Règle</translation>
+    </message>
+    <message>
+        <source>Draw on Screen</source>
+        <translation>Annoter l’écran</translation>
     </message>
     <message>
         <source>Record</source>
@@ -6020,6 +6103,81 @@
     <message>
         <source>Quit</source>
         <translation>Quitter</translation>
+    </message>
+</context>
+<context>
+    <name>DrawBar</name>
+    <message>
+        <source>Pen</source>
+        <translation>Crayon</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Flèche</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Rectangle</translation>
+    </message>
+    <message>
+        <source>Highlighter</source>
+        <translation>Surligneur</translation>
+    </message>
+    <message>
+        <source>Red</source>
+        <translation>Rouge</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Orange</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Jaune</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Vert</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Bleu</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>Violet</translation>
+    </message>
+    <message>
+        <source>Graphite</source>
+        <translation>Graphite</translation>
+    </message>
+    <message>
+        <source>Draw on Screen</source>
+        <translation>Annoter l’écran</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Erase and Close (Esc)</source>
+        <translation>Effacer et fermer (Échap)</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Couleur</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Freeze the Screen</source>
+        <translation>Figer l’écran</translation>
     </message>
 </context>
 <context>
@@ -11162,10 +11320,6 @@
         <translation>Affichage</translation>
     </message>
     <message>
-        <source>accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill</source>
-        <translation>accessibilité contraste transparence taille du texte plus grand pointeur curseur taille souris grand couleur contour remplissage</translation>
-    </message>
-    <message>
         <source>Motion</source>
         <translation>Mouvement</translation>
     </message>
@@ -11364,6 +11518,10 @@
     <message>
         <source>language region formats locale date number first day of week calendar text in images text recognition qr code</source>
         <translation>langue région formats paramètres régionaux date nombre premier jour de la semaine calendrier texte dans les images reconnaissance de texte code qr</translation>
+    </message>
+    <message>
+        <source>accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill find shake show clicks</source>
+        <translation>accessibilité contraste transparence taille du texte plus grand pointeur curseur taille souris grand couleur contour remplissage retrouver secouer montrer clics</translation>
     </message>
     <message>
         <source>Clear your clipboard history?</source>
