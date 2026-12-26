@@ -50,7 +50,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/folderstylelogic.cpp ${GF_FILES_SRC}/folderstylelogic.h
     ${GF_FILES_SRC}/folderstylestore.cpp ${GF_FILES_SRC}/folderstylestore.h
     ${GF_FILES_SRC}/folderviews.cpp ${GF_FILES_SRC}/folderviews.h
-    ${GF_FILES_SRC}/windowsstore.cpp ${GF_FILES_SRC}/windowsstore.h ${GF_FILES_SRC}/templates.cpp ${GF_FILES_SRC}/templates.h
+    ${GF_FILES_SRC}/windowsstore.cpp ${GF_FILES_SRC}/windowsstore.h ${GF_FILES_SRC}/templates.cpp ${GF_FILES_SRC}/templates.h ${GF_FILES_SRC}/transferqueue.cpp ${GF_FILES_SRC}/transferqueue.h
     ${GF_FILES_SRC}/trashage.cpp ${GF_FILES_SRC}/trashage.h
     ${GF_FILES_SRC}/imagerotate.cpp ${GF_FILES_SRC}/imagerotate.h
     ${GF_FILES_SRC}/picturecopy.cpp ${GF_FILES_SRC}/picturecopy.h ${GF_FILES_SRC}/picturejob.cpp ${GF_FILES_SRC}/picturejob.h

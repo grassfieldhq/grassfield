@@ -1244,6 +1244,23 @@ column view by their edge (`PaneEdge.qml`).
   too narrow for a chosen width, the pane is narrower for that time and the choice is kept.
 - The Open and Save panels keep the usual sidebar.
 
+## Transfers
+
+R-6.13.3, R-6.13.9, R-6.13.12 (audit of 2026-12-25, E3.2; FP-68). A transfer is a copy or a move the person started: Paste, Move Item Here, a drop, Duplicate, and Copy or
+Move to the other folder. Its window (`ProgressWindow.qml`) shows it once it has run for `files.progressShowDelay`, and **View > Show Transfers** (also in the menu of
+a folder's background while one runs) brings back the window when it was closed. The Trash, Compress and the rest are shown there too, without what follows: they are
+short, or KIO can't stop them for a moment.
+
+- **What it says**: what goes where, the amounts, the speed and the time left.
+- **Pause and Resume**, for each transfer, also in the menu bar's In Progress item. KIO stops between two files, not in the middle of one: the file it had begun is copied to its end
+  (measured: 3 GB written after the pause, for one file of 3 GB; nothing more once the file is done). So the line says "Paused after the current file". A question
+  that a paused transfer has asked can be answered; the answer is given to it when it goes on.
+- **One at a time**: a box under the list, shown when there are two transfers or more, off until it is chosen and then kept (`transfers/oneAtATime` in `Grassfield/Files`). The first one runs, the others
+  wait for their turn. **Move Up** changes their order, **Start Now** gives one the first place, and a paused one gives its turn to the next (`transferqueue.h`). A
+  transfer that waits for an answer keeps its turn.
+- **No window, no pause**: when the last window of Files closes, a paused transfer goes on. Files would else stay in the session, unseen, for a copy that never
+  ends. A transfer paused from the menu bar opens the window.
+
 ## Two folders
 
 R-6.13.13, R-6.13.9 (audit of 2026-12-25, E3.1; decision Q-70). One window shows two folders face to face. One folder stays the default form.

@@ -1535,6 +1535,8 @@ FocusScope {
         items.push({id: "selectionCard", text: root.win.selectionCard ? qsTr("Hide Selection Card") : qsTr("Show Selection Card"), shortcut: qsTr("Ctrl+Alt+I")});
         items.push({separator: true});
         items.push({id: "viewOptions", text: qsTr("View Options"), shortcut: qsTr("Ctrl+J")});
+            if (root.app.jobs.length > 0)
+                items.push({id: "transfers", text: qsTr("Show Transfers")});
         items.push({id: "settings", text: qsTr("Files Settings…"), shortcut: qsTr("Ctrl+,")});
         return items;
     }
@@ -1711,6 +1713,9 @@ FocusScope {
             break;
         case "newWindow":
             root.win.manager.newWindow(model.selectedUrls()[0], null);
+            break;
+        case "transfers":
+            root.win.manager.showTransfers();
             break;
         case "beside":
             root.win.openBeside(model.selectedUrls()[0]);

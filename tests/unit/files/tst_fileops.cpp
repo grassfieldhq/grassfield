@@ -987,6 +987,68 @@ TEST_F(FileOps, ItemsGoStraightIntoTheOtherFolder)
     app.cancelCut();
 }
 
+// Pause, Resume and One at a time on real copies (docs/specs/files.md, "Transfers"): a paused copy writes nothing, gives its turn, and ends once
+// it goes on.
+TEST_F(FileOps, APausedCopyWaitsAndGivesItsTurn)
+{
+    FilesApp app(QList<QUrl>{});
+    const bool before = app.oneTransferAtATime();
+    app.setOneTransferAtATime(true);
+    QDir().mkpath(d("first"));
+    QDir().mkpath(d("to"));
+    QDir().mkpath(d("other"));
+    for (int i = 0; i < 40; ++i)
+        write(d("first") + QStringLiteral("/%1").arg(i), QByteArray(1000, 'x'));
+    write(d("second.txt"), "2");
+    const auto states = [&app] {
+        QStringList out;
+        for (const QVariant &job : app.jobs())
+            out << job.toMap().value(QStringLiteral("state")).toString();
+        return out.join(QLatin1Char(' ')).toStdString();
+    };
+    app.transfer({url(d("first"))}, url(d("to")), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return app.jobs().size() == 1; }));
+    const int first = app.jobs().constFirst().toMap().value(QStringLiteral("id")).toInt();
+    app.pauseJob(first);
+    EXPECT_EQ(states(), "paused");
+    app.transfer({url(d("second.txt"))}, url(d("other")), nullptr, true);
+    ASSERT_TRUE(waitFor([&] { return read(d("other/second.txt")) == QByteArray("2") && app.jobs().size() == 1; })) << "the second one has the turn";
+    EXPECT_EQ(states(), "paused");
+    waitFor([] { return false; }, 300);
+    EXPECT_FALSE(present(d("to/first/39")));
+
+    app.resumeJobs();
+    ASSERT_TRUE(waitFor([&] { return app.jobs().isEmpty(); }));
+    EXPECT_EQ(QDir(d("to/first")).entryList(QDir::Files).size(), 40);
+
+    // Two that start together: the second waits, and Stop takes it out of the order.
+    app.transfer({url(d("first"))}, url(d("other")), nullptr, false);
+    app.transfer({url(d("to/first/1"))}, url(d("other")), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return app.jobs().size() == 2; }));
+    EXPECT_EQ(states(), "running waiting");
+    app.cancelJob(app.jobs().constLast().toMap().value(QStringLiteral("id")).toInt());
+    ASSERT_TRUE(waitFor([&] { return app.jobs().isEmpty(); }));
+    EXPECT_EQ(QDir(d("other/first")).entryList(QDir::Files).size(), 40);
+    waitFor([] { return false; }, 300);
+    EXPECT_FALSE(present(d("other/1"))) << "stopped before it had started";
+
+    // Stopped once it waits.
+    app.transfer({url(d("first"))}, url(d("other/first")), nullptr, false);
+    app.transfer({url(d("to/first/2"))}, url(d("other")), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return app.jobs().size() == 2; }));
+    app.pauseJob(app.jobs().constFirst().toMap().value(QStringLiteral("id")).toInt());
+    app.pauseJob(app.jobs().constLast().toMap().value(QStringLiteral("id")).toInt());
+    waitFor([] { return false; }, 300);
+    EXPECT_EQ(states(), "paused paused");
+    EXPECT_FALSE(present(d("other/2")));
+    for (int left = 2; left > 0; --left)
+        app.cancelJob(app.jobs().constFirst().toMap().value(QStringLiteral("id")).toInt());
+    waitFor([] { return false; }, 300);
+    EXPECT_TRUE(app.jobs().isEmpty());
+    EXPECT_FALSE(present(d("other/2")));
+    app.setOneTransferAtATime(before);
+}
+
 // New File: an empty text file or a copy of a template, under a free name, twice in a row too; one Undo moves it to the Trash with
 // what was written in it, Redo brings it back.
 TEST_F(FileOps, ANewFileIsAFreeNameAndOneUndoStep)

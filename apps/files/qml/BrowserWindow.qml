@@ -1441,6 +1441,8 @@ Window {
                 text: {
                     if (browserWin.notice !== "")
                         return browserWin.notice;
+                    if (browserWin.app.jobs.length > 0 && browserWin.app.jobs.every(job => job.state === "paused"))
+                        return qsTr("Paused");
                     if (browserWin.app.activity !== "")
                         return browserWin.app.activityPercent >= 0 ? qsTr("%1 %2%").arg(browserWin.app.activity).arg(browserWin.app.activityPercent) : browserWin.app.activity;
                     const f = browserWin.folder;

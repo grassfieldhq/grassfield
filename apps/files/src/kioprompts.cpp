@@ -227,10 +227,16 @@ void KioPrompts::reply(int id, const QVariantMap &reply)
             emit currentChanged();
         // After the caller returns: KIO connects to some answers only once it has asked (the certificate's,
         // usernotificationhandler.cpp:136-140), and a sheet may answer as it opens (a kind it does not know).
-        QTimer::singleShot(0, this, [p, reply] {
+        const auto give = [p, reply] {
             if (!p.owned || (p.owner && !*p.ended))
                 p.answer(reply);
-        });
+        };
+        // A copy the person paused (docs/specs/files.md, "Transfers") would go on with its answer: the answer waits with it.
+        if (auto *job = qobject_cast<KJob *>(p.owner.data()); job && job->isSuspended()) {
+            connect(job, &KJob::resumed, this, [this, give] { QTimer::singleShot(0, this, give); }, Qt::SingleShotConnection);
+            return;
+        }
+        QTimer::singleShot(0, this, give);
         return;
     }
 }

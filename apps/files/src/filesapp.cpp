@@ -326,12 +326,19 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     m_progressTimer.setInterval(kProgressDelayMs);
     connect(&m_progressTimer, &QTimer::timeout, this, &FilesApp::publishJobs);
     // The jobs in the menu bar (ADR-0052): Stop there stops the job as the Copy window's button does.
+    m_transfers.setOneAtATime(m_settings.value(QStringLiteral("transfers/oneAtATime"), false).toBool());
     m_ongoing = new grassfield::apps::OngoingPublisher(this);
     connect(m_ongoing, &grassfield::apps::OngoingPublisher::actionInvoked, this, [this](const QString &id, const QString &action) {
         bool ok = false;
         const int job = id.startsWith(QLatin1String("copy-")) ? id.mid(5).toInt(&ok) : 0;
-        if (action == QLatin1String("stop") && ok)
+        if (!ok)
+            return;
+        if (action == QLatin1String("stop"))
             cancelJob(job);
+        else if (action == QLatin1String("pause"))
+            pauseJob(job);
+        else if (action == QLatin1String("resume"))
+            resumeJob(job);
     });
     qApp->installEventFilter(this);
 
@@ -2462,6 +2469,7 @@ void FilesApp::startPaste(const QList<QUrl> &urls, bool cut, const QUrl &destina
     }
     track(job, countText(cut ? tr("Moving 1 item…") : tr("Copying 1 item…"), cut ? tr("Moving %n items…", "", int(urls.size())) : tr("Copying %n items…", "", int(urls.size())), urls.size()),
           cut ? tr("Moving") : tr("Copying"), urls, destination);
+    enqueueTransfer(job);
 }
 
 void FilesApp::trash(const QList<QUrl> &urls)
@@ -3501,15 +3509,32 @@ void FilesApp::publishJobs()
     QHash<QString, grassfield::apps::OngoingActivity> activities;
     QVariantList list;
     QList<JobProgress> rows = m_progress.values();
-    std::sort(rows.begin(), rows.end(), [](const JobProgress &a, const JobProgress &b) { return a.id < b.id; });
+    // The copies and moves in their order, then what else runs, the oldest first.
+    std::sort(rows.begin(), rows.end(), [this](const JobProgress &a, const JobProgress &b) {
+        const qsizetype pa = m_transfers.place(a.id), pb = m_transfers.place(b.id);
+        if (pa >= 0 && pb >= 0)
+            return pa < pb;
+        return (pa >= 0) != (pb >= 0) ? pa >= 0 : a.id < b.id;
+    });
     for (const JobProgress &p : std::as_const(rows)) {
         // Finder-Copy: "Copying “name” to “Desktop”", then "41.9 MB of 111.6 MB – About 10 seconds".
         QString title = FileLogic::copyTitle(p.verb, p.item, p.count, p.destination);
         if (title.isEmpty())
             title = p.activity;
-        const QString detail = FileLogic::copyDetail(p.processed, p.total, p.speed, p.percent);
-        const int percent = FileLogic::copyPercent(p.processed, p.total, p.percent);
-        list.append(QVariantMap{{QStringLiteral("id"), int(p.id)}, {QStringLiteral("title"), title}, {QStringLiteral("detail"), detail}, {QStringLiteral("percent"), percent}});
+        const bool transfer = m_transfers.contains(p.id);
+        const auto state = transfer ? m_transfers.state(p.id) : TransferQueue::State::Running;
+        const bool runs = state == TransferQueue::State::Running;
+        const QString detail = runs                                   ? FileLogic::copyDetail(p.processed, p.total, p.speed, p.percent)
+                               : state == TransferQueue::State::Paused ? FileLogic::pausedDetail(p.processed, p.total)
+                                                                       : tr("Waiting for its turn");
+        // One that does not run shows no sweep: nothing goes on.
+        const int percent = runs ? FileLogic::copyPercent(p.processed, p.total, p.percent) : qMax(0, FileLogic::copyPercent(p.processed, p.total, p.percent));
+        list.append(QVariantMap{{QStringLiteral("id"), int(p.id)},
+                                {QStringLiteral("title"), title},
+                                {QStringLiteral("detail"), detail},
+                                {QStringLiteral("percent"), percent},
+                                {QStringLiteral("transfer"), transfer},
+                                {QStringLiteral("state"), runs ? QStringLiteral("running") : state == TransferQueue::State::Paused ? QStringLiteral("paused") : QStringLiteral("waiting")}});
         // The same row as an ongoing activity (ADR-0052): the bar sweeps while the job tells no amount.
         grassfield::apps::OngoingActivity a;
         a.kind = QStringLiteral("transfer");
@@ -3517,6 +3542,9 @@ void FilesApp::publishJobs()
         a.subtitle = detail;
         a.progress = percent >= 0 ? qBound(0, percent, 100) / 100.0 : -1;
         a.actions = {{QStringLiteral("stop"), tr("Stop")}};
+        if (transfer)
+            a.actions.append(runs ? grassfield::apps::OngoingButton{QStringLiteral("pause"), tr("Pause")}
+                                  : grassfield::apps::OngoingButton{QStringLiteral("resume"), state == TransferQueue::State::Paused ? tr("Resume") : tr("Start Now")});
         activities.insert(QStringLiteral("copy-%1").arg(p.id), a);
     }
     if (m_ongoing)
@@ -3536,6 +3564,68 @@ void FilesApp::cancelJob(int id)
             return;
         }
     }
+}
+
+void FilesApp::enqueueTransfer(KJob *job)
+{
+    const auto it = m_progress.constFind(job);
+    if (it == m_progress.cend())
+        return;
+    m_transfers.add(it->id);
+    applyTransfers();
+}
+
+void FilesApp::applyTransfers()
+{
+    const auto jobs = m_progress.keys();
+    // What stops first, so that no two run together for a moment.
+    for (const bool stop : {true, false}) {
+        for (KJob *job : jobs) {
+            const quint64 id = m_progress.value(job).id;
+            if (!m_transfers.contains(id))
+                continue;
+            const bool runs = m_transfers.state(id) == TransferQueue::State::Running;
+            if (stop && !runs && !job->isSuspended())
+                job->suspend();
+            else if (!stop && runs && job->isSuspended())
+                job->resume();
+        }
+    }
+    publishJobs();
+}
+
+void FilesApp::pauseJob(int id)
+{
+    m_transfers.pause(quint64(id));
+    applyTransfers();
+}
+
+void FilesApp::resumeJob(int id)
+{
+    m_transfers.resume(quint64(id));
+    applyTransfers();
+}
+
+void FilesApp::moveJobUp(int id)
+{
+    m_transfers.moveUp(quint64(id));
+    applyTransfers();
+}
+
+void FilesApp::resumeJobs()
+{
+    m_transfers.resumeAll();
+    applyTransfers();
+}
+
+void FilesApp::setOneTransferAtATime(bool on)
+{
+    if (on == m_transfers.oneAtATime())
+        return;
+    m_settings.setValue(QStringLiteral("transfers/oneAtATime"), on);
+    m_transfers.setOneAtATime(on);
+    emit prefsChanged();
+    applyTransfers();
 }
 
 void FilesApp::moveHere(const QUrl &destination, QObject *folder)
@@ -3604,6 +3694,7 @@ void FilesApp::startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const
     attachDelegate(job);
     KIO::FileUndoManager::self()->recordCopyJob(job);
     track(job, countText(tr("Moving 1 item…"), tr("Moving %n items…", "", int(sources.size())), sources.size()), tr("Moving"), sources, dest);
+    enqueueTransfer(job);
     // The folders' looks follow them to where the job really put them, as after a drop.
     auto done = std::make_shared<QList<QPair<QUrl, QUrl>>>();
     connect(job, &KIO::CopyJob::copyingDone, this, [target, done](KIO::Job *, const QUrl &from, const QUrl &to, const QDateTime &, bool directory, bool renamed) {
@@ -3903,6 +3994,7 @@ void FilesApp::duplicate(const QList<QUrl> &urls, QObject *folder)
             }
         });
         track(job, tr("Duplicating “%1”…").arg(FileLogic::displayName(url.fileName())));
+        enqueueTransfer(job);
     }
 }
 
@@ -4003,6 +4095,7 @@ void FilesApp::startDrop(const QList<QUrl> &sources, const QUrl &dest, Qt::Keybo
     }
     track(job, countText(copy ? tr("Copying 1 item…") : tr("Moving 1 item…"), copy ? tr("Copying %n items…", "", int(sources.size())) : tr("Moving %n items…", "", int(sources.size())), sources.size()),
           copy ? tr("Copying") : tr("Moving"), sources, dest);
+    enqueueTransfer(job);
 }
 
 void FilesApp::undo()
@@ -5415,15 +5508,26 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
     // started after two seconds, and its window then showed no amounts at all. A paste that is a rename, or of data, has none.
     if (auto *paste = qobject_cast<KIO::PasteJob *>(job)) {
         connect(paste, &KIO::PasteJob::copyJobStarted, this, [this, tracked = QPointer<KJob>(job)](KIO::CopyJob *copy) {
-            if (tracked && copy && m_progress.contains(tracked))
-                followAmounts(tracked, copy);
+            if (!tracked || !copy)
+                return;
+            // Stopped before it had started its copy: KIO starts it all the same, a moment later. It is held, then stopped too.
+            if (!m_progress.contains(tracked)) {
+                copy->suspend();
+                QTimer::singleShot(0, copy, [copy] { copy->kill(); });
+                return;
+            }
+            followAmounts(tracked, copy);
+            // Paused, or waiting for its turn, before it had started its copy.
+            if (tracked->isSuspended())
+                copy->suspend();
         });
     } else if (!qobject_cast<KIO::CopyJob *>(job)) {
         forwardSubjobAmounts(job, 40);
     }
-    connect(job, &QObject::destroyed, this, [this, job] {
+    connect(job, &QObject::destroyed, this, [this, job, id = progress.id] {
         m_progress.remove(job);
-        publishJobs();
+        m_transfers.remove(id);
+        applyTransfers();
     });
     connect(job, &KJob::percentChanged, this, [this, job](KJob *, unsigned long percent) {
         if (!m_jobs.isEmpty() && m_jobs.last() == job) {
@@ -5431,7 +5535,7 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
             emit activityChanged();
         }
     });
-    connect(job, &KJob::result, this, [this, job] {
+    connect(job, &KJob::result, this, [this, job, id = progress.id] {
         if (job->error() && job->error() != KIO::ERR_USER_CANCELED)
             emit operationFailed(job->errorString());
         m_jobs.removeAll(job);
@@ -5440,6 +5544,7 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
         m_activityPercent = -1;
         emit activityChanged();
         m_progress.remove(job);
-        publishJobs();
+        m_transfers.remove(id);
+        applyTransfers();
     });
 }

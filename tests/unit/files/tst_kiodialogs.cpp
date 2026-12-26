@@ -309,6 +309,35 @@ TEST_F(KioDialogsTest, TheSheetsAnswerReachesTheJob)
     EXPECT_EQ(read(QStringLiteral("to/a.txt")), QByteArray("new"));
 }
 
+// A paused copy (docs/specs/files.md, "Transfers"): its question can be answered, and the answer is given when it goes on.
+TEST_F(KioDialogsTest, TheAnswerToAPausedCopyWaitsWithIt)
+{
+    write(QStringLiteral("from/a.txt"), "new");
+    write(QStringLiteral("to/a.txt"), "old");
+    KIO::CopyJob *job = withGrassfieldsDelegate(KIO::copy(url(QStringLiteral("from/a.txt")), url(QStringLiteral("to")), KIO::HideProgressInfo));
+    bool finished = false;
+    QObject::connect(job, &KJob::result, [&finished] {
+        finished = true;
+    });
+    ASSERT_TRUE(waitFor([] {
+        return !s_prompts->current().isEmpty();
+    }));
+    ASSERT_TRUE(job->suspend());
+    s_prompts->reply(s_prompts->current().value(QStringLiteral("id")).toInt(), {{QStringLiteral("button"), QStringLiteral("replace")}});
+    EXPECT_TRUE(s_prompts->current().isEmpty());
+    QEventLoop pause;
+    QTimer::singleShot(200, &pause, &QEventLoop::quit);
+    pause.exec();
+    EXPECT_FALSE(finished);
+    EXPECT_EQ(read(QStringLiteral("to/a.txt")), QByteArray("old"));
+    ASSERT_TRUE(job->resume());
+    ASSERT_TRUE(waitFor([&finished] {
+        return finished;
+    }));
+    EXPECT_EQ(lastError, 0);
+    EXPECT_EQ(read(QStringLiteral("to/a.txt")), QByteArray("new"));
+}
+
 TEST_F(KioDialogsTest, AQuestionGoesWhenItsJobEnds)
 {
     write(QStringLiteral("from/a.txt"), "new");

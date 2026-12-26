@@ -400,6 +400,11 @@ TestCase {
             return {valid: false};
         }
         property var jobs: []
+        property bool oneTransferAtATime: false
+        property int resumed: 0
+        function resumeJobs(): void {
+            fakeApp.resumed++;
+        }
         function mimeTypeOf(target: url): string {
             return "text/plain";
         }
@@ -1061,6 +1066,30 @@ TestCase {
         compare(browser.tab, beside);
         verify(browser.facing === null && beside.visible);
         compare(kept === beside, false);
+    }
+
+    // Transfers (docs/specs/files.md): the window comes back when it was closed, a paused one is shown, and goes on when no window is left.
+    function test_aPausedTransferIsSeen() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const row = state => ({id: 1, title: "Copying", detail: "", percent: 10, transfer: true, state: state});
+        verify(!browser.tab.backgroundMenu(browser.tab.folder).some(i => i.id === "transfers"));
+        fakeApp.resumed = 0;
+        fakeApp.jobs = [row("running")];
+        tryVerify(() => files.progressWindow !== null && files.progressWindow.visible, 3000);
+        files.progressWindow.close();
+        verify(!files.progressWindow.visible);
+        verify(browser.tab.backgroundMenu(browser.tab.folder).some(i => i.id === "transfers"));
+        browser.tab.runAction("transfers", browser.tab.folder);
+        verify(files.progressWindow.visible);
+        files.progressWindow.close();
+        fakeApp.jobs = [row("paused")]; // from the menu bar
+        verify(files.progressWindow.visible);
+        files.progressWindow.close();
+        compare(fakeApp.resumed, 0, "the browser window is there");
+        browser.close();
+        tryCompare(fakeApp, "resumed", 1);
+        fakeApp.jobs = [];
     }
 
     // Copy and Move to the other folder, with the keys and from the menu; Open Beside.
