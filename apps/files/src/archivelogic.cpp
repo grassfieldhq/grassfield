@@ -34,11 +34,29 @@ QString stripArchiveExtension(const QString &name)
     return ext.isEmpty() ? name : name.chopped(ext.size());
 }
 
-QString compressName(const QStringList &names, const std::function<bool(const QString &)> &exists)
+QString formatOf(const QString &id)
 {
-    // The Finder's names; uniqueName counts " 2", " 3"… on the stem, the ".zip" stays last.
-    const QString stem = names.size() == 1 ? names.first() : QStringLiteral("Archive");
-    return FileLogic::uniqueName(stem, [&exists](const QString &candidate) { return exists(candidate + QStringLiteral(".zip")); }) + QStringLiteral(".zip");
+    static const QStringList known = {QStringLiteral("zip"), QStringLiteral("7z"), QStringLiteral("tar.zst"), QStringLiteral("tar.gz"), QStringLiteral("tar.xz")};
+    return known.contains(id) ? id : known.first();
+}
+
+bool takesPassword(const QString &format)
+{
+    return formatOf(format) == QLatin1String("zip");
+}
+
+bool passwordFits(const QString &password)
+{
+    static const QRegularExpression control(QStringLiteral("[\\x00-\\x1f\\x7f]"));
+    return !password.isEmpty() && password.toUtf8().size() <= 1023 && !password.contains(control);
+}
+
+QString compressName(const QStringList &names, const std::function<bool(const QString &)> &exists, const QString &format, const QString &stem)
+{
+    // The Finder's names; uniqueName counts " 2", " 3"… on the stem, the extension stays last.
+    const QString extension = QLatin1Char('.') + formatOf(format);
+    const QString base = !stem.isEmpty() ? stem : names.size() == 1 ? names.first() : QStringLiteral("Archive");
+    return FileLogic::uniqueName(base, [&](const QString &candidate) { return exists(candidate + extension); }) + extension;
 }
 
 QString expandName(const QString &archiveName, const QStringList &topLevel, const std::function<bool(const QString &)> &exists)
@@ -56,11 +74,20 @@ QString expandName(const QString &archiveName, const QStringList &topLevel, cons
     return FileLogic::uniqueName(stripArchiveExtension(archiveName), exists);
 }
 
-QStringList compressArgs(const QString &archivePath, const QString &folder, const QStringList &names)
+QStringList compressArgs(const QString &archivePath, const QString &folder, const QStringList &names, const QString &format, bool password)
 {
-    QStringList args = {QStringLiteral("--format"), QStringLiteral("zip"), QStringLiteral("-s"), QStringLiteral(",^\\./,,S"),
-                        QStringLiteral("-cf"),      archivePath,          QStringLiteral("-C"), folder,
-                        QStringLiteral("--")};
+    // A tar is a pax one: names in any script and files of any size.
+    const QString kind = formatOf(format);
+    QStringList args = {QStringLiteral("--format"), kind == QLatin1String("zip") ? kind : kind == QLatin1String("7z") ? QStringLiteral("7zip") : QStringLiteral("pax")};
+    if (kind == QLatin1String("tar.zst"))
+        args << QStringLiteral("--zstd");
+    else if (kind == QLatin1String("tar.gz"))
+        args << QStringLiteral("--gzip");
+    else if (kind == QLatin1String("tar.xz"))
+        args << QStringLiteral("--xz");
+    if (password && takesPassword(kind))
+        args << QStringLiteral("--options") << QStringLiteral("zip:encryption=aes256");
+    args += QStringList{QStringLiteral("-s"), QStringLiteral(",^\\./,,S"), QStringLiteral("-cf"), archivePath, QStringLiteral("-C"), folder, QStringLiteral("--")};
     for (const QString &name : names)
         args.append(QStringLiteral("./") + name);
     return args;
@@ -149,11 +176,25 @@ void ListingTally::line(const QByteArray &text)
     m_total += size;
 }
 
+bool asksPassword(const QByteArray &stderrText)
+{
+    // bsdtar's own words, in no other language (passphrase.c): a question, without the end of its line.
+    return stderrText.endsWith(kPasswordQuestion);
+}
+
 Failure failureOf(const QString &stderrText)
 {
     const QString t = stderrText.toLower();
-    if (t.contains(QLatin1String("passphrase")) || t.contains(QLatin1String("encrypted")) || t.contains(QLatin1String("password")))
+    const auto says = [&t](const char *words) { return t.contains(QLatin1String(words)); };
+    if (says("encrypted") || says("encryption") || says("password"))
         return Failure::Encrypted;
+    if (says("passphrase"))
+        return Failure::Password;
+    for (const char *words : {"unrecognized archive format", "truncated", "damaged", "bad crc", "corrupt", "checksum error", "decompression failed", "invalid central directory",
+                              "unexpected end"}) {
+        if (says(words))
+            return Failure::Damaged;
+    }
     return Failure::Other;
 }
 

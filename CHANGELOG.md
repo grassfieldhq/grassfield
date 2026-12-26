@@ -8,6 +8,9 @@ Format: one section per version, newest first.
 
 - New, Files: pause a copy or a move and let it go on, in its window or from the menu bar. Several copies can go one at a time: Move Up and Start Now set
   their order. The window says the speed, and View > Show Transfers brings it back when it was closed.
+- New, Files: Compress As… makes a zip, a 7z or a compressed tar, under the name you want, and a zip with a password.
+- New, Files: expanding an archive under a password asks for it. Files could only say no.
+- Fixed, Files: closing the last window while an archive was being made or expanded lost it without a word. Files ends it first.
 - New, Glance: Space on an archive shows what it holds: its items in their folders, their sizes, and what it weighs once expanded.
 - Fixed, Glance: a long text scrolls with the arrow and Page keys at once. It never had the keyboard.
 - New, Files: an archive can be opened as a folder, without being expanded (Open as Folder in its menu). Items are opened, copied or dragged out of it.

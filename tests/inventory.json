@@ -125,6 +125,7 @@
  {"path": "tests/unit/tst_extensionstatus.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filesbrowser.qml", "layer": "headless"},
  {"path": "tests/unit/tst_fileskiosheets.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_filescompresssheet.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filepanel.qml", "layer": "headless"},
  {"path": "tests/unit/tst_printsheet.qml", "layer": "headless"},
  {"path": "tests/unit/tst_accessalert.qml", "layer": "headless"},

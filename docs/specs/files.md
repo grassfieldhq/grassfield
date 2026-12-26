@@ -384,7 +384,8 @@ selection").
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
 | Rename N Items (FP-57): Replace (text, regular expression, any part), Add, Format (index, counter, date, date taken), Change Case, checks before renaming, the order of the renames | `tests/unit/files/tst_renamelogic.cpp` (gtest) | L0 |
 | Rename N Items: every name at every change, what is wrong and where, a name taken in the folder, the dates read off the GUI thread; its sheet with the keyboard | `tests/unit/files/tst_renamebatch.cpp` (gtest), `tests/unit/tst_filesrenamesheet.qml` | L0 |
-| Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, 5 tests, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
+| Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
+| Compress As… and passwords: each format made and expanded again, the password asked until it is the one, given up, one that can't be given, a damaged archive in words; the two sheets with the keyboard, the password in no other reply | `tests/unit/files/tst_archive.cpp` (gtest), `tests/unit/tst_filescompresssheet.qml`, `tests/unit/tst_fileskiosheets.qml` | L0 |
 | Sharing & Permissions (ADR-0028 option 1): privileges of a mode, a change per class (folder Read is r-x, a file keeps x, special bits kept), the recursive operators, the mode text | `tests/unit/files/tst_permissionlogic.cpp` (gtest, 4 tests) | L0 |
 | Decisions F-6 and F-18, FP-51: Cut and Move Item Here in the menus act, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_cutAndMoveItemHere`) | L0 |
 | Combined PR 3–5 in the headless session (sway, `scripts/dev/isolated.sh`, the test home only): a search of the home folder, the scope bar, a Kind row, Save into the sidebar, Go to Folder completion, Connect to Server, the item menu, Rename N Items, Compress, Get Info's privileges changed on a test file (644 → 604, then restored), the copy window during a 30 000-file copy | screenshots listed in the PR (not committed); visual NOT verified on the owner's compositor | L1 (headless) |
@@ -639,7 +640,7 @@ installed (not built here).
 - Combined PR 3–5: an alias is a symbolic link (it breaks when the original moves; Make Alias is undoable, one step per command: see the undo note below);
   Get Info changes only one's own items (ADR-0028's administrator path is not built); Open with has no per-document
   choice (Linux associates applications with types: the pop-up stages Change All…); Connect to Server's password dialog is
-  kiod's (F-9); Compress makes zip only and Expand asks for no password (ADR-0029); the copy window shows no amounts for a
+  kiod's (F-9); a 7z under a password is neither made nor expanded (ADR-0029); the copy window shows no amounts for a
   paste (KIO::PasteJob forwards none); Empty Trash is never run by an automated test (KIO's empty-trash job empties every
   volume's trash).
 
@@ -744,7 +745,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-56 | Inline rename | done (Return, F2) | — | `KIO::moveAs` | — | 2 |
 | FP-57 | Rename multiple items (Replace Text, Add Text, Format with index, counter or date) | done (combined PR 3–5; E3.3): Replace Text, Add Text, Format, Change Case with every name shown (section "Renaming several items"); checked before anything is renamed (RenameLogic, and every target on the disk); local items: all renamed or none (a failure part-way puts back what was done), ONE Undo step (review of PR #98); items on a server: one KIO job each, neither all-or-nothing nor one step | none | `BatchOps` (`renameat2` without replace) for local items, `KIO::moveAs` per item for a server | a server's batch is not atomic | 4 |
 | FP-58 | New Folder ⇧⌘N; New Folder with Selection ⌃⌘N | done (combined PR 3–5): ⌃⌘N moves the items into "New Folder With Items", renamed in place; a local folder: made and moved together or not at all, ONE Undo step (review of PR #98); a server's folder: two KIO jobs, two steps | none | `BatchOps` (local), `KIO::mkdir` + move (server) | a server's folder keeps two undo steps | 4 |
-| FP-59 | Compress (zip) and Expand (double-click an archive) | done (combined PR 3–5): ADR-0029; opening an archive expands it next to itself | none | `bsdtar` (libarchive) out of process (ADR-0029) | — | 4 |
+| FP-59 | Compress (zip) and Expand (double-click an archive) | done (combined PR 3–5): ADR-0029; opening an archive expands it next to itself; other formats and passwords: E3.5 | none | `bsdtar` (libarchive) out of process (ADR-0029) | — | 4 |
 | FP-60 | Get Info ⌘I: General, More Info, Name & Extension, Comments, Open with + Change All…, Preview, Sharing & Permissions | partial (combined PR 3–5): General, tags, Customize Folder, Open with + Change All…, Sharing & Permissions editable for one's own items, Name & Extension, Comment and what the file says of itself (E2.6); Preview: missing (the card has the thumbnail; Space shows the item) | Finder-Get-Info | KIO stat, `KIO::chmod`, `KIO::chown` | Locked: no user-level lock flag (`chattr +i` needs root, never); Stationery pad: n/a | 4 (permissions), 5 (Open with) |
 | FP-61 | Sharing & Permissions editable, the padlock for items you do not own | partial (combined PR 3–5): one's own items (owner, group, everyone, the group's pop-up, Apply to enclosed items…); the padlock stays closed for other items until the owner's pkexec check and the opus review of ADR-0028's privileged path. The table keeps the window's one content margin; the Privilege and group cells are inline pop-ups (text and the up-down disc, no bezel). Known limit (follow-up: a small pop-up size for table cells, as Finder's): in French, beside "Lecture et écriture", the group pop-up has only a few letters at the 264-pt window (F1 gap 17), "ale…" for "alexandra" on screen, and its text is the menu size, larger than the name labels; English shows short names in full | Finder-Get-Info | unprivileged: `KIO::chmod`/`KIO::chown`; privileged: ADR-0028 (polkit) | — | 4 |
 | FP-62 | Inspector ⌥⌘I (one Info window that follows the selection) | done (E2.6): the selection card, Ctrl+Alt+I, one for each browser window | none | — | — | — |
@@ -810,7 +811,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   application the user chose; a script runs there only through Open With > Terminal, after the downloaded-file sheet when it
   came from the Internet, amendment of 2026-11-08).
 - **F-8 Archives**: Compress makes a `.zip` (Finder's Archive Utility default) and Expand reads zip, tar, tar.gz, tar.bz2,
-  tar.xz, tar.zst and 7z with `bsdtar` in a child process (ADR-0029).
+  tar.xz, tar.zst and 7z with `bsdtar` in a child process (ADR-0029). Compress As… makes the other formats, and a zip with a password (section "Archives: formats and passwords").
 - **F-9 Connect to Server**: Files asks for nothing itself; KIO's worker asks kiod's password server, whose dialog is KDE's
   (a QWidget). Restyling it needs a replacement of the password server (a new service): not done; listed as a limit.
   Recent and favourite servers are stored in Files' QSettings (no password ever).
@@ -958,8 +959,8 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
   Open in New Tab and Cmd-double-click on a folder open that folder in a new tab.
   New tabs go last.
 - **One process** (F1, ADR-0086): a window opened from the Dock, the desktop, a terminal or another application is a window of the Files
-  that runs, so tabs move between them, Undo, copies and closed tabs are common. With its last window closed, Files ends its copies, then
-  stops (R-6.13.7). An undo that stopped holds it no longer: KIO forgets that job, Files ends it (`UndoTracker`, `kioprompts.cpp`).
+  that runs, so tabs move between them, Undo, copies and closed tabs are common. With its last window closed, Files ends its copies and
+  the archives it makes or expands, then stops (R-6.13.7). An undo that stopped holds it no longer: KIO forgets that job, Files ends it (`UndoTracker`, `kioprompts.cpp`).
 - **At the next start** (ADR-0086 B, `qml/WindowsMemory.qml`, `src/windowsstore.h`; R-6.13.10): started without a place, Files opens the
   windows it had when it stopped, with their tabs, the one shown, their views and their size. Started for a place, it shows that place; the
   windows of last time come with the first start without one. What is open is written down `files.windowsKeepDelay` (2 s) after a change, and
@@ -1373,6 +1374,18 @@ instead: its folders are gone through as any other, in every view, and nothing i
 - **Looked at first** (`ArchiveFolder::look`), away from the interface: KIO's worker writes a compressed tar, unpacked, in the temporary folder. More than 2 GiB, or than there is
   room for, and it isn't opened. Nor is one under a password, nor a damaged one. Each time the view says which, and what to do.
 - The kinds: zip, 7z, tar and its compressed forms, those Files expands.
+
+## Archives: formats and passwords
+
+R-6.13.3, R-6.13.9, R-6.13.10 (audit of 2026-12-25, E3.5; ADR-0029 as amended). Compress makes a zip at once, as before. **Compress As…**, after it in the item menu and in File, asks first:
+
+- **A name**, the usual one proposed, and **a format**: zip, 7z, tar with Zstandard, gzip or xz. A name that is taken or that can't be one is said in the sheet, which stays. The format is
+  the same the next time in this window.
+- **A password**, for a zip only, typed twice. It hides what the files hold, not their names: the sheet says it, that some computers
+  need an application to open such a zip, and that Files doesn't keep the password.
+
+**Expand** asks for the password of an archive that has one, again if it isn't the one; Cancel leaves nothing behind. A 7z under a password, and a damaged archive, are
+said in those words. An archive under a password is not opened as a folder: the view offers to expand it.
 
 ## New files
 

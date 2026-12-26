@@ -320,6 +320,11 @@ Platform.MenuBar {
             onTriggered: bar.app.compress(bar.tab.selection(), bar.folder)
         }
         Platform.MenuItem {
+            text: qsTr("Compress As…")
+            enabled: bar.keysHere && bar.count > 0 && !bar.inTrash && bar.folder !== null && !bar.folder.isSearch && String(bar.folder.url).startsWith("file:")
+            onTriggered: bar.win.compressAs(bar.tab.selection(), bar.folder)
+        }
+        Platform.MenuItem {
             text: qsTr("Duplicate")
             shortcut: "Ctrl+D"
             enabled: bar.selectionKeysHere && bar.count > 0 && bar.writable && !bar.inTrash

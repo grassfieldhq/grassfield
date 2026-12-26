@@ -21,6 +21,7 @@ Item {
     // The question this window shows ({} for none), and the sheet for it (KioSheetsLogic.js).
     property var request: ({})
     readonly property var spec: KioSheetsLogic.sheet(root.request)
+    readonly property bool asksPassword: root.spec !== null && root.spec.password !== undefined
     property int shownId: -1
     // The question the choices below belong to: a question hidden a moment (another sheet, a menu) keeps them.
     property int choicesFor: -1
@@ -35,11 +36,16 @@ Item {
         if (id < 0)
             return;
         root.shownId = -1;
-        root.prompts.reply(id, {
+        const reply = {
             button: button,
             applyToAll: root.applyToAll,
             alwaysTrust: root.alwaysTrust
-        });
+        };
+        // A password goes with the button that gives it, and nowhere else: the field is emptied.
+        if (root.asksPassword && button === root.spec.confirmId)
+            reply.password = sheet.fieldText;
+        sheet.setField("");
+        root.prompts.reply(id, reply);
     }
 
     // The question on screen changed, or the window that shows it (the reply itself may bring the next one).
@@ -56,6 +62,7 @@ Item {
             root.choicesFor = id;
         }
         root.request = current;
+        sheet.setField("");
         if (id >= 0 && root.spec === null) {
             // A kind this version doesn't know: stop the operation rather than leave it waiting.
             root.shownId = id;
@@ -95,6 +102,10 @@ Item {
     Sheet {
         id: sheet
         keepsKeyboard: true
+        withField: root.asksPassword
+        fieldPassword: true
+        placeholder: root.asksPassword ? root.spec.password : ""
+        confirmEnabled: !root.asksPassword || sheet.fieldText !== ""
         title: root.spec ? root.spec.title : ""
         message: root.spec ? root.spec.message : ""
         confirmText: root.spec ? root.spec.confirmText : ""

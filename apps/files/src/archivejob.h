@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QEventLoopLocker>
 #include <QObject>
 #include <QPointer>
 #include <QProcess>
@@ -39,6 +40,13 @@ public:
 
     // Compress `names` (items of `folder`) into a zip in `folder`; Expand `archive` next to itself. `bsdtar`: the
     // program's path ("" when it is missing: the job fails at once with that message).
+    // How the archive is made: its format (ArchiveLogic::formatOf), its name without the extension ("" for the usual one) and, for a zip, a password.
+    struct Making {
+        QString format = QStringLiteral("zip");
+        QString stem = {};
+        QString password = {};
+    };
+    static ArchiveJob *compress(const QString &bsdtar, const QString &folder, const QStringList &names, QObject *parent, const Making &making);
     static ArchiveJob *compress(const QString &bsdtar, const QString &folder, const QStringList &names, QObject *parent = nullptr);
     static ArchiveJob *expand(const QString &bsdtar, const QString &archive, QObject *parent = nullptr);
     ~ArchiveJob() override;
@@ -51,6 +59,10 @@ public:
     // The Expand failed because the archive's download marks could not be copied onto every extracted file: nothing was kept
     // (the Archive Utility model, fail closed). FilesApp says so in a sheet.
     bool unsafe() const { return m_unsafe; }
+
+    // The answer to passwordNeeded, once for each. A password goes to bsdtar on its standard input, the only way in: never on a command line, which
+    // every process of the session can read, never in a file or a message, and nothing keeps it.
+    void givePassword(const QString &password);
 
     // Staging names still in use are recorded, one line each, in stagingRegistry() (<state>/files-staging, ADR-0020): the
     // boot, the Files process and its start time, the percent-encoded path. A Files that was killed during a Compress or an
@@ -65,6 +77,8 @@ public:
     static int sweepStaleStaging(const QString &registry = QString());
 
 signals:
+    // The Expand waits for the archive's password (givePassword, or cancel). `wrong`: the one given isn't.
+    void passwordNeeded(bool wrong);
     // `error` is "" on success and on a cancel; `result` the new archive or the expanded item.
     void finished(bool ok, const QString &error, const QString &result);
 
@@ -82,6 +96,8 @@ private:
     void forgetTemp();
     QString failureText(const QString &fallback) const;
 
+    // Files goes on without a window until the job is over, as it does for a copy (ADR-0086).
+    QEventLoopLocker m_keepsFiles;
     Kind m_kind;
     QString m_bsdtar;
     QString m_folder;
@@ -94,6 +110,11 @@ private:
     bool m_done = false;
     ArchiveLogic::ListingTally m_tally;
     QByteArray m_errors;
+    QByteArray m_end; // the last bytes it wrote there
+    Making m_making;
+    // bsdtar asked for a password and waits; how many it was given.
+    bool m_asked = false;
+    int m_given = 0;
     // Expand of a downloaded archive: the worker that copies its marks onto the staging tree, and its stop flag.
     QThread *m_marking = nullptr;
     std::shared_ptr<std::atomic_bool> m_stop = std::make_shared<std::atomic_bool>(false);

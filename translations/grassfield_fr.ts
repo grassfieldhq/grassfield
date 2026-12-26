@@ -2180,6 +2180,10 @@
         <translation>Compresser et Décompresser ont besoin de bsdtar (libarchive), qui n’est pas installé.</translation>
     </message>
     <message>
+        <source>“%1” can’t be protected by this password.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être protégé par ce mot de passe.</translation>
+    </message>
+    <message>
         <source>“%1” can’t be created here.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut pas être créé ici.</translation>
     </message>
@@ -2196,8 +2200,16 @@
         <translation>«&#xa0;%1&#xa0;» n’a pas pu être décompressé.</translation>
     </message>
     <message>
-        <source>“%1” is protected by a password: Files can’t expand it.</source>
-        <translation>«&#xa0;%1&#xa0;» est protégé par un mot de passe&#xa0;: Fichiers ne peut pas le décompresser.</translation>
+        <source>“%1” is protected by a password in a way Files can’t undo.</source>
+        <translation>«&#xa0;%1&#xa0;» est protégé par un mot de passe d’une façon que Fichiers ne sait pas lire.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be expanded: this may not be its password, or the archive is damaged.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être décompressé&#xa0;: ce n’est peut-être pas son mot de passe, ou l’archive est endommagée.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be expanded: the archive is damaged, or isn’t one.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être décompressé&#xa0;: l’archive est endommagée, ou n’en est pas une.</translation>
     </message>
     <message>
         <source>There isn’t enough space on the disk to expand “%1”.</source>
@@ -3666,6 +3678,10 @@
         </translation>
     </message>
     <message>
+        <source>Compress As…</source>
+        <translation>Compresser sous…</translation>
+    </message>
+    <message>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
     </message>
@@ -5013,6 +5029,80 @@
     <message>
         <source>Width of the column %1</source>
         <translation>Largeur de la colonne %1</translation>
+    </message>
+</context>
+<context>
+    <name>CompressSheet</name>
+    <message>
+        <source>Compress “%1”</source>
+        <translation>Compresser «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Compress %n Items</source>
+        <translation>
+            <numerusform>Compresser %n élément</numerusform>
+            <numerusform>Compresser %n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Compress</source>
+        <translation>Compresser</translation>
+    </message>
+    <message>
+        <source>The two passwords aren’t the same.</source>
+        <translation>Les deux mots de passe ne sont pas les mêmes.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Name of the archive</source>
+        <translation>Nom de l’archive</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>Zip (%1)</source>
+        <translation>Zip (%1)</translation>
+    </message>
+    <message>
+        <source>7-Zip (%1)</source>
+        <translation>7-Zip (%1)</translation>
+    </message>
+    <message>
+        <source>Tar, Zstandard (%1)</source>
+        <translation>Tar, Zstandard (%1)</translation>
+    </message>
+    <message>
+        <source>Tar, gzip (%1)</source>
+        <translation>Tar, gzip (%1)</translation>
+    </message>
+    <message>
+        <source>Tar, xz (%1)</source>
+        <translation>Tar, xz (%1)</translation>
+    </message>
+    <message>
+        <source>Password (optional)</source>
+        <translation>Mot de passe (facultatif)</translation>
+    </message>
+    <message>
+        <source>The same password again</source>
+        <translation>Le même mot de passe, encore une fois</translation>
+    </message>
+    <message>
+        <source>Not every computer opens this format.</source>
+        <translation>Tous les ordinateurs n’ouvrent pas ce format.</translation>
+    </message>
+    <message>
+        <source>Every computer opens this format.</source>
+        <translation>Tous les ordinateurs ouvrent ce format.</translation>
+    </message>
+    <message>
+        <source>The names of the files stay visible, their content doesn’t. Some computers need an application to open it. Files doesn’t keep the password.</source>
+        <translation>Le nom des fichiers reste visible, pas leur contenu. Certains ordinateurs ont besoin d’une application pour l’ouvrir. Fichiers ne garde pas le mot de passe.</translation>
     </message>
 </context>
 <context>
@@ -7714,6 +7804,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         </translation>
     </message>
     <message>
+        <source>“%1” can’t be the name of a file.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être le nom d’un fichier.</translation>
+    </message>
+    <message>
+        <source>“%1” is already here: choose another name.</source>
+        <translation>«&#xa0;%1&#xa0;» est déjà là&#xa0;: choisissez un autre nom.</translation>
+    </message>
+    <message>
+        <source>This password can’t be used: it is too long, or holds a character no one can type.</source>
+        <translation>Ce mot de passe ne peut pas servir&#xa0;: il est trop long, ou contient un caractère qui ne se tape pas.</translation>
+    </message>
+    <message>
         <source>Some of these items are no longer there.</source>
         <translation>Certains de ces éléments ne sont plus là.</translation>
     </message>
@@ -9305,6 +9407,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Unmount</source>
         <translation>Démonter</translation>
+    </message>
+    <message>
+        <source>Compress As…</source>
+        <translation>Compresser sous…</translation>
     </message>
     <message>
         <source>Quick Actions</source>
@@ -10956,6 +11062,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Show Certificate</source>
         <translation>Afficher le certificat</translation>
+    </message>
+    <message>
+        <source>“%1” is protected by a password.</source>
+        <translation>«&#xa0;%1&#xa0;» est protégé par un mot de passe.</translation>
+    </message>
+    <message>
+        <source>The one you typed isn’t its password.</source>
+        <translation>Le mot de passe tapé n’est pas le bon.</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>Décompresser</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
     </message>
     <message>
         <source>There is no application set to open the document “%1”.</source>
