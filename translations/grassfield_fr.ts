@@ -5474,6 +5474,17 @@
     </message>
 </context>
 <context>
+    <name>DetailPane</name>
+    <message>
+        <source>In progress</source>
+        <translation>En cours</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+</context>
+<context>
     <name>DevNote</name>
     <message>
         <source>dev: not applied</source>
@@ -10698,10 +10709,6 @@
         <translation>Barre des menus</translation>
     </message>
     <message>
-        <source>search results history calculator conversions documents commands clipboard copy paste</source>
-        <translation>recherche résultats historique calculatrice conversions documents commandes presse-papiers copier coller</translation>
-    </message>
-    <message>
         <source>Notifications</source>
         <translation>Notifications</translation>
     </message>
@@ -10764,6 +10771,10 @@
     <message>
         <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent</source>
         <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage wifi son calme concentration en cours de lecture arrière-plan transparent</translation>
+    </message>
+    <message>
+        <source>search results history calculator conversions documents commands clipboard copy paste ask model ollama</source>
+        <translation>recherche résultats historique calculatrice conversions documents commandes presse-papiers copier coller demander modèle ollama</translation>
     </message>
     <message>
         <source>the feed calm do not disturb previews banners</source>
@@ -15204,6 +15215,16 @@
         <translation>Nouvelle commande</translation>
     </message>
     <message>
+        <source>On this computer, with %1</source>
+        <comment>where a question goes; %1 is a model&apos;s name</comment>
+        <translation>Sur cet ordinateur, avec %1</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>a command, then the text it is done to</comment>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+    <message>
         <source>%1 (Return copies the result)</source>
         <comment>the typed expression, then a hint</comment>
         <translation>%1 (Retour copie le résultat)</translation>
@@ -15219,6 +15240,11 @@
     <message>
         <source>Kept. Type its name here to run it again</source>
         <translation>Gardée. Tapez son nom ici pour la relancer</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <comment>the results&apos; group whose row asks a model</comment>
+        <translation>Demander</translation>
     </message>
     <message>
         <source>This script can&apos;t run: the script runner isn&apos;t connected</source>
@@ -15259,6 +15285,66 @@
     <message>
         <source>Ctrl+Return</source>
         <translation>Ctrl+Entrée</translation>
+    </message>
+    <message>
+        <source>The text could not be copied</source>
+        <translation>Le texte n’a pas pu être copié</translation>
+    </message>
+    <message>
+        <source>Waiting for an answer…</source>
+        <translation>En attente d’une réponse…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>The model gave no answer</source>
+        <translation>Le modèle n’a rien répondu</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Arrêté</translation>
+    </message>
+    <message>
+        <source>The answer is too long: this is its start</source>
+        <translation>La réponse est trop longue&#xa0;: en voici le début</translation>
+    </message>
+    <message>
+        <source>Ollama isn’t running on this computer any more</source>
+        <translation>Ollama ne fonctionne plus sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>This model isn’t installed any more</source>
+        <translation>Ce modèle n’est plus installé</translation>
+    </message>
+    <message>
+        <source>This is too long for this model</source>
+        <translation>C’est trop long pour ce modèle</translation>
+    </message>
+    <message>
+        <source>There isn’t enough free memory for this model</source>
+        <translation>Il n’y a pas assez de mémoire libre pour ce modèle</translation>
+    </message>
+    <message>
+        <source>The model stopped answering</source>
+        <translation>Le modèle ne répond plus</translation>
+    </message>
+    <message>
+        <source>The answer was interrupted</source>
+        <translation>La réponse a été interrompue</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>The model could not answer</source>
+        <translation>Le modèle n’a pas pu répondre</translation>
     </message>
     <message>
         <source>Clipboard</source>
@@ -15368,6 +15454,43 @@
     <message>
         <source>System Commands</source>
         <translation>Commandes système</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <comment>the results&apos; group whose row asks a model</comment>
+        <translation>Demander</translation>
+    </message>
+    <message>
+        <source>When you choose it, Search puts what you typed, or what it shows you, to a model that runs on this computer with Ollama. Nothing else is sent, and it stays on this computer.</source>
+        <translation>Quand vous le choisissez, la Recherche transmet ce que vous avez tapé, ou ce qu’elle vous montre, à un modèle qui fonctionne sur cet ordinateur avec Ollama. Rien d’autre n’est envoyé, et cela reste sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Ask a model from Search</source>
+        <translation>Demander à un modèle depuis la Recherche</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Modèle</translation>
+    </message>
+    <message>
+        <source>Takes at least %1 of memory while it answers and for a few minutes after.</source>
+        <translation>Occupe au moins %1 de mémoire pendant qu’il répond et quelques minutes après.</translation>
+    </message>
+    <message>
+        <source>No model found</source>
+        <translation>Aucun modèle trouvé</translation>
+    </message>
+    <message>
+        <source>Ollama has no model that runs on this computer. The row appears in Search once it has one.</source>
+        <translation>Ollama n’a aucun modèle qui fonctionne sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il en aura un.</translation>
+    </message>
+    <message>
+        <source>Ollama isn’t running on this computer. The row appears in Search once it is.</source>
+        <translation>Ollama ne fonctionne pas sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il fonctionnera.</translation>
+    </message>
+    <message>
+        <source>Clipboard</source>
+        <translation>Presse-papiers</translation>
     </message>
     <message>
         <source>Results from Clipboard</source>
@@ -19222,6 +19345,197 @@
     </message>
 </context>
 <context>
+    <name>TextCommands</name>
+    <message>
+        <source>summary</source>
+        <translation>résumé</translation>
+    </message>
+    <message>
+        <source>correct</source>
+        <translation>corriger</translation>
+    </message>
+    <message>
+        <source>rewrite</source>
+        <translation>reformuler</translation>
+    </message>
+    <message>
+        <source>spelling</source>
+        <translation>orthographe</translation>
+    </message>
+    <message>
+        <source>translation</source>
+        <translation>traduction</translation>
+    </message>
+    <message>
+        <source>language</source>
+        <translation>langue</translation>
+    </message>
+    <message>
+        <source>meaning</source>
+        <translation>sens</translation>
+    </message>
+    <message>
+        <source>English</source>
+        <comment>in: Translate to English</comment>
+        <translation>anglais</translation>
+    </message>
+    <message>
+        <source>French</source>
+        <comment>in: Translate to French</comment>
+        <translation>français</translation>
+    </message>
+    <message>
+        <source>Spanish</source>
+        <comment>in: Translate to Spanish</comment>
+        <translation>espagnol</translation>
+    </message>
+    <message>
+        <source>German</source>
+        <comment>in: Translate to German</comment>
+        <translation>allemand</translation>
+    </message>
+    <message>
+        <source>Italian</source>
+        <comment>in: Translate to Italian</comment>
+        <translation>italien</translation>
+    </message>
+    <message>
+        <source>Portuguese</source>
+        <comment>in: Translate to Portuguese</comment>
+        <translation>portugais</translation>
+    </message>
+    <message>
+        <source>Dutch</source>
+        <comment>in: Translate to Dutch</comment>
+        <translation>néerlandais</translation>
+    </message>
+    <message>
+        <source>Polish</source>
+        <comment>in: Translate to Polish</comment>
+        <translation>polonais</translation>
+    </message>
+    <message>
+        <source>Swedish</source>
+        <comment>in: Translate to Swedish</comment>
+        <translation>suédois</translation>
+    </message>
+    <message>
+        <source>Turkish</source>
+        <comment>in: Translate to Turkish</comment>
+        <translation>turc</translation>
+    </message>
+    <message>
+        <source>Russian</source>
+        <comment>in: Translate to Russian</comment>
+        <translation>russe</translation>
+    </message>
+    <message>
+        <source>Ukrainian</source>
+        <comment>in: Translate to Ukrainian</comment>
+        <translation>ukrainien</translation>
+    </message>
+    <message>
+        <source>Arabic</source>
+        <comment>in: Translate to Arabic</comment>
+        <translation>arabe</translation>
+    </message>
+    <message>
+        <source>Hindi</source>
+        <comment>in: Translate to Hindi</comment>
+        <translation>hindi</translation>
+    </message>
+    <message>
+        <source>Chinese</source>
+        <comment>in: Translate to Chinese</comment>
+        <translation>chinois</translation>
+    </message>
+    <message>
+        <source>Japanese</source>
+        <comment>in: Translate to Japanese</comment>
+        <translation>japonais</translation>
+    </message>
+    <message>
+        <source>Korean</source>
+        <comment>in: Translate to Korean</comment>
+        <translation>coréen</translation>
+    </message>
+    <message>
+        <source>Translate Copied Text to %1</source>
+        <comment>a language</comment>
+        <translation>Traduire le texte copié en %1</translation>
+    </message>
+    <message>
+        <source>Summarize Copied Text</source>
+        <translation>Résumer le texte copié</translation>
+    </message>
+    <message>
+        <source>Improve Copied Text</source>
+        <translation>Améliorer le texte copié</translation>
+    </message>
+    <message>
+        <source>Translate Copied Text</source>
+        <translation>Traduire le texte copié</translation>
+    </message>
+    <message>
+        <source>Explain Copied Text</source>
+        <translation>Expliquer le texte copié</translation>
+    </message>
+    <message>
+        <source>Summarize</source>
+        <translation>Résumer</translation>
+    </message>
+    <message>
+        <source>Improve</source>
+        <translation>Améliorer</translation>
+    </message>
+    <message>
+        <source>Translate to %1</source>
+        <comment>a language</comment>
+        <translation>Traduire en %1</translation>
+    </message>
+    <message>
+        <source>Explain</source>
+        <translation>Expliquer</translation>
+    </message>
+    <message>
+        <source>There is no copied text. Copy a text, then try again.</source>
+        <translation>Aucun texte n’est copié. Copiez un texte, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>What you copied is not a text.</source>
+        <translation>Ce que vous avez copié n’est pas un texte.</translation>
+    </message>
+    <message>
+        <source>What you copied is marked as a password: it is not read.</source>
+        <translation>Ce que vous avez copié est marqué comme un mot de passe&#xa0;: il n’est pas lu.</translation>
+    </message>
+    <message>
+        <source>The copied text is too long: %1 characters, and a model gets %2 at most.</source>
+        <translation>Le texte copié est trop long&#xa0;: %1 caractères, et un modèle en reçoit %2 au plus.</translation>
+    </message>
+    <message>
+        <source>The copied text could not be read</source>
+        <translation>Le texte copié n’a pas pu être lu</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>The model gets this text when you choose, and nothing before.</source>
+        <comment>under the copied text, shown whole</comment>
+        <translation>Le modèle reçoit ce texte quand vous choisissez, et rien avant.</translation>
+    </message>
+    <message>
+        <source>Waiting for an answer…</source>
+        <translation>En attente d’une réponse…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+</context>
+<context>
     <name>TextSheet</name>
     <message>
         <source>OK</source>
@@ -20466,6 +20780,217 @@
     <message>
         <source>Continue</source>
         <translation>Continuer</translation>
+    </message>
+</context>
+<context>
+    <name>Why</name>
+    <message>
+        <source>Why Is It Slow?</source>
+        <translation>Pourquoi est-ce lent&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Measures this computer</source>
+        <translation>Mesure cet ordinateur</translation>
+    </message>
+    <message>
+        <source>slow</source>
+        <translation>lent</translation>
+    </message>
+    <message>
+        <source>lag</source>
+        <translation>ralentissement</translation>
+    </message>
+    <message>
+        <source>diagnosis</source>
+        <translation>diagnostic</translation>
+    </message>
+    <message>
+        <source>speed</source>
+        <translation>vitesse</translation>
+    </message>
+    <message>
+        <source>Measured on this computer</source>
+        <translation>Mesuré sur cet ordinateur</translation>
+    </message>
+    <message numerus="yes">
+        <source>Measuring for %n seconds…</source>
+        <translation>
+            <numerusform>Mesure pendant %n&#xa0;seconde…</numerusform>
+            <numerusform>Mesure pendant %n&#xa0;secondes…</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Measure Again</source>
+        <translation>Mesurer à nouveau</translation>
+    </message>
+    <message>
+        <source>This computer could not be measured</source>
+        <translation>Cet ordinateur n’a pas pu être mesuré</translation>
+    </message>
+    <message>
+        <source>Open Activity</source>
+        <translation>Ouvrir Activité</translation>
+    </message>
+    <message>
+        <source>Open Storage</source>
+        <translation>Ouvrir Stockage</translation>
+    </message>
+    <message>
+        <source>Open Battery</source>
+        <translation>Ouvrir Batterie</translation>
+    </message>
+    <message>
+        <source>Open Energy</source>
+        <translation>Ouvrir Énergie</translation>
+    </message>
+    <message>
+        <source>Open Network</source>
+        <translation>Ouvrir Réseau</translation>
+    </message>
+    <message>
+        <source>Open Wi-Fi</source>
+        <translation>Ouvrir Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Explain</source>
+        <translation>Expliquer</translation>
+    </message>
+    <message>
+        <source>%1 is reading the measures…</source>
+        <comment>a model&apos;s name</comment>
+        <translation>%1 lit les mesures…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>In plain words, by %1 (a model can be wrong)</source>
+        <comment>a model&apos;s name</comment>
+        <translation>En clair, par %1 (un modèle peut se tromper)</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <comment>a measure, for example 87%</comment>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>The system</source>
+        <translation>Le système</translation>
+    </message>
+    <message>
+        <source>%1 is not responding.</source>
+        <translation>%1 ne répond pas.</translation>
+    </message>
+    <message>
+        <source>Programs wait for memory %1 of the time (a problem from %2).</source>
+        <translation>Les programmes attendent la mémoire %1 du temps (un problème à partir de %2).</translation>
+    </message>
+    <message>
+        <source>%1 uses the most: about %2.</source>
+        <translation>%1 en utilise le plus&#xa0;: environ %2.</translation>
+    </message>
+    <message>
+        <source>%1 of the memory is left (a problem below %2).</source>
+        <translation>Il reste %1 de la mémoire (un problème sous %2).</translation>
+    </message>
+    <message>
+        <source>The processor is busy at %1 (a problem from %2).</source>
+        <translation>Le processeur est occupé à %1 (un problème à partir de %2).</translation>
+    </message>
+    <message>
+        <source>%1 takes %2 of it.</source>
+        <translation>%1 en prend %2.</translation>
+    </message>
+    <message>
+        <source>The processor is hot and slows itself down.</source>
+        <translation>Le processeur est trop chaud et se ralentit lui-même.</translation>
+    </message>
+    <message>
+        <source>Programs wait for the disk %1 of the time (a problem from %2).</source>
+        <translation>Les programmes attendent le disque %1 du temps (un problème à partir de %2).</translation>
+    </message>
+    <message>
+        <source>%1 reads and writes the most: %2 per second.</source>
+        <translation>%1 lit et écrit le plus&#xa0;: %2 par seconde.</translation>
+    </message>
+    <message>
+        <source>The disk is almost full: %1 free of %2 (a problem below %3).</source>
+        <translation>Le disque est presque plein&#xa0;: %1 libres sur %2 (un problème sous %3).</translation>
+    </message>
+    <message>
+        <source>%1 keeps one processor core busy at %2 (a problem from %3). It can be slow while the rest is not.</source>
+        <translation>%1 occupe un cœur du processeur à %2 (un problème à partir de %3). Ce programme peut être lent alors que le reste ne l’est pas.</translation>
+    </message>
+    <message>
+        <source>Low Power Mode is on: the processor runs slower.</source>
+        <translation>Le mode économie d’énergie est activé&#xa0;: le processeur tourne moins vite.</translation>
+    </message>
+    <message>
+        <source>This computer is not connected to the internet: pages and downloads wait.</source>
+        <translation>Cet ordinateur n’est pas connecté à Internet&#xa0;: les pages et les téléchargements attendent.</translation>
+    </message>
+    <message>
+        <source>The Wi-Fi signal is weak: %1 (a problem below %2). Pages and downloads can be slow.</source>
+        <translation>Le signal Wi-Fi est faible&#xa0;: %1 (un problème sous %2). Les pages et les téléchargements peuvent être lents.</translation>
+    </message>
+    <message>
+        <source>%1 closed unexpectedly in the last hour.</source>
+        <translation>%1 s’est fermé de façon inattendue dans la dernière heure.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 closed unexpectedly %n times in the last hour.</source>
+        <translation>
+            <numerusform>%1 s’est fermé %n&#xa0;fois de façon inattendue dans la dernière heure.</numerusform>
+            <numerusform>%1 s’est fermé %n&#xa0;fois de façon inattendue dans la dernière heure.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Nothing that slows this computer down was found.</source>
+        <translation>Aucune cause de lenteur n’a été trouvée.</translation>
+    </message>
+    <message>
+        <source>One thing can slow this computer down:</source>
+        <translation>Une chose peut ralentir cet ordinateur&#xa0;:</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n things can slow this computer down:</source>
+        <translation>
+            <numerusform>%n&#xa0;chose peut ralentir cet ordinateur&#xa0;:</numerusform>
+            <numerusform>%n&#xa0;choses peuvent ralentir cet ordinateur&#xa0;:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Memory used: %1 of %2</source>
+        <translation>Mémoire utilisée&#xa0;: %1 sur %2</translation>
+    </message>
+    <message>
+        <source>Processor: %1</source>
+        <translation>Processeur&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Waiting for memory: %1 of the time</source>
+        <translation>Attente de la mémoire&#xa0;: %1 du temps</translation>
+    </message>
+    <message>
+        <source>Waiting for the disk: %1 of the time</source>
+        <translation>Attente du disque&#xa0;: %1 du temps</translation>
+    </message>
+    <message>
+        <source>Free space: %1 of %2</source>
+        <translation>Espace libre&#xa0;: %1 sur %2</translation>
+    </message>
+    <message>
+        <source>Measures</source>
+        <translation>Mesures</translation>
     </message>
 </context>
 <context>

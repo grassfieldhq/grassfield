@@ -6,6 +6,18 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New: ask your own model from Search. With Ollama on this computer, the last row puts what you typed to a model that runs here and
+  shows its answer beside the results as it is written, with Stop, Copy and Paste. The row says where the text goes. It is never
+  selected for you, so Return after typing opens a result as before. Nothing but the text is sent, and nothing leaves the computer.
+  Settings › Search › Ask turns it off, chooses the model and says how much memory it takes.
+  When nothing is found, Search says so and offers the question under it.
+
+- Fixed: Settings › General › Software Update asks the running shell to check, as it was meant to. Settings did not understand
+  the shell's answer and ran a second check of its own each time.
+
+- Fixed: in Search, Esc on a filter chip leaves the chips and keeps what you typed, and Esc in the clipboard's preview closes
+  the preview first. It cleared the text in both cases.
+
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
 
@@ -15,6 +27,15 @@ Format: one section per version, newest first.
   **A custom Chromium theme or colour you chose is replaced by Grassfield's appearance.** Before each change the profile's
   `Preferences` file is copied beside it as `Preferences.grassfield-backup`: with Chromium closed, copy it back over
   `Preferences` to get your theme again (Grassfield sets its appearance again at the next launch from the session).
+
+- New: Search works on the text you copied, with a model on your computer (Ollama): summarize, improve, translate or explain
+  it. Type "summarize this" or "translate this to Spanish": the text is shown first, whole, and goes to the model only when you
+  choose. A copied password is never read. A typed text works too: "translate to Spanish see you on Friday".
+
+- New: ask Search "why is it slow?". It measures the computer for two seconds and says what slows it down, with each measure and
+  its limit: the processor, the memory, the disk, the free space, heat, an app that does not respond, Low Power Mode, the
+  network, recent crashes, and the program that takes the most. It works without any AI model and changes nothing. With a model on your computer (Ollama),
+  Explain says it in plain words, above the measures; nothing leaves the computer.
 
 - New: Settings › Users (owner decision Q-59, ADR-0077). See the people who can log in to this computer, add an account
   (standard or administrator), remove one (keeping or erasing its home folder), change an account's full name, picture and

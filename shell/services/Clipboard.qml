@@ -509,6 +509,29 @@ Singleton {
         root.copyWait.restart();
     }
 
+    // Whether a paste has a window to go to.
+    readonly property bool pasteReady: root.pasteTarget !== "" && !root.pasteTargetClosed
+
+    // Pastes the text Search itself has just put on the clipboard (its detail view's Paste) into the target, by the same way and with
+    // the same checks as an item; only the helper's ownership of it cannot be asked, as wl-copy holds that text.
+    function pasteCopiedText(): void {
+        root.cancelPaste("");
+        if (!root.pasteReady)
+            return;
+        root.pendingPaste = {
+            id: "",
+            plain: true,
+            copied: true,
+            own: true,
+            target: root.pasteTarget,
+            closed: false
+        };
+        root.pasteExpired = false;
+        root.pasteDeadline.restart();
+        root.pasteCopied();
+        root.pasteWatch.restart();
+    }
+
     // Search closed (Esc, a click outside, a lock, another surface): a paste the helper has not confirmed yet is dropped, so a
     // late confirmation pastes nothing. A confirmed one (Search closed because of it) goes on.
     function searchClosed(): void {
@@ -576,7 +599,7 @@ Singleton {
             activeAddress: activeAddress,
             closedSinceOpen: p.closed,
             otherSurfaceOpen: FocusReturn.anyOpen(),
-            ownsItem: root.ownedId === p.id,
+            ownsItem: p.own === true || root.ownedId === p.id,
             expired: root.pasteExpired
         };
     }

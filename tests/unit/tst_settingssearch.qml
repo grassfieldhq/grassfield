@@ -45,11 +45,94 @@ TestCase {
         }
     }
 
-    function make() {
+    // The shell's answers to askShellForModels, one after the other; the last one again after that.
+    Component {
+        id: backendComponent
+        QtObject {
+            id: fake
+            property var answers: []
+            property int asked: 0
+            signal finished(string tag, bool ok, string output)
+            function askShellForModels(tag: string): void {
+                const a = answers[Math.min(asked, answers.length - 1)];
+                asked++;
+                Qt.callLater(() => fake.finished(tag, a !== null, a === null ? "" : JSON.stringify(a) + "\n"));
+            }
+        }
+    }
+
+    function make(answers, values) {
         const store = createTemporaryObject(storeComponent, testCase);
-        const page = createTemporaryObject(pageComponent, testCase, {store: store});
+        store.values = Object.assign({}, store.values, values ?? {});
+        const backend = answers ? createTemporaryObject(backendComponent, testCase, {answers: answers}) : null;
+        const page = createTemporaryObject(pageComponent, testCase, {store: store, backend: backend});
         verify(page);
-        return {store: store, page: page};
+        return {store: store, page: page, backend: backend};
+    }
+
+    function row(t, title) {
+        return find(t.page.contentItem, i => i.title === title && i.subtitle !== undefined);
+    }
+
+    readonly property var twoModels: ({state: "present", models: [{name: "llama3.2:3b", size: 2019393189}, {name: "mistral:7b", size: 4113301824}]})
+
+    // Ask (ADR-0094 slice 1.3): the models the shell found, which one is asked and what it takes.
+    function test_askModels() {
+        const t = make([{state: "looking", models: []}, twoModels]);
+        verify(!row(t, "Model").visible, "nothing is said before the answer");
+        verify(!row(t, "No model found").visible);
+        tryVerify(() => row(t, "Model").visible, 3000);
+        compare(t.backend.asked, 2, "asked again while the shell looks");
+        const box = named(t.page.contentItem, "Model");
+        compare(box.model.map(m => m.id), ["llama3.2:3b", "mistral:7b"]);
+        compare(box.value, "llama3.2:3b", "the first one without a choice");
+        verify(row(t, "Model").subtitle.indexOf("2.0 GB") > 0, row(t, "Model").subtitle);
+        box.picked("mistral:7b");
+        compare(last(t.store), {"search.localModel.model": "mistral:7b"});
+        compare(box.value, "mistral:7b");
+        verify(row(t, "Model").subtitle.indexOf("4.1 GB") > 0, row(t, "Model").subtitle);
+        t.store.set("search.localModel.model", "gone:1b");
+        compare(box.value, "llama3.2:3b", "a model that was removed: the first one, as the shell does");
+    }
+
+    function test_askSwitch() {
+        const t = make([twoModels]);
+        tryVerify(() => row(t, "Model").visible);
+        const toggle = named(t.page.contentItem, "Ask a model from Search");
+        verify(toggle.checked, "on by default: it does nothing without a model");
+        toggle.toggled(false);
+        compare(last(t.store), {"search.localModel.enabled": false});
+        verify(!row(t, "Model").visible);
+        const asked = t.backend.asked;
+        toggle.toggled(true);
+        compare(t.backend.asked, asked + 1, "turned on: asked again");
+        // The shell may not have read the switch yet.
+        const off = make([{state: "off", models: []}, twoModels]);
+        tryVerify(() => row(off, "Model").visible, 3000);
+        const never = make([twoModels], {"search.localModel.enabled": false});
+        compare(never.backend.asked, 0, "off: nothing is asked");
+    }
+
+    function test_noModel_data() {
+        return [
+            {tag: "no Ollama", answer: {state: "absent", models: []}, line: "running"},
+            {tag: "no model", answer: {state: "present", models: []}, line: "no model"},
+            {tag: "not a model", answer: {state: "present", models: [null, {name: 3, size: 1}, {name: "", size: 9}, {name: "a:1b"}]}, line: "no model"},
+            {tag: "no shell", answer: null, line: ""},
+            {tag: "not an answer", answer: "refused", line: ""}
+        ];
+    }
+
+    function test_noModel(data) {
+        const t = make([data.answer]);
+        tryCompare(t.backend, "asked", 1);
+        wait(0);
+        wait(0);
+        verify(!row(t, "Model").visible);
+        const none = row(t, "No model found");
+        compare(none.visible, data.line !== "");
+        if (data.line !== "")
+            verify(none.subtitle.indexOf(data.line) > 0, none.subtitle);
     }
 
     function find(item, pred) {

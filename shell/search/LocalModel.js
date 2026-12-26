@@ -1,8 +1,13 @@
 .pragma library
 
-// Detection of a local Ollama for Search (ADR-0067 D-4, docs/specs/command-palette.md A1). Pure: no QML type, no service;
-// the QML side hands in an XMLHttpRequest factory, a timer, the clock and the text of /proc/net/tcp, /proc/net/tcp6 and
-// /etc/passwd. Nothing here can be pointed elsewhere: the two base URLs are constants and `create` has no URL option.
+// A local Ollama for Search (ADR-0067 D-4, docs/specs/command-palette.md A1 and A2): its detection, and one question put to one of
+// its models. Pure: no QML type, no service; the QML side (LocalModel.qml) hands in an XMLHttpRequest factory, a process that
+// streams lines, a timer, the clock and the text of /proc/net/tcp, /proc/net/tcp6 and /etc/passwd. Nothing here can be pointed
+// elsewhere: the two base URLs are constants and `create` has no URL option.
+//
+// The detection only asks, over XMLHttpRequest. The question goes through curl instead (slice A2's measurement, 2026-12-26):
+// QML's XMLHttpRequest follows a redirect and sends the text again to the address it names, and has no way to refuse. curl follows
+// none unless told to, is told to use no proxy, and reads the text on its standard input.
 //
 // Fail closed everywhere: no listener, a listener of another uid, no answer, an answer that is not what Ollama sends, or a
 // model that cannot be shown to run on this machine -> nothing is offered.
@@ -17,6 +22,12 @@ const MAX_MODELS = 200;
 const MIN_LOCAL_SIZE = 1024 * 1024;   // a cloud model's stub in /api/tags is a few hundred bytes (UNCONFIRMED threshold, spec A1)
 const SERVICE_ACCOUNT = "ollama";
 const MAX_SYSTEM_UID = 999;
+const CONNECT_S = 5;
+// The longest silence of a model that is answering. Before its first word Ollama reads the model from the disk, which takes
+// minutes for a big one, and says nothing meanwhile.
+const STALL_MS = 180000;
+// What curl exits with when nothing listens.
+const CURL_REFUSED = 7;
 
 // ---- /proc/net/tcp and tcp6 -------------------------------------------------------------------------------------------------
 
@@ -80,6 +91,17 @@ function serviceUid(passwd) {
     return -1;
 }
 
+// What readIdentity reads, one text after another, each but the last closed by a line that holds only IDENTITY_MARK: the user's uid, /proc/net/tcp,
+// /proc/net/tcp6 (empty without IPv6) and /etc/passwd. null when it is not that.
+const IDENTITY_MARK = "--grassfield--";
+
+function parseIdentity(text) {
+    const parts = String(text).split(IDENTITY_MARK + "\n");
+    if (parts.length !== 4 || !/^[0-9]+\n$/.test(parts[0]) || parts[1] === "")
+        return null;
+    return {uid: parseInt(parts[0], 10), tcp: parts[1], tcp6: parts[2], passwd: parts[3]};
+}
+
 // {ok, reason} for the listener(s) on 127.0.0.1:11434 / [::1]:11434 (and the wildcard sockets that also answer there): at
 // least one must exist and every one must belong to the user (myUid) or to the packaged service account.
 function checkListener(tcp, tcp6, myUid, passwd) {
@@ -123,13 +145,16 @@ function _present(v) {
 
 // A /api/tags entry that runs on this machine. Dropped: a remote_host or remote_model field (Ollama's documented marker of a
 // model served by another host, docs.ollama.com/api/tags), a ":cloud" or "-cloud" tag (the documented names of Ollama's cloud
-// models, docs.ollama.com/cloud/models), and anything without a real local size (fail closed).
+// models, docs.ollama.com/cloud/models), and anything without a real local size (fail closed). A model that says what it can do
+// (`capabilities`, seen in 0.40.25) and does not write text, such as one that only indexes, is dropped too.
 function isLocalModel(m) {
     if (!m || typeof m !== "object" || !_goodName(m.name))
         return false;
     if (_present(m.remote_host) || _present(m.remote_model) || "remote_host" in m || "remote_model" in m)
         return false;
     if (m.model !== undefined && !_goodName(m.model))
+        return false;
+    if (Array.isArray(m.capabilities) && m.capabilities.indexOf("completion") < 0)
         return false;
     if (/(^|[:\-])cloud$/i.test(m.name) || (m.model !== undefined && /(^|[:\-])cloud$/i.test(m.model)))
         return false;
@@ -151,6 +176,19 @@ function parseTags(text) {
     return names.sort();
 }
 
+// What each of those models takes, by name: the bytes Ollama gives for it. It loads them all to answer, so it needs at least that.
+function parseSizes(text) {
+    const sizes = {};
+    const o = _json(text);
+    if (o && Array.isArray(o.models)) {
+        for (const m of o.models) {
+            if (isLocalModel(m))
+                sizes[m.name] = m.size;
+        }
+    }
+    return sizes;
+}
+
 // The model to use: the setting when it is still installed, else the first one ("" without any).
 function chooseModel(models, wanted) {
     if (!Array.isArray(models) || models.length === 0)
@@ -158,9 +196,56 @@ function chooseModel(models, wanted) {
     return typeof wanted === "string" && models.indexOf(wanted) >= 0 ? wanted : models[0];
 }
 
+// ---- one question (POST /api/generate, answered as one JSON object a line) ---------------------------------------------------
+
+// The argument vector that posts to `base`, null for any address but the two constants. The text is never in it: a process's
+// arguments can be read by others. -q comes first (no ~/.curlrc, which could name a proxy or a redirect).
+function askCommand(base) {
+    if (BASES.indexOf(base) < 0)
+        return null;
+    return ["curl", "-q", "--silent", "--no-buffer", "--noproxy", "*", "--proto", "=http", "--max-redirs", "0", "--globoff",
+        "--connect-timeout", String(CONNECT_S), "--header", "Content-Type: application/json", "--header", "Expect:",
+        "--data-binary", "@-", base + "/api/generate"];
+}
+
+// The whole of what is sent: the model's name and the text, nothing added to it. A text longer than the model can read is an error, and
+// an answer longer than its room stops there: Ollama would cut the start of the text without a word (`truncate`, `shift`). `quick`: a model that reasons first is told not to (one
+// that never does takes the option too). `room`: how many tokens the text and its answer need, when that is more than a question's.
+function askBody(model, text, quick, room) {
+    return JSON.stringify(Object.assign({model: model, prompt: text, stream: true, truncate: false, shift: false}, quick === true ? {think: false} : {},
+        room > 0 ? {options: {num_ctx: room}} : {}));
+}
+
+// One line of the answer: {text, done, full, error, bad}. `full`: it ended because the model had no room left. `error` is Ollama's own sentence, `bad` a line that is not Ollama's. A model's
+// reasoning (`thinking`) is not its answer and is left out.
+function askLine(line) {
+    const out = {text: "", done: false, full: false, error: "", bad: false};
+    if (typeof line !== "string" || line.trim() === "")
+        return out;
+    const o = _json(line);
+    if (!o || (typeof o.response !== "string" && typeof o.error !== "string"))
+        out.bad = true;
+    else if (typeof o.error === "string")
+        out.error = o.error === "" ? "error" : o.error;
+    else
+        Object.assign(out, {text: o.response, done: o.done === true, full: o.done === true && o.done_reason === "length"});
+    return out;
+}
+
+// Why a question failed, from Ollama's own sentence: "memory", "room" (longer than the model can read), "model" (removed since it was
+// found) or "failed".
+function askFailure(error) {
+    const e = String(error).toLowerCase();
+    if (/\bmemory\b/.test(e))
+        return "memory";
+    if (/\bcontext\b/.test(e))
+        return "room";
+    return /\bnot found\b/.test(e) ? "model" : "failed";
+}
+
 // ---- the detector -----------------------------------------------------------------------------------------------------------
 
-const ABSENT = {state: "absent", reason: "", version: "", models: [], base: ""};
+const ABSENT = {state: "absent", reason: "", version: "", models: [], sizes: {}, base: ""};
 
 // deps:
 //   newRequest()          -> an XMLHttpRequest-like (open, send, abort, onreadystatechange, readyState, status, responseText)
@@ -168,21 +253,25 @@ const ABSENT = {state: "absent", reason: "", version: "", models: [], base: ""};
 //   now()                 -> milliseconds
 //   readIdentity(cb)      -> cb({tcp, tcp6, passwd, uid}) : the texts of /proc/net/tcp, /proc/net/tcp6, /etc/passwd and the
 //                            user's uid (null on a read error -> absent)
-//   log(msg)              -> optional journal line
+//   startStream(argv, input, line, exit) -> runs argv with `input` on its standard input; line(text) for each line it writes,
+//                            exit(code) once; returns a function that stops it
+//   log(msg)              -> optional journal line (never the text asked nor the answer)
 // Any other key is ignored: there is no URL, host, port or proxy option.
 function create(deps) {
     const d = deps || {};
     let cache = null;
     let cachedAt = 0;
     let waiting = null;
+    // The last Ollama found, kept past the cache's 60 s: a question is put to one of its models, after its own listener check.
+    let known = null;
 
     function log(msg) {
         if (typeof d.log === "function")
             d.log("search: local model: " + msg);
     }
 
-    function result(state, reason, version, models, base) {
-        return {state: state, reason: reason, version: version || "", models: models || [], base: base || ""};
+    function result(state, reason, version, models, base, sizes) {
+        return {state: state, reason: reason, version: version || "", models: models || [], sizes: sizes || {}, base: base || ""};
     }
 
     // One GET of a constant URL: cb(status, text) with status 0 on a timeout or a network error. A real QML XHR follows a
@@ -239,7 +328,7 @@ function create(deps) {
                     tryBase(i + 1, cb);
                     return;
                 }
-                cb(result("present", "", version, parseTags(text2), base));
+                cb(result("present", "", version, parseTags(text2), base, parseSizes(text2)));
             });
         });
     }
@@ -282,6 +371,7 @@ function create(deps) {
         run(r => {
             cache = r;
             cachedAt = d.now();
+            known = r.state === "present" ? r : null;
             const list = waiting;
             waiting = null;
             for (const f of list)
@@ -289,8 +379,70 @@ function create(deps) {
         });
     }
 
+    // ask({model, text}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`. `piece` gets the answer as it comes; `end`
+    // is called once: "done", "stopped", "absent" (no Ollama any more, or the port is another user's), "model", "memory",
+    // "silent" (STALL_MS without a word), "cut" (it ended before its end) or "failed". Nothing is called after it.
+    // The listener is checked again right before the text leaves: the detection may be a minute old.
+    function ask(request, on) {
+        let over = false;
+        let stopStream = function () {};
+        let cancelStall = function () {};
+        const end = why => {
+            if (over)
+                return;
+            over = true;
+            cancelStall();
+            stopStream();
+            on.end(why);
+        };
+        const handle = {stop: () => end("stopped")};
+        const beat = () => {
+            cancelStall();
+            cancelStall = d.startTimer(STALL_MS, () => end("silent"));
+        };
+        const from = known;
+        const text = request ? request.text : "";
+        if (from === null || from.models.indexOf(request.model) < 0 || typeof text !== "string" || text === "") {
+            end("absent");
+            return handle;
+        }
+        beat();
+        d.readIdentity(id => {
+            if (over)
+                return;
+            const c = id ? checkListener(id.tcp, id.tcp6, id.uid, id.passwd) : {ok: false, reason: "no-proc"};
+            if (!c.ok) {
+                if (c.reason === "bad-uid")
+                    log("port " + PORT + " is held by uid " + c.uid + ", nothing sent");
+                cache = null;
+                known = null;
+                end("absent");
+                return;
+            }
+            stopStream = d.startStream(askCommand(from.base), askBody(request.model, text, request.quick, request.room), line => {
+                if (over)
+                    return;
+                beat();
+                const l = askLine(line);
+                if (l.bad || l.error !== "") {
+                    end(l.bad ? "failed" : askFailure(l.error));
+                    return;
+                }
+                if (l.text !== "")
+                    on.piece(l.text);
+                if (l.done)
+                    end(l.full ? "long" : "done");
+            }, code => end(code === CURL_REFUSED ? "absent" : "cut"));
+            // Ended while it started: the stop above had nothing to stop yet.
+            if (over)
+                stopStream();
+        });
+        return handle;
+    }
+
     return {
         detect: detect,
+        ask: ask,
         cached: () => (fresh() ? cache : ABSENT),
         invalidate: () => {
             cache = null;

@@ -119,7 +119,7 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 | N7 | Global hotkey per command [R3] | yes | no | Settings > Keyboard lists fixed bindings | **Keyboard Shortcut** action: records a chord, refused when it collides with `bindings.lua`/`forwarding.lua` or Omarchy's; the shell writes `commands-keys.lua` (`k<n> = "<chord>"` only), which `commands.lua` reads as text and never runs; the bind sends `gfkey/1 search run <slot>` (ADR-0067 D-2). Listed in Settings > Keyboard > Keyboard Shortcuts. | M | The socket payload is a slot word; no user text reaches Hyprland; scripts still pass the approval gate. | N2 | P7, P8a, P8b |
 | N8 | Arguments on commands, filled inline [R16][R6] | yes (up to 3) | yes: "fill in its fields in the search field" [A2] | none | Argument chips inside the capsule after the title (macOS model), Tab between them, Return runs; types text, password (dots, never stored or logged), dropdown. | M | Password values: memory only, cleared on close. | N2 | P9, P10 |
 | N9 | Navigation: Esc clears then closes, Backspace on empty goes back, pop to root after idle [R1] | yes | Esc returns from an action to search [A2] | Esc clears then closes; Backspace leaves the Clipboard view | Same stack model for detail views (script output, answers, AI): Esc or Backspace on empty pops one level. Pop to root: Search already forgets its query on close; nothing to add. | S | — | P11 | P11 |
-| N10 | Detail view (long output, previews) [R16 fullOutput] | yes | preview pane (Quick Look [A1]) | the clipboard preview pane | One **detail pane** in the panel's right half (the clipboard preview's geometry, tokens `search.detail*`): plain text, monospace option, ANSI colour subset, Copy, scroll. | M | ANSI parser strips everything but SGR colours; no links. | — | P11, P12 |
+| N10 | Detail view (long output, previews) [R16 fullOutput] | yes | preview pane (Quick Look [A1]) | the clipboard preview pane | One **detail pane** in the panel's right half (the clipboard preview's geometry, tokens `search.clipPreview*`): plain text, monospace option, ANSI colour subset, Copy, scroll. | M | ANSI parser strips everything but SGR colours; no links. | — | P11, P12 |
 | N11 | Browse views ⌘1 Apps, ⌘2 Files, ⌘3 Actions, ⌘4 Clipboard [P1]; `/` kind filter [P1] | — | ⌘3 confirmed [A2]; others PRESS | ⌘4 (Clipboard), chips | ⌘1, ⌘2, ⌘3 select the matching chip view (forwarded Super+digit → Ctrl+digit, forwarding.lua:117). `/` filter: not planned (the chips already filter). | S | — | N2 | P13 |
 | N12 | Fallback commands when nothing matches [R18 quick-ai] (page UNCONFIRMED) | yes | Return asks Siri AI [A1] | "No Results for …" | The no-results notice gains rows: **Search Files for "…"** (content search), **Ask Local Model** (when present, D-4), **Create Link / Text Replacement from "…"**. No web search (D-net). | S | — | P11 | P14 |
 | N13 | Import / export settings (encrypted .rayconfig) [R19] | yes | no | none | **Export Commands…** and **Import…** in Settings > Search: one JSON file (quick keys, shortcuts, favorites, links, text replacements; no clipboard, no AI history, no script trust). Importing Raycast's documented snippet and quicklink JSON (R5, R4) maps fields; .rayconfig is encrypted and proprietary: not planned. | S | Imported links and snippets are data; imported scripts are never trusted (D-3). | X, T | E5 |
@@ -206,7 +206,7 @@ the model returns names, it runs nothing.
 | # | Feature [source] | Raycast | macOS 27 | Grassfield today | Proposal | Effort | Security note | Slices |
 |---|---|---|---|---|---|---|---|---|
 | A1 | Local models through Ollama [R18 local-models, changelog 1.99.0] | yes (also a remote Ollama host) | — | none | Detection of Ollama on **loopback only** (127.0.0.1 or ::1, port 11434), the listener's uid checked in `/proc/net/tcp(6)` (the user or the packaged `ollama` system account), proxies ignored (tested); remote hosts refused; models that run remotely through Ollama refused (spike A1: see "Spike A1" below). | S | ADR-0067 D-4 data rules; opus review. | A1 |
-| A2 | Quick AI: question in the root search, Tab [R18 quick-ai] | yes (Pro) | Return sends the question to Siri AI [A1] | none | **Ask Local Model** row at the end of the results (and the fallback, N12) when a model is present; Return streams the answer into the detail pane (macOS 27 model: Return asks). Tab stays Actions (N3). | M | Sends only the typed text. | A2, A3 |
+| A2 | Quick AI: question in the root search, Tab [R18 quick-ai] | yes (Pro) | Return sends the question to Siri AI [A1] | **Built** (A2, section 3.8) | **Ask** row at the end of the results (and the fallback, N12) when a model is present; Return on it streams the answer into the detail pane. It is never chosen for the person (section 3.8). Tab stays Actions (N3). | M | Sends only the typed text. | A2, A3 |
 | A3 | AI Chat, continue a quick answer in a chat [R18] | yes | — | none | Follow-up questions in the same detail pane (a conversation), Actions: Copy Answer, Paste Answer, New Conversation. Kept in memory only unless "Keep conversations" is on (7 days, 0600). A separate chat window: not planned. | M | History off by default. | A4, A5 |
 | A4 | AI Commands with `{selection}`, `{argument}`, output "Replace Selection" [R18 ai-commands] | yes | Writing Tools | none | Built-in prompts **Summarize**, **Improve Writing**, **Translate to…**, **Explain**, on `{clipboard}` or a typed argument; user-defined ones (name, prompt, placeholders). `{selection}` later and only through a visible "Selected text" chip showing what will be sent (D-4). Output: Copy or Paste (the targeted paste), never automatic. | M | Placeholders resolved only on the user's run; the exact text sent is visible. | A6, A7 |
 | A5 | Model choice, settings | yes | — | — | Settings > Search > Local Model: on/off (on when present, owner), model, keep conversations, Clear. | S | — | E4 |
@@ -269,8 +269,8 @@ language (the localized name is a keyword of each); Page Up/Down scroll to the g
 
 ### 3.4 Layout, glass and tokens (ADR-0024; master-prompt §5.5)
 - The capsule and panel are unchanged (search.md: 520 wide, rows 63, Inter 17/15). The detail pane takes the clipboard
-  preview's place and width (tokens `search.detail*` derived from the existing `search.clipPreview*` and `search.clipPage*`), so the window grows the way
-  the Clipboard view already does.
+  preview's place and width (its tokens, `search.clipPreview*`: one geometry for both, never shown together), so the window grows the way the Clipboard view
+  already does (section 3.7).
 - Argument chips sit inside the capsule after the command title: the filter chips' geometry and fill (`search.fieldInset`, `search.chipBottom`, `colors.chipFill`), a placeholder in the
   secondary text colour, a password chip with dots.
 - Rows: Quick Key shown as a key cap at the row's right (the menu shortcut style), an inline script output as the subtitle, a
@@ -284,7 +284,8 @@ language (the localized name is a keyword of each); Page Up/Down scroll to the g
 
 ### 3.5 Accessibility
 Each row has an accessible name with its kind ("Wi-Fi, command, On"); the Actions list is a menu (role menu, items with their
-shortcut); argument chips are text fields with their placeholder as name; the detail pane is a read-only text area.
+shortcut); argument chips are text fields with their placeholder as name; the detail pane is a pane named by its title, its text a static
+text, announced when it comes (section 3.7).
 
 ### 3.6 Known limitations (planned behaviour)
 - A password argument reaches a script on its stdin, not as `$n` (ADR-0067 D-3): a Raycast script that reads a password
@@ -297,6 +298,58 @@ shortcut); argument chips are text fields with their placeholder as name; the de
 - Scripts need Landlock ABI 6 or later; on an older kernel no script runs at the Confined and Allow network levels.
 - With Allow access to my session a script has the user's full rights apart from the files rule and the limits.
 - The `ollama` service account name of the Arch package is UNCONFIRMED (see "Spike A1" below).
+
+### 3.7 Detail view (P11, built)
+A text a row opened, beside the results: `Details.js` (pure: the stack, the keys, the scrolling), `DetailPane.qml` (draws one level),
+`Search.qml` (`openDetail`, `updateDetail`, `leaveDetail`, `closeDetails`, `runDetailAction`). Ask (section 3.8) is its first user; the
+visual tests open it over the fixtures' IPC `search detail`.
+- **A level** is `{id, title, subtitle, text, state, message, actions}`. The text is always plain, at most 64 KiB, without control
+  characters or bidirectional overrides. `state` is `waiting` (the horizon line runs over its words, Q-53), `done` or `failed` (the
+  message is an alert in words, never a colour).
+- **Levels stack.** Opening a level that is already open takes its place and closes what covered it. An update for a level that closed is
+  dropped, so a late answer never comes back on the screen.
+- **Keys** (the field keeps the text focus). Esc, or Backspace in the empty field: one level back; on a button, Esc goes back to the field
+  first. Return: the level's first action, and nothing while an answer is awaited (a second Return, or one held down, would stop the
+  question it has just asked). Tab and Shift+Tab walk the buttons. Ctrl+C copies the text when nothing is selected in
+  the field. ↑ ↓, Page Up/Down, Ctrl+Home/End scroll the text. Any other key types, and a new query closes every level.
+- **Closing.** The Clipboard view and a lock close it at once; when Search closes, it stays through the panel's fade, then it is dropped.
+- **Copy** gives the text to `wl-copy` on its standard input (a process's arguments can be read by others) and keeps Search open; the
+  button says "Copied" for `search.clipCopiedMs`. The clipboard history may keep it, as any copied text.
+- **Place.** `ClipboardView.previewPlace`: as tall as its text; beside the panel, from the panel's height up to
+  `search.maxHeightFraction` of the screen; under the panel on a narrow display, at most the room there. Past that the text scrolls. Highland Mist of the overlay class, one more blur region.
+- **Tests:** `tests/unit/tst_searchdetails.qml`, `tests/unit/tst_detailpane.qml`, `tests/shell/search_details`.
+
+### 3.8 Ask (A2, built; ADR-0094 D-1 and D-3)
+Puts what was typed to the person's own Ollama and shows the answer in the detail view. `Ask.js` (pure: the question a query makes, how an
+answer is read), `LocalModel.js` (pure: the request, the answer's lines, its ends), `LocalModel.qml` (the listener's identity, the
+processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
+- **The row.** Group "Ask", always the last one, when Ollama is found and the query has at least 2 characters. Its title is the text that
+  will be sent, word for word; its subtitle is where it goes: "On this computer, with llama3.2:3b". A chip hides it: a chip narrows to
+  results. When Ollama is found a moment after Search opened, the row joins and the selection does not move.
+- **It is never chosen for the person.** The first result is selected as before; when Ask is the only row, none is. Return right after
+  typing therefore never sends anything: ↓ then Return does, or a click.
+- **The answer** comes word by word (drawn at most every `motion.fast`), with Stop. Then Copy, Paste when Search opened over a window
+  (the targeted paste of ADR-0034, after Search closed), and Try Again when it did not end by itself. What came before a stop or a
+  failure is kept. A model writes Markdown, and the view draws plain text only: headings, bold and code fences lose their marks, bullets
+  become "•"; a reasoning (`thinking`, or `<think>` in the text) is not shown.
+- **Ends in words:** stopped, too long (64 KiB), Ollama gone, model removed, not enough memory, silent for 3 minutes, interrupted, no
+  answer, anything else. Ollama's own error text is not shown nor written in the journal.
+- **It ends** with Stop, a new query, its view closed, Search closed and the lock. The connection closes, which makes Ollama stop. Nothing is
+  kept: the question and its answer go with the view.
+- **What is sent:** the model's name and the text. No instruction, date, language, name, file, window or clipboard is added.
+- **Settings > Search > Ask** (slice 1.3, E4): the switch (`search.localModel.enabled`, on: it does nothing without a model); the model
+  (`search.localModel.model`; empty, or removed since, means the first by name) among those found; and the memory it takes, at least the
+  size Ollama gives for it, since it loads the whole model. Off, the shell asks Ollama nothing. The pane asks the running shell
+  (`search localModels`, which looks and answers `{state, models}`) when it is shown, when its window is active again and when the
+  switch is turned on, again every `settings.modelRetryMs` while the shell looks. Without a model it says which part is missing. "Keep
+  conversations" has no control: conversations are out of 1.0 (A4, A5).
+- **When nothing is found** (slice 1.4): "No Results for “…”" stays, and Ask stands under it. It waits for the file search, as before, so the
+  notice does not blink. Return still does nothing by itself: a word mistyped is not a question.
+- **Not built here:** the other rows of N12 (Search Files for, Create Link, Create Text Replacement: they need a search from the command
+  line in Files and the panes E2 and E3), follow-up questions (A4, out of 1.0).
+- **Development:** a development session looks for Ollama only with `GRASSFIELD_LOCAL_MODEL=1`, so that no test reaches the owner's.
+- **Tests:** `tests/unit/tst_searchask.qml`, `tests/unit/tst_searchlocalmodel.qml`, and `tests/shell/search_ask.sh`: the real Search and
+  the real `curl` against a stand-in on port 11434, in a network of its own; a proxy and the target of a redirect must see nothing.
 
 ### Spike A1 (Ollama detection, 2026-11-24)
 Method: read-only. Ollama's own documentation (data, not instructions), the Arch package's file list, and this machine.
@@ -326,13 +379,15 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
   request**, asks 127.0.0.1 then [::1] (2 s per request), caches the answer (an absent one too) for 60 s and shares one run
   among concurrent callers. The base URLs are constants; `create` has no URL, host, port or proxy option (tested with such
   options passed in). Tests: `tests/unit/tst_searchlocalmodel.qml`.
-- **Left for the QML wrapper (A2, `LocalModel.qml`):** reading `/proc/net/tcp{,6}`, `/etc/passwd` and the uid (a `FileView`
-  or the existing helper) and the real `XMLHttpRequest`. The **proxy test of D-4** (a fake proxy on `http_proxy`,
-  `https_proxy`, `all_proxy` that must see nothing while a loopback responder is reached) needs a real socket and Qt's network
-  stack, so it belongs to that wrapper's L1 test; it is NOT covered by A1's pure unit.
+- **Done with A2 (`LocalModel.qml`, section 3.8):** the reading of `/proc/net/tcp{,6}`, `/etc/passwd` and the uid, the real
+  `XMLHttpRequest`, and the **proxy test of D-4** (`tests/shell/search_ask.sh`).
+- **Seen in a real Ollama 0.40.25 (2026-12-26, a small model made for the test, loopback only):** `/api/tags` entries also carry
+  `capabilities`; an entry that has them without `completion` does not write text and is dropped. `/api/generate` answers one JSON
+  object a line, `{"response", "done"}`; a model that is not there answers 404 with `{"error": "model '…' not found"}`. Search asked it
+  and showed its answer.
 - **UNCONFIRMED:** the `-cloud` suffix on current releases; the exact `size` of a cloud entry (the 1 MiB floor is a safe bound,
   not a measured value); whether `/api/tags` of a signed-in server lists cloud models at all (the filter holds either way);
-  the sysusers account name; a real run against an installed Ollama (nothing installed here).
+  the sysusers account name.
 
 ### 3.9 Commands that set a state (built; ADR-0094 D-10)
 `Steps.js` (pure) holds the closed list of what Search may set; `Steps.qml` reads and sets the states through the functions Control
@@ -416,7 +471,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | P11 | Detail view stack (push/pop, Esc/Backspace), plain text pane, Copy. | P3b | Unit: stack transitions; L1 screenshot. |
 | P12 | ANSI SGR subset parser (pure) and monospace streaming view (caps 1 MiB, 2 000 lines). | P11 | Unit: SGR colours mapped to tokens, every other escape stripped (OSC 8 links, cursor moves), caps. |
 | P13 | ⌘1, ⌘2, ⌘3 browse views on the chips. | P2 | Unit `ClipboardView.opensView`-style key tests on AZERTY scan codes; L1. |
-| P14 | Fallback rows on no results (Search Files for, Ask Local Model when present, Create Link / Text Replacement). | P11, (A2 for the AI row) | Unit: rows per state; L1 screenshot. |
+| P14 | Fallback rows on no results (Search Files for, Create Link / Text Replacement; Ask: **built**, section 3.8). | P11, (A2 for the AI row) | Unit: rows per state; L1 screenshot. |
 
 **Lane S: built-in commands** (`shell/search/Commands*.js` providers, calling `shell/services/*`)
 
@@ -489,11 +544,11 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | # | Slice | Depends on | Acceptance tests |
 |---|---|---|---|
 | A1 | Spike + detection: loopback only, `/api/version` and `/api/tags`, cached 60 s, cloud/remote models excluded (method established in the spike from Ollama's API docs), absent → nothing shown. | — | Unit with a fake responder (XHR mocked): a non-loopback URL is impossible to configure; remote models dropped; timeouts. Spike notes in the spec. Opus review with A2. |
-| A2 | Ask Local Model row + streaming answer into the detail pane (NDJSON over XHR), Stop, Copy, Paste. | A1, P11 | Unit: stream parser (partial lines, errors); the request body contains exactly the typed text; aborted on close and on lock. **Moved here from A1 (ADR-0067 D-4):** the proxy test (`http_proxy`, `https_proxy`, `all_proxy` set to a fake proxy that must see nothing while a loopback responder is reached). **The listener check is re-run right before each POST** (the 60 s detection cache is a time-of-check window). L1 with a fake local server (sandbox-local). |
-| A3 | Answer actions and the fallback row. | A2, P14 | Unit. |
+| A2 | **Built** (section 3.8). Ask row + streaming answer into the detail pane (NDJSON, over `curl`: ADR-0067 D-4 amended), Stop, Copy, Paste. | A1, P11 | Unit: stream parser (partial lines, errors); the request body contains exactly the typed text; aborted on close and on lock. **Moved here from A1 (ADR-0067 D-4):** the proxy test (`http_proxy`, `https_proxy`, `all_proxy` set to a fake proxy that must see nothing while a loopback responder is reached). **The listener check is re-run right before each POST** (the 60 s detection cache is a time-of-check window). L1 with a fake local server (sandbox-local). |
+| A3 | **Built** (section 3.8). Answer actions and the fallback row. | A2, P14 | Unit. |
 | A4 | Conversation in the pane (follow-ups), memory only. | A2 | Unit: context window cap, New Conversation clears. |
 | A5 | Keep conversations (7 days, 0600 store, Clear). | A4, E4 | Unit: retention pruning, modes, clear. |
-| A6 | Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |
+| A6 | **Built** (`docs/specs/text-commands.md`). Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |
 | A7 | User-defined AI commands (name, prompt, placeholders) in `commands.json`. | A6 | Unit: placeholders resolved only at run; export excludes nothing secret (no history). |
 
 **Lane E: settings and schema** (`config/schema/grassfield.schema.json`, `apps/settings/`)
@@ -504,7 +559,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | E1b | `CommandStore.qml`, the one writer of `commands.json` (atomic, 0600, `write-private.sh`), and the `search` IPC item functions for the Settings app (`addItem`, `updateItem`, `removeItem`, `importFile`), refused while locked; `docs/specs/security.md` IPC surface. | E1a | Unit: validation through the IPC path, the 64 KiB cap, refusal under the lock, the file's mode, two quick requests both kept; `tests/security/ipc_inventory.sh`. Review note (X1/E1a): a commands.json that fails validation is kept aside and never overwritten; the store keeps serving the last good copy and writes only after the person agrees. |
 | E2 | Settings > Search: Scripts folders (Add Folder…, Open Folder), show Menu Items, show System State, Links list entry. | E1a | `tst_settingssearch.qml` extended; L1 screenshot. |
 | E3 | Settings > Keyboard > Text Replacements (macOS pane: table Replace / With, +, −). | E1b, T4 | Unit for the model; L1 screenshot en and fr. |
-| E4 | Settings > Search > Local Model (on/off, model, keep conversations, Clear). | E1a, A1 | Unit; L1. |
+| E4 | **Built** without the conversations (section 3.8). Settings > Search > Ask (on/off, model, memory). | E1a, A1 | Unit; L1. |
 | E5 | Export Commands… / Import… (and Raycast snippet and quicklink JSON import). | E1b, T2, T4 | Unit: round trip; Raycast fixtures map; approvals and history never exported. |
 
 **The `commands.json` v1 format (E1a; `shell/search/CommandsFile.js`, tests `tst_commandsfile.qml`).** `{"v": 1}` plus seven optional lists (the seventh, `kept`: `docs/specs/keep.md`), each at most 2 000 items, the file at most 256 KiB (262 144 bytes; a bigger file is refused as `too-big` like any other and never truncated), read with the JsonSafety rules; any unknown key, wrong type, out-of-bounds value or duplicate refuses the whole file (the result carries the path and a reason, never a partly accepted file):

@@ -1234,6 +1234,8 @@ QtObject {
     readonly property int searchClipMoreHit: densityMinHit
     // estimate: how long a row says Copied after the copy button or Ctrl+C (CB-8: a short Copied state) [ref: docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipCopiedMs: 1500
+    // estimate: how long the Why Is It Slow? diagnosis compares the processor and the programs, long enough to tell a program that works from one that only woke up, short enough to wait for [ref: docs/specs/diagnosis.md; ADR-0094]
+    readonly property int searchWhyMeasureMs: 2000
     // the item preview beside the results panel (CB-11) at its widest; narrower when the display leaves less room beside the panel, under the panel below search.clipPreviewMinWidth, never over it (R-8.5; UI audit of 2026-12-09, 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPreviewWidth: 440
     // the narrowest the item preview is drawn beside the results panel; with less room beside it the preview goes under the panel (R-8.5: at 1366 x 768 it is 396 wide beside the panel) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
@@ -1595,6 +1597,10 @@ QtObject {
     readonly property int settingsPointerRetryMs: 250
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): attempts for one pointer size before waiting for the next change or compositor event (shell) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerRetryMax: 5
+    // Settings > Search > Ask: the wait before the shell is asked again while it still looks for the models of this computer, ms; a look takes a few milliseconds when Ollama answers and at most 8 s (four requests of 2 s) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
+    readonly property int settingsModelRetryMs: 500
+    // Settings > Search > Ask: how many times the shell is asked for the models of this computer before the pane says nothing about them (10 s with settings.modelRetryMs) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
+    readonly property int settingsModelRetryMax: 20
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): the quiet time after the last pointer colour change before the cursor theme is regenerated, ms (shell): a colour well dragged for a second makes one build, for the colour it stops on [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
     readonly property int settingsPointerColorDebounceMs: 350
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): a cursor theme build that runs longer than this is killed, ms (shell; a normal one takes about 2 s) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
