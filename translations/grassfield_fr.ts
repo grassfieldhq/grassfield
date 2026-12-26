@@ -6292,6 +6292,10 @@
         <translation>Date de modification</translation>
     </message>
     <message>
+        <source>“%1” can’t be opened here. %2</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas s’ouvrir ici. %2</translation>
+    </message>
+    <message>
         <source>List Columns</source>
         <translation>Colonnes de la liste</translation>
     </message>
@@ -6302,6 +6306,18 @@
     <message>
         <source>Ascending</source>
         <translation>Ordre croissant</translation>
+    </message>
+    <message>
+        <source>Loading…</source>
+        <translation>Chargement…</translation>
+    </message>
+    <message>
+        <source>Hide Contents</source>
+        <translation>Masquer le contenu</translation>
+    </message>
+    <message>
+        <source>Show Contents</source>
+        <translation>Afficher le contenu</translation>
     </message>
     <message>
         <source>Size</source>

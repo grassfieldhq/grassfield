@@ -120,6 +120,15 @@ FocusScope {
             m.chooser = root.chooser.filter;
     }
 
+    // Folders expand in place in the list view only (files.md F4); leaving it, they close.
+    Binding {
+        target: root.folder
+        when: root.folder !== null
+        property: "expandable"
+        value: root.listShown
+        restoreMode: Binding.RestoreNone
+    }
+
     // The panel's filter changed (its Format pop-up): every listing of the tab dims again.
     function applyChooser(): void {
         if (root.folder)

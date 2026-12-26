@@ -17,6 +17,7 @@
 #include "filelogic.h"
 #include "foldercount.h"
 #include "folderstylelogic.h"
+#include "listingmodel.h"
 #include "previewqueue.h"
 
 #include <KFileItem>
@@ -26,9 +27,7 @@
 
 class FolderStyleStore;
 class KDirLister;
-class KDirModel;
 class KJob;
-class ItemListModel;
 class OrgKdeKDirNotifyInterface;
 class SearchRunner;
 class FileSearchRunner;
@@ -43,7 +42,8 @@ namespace KIO
 class PreviewJob;
 }
 
-// One folder listing for QML: KIO's KDirModel (fed by a KDirLister) behind a sort/filter proxy.
+// One folder listing for QML: a KDirLister's items (ListingModel) behind a sort/filter proxy. In the list view a folder can be
+// expanded in place: what it holds is listed by a KDirLister of its own and follows it (docs/specs/files.md F4).
 // Adds flat roles for QML delegates, Finder-style sorting (FileLogic::compareEntries), a name filter,
 // a URL-keyed selection that survives re-sorting, thumbnails through KIO::PreviewJob, tags (user.xdg.tags,
 // TagStore) and free space through KIO::fileSystemFreeSpace. It never touches files: operations live in FilesApp.
@@ -68,6 +68,7 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(QVariantList groups READ groups NOTIFY groupsChanged)
     // The rows come in groups: Group By, or a Choose Application panel's recommended applications first (`recommendedFirst`).
     Q_PROPERTY(bool grouped READ grouped NOTIFY groupsChanged)
+    Q_PROPERTY(bool expandable READ expandable WRITE setExpandable NOTIFY expandableChanged)
     Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY showHiddenChanged)
     Q_PROPERTY(QString filterText READ filterText WRITE setFilterText NOTIFY filterTextChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
@@ -152,6 +153,10 @@ public:
         TagsTextRole,
         // A picture or a film: what a thumbnail still tells apart at the size of a row's icon. A document's is a blank sheet there.
         IsPictureRole,
+        // The folders expanded in place: how deep a row is, whether its folder is expanded, and still being listed.
+        DepthRole,
+        ExpandedRole,
+        ExpandingRole,
     };
     Q_ENUM(Roles)
 
@@ -199,6 +204,9 @@ public:
     QUrl searchBase() const;
     QVariantMap chooser() const { return m_chooser; }
     void setChooser(const QVariantMap &chooser);
+    // Set by the view that can show folders expanded in place; true where the location has any to expand.
+    bool expandable() const;
+    void setExpandable(bool on);
     bool isApplications() const { return ApplicationsLogic::isLocationUrl(m_url); }
 
     // Where folder looks are read from (FilesApp's store; null: no folder is customised).
@@ -241,6 +249,11 @@ public:
     Q_INVOKABLE QString nameAt(int row) const;
     Q_INVOKABLE bool isDirAt(int row) const;
     Q_INVOKABLE int rowForUrl(const QUrl &url) const;
+    // The folder at `row` shown expanded, what it holds under it, or no longer; ignored where nothing expands (expandable).
+    Q_INVOKABLE void setExpanded(int row, bool on);
+    Q_INVOKABLE bool isExpanded(int row) const;
+    // The row of the expanded folder that holds `row`, -1 for an item of the listed folder itself.
+    Q_INVOKABLE int holderRow(int row) const;
     // Type-to-select: first row at or after `from` (wrapping) whose name starts with `prefix`, or -1.
     Q_INVOKABLE int findPrefix(const QString &prefix, int from) const;
     // Get Info data of a row, or of the listed folder itself (row -1).
@@ -294,6 +307,9 @@ signals:
     void previewSizeChanged();
     void groupsChanged();
     void chooserChanged();
+    void expandableChanged();
+    // The folder `name` could not be expanded: `sentence` says why.
+    void expandFailed(const QString &name, const QString &sentence);
     // The view should scroll to `row`, and start inline renaming when `rename` is true.
     void revealRequested(int row, bool rename);
     // The listed folder was deleted or the listing redirected elsewhere.
@@ -344,7 +360,7 @@ private:
     bool previewSupported(const KFileItem &item) const;
 
     // The item behind a source index and the source index of a url, for whichever source is active (the folder's
-    // KDirModel or the search results).
+    // rows or the search results).
     KFileItem sourceItem(const QModelIndex &source) const;
     QModelIndex sourceIndexForUrl(const QUrl &url) const;
     // Tags of an item (cached per url; read from user.xdg.tags of its local path).
@@ -414,7 +430,21 @@ private:
     bool m_refreshRemote = false;
     void updateRefreshTimer();
     void refreshRemote();
-    KDirModel *m_dirModel = nullptr;
+    ListingModel *m_folder = nullptr;
+    // The rows shown: the folder's or the results.
+    ListingModel *rows() const;
+    // `lister` feeds the listed folder's rows, or those of a folder expanded in it.
+    void listInto(KDirLister *lister, ListingModel::Branch *branch);
+    void addRows(const KFileItemList &items, ListingModel::Branch *branch);
+    void deleteRows(const KFileItemList &items);
+    void refreshRows(const QList<QPair<KFileItem, KFileItem>> &items);
+    bool m_expandable = false;
+    // Expanded again once they are listed again (reload).
+    QSet<QUrl> m_expandAgain;
+    void openBranch(ListingModel::Branch *branch, bool probed = false);
+    void refuseBranch(ListingModel::Branch *branch, const QString &sentence);
+    void collapse(ListingModel::Branch *branch);
+    void collapseAll();
     QUrl m_url;
     int m_sortKey = 0;
     int m_groupBy = 0;
@@ -491,7 +521,7 @@ private:
     mutable QTimer m_seenTimer;
 
     // Tag search: the matches (source model while searching), the running search and KIO's change notifications.
-    ItemListModel *m_results = nullptr;
+    ListingModel *m_results = nullptr;
     // The shown applications by item url (Get Info, Kind) and the watch on the applications directories.
     QHash<QUrl, ApplicationsLogic::Entry> m_apps;
     // The list is built on a thread of its own (a slow or hostile applications folder never freezes the window); only the
