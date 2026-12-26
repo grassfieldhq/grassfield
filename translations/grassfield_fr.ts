@@ -11467,6 +11467,10 @@
         <translation>Appuyez sur Super seule, puis relâchez.</translation>
     </message>
     <message>
+        <source>Not while Sticky Keys is on: Super then waits for the next key.</source>
+        <translation>Sans effet avec les touches rémanentes&#xa0;: Super attend alors la touche suivante.</translation>
+    </message>
+    <message>
         <source>Shortcuts as on Windows</source>
         <translation>Raccourcis comme sous Windows</translation>
     </message>
@@ -11562,12 +11566,12 @@
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
-        <source>Super+/ shows this list from anywhere.</source>
-        <translation>Super+/ affiche cette liste à tout moment.</translation>
-    </message>
-    <message>
         <source>The list of shortcuts could not be read.</source>
         <translation>La liste des raccourcis n’a pas pu être lue.</translation>
+    </message>
+    <message>
+        <source>%1 shows this list from anywhere.</source>
+        <translation>%1 affiche cette liste à tout moment.</translation>
     </message>
     <message>
         <source>Done</source>
