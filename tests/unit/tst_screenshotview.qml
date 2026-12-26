@@ -157,8 +157,10 @@ TestCase {
             forgetCalls++;
             return true;
         }
+        signal copied
         function copyPicture() {
             copyCalls++;
+            copied();
             return true;
         }
         function toolPress(x, y, tolerance) {
@@ -344,7 +346,9 @@ TestCase {
     // and File > Delete the Kept Original… removes it, asked first.
     function test_theKeptOriginalIsSaidAndCanBeDeleted() {
         const sheet = findChild(editor.contentItem, "forgetSheet");
-        verify(findChild(editor.contentItem, "tool_redact").tooltip.indexOf("7 days") >= 0);
+        backendItem.tool = "redact";
+        verify(findChild(editor.contentItem, "styleBar").regionNote.indexOf("7 days") >= 0);
+        backendItem.tool = "select";
         editor.forgetOriginal();
         verify(!sheet.shown, "nothing is kept");
         backendItem.canForget = true;

@@ -847,19 +847,25 @@ bool ScreenshotApp::copyPicture()
         return false;
     QString why;
     const QByteArray png = m_document.exportPng(&why);
-    bool ok = !png.isEmpty();
-    if (ok) {
-        constexpr int kCopyMs = 1200; // as after a Done
-        if (m_clipboardWriter) {
-            ok = m_clipboardWriter(screenshot::clipboardArguments(false), png);
-        } else {
-            const screenshot::BoundedRun run = screenshot::runBlocking(screenshot::clipboardArguments(false), png, kCopyMs);
-            ok = run.finished && run.exitCode == 0;
-        }
-        if (!ok)
-            why = QStringLiteral("the picture could not be copied");
+    if (png.isEmpty()) {
+        setLastError(why);
+        return false;
     }
-    setLastError(ok ? QString() : why);
+    if (m_clipboardWriter)
+        return pictureCopied(m_clipboardWriter(screenshot::clipboardArguments(false), png));
+    // Off the window's thread, with the time a busy computer takes (2.6 s seen): copied() or lastError says how it went.
+    constexpr int kCopyMs = 10000;
+    m_copyPool.start([this, png] {
+        const screenshot::BoundedRun run = screenshot::runBlocking(screenshot::clipboardArguments(false), png, kCopyMs);
+        const bool ok = run.finished && run.exitCode == 0;
+        QMetaObject::invokeMethod(this, [this, ok] { pictureCopied(ok); }, Qt::QueuedConnection);
+    });
+    return true;
+}
+
+bool ScreenshotApp::pictureCopied(bool ok)
+{
+    setLastError(ok ? QString() : QStringLiteral("the picture could not be copied"));
     if (ok) {
         m_clipboardPng.clear(); // the clipboard no longer holds the capture as it was taken
         emit copied();

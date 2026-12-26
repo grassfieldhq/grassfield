@@ -354,7 +354,7 @@ The app is named **Capture** in English and French (owner decision Q-25); its Sp
     2026-12-26, S1-25): a week after the capture was last edited (`CaptureHistory::kKeepSeconds`), or once its file is gone (thrown away or moved), it is removed with its
     layers (`CaptureHistory::clean`: when the editor opens, when a capture is thrown away from its thumbnail, 2 minutes after the session starts and every 6 hours, by the
     shell running `grassfield-screenshot --clean-history`; a folder the index does not name goes too). File > Delete the Kept Original… removes it at once, after a
-    question: the saved picture stays and can no longer be changed back. Redact's tooltip and the style bar say that the original stays, and for how long.
+    question: the saved picture stays and can no longer be changed back. The style bar says, while Redact is chosen, that the original stays, and for how long.
     The floating thumbnail copies the file's current bytes (`capture-thumb.sh`), which are the redacted ones after a Done.
   - **Screen = export.** Redact is a scene rectangle on whole pixels and Spotlight a veil from the same path; a Pixelate or Blur shows
     `image://screenshot/fx/<revision>/<id>`, the pixels `regionPatch` makes with the exporter's own code (what the layers before it drew, then the operation). While an

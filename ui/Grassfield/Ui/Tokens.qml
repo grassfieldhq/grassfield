@@ -2777,6 +2777,8 @@ QtObject {
     readonly property int screenshotWindowMinWidth: 560
     // estimate: the shortest editor window [ref: docs/specs/capture-suite.md § 3.3 The Screenshot app]
     readonly property int screenshotWindowMinHeight: 360
+    // the least room for the picture's name in the editor's toolbar, pt: under it the name is not drawn, a name cut to its three dots says nothing (audit of 2026-12-26, A7-01) [ref: docs/cahier-des-charges.md; docs/specs/capture-suite.md § 3.3 The Screenshot app]
+    readonly property int screenshotTitleMinWidth: 72
     // as preview.toolbarHeight and files.toolbarHeight: glass capsule groups in a 52-pt band, one unified toolbar for every app window [ref: docs/specs/capture-suite.md § 3.3 The Screenshot app]
     readonly property int screenshotToolbarHeight: 52
     // the glyph inside one of Capture's toolbar buttons, px: control.toolIconSize, one glyph size for every app's toolbar (owner decision Q-49) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]

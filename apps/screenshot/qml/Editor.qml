@@ -76,8 +76,13 @@ Window {
 
     // Copy: the picture as it is seen, to paste in a message; the button says that it is done.
     function copyPicture(): void {
-        if (editorWin.backend.copyPicture())
+        editorWin.backend.copyPicture();
+    }
+    Connections {
+        target: editorWin.backend
+        function onCopied(): void {
             copiedMark.restart();
+        }
     }
     Timer {
         id: copiedMark
@@ -400,7 +405,7 @@ Window {
                         {tool: "highlighter", name: qsTr("Highlighter"), key: "H"},
                         {tool: "text", name: qsTr("Text"), key: "T"},
                         {tool: "counter", name: qsTr("Counter"), key: "N"},
-                        {tool: "redact", name: qsTr("Redact"), key: "X", hint: qsTr("Hides the area in the saved picture. Use it for secrets. The picture without it stays on this computer for %1: File > Delete the Kept Original… removes it now.").arg(editorWin.keptFor)},
+                        {tool: "redact", name: qsTr("Redact"), key: "X", hint: qsTr("Hides the area in the saved picture. Use it for secrets.")},
                         {tool: "pixelate", name: qsTr("Pixelate"), key: "M", hint: qsTr("Hides detail, but short text can still be guessed. Use Redact for secrets.")},
                         {tool: "blur", name: qsTr("Blur"), key: "B", hint: qsTr("For looks only. Does not hide text.")},
                         {tool: "spotlight", name: qsTr("Halo"), key: "S", hint: qsTr("Dims everything outside the box.")},
@@ -439,7 +444,8 @@ Window {
                 rightMargin: Tokens.spacingMd
                 verticalCenter: parent.verticalCenter
             }
-            visible: width > 0
+            // A name cut to nothing says nothing: the tools need the room (Revert's words in French).
+            visible: width >= Tokens.screenshotTitleMinWidth
 
             ElidedText {
                 width: parent.width

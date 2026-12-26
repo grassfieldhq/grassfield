@@ -17,6 +17,7 @@
 #include <QString>
 #include <QTimer>
 #include <QStringList>
+#include <QThreadPool>
 #include <QVariantList>
 
 // The backend of the editor window: one open document, its state for the toolbar and the menus, and Done and Revert. The
@@ -285,6 +286,8 @@ private:
     int m_regionRevision = 0;
     ClipboardWriter m_clipboardWriter;
     QByteArray m_clipboardPng; // the exported picture of a Done that hid pixels, until the clipboard has taken it
+    bool pictureCopied(bool ok);
+    QThreadPool m_copyPool; // last: it waits for a copy under way before the rest goes
 };
 
 // image://screenshot/<revision>: the document's original picture at its own size (the Image's sourceSize decides what is
