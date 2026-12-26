@@ -6296,6 +6296,18 @@
         <translation>Cet écran n’a pas de nom sous lequel Grassfield puisse conserver ses réglages.</translation>
     </message>
     <message>
+        <source>Turn the picture with the computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Quick Settings has Rotation Lock, which keeps the picture as it is.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For a computer that is also held as a tablet. Nothing turns while another display is connected.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The brightness could not be changed</source>
         <translation>La luminosité n’a pas pu être modifiée</translation>
     </message>
@@ -8584,6 +8596,76 @@
     </message>
 </context>
 <context>
+    <name>FirmwareGroup</name>
+    <message>
+        <source>Firmware</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Firmware is the small program inside a part of the computer: what starts it, its battery, a dock, a mouse. Not every maker offers it here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Firmware updates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Looking for firmware updates…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Firmware updates could not be read</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No firmware update is waiting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>1 firmware update is waiting</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n firmware updates are waiting</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The first check installs one piece of software, then looks for updates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check again. If it goes on, restart the computer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check Now</source>
+        <translation type="unfinished">Vérifier maintenant</translation>
+    </message>
+    <message>
+        <source>Check…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Check for firmware updates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation type="unfinished">Installer…</translation>
+    </message>
+    <message>
+        <source>Install the firmware updates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 → %2</source>
+        <translation type="unfinished">%1 → %2</translation>
+    </message>
+</context>
+<context>
     <name>FocusPage</name>
     <message>
         <source>Calm</source>
@@ -8870,6 +8952,177 @@
     </message>
 </context>
 <context>
+    <name>FontListSheet</name>
+    <message>
+        <source>All Fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>1 font family is installed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n font families are installed.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font families</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No font has this name</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FontSheet</name>
+    <message>
+        <source>Install “%1”?</source>
+        <translation type="unfinished">Installer «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Install this font?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is added for your account only. Apps that are open can use it once you open them again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>“%1” is not a font that can be installed. Fonts are .ttf and .otf files.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation type="unfinished">Installer</translation>
+    </message>
+    <message>
+        <source>The font was not installed: %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The quick brown fox jumps over the lazy dog.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A sentence written with this font</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>Fonts</name>
+    <message>
+        <source>the file cannot be read</source>
+        <translation type="unfinished">le fichier ne peut pas être lu</translation>
+    </message>
+    <message>
+        <source>it is not a TrueType or OpenType font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>your fonts folder cannot be written</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>it is not one of your own fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the Trash did not take it</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FontsPage</name>
+    <message>
+        <source>Fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>“%1” is in the Trash. Apps that are open keep it until you open them again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>“%1” could not be removed: %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Every letter of these fonts has the same width. Windows of the terminal that are open change once you open them again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Terminal and code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Font of the terminal and of code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The font could not be changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Your fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A font you add is for your account only. A font that belongs to an app or to the system is not in this list.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>You have not added any font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reading your fonts…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Add a font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A .ttf or .otf file. You see it before it is installed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a File…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a font file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All fonts on this computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fonts (*.ttf *.otf *.ttc *.otc)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ForceQuitPanel</name>
     <message>
         <source>Unsaved changes in this application will be lost.</source>
@@ -9000,6 +9253,10 @@
     <message>
         <source>Default Apps</source>
         <translation>Apps par défaut</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Sharing</source>
@@ -10304,6 +10561,131 @@
     <message>
         <source>%1 %2 of %3</source>
         <translation>%1 %2 sur %3</translation>
+    </message>
+</context>
+<context>
+    <name>HotspotGroup</name>
+    <message>
+        <source>The network service does not answer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This computer has no Wi-Fi card that can share its connection.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Changing…</source>
+        <translation type="unfinished">Modification…</translation>
+    </message>
+    <message>
+        <source>On, but this computer has no internet to share now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>On. %n devices are joined.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On. 1 device is joined.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On. Choose “%1” on the other device.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This computer reaches the internet by Wi-Fi and leaves “%1” when it shares. Plug in a cable or a phone first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Other devices use the internet of this computer by Wi-Fi.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share the Connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Wi-Fi access point</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share the connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name and password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show or Change…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show or change the name and the password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The devices join but have no internet?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The firewall stops them. Let them through once, and it stays so.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Let Them Through…</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>HotspotSheet</name>
+    <message>
+        <source>Share the Connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name and Password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The other devices see this name in their list of Wi-Fi networks, and ask for this password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation type="unfinished">Partager</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished">Enregistrer</translation>
+    </message>
+    <message>
+        <source>Give a name of 1 to 32 characters.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The password needs 8 to 63 letters, figures or signs, without accents.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished">Nom</translation>
+    </message>
+    <message>
+        <source>Name of the network</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation type="unfinished">Mot de passe</translation>
+    </message>
+    <message>
+        <source>Password of the network</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -12264,6 +12646,14 @@
         <translation>Ouverture de session</translation>
     </message>
     <message>
+        <source>Reopen the apps that were open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The apps you leave open when you log out, restart or shut down start again at your next login. Each app chooses what it shows: save your documents before you leave.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Open at Login</source>
         <translation>Apps ouvertes à la connexion</translation>
     </message>
@@ -12575,6 +12965,14 @@
         <translation>apps par défaut navigateur web e-mail courrier lecteur terminal ouvrir documents avec tableurs présentations pdf images musique vidéos archives texte code</translation>
     </message>
     <message>
+        <source>Fonts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>fonts font typeface install remove terminal monospace letters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sharing</source>
         <translation>Partage</translation>
     </message>
@@ -12721,6 +13119,46 @@
     <message>
         <source>add account new user person</source>
         <translation>ajouter compte nouvel utilisateur personne</translation>
+    </message>
+    <message>
+        <source>Reopen My Apps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>reopen apps windows last session at login</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen Rotation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>screen rotation rotate turn portrait landscape tablet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Share the Connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>share internet connection wi-fi hotspot access point other devices</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Firmware</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>firmware update bios uefi fwupd</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>System Snapshots</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>system snapshot restore go back before an update</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Colour Filters</source>
@@ -16439,6 +16877,10 @@
         <translation>Éclairage nocturne</translation>
     </message>
     <message>
+        <source>Rotation Lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Low Power Mode</source>
         <translation>Économie d’énergie</translation>
     </message>
@@ -18358,6 +18800,10 @@
         <source>Remote Login could not be switched</source>
         <translation>La session à distance n’a pas pu être activée ou désactivée</translation>
     </message>
+    <message>
+        <source>The connection could not be shared</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>Sheet</name>
@@ -18539,6 +18985,57 @@
     <message>
         <source>Lock the screen before sleep</source>
         <translation>Verrouiller l’écran avant la mise en veille</translation>
+    </message>
+</context>
+<context>
+    <name>SnapshotGroup</name>
+    <message>
+        <source>System Snapshots</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Snapshots of the system</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>A picture of the system and its apps, saved before each update; the last five are kept. Your documents are not in it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This computer saves no snapshots: its start-up disk was not prepared for them when Omarchy was installed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show the snapshots</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Make One…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Make a snapshot now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Go back after a bad update</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Restart, and choose a snapshot in the start-up menu. When everything works again, come back here to keep it for good.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Restore…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Restore a snapshot</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -18844,6 +19341,10 @@
     <message>
         <source>Checking for updates…</source>
         <translation>Recherche de mises à jour…</translation>
+    </message>
+    <message>
+        <source>The firmware updates could not be looked for</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>This computer is up to date</source>
@@ -21202,8 +21703,16 @@
         <translation>ce VPN n’est plus enregistré</translation>
     </message>
     <message>
+        <source>nothing is shared yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>the network’s server could not be verified, or it refused the account</source>
         <translation>le serveur du réseau n’a pas pu être vérifié, ou il a refusé le compte</translation>
+    </message>
+    <message>
+        <source>no Wi-Fi card that can share the connection</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>no Bluetooth adapter</source>
@@ -21476,6 +21985,62 @@
     <message>
         <source>Write in Korean</source>
         <translation>Écrire en coréen</translation>
+    </message>
+    <message>
+        <source>Share the Connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Sharing needs one more piece of software, the one that gives the other devices their addresses. Omarchy installs it in a Terminal window and asks for your password there. Then turn sharing on here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Let the Devices Through the Firewall</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The firewall then lets the devices that join your shared connection reach the internet through this computer. It still refuses the other networks. Only an administrator can change it, so a Terminal window opens and asks for your password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn the Picture with the Computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>One more piece of software reads the sensor that knows how the computer is held. Omarchy installs it in a Terminal window and asks for your password there. Then turn the setting on here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Update the Firmware</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Omarchy looks for the updates that the makers of this computer’s parts offer, and asks before it installs them, in a Terminal window. Keep the computer plugged in and do not turn it off meanwhile. Some updates end with a restart.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Make a Snapshot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Omarchy saves a picture of the system and its apps as they are now, in a Terminal window, and asks for your password there. The oldest one goes when there are more than five.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show the Snapshots</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only an administrator may read the snapshots, so a Terminal window opens, asks for your password and lists them with their dates.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Restore a Snapshot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The system and its apps go back to the snapshot you started from, and what was installed or updated since is lost. Your documents stay. It runs in a Terminal window, which asks for your password.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Turn the Firewall On</source>
@@ -24226,6 +24791,10 @@
     <message>
         <source>With --section=wallpaper: the display whose background to change.</source>
         <translation>Avec --section=wallpaper&#xa0;: l’écran dont changer le fond.</translation>
+    </message>
+    <message>
+        <source>Show this font file and offer to install it.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Open About Grassfield.</source>

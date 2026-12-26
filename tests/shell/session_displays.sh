@@ -23,7 +23,7 @@ _G.grassfield_dev = dev
 package.path = repo .. "/config/hypr/?.lua;" .. package.path
 local M = require("grassfield.displays")
 for _, r in ipairs(rules) do
-  print(string.format("rule %s|%s|%s|%s|%d", r.output, r.mode, r.position, tostring(r.scale), r.transform))
+  print(string.format("rule %s|%s|%s|%s|%d", r.output, r.mode, r.position, tostring(r.scale), r.transform) .. (r.icc and "|" .. r.icc or ""))
 end
 print("trial " .. tostring(M.trial))
 for _, p in ipairs(M.problems) do print("problem " .. p) end
@@ -48,6 +48,14 @@ check "no file: no rule" "$(run 0)" "trial nil"
 reset
 printf '%s\n' "# kept choices" "$good1" "" "$good2" >"$tmp/home/.config/grassfield/displays.conf"
 check "the kept choices become rules, comments and blank lines skipped" "$(run 0)" "rule desc:BOE 0x0BCA|2880x1800@120.00|0x0|1.6|0
+rule desc:Dell Inc. DELL U2720Q 7XXXX|3840x2160@60|1800x-200|1.5|1
+trial nil"
+
+reset
+: >"$tmp/panel (1).icc"
+printf '%s\n' "#icc${T}desc:BOE 0x0BCA${T}$tmp/panel (1).icc" "$good1" "$good2" "#icc${T}desc:Dell Inc. DELL U2720Q 7XXXX${T}$tmp/gone.icc" \
+  "#icc${T}desc:Dell Inc. DELL U2720Q 7XXXX${T}$root/VERSION" "#icc${T}output:DP-9${T}$tmp/panel (1).icc" >"$tmp/home/.config/grassfield/displays.conf"
+check "a colour profile goes with its display's line; a file that is gone or no profile is left out without a word" "$(run 0)" "rule desc:BOE 0x0BCA|2880x1800@120.00|0x0|1.6|0|$tmp/panel (1).icc
 rule desc:Dell Inc. DELL U2720Q 7XXXX|3840x2160@60|1800x-200|1.5|1
 trial nil"
 

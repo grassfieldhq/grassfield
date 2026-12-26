@@ -273,6 +273,31 @@ function unusedOf(lines) {
     return out;
 }
 
+// ---- A display's colour profile (audit 2, A11-41) ----
+// One more line of the same files, "#icc <TAB> <key> <TAB> <path of the .icc file>": displays.lua gives the file to Hyprland with the
+// display's own line. "" for a display that cannot be named.
+function iccLine(m, path, monitors) {
+    const key = keyOf(m, monitors);
+    return key === "" || path === "" ? "" : ["#icc", key, path].join("\t");
+}
+
+// The profile `lines` give the display, "" for none.
+function iccOf(m, lines, monitors) {
+    const key = keyOf(m, monitors);
+    for (const l of lines && lines.length !== undefined ? lines : []) {
+        const f = String(l).split("\t");
+        if (key !== "" && f[0] === "#icc" && f.length === 3 && f[1] === key)
+            return f[2];
+    }
+    return "";
+}
+
+// `lines` without that display's profile.
+function withoutIcc(m, lines, monitors) {
+    const key = keyOf(m, monitors);
+    return lines.filter(l => String(l).indexOf("#icc\t" + key + "\t") !== 0);
+}
+
 // The name of a display among `monitors`: "Built-in Display" (`builtInName`, the page's words), its model, else its connector; two of
 // one name add their connectors, as Wallpaper's list does (audit 2, A2a-19).
 function nameFor(m, monitors, builtInName, twinForm) {
@@ -297,6 +322,8 @@ function keyOfLine(line) {
     const f = String(line).split("\t");
     if (f[0] === "#use")
         return f.length >= 3 ? "#" + f[2] : "";
+    if (f[0] === "#icc")
+        return f.length === 3 ? "#icc " + f[1] : "";
     return f.length === 6 && (f[1].indexOf("desc:") === 0 || f[1].indexOf("output:") === 0) ? f[1] : "";
 }
 

@@ -223,6 +223,15 @@ TEST(QueryGuard, OnlyXdgTerminalExecPrintIdIsAQuery)
 }
 
 // Keyboard Shortcuts… reads the session's own keys, with these very words and no others.
+// Displays > Colour profile (audit 2, A11-41): one more line of displays.conf.
+TEST(SystemGuard, ColourProfileLine)
+{
+    EXPECT_TRUE(isDisplayLine(QStringLiteral("#icc\tdesc:BOE 0x0BCA\t/home/awa/.local/share/icc/Écran (1).icc")));
+    EXPECT_TRUE(isDisplayLine(QStringLiteral("#icc\toutput:eDP-1\t/home/awa/a.ICM")));
+    for (const char *line : {"#icc\tdesc:BOE", "#icc\tBOE\t/a.icc", "#icc\tdesc:BOE\ta.icc", "#icc\tdesc:BOE\t/a/../b.icc", "#icc\tdesc:BOE\t/etc/passwd", "#icc\tdesc:BOE\t/a.icc\tx"})
+        EXPECT_FALSE(isDisplayLine(QString::fromUtf8(line))) << line;
+}
+
 // General > Fonts (audit 2, A11-41): Omarchy's two lists are questions, its command an action with one family's name.
 TEST(SystemGuard, MonospaceFont)
 {
@@ -254,6 +263,11 @@ TEST(SystemGuard, FirmwareAndSnapshots)
     const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
     for (const char *command : {"omarchy-update-firmware", "omarchy-snapshot create", "omarchy-snapshot list", "omarchy-snapshot restore"})
         EXPECT_TRUE(isLaunch({terminal, QString::fromLatin1(command)})) << command;
+    // Storage > Backup: that app and that page, nothing else of the Store.
+    EXPECT_TRUE(isLaunch({QStringLiteral("deja-dup")}));
+    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=app:org.gnome.DejaDup")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("deja-dup"), QStringLiteral("--backup")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=uninstall:foot")}));
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot boot 12")}));
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot create; reboot")}));
 }

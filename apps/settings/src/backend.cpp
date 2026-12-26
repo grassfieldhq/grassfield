@@ -41,6 +41,7 @@
 #include <QTimer>
 
 #include "busjobs.h"
+#include "colorprofiles.h"
 #include "fontfiles.h"
 #include "mocatalog.h"
 #include "accounts.h"
@@ -1450,6 +1451,17 @@ QString Backend::newPassword() const
     return out;
 }
 
+QVariantMap Backend::installColorProfile(const QString &path)
+{
+    if (m_dev) {
+        emit suppressed(QStringLiteral("copy a colour profile")); // i18n-ignore: a log line
+        return {{QStringLiteral("path"), QString()}, {QStringLiteral("error"), QCoreApplication::translate("SystemBus", "nothing is changed in a development session")}};
+    }
+    QString error;
+    const QString copy = grassfield::settings::colorprofiles::install(path, QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/icc"), &error);
+    return {{QStringLiteral("path"), copy}, {QStringLiteral("error"), error}};
+}
+
 QString Backend::fontsDir() const
 {
     return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/fonts");
@@ -1632,7 +1644,8 @@ QString Backend::displayLinesProblem(const QStringList &lines) const
         if (!grassfield::settings::isDisplayLine(line))
             return QCoreApplication::translate("SystemBus", "a display line is not well formed");
         const bool use = line.startsWith(QLatin1Char('#')); // a display has one line of each kind at most
-        const QString desc = use ? QLatin1Char('#') + line.section(QLatin1Char('\t'), 2, 2) : line.section(QLatin1Char('\t'), 1, 1);
+        const QString desc = line.startsWith(QLatin1String("#icc\t")) ? QStringLiteral("#icc ") + line.section(QLatin1Char('\t'), 1, 1)
+            : use ? QLatin1Char('#') + line.section(QLatin1Char('\t'), 2, 2) : line.section(QLatin1Char('\t'), 1, 1);
         if (seen.contains(desc))
             return QCoreApplication::translate("SystemBus", "a display appears twice");
         seen.insert(desc);

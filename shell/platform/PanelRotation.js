@@ -36,5 +36,10 @@ function request(monitor, turn) {
         return "";
     const rule = "{ output = \"" + monitor.name + "\", mode = \"" + Math.round(n(monitor.width)) + "x" + Math.round(n(monitor.height)) + "@" + n(monitor.refreshRate).toFixed(2)
         + "\", position = \"" + Math.round(n(monitor.x)) + "x" + Math.round(n(monitor.y)) + "\", scale = " + n(monitor.scale).toFixed(6) + ", transform = " + turn + " }";
-    return "function() pcall(hl.monitor, " + rule + ") pcall(hl.config, { input = { touchdevice = { transform = " + turn + " }, tablet = { transform = " + turn + " } } }) end";
+    // The panel's colour profile (Settings > Displays) goes on with it: a new rule without one would drop it.
+    const keys = ["\"" + monitor.name + "\""];
+    if (/^[\x20-\x7e]{1,160}$/.test(String(monitor.description ?? "")) && !/["\\]/.test(monitor.description))
+        keys.push("\"desc:" + monitor.description + "\"");
+    return "function() local rule = " + rule + " local d = package.loaded[\"grassfield.displays\"] for _, k in ipairs({ " + keys.join(", ")
+        + " }) do if d and d.icc and d.icc[k] then rule.icc = d.icc[k] end end pcall(hl.monitor, rule) pcall(hl.config, { input = { touchdevice = { transform = " + turn + " }, tablet = { transform = " + turn + " } } }) end";
 }

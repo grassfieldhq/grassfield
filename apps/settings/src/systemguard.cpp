@@ -1,5 +1,6 @@
 #include "systemguard.h"
 
+#include "colorprofiles.h"
 #include "runmode.h"
 
 #include <algorithm>
@@ -566,6 +567,9 @@ bool isDisplayLine(const QString &line)
     if (f.at(0) == QLatin1String("#use"))
         return (f.size() == 3 && f.at(1) == QLatin1String("off") && isDisplayKey(f.at(2)))
             || (f.size() == 4 && f.at(1) == QLatin1String("mirror") && isDisplayKey(f.at(2)) && isDisplayKey(f.at(3)) && f.at(2) != f.at(3));
+    // A display's colour profile (config/hypr/grassfield/displays.lua gives it to Hyprland).
+    if (f.at(0) == QLatin1String("#icc"))
+        return f.size() == 3 && isDisplayKey(f.at(1)) && colorprofiles::isProfilePath(f.at(2));
     if (f.size() != 6 || f.at(0) != QLatin1String("v1") || !isDisplayKey(f.at(1)))
         return false;
     if (f.at(2) != QLatin1String("preferred")) {
@@ -643,6 +647,9 @@ bool isLaunch(const QStringList &argv)
 {
     // Accessibility > Screen Reader > Orca Settings…: Orca's own preferences window.
     if (argv == QStringList{QStringLiteral("orca"), QStringLiteral("--setup")})
+        return true;
+    // Storage > Backup: the app that copies the documents, or its page in the Store. Neither copies anything by being opened.
+    if (argv == QStringList{QStringLiteral("deja-dup")} || argv == QStringList{QStringLiteral("grassfield-store"), QStringLiteral("--page=app:org.gnome.DejaDup")})
         return true;
     static const QString sessionEnd = QStringLiteral("/usr/lib/grassfield/grassfield-session-end");
     // The Omarchy commands Settings opens in Omarchy's floating terminal, each alone after the launcher (ADR-0033 U11, U28;

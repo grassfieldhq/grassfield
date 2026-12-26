@@ -1,3 +1,4 @@
+#include "colorprofiles.h"
 #include "fontfiles.h"
 
 #include <QTemporaryDir>
@@ -80,4 +81,24 @@ TEST(FontFiles, TakesOutOnlyTheirOwn)
     EXPECT_TRUE(QFile::exists(other));
     // The links to folders are not walked: what they hold is not the person's list.
     EXPECT_EQ(fontfiles::filesIn(folder), (QStringList{folder + QStringLiteral("/Serif/a.ttf"), folder + QStringLiteral("/link.ttf")}));
+}
+
+// Displays > Colour profile: a display's profile is copied, a printer's or anything else is refused.
+TEST(ColorProfiles, CopiesADisplaysProfileAndNothingElse)
+{
+    QTemporaryDir dir;
+    const QString folder = dir.filePath(QStringLiteral("share/icc"));
+    const auto profile = [](const char *kind) { return QByteArray(12, 'x') + kind + QByteArray(20, 'x') + "acsp" + QByteArray(200, 'x'); };
+    QString error;
+    const QString copy = colorprofiles::install(put(dir.filePath(QStringLiteral("Écran.icc")), profile("mntr")), folder, &error);
+    EXPECT_EQ(copy, folder + QStringLiteral("/Écran.icc"));
+    EXPECT_EQ(error, QString());
+    EXPECT_EQ(read(copy), profile("mntr"));
+    EXPECT_EQ(colorprofiles::install(copy, folder, &error), copy) << "the copy chosen again";
+    for (const auto &[name, data] : {std::pair{"printer.icc", profile("prtr")}, {"text.icc", QByteArray("hello")}, {"profile.txt", profile("mntr")}}) {
+        error.clear();
+        EXPECT_EQ(colorprofiles::install(put(dir.filePath(QString::fromLatin1(name)), data), folder, &error), QString()) << name;
+        EXPECT_NE(error, QString()) << name;
+    }
+    EXPECT_FALSE(colorprofiles::isProfilePath(QStringLiteral("/a\tb.icc")));
 }

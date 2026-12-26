@@ -326,6 +326,8 @@ public:
     // lines systemguard.h::isDisplayLine accepts are read or written, at most 16 and one per display; in a dev session only
     // under GRASSFIELD_CONFIG_HOME and GRASSFIELD_STATE_HOME, never the owner's own files. The writes return "" or a reason.
     Q_INVOKABLE QStringList displaysConf() const;
+    // Displays > Colour profile (colorprofiles.h): the file copied among the person's profiles: {"path", "error"}.
+    Q_INVOKABLE QVariantMap installColorProfile(const QString &path);
     Q_INVOKABLE QString writeDisplaysConf(const QStringList &lines) const;
     // `until`: the trial's deadline in Unix seconds, at most a minute ahead.
     Q_INVOKABLE QString writeDisplayTrial(const QString &id, qint64 until, const QStringList &lines) const;

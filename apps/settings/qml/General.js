@@ -593,5 +593,9 @@ function openFolderArgv(category) {
     return ["/usr/bin/grassfield-files", "--", category.id === "trash" ? "trash:/" : category.path];
 }
 
+// Storage > Backup: the app made for it, and its page in the Store (both of systemguard.cpp's isLaunch).
+const BACKUP_ARGV = ["deja-dup"];
+const BACKUP_STORE_ARGV = ["grassfield-store", "--page=app:org.gnome.DejaDup"];
+
 // Storage > Trash > Empty… (after its sheet): GLib's own command, on every trash folder of the person's.
 var EMPTY_TRASH_ARGV = ["gio", "trash", "--empty"];
