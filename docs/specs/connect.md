@@ -44,7 +44,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | `grassfield-connect.service` | Its user unit, enabled for one account by `grassfield-connect-set on` and never by the package; the Grassfield session only; ready once every known device has its policy |
 | `grassfield-connect-engine.service`, `grassfield-connect-engine` | KDE Connect's daemon, started after ours and gone with it, with `packaging/connect/kdeconnect.notifyrc` and `packaging/connect/xdg-open` in its environment (ADR-0093, lot C1) and KDE's job library loaded beside it, without which Arch's build reports no transfer (lot C2) |
 | `app-org.kde.kdeconnect.daemon@autostart.service.d/10-grassfield.conf` | Keeps the package's own autostart entry out of the Grassfield session; the Omarchy session is not changed |
-| `grassfield-connect-set [on \| off]` | The person's command, run by Settings too. Without a word it prints `on` or `off`, then `open`, `closed`, `none` (no firewall), `other` (not ufw) or `missing` (no engine). Exit codes in its header |
+| `grassfield-connect-set [on \| off]` | The person's command, run by Settings too. Without a word it prints `on` or `off`, then `open`, `closed`, `none` (no firewall), `other` (not ufw) or `missing` (no engine). `open`: all the IPv4 rules are there, discovery (UDP) and transfers (TCP), Connect's or the person's own; with some of them only it is `closed`, and can be opened again. Exit codes in its header |
 | `grassfield-connect-helper on \| off` | The root program of the actions `org.grassfield.connect.turn-on` (an administrator's password) and `.turn-off` (none). Installs through `grassfield-store-helper`, writes and removes the ufw rules marked `grassfield-connect` |
 
 | `grassfield-connect-messages.service` | BlueZ's `obexd` (package `bluez-obex`), only while an iPhone whose messages are allowed is connected, gone with Connect. Two of its parts are loaded, the transport and the notices of new messages: it offers nothing of this computer, where BlueZ's own unit would offer its files. The person's own `obexd` is used when it runs already |
@@ -200,7 +200,8 @@ leaves and nothing arrives. What arrived is in the clipboard as any copy, and in
 
 The engine reports its transfers to `org.kde.kuiserver`, KDE's name for "who shows progress". The service takes that name when nobody has it, answers the engine
 only, and shows each transfer longer than half a second in In Progress: "Sending to “Pixel”", "2 files, 12.4 MB of 80 MB", Stop. Any other KDE application is
-told to draw its own window, as without us. A folder being packed is an activity of its own, "Packing “Holiday”", with Stop.
+told to draw its own window, as without us. A folder being packed is an activity of its own, "Packing “Holiday”", with Stop. Its archive is removed
+once nothing is being sent, one minute after the engine was given it at the earliest, since the engine does not say when it begins one; at once when the engine refuses it.
 
 ### Calls
 
@@ -216,7 +217,8 @@ that service (`Telephony.cpp`), decides (`Calls.cpp`) and shows each call as an 
   player, as the engine shows it, is left alone.
 - **In the menu bar** (`docs/specs/menubar.md`): Decline and Answer in the capsule; in the popover Mute (this computer's microphone towards the call, never the microphone
   of other apps), Keypad (also the keyboard's digits, `*` and `#`) and Sound (the output list), only while the sound is here. `shell/overlay/CallControls.qml`,
-  `shell/services/Audio.qml` (`muteCall`).
+  `shell/services/Audio.qml` (`muteCall`). A microphone that was muted stays so until its call ends, also when Connect goes away in the middle of it and the sound goes on; the next
+  call does not start muted. (A restart of the shell itself during a call forgets it: the microphone is then open, and shown so.)
 - **Not drawn**: placing a call, contacts, voicemail, conferences. While the session is locked a call shows as "In Progress", without a button (ADR-0052 D4).
 
 ### Between two Grassfield computers
@@ -234,11 +236,12 @@ says an address over MPRIS. A browser says nothing more than that: its page does
 is copied before that click; the same document in the same place there (path from the home folder, size, time) opens without a copy. When it cannot be done, a notice says why.
 
 **Resume Its Session…** (CN-15), in Connect's detail of Quick Settings: a panel with what is open there by desktop, a check box for each thing, all that opens ticked. A line under each says what becomes of
-it: "Copied here, 2.4 MB", "This folder isn’t on this computer", "Not installed on this computer" (these two cannot be ticked). Up and Down move, Space ticks, Return opens, Esc closes. Refused there,
-the panel says where to allow it. **That computer must be on and awake, with its session unlocked**: it is asked at that moment, and nothing of its session is kept anywhere else.
+it: "Copied here, 2.4 MB", "This folder isn’t on this computer", "Not installed on this computer" (these two cannot be ticked). Up and Down move, Space ticks, Return opens, Esc closes. A window of an app that
+has no name to give (no desktop entry could be found by it) is not told. Refused there, the panel says where to allow it. **That computer must be on and awake, with its session unlocked**: it is asked at that moment, and nothing of its session is kept anywhere else.
 
 **Each thing goes to its desktop**: a named desktop to the one of that name here, or to a new one of that name; what is on a desktop without a name to the desktop shown, then to new ones. The window is looked for
-by its app for 30 s; one that opens nothing new (a page in a browser that runs already) moves nothing. A window's size and place, unsaved changes and what is inside an app other than ours do not come.
+by its app for 30 s; one that opens nothing new (a page in a browser that runs already) moves nothing, and a window that was there before, or came while a
+document was still on its way, is not moved for it. A window's size and place, unsaved changes and what is inside an app other than ours do not come.
 
 **What another computer may make this one do**: nothing without a click here. An app starts only if it is installed, by its id; a page opens with the browser chosen here; a document opens with
 Preview when it was in Preview, else with the app chosen here for its type, never with one that the other computer names; one that may be a program is shown in Files. While
@@ -268,11 +271,14 @@ An iPhone gives them over classic Bluetooth, as to a car: the Message Access Pro
 connected, `TextProtocol` the bytes, `PhoneTexts` the conversations, the answers and the search. An SMS and an iMessage look the same there, and the iPhone chooses how an answer leaves.
 
 - **The kind of device.** An iPhone offers its messages only to a computer whose Bluetooth class is hands-free equipment, and shows the switch for them after that. BlueZ gives that class no setting, and root alone may change
-  it: hence `grassfield-connect-class`. It is set while Add iPhone… is open and while an iPhone's messages are allowed, again after a restart of BlueZ, and put back after. **The person sees it**: another device lists this
-  computer with a car's or a headset's symbol meanwhile. The pane says so.
+  it: hence `grassfield-connect-class`. It is set while Add iPhone… is open and while an iPhone's messages are allowed, again each time it is lost (a restart of BlueZ, Bluetooth off and on), and put back after. Three tries when it does not
+  take; they are counted anew once it held for a minute, or after Bluetooth was off. An adapter that is off has no kind to read: it is left alone, never remembered as such, and keeps its place in the memory. **The person sees
+  it**: another device lists this computer with a car's or a headset's symbol meanwhile. The pane says so.
 - **Allowed twice**: here (`texts`), and on the iPhone: its Bluetooth settings, the "i" beside this computer, one switch for the messages and one for the contacts. They can take minutes to appear. An iPhone that was paired
   before this lot, or while this computer said "computer", may not show them: it forgets this computer and is added again. The iPhone does not say why it refuses: "refused" stands for all of it, and it is asked
   again after 5 s, then less and less often up to every 2 min, and at once when somebody looks.
+- **Its folders**: the messages are in `telecom/msg`, which is opened first; inside, a folder is asked for by its name alone (`inbox`, `sent`, `outbox`).
+- **Who it is.** Two addresses are one person when both have the form of a phone number and end by the same nine digits, or when they are the same text. A sender with letters, an e-mail address or a name such as "BANK24", is never compared by its digits.
 - **What is read**: the last 500 messages received and as many sent, their first 255 characters, the rest once a conversation is opened. New ones as the iPhone tells them; every 15 s too while Messages is open, since it does
   not always. In memory only, dropped when the iPhone leaves.
 - **One conversation a person.** The iPhone gives who wrote and nothing of a group: a group's message shows under its writer, and an answer to it goes **to that person alone**. In a notification the group's name is there, so there is no field.
@@ -291,7 +297,7 @@ computer, and the pointer stands still here. It comes back by the edge at which 
 
 **To here** (`control`): the engine asks the RemoteDesktop portal for a pointer and a keyboard. Hyprland offers none, so `grassfield-connect-input receive` answers that portal for the engine
 alone, and makes a virtual pointer and virtual keyboards in the compositor. What was typed there is typed here whatever the two layouts are: a character is looked for in the layout of this computer, and goes
-through a second keyboard made for it when it is not there. Shortcuts go by their keys.
+through a second keyboard made for it when it is not there. That keyboard holds 46 characters; when one more is needed it is made again with all that the text at hand wants. Shortcuts go by their keys.
 
 **Three defects of KDE Connect 26.12.0** are worked around, each with something that does nothing once it is mended: the edge it never sends, for want of a type (`engine-types.so`); the pointer it gives back in a way
 that the portal refuses (`grassfield-connect-input return` says it again as asked); a session of the portal that it asks for once and never again (ours stays open, and is closed by a gate).
@@ -366,6 +372,8 @@ refuses; it writes it to its journal and does not say so on the bus.
   used, and all of them when the service starts and stops. A number to write to is digits, or an address; a name of a company is refused. The journal has no name, number or word.
 - For the review (C7): while Add iPhone… is open this computer can be found and answers a pairing, as with Settings › Bluetooth; the shell's pairing sheet still asks (`shell/security/` and the prompter are unchanged).
 - For the review (C7): WhatsApp's and Messenger's addresses are constants; the only thing added is up to 20 digits of a contact's number, which WhatsApp's page then learns, on a click.
+- For the review: **the firewall's rules** are the ones of `grassfield-connect-helper`, for private networks only. A rule that the person already has for the same thing is left as it is, with their comment: ufw would put ours in its place, and `off`
+  would then take it out. When ufw refuses one of them, those that this run added are taken out again. `off` removes the rules that carry our comment and no other.
 - For the review: `off` without a password; the engine runs without systemd hardening, since a browser it starts would inherit it.
 
 ## Tests
@@ -388,10 +396,10 @@ refuses; it writes it to its journal and does not say so on the bus.
 - `tests/integration/connect_phone.sh`: the real engine and a pretend phone with messages, contacts and files; the mount's command, the permission that closes, what is left on the disk.
 - `tests/integration/connect_input.sh`: the real engine, a compositor without a screen and a pretend capture portal: a phone that moves the pointer and types, in two layouts; the pointer that leaves and comes back; the lock.
 - `tests/unit/messages/`, `tests/unit/tst_messages.qml`: the app.
-- `tests/integration/connect_engine.sh`: the real engine and a pretend phone, on a private bus and network; SKIPs without KDE Connect.
+- `tests/integration/connect_engine.sh`: the real engine and a pretend phone, on a private bus and network, a file and a page of the web that it sends; SKIPs without KDE Connect.
 - `tests/shell/connect_set.sh`: the command and the helper with stand-ins; `tests/integration/connect_helper.sh` (bare command): the real ufw, polkit,
   pkexec and pacman in a throwaway container.
-- `tests/shell/connect_class.sh`: `grassfield-connect-class` against a pretend kernel: every adapter, what it remembers and puts back, one that refuses, a damaged memory, a link in its place.
+- `tests/shell/connect_class.sh`: `grassfield-connect-class` against a pretend kernel: every adapter, one that is off, what it remembers and puts back, one that refuses, a damaged memory, a link in its place.
 - `tests/unit/settings/tst_connectbus.cpp`, `tests/unit/tst_connectpage.qml`, `tests/visual/connect-pane.sh` (nested captures): the pane.
 - Development runs never touch the owner's devices: with `GRASSFIELD_DEV=1` the service refuses the default session bus (ADR-0019).
 - **By the owner, before it ships**: an Android phone through Omarchy's firewall, a second Grassfield computer, sleep and wake, a change of Wi-Fi; an answer to

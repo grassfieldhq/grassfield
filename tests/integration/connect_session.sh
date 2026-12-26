@@ -127,10 +127,16 @@ check "and the shell is not even asked" false "$(told '.type == "windows"')"
 check "its switch" "()" "$(connect SetPermission "$phone" session true)"
 echo 'say {"type":"ask","id":"00000000000000b2"}' >&7
 until_ok told '.type == "windows" and .id == "00000000000000b2"'
-echo "{\"type\":\"windows\",\"id\":\"00000000000000b2\",\"desktops\":[{\"name\":\"Work\",\"windows\":[$window,{\"app\":\"org.example.Editor\",\"name\":\"Editor\",\"title\":\"draft\",\"pid\":1,\"url\":\"\"}]}]}" >&6
+# One window is of an app without a proper name (a program of the person's own): nothing there could open it.
+echo "{\"type\":\"windows\",\"id\":\"00000000000000b2\",\"desktops\":[{\"name\":\"Work\",\"windows\":[{\"app\":\"my program!\",\"name\":\"\",\"title\":\"strange\",\"pid\":1,\"url\":\"\"},$window,{\"app\":\"org.example.Editor\",\"name\":\"Editor\",\"title\":\"draft\",\"pid\":1,\"url\":\"\"}]}]}" >&6
 until_ok said '.type == "session"'
 check "what the shell and the apps say reaches it" "Work: file report.pdf 7, app draft" \
   "$(there '.type == "session"' '.desktops[0] | "\(.name): \(.items[0].kind) \(.items[0].file) \(.items[0].page), \(.items[1].kind) \(.items[1].title)"')"
+check "but a window that nothing could open there" false "$(said '.type == "session" and (tostring | contains("strange"))')"
+echo 'say {"type":"fetch","id":"00000000000000b2","item":0}' >&7
+received_again() { [[ $(grep -c '^received report.pdf 11' "$tmp/phone.log") == 2 ]]; }
+until_ok received_again
+check "and each number is still that of its document" 2 "$(grep -c '^received report.pdf 11' "$tmp/phone.log")"
 check "without a path of the disk" 0 "$(sed -n 's/^said //p' "$tmp/phone.log" | grep -c "$HOME")"
 connect SetPermission "$phone" session false >/dev/null
 echo 'say {"type":"fetch","id":"00000000000000b2","item":0}' >&7

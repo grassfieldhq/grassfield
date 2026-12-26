@@ -116,6 +116,13 @@ function phonesWithCalls(state) {
     return ordered(state).filter(isPhoneCall).map(it => it.phone);
 }
 
+// Which of the phones in `mutes` keep their microphone muted: those with a call (`now`), and those whose sound is still here (`streams`)
+// although no call is known, because Connect went away in the middle of it. A call that was known (`before`) and ended takes its mute with
+// it, so that the next one does not start muted.
+function mutesKept(mutes, before, now, streams) {
+    return mutes.filter(p => now.includes(p) || (!before.includes(p) && streams.includes(p)));
+}
+
 // The digit a key types on the keypad of a call -> its action, or "".
 function toneOf(text) {
     if (/^[0-9]$/.test(text))

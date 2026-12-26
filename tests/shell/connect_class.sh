@@ -34,6 +34,27 @@ check "one that refuses is said" 1 "$(FAKE_REFUSES=3 run hands-free)"
 check "by its name" "grassfield-connect-class: hci3 does not take another class" "$(cat "$tmp/said")"
 check "the other one is hands-free, then what it was" "0 4 8|3 1 4| 0 0 1 12|3 1 4|" "$(is adapters) $(run computer) $(is adapters)"
 
+# Bluetooth off (the person turned it off while an iPhone's messages were allowed): the adapter says no kind.
+printf '0 1 12\n3 1 4\n' >"$tmp/adapters"
+run hands-free >/dev/null
+check "one that is off is put back all the same" "0 0 1 12|3 1 4|" "$(FAKE_OFF=0 run computer) $(is adapters)"
+check "and then nothing is remembered" no "$([[ -e $tmp/memory ]] && echo yes || echo no)"
+check "off, its kind is not known: it is neither changed nor remembered" "0 0 1 12|3 4 8| 3 1 4|" "$(FAKE_OFF=0 run hands-free) $(is adapters) $(is memory)"
+check "on again, it is" "0 0 4 8|3 4 8| 0 1 12|3 1 4|" "$(run hands-free) $(is adapters) $(is memory)"
+check "asked again while it is off, what it was stays known" "0 0 1 12|3 1 4|" "$(FAKE_OFF=0 run hands-free) $(is memory)"
+check "one that refuses to be put back is remembered, the other is not" "1 0 1 12|3 4 8| 3 1 4|" "$(FAKE_REFUSES=3 run computer) $(is adapters) $(is memory)"
+check "for the next time" "0 0 1 12|3 1 4| no" "$(run computer) $(is adapters) $([[ -e $tmp/memory ]] && echo yes || echo no)"
+run hands-free >/dev/null
+printf '3 4 8\n' >"$tmp/adapters"
+check "one that is gone is forgotten" "0 3 1 4| no" "$(run computer) $(is adapters) $([[ -e $tmp/memory ]] && echo yes || echo no)"
+printf '0 0 0\n' >"$tmp/adapters" # on, of no kind in particular
+check "one of no kind is not one that is off" "0 0 4 8| 0 0 0|" "$(run hands-free) $(is adapters) $(is memory)"
+check "and is put back so" "0 0 0 0|" "$(run computer) $(is adapters)"
+printf '0 1 12\n' >"$tmp/adapters"
+run hands-free >/dev/null
+printf '0 2 4\n' >"$tmp/adapters"
+check "one that became something else since is left so" "0 0 2 4| no" "$(run computer) $(is adapters) $([[ -e $tmp/memory ]] && echo yes || echo no)"
+
 printf 'x 1 12\n0 99 4\n0 1 5\n' >"$tmp/memory"
 printf '0 4 8\n' >"$tmp/adapters"
 check "a memory that is damaged changes nothing" "0 0 4 8|" "$(run computer) $(is adapters)"

@@ -43,7 +43,7 @@ namespace gf::connect::mail {
                     if (one.startsWith(QLatin1String(scheme), Qt::CaseInsensitive))
                         one = one.mid(int(qstrlen(scheme)));
                 }
-                const bool there = std::any_of(out.cbegin(), out.cend(), [&one](const QString& o) { return o == one || (!sameAs(o).isEmpty() && sameAs(o) == sameAs(one)); });
+                const bool there = std::any_of(out.cbegin(), out.cend(), [&one](const QString& o) { return sameAs(o) == sameAs(one); });
                 if (!one.isEmpty() && !there && out.size() < kMaxTo)
                     out.append(one);
             }
@@ -144,7 +144,7 @@ namespace gf::connect::mail {
     qint64 threadOf(const QStringList& addresses) {
         QStringList keys;
         for (const QString& address : addresses)
-            keys.append(sameAs(address).isEmpty() ? address.toCaseFolded() : sameAs(address));
+            keys.append(sameAs(address));
         keys.sort();
         const QByteArray hash = QCryptographicHash::hash(keys.join(QLatin1Char('\n')).toUtf8(), QCryptographicHash::Sha256);
         return qFromLittleEndian<qint64>(hash.constData()) & 0x3fffffffffffffffLL;
@@ -162,7 +162,7 @@ namespace gf::connect::mail {
             return false;
         // Two people can write the same word in the same minute: the name has to agree too. A phone can show a first name alone.
         const QString address = entry.addresses.first();
-        if (heard.title.compare(address, Qt::CaseInsensitive) == 0 || (!sameAs(address).isEmpty() && writtenTo(heard.title) != QString() && sameAs(heard.title) == sameAs(address)))
+        if (!sameAs(address).isEmpty() && sameAs(heard.title) == sameAs(address))
             return true;
         const QStringList shown = wordsOf(heard.title);
         return !shown.isEmpty() && std::any_of(names.cbegin(), names.cend(), [&shown](const QString& name) {

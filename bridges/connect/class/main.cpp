@@ -8,6 +8,7 @@
 // Exit: 0 done; 1 an adapter refused, or there is no Bluetooth in this kernel; 2 usage.
 #include "Management.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <chrono>
 #include <cstdio>
@@ -103,28 +104,42 @@ int main(int argc, char** argv) {
         return say(1, "the kernel does not say its adapters");
 
     const bool handsFree = word == "hands-free";
-    auto       before    = remembered();
+    const auto known     = remembered();
+    auto       before    = known; // what is still to put back at the end
     bool       good      = true;
-    for (const std::uint16_t index : indexesIn(list->values)) {
+    // One that is gone took its class with it.
+    const auto here = indexesIn(list->values);
+    std::erase_if(before, [&](const auto& one) { return std::find(here.begin(), here.end(), one.first) == here.end(); });
+    for (const std::uint16_t index : here) {
         const auto info = ask(socket, kReadInfo, index);
         const auto now  = info && info->status == 0 ? kindIn(info->values) : std::nullopt;
-        if (!now || (*now == kHandsFree) == handsFree)
-            continue;
-        if (handsFree)
+        // An adapter that is off says no kind, and takes one for when it is on again: what this program changed is put back then too.
+        const bool off = now && saysNothing(info->values);
+        if (handsFree) {
+            if (!now || off || *now == kHandsFree)
+                continue;
             before[index] = *now;
-        else if (!before.contains(index))
+            // Written before it is needed: a class that cannot be put back is not changed.
+            if (!remember(before))
+                return say(1, std::string("cannot write ") + kMemory);
+        } else if (!before.contains(index)) {
             continue; // it says so itself
-        // Written before it is needed: a class that cannot be put back is not changed.
-        if (handsFree && !remember(before))
-            return say(1, std::string("cannot write ") + kMemory);
+        } else if (now && !off && *now != kHandsFree) {
+            before.erase(index); // it has another one since
+            continue;
+        }
         const Kind next = handsFree ? kHandsFree : before[index];
         const auto set  = ask(socket, kSetClass, index, {next.major, next.minor});
         if (!set || set->status != 0) {
             good = false;
             say(1, "hci" + std::to_string(index) + " does not take another class");
+        } else if (!handsFree) {
+            before.erase(index);
         }
     }
-    if (!handsFree && good)
+    if (!handsFree && before.empty())
         ::unlink(kMemory);
+    else if (!handsFree && before != known)
+        remember(before);
     return good ? 0 : 1;
 }

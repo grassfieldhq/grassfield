@@ -65,12 +65,16 @@ namespace gf::connect::management {
         return out;
     }
 
-    // address (6), version, maker (2), settings (4 + 4), then the class: its low byte is the minor one.
+    // address (6), version, maker (2), settings (4 + 4), then the class: its low byte is the minor one, its high one says the services.
+    inline constexpr std::size_t kClassAt = 17;
     inline std::optional<Kind> kindIn(const Bytes& values) {
-        constexpr std::size_t at = 17;
-        if (values.size() < at + 3)
+        if (values.size() < kClassAt + 3)
             return {};
-        return Kind{std::uint8_t(values[at + 1] & 0x1f), std::uint8_t(values[at] & 0xfc)};
+        return Kind{std::uint8_t(values[kClassAt + 1] & 0x1f), std::uint8_t(values[kClassAt] & 0xfc)};
+    }
+    // An adapter that is off says 0 for all of it, whatever it will be once on.
+    inline bool saysNothing(const Bytes& values) {
+        return values.size() >= kClassAt + 3 && values[kClassAt] == 0 && values[kClassAt + 1] == 0 && values[kClassAt + 2] == 0;
     }
 
 } // namespace gf::connect::management

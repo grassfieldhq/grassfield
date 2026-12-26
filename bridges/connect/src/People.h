@@ -23,7 +23,8 @@ namespace gf::connect {
 
     // One vCard (2.1, 3.0 or 4.0): the name cleaned and bounded, empty when it has none. Pure.
     Person personOf(const QByteArray& card);
-    // What two ways to write one number, or one e-mail address, have in common; "" when it is neither.
+    // What two ways to write one address have in common: the last digits of what has the form of a phone number, else its letters whatever
+    // their case. "BANK24" is a name, not the number 24. "" for nothing.
     QString sameAs(const QString& address);
 
     // The people of one phone.

@@ -247,16 +247,21 @@ namespace gf::connect {
     }
 
     void Typist::prepare(const QList<char32_t>& characters) {
-        QList<char32_t> missing;
+        // Those that the person's keyboard has not, and of these those that the second one has not either.
+        QList<char32_t> wanted, missing;
         for (const char32_t c : characters) {
-            if (c >= 0x20 && c != 0x7f && !m_spare.contains(c) && !missing.contains(c) && !find(c, false) && xkb_utf32_to_keysym(c) != XKB_KEY_NoSymbol)
+            if (c < 0x20 || c == 0x7f || wanted.contains(c) || find(c, false) || xkb_utf32_to_keysym(c) == XKB_KEY_NoSymbol)
+                continue;
+            wanted.append(c);
+            if (!m_spare.contains(c))
                 missing.append(c);
         }
         if (missing.isEmpty())
             return;
         if (m_spare.size() + missing.size() > kSpare)
-            m_spare.clear();
-        m_spare += missing.first(std::min<qsizetype>(missing.size(), kSpare));
+            m_spare = wanted.first(std::min<qsizetype>(wanted.size(), kSpare));
+        else
+            m_spare += missing;
         QList<Entry> keys;
         for (qsizetype i = 0; i < m_spare.size(); ++i)
             keys.append({kSpareKeys[size_t(i)], m_spare.at(i)});

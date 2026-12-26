@@ -1276,9 +1276,23 @@ namespace {
         EXPECT_EQ(list.readAll(), "@Photos/\n@Photos/b.txt\n");
         ASSERT_TRUE(shell.last(QStringLiteral("ongoing-end")));
         EXPECT_EQ(shell.lines.value(QStringLiteral("ongoing")).value(QLatin1String("title")).toString(), QStringLiteral("Packing “@Photos”"));
-        // It leaves the disk once nothing is being sent.
+        // Something else was sent meanwhile: the engine may not have begun with this one.
         emit transfers->sent();
-        EXPECT_FALSE(QFile::exists(archive));
+        EXPECT_TRUE(QFile::exists(archive));
+        // It leaves the disk once nothing is being sent and it had the time to begin.
+        sender->setLeftoversMs(300);
+        EXPECT_EQ(call(method, {kPhone, QStringList{folder}}), QString());
+        ASSERT_TRUE(waitFor([this] { return engine->shared.size() == 3; }));
+        const QString second = QUrl(engine->shared.at(2).first()).toLocalFile();
+        ASSERT_TRUE(QFile::exists(second));
+        emit transfers->sent();
+        EXPECT_TRUE(QFile::exists(second));
+        EXPECT_TRUE(waitFor([&] { return !QFile::exists(second) && !QFile::exists(archive); }));
+        // Refused by the engine, it goes at once.
+        engine->refuse.insert(QStringLiteral("shareUrls"));
+        EXPECT_EQ(call(method, {kPhone, QStringList{folder}}), QString());
+        ASSERT_TRUE(waitFor([this] { return !server.shown.isEmpty(); }));
+        EXPECT_TRUE(QDir(m_dir.path() + QStringLiteral("/cache/outgoing")).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
     }
 
     TEST_F(OnABus, ATransferIsShownAndCanBeStopped) {

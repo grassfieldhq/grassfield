@@ -291,6 +291,18 @@ TestCase {
         compare(Ongoing.phonesWithCalls(all), ["AA:BB:CC:DD:EE:0F"]);
     }
 
+    // The mute of a phone's microphone goes with its call, and with nothing else: Connect can go away in the middle of one.
+    function test_aMicrophoneStaysMutedAsLongAsItsCall() {
+        const a = "AA:BB:CC:DD:EE:0F", b = "AA:BB:CC:DD:EE:10";
+        compare(Ongoing.mutesKept([a], [a], [a], []), [a], "muted before the sound comes");
+        compare(Ongoing.mutesKept([a, b], [a, b], [b], [a, b]), [b], "a call that ended, though its sound is still here");
+        // Connect is gone: no call is known, but the microphone is still taken to the phone.
+        compare(Ongoing.mutesKept([a, b], [], [], [a]), [a]);
+        compare(Ongoing.mutesKept([a], [], [a], [a]), [a], "it is back, and says the call again");
+        compare(Ongoing.mutesKept([a], [], [b], [a]), [a], "it says another one first");
+        compare(Ongoing.mutesKept([a], [], [], []), [], "the sound ended while it was gone");
+    }
+
     function test_aCallThatRingsIsAMomentUntilItStops() {
         const ring = phoneCall("a", "ringing"), active = phoneCall("a", "active"), done = {id: "b".repeat(16), outcome: "done", item: Ongoing.parse({id: "b".repeat(16), kind: "transfer"}), at: 0};
         compare(Ongoing.momentOfUpdate(null, ring, 5, 4000).outcome, "incoming");

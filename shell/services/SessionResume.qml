@@ -171,6 +171,9 @@ Singleton {
     function open(opening: var): void {
         const row = opening.id !== "" && opening.id === root.placed ? root.placedRows.find(r => r.index === opening.item) : undefined;
         if (row && opening.app !== "") {
+            // A document can come long after the others. What opened while nothing was waited for is somebody else's.
+            if (root.expected.length === 0)
+                root.old = root.windowList();
             root.expected = root.expected.concat([{
                         app: opening.app,
                         desktop: row.desktop,

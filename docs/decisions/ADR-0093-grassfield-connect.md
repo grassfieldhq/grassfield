@@ -428,6 +428,18 @@ its own notifications. Nothing of it was built.
 - **Not verified**: an iPhone, so nothing of what it does: its two switches and their delay, the class it wants, the pairing in the new order, an SMS or an iMessage that leaves, what it says of an e-mail address or a group. It is taken from its maker's
   support pages, two accounts of BlueZ with an iPhone, and one published tool. `grassfield-connect-class` ran against a pretend kernel (`tests/shell/connect_class.sh`), never on an adapter; the units were never run by systemd in a session. WhatsApp's page was not opened with an account. The lot is not finished until an iPhone's message was answered once.
 
+### Read again, line by line
+
+The seven lots were read again as a whole once built, against the sources of BlueZ, KDE Connect, KIO and ufw. Thirteen defects were found, and each has a test that failed first. The ones that matter to these decisions:
+
+- **An iPhone's messages would not have come at all.** The folders of its messages were asked for by a path; the profile opens `telecom/msg` first, then takes a name. The pretend `obexd` accepted what the code asked, so 102 cases passed. The pretend services now
+  refuse what the real ones refuse (a path for a folder, a folder that is not there, the kind of an adapter that is off). Nothing but an iPhone will prove the rest.
+- **The computer's kind was lost with Bluetooth off**: an adapter that is off answers "nothing", which was remembered as its kind and put back later. It is now left alone, and asked again when it is on.
+- **Two senders could be one.** "BANK24" and another word with the same digits shared a conversation, and an answer could have gone to the wrong one. Digits count only in what has the form of a phone number.
+- **A draft written for one phone could be shown for another**, and a message that failed out of sight was dropped. Both stay where they were written; a failure says so.
+- **A microphone muted during a call opened by itself** when Connect stopped in the middle of it. It stays muted until that call ends.
+- **The firewall was said "open" with one rule of the twelve**, and a person's own rule with a comment was replaced by ours, then removed by `off`. Both are for the review (R12), as is `grassfield-connect-class`.
+
 Sources for C7: [Bluetooth profiles of iOS](https://support.apple.com/en-us/HT204387) · ANCS above · [Accessory Notifications](https://developer.apple.com/documentation/accessorynotifications) ·
 [a chat by its number](https://faq.whatsapp.com/5913398998672934) and [unofficial apps](https://faq.whatsapp.com/1217634902127718) (WhatsApp) · [BlueFerry](https://blueferry.weirdware.io/docs/en/user/pairing/) ·
 [an accessory that iOS does not show](https://dev.to/harrisonsec/the-bluetooth-accessory-ios-would-not-show-512e) · BlueZ 5.88's source and manual pages.

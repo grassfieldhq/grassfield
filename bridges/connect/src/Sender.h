@@ -1,7 +1,7 @@
 #pragma once
 
 // Sends files and folders to a device (CN-9). A folder goes as one zip archive, made in the cache folder and removed once nothing is
-// being sent: the engine sends files only.
+// being sent and it had the time to begin: the engine sends files only, and does not say which one it is at.
 
 #include "Activities.h"
 #include "Engine.h"
@@ -29,6 +29,9 @@ namespace gf::connect {
         void send(const QString& device, const QStringList& paths, Engine::Done done);
         void stop(const QString& key);
 
+        // Tests only.
+        void setLeftoversMs(int ms) { m_leftoversMs = ms; }
+
       private:
         struct Packing {
             QString     device;
@@ -47,7 +50,12 @@ namespace gf::connect {
         Transfers&              m_transfers;
         QString                 m_cache;
         QHash<QString, Packing> m_packing;
-        QStringList             m_made; // folders of archives handed to the engine
+        struct Made {
+            QString folder;
+            qint64  at = 0; // when the engine was given it, by a clock that only goes on
+        };
+        QList<Made>             m_made; // folders of archives handed to the engine
+        int                     m_leftoversMs = kLeftoversMs;
         int                     m_next = 0;
     };
 

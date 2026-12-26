@@ -131,6 +131,29 @@ namespace {
         }
     }
 
+    // The second keyboard is made again when it is full: with everything that is about to be typed, what it had already too.
+    TEST(Typist, NothingIsLostWhenTheSecondKeyboardIsFull) {
+        App    app;
+        Typist typist(app);
+        ASSERT_TRUE(typist.setLayout(layout("us")));
+        QString first, second;
+        for (char16_t c = 0x3041; c < 0x3041 + 40; ++c)
+            first += QChar(c);
+        second = first.right(8);
+        for (char16_t c = 0x30a1; c < 0x30a1 + 20; ++c)
+            second += QChar(c);
+        typist.text(first);
+        EXPECT_EQ(app.take(), first);
+        typist.text(second);
+        EXPECT_EQ(app.take(), second);
+        // One after the other, as keys come.
+        for (int round = 0; round < 3; ++round) {
+            for (const QChar c : first + second)
+                typist.text(QString(c));
+            EXPECT_EQ(app.take(), first + second);
+        }
+    }
+
     TEST(Typist, AShortcutIsTheKeyWithWhatIsHeld) {
         App    app;
         Typist typist(app);

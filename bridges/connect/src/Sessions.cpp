@@ -221,8 +221,12 @@ namespace gf::connect {
                     const std::optional<ShownWindow> shows = same == shown.cend() ? std::nullopt : std::optional(*same);
                     if (shows)
                         shown.erase(same);
-                    QString path;
-                    told.items.append(itemOf(window, shows ? &*shows : nullptr, &path));
+                    QString    path;
+                    const Item item = itemOf(window, shows ? &*shows : nullptr, &path);
+                    // Nothing there could open it, and the other computer refuses a list with such a thing in it.
+                    if (item.kind == Item::Kind::App && item.app.isEmpty())
+                        continue;
+                    told.items.append(item);
                     paths.append(path);
                 }
                 if (!told.items.isEmpty() && session.desktops.size() < kMaxPeerDesktops)

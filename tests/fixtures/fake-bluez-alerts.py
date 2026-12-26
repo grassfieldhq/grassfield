@@ -47,7 +47,7 @@ NOTIFICATIONS = """<node><interface name="org.freedesktop.Notifications"><method
 OBEX = "/org/bluez/obex"
 CLIENT = """<node><interface name="org.bluez.obex.Client1"><method name="CreateSession"><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/></method>
 <method name="RemoveSession"><arg type="o" direction="in"/></method></interface></node>"""
-SESSION = """<node><interface name="org.bluez.obex.MessageAccess1"><method name="ListMessages"><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="a{oa{sv}}" direction="out"/></method>
+SESSION = """<node><interface name="org.bluez.obex.MessageAccess1"><method name="SetFolder"><arg type="s" direction="in"/></method><method name="ListMessages"><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="a{oa{sv}}" direction="out"/></method>
 <method name="PushMessage"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/><arg type="a{sv}" direction="out"/></method></interface>
 <interface name="org.bluez.obex.PhonebookAccess1"><method name="Select"><arg type="s" direction="in"/><arg type="s" direction="in"/></method>
 <method name="PullAll"><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/><arg type="o" direction="out"/><arg type="a{sv}" direction="out"/></method></interface></node>"""
@@ -199,7 +199,7 @@ class Obex:
     """obexd, with one phone's messages: what bluez-obex 5.88 says of them, as far as grassfield-connect asks."""
 
     def __init__(self, bus):
-        self.bus, self.allowed, self.texts, self.end, self.made, self.ours = bus, False, [], "complete", 0, []
+        self.bus, self.allowed, self.texts, self.end, self.made, self.ours, self.folder = bus, False, [], "complete", 0, [], ""
 
     def start(self):
         self.bus.register_object(OBEX, Gio.DBusNodeInfo.new_for_xml(CLIENT).interfaces[0], self.call, None, None)
@@ -238,14 +238,21 @@ class Obex:
                 return invocation.return_dbus_error("org.bluez.obex.Error.Failed", "Unable to find service record")
             number = self.one()
             if target == "map":
-                self.map = number
+                self.map, self.folder = number, ""
             for interface in Gio.DBusNodeInfo.new_for_xml(SESSION).interfaces:
                 self.bus.register_object("%s/client/session%d" % (OBEX, number), interface, self.call, None, None)
             return invocation.return_value(GLib.Variant("(o)", ("%s/client/session%d" % (OBEX, number),)))
+        if method == "SetFolder":
+            self.folder = args[0]
+            return invocation.return_value(None)
+        # The name of a folder goes to the phone as it is: one in the folder that the session is in, never a path.
+        name = {"ListMessages": 0, "PushMessage": 1}.get(method)
+        if name is not None and (self.folder != "telecom/msg" or args[name] not in ("inbox", "sent", "outbox")):
+            return invocation.return_dbus_error("org.bluez.obex.Error.Failed", "Not Found")
         if method == "ListMessages":
             say("#listed", args[0])
             out = {}
-            if args[0].endswith("inbox"):
+            if args[0] == "inbox":
                 for number, (address, words, date) in enumerate(self.texts, 1):
                     out[self.handle(number)] = {"Type": text("sms-gsm"), "Subject": text(words), "Timestamp": text(date), "Sender": text(address), "SenderAddress": text(address),
                                                 "Read": GLib.Variant("b", False)}

@@ -1,6 +1,7 @@
 // The kernel's Bluetooth management socket as far as grassfield-connect-class sees it (tests/shell/connect_class.sh): linked into the real
 // program in place of the calls that reach the kernel, since a test has neither an adapter nor root. Test only, never installed.
 //   FAKE_DIR       "adapters" holds "INDEX MAJOR MINOR" a line and is written back; "memory" stands for the file of /run
+//   FAKE_OFF       an adapter that is off: it says no kind (0 0), and takes one for when it is on again (doc/mgmt-protocol.rst)
 //   FAKE_REFUSES   an adapter that does not take another class; FAKE_SILENT=1: nothing answers
 #include <cerrno>
 #include <cstdint>
@@ -34,7 +35,7 @@ namespace {
     }
 
     void kernel(int fd) {
-        const char* refuses = std::getenv("FAKE_REFUSES");
+        const char *refuses = std::getenv("FAKE_REFUSES"), *off = std::getenv("FAKE_OFF");
         Bytes       asked(512);
         for (ssize_t got; (got = ::read(fd, asked.data(), asked.size())) >= 6;) {
             const unsigned code = asked[0] | asked[1] << 8, index = asked[2] | asked[3] << 8;
@@ -54,9 +55,11 @@ namespace {
                     add(answer, i);
             } else if (code == 0x0004) {
                 Bytes info(280);
-                info[17] = std::uint8_t(adapters[index].second);
-                info[18] = std::uint8_t(adapters[index].first);
-                info[19] = 0x6c;
+                if (!off || index != unsigned(std::atoi(off))) {
+                    info[17] = std::uint8_t(adapters[index].second);
+                    info[18] = std::uint8_t(adapters[index].first);
+                    info[19] = 0x6c;
+                }
                 answer.insert(answer.end(), info.begin(), info.end());
             } else if (refuses && index == unsigned(std::atoi(refuses))) {
                 Bytes status;

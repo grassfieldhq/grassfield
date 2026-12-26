@@ -5,7 +5,7 @@
 #   2  a device paired before Connect was turned on has the policy in its file before the engine starts
 #   3  a phone asks: one notification, ours, without Accept; the code is in the state; the permissions are written; nothing is paired
 #   4  the answer from the pane pairs it; only the open plugins are loaded; a refused kind of packet changes nothing
-#   5  a file arrives; its sender's "open it" is not obeyed; one notification
+#   5  a file arrives; its sender's "open it" is not obeyed; one notification; a page of the web opens in the person's browser
 #   6  a permission closes and stays closed after both restart; ring reaches the phone; Unpair
 #
 # Where it runs, and what it starts: tests/integration/connect_engine.d/setup.sh. SKIPs (exit 0) elsewhere and without the engine.
@@ -27,6 +27,12 @@ start_connect || { echo "FAIL $name: the service does not start"; cat "$tmp/conn
 check "the policy of a known device is written before the engine starts" "$open_at_pairing" "$(enabled "$old")"
 check "without the engine, the state says so" false "$(state .engine)"
 rm "$XDG_CONFIG_HOME/kdeconnect/trusted_devices"
+# The person's browser.
+mkdir -p "$XDG_DATA_HOME/applications"
+printf '#!/bin/bash\necho "$# $*" >>%q\n' "$tmp/browsed" >"$tmp/browser"
+chmod +x "$tmp/browser"
+printf '[Desktop Entry]\nType=Application\nName=Browser\nExec=%s %%u\nMimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;\n' "$tmp/browser" >"$XDG_DATA_HOME/applications/test-browser.desktop"
+printf '[Default Applications]\nx-scheme-handler/http=test-browser.desktop\nx-scheme-handler/https=test-browser.desktop\ntext/html=test-browser.desktop\n' >"$XDG_CONFIG_HOME/mimeapps.list"
 start_engine || { echo "FAIL $name: the engine does not start"; tail "$tmp/engine.log"; exit 1; }
 
 # 3
@@ -68,6 +74,9 @@ check "which was not obeyed" 1 "$(grep -c 'a sender asked to open' "$tmp/engine.
 arrived() { [[ $(jq -rs 'map(select(.title | startswith("Received"))) | length' "$tmp/notices") == 1 ]]; }
 until_ok arrived
 check "one notification for it" "Received from “Test phone”|from phone.txt|open,Open,show,Show in Folder" "$(jq -rs 'map(select(.title | startswith("Received")))[] | "\(.title)|\(.body)|\(.actions | join(","))"' "$tmp/notices")"
+echo 'send kdeconnect.share.request {"url": "https://example.org/page?of=2&for=me#end"}' >&7
+until_ok test -s "$tmp/browsed"
+check "a page of the web opens in the browser" "1 https://example.org/page?of=2&for=me#end" "$(cat "$tmp/browsed" 2>/dev/null)"
 check "the refused packets said nothing back" "" "$(grep -o '^<< kdeconnect.\(runcommand\|clipboard\|lock\)' "$tmp/phone.log" | head -1)"
 
 # 6

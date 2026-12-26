@@ -2,6 +2,7 @@
 
 #include "Log.h"
 
+#include <QDeadlineTimer>
 #include <QDir>
 #include <QFileInfo>
 #include <QStandardPaths>
@@ -71,16 +72,18 @@ namespace gf::connect {
         if (packing.folders.isEmpty()) {
             const QString     device = packing.device, name = m_engine.device(device) ? m_engine.device(device)->name : QString();
             const QStringList files  = packing.ready;
-            m_made.append(packing.into);
+            const QString     folder = packing.into;
+            m_made.append({folder, QDeadlineTimer::current().deadline()});
             packing.tar->deleteLater();
             m_packing.remove(key);
             m_activities.end(key);
-            m_engine.shareFiles(device, files, [this, name](const QString& error) {
+            m_engine.shareFiles(device, files, [this, name, folder](const QString& error) {
                 if (error.isEmpty())
                     // A small one ends before the engine reports it: looked at once more, long after it would have begun.
-                    return QTimer::singleShot(kLeftoversMs, this, &Sender::clean);
+                    return QTimer::singleShot(m_leftoversMs, Qt::PreciseTimer, this, &Sender::clean);
                 m_notices.say(tr("Nothing was sent to “%1”").arg(name), tr("It is not connected any more."));
-                clean();
+                m_made.removeIf([&folder](const Made& made) { return made.folder == folder; });
+                QDir(folder).removeRecursively();
             });
             return;
         }
@@ -119,9 +122,9 @@ namespace gf::connect {
     void Sender::clean() {
         if (m_transfers.sending())
             return;
-        for (const QString& folder : std::as_const(m_made))
-            QDir(folder).removeRecursively();
-        m_made.clear();
+        // One that was handed over just now may not have begun: what ended was something else.
+        const qint64 now = QDeadlineTimer::current().deadline();
+        m_made.removeIf([this, now](const Made& made) { return now - made.at >= m_leftoversMs && (QDir(made.folder).removeRecursively(), true); });
     }
 
 } // namespace gf::connect

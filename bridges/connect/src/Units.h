@@ -57,8 +57,15 @@ namespace gf::connect {
         static constexpr quint32 kClass    = 0x0408;
         static constexpr quint32 kClassMask = 0x1fff;
         static constexpr int     kAgainMs  = 10000;
-        static constexpr int     kTries    = 5; // for one bluetoothd that does not keep it
+        static constexpr int     kTries    = 5; // one after the other, for a bluetoothd that does not keep it
+        static constexpr int     kHeldMs   = 60000; // the kind stayed: the next loss of it is a new one
         static inline const QString kUnit = QStringLiteral("grassfield-connect-class.service");
+
+        // Tests only.
+        void setTimes(int again, int held) {
+            m_wait.setInterval(again);
+            m_heldMs = held;
+        }
 
       private:
         void review();
@@ -68,6 +75,8 @@ namespace gf::connect {
         QTimer     m_wait;
         QString    m_owner; // the bluetoothd it was tried with
         int        m_tried  = 0;
+        int        m_heldMs = kHeldMs;
+        qint64     m_since  = 0; // it says our kind, 0 when it does not
         bool       m_wanted = false;
         bool       m_ours   = false;
     };

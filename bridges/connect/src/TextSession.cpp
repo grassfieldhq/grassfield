@@ -30,9 +30,11 @@ namespace gf::connect {
         const QString kRoot       = QStringLiteral("/org/bluez/obex");
         const QString kObjects    = QStringLiteral("org.freedesktop.DBus.ObjectManager");
         const QString kProperties = QStringLiteral("org.freedesktop.DBus.Properties");
-        const QString kInbox      = QStringLiteral("telecom/msg/inbox");
-        const QString kSent       = QStringLiteral("telecom/msg/sent");
-        const QString kOutbox     = QStringLiteral("telecom/msg/outbox");
+        // A list and a letter name a folder in the one the session is in (BlueZ's org.bluez.obex.MessageAccess): the session goes there first.
+        const QString kFolder     = QStringLiteral("telecom/msg");
+        const QString kInbox      = QStringLiteral("inbox");
+        const QString kSent       = QStringLiteral("sent");
+        const QString kOutbox     = QStringLiteral("outbox");
 
         qint64  now() { return QDeadlineTimer::current().deadline(); }
         bool    isError(const QDBusMessage& reply) { return reply.type() == QDBusMessage::ErrorMessage; }
@@ -114,7 +116,13 @@ namespace gf::connect {
                 return failed();
             m_session = pathIn(reply.arguments().value(0));
             m_seen.clear();
-            read(true);
+            ask(m_session, kMessages, QStringLiteral("SetFolder"), {kFolder}, kAskMs, [this, session = m_session](const QDBusMessage& there) {
+                if (session != m_session)
+                    return;
+                if (isError(there))
+                    return failed();
+                read(true);
+            });
         });
     }
 

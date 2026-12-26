@@ -318,16 +318,25 @@ namespace gf::connect::pretend {
                 if (refuses.contains(target))
                     return failed(QStringLiteral("Forbidden"));
                 const QString path = kRoot + QStringLiteral("/client/session%1").arg(m_last++);
-                if (target == QLatin1String("map"))
+                if (target == QLatin1String("map")) {
                     m_session = path;
+                    folder.clear();
+                }
                 return bus.send(asked.createReply(QVariant::fromValue(QDBusObjectPath(path))));
             }
             if (what == QLatin1String("RemoveSession")) {
                 closed.append(asked.arguments().value(0).value<QDBusObjectPath>().path());
                 return bus.send(asked.createReply());
             }
+            if (what == QLatin1String("SetFolder")) {
+                folder = asked.arguments().value(0).toString();
+                return lost ? failed(QStringLiteral("Not Found")) : bus.send(asked.createReply());
+            }
+            // obexd hands the name of the folder to the phone as it is: one in the folder that the session is in, never a path.
+            if ((what == QLatin1String("ListMessages") && !here(asked.arguments().value(0))) || (what == QLatin1String("PushMessage") && !here(asked.arguments().value(1))))
+                return failed(QStringLiteral("Not Found"));
             if (what == QLatin1String("ListMessages")) {
-                const bool sent = asked.arguments().value(0).toString() == QLatin1String("telecom/msg/sent");
+                const bool sent = asked.arguments().value(0).toString() == QLatin1String("sent");
                 Listing    out;
                 if (!sent)
                     filters.append(qdbus_cast<QVariantMap>(asked.arguments().value(1)));
@@ -375,8 +384,11 @@ namespace gf::connect::pretend {
         QList<QVariantMap>     filters;
         QString                end = QStringLiteral("complete"); // of the next transfers; "" for none
         QString                kRoot = QStringLiteral("/org/bluez/obex");
+        QString                folder; // the session is in
+        bool                   lost = false; // the phone has no such folder
 
       private:
+        bool    here(const QVariant& name) const { return folder == QLatin1String("telecom/msg") && QStringList{QStringLiteral("inbox"), QStringLiteral("sent"), QStringLiteral("outbox")}.contains(name.toString()); }
         QString place(quint64 number) const { return m_session + QStringLiteral("/message%1").arg(number); }
         void    emitted(quint64 number) {
             QDBusMessage message = QDBusMessage::createSignal(QStringLiteral("/"), QStringLiteral("org.freedesktop.DBus.ObjectManager"), QStringLiteral("InterfacesAdded"));

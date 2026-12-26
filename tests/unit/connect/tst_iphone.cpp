@@ -45,6 +45,8 @@ namespace {
         info[17] = 0x08;
         info[18] = 0x24;
         EXPECT_EQ(mgmt::kindIn(info), mgmt::kHandsFree);
+        EXPECT_FALSE(mgmt::saysNothing(info));
+        EXPECT_FALSE(mgmt::saysNothing({}));
         info.resize(19);
         EXPECT_FALSE(mgmt::kindIn(info));
     }
@@ -125,6 +127,20 @@ namespace {
         EXPECT_EQ(mail::threadOf({QStringLiteral("+331"), QStringLiteral("+332")}), mail::threadOf({QStringLiteral("+332"), QStringLiteral("+331")}));
         EXPECT_NE(mail::threadOf({QStringLiteral("BANQUE")}), mail::threadOf({QStringLiteral("POSTE")}));
         EXPECT_GE(mail::threadOf({QStringLiteral("112")}), 0);
+        // A name with a number in it is a name.
+        EXPECT_NE(mail::threadOf({QStringLiteral("BANK24")}), mail::threadOf({QStringLiteral("INFO24")}));
+        EXPECT_NE(mail::threadOf({QStringLiteral("BANK24")}), mail::threadOf({QStringLiteral("24")}));
+        EXPECT_EQ(mail::threadOf({QStringLiteral("Bank24")}), mail::threadOf({QStringLiteral("BANK24")}));
+    }
+
+    TEST(Address, IsANumberOnlyInTheFormOfOne) {
+        EXPECT_EQ(sameAs(QStringLiteral("+237 6-99-12-34-56")), QStringLiteral("699123456"));
+        EXPECT_EQ(sameAs(QString::fromUtf8("(0)6.99\u00a012\u201134/56")), QStringLiteral("699123456"));
+        EXPECT_EQ(sameAs(QStringLiteral("*#06#")), QStringLiteral("06"));
+        EXPECT_EQ(sameAs(QStringLiteral(" Ama@Example.org ")), QStringLiteral("ama@example.org"));
+        EXPECT_EQ(sameAs(QStringLiteral(" BANK24")), QStringLiteral("bank24"));
+        EXPECT_EQ(sameAs(QStringLiteral("+")), QStringLiteral("+"));
+        EXPECT_EQ(sameAs(QString()), QString());
     }
 
     TEST(Entry, IsTheOneOfANotification) {
@@ -160,6 +176,9 @@ namespace {
         EXPECT_EQ(all.whose(QStringLiteral("KOFI@example.org"))->name, QStringLiteral("Kofi"));
         EXPECT_EQ(all.whose(QStringLiteral("112")), nullptr);
         EXPECT_EQ(all.whose(QString()), nullptr);
+        const Contacts taxi = contactsOf("BEGIN:VCARD\r\nFN:Taxi\r\nTEL:24\r\nEND:VCARD\r\n");
+        EXPECT_NE(taxi.whose(QStringLiteral("24")), nullptr);
+        EXPECT_EQ(taxi.whose(QStringLiteral("BANK24")), nullptr);
     }
 
     // ---- with a phone --------------------------------------------------------------------------------------------------------------
@@ -291,7 +310,7 @@ namespace {
         ASSERT_EQ(obex->letters.size(), 1);
         EXPECT_TRUE(obex->letters.first().contains("TEL:+237699123456\r\n"));
         EXPECT_EQ(mail::textIn(obex->letters.first()), QStringLiteral("Oui, à 8 h"));
-        EXPECT_EQ(obex->folders.first(), QStringLiteral("telecom/msg/outbox"));
+        EXPECT_EQ(obex->folders.first(), QStringLiteral("outbox"));
         // It is in the conversation, last, and what it answers was read.
         EXPECT_EQ(said("+237699123456").last(), QStringLiteral("Oui, à 8 h"));
         EXPECT_TRUE(waitFor([this] { return obex->marked == QStringList{QStringLiteral("message4")}; }));
@@ -321,6 +340,19 @@ namespace {
         EXPECT_EQ(state(), Phone::Away);
         for (const QString& file : std::as_const(obex->files))
             EXPECT_FALSE(QFile::exists(file)) << qPrintable(file);
+    }
+
+    // A phone without the folder of its messages gives none: the list of another folder is not taken for them.
+    TEST_F(OnIphone, OneWithoutTheFolderIsRefused) {
+        ASSERT_TRUE(obex->starts());
+        obex->lost = true;
+        start();
+        bluez->comes();
+        ASSERT_TRUE(waitFor([this] { return phones->phones().size() == 1; }));
+        ASSERT_EQ(phones->setTexts(bluez->kAddress, true), QString());
+        ASSERT_TRUE(waitFor([this] { return state() == Phone::Refused; }));
+        EXPECT_TRUE(waitFor([this] { return obex->closed.size() == 1; })); // the session is given back
+        EXPECT_TRUE(obex->filters.isEmpty());
     }
 
     // Its owner has not allowed it there: it is said, and tried again.
@@ -356,6 +388,46 @@ namespace {
         ASSERT_EQ(phones->setTexts(bluez->kAddress, false), QString());
         EXPECT_EQ(units.last(), QStringLiteral("StopUnit ") + kClass);
         EXPECT_TRUE(Grants(m_dir.path()).texts().isEmpty());
+    }
+
+    // bluetoothd puts the kind back now and then: each time it is said again. One that never keeps it is left after a few times.
+    TEST_F(OnIphone, TheKindIsSaidAgainEachTimeItIsLost) {
+        start();
+        HandsFree kind(*bluetooth, [this](const QString& unit, const QString& verb) { units.append(verb + QLatin1Char(' ') + unit); });
+        kind.setTimes(1, 40);
+        kind.want(true);
+        // How many are told for one loss depends on how soon the kind comes back: it is the next loss that must be answered.
+        qsizetype before = 0;
+        for (int i = 0; i < HandsFree::kTries + 2; ++i) {
+            ASSERT_TRUE(waitFor([&] { return units.size() > before; })) << i;
+            bluez->becomes(0x240408);
+            ASSERT_TRUE(waitFor([this] { return bluetooth->adapterClass() == 0x240408; }));
+            before = units.size();
+            waitFor([] { return false; }, 60);
+            bluez->becomes(0x6c010c);
+        }
+        ASSERT_TRUE(waitFor([&] { return units.size() > before; }));
+
+        // Lost again and again without having stayed: five, and no more.
+        kind.want(false);
+        units.clear();
+        kind.setTimes(1, 60000);
+        kind.want(true);
+        for (int i = 0; i < 3 * HandsFree::kTries; ++i) {
+            bluez->becomes(0x240408);
+            ASSERT_TRUE(waitFor([this] { return bluetooth->adapterClass() == 0x240408; }));
+            bluez->becomes(0x6c010c);
+            ASSERT_TRUE(waitFor([this] { return bluetooth->adapterClass() == 0x6c010c; }));
+            waitFor([] { return false; }, 5);
+        }
+        EXPECT_TRUE(waitFor([&] { return units.size() >= HandsFree::kTries; }));
+        waitFor([] { return false; }, 60);
+        EXPECT_EQ(units.size(), HandsFree::kTries);
+        // Bluetooth off, then on: it is tried again.
+        bluez->becomes(0);
+        ASSERT_TRUE(waitFor([this] { return bluetooth->adapterClass() == 0; }));
+        bluez->becomes(0x6c010c);
+        EXPECT_TRUE(waitFor([&] { return units.size() > HandsFree::kTries; }));
     }
 
     // While a phone is added, for the phone to see it; and an iPhone paired already is in the list without its notification service.

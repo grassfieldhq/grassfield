@@ -5,6 +5,7 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDeadlineTimer>
 
 #include <utility>
 
@@ -81,9 +82,15 @@ namespace gf::connect {
             m_owner = m_bluetooth.owner();
             m_tried = 0;
         }
-        const quint32 now = m_bluetooth.adapterClass();
-        // 0: the adapter is off, or did not say it.
-        if (!m_wanted || now == 0 || (now & kClassMask) == kClass || m_wait.isActive() || m_tried >= kTries)
+        const quint32 now  = m_bluetooth.adapterClass();
+        const bool    ours = (now & kClassMask) == kClass;
+        // 0: the adapter is off, or did not say it. Once on it is a new start, and so is a kind that is lost after it stayed: the tries are
+        // counted for a bluetoothd that does not keep it.
+        const qint64 clock = QDeadlineTimer::current().deadline();
+        if (now == 0 || (!ours && m_since > 0 && clock - m_since >= m_heldMs))
+            m_tried = 0;
+        m_since = !ours ? 0 : m_since > 0 ? m_since : clock;
+        if (!m_wanted || now == 0 || ours || m_wait.isActive() || m_tried >= kTries)
             return;
         if (++m_tried == kTries)
             log(QStringLiteral("this computer's Bluetooth does not keep the kind an iPhone gives its messages to"));

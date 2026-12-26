@@ -6,6 +6,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <numeric>
@@ -47,14 +48,12 @@ namespace gf::connect {
 
     // For a number, its last nine digits (Calls.h, sameNumber).
     QString sameAs(const QString& address) {
-        if (address.contains(QLatin1Char('@')))
-            return address.trimmed().toLower();
-        QString digits;
-        for (const QChar c : address) {
-            if (c >= QLatin1Char('0') && c <= QLatin1Char('9'))
-                digits += c;
-        }
-        return digits.right(9);
+        // A phone writes them with spaces, hyphens and signs of its own.
+        static const QRegularExpression between(QStringLiteral("[\\s\\p{Z}\\p{Pd}+*#().,/]"));
+        QString                         digits = address;
+        digits.remove(between);
+        const bool number = !digits.isEmpty() && std::all_of(digits.cbegin(), digits.cend(), [](QChar c) { return c >= QLatin1Char('0') && c <= QLatin1Char('9'); });
+        return number ? digits.right(9) : address.trimmed().toCaseFolded();
     }
 
     Person personOf(const QByteArray& card) {

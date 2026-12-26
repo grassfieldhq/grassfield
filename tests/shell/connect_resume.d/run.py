@@ -187,6 +187,8 @@ def main():
         got = seen("its window goes to a desktop of that name", lambda s: s["moved"] == [["Grassfield again", 3]] and s["names"].get("3") == "Work")
         do("window", "org.example.Web", "New Tab")
         do("window", "org.example.Web", "Mine")
+        # Of the app of the document that is still to come, and opened by the person meanwhile.
+        do("window", "org.grassfield.Preview", "mine.pdf")
         do("lock", True)
         service.asked()
         service.send(**{**what, "item": 0, "kind": "file", "app": "org.grassfield.Preview", "path": "/home/a/Downloads/report.pdf", "page": 12, "safe": True})
@@ -197,7 +199,8 @@ def main():
         service.asked()
         seen("the document, at its page, when it is unlocked", lambda s: s["started"][-1] == ["grassfield-preview", "--page", "12", "--", "/home/a/Downloads/report.pdf"])
         do("window", "org.grassfield.Preview", "report.pdf")
-        seen("with the others of its desktop", lambda s: s["moved"][-1] == ["report.pdf", 3])
+        got = seen("with the others of its desktop", lambda s: s["moved"][-1] == ["report.pdf", 3])
+        check("and nothing else of that app", got["moved"] == [["Grassfield again", 3], ["report.pdf", 3]], got["moved"])
 
         # What another computer offered, clicked in its notice: on the desktop shown. No program of its choice.
         offer = {**what, "id": "", "item": -1, "kind": "file", "app": "org.example.Web"}
