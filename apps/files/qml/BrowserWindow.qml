@@ -1191,7 +1191,7 @@ Window {
 
     Sheet {
         id: tagsSheet
-        title: browserWin.tagUrls.length === 1 ? qsTr("Tags of “%1”").arg(DisplayName.text(String(browserWin.tagUrls[0]).substring(String(browserWin.tagUrls[0]).lastIndexOf("/") + 1))) : qsTr("Tags of %n Items", "", browserWin.tagUrls.length)
+        title: browserWin.tagUrls.length === 1 ? qsTr("Tags of “%1”").arg(DisplayName.text(browserWin.app.pathSegments(browserWin.tagUrls[0]).pop()?.label ?? "")) : qsTr("Tags of %n Items", "", browserWin.tagUrls.length)
         message: browserWin.tagUrls.length > 0 ? browserWin.app.tagsUnavailable(browserWin.tagUrls) : ""
         confirmText: qsTr("Done")
         showCancel: false

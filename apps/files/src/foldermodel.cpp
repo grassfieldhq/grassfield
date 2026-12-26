@@ -762,7 +762,7 @@ QString FolderModel::title() const
         // The Finder's "Searching “This Mac”": the scope in the title (F-12: "This Computer").
         const auto query = SearchLogic::fromUrl(m_url);
         if (query && !query->inComputer())
-            return tr("Searching “%1”").arg(FileLogic::displayName(QFileInfo(query->folder.toLocalFile()).fileName()));
+            return tr("Searching “%1”").arg(FileLogic::displayName(FileLogic::shownFolderName(query->folder)));
         return tr("Searching “%1”").arg(tr("This Computer"));
     }
     if (isSearch())

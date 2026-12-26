@@ -1,6 +1,7 @@
 #include "placesmodel.h"
 
 #include "applicationslogic.h"
+#include "filelogic.h"
 #include "navlogic.h"
 #include "placesymbols.h"
 #include "recents.h"
@@ -476,7 +477,7 @@ void PlacesModel::relist()
         Place p;
         p.section = QStringLiteral("favorites");
         const QString path = url.isLocalFile() ? url.toLocalFile() : QString();
-        p.name = path == QLatin1String("/") ? tr("Computer") : !url.fileName().isEmpty() ? url.fileName() : url.host().isEmpty() ? url.toDisplayString() : url.host();
+        p.name = path == QLatin1String("/") ? tr("Computer") : !url.fileName().isEmpty() ? FileLogic::shownFolderName(url) : url.host().isEmpty() ? url.toDisplayString() : url.host();
         p.url = url;
         p.iconName = PlaceSymbols::folder(url.isLocalFile());
         p.kind = QStringLiteral("pinned");

@@ -411,6 +411,12 @@ QString shownFolderName(const QString &path, const QString &name)
     return name;
 }
 
+QString shownFolderName(const QUrl &folder)
+{
+    const QUrl clean = folder.adjusted(QUrl::StripTrailingSlash);
+    return clean.isLocalFile() ? shownFolderName(clean.toLocalFile(), clean.fileName()) : clean.fileName();
+}
+
 QString kindText(const QString &mimeType, const QString &comment, const QLocale &locale)
 {
     static const QHash<QString, const char *> shorter = {

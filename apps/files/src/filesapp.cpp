@@ -982,7 +982,7 @@ QVariantList FilesApp::pathSegments(const QUrl &url) const
     // A search: one segment, its title (the path bar shows the selected result's path instead: BrowserWindow).
     if (SearchLogic::isSearchUrl(url)) {
         const auto query = SearchLogic::fromUrl(url);
-        const QString scope = query && !query->inComputer() ? QFileInfo(query->folder.toLocalFile()).fileName() : tr("This Computer");
+        const QString scope = query && !query->inComputer() ? FileLogic::shownFolderName(query->folder) : tr("This Computer");
         out.append(QVariantMap{{QStringLiteral("label"), tr("Searching “%1”").arg(FileLogic::displayName(scope))}, {QStringLiteral("url"), url}});
         return out;
     }
@@ -4623,7 +4623,7 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
     if (!sources.isEmpty() && !verb.isEmpty()) {
         progress.verb = verb;
         progress.item = sources.first().fileName();
-        progress.destination = destination.adjusted(QUrl::StripTrailingSlash).fileName();
+        progress.destination = FileLogic::shownFolderName(destination);
     }
     m_progress.insert(job, progress);
     m_progressTimer.start();

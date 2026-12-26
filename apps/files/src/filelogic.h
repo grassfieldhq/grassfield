@@ -114,6 +114,7 @@ struct Segment {
 // English name on the disk is shown in the person's language, as in the sidebar and wherever the folder appears (R-8.5; the
 // card tells the name on the disk). Every other item keeps its own name.
 QString shownFolderName(const QString &path, const QString &name);
+QString shownFolderName(const QUrl &folder);
 
 // An item's kind as the lists show it: a short name of our own for the usual types whose comment in the MIME database is long or
 // says little to a person, else that comment, with a capital in both cases.
