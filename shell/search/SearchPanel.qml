@@ -624,10 +624,10 @@ Variants {
                 y: Tokens.searchFieldInset
                 width: panel.width - 2 * Tokens.searchFieldInset - (capsuleButton.visible ? capsuleButton.width + Tokens.spacingSm : 0)
                 // The Clipboard view shows the clipboard symbol in the field (M-3).
-                glyph: win.clipView ? "clipboard" : root.controller.naming ? "pin" : "search"
-                placeholderText: win.clipView ? qsTr("Clipboard") : root.controller.naming ? qsTr("Name of the Command") : qsTr("Search")
-                accessibleName: win.clipView ? qsTr("Clipboard") : root.controller.naming ? qsTr("Name of the Command") : qsTr("Search")
-                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : root.controller.naming ? qsTr("Return keeps the command under this name, Escape does not") : qsTr("Type to search applications, files, calculations and commands")
+                glyph: win.clipView ? "clipboard" : root.controller.naming ? "pin" : root.controller.asking ? "capture-text" : "search"
+                placeholderText: win.clipView ? qsTr("Clipboard") : root.controller.naming ? qsTr("Name of the Command") : root.controller.asking ? qsTr("Ask About This Text") : qsTr("Search")
+                accessibleName: win.clipView ? qsTr("Clipboard") : root.controller.naming ? qsTr("Name of the Command") : root.controller.asking ? qsTr("Ask About This Text") : qsTr("Search")
+                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : root.controller.naming ? qsTr("Return keeps the command under this name, Escape does not") : root.controller.asking ? qsTr("Return puts the question to the model with the text beside it") : qsTr("Type to search applications, files, calculations and commands")
                 focus: true
                 focusRing: false
                 // Esc is one of the keys below: it leaves the chips, the detail view or the preview before it clears the text.
@@ -665,7 +665,9 @@ Variants {
                     }
                     // The detail view has its own keys (Details.keyAction); a key it does not use types into the field.
                     if (c.detail !== null) {
-                        const act = Details.keyAction(event.key, event.modifiers, field.text === "", field.selectedText !== "", c.zone === "detail");
+                        // Backspace held down over the question does not go on to close the text it is about.
+                        const back = field.text === "" && !(c.asking && c.details.length === 1);
+                        const act = Details.keyAction(event.key, event.modifiers, back, field.selectedText !== "", c.zone === "detail");
                         if (act !== "") {
                             // A key held down since the row does not press what came meanwhile.
                             if (!event.isAutoRepeat || act !== "primary" && act !== "press")
@@ -750,7 +752,7 @@ Variants {
                 y: field.y + (field.height - height) / 2
                 width: Math.max(Tokens.searchClipMoreSize, Tokens.searchClipMoreHit)
                 height: width
-                visible: more || field.text === "" && !root.controller.naming
+                visible: more || field.text === "" && !root.controller.naming && !root.controller.asking
                 Accessible.role: Accessible.Button  // button-ok: the field's end button, its focus the controller's zone
                 Accessible.name: more ? qsTr("More") : qsTr("Clipboard")
                 Accessible.focused: focused

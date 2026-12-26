@@ -250,6 +250,8 @@ Scope {
         Clipboard.watchTarget(target ? target.address : "");
         localModel.look();
         screenName = focusedScreenName();
+        // A text on the screen that is being chosen is given up.
+        about.cancel();
         // Opened again during the fade-out of a Clipboard view: it opens on the results, as after the release.
         released();
         setQuery(text);
@@ -278,10 +280,14 @@ Scope {
             return;
         closePreview();
         keeper.cancel();
+        const asked = asking;
         closeDetails();
         view = "";
         clipNotice = "";
         noticeSticky = false;
+        if (asked)
+            showQuery("");
+        about.gone();
     }
 
     // The session locks: Search closes and drops what was typed and what was read, at once.
@@ -309,13 +315,17 @@ Scope {
         clearStickyNotice();
         filter = "";
         closeActions();
-        closeDetails();
+        // A question about the text on the screen is typed beside that text.
+        if (asking)
+            showDetails(details.slice(0, 1));
+        else
+            closeDetails();
         leaveChips();
         fileHits = [];
         cancelFiles();
         compute();
         const q = text.trim();
-        if (!naming && showDocuments && q.length >= 2 && !q.startsWith("-"))
+        if (!naming && !asking && showDocuments && q.length >= 2 && !q.startsWith("-"))
             fileTimer.restart();
         else
             fileTimer.stop();
@@ -363,6 +373,8 @@ Scope {
         why.entries,
         // The text commands (ADR-0094 D-12), with a model: they open beside the results.
         texts.entries,
+        // The same on a text of the screen, that the person draws around.
+        about.entries,
         // X2: the user's script commands (nothing runs before the approval gate, X7).
         scripts.entries
     ])
@@ -393,7 +405,7 @@ Scope {
         target: commandStoreItem
 
         function onChanged(): void {
-            if (!root.open || root.clipboardView || root.naming)
+            if (!root.open || root.clipboardView || root.naming || root.asking)
                 return;
             root.fileHitsOnly = true;
             root.compute();
@@ -403,6 +415,9 @@ Scope {
 
     // While the person names the list of actions they keep, the field holds the name and the only row is what Return does.
     readonly property bool naming: keeper.naming !== null
+
+    // While a text of the screen is shown, the field asks about it, and the only row is that question.
+    readonly property bool asking: about.text !== ""
 
     // The field shows `text`, as if it had been typed there.
     function showQuery(text: string): void {
@@ -437,6 +452,7 @@ Scope {
     }
 
     readonly property alias textCommands: texts
+    readonly property alias screenText: about
     TextCommands {
         id: texts
         model: root.localModel.model
@@ -447,6 +463,25 @@ Scope {
         }
         onChanged: (id, patch) => root.updateDetail(id, patch)
         onAsked: request => root.putQuestion(request, texts.answerId, text => root.updateDetail(texts.answerId, {text: text, message: ""}), (why, text) => root.answerEnded(texts.answerId, why, text))
+    }
+
+    About {
+        id: about
+        model: root.localModel.model
+        place: root.localPlace
+        query: root.query
+        title: texts.title
+        onLeft: root.hide()
+        onOpened: root.show("")
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+            if (level.id === textId)
+                root.compute();
+        }
+        onChanged: patch => root.updateDetail(textId, patch)
+        onAsked: request => root.putQuestion(request, answerId, text => root.updateDetail(about.answerId, {text: text, message: ""}), (why, text) => root.answerEnded(about.answerId, why, text))
+        onCommand: (what, to, text) => texts.ask(what, to, text)
     }
 
     Say {
@@ -470,6 +505,8 @@ Scope {
 
     // Its level closed: nothing goes on being measured, and no text is kept.
     onDetailsChanged: {
+        if (about.text !== "" && !details.some(l => l.id === about.textId))
+            about.forget();
         if (saying.sentence !== "" && !details.some(l => l.id === saying.levelId))
             saying.forget();
         if (why.running && !details.some(l => l.id === why.levelId))
@@ -531,6 +568,14 @@ Scope {
             groups = [{id: "keep", title: qsTr("New Command"), items: [keeper.row(query)]}];
             setResults(groups[0].items.map(it => Object.assign({groupId: "keep"}, it)), [{item: groups[0].items[0], itemIndex: 0, groupId: "keep"}]);
             selected = 0;
+            return;
+        }
+        if (asking) {
+            typedCommand = null;
+            chips = [];
+            groups = [{id: "about", title: qsTr("This Text", "the results' group while the field asks about a text read on the screen"), items: [about.row()]}];
+            setResults(groups[0].items.map(it => Object.assign({groupId: "about"}, it)), [{item: groups[0].items[0], itemIndex: 0, groupId: "about"}]);
+            selected = query.trim() === "" ? -1 : 0;
             return;
         }
         const q = query.trim();
@@ -804,6 +849,9 @@ Scope {
         case "say":
             saying.start(item.title);
             return;
+        case "about":
+            about.action("ask");
+            return;
         case "ask":
             askModel(item.title);
             return;
@@ -998,7 +1046,20 @@ Scope {
 
     // Esc, Backspace in the empty field: one level back.
     function leaveDetail(): void {
+        // Esc over the text of the screen: the question that is typed goes first, then Search.
+        if (asking && details.length === 1) {
+            if (query !== "")
+                showQuestion("");
+            else
+                hide();
+            return;
+        }
         showDetails(Details.pop(details));
+    }
+
+    function showQuestion(text: string): void {
+        setQuery(text);
+        queryReset();
     }
 
     function closeDetails(): void {
@@ -1045,6 +1106,8 @@ Scope {
             why.action(id);
         else if (detail.id === texts.textId || detail.id === texts.answerId)
             texts.action(id);
+        else if (detail.id === about.textId || detail.id === about.answerId)
+            about.action(id);
         else if (detail.id === saying.levelId)
             saying.action(id);
         else if (id === "again")

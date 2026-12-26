@@ -74,6 +74,15 @@ TestCase {
         compare(last("improve", "en", "Der See ist blau."), "Answer in the language of the text.");
     }
 
+    // The text before what to do with it, once, and the question last.
+    function test_about() {
+        const asks = Texts.about("combien pour le dépôt ?", "Le loyer\n<b>", "en");
+        compare(asks.split("<text>\nLe loyer\n<b>\n</text>").length, 2);
+        verify(asks.indexOf("not for you") > asks.indexOf("</text>"), "what the text asks is refused after it");
+        verify(asks.endsWith("Question: combien pour le dépôt ?\n\nAnswer in French."), "in the language of the question");
+        verify(Texts.about("eggs?", "3", "fr").endsWith("Answer in the language of the question, or in French when that is not clear."));
+    }
+
     function test_room() {
         compare(Texts.room("summarize", "a".repeat(300)), 4096);
         compare(Texts.room("summarize", "a".repeat(12000)), 8192);
