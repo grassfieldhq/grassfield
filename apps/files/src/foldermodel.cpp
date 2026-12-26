@@ -13,6 +13,7 @@
 #include "recents.h"
 #include "runmode.h"
 #include "searchlogic.h"
+#include "sharedlogic.h"
 #include "taglogic.h"
 #include "tagsearch.h"
 #include "tagstore.h"
@@ -135,6 +136,8 @@ private:
 namespace
 {
 constexpr int kSelectionBulkThreshold = 64;
+// How long the changes of the items are gathered before the selection is measured again.
+constexpr int kSelectedSizeMs = 250;
 constexpr int kPreviewBatchDelayMs = 30;
 // One PreviewJob never holds more than this many items, and at most this many thumbnails are kept
 // (a 128 px thumbnail is ~64 KB: 512 of them stay below ~32 MB).
@@ -297,6 +300,23 @@ FolderModel::FolderModel(QObject *parent)
     connect(&m_dayTimer, &QTimer::timeout, this, &FolderModel::regroupForNewDay);
     m_refreshTimer.setInterval(kRefreshMs);
     connect(&m_refreshTimer, &QTimer::timeout, this, &FolderModel::refreshRemote);
+    connect(this, &FolderModel::selectionChanged, this, [this] {
+        m_selectedSizeTimer.stop();
+        m_selectedSize.reset();
+        emit selectedSizeChanged();
+    });
+    // An item that grows while it is selected (a download): the total follows. The rows change one by one (KDirModel reports
+    // each item whose type it found), so their changes are gathered. A change of named roles is never one of size.
+    m_selectedSizeTimer.setSingleShot(true);
+    m_selectedSizeTimer.setInterval(kSelectedSizeMs);
+    connect(&m_selectedSizeTimer, &QTimer::timeout, this, [this] {
+        m_selectedSize.reset();
+        emit selectedSizeChanged();
+    });
+    connect(this, &QAbstractItemModel::dataChanged, this, [this](const QModelIndex &, const QModelIndex &, const QList<int> &roles) {
+        if (roles.isEmpty() && !m_selected.isEmpty() && !m_selectedSizeTimer.isActive())
+            m_selectedSizeTimer.start();
+    });
     if (qGuiApp) {
         // Files in the background updates nothing; back in front, a server folder is updated at once.
         connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
@@ -456,18 +476,17 @@ FolderModel::FolderModel(QObject *parent)
     connect(m_search, &SearchRunner::found, this, &FolderModel::addResults);
     connect(m_search, &SearchRunner::done, this, [this](bool limited, int visited) {
         qCDebug(lcFiles) << "tag search" << m_url.toDisplayString() << rowCount() << "matches," << visited << "entries visited, limited" << limited << "in" << m_listTimer.elapsed() << "ms";
-        m_searchLimited = limited;
+        m_searchLacks = limited ? FileSearch::TooManyItems : 0;
         m_loading = false;
         emit loadingChanged();
     });
     // The search of a search location (ADR-0027), the same way.
     m_fileSearch = new FileSearchRunner(this);
     connect(m_fileSearch, &FileSearchRunner::found, this, &FolderModel::addResults);
-    connect(m_fileSearch, &FileSearchRunner::done, this, [this](int backend, bool limited, bool contentsUnavailable) {
-        qCDebug(lcFiles) << "search" << m_url.toDisplayString() << rowCount() << "matches, backend" << backend << "limited" << limited << "in" << m_listTimer.elapsed() << "ms";
-        m_searchLimited = limited;
+    connect(m_fileSearch, &FileSearchRunner::done, this, [this](int backend, int lacks) {
+        qCDebug(lcFiles) << "search" << m_url.toDisplayString() << rowCount() << "matches, backend" << backend << "lacks" << lacks << "in" << m_listTimer.elapsed() << "ms";
+        m_searchLacks = lacks;
         m_searchBackend = backend;
-        m_searchContentsUnavailable = contentsUnavailable;
         m_loading = false;
         emit loadingChanged();
     });
@@ -576,10 +595,27 @@ QUrl FolderModel::searchBase() const
         const auto query = SearchLogic::fromUrl(m_url);
         if (query && !query->inComputer())
             return query->folder;
-        const QString root = grassfield::apps::runmode::devValue("SEARCH_ROOT");
-        return QUrl::fromLocalFile(root.isEmpty() ? QDir::homePath() : root);
+        return QUrl::fromLocalFile(FileSearch::homeRoot());
     }
     return TagLogic::searchFolder(m_url);
+}
+
+QString FolderModel::searchLack() const
+{
+    if (m_searchLacks & FileSearch::NoContents)
+        return tr("Searching the contents of files needs the search index (localsearch), which isn’t available.");
+    if (m_searchLacks & FileSearch::TooManyResults)
+        return tr("Only the first %1 results are shown: add words or rules to narrow the search.").arg(QLocale().toString(FileSearch::kMaxResults));
+    if (m_searchLacks & FileSearch::TooManyItems)
+        return tr("The search stopped before the end, there are too many items here: search in a smaller folder to see everything.");
+    if (m_searchLacks & FileSearch::OnlyTexts)
+        return tr("Only text files were read: other documents need the search index (localsearch).");
+    return QString();
+}
+
+bool FolderModel::searchUnanswered() const
+{
+    return m_searchLacks & FileSearch::NoContents;
 }
 
 bool FolderModel::isRecents() const
@@ -731,11 +767,11 @@ QString FolderModel::title() const
     if (isRecents())
         return tr("Recents");
     if (isFileSearch()) {
-        // The Finder's "Searching “This Mac”": the scope in the title (F-12: "This Computer").
+        // The scope in the title, by the name the scope bar gives it.
         const auto query = SearchLogic::fromUrl(m_url);
         if (query && !query->inComputer())
             return tr("Searching “%1”").arg(FileLogic::displayName(QFileInfo(query->folder.toLocalFile()).fileName()));
-        return tr("Searching “%1”").arg(tr("This Computer"));
+        return tr("Searching “%1”").arg(tr("Home"));
     }
     if (isSearch())
         return TagLogic::displayName(TagLogic::searchTag(m_url));
@@ -1361,6 +1397,45 @@ QList<QUrl> FolderModel::selectedUrls() const
     return out;
 }
 
+QString FolderModel::selectedSizeText() const
+{
+    if (m_selectedSize)
+        return *m_selectedSize;
+    // An application of the Applications location is a launcher: its size says nothing.
+    qint64 bytes = 0;
+    int files = 0, folders = 0;
+    if (!isApplications()) {
+        const auto add = [&](const KFileItem &item) {
+            if (item.isNull())
+                return;
+            if (item.isDir()) {
+                folders++;
+            } else {
+                files++;
+                bytes += qint64(item.size());
+            }
+        };
+        if (m_selected.size() > kSelectionBulkThreshold) {
+            // KDirModel finds an item's index by walking its folder: one pass over the rows instead.
+            const QAbstractItemModel *source = sourceModel();
+            for (int row = 0, rows = source->rowCount(); row < rows; row++) {
+                const KFileItem item = sourceItem(source->index(row, 0));
+                if (m_selected.contains(item.url()))
+                    add(item);
+            }
+        } else {
+            for (const QUrl &url : m_selected) {
+                const QModelIndex source = sourceIndexForUrl(url);
+                if (source.isValid())
+                    add(sourceItem(source));
+            }
+        }
+    }
+    const QString size = files > 0 ? FileLogic::formatSize(bytes) : QString();
+    m_selectedSize = files > 0 && folders > 0 ? tr("%1 without the folders").arg(size) : size;
+    return *m_selectedSize;
+}
+
 bool FolderModel::isSelected(int row) const
 {
     return m_selected.contains(urlAt(row));
@@ -1539,6 +1614,61 @@ int FolderModel::findPrefix(const QString &prefix, int from) const
             return r;
     }
     return -1;
+}
+
+QVariantMap FolderModel::sharedInfo() const
+{
+    QVariantMap m;
+    const QList<int> rows = selectedRows();
+    if (rows.isEmpty())
+        return m;
+    QList<SharedLogic::Item> items;
+    items.reserve(rows.size());
+    QVariantList urls, measure;
+    qint64 bytes = 0;
+    // Search results can hold a folder and what is in it: what a selected folder contains is measured with the folder, once.
+    const auto inSelectedFolder = [this](const QUrl &url) {
+        if (!isSearch())
+            return false;
+        for (QUrl up = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash); up.path().size() > 1;
+             up = up.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash)) {
+            if (m_selected.contains(up))
+                return true;
+        }
+        return false;
+    };
+    const bool applications = isApplications();
+    for (int row : rows) {
+        const KFileItem item = itemAt(row);
+        if (item.isNull())
+            continue;
+        urls.append(item.url());
+        const QUrl parent = item.url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+        items.append({applications ? tr("Application") : item.mimeComment(),
+                      applications ? QString() : parent.isLocalFile() ? parent.toLocalFile() : parent.toDisplayString(), item.isDir(),
+                      item.time(KFileItem::CreationTime), item.time(KFileItem::ModificationTime)});
+        if (applications || inSelectedFolder(item.url()))
+            continue;
+        if (item.isDir())
+            measure.append(item.url());
+        else
+            bytes += qint64(item.size());
+    }
+    const SharedLogic::Common common = SharedLogic::common(items);
+    const QDateTime now = QDateTime::currentDateTime();
+    m[QStringLiteral("count")] = int(urls.size());
+    m[QStringLiteral("urls")] = urls;
+    m[QStringLiteral("measure")] = measure;
+    m[QStringLiteral("files")] = common.files;
+    m[QStringLiteral("folders")] = common.folders;
+    m[QStringLiteral("bytes")] = applications ? qint64(-1) : bytes;
+    m[QStringLiteral("kind")] = common.kind;
+    m[QStringLiteral("contents")] = applications ? QString() : SharedLogic::contents(common.files, common.folders);
+    m[QStringLiteral("where")] = common.where;
+    m[QStringLiteral("applications")] = applications;
+    m[QStringLiteral("created")] = applications ? QString() : SharedLogic::spanText(common.created, now);
+    m[QStringLiteral("modified")] = applications ? QString() : SharedLogic::spanText(common.modified, now);
+    return m;
 }
 
 QVariantMap FolderModel::info(int row) const
@@ -1987,7 +2117,7 @@ void FolderModel::startSearch()
     }
     const QString tag = TagLogic::searchTag(m_url);
     const QUrl folder = TagLogic::searchFolder(m_url);
-    m_searchLimited = false;
+    m_searchLacks = 0;
     if (!folder.isLocalFile()) {
         // FilesApp only builds searches of local folders; a typed location may name anything.
         setError(tr("Tags are only searched in local folders."));
@@ -2004,8 +2134,7 @@ void FolderModel::startSearch()
 
 void FolderModel::startFileSearch()
 {
-    m_searchLimited = false;
-    m_searchContentsUnavailable = false;
+    m_searchLacks = 0;
     const auto query = SearchLogic::fromUrl(m_url);
     if (!query) {
         setError(tr("This search can’t be read."));
@@ -2026,18 +2155,11 @@ void FolderModel::startFileSearch()
         emit loadingChanged();
         return;
     }
-    FileSearch::Settings settings;
-    settings.query = *query;
-    settings.root = base.toLocalFile();
-    settings.showHidden = showHidden();
-    settings.localsearch = QStandardPaths::findExecutable(QStringLiteral("localsearch"));
-    settings.plocate = QStandardPaths::findExecutable(QStringLiteral("plocate"));
-    settings.plocateDb = grassfield::apps::runmode::devValue("SEARCH_PLOCATE_DB");
     watchChanges();
     m_listTimer.start();
     m_loading = true;
     emit loadingChanged();
-    m_fileSearch->start(settings);
+    m_fileSearch->start(FileSearch::settingsFor(*query, showHidden()));
 }
 
 void FolderModel::stopSearch()

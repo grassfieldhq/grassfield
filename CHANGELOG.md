@@ -17,6 +17,28 @@ Format: one section per version, newest first.
 
 - Fixed: in Search, Esc on a filter chip leaves the chips and keeps what you typed, and Esc in the clipboard's preview closes
   the preview first. It cleared the text in both cases.
+- New, Search: a sentence finds a file. "The quote of last week", "the lease that says ten-year warranty" or "photos from yesterday"
+  show the files, and a last row says how the sentence was read; Return on it opens Files with the same filters, each one to change.
+  English and French, on this computer, with no model.
+- Changed, Files: Contents in a search of the whole home folder reads its text files too, the nearest first and for 10 seconds at
+  most, with no search index installed.
+- New, Files: a search looks inside text files (+, then Contents), with no search index installed. PDF and office
+  documents still need the index (`localsearch`), and Files says so.
+- Fixed, Files and Search: a file is found whatever the search index knows of it. The index and the file name database answer
+  first, then the disk completes them: a document downloaded a minute ago, or one in a folder the index skips, is there. The
+  scope of a search in Files is named "Home", which is what it searches. When a search could not see everything, the view says
+  so, even with the status bar hidden.
+- Fixed, Files: typing a name that contains a space ("Photo 7") reaches the file; the space no longer opens Glance in the
+  middle of it. Space alone still opens Glance.
+- New, Files: a selection of several items says what it weighs, in the status bar and in the preview pane ("4.2 MB", or
+  "4.2 MB without the folders": the content of a folder is not measured).
+- New, Files: a drag of several items shows how many it carries, in every view, and a listing scrolls while files are held at
+  its edge, so a drag reaches a folder that is not on screen.
+- New, Files: Show Card on several items opens one card for all of them (total size, first and last dates, the tags and
+  permissions they share, changed for all at once) in place of a window for each of the first ten. Fixed in the same card:
+  the last tag colours are no longer cut by the window's edge.
+- Changed, package: `udiskie` (removable media), `kimageformats` (HEIF, AVIF and JPEG XL pictures) and `ffmpegthumbnailer`
+  (video thumbnails) are now dependencies (owner decision Q-71). `papers` is optional: it makes the thumbnails of PDFs.
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.

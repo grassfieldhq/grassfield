@@ -81,6 +81,7 @@ function forItem(item, t) {
     switch (item.kind) {
     case "app":
     case "setting":
+    case "find":
         list.push(primary("open", t.open));
         break;
     case "command":

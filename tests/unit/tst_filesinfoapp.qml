@@ -74,7 +74,27 @@ TestCase {
         function directorySize(url: url, done: var): void {
         }
         function formatSize(bytes: real): string {
-            return "";
+            return bytes + " B";
+        }
+        // The card of several items (E1.6).
+        signal sharedRead(int request, var result)
+        property var sizesAsked: null
+        property int reads: 0
+        property var changes: []
+        function directorySizes(folders: var, done: var): void {
+            fakeApp.sizesAsked = {folders: folders, done: done};
+        }
+        function readShared(urls: var): int {
+            return ++fakeApp.reads;
+        }
+        function setSharedAccess(urls: var, who: int, access: int): void {
+            fakeApp.changes = fakeApp.changes.concat([{urls: urls, who: who, access: access}]);
+        }
+        function setSharedGroup(urls: var, group: string): void {
+            fakeApp.changes = fakeApp.changes.concat([{urls: urls, group: group}]);
+        }
+        function toggleColorTag(urls: var, index: int): void {
+            fakeApp.changes = fakeApp.changes.concat([{urls: urls, tag: index}]);
         }
     }
 
@@ -257,5 +277,116 @@ TestCase {
         verify(fakeApp.setDefaultApplication(w.mimeType, w.chosenApp));
         compare(fakeApp.defaultsSet[0].id, "webapp-docs.desktop");
         fakeApp.otherAnswer = null;
+    }
+
+    // The card of several items (SharedInfoWindow; R-6.13.8; audit of 25 December 2026, E1.6).
+    readonly property var sharedUrls: ["file:///tmp/a.txt", "file:///tmp/b.txt", "file:///tmp/Folder"]
+    readonly property var sharedAnswer: ({local: true, owner: "alex", ownedByMe: true, group: "staff", access: [3, -1, 1], editable: true, reason: "",
+                                          groups: ["staff", "wheel"], tagStates: [2, 1, 0, 0, 0, 0, 0], tagsReason: "", tags: ["Red"], someTags: ["Orange", "Work"]})
+
+    Component {
+        id: sharedComponent
+
+        SharedInfoWindow {
+            app: fakeApp
+            info: ({count: 3, urls: test.sharedUrls, measure: ["file:///tmp/Folder"], files: 2, folders: 1, bytes: 30, kind: "", contents: "1 folder, 2 files",
+                    where: "/tmp", applications: false, created: "", modified: "Yesterday at 09:00 – Today at 09:00"})
+        }
+    }
+
+    function sharedCard(properties: var): var {
+        fakeApp.sizesAsked = null;
+        fakeApp.changes = [];
+        const card = createTemporaryObject(sharedComponent, test, properties);
+        verify(card);
+        tryVerify(() => card.visible && card.contentItem.width > 0, 3000);
+        return card;
+    }
+
+    function rowValue(card: var, label: string): string {
+        const row = card.rows.find(r => r.label === label);
+        return row ? row.value : "missing";
+    }
+
+    function test_severalItemsGiveTheirTotal() {
+        const card = test.sharedCard({});
+        compare(card.heading, "3 items");
+        compare(card.title, "3 items Card");
+        compare(test.items(card.contentItem, "contentsText", [])[0].text, "1 folder, 2 files");
+        compare(test.rowValue(card, "Modified:"), "Yesterday at 09:00 – Today at 09:00");
+        compare(test.rowValue(card, "Where:"), "/tmp");
+        // The folder is measured with the files the listing knows.
+        compare(test.rowValue(card, "Size:"), "Calculating…");
+        compare(fakeApp.sizesAsked.folders.length, 1);
+        fakeApp.sizesAsked.done(70, 5, 2);
+        compare(test.rowValue(card, "Size:"), "100 B for 10 items");
+        // A folder that can't be read: never a total that looks complete.
+        fakeApp.sizesAsked.done(-1, 0, 0);
+        compare(test.rowValue(card, "Size:"), "30 B without the folders");
+    }
+
+    function test_severalFilesNeedNoMeasure() {
+        const card = test.sharedCard({info: {count: 2, urls: ["file:///tmp/a.txt", "file:///var/b.txt"], measure: [], files: 2, folders: 0, bytes: 30,
+                                             kind: "Plain Text", contents: "2 files", where: "", applications: false, created: "", modified: ""}});
+        compare(fakeApp.sizesAsked, null);
+        compare(test.rowValue(card, "Size:"), "30 B");
+        compare(test.rowValue(card, "Where:"), "Several folders");
+    }
+
+    // Permissions and tags: what is shared shows, what differs says so, a change goes to every item.
+    function test_sharedPermissionsAndTags() {
+        const card = test.sharedCard({});
+        verify(!card.permissionsShown && !card.tagsShown, "nothing is said before the disk has answered");
+        fakeApp.sharedRead(card.request + 1, test.sharedAnswer);
+        verify(!card.permissionsShown, "the answer to another card's question is not this one's");
+        fakeApp.sharedRead(card.request, test.sharedAnswer);
+        verify(card.permissionsShown && card.tagsShown);
+        compare(card.tagNames, "Red; on some: Orange, Work");
+        const privileges = test.items(card.contentItem, "privilege", []);
+        compare(privileges.map(p => p.displayText), ["Read & Write", "Mixed", "Read only"]);
+        const names = test.items(card.contentItem, "nameText", []).filter(i => i.visible).map(i => i.text);
+        compare(names.length, 2);
+        verify(names[0].indexOf("alex") >= 0 && names[0].indexOf("Me") >= 0, names[0]);
+
+        // "Mixed" is a state, not a choice; a real choice is made for all.
+        privileges[1].picked("-1");
+        compare(fakeApp.changes.length, 0);
+        privileges[1].picked("0");
+        compare(fakeApp.changes, [{urls: test.sharedUrls, who: 1, access: 0}]);
+        const group = test.items(card.contentItem, "groupChoice", []).find(i => i.visible);
+        compare(group.displayText, "staff");
+        group.picked("wheel");
+        compare(fakeApp.changes[1], {urls: test.sharedUrls, group: "wheel"});
+        const tags = test.items(card.contentItem, "cardTags", [])[0];
+        compare(tags.model.map(t => t.state), [2, 1, 0, 0, 0, 0, 0]);
+        // Every disc is inside the window's margin (the last one was cut by its edge).
+        verify(tags.mapToItem(card.contentItem, Tokens.menuItemPadding, 0).x + tags.swatchesWidth <= card.width - Tokens.spacingLg + 0.5);
+        tags.chosen(1);
+        compare(fakeApp.changes[2], {urls: test.sharedUrls, tag: 1});
+        // A change is read again, once for many items.
+        const before = fakeApp.reads;
+        for (const url of test.sharedUrls)
+            fakeApp.permissionsChanged(url);
+        tryCompare(fakeApp, "reads", before + 1);
+    }
+
+    function test_severalOwnersCannotBeChanged() {
+        const card = test.sharedCard({});
+        fakeApp.sharedRead(card.request, Object.assign({}, test.sharedAnswer, {owner: "", ownedByMe: false, group: "", editable: false, reason: "Not yours.", groups: []}));
+        const names = test.items(card.contentItem, "nameText", []).filter(i => i.visible).map(i => i.text);
+        compare(names, ["Several owners", "Several groups", "everyone"]);
+        verify(test.items(card.contentItem, "privilege", []).every(p => !p.enabled));
+        const lock = test.items(card.contentItem, "cardLock", []).find(i => i.visible);
+        compare(lock.reason, "Not yours.");
+    }
+
+    // Items on a server or in the Trash: neither permissions nor tags are known, and the reason is said.
+    function test_severalRemoteItems() {
+        const card = test.sharedCard({});
+        fakeApp.sharedRead(card.request, {local: false, tagsReason: "Tags are available for files on this computer only."});
+        verify(!card.permissionsShown);
+        const tags = test.items(card.contentItem, "cardTags", [])[0];
+        verify(!tags.enabled);
+        compare(tags.caption, "Tags are available for files on this computer only.");
     }
 }

@@ -34,7 +34,8 @@ TestCase {
             property var selected: []
             property bool writable: true
             property bool isSearch: false
-            property bool searchLimited: false
+            property string searchLack: ""
+            property bool searchUnanswered: false
             property string filterText: ""
             property int groupBy: 0
             property var groups: []
@@ -46,6 +47,7 @@ TestCase {
             property int largePreviewSize: 0
             property int currentRow: -1
             property int selectedCount: 0
+            property string selectedSizeText: ""
             signal redirected(url url)
             function selectedRows(): var {
                 return folder.selected;
@@ -91,6 +93,11 @@ TestCase {
             }
             function cancelPreview(target: url, large: bool): void {
             }
+            // The card of several items, as FolderModel.sharedInfo() gives it.
+            function sharedInfo(): var {
+                return {count: folder.selected.length, urls: folder.selectedUrls(), measure: [], files: folder.selected.length, folders: 0, bytes: 0, kind: "",
+                        contents: "", where: "/", applications: false, created: "", modified: ""};
+            }
             // Get Info of the listed folder itself (row -1), as FolderModel.info() gives it.
             function info(row: int): var {
                 return {
@@ -134,6 +141,11 @@ TestCase {
         }
         function inSidebar(target: url): bool {
             return fakeApp.inSidebarUrls.indexOf(String(target)) >= 0;
+        }
+        // Glance: what Space asked to show.
+        property var glanced: []
+        function glance(urls: var): void {
+            fakeApp.glanced = fakeApp.glanced.concat([urls.map(u => String(u))]);
         }
         property bool dark: false
         property bool reduceMotion: false
@@ -312,6 +324,10 @@ TestCase {
             return true;
         }
         function directorySize(target: url, done: var): void {
+        }
+        signal sharedRead(int request, var result)
+        function readShared(urls: var): int {
+            return 0;
         }
         // Applications that open the selection (Open With's list).
         property var openWithApps: []
@@ -536,6 +552,81 @@ TestCase {
         verify(!tab.fileSearch);
         compare(tab.history.length, depth, "the search left the history");
         compare(tab.searchText, "");
+    }
+
+    // What a search could not look at is said where one looks, with the status bar hidden as it is by default (R-6.13.3; audit of
+    // 2026-12-25, E1.1): in the middle of an empty view, above the results otherwise, and not while it still runs.
+    function test_aSearchSaysWhatItLacks() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const folder = tab.folder;
+        tab.setSearch("aqua");
+        tryCompare(tab, "fileSearch", true, 2000);
+        folder.isSearch = true;
+        const notice = findChild(browser.contentItem, "searchNotice");
+        const state = findChild(tab, "folderState");
+        verify(notice && state);
+        verify(!fakeApp.statusBarShown, "the status bar is hidden");
+        verify(state.visible);
+        compare(state.text, "No results");
+        compare(state.detail, "");
+        verify(!notice.visible);
+
+        folder.searchLack = "The search stopped.";
+        compare(state.detail, "The search stopped.", "under No results");
+        folder.searchUnanswered = true;
+        compare(state.text, "The contents of files can’t be searched here.", "nothing was searched: never No results");
+        folder.searchUnanswered = false;
+
+        folder.append({name: "f", url: "file:///tmp/f", iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
+                       folderGlyph: "", canPreview: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+        verify(notice.visible && notice.height > 0, "above the results");
+        compare(notice.text, "The search stopped.");
+        folder.loading = true;
+        verify(!notice.visible, "still running");
+        const word = findChild(browser.contentItem, "searchingText");
+        verify(word !== null);
+        tryCompare(word, "visible", true, Tokens.filesLoadingDelay + 1000);
+        verify(findChild(browser.contentItem, "searchProgress").visible);
+        folder.loading = false;
+        verify(!word.visible);
+        folder.searchLack = "";
+        verify(!notice.visible);
+        folder.clear();
+    }
+
+    // The scope bar offers the folder the search started from, but not the home folder twice.
+    function test_searchScopesAreTwoPlaces() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        tab.setSearch("aqua");
+        tryCompare(tab, "fileSearch", true, 2000);
+        tab.searchOrigin = "file:///tmp/Some%20folder";
+        compare(tab.searchScopeFolder, Qt.url("file:///tmp/Some%20folder"));
+        tab.searchOrigin = "file://" + fakeApp.homePath;
+        compare(String(tab.searchScopeFolder), "");
+    }
+
+    // Typing a name with a space in it (audit of 2026-12-25, E1.5): while a name is being typed the space belongs to it and
+    // Glance stays shut; alone, and once the typing has rested, Space opens Glance.
+    function test_spaceInATypedName() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        tab.focusView();
+        fakeApp.glanced = [];
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanced.length, 1, "Space alone opens Glance");
+        for (const letter of ["P", "h", "o", "t", "o", " ", "7"])
+            keyClick(letter);
+        compare(tab.typeBuffer, "Photo 7", "the space is part of the name");
+        compare(fakeApp.glanced.length, 1, "and opens nothing in the middle of it");
+        tab.typeTime = Date.now() - Tokens.filesTypeaheadResetMs - 1;
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanced.length, 2, "the typing has rested: Space is Glance again");
     }
 
     // UI audit 2026-11-05 U11: in a narrow window an open search never covers back and forward; Tags and Action yield first.
@@ -793,6 +884,30 @@ TestCase {
         folder.isApplications = false;
     }
 
+    // Files audit E1.7 (R-6.13.8): the status bar says how much the selection weighs; without a known size (folders), it says
+    // the number alone.
+    function test_statusBarGivesTheSelectionsSize() {
+        const files = test.openFiles(false);
+        const win = files.windows[0];
+        const folder = win.tab.folder;
+        for (let i = 0; i < 3; i++)
+            folder.append({name: "f" + i, url: "file:///tmp/f" + i, iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
+                           folderGlyph: "", canPreview: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+        const status = findChild(win.contentItem, "statusText");
+        verify(status !== null, "the status bar's text");
+        folder.selectedCount = 2;
+        compare(status.text, "2 of 3 items selected", "no size known");
+        folder.selectedSizeText = "4.2 MB";
+        compare(status.text, "2 of 3 items selected (4.2 MB)");
+        folder.freeSpace = 1000;
+        compare(status.text, "2 of 3 items selected (4.2 MB), " + fakeApp.formatSize(1000) + " available");
+        folder.selectedCount = 0;
+        folder.selectedSizeText = "";
+        folder.freeSpace = -1;
+        compare(status.text, "3 items");
+        folder.clear();
+    }
+
     // Open With (ADR-0035 5c-1): Finder's submenu, the type's applications then Other…, which asks for the Choose Application
     // panel; with no application for the type, Other… alone. Not for a folder.
     function test_openWithOther() {
@@ -1027,6 +1142,27 @@ TestCase {
         test.giveKeys(browser);
         test.type(Qt.Key_W, Qt.ControlModifier);
         tryCompare(files.windows, "length", 0, 2000, "the browser's Ctrl+W closes the browser");
+    }
+
+    // Ctrl+I with several items opens one card for all of them (R-6.13.8), however many: it used to open a window for each of
+    // the first ten and left the others out without a word.
+    function test_severalItemsHaveOneCard() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        browser.tab.folder.selected = Array.from({length: 12}, (_, i) => i);
+        test.type(Qt.Key_I, Qt.ControlModifier);
+        const card = test.newOwnWindow(browser, 0);
+        verify(card instanceof SharedInfoWindow);
+        compare(card.info.count, 12);
+        wait(50);
+        compare(browser.ownWindows.length, 1, "one window");
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        tryCompare(browser, "ownWindows", []);
+        // One item keeps its own card.
+        test.giveKeys(browser);
+        browser.tab.folder.selected = [0];
+        test.type(Qt.Key_I, Qt.ControlModifier);
+        verify(test.newOwnWindow(browser, 0) instanceof InfoWindow);
     }
 
     // A sheet of the browser is up: none of its keys is live, and they are again once it closed. A text field with the

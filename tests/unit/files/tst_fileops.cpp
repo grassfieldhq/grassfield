@@ -142,6 +142,80 @@ TEST_F(FileOps, SetAccessChangesOnlyTheUsersOwnPlainItemsThroughThePinnedItem)
     EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
 }
 
+// The card of several items (E1.6): read together, changed together, and what could not be changed is said in one message.
+TEST_F(FileOps, SeveralItemsAreReadAndChangedTogether)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    write(d("a.txt"));
+    write(d("sub/inside.txt"));
+    ASSERT_TRUE(setMode(d("a.txt"), 0644));
+    ASSERT_TRUE(setMode(d("sub"), 0750));
+    ASSERT_TRUE(setMode(d("sub/inside.txt"), 0644));
+    QVariantMap answer;
+    int answered = -1, changed = 0;
+    QObject::connect(&app, &FilesApp::sharedRead, &app, [&](int request, const QVariantMap &result) {
+        answered = request;
+        answer = result;
+    });
+    QObject::connect(&app, &FilesApp::permissionsChanged, &app, [&changed](const QUrl &) { ++changed; });
+    const auto readAgain = [&](const QList<QUrl> &urls) {
+        const int request = app.readShared(urls);
+        return waitFor([&] { return answered == request; });
+    };
+    const auto access = [&answer] {
+        QList<int> out;
+        for (const QVariant &v : answer.value(QStringLiteral("access")).toList())
+            out << v.toInt();
+        return out;
+    };
+    const QList<QUrl> both{url(d("a.txt")), url(d("sub"))};
+
+    ASSERT_TRUE(readAgain(both));
+    EXPECT_TRUE(answer.value(QStringLiteral("local")).toBool());
+    EXPECT_TRUE(answer.value(QStringLiteral("editable")).toBool());
+    EXPECT_TRUE(answer.value(QStringLiteral("ownedByMe")).toBool());
+    EXPECT_FALSE(answer.value(QStringLiteral("owner")).toString().isEmpty());
+    EXPECT_EQ(access(), (QList<int>{3, 1, -1})) << "others: read only and no access";
+
+    app.setSharedAccess(both, 2, 1);
+    ASSERT_TRUE(waitFor([&] { return changed == 2; }));
+    EXPECT_EQ(modeOf(d("a.txt")), 0644u);
+    EXPECT_EQ(modeOf(d("sub")), 0755u) << "a folder that can be read can be entered";
+    EXPECT_EQ(modeOf(d("sub/inside.txt")), 0644u) << "what a folder holds is left alone";
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
+    ASSERT_TRUE(readAgain(both));
+    EXPECT_EQ(access(), (QList<int>{3, 1, 1}));
+
+    // With an item that is not the user's, and a link: the card can't change them, and a change asked anyway leaves both alone.
+    ASSERT_TRUE(QFile::link(d("a.txt"), d("link")));
+    const QList<QUrl> mixed{url(d("a.txt")), url(QStringLiteral("/usr/bin/env")), url(d("link"))};
+    ASSERT_TRUE(readAgain(mixed));
+    EXPECT_FALSE(answer.value(QStringLiteral("editable")).toBool());
+    EXPECT_FALSE(answer.value(QStringLiteral("reason")).toString().isEmpty());
+    EXPECT_FALSE(answer.value(QStringLiteral("tagsReason")).toString().isEmpty());
+    const unsigned env = modeOf(QStringLiteral("/usr/bin/env"));
+    changed = 0;
+    app.setSharedAccess(mixed, 1, 0);
+    ASSERT_TRUE(waitFor([&] { return changed == 3; }));
+    EXPECT_EQ(modeOf(d("a.txt")), 0604u);
+    EXPECT_EQ(modeOf(QStringLiteral("/usr/bin/env")), env);
+    ASSERT_EQ(told.messages.size(), 1) << "one message for all";
+    EXPECT_TRUE(told.messages.first().contains(QLatin1Char('2'))) << told.messages.first().toStdString();
+
+    // Not a valid row or privilege, or a group the user is not in: nothing starts.
+    changed = 0;
+    app.setSharedAccess(both, 3, 0);
+    app.setSharedAccess(both, 0, 9);
+    app.setSharedGroup(both, QStringLiteral("no-such-group"));
+    EXPECT_FALSE(waitFor([&] { return changed > 0; }, 200));
+
+    // A server's items: nothing is known of them.
+    ASSERT_TRUE(readAgain({QUrl(QStringLiteral("sftp://host/a")), url(d("a.txt"))}));
+    EXPECT_FALSE(answer.value(QStringLiteral("local")).toBool());
+    EXPECT_FALSE(answer.value(QStringLiteral("tagsReason")).toString().isEmpty());
+}
+
 TEST_F(FileOps, ApplyToEnclosedReachesEveryItemButNeverFollowsALink)
 {
     FilesApp app(QList<QUrl>{});
@@ -720,8 +794,11 @@ TEST_F(FileOps, ChangeAllMakesAnyApplicationTheSessionDefaultEvenOneThatListsNoT
     const QString apps = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications");
     write(apps + QStringLiteral("/gf-test-webapp-docs.desktop"),
           "[Desktop Entry]\nType=Application\nName=Docs Web App\nExec=/usr/bin/env true %u\n");
-    KSycoca::self()->ensureCacheValid();
-    ASSERT_TRUE(KService::serviceByStorageId(QStringLiteral("gf-test-webapp-docs.desktop"))) << "KService sees the scratch entry";
+    // Asked until it answers: KSycoca looks at its folders at most every 1.5 s, and the test before this one may just have asked.
+    ASSERT_TRUE(waitFor([] {
+        KSycoca::self()->ensureCacheValid();
+        return bool(KService::serviceByStorageId(QStringLiteral("gf-test-webapp-docs.desktop")));
+    })) << "KService sees the scratch entry";
     FilesApp app(QList<QUrl>{});
     const QString type = QStringLiteral("application/msword");
     ASSERT_TRUE(app.setDefaultApplication(type, QStringLiteral("gf-test-webapp-docs.desktop")));

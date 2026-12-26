@@ -3932,18 +3932,6 @@
         <translation>%1, recherche en cours…</translation>
     </message>
     <message>
-        <source>Contents can’t be searched: the search index (localsearch) isn’t available.</source>
-        <translation>Le contenu ne peut pas être recherché&#xa0;: l’index de recherche (localsearch) n’est pas disponible.</translation>
-    </message>
-    <message>
-        <source>%1 (the search stopped early: add words or rules to narrow it)</source>
-        <translation>%1 (la recherche s’est arrêtée tôt&#xa0;: ajoutez des mots ou des règles pour l’affiner)</translation>
-    </message>
-    <message>
-        <source>%1 (the search stopped early: the folder holds too many items)</source>
-        <translation>%1 (recherche interrompue&#xa0;: le dossier contient trop d’éléments)</translation>
-    </message>
-    <message>
         <source>%1, %2 available</source>
         <translation>%1, %2 disponibles</translation>
     </message>
@@ -3980,6 +3968,11 @@
             <numerusform>%n sur %1 sélectionné</numerusform>
             <numerusform>%n sur %1 sélectionnés</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>a selection and its size</comment>
+        <translation>%1 (%2)</translation>
     </message>
     <message numerus="yes">
         <source>Tags of %n Items</source>
@@ -4792,10 +4785,36 @@
     </message>
 </context>
 <context>
+    <name>CardAccessRow</name>
+    <message>
+        <source>Group</source>
+        <translation>Groupe</translation>
+    </message>
+    <message>
+        <source>Privilege of %1</source>
+        <translation>Privilège de %1</translation>
+    </message>
+</context>
+<context>
     <name>CardShelf</name>
     <message>
         <source>Stories</source>
         <translation>Articles</translation>
+    </message>
+</context>
+<context>
+    <name>CardTags</name>
+    <message>
+        <source>Tags:</source>
+        <translation>Tags&#xa0;:</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Tags</source>
+        <translation>Tags</translation>
     </message>
 </context>
 <context>
@@ -7208,6 +7227,10 @@
             <numerusform> et %n autres</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Home</source>
+        <translation>Dossier personnel</translation>
+    </message>
     <message numerus="yes">
         <source>Moving %n items…</source>
         <translation>
@@ -7271,8 +7294,19 @@
         </translation>
     </message>
     <message>
+        <source>Some of these items are no longer there.</source>
+        <translation>Certains de ces éléments ne sont plus là.</translation>
+    </message>
+    <message>
         <source>A link keeps its own permissions: change the original item’s.</source>
         <translation>Un lien garde ses propres autorisations&#xa0;: modifiez celles de l’élément original.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The permissions of %n items couldn’t be changed.</source>
+        <translation>
+            <numerusform>Les autorisations de %n élément n’ont pas pu être changées.</numerusform>
+            <numerusform>Les autorisations de %n éléments n’ont pas pu être changées.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Only files and folders can be tagged.</source>
@@ -7533,10 +7567,6 @@
     <message>
         <source>Recents</source>
         <translation>Récents</translation>
-    </message>
-    <message>
-        <source>This Computer</source>
-        <translation>Cet ordinateur</translation>
     </message>
     <message>
         <source>Searching “%1”</source>
@@ -7906,6 +7936,22 @@
         <translation>Applications</translation>
     </message>
     <message>
+        <source>Searching the contents of files needs the search index (localsearch), which isn’t available.</source>
+        <translation>Chercher dans le contenu des fichiers demande l’index de recherche (localsearch), qui n’est pas disponible.</translation>
+    </message>
+    <message>
+        <source>Only the first %1 results are shown: add words or rules to narrow the search.</source>
+        <translation>Seuls les %1 premiers résultats sont montrés&#xa0;: ajoutez des mots ou des règles pour préciser la recherche.</translation>
+    </message>
+    <message>
+        <source>The search stopped before the end, there are too many items here: search in a smaller folder to see everything.</source>
+        <translation>La recherche s’est arrêtée avant la fin, il y a trop d’éléments ici&#xa0;: cherchez dans un dossier plus petit pour tout voir.</translation>
+    </message>
+    <message>
+        <source>Only text files were read: other documents need the search index (localsearch).</source>
+        <translation>Seuls les fichiers texte ont été lus&#xa0;: les autres documents demandent l’index de recherche (localsearch).</translation>
+    </message>
+    <message>
         <source>Recents</source>
         <translation>Récents</translation>
     </message>
@@ -7914,8 +7960,8 @@
         <translation>Recherche dans «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>This Computer</source>
-        <translation>Cet ordinateur</translation>
+        <source>Home</source>
+        <translation>Dossier personnel</translation>
     </message>
     <message>
         <source>Computer</source>
@@ -7928,6 +7974,10 @@
     <message>
         <source>Application</source>
         <translation>Application</translation>
+    </message>
+    <message>
+        <source>%1 without the folders</source>
+        <translation>%1 sans les dossiers</translation>
     </message>
     <message>
         <source>%1 × %2</source>
@@ -7999,6 +8049,10 @@
     <message>
         <source>This folder is empty.</source>
         <translation>Ce dossier est vide.</translation>
+    </message>
+    <message>
+        <source>The contents of files can’t be searched here.</source>
+        <translation>Le contenu des fichiers ne peut pas être cherché ici.</translation>
     </message>
 </context>
 <context>
@@ -9498,14 +9552,6 @@
         <translation>tout le monde</translation>
     </message>
     <message>
-        <source>Group</source>
-        <translation>Groupe</translation>
-    </message>
-    <message>
-        <source>Privilege of %1</source>
-        <translation>Privilège de %1</translation>
-    </message>
-    <message>
         <source>Mode %1</source>
         <translation>Mode %1</translation>
     </message>
@@ -9606,18 +9652,6 @@
     <message>
         <source>Customize Folder…</source>
         <translation>Personnaliser le dossier…</translation>
-    </message>
-    <message>
-        <source>Tags:</source>
-        <translation>Tags&#xa0;:</translation>
-    </message>
-    <message>
-        <source>%1 (%2)</source>
-        <translation>%1 (%2)</translation>
-    </message>
-    <message>
-        <source>Tags</source>
-        <translation>Tags</translation>
     </message>
 </context>
 <context>
@@ -14553,12 +14587,16 @@
         <translation>Rechercher&#xa0;:</translation>
     </message>
     <message>
-        <source>This Computer</source>
-        <translation>Cet ordinateur</translation>
+        <source>Home</source>
+        <translation>Dossier personnel</translation>
     </message>
     <message>
         <source>“%1”</source>
         <translation>«&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Searching…</source>
+        <translation>Recherche…</translation>
     </message>
     <message>
         <source>Save</source>
@@ -15484,6 +15522,157 @@
         <translation>Dire</translation>
     </message>
     <message>
+        <source>contains “%1”</source>
+        <comment>what a file holds, among the filters of a search</comment>
+        <translation>contient «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>PDF</source>
+        <translation>PDF</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Movies</source>
+        <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musique</translation>
+    </message>
+    <message>
+        <source>Spreadsheets</source>
+        <translation>Feuilles de calcul</translation>
+    </message>
+    <message>
+        <source>Presentations</source>
+        <translation>Présentations</translation>
+    </message>
+    <message>
+        <source>Archives</source>
+        <translation>Archives</translation>
+    </message>
+    <message>
+        <source>Folders</source>
+        <translation>Dossiers</translation>
+    </message>
+    <message>
+        <source>Text documents</source>
+        <comment>a kind of file, among the filters of a search</comment>
+        <translation>Documents texte</translation>
+    </message>
+    <message>
+        <source>Modified %1</source>
+        <comment>a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026</comment>
+        <translation>Modifié %1</translation>
+    </message>
+    <message>
+        <source>Opened %1</source>
+        <comment>a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026</comment>
+        <translation>Ouvert %1</translation>
+    </message>
+    <message>
+        <source>Created %1</source>
+        <comment>a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026</comment>
+        <translation>Créé %1</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>aujourd’hui</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>hier</translation>
+    </message>
+    <message>
+        <source>this week</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>cette semaine</translation>
+    </message>
+    <message>
+        <source>this month</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>ce mois-ci</translation>
+    </message>
+    <message>
+        <source>this year</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>cette année</translation>
+    </message>
+    <message>
+        <source>last week</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>la semaine dernière</translation>
+    </message>
+    <message>
+        <source>last month</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>le mois dernier</translation>
+    </message>
+    <message>
+        <source>last year</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>l’année dernière</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+        <translation>le %1</translation>
+    </message>
+    <message>
+        <source>in %1</source>
+        <comment>after Modified, Opened or Created; %1 is a month or a year: June 2026, 2026</comment>
+        <translation>en %1</translation>
+    </message>
+    <message>
+        <source>since %1</source>
+        <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+        <translation>depuis le %1</translation>
+    </message>
+    <message>
+        <source>before %1</source>
+        <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+        <translation>avant le %1</translation>
+    </message>
+    <message>
+        <source>after %1</source>
+        <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+        <translation>après le %1</translation>
+    </message>
+    <message>
+        <source>from %1 to %2</source>
+        <comment>after Modified, Opened or Created; two days: 3 June 2026</comment>
+        <translation>du %1 au %2</translation>
+    </message>
+    <message>
+        <source>Searching…</source>
+        <translation>Recherche…</translation>
+    </message>
+    <message>
+        <source>Show in Files, where each filter can be changed</source>
+        <translation>Afficher dans Fichiers, où chaque filtre se change</translation>
+    </message>
+    <message>
+        <source>No file found. Show in Files to change the filters</source>
+        <translation>Aucun fichier trouvé. Afficher dans Fichiers pour changer les filtres</translation>
+    </message>
+    <message>
+        <source>Stopped before the end. Show in Files to search in one folder</source>
+        <translation>Arrêtée avant la fin. Afficher dans Fichiers pour chercher dans un seul dossier</translation>
+    </message>
+    <message>
+        <source>What files hold can’t be read here. Show in Files to change the filters</source>
+        <translation>Le contenu des fichiers ne peut pas être lu ici. Afficher dans Fichiers pour changer les filtres</translation>
+    </message>
+    <message>
+        <source>Search in Files</source>
+        <translation>Rechercher dans Fichiers</translation>
+    </message>
+    <message>
         <source>This script can&apos;t run: the script runner isn&apos;t connected</source>
         <translation>Ce script ne peut pas s’exécuter&#xa0;: l’exécuteur de scripts n’est pas connecté</translation>
     </message>
@@ -15948,6 +16137,10 @@
     <message>
         <source>Filters</source>
         <translation>Filtres</translation>
+    </message>
+    <message>
+        <source>The search stopped before the end: search in a folder with Files.</source>
+        <translation>La recherche s’est arrêtée avant la fin&#xa0;: cherchez dans un dossier avec Fichiers.</translation>
     </message>
     <message>
         <source>Allow results from the clipboard in Search?</source>
@@ -16759,6 +16952,151 @@
     <message>
         <source>Share</source>
         <translation>Partager</translation>
+    </message>
+</context>
+<context>
+    <name>SharedInfoWindow</name>
+    <message numerus="yes">
+        <source>%n items</source>
+        <translation>
+            <numerusform>%n élément</numerusform>
+            <numerusform>%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 Card</source>
+        <translation>Fiche de %1</translation>
+    </message>
+    <message>
+        <source>Calculating…</source>
+        <translation>Calcul en cours…</translation>
+    </message>
+    <message>
+        <source>%1 without the folders</source>
+        <translation>%1 sans les dossiers</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>Inconnue</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 for %n items</source>
+        <translation>
+            <numerusform>%1 pour %n élément</numerusform>
+            <numerusform>%1 pour %n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <comment>several items: a value they do not share</comment>
+        <translation>Varie</translation>
+    </message>
+    <message>
+        <source>on some: %1</source>
+        <comment>tags that only some of the items have</comment>
+        <translation>sur certains&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1; %2</source>
+        <comment>the tags of all the items; those of some</comment>
+        <translation>%1&#xa0;; %2</translation>
+    </message>
+    <message>
+        <source>Kind:</source>
+        <translation>Type&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Taille&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Where:</source>
+        <translation>Emplacement&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Several folders</source>
+        <translation>Plusieurs dossiers</translation>
+    </message>
+    <message>
+        <source>Created:</source>
+        <translation>Création&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Modified:</source>
+        <translation>Modification&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Read &amp; Write</source>
+        <translation>Lecture et écriture</translation>
+    </message>
+    <message>
+        <source>Read only</source>
+        <translation>Lecture seule</translation>
+    </message>
+    <message>
+        <source>Write only</source>
+        <translation>Écriture seule</translation>
+    </message>
+    <message>
+        <source>No Access</source>
+        <translation>Aucun accès</translation>
+    </message>
+    <message>
+        <source>Sharing &amp; Permissions</source>
+        <translation>Partage et permissions</translation>
+    </message>
+    <message>
+        <source>Several owners</source>
+        <translation>Plusieurs propriétaires</translation>
+    </message>
+    <message>
+        <source>%1 (Me)</source>
+        <translation>%1 (moi)</translation>
+    </message>
+    <message>
+        <source>Several groups</source>
+        <translation>Plusieurs groupes</translation>
+    </message>
+    <message>
+        <source>everyone</source>
+        <translation>tout le monde</translation>
+    </message>
+</context>
+<context>
+    <name>SharedLogic</name>
+    <message>
+        <source>1 folder</source>
+        <extracomment>The number of folders in a selection.</extracomment>
+        <translation>1 dossier</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n folders</source>
+        <translation>
+            <numerusform>%n dossier</numerusform>
+            <numerusform>%n dossiers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 file</source>
+        <extracomment>The number of files in a selection.</extracomment>
+        <translation>1 fichier</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n fichier</numerusform>
+            <numerusform>%n fichiers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>1 the folders, 2 the files: &quot;1 folder, 64 files&quot;.</extracomment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1 – %2</source>
+        <extracomment>The first and the last date of several items.</extracomment>
+        <translation>%1 – %2</translation>
     </message>
 </context>
 <context>

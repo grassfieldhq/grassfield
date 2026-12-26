@@ -859,12 +859,15 @@ Variants {
                 verticalAlignment: Text.AlignVCenter
                 elide: win.clipView ? Text.ElideRight : Text.ElideMiddle
                 // The Clipboard view's notices may take two lines; Search's own notice keeps one.
-                maximumLineCount: win.clipView ? 2 : 1
+                maximumLineCount: win.clipView || root.controller.filesStopped ? 2 : 1
                 wrapMode: win.clipView ? Text.WordWrap : Text.NoWrap
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyTitleLineHeight
                 textFormat: Text.PlainText
-                text: win.clipView ? panel.clipStatus : qsTr("No Results for “%1”").arg(root.controller.query.trim())
+                // Two lines when the disk was not read to the end: what is missing may be there (R-6.13.4).
+                text: win.clipView ? panel.clipStatus : root.controller.filesStopped
+                    ? qsTr("No Results for “%1”").arg(root.controller.query.trim()) + "\n" + qsTr("The search stopped before the end: search in a folder with Files.")
+                    : qsTr("No Results for “%1”").arg(root.controller.query.trim())
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyTitleSize

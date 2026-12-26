@@ -748,6 +748,11 @@ never drawn in the keyboard focus colour. A target that opens under a resting dr
 opens after the one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it); meanwhile the horizon line fills
 under the target, from empty when the drag rests to full when it opens (`HorizonProgress` `waiting`, 12.22, Q-53): along a row's
 name, a column entry's or a place's bottom, an icon's plate, a tab's foot. (UI audit 10.6.)
+**What is dragged** (Files, R-6.13.8): the picture of the item held, at the icon view's size, and, for several items, their
+number in the Dock's counter form (12.4) at the picture's top right corner (`files.dragCountSize`, `files.dragCountOverhang`),
+on the accent: the red of a counter means something waits, and nothing does here. One picture, never a pile. A listing scrolls
+while the drag is held within `files.dragScrollZone` of its edge, the faster the nearer the edge (`files.dragScrollSpeed` at the
+edge itself); under Reduce Motion it moves a page at a time, at once.
 **Everywhere** (the finish plan of 2026-12-12, J5): Files' tabs (their pill), Settings' wallpaper preview and a memo's writing
 area wear it too. A DropArea that is not a target the ring can wear (the insertion slot between Files' tabs, a whole window, the
 bare desktop whose folders wear it) says why above it (`// drop-ring-exempt: <reason>`); `tests/ci/drop_rings.py` (run by

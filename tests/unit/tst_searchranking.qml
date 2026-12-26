@@ -376,6 +376,16 @@ TestCase {
         compare(Files.tildePath("/home/u/a", "/home/u"), "~/a");
     }
 
+    // The disk's part of the file search (ADR-0027, amendment 1): one argument vector, bounded, the term as plain text.
+    function test_diskSearchArguments() {
+        const argv = Files.diskArgv("a*b [1]\\", "/home/u");
+        compare(argv.slice(0, 5), ["timeout", "2", "find", "-P", "/home/u"]);
+        verify(argv.indexOf("-xdev") > 0 && argv[argv.indexOf("-maxdepth") + 1] === "32");
+        compare(argv[argv.indexOf("-iname") + 1], "*a\\*b \\[1\\]\\\\*");
+        // A term that looks like an option stays inside its pattern.
+        compare(Files.diskArgv("-delete", "/home/u").filter(a => a === "-delete").length, 0);
+    }
+
     function test_filesRestrictedToHome() {
         const ls = "file:///home/u/ok.txt\nfile:///etc/passwd\nfile:///home/u/../v/x\nfile:///home/u/a/../b.txt\n"
             + "file:///home/uu/x\nfile:///home/u/.ssh/id\nfile://host/home/u/x\nfile:///home/u/%2e%2e/etc/y\nfile:///home/u";

@@ -1,4 +1,6 @@
 # ADR-0027: Files search: scopes, backends and saved searches
+> Amended on 2026-12-25 (Amendment 1, at the end): the backends are a union completed by the disk, and "This Computer" is "Home".
+
 Status: Accepted as built (owner ratification of 2026-11-08: every Proposed ADR accepted at once for 1.0). Before:
 Proposed (integrator, under owner delegation D-5); applied with the combined Files PR 3–5 (2026-11-01) · Date: 2026-10-26 · Decider: integrator
 
@@ -71,3 +73,65 @@ Save makes a smart folder (`.savedSearch`), optionally in the sidebar.
 - Differences from the text above: a Contents row without the index says so in the status bar, not in the row; a
   search with no text and no complete row (a new smart folder) lists nothing; results are not live (a new search shows
   new files). Tests: `tests/unit/files/tst_search.cpp`, `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`).
+
+## Amendment 1 (2026-12-25): the index speeds the search up, the disk completes it
+Status: Accepted in its rule (owner decision Q-68, R-6.13.4 and R-6.13.3: the index stays optional, what exists is found, an
+incomplete answer says so); the means below are the implementer's, for the owner to read in the pull request. Files audit of
+25 December 2026, defect 1 (line E1.1).
+
+**What was wrong.** The backends were a chain: the first one that answered ended it. plocate's database is made once a day, on
+mains power only on Omarchy, so a document that arrived since was "No results"; localsearch skips folders that hold a `.git`,
+and plocate, which had the file, was not asked. "This Computer" stopped at the home folder. The reason of an empty or incomplete
+answer was written in the status bar, hidden by default.
+
+**Decision.** For Files and for the shell's Search, together:
+1. **A union, not a chain.** localsearch and plocate are asked at the same time and each answer shows as soon as it is there.
+   The disk then completes them, whatever they said: a file already shown is not shown twice.
+   - Files: the bounded walk that exists, over the scope's folder, on the search's thread at low priority.
+   - Shell: `find`, from the base system, over the home folder (argv only, one file system, no link followed, no hidden folder),
+     once both programs have answered, so a key typed meanwhile costs nothing; 2 s, 32 levels, and stopped at as many lines as
+     plocate gives.
+2. **The bounds stay**: 200 000 items, 2000 results, 32 levels, 2 s per program, 8 MiB of output, nothing on the interface's
+   thread, a new search cancels the old one.
+3. **An exact scope name.** The wide scope is the home folder and is called so: "Home", the sidebar's word (F-12 called it "This
+   Computer"). Files outside it, on a stick or a server, are searched from their own folder, the scope beside it. A saved search
+   keeps `"scope":"computer"`: the format does not change. Rejected: walking every mounted volume too, which multiplies the wait
+   and the bounds, and would still not be the whole computer.
+4. **What is missing is said where one looks**: in the middle of an empty view, or in a line above the results, never in the status
+   bar alone. Three reasons, each with what to do: too many results (add words or rules), too many items (search in a folder),
+   contents that can't be searched. The shell says it under "No Results".
+5. **Contents without an index.** In a folder, `rg` (ripgrep, there with kio-extras; no new dependency) reads the text files: fixed
+   string (each Contents row is a phrase, its words in that order), no link, one file system, files of at most 16 MiB, 10 s, two
+   threads at a low priority, never the user's own ripgrep configuration, which can name a program to run on each file; Files says
+   that only text files were read. With an index too, both answers are shown. Over the whole home
+   folder it would take minutes: contents there still need localsearch, and Files says so. `rga`, which opens PDF and office
+   documents by running other programs on them, is not used: a received file is not to be trusted (R-6.13.6). Delivered in a
+   pull request of its own.
+
+**Consequences.** A search ends later than it did (the walk always runs) but shows its first results sooner: the two programs no
+longer wait for each other. "Every external call is cancelled when the search changes" still holds.
+
+## Amendment 2 (2026-12-26): the home folder's texts are read, and Search asks Files
+Status: proposed with the pull request of slice 5.2 of lot 13 (ADR-0094, D-13 and D-15), for the owner to accept there. It changes
+the last rule of amendment 1, point 5: "Over the whole home folder it would take minutes".
+
+**What was measured.** A home folder of 150 000 text files, 1.2 GB, in a cloud container: `rg` alone reads it in 5.2 s with nothing in
+the page cache and in 0.5 s after that; the whole search (the walk, then the reading) takes 9.7 s and 4.4 s. A name search of the same
+folder takes 0.17 s. Not measured: a mechanical disk, a home folder on a network.
+
+**Decision.**
+1. **Contents of the home folder without an index.** Files reads the text files of the wide scope as it reads those of a folder, with
+   the same rules and the same bounds (amendment 1, point 5): fixed string, no link, 16 MiB a file, two threads at a low priority,
+   10 s for all of it. The walk names the candidates (by name and type, nothing hidden) and gives them **the nearest first**, folder
+   level by folder level, so what is read before the bound is what a person put near the top. Stopped by the bound, the search says
+   so and offers one folder. The index, when there is one, still answers first and is the only one to read PDF and office documents.
+2. **One search for Files and for the shell's Search.** `grassfield-files --search LOCATION` runs a search location without a window
+   and writes one JSON object a line: the files as they are found, `{"path":…,"when":…}`, then `{"done":true,"lacks":[…]}`. The shell
+   asks it for a sentence (docs/specs/search.md, "Find") and opens the same location in Files, so the two never give two answers.
+   The program is started as an argument list, never by a shell, and stops when its reader does.
+
+**Rejected.** An index of Grassfield's own (a service and a database to keep, for what the disk answers in seconds); a second search
+written in the shell (two results for one sentence); reading PDF and office documents with `rga` (amendment 1, point 5).
+
+**Consequences.** A Contents row on the home folder costs a few seconds of low priority reading in place of an answer that said nothing.
+The shell depends on Files for sentences only: without it, Search has no "Search in Files" row and its Documents are as before.
