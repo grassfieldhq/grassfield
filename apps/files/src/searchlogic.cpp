@@ -407,7 +407,9 @@ bool hasTerms(const Query &query)
 {
     if (!query.text.trimmed().isEmpty())
         return true;
-    return std::any_of(query.criteria.cbegin(), query.criteria.cend(), [](const Criterion &c) { return isComplete(c); });
+    return std::any_of(query.criteria.cbegin(), query.criteria.cend(), [](const Criterion &c) {
+        return isComplete(c) && !(c.attribute == Attribute::Kind && c.value == QLatin1String("any")); // a rule not chosen yet: every file
+    });
 }
 
 QJsonObject toJson(const Saved &saved)

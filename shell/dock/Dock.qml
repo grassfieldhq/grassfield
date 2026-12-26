@@ -327,7 +327,9 @@ Scope {
         const tail = Settings.dockMinimizeIntoApp ? [] : DockModel.minimizedItems(Compositor.minimized.filter(r => !r.intoApp), Apps.lookup);
         const all = windows.instances;
         all.forEach(w => w.captureLayout());
-        const folders = DockModel.folderItems(Stacks.folderList(Settings.dockFolders, Quickshell.env("HOME"), Tokens.dockStackMax));
+        const words = {"Desktop": qsTr("Desktop"), "Documents": qsTr("Documents"), "Downloads": qsTr("Downloads"), "Music": qsTr("Music"), "Pictures": qsTr("Pictures"), "Videos": qsTr("Videos")};
+        const home = Quickshell.env("HOME");
+        const folders = DockModel.folderItems(Stacks.folderList(Settings.dockFolders, home, Tokens.dockStackMax), path => Stacks.ownFolderName(path, home, words));
         setItems(DockModel.withFixed(split.files, DockModel.withTail(shown, tail, folders)));
         all.forEach(w => w.playLayout());
         pruneLaunching();
@@ -1911,7 +1913,7 @@ Scope {
                         function read(drag: var): void {
                             if (paths.length > 0)
                                 return;
-                            const found = Icons.parseUriList(drag.getDataAsString("text/uri-list"));
+                            const found = Icons.draggedPaths(drag);
                             if (found.length === 0)
                                 return;
                             paths = found;
@@ -1935,7 +1937,7 @@ Scope {
                             Apps.hoverLeave();
                         }
                         onDropped: drop => {
-                            const found = Icons.parseUriList(drop.getDataAsString("text/uri-list"));
+                            const found = Icons.draggedPaths(drop);
                             const slot = slotAt(drop);
                             paths = [];
                             win.folderDropIndex = -1;
@@ -2789,7 +2791,7 @@ Scope {
                                                 DesktopState.trashRequested(DesktopState.cargo.paths);
                                                 return;
                                             }
-                                            const paths = Icons.parseUriList(drop.getDataAsString("text/uri-list"));
+                                            const paths = Icons.draggedPaths(drop);
                                             // KIO's trash in a session (ADR-0022, as the desktop's Move to Trash: KIO keeps its
                                             // record and tells the open Trash windows); gio trash on the isolated homes in dev.
                                             if (paths.length > 0)
@@ -2817,7 +2819,7 @@ Scope {
                                         readonly property bool refused: containsDrag && !takes
                                         function read(drag: var): void {
                                             if (paths.length === 0)
-                                                paths = Icons.parseUriList(drag.getDataAsString("text/uri-list"));
+                                                paths = Icons.draggedPaths(drag);
                                         }
                                         function answer(drag: var): void {
                                             if (takes)
@@ -2842,8 +2844,11 @@ Scope {
                                         }
                                         onDropped: drop => {
                                             springTimer.stop();
-                                            const taken = target === "" ? 0 : folderCopies.copy(target, Icons.parseUriList(drop.getDataAsString("text/uri-list")));
+                                            const dropped = Icons.draggedPaths(drop);
+                                            const taken = target === "" ? 0 : folderCopies.copy(target, dropped);
                                             paths = [];
+                                            if (dropped.length === 0)
+                                                Failures.report("dropUnread", "", "no path in the drop's text/uri-list");
                                             if (taken === 0) {
                                                 drop.accepted = false;
                                                 return;
@@ -2887,7 +2892,7 @@ Scope {
                                         function read(drag: var): void {
                                             if (paths.length > 0)
                                                 return;
-                                            const found = Icons.parseUriList(drag.getDataAsString("text/uri-list"));
+                                            const found = Icons.draggedPaths(drag);
                                             if (found.length === 0)
                                                 return;
                                             paths = found;
@@ -2917,7 +2922,7 @@ Scope {
                                         }
                                         onDropped: drop => {
                                             appSpring.stop();
-                                            const found = Icons.parseUriList(drop.getDataAsString("text/uri-list"));
+                                            const found = Icons.draggedPaths(drop);
                                             const refusedNow = verdict === "no";
                                             paths = [];
                                             if (!refusedNow && found.length > 0 && Apps.dropOnApp(tile.modelData.entry, found))

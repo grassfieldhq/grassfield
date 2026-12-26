@@ -2,6 +2,7 @@
 
 #include "filelogic.h"
 
+#include <QCoreApplication>
 #include <QHash>
 #include <QSet>
 
@@ -9,6 +10,12 @@ namespace RenameLogic
 {
 namespace
 {
+// "2026-12-25 at 05.10.22", as the capture tool writes it, with the word in the person's language.
+QString dateMark(const QDateTime &now)
+{
+    return QCoreApplication::translate("FileLogic", "%1 at %2").arg(now.toString(QStringLiteral("yyyy-MM-dd")), now.toString(QStringLiteral("HH.mm.ss")));
+}
+
 // The name's stem and its extension with the dot (".txt"; "" for a folder, a dot file without another dot, no dot).
 QPair<QString, QString> split(const QString &name, bool isDir)
 {
@@ -42,7 +49,7 @@ QStringList newNames(const QStringList &names, const QList<bool> &isDir, const O
                 break;
             case Format::NameAndDate:
                 // A date per item would give every item the same name: the date, then the index after the first.
-                mark = now.toString(QStringLiteral("yyyy-MM-dd 'at' HH.mm.ss")) + (i > 0 ? QStringLiteral(" ") + QString::number(i + 1) : QString());
+                mark = dateMark(now) + (i > 0 ? QStringLiteral(" ") + QString::number(i + 1) : QString());
                 break;
             }
             const QString base = options.customFormat;

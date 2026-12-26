@@ -5,6 +5,9 @@
 #include "clockhours.h"
 
 #include <QRegularExpression>
+#include <QDir>
+#include <QHash>
+#include <QStandardPaths>
 #include <QCollator>
 #include <QCoreApplication>
 
@@ -27,6 +30,15 @@ QString tr(const char *text)
 QString tr(const char *text, const char *disambiguation, int n)
 {
     return QCoreApplication::translate("FileLogic", text, disambiguation, n);
+}
+
+// The first letter as the language writes a capital ("image JPEG" and "novembre" beside "Dossier" and "Aujourd'hui").
+QString capitalized(const QString &text, const QLocale &locale)
+{
+    if (text.isEmpty())
+        return text;
+    const qsizetype first = text.at(0).isHighSurrogate() && text.size() > 1 ? 2 : 1;
+    return locale.toUpper(text.left(first)) + text.mid(first);
 }
 
 template<typename T>
@@ -241,7 +253,7 @@ Group dateGroup(const QDateTime &when, const QDateTime &now, const QLocale &loca
     if (ago <= 30)
         return {3, tr("Previous 30 Days")};
     if (day.year() == today.year())
-        return {4 + (12 - day.month()), locale.standaloneMonthName(day.month())};
+        return {4 + (12 - day.month()), capitalized(locale.standaloneMonthName(day.month()), locale)};
     return {100 + (today.year() - day.year()), QString::number(day.year())};
 }
 
@@ -388,6 +400,69 @@ int copyPercent(qulonglong processed, qulonglong total, int percent)
     return percent > 0 ? qMin(percent, 100) : -1;
 }
 
+QString shownFolderName(const QString &path, const QString &name)
+{
+    struct Own {
+        QStandardPaths::StandardLocation location;
+        const char *name; // on the disk, as xdg-user-dirs makes it in English
+    };
+    static const Own own[] = {
+        {QStandardPaths::DesktopLocation, QT_TRANSLATE_NOOP("FileLogic", "Desktop")},
+        {QStandardPaths::DocumentsLocation, QT_TRANSLATE_NOOP("FileLogic", "Documents")},
+        {QStandardPaths::DownloadLocation, QT_TRANSLATE_NOOP("FileLogic", "Downloads")},
+        {QStandardPaths::PicturesLocation, QT_TRANSLATE_NOOP("FileLogic", "Pictures")},
+        {QStandardPaths::MusicLocation, QT_TRANSLATE_NOOP("FileLogic", "Music")},
+        {QStandardPaths::MoviesLocation, QT_TRANSLATE_NOOP("FileLogic", "Videos")},
+        {QStandardPaths::TemplatesLocation, QT_TRANSLATE_NOOP("FileLogic", "Templates")},
+        {QStandardPaths::PublicShareLocation, QT_TRANSLATE_NOOP("FileLogic", "Public")},
+    };
+    // The name first: Qt reads user-dirs.dirs for each location asked.
+    for (const Own &o : own) {
+        if (name != QLatin1String(o.name))
+            continue;
+        QString folder = QDir::cleanPath(QStandardPaths::writableLocation(o.location));
+        // Omarchy turns the desktop off there (the home folder itself): Grassfield's is ~/Desktop then (shell/desktop/IconsLogic.js, desktopDir).
+        if (o.location == QStandardPaths::DesktopLocation && folder == QDir::cleanPath(QDir::homePath()))
+            folder += QLatin1Char('/') + name;
+        return QDir::cleanPath(path) == folder ? tr(o.name) : name;
+    }
+    return name;
+}
+
+QString shownFolderName(const QUrl &folder)
+{
+    const QUrl clean = folder.adjusted(QUrl::StripTrailingSlash);
+    return clean.isLocalFile() ? shownFolderName(clean.toLocalFile(), clean.fileName()) : clean.fileName();
+}
+
+QString kindText(const QString &mimeType, const QString &comment, const QLocale &locale)
+{
+    static const QHash<QString, const char *> shorter = {
+        {QStringLiteral("text/plain"), QT_TRANSLATE_NOOP("FileLogic", "Text")},
+        {QStringLiteral("text/vcard"), QT_TRANSLATE_NOOP("FileLogic", "Contact card")},
+        {QStringLiteral("text/calendar"), QT_TRANSLATE_NOOP("FileLogic", "Calendar event")},
+        {QStringLiteral("application/epub+zip"), QT_TRANSLATE_NOOP("FileLogic", "E-book")},
+        {QStringLiteral("application/x-desktop"), QT_TRANSLATE_NOOP("FileLogic", "App launcher")},
+        {QStringLiteral("application/vnd.appimage"), QT_TRANSLATE_NOOP("FileLogic", "AppImage app")},
+        {QStringLiteral("application/vnd.efi.iso"), QT_TRANSLATE_NOOP("FileLogic", "Disk image")},
+        {QStringLiteral("application/x-cd-image"), QT_TRANSLATE_NOOP("FileLogic", "Disk image")},
+        {QStringLiteral("application/vnd.efi.img"), QT_TRANSLATE_NOOP("FileLogic", "Disk image")},
+        {QStringLiteral("application/x-raw-disk-image"), QT_TRANSLATE_NOOP("FileLogic", "Disk image")},
+        {QStringLiteral("application/x-compressed-tar"), QT_TRANSLATE_NOOP("FileLogic", "TAR archive")},
+        {QStringLiteral("application/x-xz-compressed-tar"), QT_TRANSLATE_NOOP("FileLogic", "TAR archive")},
+        {QStringLiteral("application/x-bzip2-compressed-tar"), QT_TRANSLATE_NOOP("FileLogic", "TAR archive")},
+        {QStringLiteral("application/x-zstd-compressed-tar"), QT_TRANSLATE_NOOP("FileLogic", "TAR archive")},
+        {QStringLiteral("application/vnd.oasis.opendocument.spreadsheet"), QT_TRANSLATE_NOOP("FileLogic", "ODS spreadsheet")},
+        {QStringLiteral("application/vnd.ms-excel"), QT_TRANSLATE_NOOP("FileLogic", "Excel spreadsheet")},
+        {QStringLiteral("application/vnd.ms-powerpoint"), QT_TRANSLATE_NOOP("FileLogic", "PowerPoint slides")},
+        {QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document"), QT_TRANSLATE_NOOP("FileLogic", "Word document")},
+        {QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), QT_TRANSLATE_NOOP("FileLogic", "Excel spreadsheet")},
+        {QStringLiteral("application/vnd.openxmlformats-officedocument.presentationml.presentation"), QT_TRANSLATE_NOOP("FileLogic", "PowerPoint slides")},
+    };
+    const char *name = shorter.value(mimeType, nullptr);
+    return name ? tr(name) : capitalized(comment, locale);
+}
+
 QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &locale)
 {
     if (!when.isValid())
@@ -448,7 +523,7 @@ QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QStr
         current += QLatin1Char('/') + part;
         QUrl u = first;
         u.setPath(current);
-        out.append({part, u});
+        out.append({url.isLocalFile() ? shownFolderName(current, part) : part, u});
     }
     return out;
 }

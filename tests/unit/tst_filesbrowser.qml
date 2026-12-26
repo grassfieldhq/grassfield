@@ -310,6 +310,24 @@ TestCase {
         }
         function rememberWindowSize(width: int, height: int): void {
         }
+        property string renameMode_: "2"
+        function renameMode(): string {
+            return fakeApp.renameMode_;
+        }
+        function keepRenameMode(mode: string): void {
+            fakeApp.renameMode_ = mode;
+        }
+        function renamePreview(urls: var, options: var): var {
+            return urls.map((u, i) => options.customFormat + " " + (options.startAt + i) + ".jpg");
+        }
+        property var renamed: null
+        function renameItems(urls: var, options: var, folder: var): string {
+            fakeApp.renamed = options;
+            return "";
+        }
+        function searchCriterion(attribute: string): var {
+            return {attribute: attribute, op: "is", value: "any", unit: ""};
+        }
         function reparent(object: var, parent: var): void {
         }
         function tagsUnavailable(urls: var): string {
@@ -417,6 +435,9 @@ TestCase {
         }
         function baseNameLength(name: string, isDir: bool): int {
             return name.length;
+        }
+        function dragData(urls: var): var {
+            return {"text/uri-list": urls.join("\r\n")};
         }
         function uriList(urls: var): string {
             return "";
@@ -762,6 +783,67 @@ TestCase {
         tab.deleteImmediately();
         compare(test.shownSheet(browser.contentItem), null);
         compare(fakeApp.deleted.length, 1);
+    }
+
+    // Rename N Items opens on what people want most, a name and a number, its field ready to be typed in (A13-18), then on the kind used
+    // last; numbers alone are refused, so Return on the sheet as it opens renames nothing. Its texts stay inside the sheet, as the Tags
+    // sheet's field (A5-10).
+    function test_renameItemsOpensOnANameAndANumber() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        fakeApp.renameMode_ = "2";
+        fakeApp.renamed = null;
+        browser.renameItems(["file:///a.jpg", "file:///b.jpg", "file:///c.jpg"], browser.tab.folder);
+        const sheet = test.shownSheet(browser.contentItem);
+        verify(sheet !== null);
+        compare(sheet.confirmEnabled, false);
+        for (const c of "village")
+            keyClick(c);
+        compare(browser.renameOptions.customFormat, "village");
+        compare(sheet.confirmEnabled, true);
+        sheet.confirm();
+        compare(fakeApp.renamed.mode, 2);
+        compare(fakeApp.renamed.format, 0, "a number");
+        browser.renameItems(["file:///a.jpg", "file:///b.jpg"], browser.tab.folder);
+        fakeApp.renameMode_ = "0";
+        test.shownSheet(browser.contentItem).cancel();
+        browser.renameItems(["file:///a.jpg", "file:///b.jpg"], browser.tab.folder);
+        compare(browser.renameOptions.mode, 0, "the kind used last");
+        test.shownSheet(browser.contentItem).cancel();
+    }
+
+    function test_theTagsFieldStaysInItsSheet() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        browser.editTags(["file:///a.jpg"]);
+        const sheet = test.shownSheet(browser.contentItem);
+        verify(sheet !== null);
+        const field = test.fieldNamed(sheet, "Add Tags");
+        verify(field !== null);
+        const left = field.mapToItem(sheet.body[0].parent, 0, 0).x;
+        verify(left >= 0 && left + field.width <= sheet.body[0].parent.width, "inside: " + (left + field.width) + " of " + sheet.body[0].parent.width);
+        sheet.cancel();
+    }
+
+    function fieldNamed(item: var, name: string): var {
+        if (item.accessibleName === name && item.cursorPosition !== undefined)
+            return item;
+        for (let i = 0; i < item.children.length; i++) {
+            const found = test.fieldNamed(item.children[i], name);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    // New Smart Folder: a window on a search that asks nothing yet, with a first rule and the field that takes the keyboard (A5-37).
+    function test_newSmartFolderIsReadyToBeTypedIn() {
+        const files = test.openFiles(false);
+        files.windows[0].newSmartFolder();
+        compare(files.windows.length, 2);
+        const w = files.windows[1];
+        tryVerify(() => w.activeFocusItem !== null && w.activeFocusItem.placeholderText === "Search", 2000, "the search field");
+        w.close();
     }
 
     function shownSheet(item: var): var {
@@ -1604,7 +1686,7 @@ TestCase {
     }
 
     // Add to Sidebar (FP-27; owner report 2026-11-07, "there is no way to pin a folder in the sidebar"): the item menu of
-    // folders and File > Add to Sidebar (Ctrl+Super+T) add the selected folders, or the shown folder when nothing is selected;
+    // folders and File > Add to Sidebar (Super+Ctrl+T) add the selected folders, or the shown folder when nothing is selected;
     // the item is dimmed when they are all in the sidebar already, and a file has none.
     function test_addToSidebar() {
         const files = test.openFiles(false);
@@ -1619,7 +1701,7 @@ TestCase {
         const add = items.find(i => i.id === "addToSidebar");
         verify(add !== undefined, "Add to Sidebar in a folder's menu");
         verify(add.enabled);
-        compare(add.shortcut, "Ctrl+Super+T");
+        compare(add.shortcut, "Super+Ctrl+T");
         tab.runAction("addToSidebar", folder);
         compare(fakeApp.sidebarAdded, [{urls: [String(folder.urlAt(0))], position: -1}]);
         fakeApp.inSidebarUrls = [String(folder.urlAt(0))];

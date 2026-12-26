@@ -304,6 +304,15 @@ TestCase {
     }
 
     // The badge (U19): the releases the last success found, read from the shell's file; General's row shows it.
+    // A pane left open past midnight no longer says "Today" for the day before (A12-06).
+    function test_todayIsToday() {
+        const page = make(null).page;
+        const checked = Date.now();
+        verify(page.when(checked).startsWith("Today, "));
+        page.today = new Date(checked + 86400000).toDateString();
+        verify(!page.when(checked).startsWith("Today, "), "the day has passed");
+    }
+
     function test_theBadgeCountsTheReleases() {
         const t = make(available(), {noPage: true});
         compare(t.updates.count, 2);

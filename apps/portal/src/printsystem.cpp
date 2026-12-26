@@ -89,9 +89,7 @@ Media mediaOf(http_t *http, cups_dest_t *dest, cups_dinfo_t *info, cups_size_t &
 {
     Media m;
     m.name = fromUtf8(size.media);
-    m.displayName = fromUtf8(cupsLocalizeDestMedia(http, dest, info, CUPS_MEDIA_FLAGS_DEFAULT, &size));
-    if (m.displayName.isEmpty() || m.displayName == m.name)
-        m.displayName = print::mediaDisplayName(m.name);
+    m.displayName = print::mediaDisplayName(m.name, fromUtf8(cupsLocalizeDestMedia(http, dest, info, CUPS_MEDIA_FLAGS_DEFAULT, &size)));
     m.widthMm = size.width / 100.0;
     m.heightMm = size.length / 100.0;
     m.topMm = size.top / 100.0;
@@ -406,6 +404,7 @@ void CupsPrintSystem::capabilities(const QString &printer, QObject *context, Cap
                         caps.media.append(m);
                     }
                 }
+                std::stable_sort(caps.media.begin(), caps.media.end(), [](const Media &a, const Media &b) { return print::mediaRank(a.name) < print::mediaRank(b.name); });
                 // The user's own default for this printer (lpoptions), else the printer's (media-default): libcups 2.4's
                 // cupsGetDestMediaDefault reads only the first and falls back to US Letter, whatever the printer says.
                 if (const char *own = cupsGetOption(CUPS_MEDIA, dest->num_options, dest->options))

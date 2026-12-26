@@ -255,6 +255,8 @@ TEST(SearchCriteria, TextAndTerms)
     empty.text = QStringLiteral("  ");
     empty.criteria = {{Attribute::Name, Op::Contains, QString(), {}}};
     EXPECT_FALSE(hasTerms(empty)) << "blank text and an unfinished row";
+    empty.criteria = {{Attribute::Kind, Op::Is, QStringLiteral("any"), {}}};
+    EXPECT_FALSE(hasTerms(empty)) << "the first rule of a new smart folder, not chosen yet: never every file";
     empty.criteria.append({Attribute::Kind, Op::Is, QStringLiteral("pdf"), {}});
     EXPECT_TRUE(hasTerms(empty));
     EXPECT_TRUE(hasTerms(q));
@@ -401,16 +403,37 @@ TEST(FileSearchIndex, NoMatchIsNotAnError)
     FileSearch::Settings s;
     s.query.text = QStringLiteral("zebra");
     s.root = home;
-    // plocate's "nothing matched" (exit 1, no message): no results, no walk.
+    // plocate's "nothing matched" (exit 1, no message) is an answer, of a list made last night: the disk completes it.
     s.plocate = program(*dir, QStringLiteral("plocate"), {}, 1);
     Outcome out = run(s);
     EXPECT_EQ(out.backend, FileSearch::Names);
-    EXPECT_TRUE(out.paths.isEmpty());
+    EXPECT_EQ(out.paths, QStringList{home + QStringLiteral("/zebra.txt")}) << "saved today";
     // An error (no database): the home folder is walked instead.
     s.plocate = program(*dir, QStringLiteral("plocate2"), {}, 1, QStringLiteral("plocate: /var/lib/plocate/plocate.db: No such file or directory"));
     out = run(s);
     EXPECT_EQ(out.backend, FileSearch::Walk);
     EXPECT_EQ(out.paths, QStringList{home + QStringLiteral("/zebra.txt")});
+}
+
+// What the index does not know, or writes with its accents or in another order, is found all the same, and once (S2-03).
+TEST(FileSearchIndex, TheDiskCompletesPlocate)
+{
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    const QString home = dir->filePath(QStringLiteral("home"));
+    for (const char *name : {"facture_janvier_2026.pdf", "Work/Facture 2026 été.pdf", "vacances photo.jpg"})
+        write(home + QLatin1Char('/') + QString::fromUtf8(name));
+    FileSearch::Settings s;
+    s.root = home;
+    s.plocate = program(*dir, QStringLiteral("plocate"), {home + QStringLiteral("/facture_janvier_2026.pdf")});
+    s.query.text = QStringLiteral("2026 facture");
+    EXPECT_EQ(run(s).paths, (QStringList{home + QString::fromUtf8("/Work/Facture 2026 été.pdf"), home + QStringLiteral("/facture_janvier_2026.pdf")}));
+    s.query.text = QStringLiteral("ete");
+    EXPECT_EQ(run(s).paths, QStringList{home + QString::fromUtf8("/Work/Facture 2026 été.pdf")});
+    s.query.text = QStringLiteral("photo vacances");
+    EXPECT_EQ(run(s).paths, QStringList{home + QStringLiteral("/vacances photo.jpg")});
 }
 
 TEST(FileSearchIndex, ContentsNeedTheIndex)

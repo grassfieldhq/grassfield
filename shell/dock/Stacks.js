@@ -95,6 +95,14 @@ function baseName(path) {
     return parts.length > 0 ? parts[parts.length - 1] : "/";
 }
 
+// The name shown for one of the person's own folders while it has its English name on the disk (Downloads, on every Omarchy):
+// the one Files gives it (R-8.5; apps/files/src/filelogic.cpp, shownFolderName). `words` holds the names in the session's
+// language, by the name on the disk; "" for any other folder.
+function ownFolderName(path, home, words) {
+    const rel = String(path).startsWith(home + "/") ? String(path).substring(home.length + 1).replace(/\/+$/, "") : "";
+    return Object.prototype.hasOwnProperty.call(words, rel) ? words[rel] : "";
+}
+
 // Icon theme name of a folder tile: the places icons of the XDG user folders, "folder" for the rest.
 function folderIconName(path, home) {
     const rel = String(path).startsWith(home + "/") ? String(path).substring(home.length + 1) : "";

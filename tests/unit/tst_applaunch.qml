@@ -177,6 +177,7 @@ TestCase {
     function test_otherHelpersAreNotOpenRequests() {
         compare(AppLaunch.openRequest(["gio", "trash", "--", "/a"]), null);
         compare(AppLaunch.openRequest(["nm-connection-editor"]), null);
+        compare(AppLaunch.openRequest(["grassfield-files", "--select", "--", "/a/b.png"]).targets, ["/a"], "a dev session opens the folder");
         compare(AppLaunch.openRequest([]), null);
     }
 

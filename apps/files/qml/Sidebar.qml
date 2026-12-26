@@ -595,7 +595,7 @@ FocusScope {
                     }
                     return;
                 }
-                if (event.hasUrls && entry.dropItems(event.urls))
+                if (event.hasUrls && entry.dropItems(root.app.droppedUrls ? root.app.droppedUrls(event.urls) : event.urls))
                     event.accept(Qt.CopyAction);
             }
         }

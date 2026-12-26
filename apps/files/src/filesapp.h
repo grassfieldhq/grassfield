@@ -51,6 +51,7 @@ class OngoingPublisher;
 }
 class PlacesModel;
 class KioPrompts;
+class DocumentIndex;
 
 // Application services for the QML windows. Every file operation is a KIO job (copy, move, trash,
 // restore, mkdir, rename, delete, empty trash, paste), recorded in KIO::FileUndoManager where KIO
@@ -62,6 +63,8 @@ class FilesApp : public QObject
     Q_PROPERTY(QObject *places READ places CONSTANT)
     // KIO's questions (conflicts, skips, certificates…), shown as sheets by the browser window (ADR-0035 D-12 a).
     Q_PROPERTY(QObject *prompts READ prompts CONSTANT)
+    // The index that searches inside documents, which Files offers to install (DocumentIndex).
+    Q_PROPERTY(QObject *documentIndex READ documentIndex CONSTANT)
     // Files' Choose Application panels (Open With > Other…, KIO's question when a type has no application; ADR-0035 D-5,
     // step 5c): qml/Main.qml makes each one.
     Q_PROPERTY(QObject *applicationChooser READ applicationChooser CONSTANT)
@@ -103,6 +106,8 @@ class FilesApp : public QObject
     Q_PROPERTY(QString redoText READ redoText NOTIFY undoChanged)
     Q_PROPERTY(bool canPaste READ canPaste NOTIFY clipboardChanged)
     Q_PROPERTY(int clipboardCount READ clipboardCount NOTIFY clipboardChanged)
+    // What else the clipboard holds that Paste makes a file of, as on the desktop: "image", "text", or "" (items count first).
+    Q_PROPERTY(QString clipboardContent READ clipboardContent NOTIFY clipboardChanged)
     // The clipboard still holds the items Files cut, not pasted yet (decision F-18); another file manager's cut fades its items
     // (cut role) but is not Files' to cancel.
     Q_PROPERTY(bool cutPending READ cutPending NOTIFY clipboardChanged)
@@ -157,6 +162,7 @@ public:
 
     QObject *places() const;
     QObject *prompts() const;
+    QObject *documentIndex() const;
     QObject *applicationChooser() const;
     QString homePath() const;
     QList<QUrl> initialUrls() const { return m_initialUrls; }
@@ -187,6 +193,7 @@ public:
     QString redoText() const;
     bool canPaste() const;
     int clipboardCount() const;
+    QString clipboardContent() const;
     // A cut Files wrote (its own mark and the same items) is still on the clipboard.
     bool cutPending() const;
     QString activity() const { return m_activity; }
@@ -248,6 +255,9 @@ public:
 
     // Keeps the size of a browser window for the next one (bounded; nothing is written for an unchanged size).
     Q_INVOKABLE void rememberWindowSize(int width, int height);
+    // Rename N Items opens on the kind of renaming used last ("0" Replace Text, "1" Add Text, "2" Format: the first time).
+    Q_INVOKABLE QString renameMode() const;
+    Q_INVOKABLE void keepRenameMode(const QString &mode);
     // Per-folder view settings (FolderViews, docs/specs/files.md F-3): {mode, sortKey, sortDescending} with only the
     // fields set for `url`; an empty map when the folder uses the defaults.
     Q_INVOKABLE QVariantMap folderView(const QUrl &url) const;
@@ -275,6 +285,13 @@ public:
     Q_INVOKABLE int baseNameLength(const QString &name, bool isDir) const;
     Q_INVOKABLE bool defaultDescending(int sortKey) const;
     Q_INVOKABLE QString uriList(const QList<QUrl> &urls) const;
+    // What a drag of `urls` carries: text/uri-list for every app, and the same list under a name of our own, which Files, the desktop and
+    // the Dock read first: between two programs Qt asks the documents portal for the first one and, when the portal answers late,
+    // hands over its key in place of the list (A4-48).
+    Q_INVOKABLE QVariantMap dragData(const QList<QUrl> &urls) const;
+    // The items of the drop being delivered: read from the drag itself (readDrop), else `urls`, what Qt read, without what is no
+    // address.
+    Q_INVOKABLE QList<QUrl> droppedUrls(const QList<QUrl> &urls) const;
     // URL comparisons for QML: QML's url-to-string conversion is not canonical (a QUrl may print
     // percent-encoded or not depending on where it came from), so equality is decided on parsed QUrls.
     Q_INVOKABLE bool sameUrl(const QUrl &a, const QUrl &b) const;
@@ -719,7 +736,14 @@ private:
     bool m_selectInitial = false;
     bool m_openWithOneClick = false;
     // Before m_places: Grassfield's KIO delegate is in place before the first job (the Trash listing) starts.
+    void keepWindowSize(int width, int height);
+    void readDrop(const QMimeData *data);
+    // The items of the drop being delivered (readDrop), empty when Qt's own reading is to be trusted.
+    QList<QUrl> m_dropped;
+    // The clipboard's picture or text as a new file of `destination`, its name ready to be typed over.
+    void pasteContent(const QUrl &destination, QObject *folder);
     KioPrompts *m_prompts = nullptr;
+    DocumentIndex *m_documentIndex = nullptr;
     PlacesModel *m_places = nullptr;
     SavedSearches *m_savedSearches = nullptr;
     quint64 m_completionGeneration = 0;

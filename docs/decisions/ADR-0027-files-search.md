@@ -66,6 +66,10 @@ Save makes a smart folder (`.savedSearch`), optionally in the sidebar.
 - `searchlogic.{h,cpp}` (the location, rows, saved search JSON), `filesearch.{h,cpp}` (the chain on its own thread:
   localsearch, then plocate, then the bounded walk: 200 000 items, 2000 results, 32 levels, 2 s per program, 8 MiB of
   output), `savedsearches.{h,cpp}` (the store), FolderModel (the location), ScopeBar.qml (scope bar and rows).
+- Since the audit of 2026-12-26 the walk also completes what localsearch and plocate answer (plocate's list is a day old, compares
+  accents and took the whole text as one pattern), and Files offers to install localsearch where a Contents rule could not be
+  answered (`documentindex.{h,cpp}`): the person's choice, in one button, never a service shipped with Grassfield (option 2 stays
+  rejected).
 - Typing searches This Computer, the Finder's default; the root is the home folder (`GRASSFIELD_SEARCH_ROOT` in dev,
   ADR-0019); a program's exit 1 with nothing on stderr is "no match", anything else falls through to the next backend.
 - Differences from the text above: a Contents row without the index says so in the status bar, not in the row; a

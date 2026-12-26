@@ -113,6 +113,9 @@ TestCase {
             function isRecents(url: url): bool {
                 return false;
             }
+            function dragData(urls: var): var {
+                return {"text/uri-list": urls.join("\r\n")};
+            }
             function uriList(urls: var): string {
                 return urls.join("\r\n");
             }

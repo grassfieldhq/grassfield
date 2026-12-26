@@ -246,6 +246,18 @@ TestCase {
         compare(Stacks.baseName("/home/u/Downloads/"), "Downloads");
     }
 
+    // One folder, one name (A5-41): the tile, its tooltip, its menu and its stack say what Files says.
+    function test_theOwnFoldersHaveTheNameFilesShows() {
+        const words = {"Downloads": "Téléchargements"};
+        const shown = path => Stacks.ownFolderName(path, "/home/u", words);
+        compare(shown("/home/u/Downloads"), "Téléchargements");
+        compare(shown("/home/u/Downloads/"), "Téléchargements");
+        compare(shown("/home/u/work/Downloads"), "");
+        compare(shown("/srv/Downloads"), "");
+        compare(shown("/home/u/constructor"), "");
+        compare(DockModel.folderItems(["/home/u/Downloads", "/home/u/work"], shown).map(i => i.name), ["Téléchargements", "work"]);
+    }
+
     function test_folderTilesSitBetweenTheSeparatorAndTheTrash() {
         const folders = DockModel.folderItems(["/home/u/Downloads", "/srv/docs"]);
         compare(folders[0].kind, "folder");
@@ -357,7 +369,7 @@ TestCase {
         xhr.send();
         const src = xhr.responseText;
         verify(src.indexOf("tile.isFolder ? folderDropComponent") >= 0, "the folder tile has a drop area");
-        verify(src.indexOf("folderCopies.copy(target, Icons.parseUriList(drop.getDataAsString(\"text/uri-list\")))") >= 0, "the drop copies");
+        verify(src.indexOf("const dropped = Icons.draggedPaths(drop);") >= 0 && src.indexOf("folderCopies.copy(target, dropped)") >= 0, "the drop copies");
         verify(src.indexOf("execDetached(argv)") < 0, "nothing is copied without an answer (S1-03)");
         verify(src.indexOf("Stacks.dropHome(Apps.devSession, Apps.appsHome") >= 0, "with the isolated home in a development session");
         verify(src.indexOf("interval: Tokens.dropSpringDelay") >= 0, "the spring delay");

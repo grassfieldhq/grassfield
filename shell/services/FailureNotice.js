@@ -57,6 +57,9 @@ function notice(kind, subject) {
         };
     case "hibernate":
         return {title: qsTr("The computer could not hibernate"), body: qsTr("Nothing was lost. Close a few large apps and try again, or choose Sleep."), section: ""};
+    // What was let go on the Dock could not be read: its app did not say in time which files they are.
+    case "dropUnread":
+        return {title: qsTr("The file could not be dropped"), body: qsTr("It is still where it was. Drag it again."), section: ""};
     case "trash":
         return {title: qsTr("The Trash could not be emptied"), body: qsTr("Nothing was deleted. Try again, or empty it from Files."), section: ""};
     case "nightLight":

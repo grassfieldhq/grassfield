@@ -34,6 +34,11 @@ FocusScope {
     // The rows the band covered at the last move: the same rows are not selected again (IconView's bandCells).
     property string bandRows: ""
 
+    // The last column says the kind or, when the list is sorted by something that has no column of its own, that: the order in force can
+    // always be read on the list.
+    readonly property var lastTitles: ({1: qsTr("Kind"), 4: qsTr("Created"), 5: qsTr("Last Opened"), 6: qsTr("Tags"), 7: qsTr("Application")})
+    readonly property int lastKey: root.tab.sortKey > 1 && root.lastTitles[root.tab.sortKey] !== undefined ? root.tab.sortKey : 1
+
     function bandPress(item: Item, x: real, y: real, modifiers: int): void {
         root.bandOrigin = item.mapToItem(list.contentItem, x, y);
         root.bandEnd = root.bandOrigin;
@@ -129,7 +134,7 @@ FocusScope {
                 // The Trash says when and from where (FolderModel, ModifiedRole and KindRole).
                 {key: 2, title: root.trashItself ? qsTr("Deleted") : qsTr("Date Modified")},
                 {key: 3, title: qsTr("Size")},
-                {key: 1, title: root.trashItself ? qsTr("Was in") : qsTr("Kind")}
+                {key: root.lastKey, title: root.trashItself && root.lastKey === 1 ? qsTr("Was in") : root.lastTitles[root.lastKey]}
             ]
 
             delegate: Item {
@@ -332,7 +337,8 @@ FocusScope {
             readonly property bool renaming: root.tab.isRenaming(root.model, row.url)
             // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the accent while the
             // window is key, with the focus or not; the inactive selection while it is not.
-            readonly property bool emphasized: plate.accented
+            // A row being renamed has no plate: its field (the accent's own green over it) and the field's ring would not show.
+            readonly property bool emphasized: plate.accented && !row.renaming
 
             // Reused (reuseItems): in the pool a row is hidden but kept; what it held for its old row ends there, as when it
             // was destroyed: a rename it showed is canceled (a field taken out of the view cancels, RenameField), a band
@@ -348,10 +354,11 @@ FocusScope {
 
             width: list.contentWidth
             height: Tokens.filesListRowHeight
+            z: row.renaming ? 1 : 0 // the field's ring over the rows beside it
             opacity: row.dimmed ? Tokens.materialDisabledOpacity : row.hidden || row.cut ? Tokens.filesHiddenOpacity : 1
             Accessible.role: Accessible.Row
             Accessible.name: DisplayName.text(row.name)
-            Accessible.description: [row.modifiedText, row.sizeText, row.kind].join(", ")
+            Accessible.description: [row.modifiedText, row.sizeText, row.kind, rowDots.names].filter(t => t !== "").join(", ")
             Accessible.selectable: true
             Accessible.selected: row.selected
             Accessible.onPressAction: root.tab.activate(row.index, root.model, Qt.NoModifier)
@@ -366,6 +373,7 @@ FocusScope {
 
             SidebarRow {
                 id: plate
+                visible: !row.renaming
                 anchors.fill: parent
                 anchors.leftMargin: Tokens.spacingXs
                 anchors.rightMargin: Tokens.spacingXs
@@ -476,7 +484,12 @@ FocusScope {
                 x: root.nameWidth + Tokens.filesListDateWidth + Tokens.filesListSizeWidth + Tokens.spacingSm
                 width: Tokens.filesListKindWidth - 2 * Tokens.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
-                text: row.kind
+                text: {
+                    if (root.lastKey === 1)
+                        return row.kind;
+                    void row.tagColors; // read again with the item's tags
+                    return DisplayName.text(root.model.sortTextAt(row.index, root.lastKey));
+                }
                 color: row.secondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
@@ -568,7 +581,7 @@ FocusScope {
                 drag.onActiveChanged: {
                     if (drag.active) {
                         collapseOnRelease = false;
-                        dragProxy.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(root.model.selectedUrls())};
+                        dragProxy.Drag.mimeData = root.tab.app.dragData(root.model.selectedUrls());
                         dragProxy.Drag.imageSource = IconSource.url(row.iconName);
                         root.tab.dragStarted();
                         dragProxy.Drag.active = true;

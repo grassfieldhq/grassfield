@@ -689,7 +689,7 @@ FocusScope {
     // `into`: a listing a menu was opened on (a column's background); else the title's folder (targetFolder).
     function paste(into: var): void {
         const m = into ? into : root.targetFolder;
-        if (m && m.writable && root.app.canPaste)
+        if (m && m.writable && (root.app.canPaste || (!root.chooser && !root.isTrash && (root.app.clipboardContent ?? "") !== "")))
             root.app.paste(m.url, m);
     }
 
@@ -934,7 +934,7 @@ FocusScope {
         root.springOrigin = "";
         // A panel never moves or copies: an item dropped on it is shown and selected there.
         if (root.chooser) {
-            root.chooser.reveal(urls);
+            root.chooser.reveal(root.app.droppedUrls ? root.app.droppedUrls(urls) : urls);
             return;
         }
         root.app.drop(urls, destination, model);
@@ -1200,7 +1200,7 @@ FocusScope {
             items.push({id: "wallpaper", text: qsTr("Use as Wallpaper")});
         // Folders: Add to Sidebar (File menu, Ctrl+Super+T), dimmed when they are all there already.
         if (rows.every(r => model.isDirAt(r)))
-            items.push({id: "addToSidebar", text: qsTr("Add to Sidebar"), shortcut: qsTr("Ctrl+Super+T"), enabled: root.sidebarCandidates().length > 0});
+            items.push({id: "addToSidebar", text: qsTr("Add to Sidebar"), shortcut: qsTr("Super+Ctrl+T"), enabled: root.sidebarCandidates().length > 0});
         const editable = root.itemsEditable(model);
         items.push({separator: true});
         items.push({id: "trash", text: root.withoutTrash ? qsTr("Delete…") : qsTr("Move to Trash"), shortcut: qsTr("Ctrl+Backspace"), enabled: editable});
@@ -1219,12 +1219,12 @@ FocusScope {
             items.push({id: "expand", text: qsTr("Expand"), enabled: !model.isSearch});
         items.push({id: "compress", text: count === 1 ? qsTr("Compress “%1”") : qsTr("Compress %n Items", "", count), name: count === 1 ? name : "", enabled: local && !model.isSearch});
         items.push({id: "duplicate", text: qsTr("Duplicate"), shortcut: qsTr("Ctrl+D"), enabled: model.writable});
-        items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Ctrl+Super+A"), enabled: local && model.writable});
+        items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Super+Ctrl+A"), enabled: local && model.writable});
         if (count === 1 && String(root.app.linkTarget(model.selectedUrls()[0])) !== "")
             items.push({id: "showOriginal", text: qsTr("Show Original"), shortcut: qsTr("Ctrl+R")});
         items.push({id: "glance", text: count === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Space")});
         if (count > 1 && model.writable && !model.isSearch)
-            items.push({id: "newFolderWithItems", text: qsTr("New Folder with Selection (%n Items)", "", count), shortcut: qsTr("Ctrl+Super+N")});
+            items.push({id: "newFolderWithItems", text: qsTr("New Folder with Selection (%n Items)", "", count), shortcut: qsTr("Super+Ctrl+N")});
         items.push({separator: true});
         // Cut (owner request 2026-11-07, which wins over the Finder here): the items fade until Paste moves them; Esc or a new
         // Copy cancels.
@@ -1269,14 +1269,17 @@ FocusScope {
         // Paste copies what was copied and moves what was cut; while Alt (Option) is held it is Move Item Here, which moves what
         // was copied (the Finder's Edit menu).
         // "Paste" while the clipboard holds no item, as the Finder.
-        items.push({id: "paste", text: n > 1 ? qsTr("Paste %n Items", "", n) : n === 1 ? qsTr("Paste Item") : qsTr("Paste"), shortcut: qsTr("Ctrl+V"), enabled: pastable,
+        // A picture or a text copied in an app: a new file of it, as on the desktop.
+        const content = n === 0 && !root.chooser && !root.isTrash ? root.app.clipboardContent ?? "" : "";
+        items.push({id: "paste", text: n > 1 ? qsTr("Paste %n Items", "", n) : n === 1 ? qsTr("Paste Item") : content === "image" ? qsTr("Paste Picture") : content === "text" ? qsTr("Paste Text") : qsTr("Paste"),
+                    shortcut: qsTr("Ctrl+V"), enabled: pastable || (content !== "" && model.writable),
                     alternate: {id: "moveHere", text: n > 1 ? qsTr("Move %n Items Here", "", n) : qsTr("Move Item Here"), shortcut: qsTr("Ctrl+Alt+V"), enabled: pastable}});
         items.push({separator: true});
         items.push(root.viewSubmenu());
-        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Ctrl+Super+0"), checked: root.groupBy > 0});
+        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Super+Ctrl+0"), checked: root.groupBy > 0});
         items.push(root.groupSubmenu());
         items.push(root.sortSubmenu());
-        items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+Shift+."), checked: root.app.showHidden});
+        items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+H"), checked: root.app.showHidden});
         items.push({id: "preview", text: root.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview"), shortcut: qsTr("Ctrl+Shift+P")});
         return items;
     }
@@ -1384,10 +1387,10 @@ FocusScope {
             items.push({separator: true});
         }
         items.push(root.viewSubmenu());
-        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Ctrl+Super+0"), checked: root.groupBy > 0});
+        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Super+Ctrl+0"), checked: root.groupBy > 0});
         items.push(root.groupSubmenu());
         items.push(root.sortSubmenu());
-        items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+Shift+."), checked: root.app.showHidden});
+        items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+H"), checked: root.app.showHidden});
         items.push({id: "preview", text: root.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview"), shortcut: qsTr("Ctrl+Shift+P")});
         return items;
     }
