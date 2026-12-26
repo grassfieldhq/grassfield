@@ -406,7 +406,7 @@ Le détail de chaque ligne est au § 4.
 | E3.6 | Téléphones, nuage, aperçu distant | Dans la barre latérale, comme les autres volumes. Modules `mtp` et `afc` de `kio-extras` déjà installés ; `kio-gdrive` (0,5 Mo) pour Google Drive | `placesmodel.cpp`, `apps/preview/` | E1.3 ; ADR si une dépendance s'ajoute | L | PR n° 184 (serveurs, aperçu distant) et n° 185 (téléphones). Nuage : PR n° 186, l'ADR-0090 seul, en attente d'une réponse du propriétaire. Non vérifié sur du matériel : V24, V25 |
 | E3.7 | État Git | Un signe par fichier, jamais la couleur seule, calculé hors du fil de l'interface | `foldermodel.*` | E2.1 | M | PR n° 187, **revue de sécurité** (ADR-0091) |
 | E3.8 | Comparer, synchroniser, dédoublonner | Entre deux dossiers, ou avec un serveur | nouveau module | E3.1, E3.2 | L | PR n° 188 (comparer), n° 189 (synchroniser) et n° 190 (doublons). Non vérifié avec un téléphone ou SMB : V26 |
-| E3.9 | Accès administrateur | L'ADR-0028, avec **revue de sécurité R12** | polkit, `permissionlogic.cpp` | — | L | en cours (ADR-0092) |
+| E3.9 | Accès administrateur | L'ADR-0028, avec **revue de sécurité R12** | polkit, `permissionlogic.cpp` | — | L | PR n° 191, **revue R12** (ADR-0092). Non vérifié : la question du système à l'écran, V28 |
 
 ### 8.6 Où va chaque manque
 
@@ -484,6 +484,7 @@ plugin.
 | V25 | Téléphones (n° 185) | Un Android et un iPhone (`pacman -Q usbmuxd`) : brancher verrouillé, autoriser, copier dans les deux sens, débrancher pendant l'affichage | Le téléphone est dans la barre latérale sous son nom ; verrouillé, Fichiers dit quoi faire ; débranché, il le dit |
 | V26 | Comparer, synchroniser, doublons (n° 188 à n° 190) | Deux dossiers face à face, l'un sur un partage SMB, puis Affichage › Comparer les dossiers…, puis « Mettre les deux à jour » ; comparer à nouveau | Plus aucune différence ; si le serveur ne garde pas les dates, la seconde comparaison le montre |
 | V27 | Git (n° 187) | Un vrai projet avec Git LFS ou un gros historique, ouvert dans Fichiers, puis `git commit` dans un terminal | Les signes suivent sans ralentir la liste |
+| V28 | Devenir propriétaire (n° 191, après la revue R12) | `mkdir -p ~/Essai/Dossier && echo a > ~/Essai/Dossier/a.txt && sudo touch ~/Essai/note.txt && sudo chown -R root:root ~/Essai/Dossier`, puis afficher la fiche de `note.txt` et de `Dossier` › « Devenir propriétaire… » ; le dossier une fois avec « Et tout ce qu'il contient » ; une fois en refermant la question du système. Après : `ls -lR ~/Essai` | La question vient du prompteur de Grassfield ; la fiche montre le nouveau propriétaire ; question refermée, rien ne change et la fiche le dit |
 
 ## 10. Documentation à corriger
 
