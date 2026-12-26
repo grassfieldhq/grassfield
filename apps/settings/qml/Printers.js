@@ -21,6 +21,10 @@ var LONG_KEYS = ["Form mounted:", "Content types:", "Printer types:", "Descripti
     "On fault:", "After fault:", "Users allowed:", "Users denied:", "Forms allowed:", "Banner required", "Charset sets:", "Default pitch:",
     "Default page size:", "Default port settings:"];
 
+// The messages that say no more than "Stopped", which the page writes in the person's language: CUPS's own English for a queue paused
+// by hand, and for one stopped without a word.
+var SILENT = ["Paused", "reason unknown"];
+
 function validName(name) {
     return typeof name === "string" && /^[A-Za-z0-9_.+@][A-Za-z0-9_.+@-]{0,126}$/.test(name);
 }
@@ -63,7 +67,7 @@ function parsePrinters(text) {
             current.description = description[1].trim();
         else if (location)
             current.location = location[1].trim();
-        else if (first && !LONG_KEYS.some(k => body.startsWith(k)) && body !== "reason unknown")
+        else if (first && !LONG_KEYS.some(k => body.startsWith(k)) && SILENT.indexOf(body) < 0)
             current.message = body.trim();
         first = false;
     }

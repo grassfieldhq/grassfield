@@ -32,6 +32,8 @@ TestCase {
         // The line right under a stopped printer is its message; the long listing's keys never are.
         compare(p[2].message, "Unplugged or turned off");
         compare(p[2].description, "Old Inkjet");
+        // CUPS's own word for a queue paused by hand says no more than "Stopped", in English.
+        compare(Printers.parsePrinters("printer Old disabled since Mon 26 Oct 2026 09:00:00 AM CET -\n\tPaused\n").map(x => [x.state, x.message]), [["stopped", ""]]);
         compare(Printers.parsePrinters(""), []);
         compare(Printers.parsePrinters("lpstat: No destinations added.\n"), []);
     }
