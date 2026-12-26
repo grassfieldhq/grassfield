@@ -182,11 +182,6 @@ Singleton {
         onTriggered: root.endCycle()
     }
 
-    // For what changes a display with a rule of its own (PanelRotation's turn).
-    function lookAgainSoon(): void {
-        lookAgain.restart();
-    }
-
     // Nothing is announced when a monitor gets its mode this way: once the compositor has had time to apply the rule (the
     // plugin's re-apply runs at Hyprland's next monitor update; the `enable` is a modeset), the monitors are asked for. Never
     // while Quickshell's model is empty, which a request would leave empty (see Component.onCompleted).
