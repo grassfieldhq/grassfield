@@ -1922,9 +1922,11 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
 
 ## Drag picture
 The picture of a drag and drop stays where it was taken (audit of 2026-12-25, A4-14; `DragIcon.cpp`, `core/DragIcon.hpp`, `tests/DragIconTest.cpp`).
-Hyprland 0.57.2 draws it at the pointer plus the offset of the picture surface's last commit; an offset is relative to the buffer before it, and Qt sends
-the whole one once, then (0, 0) with each frame, so every picture dragged from a Qt app jumped until its corner was at the pointer. The plugin adds the
-offsets of that surface up and leaves the sum in the surface's state. Every other surface is let go at its first commit with a role (Qt commits the picture once before it starts the drag). Without the plugin the picture
+Hyprland 0.57.2 draws it at the pointer plus the offset of the picture surface's last commit (`renderDND`), and loses that offset: a client asks
+for it with `wl_surface.offset`, then attaches the buffer, and Hyprland's handler of `wl_surface.attach` writes its x and y, always (0, 0) since version
+5, over it. An offset is also relative to the buffer before it (`wayland.xml`), so the picture stands at their sum. Every picture dragged from a Qt app had
+its corner at the pointer. The plugin reads the offsets from the requests (libwayland's public protocol logger, as the toplevel drag above: every other
+message leaves at the first comparison), adds them up and leaves the sum in the surface's state, which is what Hyprland reads. Every other surface is let go at its first commit with a role (Qt commits the picture once before it starts the drag). Without the plugin the picture
 is drawn as Hyprland does.
 
 ## Known limitations (honest, user-visible gaps vs macOS)
