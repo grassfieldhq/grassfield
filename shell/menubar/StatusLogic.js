@@ -42,6 +42,17 @@ function opensMenu(item) {
     return !!item && !!item.hasMenu;
 }
 
+// A symbolic theme icon ("pods-buds-symbolic"): a one-colour glyph the freedesktop icon spec lets the host recolour, so
+// the bar draws it in its own text colour, as dark or as light as the bar under it. An app's pixels are never recoloured.
+function symbolicIcon(icon) {
+    const value = String(icon || "");
+    if (!value.startsWith("image://icon/"))
+        return false;
+    const rest = value.slice(13);
+    const q = rest.indexOf("?");
+    return /-symbolic$/.test(q < 0 ? rest : rest.slice(0, q));
+}
+
 // Accessible name: the app's title, else the tooltip, else its id.
 function accessibleName(item) {
     if (!item)

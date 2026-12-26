@@ -135,4 +135,15 @@ TestCase {
         verify(capture.indexOf("requestedScreen = screen;\n        show();\n        requestedScreen = \"\";") >= 0, "through show(), the one opener");
         verify(capture.indexOf('if (SessionState.refuses("capture"))') >= 0, "never over the lock screen");
     }
+
+    // A symbolic theme icon follows the bar's text colour; an app's pixels and coloured icons stay as they are.
+    function test_symbolicIcon() {
+        verify(Logic.symbolicIcon("image://icon/pods-buds-symbolic"));
+        verify(Logic.symbolicIcon("image://icon/pods-buds-symbolic?path=/opt/pods/icons"));
+        verify(!Logic.symbolicIcon("image://icon/discord"));
+        verify(!Logic.symbolicIcon("image://icon/symbolic-tool"));
+        verify(!Logic.symbolicIcon("image://qspixmap/voxtype/1"), "an app's pixels");
+        verify(!Logic.symbolicIcon(""));
+        verify(!Logic.symbolicIcon(undefined));
+    }
 }
