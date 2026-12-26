@@ -461,6 +461,8 @@ TestCase {
         verify(t.backend.calls.indexOf("stop:op3") >= 0);
         t.backend.operations = [Object.assign({}, op, {state: "running", stopping: true})];
         compare(words.text, "Stopping…");
+        t.backend.operations = [Object.assign({}, op, {state: "checking", stopping: true})];
+        compare(words.text, "Stopping…", "not “Finishing the installation…”");
         t.backend.operations = [Object.assign({}, op, {state: "running", tooLate: true, done: 1})];
         compare(words.text, "Too late to stop: the installation is finishing…");
         t.backend.operations = [Object.assign({}, op, {state: "checking", progress: 1})];

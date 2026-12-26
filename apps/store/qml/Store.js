@@ -127,6 +127,8 @@ function aurWarning() {
 function operationText(op) {
     if (!op)
         return "";
+    if (op.stopping) // until it is gone, whatever it is at
+        return qsTr("Stopping…");
     const removing = op.kind === "remove";
     switch (op.state) {
     case "waiting":
@@ -140,8 +142,6 @@ function operationText(op) {
     case "checking":
         return removing ? qsTr("Finishing the uninstallation…") : qsTr("Finishing the installation…");
     }
-    if (op.stopping)
-        return qsTr("Stopping…");
     // Asked to stop while the packages were already being installed: it goes on to its end (never half-installed).
     if (op.tooLate)
         return qsTr("Too late to stop: the installation is finishing…");
