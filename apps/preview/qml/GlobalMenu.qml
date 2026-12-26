@@ -110,7 +110,7 @@ Platform.MenuBar {
         }
         Platform.MenuItem {
             text: qsTr("Zoom to Fit")
-            shortcut: "Super+9"
+            shortcut: "Meta+9"
             enabled: bar.canZoom
             onTriggered: bar.view.fit()
         }

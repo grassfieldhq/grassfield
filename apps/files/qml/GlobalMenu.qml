@@ -71,6 +71,12 @@ Platform.MenuBar {
         return bar.app.applicationsFor(f.selectedUrls(), true);
     }
 
+    // One link whose original can be shown: read from folder.selectedCount, as firstName (from one item to the next `count` stays 1).
+    readonly property bool originalToShow: {
+        const f = bar.folder;
+        return !!f && f.selectedCount === 1 && String(bar.app.linkTarget(f.selectedUrls()[0])) !== "";
+    }
+
     // What Add to Sidebar would add (BrowserTab.sidebarCandidates), read again on every selection and Favorites change.
     readonly property var sidebarCandidates: {
         void bar.app.places.pinnedCount;
@@ -267,7 +273,7 @@ Platform.MenuBar {
         Platform.MenuItem {
             text: qsTr("Show Original")
             shortcut: "Ctrl+R"
-            enabled: bar.keysHere && bar.count === 1 && String(bar.app.linkTarget(bar.tab.selection()[0])) !== ""
+            enabled: bar.keysHere && bar.originalToShow
             onTriggered: bar.tab.showOriginal()
         }
         // The Finder's Add to Sidebar (⌃⌘T): the selected folders, or the shown folder with nothing selected (FP-27).
@@ -402,28 +408,28 @@ Platform.MenuBar {
 
         MenuCheckItem {
             text: qsTr("as Icons")
-            shortcut: "Super+1"
+            shortcut: "Meta+1"
             enabled: bar.keysHere
             on: bar.tab !== null && bar.tab.viewMode === "icons"
             onChosen: bar.tab.setViewMode("icons")
         }
         MenuCheckItem {
             text: qsTr("as List")
-            shortcut: "Super+2"
+            shortcut: "Meta+2"
             enabled: bar.keysHere
             on: bar.tab !== null && bar.tab.viewMode === "list"
             onChosen: bar.tab.setViewMode("list")
         }
         MenuCheckItem {
             text: qsTr("as Columns")
-            shortcut: "Super+3"
+            shortcut: "Meta+3"
             enabled: bar.keysHere
             on: bar.tab !== null && bar.tab.viewMode === "columns"
             onChosen: bar.tab.setViewMode("columns")
         }
         MenuCheckItem {
             text: qsTr("as Gallery")
-            shortcut: "Super+4"
+            shortcut: "Meta+4"
             enabled: bar.keysHere
             on: bar.tab !== null && bar.tab.viewMode === "gallery"
             onChosen: bar.tab.setViewMode("gallery")
@@ -431,7 +437,7 @@ Platform.MenuBar {
         Platform.MenuSeparator {}
         Platform.MenuItem {
             text: bar.app.sidebarShown ? qsTr("Hide Sidebar") : qsTr("Show Sidebar")
-            shortcut: "Ctrl+Super+S"
+            shortcut: "Ctrl+Meta+S"
             enabled: bar.keysHere
             onTriggered: bar.app.sidebarShown = !bar.app.sidebarShown
         }
@@ -444,7 +450,7 @@ Platform.MenuBar {
         Platform.MenuSeparator {}
         MenuCheckItem {
             text: qsTr("Use Groups")
-            shortcut: "Ctrl+Super+0"
+            shortcut: "Ctrl+Meta+0"
             enabled: bar.keysHere && bar.tab !== null
             on: bar.tab !== null && bar.tab.groupBy > 0
             onChosen: bar.tab.toggleGroups()
@@ -495,7 +501,7 @@ Platform.MenuBar {
         }
         MenuCheckItem {
             text: qsTr("Show Hidden Files")
-            shortcut: "Ctrl+Shift+."
+            shortcut: "Ctrl+H"
             enabled: bar.keysHere
             on: bar.app.showHidden
             onChosen: bar.app.showHidden = !bar.app.showHidden
@@ -570,7 +576,7 @@ Platform.MenuBar {
         }
         Platform.MenuItem {
             text: qsTr("Enclosing Folder")
-            shortcut: "Super+Up"
+            shortcut: "Meta+Up"
             enabled: bar.keysHere && bar.tab !== null && bar.tab.segments.length > 1
             onTriggered: bar.tab.up()
         }

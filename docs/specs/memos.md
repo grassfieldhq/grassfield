@@ -49,7 +49,7 @@ Decision record: `docs/decisions/ADR-0051-memos.md` (D-1 to D-7). The app is "Me
 | Right click, Menu key, Shift+F10 | The text's menu (`TextMenu`): Undo, Redo, Cut, Copy, Paste (plain text), Delete, Select All |
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, Italic, Underline |
 | Ctrl++ (Ctrl+=), Ctrl+- | Bigger, Smaller |
-| Ctrl+Shift+7 | Bulleted List |
+| Ctrl+Shift+7 (the key 7 of a French keyboard too) | Bulleted List |
 | Ctrl+1 to Ctrl+6 | Yellow, Blue, Green, Pink, Purple, Grey |
 | Ctrl+Alt+T, Ctrl+Alt+C | Translucent, Collapse |
 
