@@ -4173,10 +4173,6 @@
         <source>Add to Sidebar</source>
         <translation>Ajouter à la barre latérale</translation>
     </message>
-    <message>
-        <source>Ctrl+Super+T</source>
-        <translation>Ctrl+Super+T</translation>
-    </message>
     <message numerus="yes">
         <source>Rename %n Items…</source>
         <translation>
@@ -4204,6 +4200,10 @@
         <translation>Créer un lien</translation>
     </message>
     <message>
+        <source>Super+Ctrl+A</source>
+        <translation>Super+Ctrl+A</translation>
+    </message>
+    <message>
         <source>Glance at “%1”</source>
         <translation>Regard sur «&#xa0;%1&#xa0;»</translation>
     </message>
@@ -4224,6 +4224,10 @@
             <numerusform>Nouveau dossier avec la sélection (%n élément)</numerusform>
             <numerusform>Nouveau dossier avec la sélection (%n éléments)</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+N</source>
+        <translation>Super+Ctrl+N</translation>
     </message>
     <message numerus="yes">
         <source>Cut %n Items</source>
@@ -4288,10 +4292,6 @@
     <message>
         <source>Use Groups</source>
         <translation>Utiliser les groupes</translation>
-    </message>
-    <message>
-        <source>Ctrl+Super+0</source>
-        <translation>Ctrl+Super+0</translation>
     </message>
     <message>
         <source>Show Hidden Files</source>
@@ -4362,20 +4362,12 @@
         <translation>Compresser «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>Ctrl+Super+A</source>
-        <translation>Ctrl+Super+A</translation>
-    </message>
-    <message>
         <source>Show Original</source>
         <translation>Afficher l’original</translation>
     </message>
     <message>
         <source>Ctrl+R</source>
         <translation>Ctrl+R</translation>
-    </message>
-    <message>
-        <source>Ctrl+Super+N</source>
-        <translation>Ctrl+Super+N</translation>
     </message>
     <message>
         <source>Cut “%1”</source>
@@ -4398,6 +4390,10 @@
         <translation>Nouveau terminal au dossier</translation>
     </message>
     <message>
+        <source>Super+Ctrl+T</source>
+        <translation>Super+Ctrl+T</translation>
+    </message>
+    <message>
         <source>Paste Item</source>
         <translation>Coller l’élément</translation>
     </message>
@@ -4412,6 +4408,10 @@
     <message>
         <source>Ctrl+Alt+V</source>
         <translation>Ctrl+Alt+V</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+0</source>
+        <translation>Super+Ctrl+0</translation>
     </message>
     <message>
         <source>Hide Preview</source>
@@ -6730,6 +6730,30 @@
     <message>
         <source>%1, folder</source>
         <translation>%1, dossier</translation>
+    </message>
+    <message>
+        <source>Desktop</source>
+        <translation>Bureau</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>Téléchargements</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musique</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Vidéos</translation>
     </message>
     <message>
         <source>%1, minimized windows only</source>
