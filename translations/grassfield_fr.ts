@@ -22684,7 +22684,7 @@
         <translation>%1&#xa0;Mo/s</translation>
     </message>
     <message>
-        <source>%1 KB/s</source>
+        <source>%1 kB/s</source>
         <translation>%1&#xa0;Ko/s</translation>
     </message>
     <message>
