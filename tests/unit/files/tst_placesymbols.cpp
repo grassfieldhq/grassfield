@@ -45,6 +45,16 @@ TEST(PlaceSymbols, TheOtherPlaces)
     EXPECT_EQ(eject(), QStringLiteral("eject"));
 }
 
+TEST(PlaceSymbols, APhoneOrACamera)
+{
+    EXPECT_EQ(forPhone(QStringLiteral("smartphone")), QStringLiteral("phone"));
+    EXPECT_EQ(forPhone(QStringLiteral("multimedia-player")), QStringLiteral("phone"));
+    EXPECT_EQ(forPhone(QString()), QStringLiteral("phone"));
+    EXPECT_EQ(forPhone(QStringLiteral("camera-photo")), QStringLiteral("camera"));
+    for (const QString &name : {forPhone(QString()), forPhone(QStringLiteral("camera-photo"))})
+        EXPECT_TRUE(QFile::exists(symbolDir() + QLatin1Char('/') + name + QStringLiteral(".svg"))) << name.toStdString();
+}
+
 TEST(PlaceSymbols, AVolumeFromItsBackendsIconName)
 {
     // Solid's and udisks' names, as they come.

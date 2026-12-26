@@ -13,6 +13,7 @@
 #include "kiopromptlogic.h"
 #include "launchguard.h"
 #include "navlogic.h"
+#include "phonelogic.h"
 #include "recents.h"
 #include "runmode.h"
 #include "searchlogic.h"
@@ -305,17 +306,23 @@ FolderModel::FolderModel(QObject *parent)
 
     connect(m_lister, &KCoreDirLister::started, this, [this] {
         m_loading = true;
+        setError(QString());
         m_listTimer.start();
         emit loadingChanged();
     });
     connect(m_lister, qOverload<>(&KCoreDirLister::completed), this, [this] {
         qCDebug(lcFiles) << "listed" << m_url.toDisplayString() << rowCount() << "items in" << m_listTimer.elapsed() << "ms";
         m_loading = false;
+        m_listed = true;
         emit loadingChanged();
         emit rootChanged();
         refreshFreeSpace();
     });
     connect(m_lister, qOverload<>(&KCoreDirLister::canceled), this, [this] {
+        // A server's question (a password, whether it is the right one) was closed: KIO reports it as a listing that was stopped, never as
+        // an error, and an empty folder is what stayed. It was not opened (R-6.13.3).
+        if (!m_listed && sourceModel() == m_folder && m_error.isEmpty() && onServer())
+            setError(tr("The connection was cancelled."), QString(), true);
         m_loading = false;
         emit loadingChanged();
     });
@@ -332,16 +339,19 @@ FolderModel::FolderModel(QObject *parent)
             return;
         const QString said = job->errorString();
         qWarning().noquote() << "files: listing" << m_url.toDisplayString() << "failed:" << job->error() << said;
-        const QString sentence = ArchiveFolder::isInside(m_url) && job->error() != KIO::ERR_USER_CANCELED && job->error() != KIO::ERR_ABORTED && job->error() != KIO::ERR_DOES_NOT_EXIST
-                                   ? tr("This archive can’t be read: it may be damaged, or protected by a password.")
-                                   : KioPromptLogic::folderError(job->error());
+        QString sentence = ArchiveFolder::isInside(m_url) && job->error() != KIO::ERR_ABORTED && job->error() != KIO::ERR_DOES_NOT_EXIST
+                             ? tr("This archive can’t be read: it may be damaged, or protected by a password.")
+                             : PhoneLogic::trouble(job->error(), m_url);
+        if (sentence.isEmpty())
+            sentence = KioPromptLogic::folderError(job->error());
         if (!sentence.isEmpty())
-            setError(sentence, said);
+            setError(sentence, said, true);
     });
     connect(m_lister, qOverload<const QUrl &, const QUrl &>(&KCoreDirLister::redirection), this, [this](const QUrl &, const QUrl &to) {
         if (to != m_url) {
-            m_url = to;
+            const QUrl from = std::exchange(m_url, to);
             emit urlChanged();
+            emit sentTo(from, to);
         }
     });
 
@@ -462,6 +472,7 @@ void FolderModel::setUrl(const QUrl &url)
     m_folderCounts->clear();
     clearGroupCache();
     setError(QString());
+    m_listed = false;
     m_freeSpace = -1;
     emit freeSpaceChanged();
     stopSearch();
@@ -731,7 +742,9 @@ QString FolderModel::title() const
     }
     if (isSearch())
         return TagLogic::displayName(TagLogic::searchTag(m_url));
-    const QList<FileLogic::Segment> segments = FileLogic::pathSegments(m_url, QDir::homePath(), tr("Computer"), tr("Trash"));
+    if (const QList<FileLogic::Segment> phone = PhoneLogic::segments(m_url); !phone.isEmpty())
+        return phone.last().label;
+    const QList<FileLogic::Segment> segments = FileLogic::pathSegments(m_url, QDir::homePath(), tr("Computer"), tr("Trash"), tr("Network"), tr("Shared Folders"));
     return segments.isEmpty() ? m_url.toDisplayString() : segments.last().label;
 }
 
@@ -2121,6 +2134,8 @@ void FolderModel::reload()
     m_expandAgain.clear();
     for (const ListingModel::Branch *branch : m_folder->branches())
         m_expandAgain.insert(branch->folder.url());
+    setError(QString());
+    m_listed = false;
     m_lister->openUrl(m_url, KDirLister::Reload);
 }
 
@@ -2180,6 +2195,17 @@ void FolderModel::mountsChanged(const QStringList &points)
     }
 }
 
+void FolderModel::phonesChanged(const QList<QUrl> &gone)
+{
+    if (sourceModel() == m_folder && PhoneLogic::isPhone(m_url) && (!m_error.isEmpty() || gone.contains(PhoneLogic::root(m_url))))
+        reload();
+}
+
+bool FolderModel::onServer() const
+{
+    return !m_url.isLocalFile() && KProtocolInfo::protocolClass(m_url.scheme()) == QLatin1String(":internet");
+}
+
 void FolderModel::updateRefreshTimer()
 {
     // A folder nothing notifies Files about: a server (smb://, sftp://, …) or a local path on a network or FUSE mount
@@ -2190,7 +2216,7 @@ void FolderModel::updateRefreshTimer()
         if (!m_localDir.isEmpty())
             remote = FsKindCache::instance()->kindOf(m_localDir) == FsKind::Kind::Other;
         else if (!m_url.isLocalFile())
-            remote = KProtocolInfo::protocolClass(m_url.scheme()) == QLatin1String(":internet");
+            remote = onServer();
     }
     if (remote && !m_refreshTimer.isActive() && qGuiApp && qGuiApp->applicationState() == Qt::ApplicationActive)
         m_refreshTimer.start();
@@ -2202,6 +2228,9 @@ void FolderModel::updateRefreshTimer()
 void FolderModel::refreshRemote()
 {
     if (!m_refreshRemote || m_loading || sourceModel() != m_folder)
+        return;
+    // A server that was never listed is asked again by the person alone (Try Again): each try can bring its question back.
+    if (!m_listed && !m_error.isEmpty() && onServer())
         return;
     m_lister->updateDirectory(m_url);
     for (const ListingModel::Branch *branch : m_folder->branches())
@@ -2900,11 +2929,12 @@ void FolderModel::onItemsDeleted(const KFileItemList &items)
     refreshFreeSpace();
 }
 
-void FolderModel::setError(const QString &error, const QString &detail)
+void FolderModel::setError(const QString &error, const QString &detail, bool retries)
 {
-    if (error == m_error && detail == m_errorDetail)
+    if (error == m_error && detail == m_errorDetail && retries == m_errorRetries)
         return;
     m_error = error;
+    m_errorRetries = retries;
     m_errorDetail = error.isEmpty() ? QString() : detail;
     emit errorChanged();
 }

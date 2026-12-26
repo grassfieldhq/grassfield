@@ -192,6 +192,8 @@ public:
     ~FilesApp() override;
 
     QObject *places() const;
+    // The phones plugged in are among the places from now on (PlacesModel::followPhones).
+    void followPhones();
     QObject *prompts() const;
     QObject *applicationChooser() const;
     QString homePath() const;

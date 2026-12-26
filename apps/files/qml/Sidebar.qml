@@ -402,7 +402,8 @@ FocusScope {
         // A Favorites place that Remove from Sidebar takes away (a folder of the user's own, a standard folder, Applications).
         readonly property bool removable: entry.section === "favorites" && (entry.pinned || entry.kind === "folder" || entry.kind === "applications")
         // The place takes a drop into it (the items move or copy there; a tag tags them).
-        readonly property bool takesItems: entry.mounted && entry.kind !== "network" && entry.kind !== "recents" && entry.kind !== "savedSearch" && !(entry.isTag && root.choosing)
+        // Not a phone: its own folders do, once open; at its top there are only its memories.
+        readonly property bool takesItems: entry.mounted && entry.kind !== "network" && entry.kind !== "phone" && entry.kind !== "recents" && entry.kind !== "savedSearch" && !(entry.isTag && root.choosing)
 
         // The row's menu at window coordinates (a right click, the Menu key).
         function openMenu(x: real, y: real, keyboard: bool): void {

@@ -304,6 +304,10 @@ TEST(PathSegments, TrashAndOtherSchemes)
     EXPECT_EQ(labels(t), QStringList({"Trash", "0-old", "sub"}));
     EXPECT_EQ(urls(t), QStringList({"trash:/", "trash:/0-old", "trash:/0-old/sub"}));
     EXPECT_EQ(labels(pathSegments(QUrl("ftp://host/pub/x"), "/home/ana", "Computer", "Trash")), QStringList({"host", "pub", "x"}));
+    // The network and its shares were named "remote:" and "smb:"; a server among them has its own name.
+    EXPECT_EQ(labels(pathSegments(QUrl("remote:/"), "/home/ana", "Computer", "Trash", "Network", "Shared Folders")), QStringList({"Network"}));
+    EXPECT_EQ(labels(pathSegments(QUrl("smb:/"), "/home/ana", "Computer", "Trash", "Network", "Shared Folders")), QStringList({"Shared Folders"}));
+    EXPECT_EQ(labels(pathSegments(QUrl("smb://nas/Films"), "/home/ana", "Computer", "Trash", "Network", "Shared Folders")), QStringList({"nas", "Films"}));
 }
 
 TEST(PathSegments, SpecialCharactersRoundTrip)
@@ -451,14 +455,15 @@ TEST(UnicodeNames, DisplayNameWritesOutBidiControlsAndBreaks)
     EXPECT_EQ(displayName(QStringLiteral("say \"hi\" \\ there")), QStringLiteral("say \"hi\" \\ there"));
 }
 
-TEST(NetworkPlace, HidesTheAppleDevicesEntry)
+TEST(NetworkPlace, HidesTheListsOfPhones)
 {
-    // kio-extras remoteview entries in remote:/ (afc-network.desktop links to afc:/).
+    // kio-extras remoteview entries in remote:/ (afc-network.desktop links to afc:/, mtp-network.desktop to mtp:/).
     EXPECT_TRUE(hiddenNetworkEntry(QUrl("remote:/afc-network"), QUrl("afc:/")));
     EXPECT_TRUE(hiddenNetworkEntry(QUrl("remote:/afc-network.desktop"), QUrl()));
     EXPECT_TRUE(hiddenNetworkEntry(QUrl("remote:/something"), QUrl("afc:/")));
     EXPECT_FALSE(hiddenNetworkEntry(QUrl("remote:/smb-network"), QUrl("smb://")));
-    EXPECT_FALSE(hiddenNetworkEntry(QUrl("remote:/mtp-network"), QUrl("mtp:/")));
+    EXPECT_TRUE(hiddenNetworkEntry(QUrl("remote:/mtp-network"), QUrl("mtp:/")));
+    EXPECT_TRUE(hiddenNetworkEntry(QUrl("remote:/mtp-network.desktop"), QUrl()));
     // Only the Network place: a local file of that name stays visible.
     EXPECT_FALSE(hiddenNetworkEntry(QUrl::fromLocalFile("/tmp/afc-network.desktop"), QUrl::fromLocalFile("/tmp/afc-network.desktop")));
 }

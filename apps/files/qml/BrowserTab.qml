@@ -168,6 +168,13 @@ FocusScope {
         function onRedirected(url: url): void {
             root.navigate(url, false);
         }
+        // The same folder under the address it answers with: the tab, its history and the sidebar have that one.
+        function onSentTo(from: url, to: url): void {
+            const history = root.history.slice();
+            history[root.historyIndex] = to;
+            root.history = history;
+            root.url = to;
+        }
     }
 
     Component.onCompleted: {

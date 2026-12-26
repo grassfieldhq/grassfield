@@ -18,6 +18,9 @@ QString forLocation(QStandardPaths::StandardLocation location);
 // "drive-removable-media-usb", "media-optical-dvd", "media-flash-sd-mmc", "phone"...): an optical disc, a removable drive or
 // card, a phone, a camera, or a fixed drive.
 QString forDevice(const QString &backendIcon);
+// A phone, a tablet or a player (phones.h), which are not told apart: the same name comes for all those that speak MTP
+// ("multimedia-player"). A camera is one.
+QString forPhone(const QString &backendIcon);
 
 QString recents();
 QString applications();

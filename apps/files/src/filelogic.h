@@ -124,8 +124,9 @@ struct Segment {
 // Path bar and column view segments from the first visible ancestor to `url`:
 // inside the home folder the first segment is the home folder (labelled with its name),
 // other local paths start at the root (`rootLabel`), trash:/ starts with `trashLabel`,
-// other schemes start at "<scheme>:/".
-QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel);
+// remote:/ and smb:/ with their label when one is given, a server with its name, other schemes at "<scheme>:/".
+QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel,
+                            const QString &networkLabel = QString(), const QString &sharesLabel = QString());
 
 // A file name as shown in a message or a label: line breaks become a return symbol and the bidirectional override,
 // embedding and isolate controls are written out ("<U+202E>"). The twin of ui/Grassfield/Ui/DisplayName.js (GF-105).
@@ -211,8 +212,9 @@ QString uniqueName(const QString &base, const std::function<bool(const QString &
 // Name of a duplicate: "report copy.txt", then "report copy 2.txt"... `copyWord` is the translated "copy".
 QString duplicateName(const QString &name, bool isDir, const QString &copyWord, const std::function<bool(const QString &)> &exists);
 
-// Entries of KIO's Network place (remote:/) that Files does not show: the kio-extras "afc:" link to Apple mobile
-// devices (an Apple trademark in its name, master-prompt §14). `item` is the entry's URL, `target` its link target.
+// Entries of KIO's Network place (remote:/) that Files does not show: kio-extras' lists of phones, "mtp:" and "afc:" (the second with an
+// Apple trademark in its name, master-prompt §14). A phone is no network: it has its own place in the sidebar (phones.h). `item` is the
+// entry's URL, `target` its link target.
 bool hiddenNetworkEntry(const QUrl &item, const QUrl &target);
 
 // The browser window size kept for the next window (ADR-0026 part 1, QSettings window/width and window/height): a side

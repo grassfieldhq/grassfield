@@ -749,6 +749,7 @@ FocusScope {
             anchors.fill: lv
             visible: lv.count === 0 && col.model !== null && !col.model.loading && col.model.error !== ""
             model: col.model
+            keyboard: root.tab
         }
     }
 }

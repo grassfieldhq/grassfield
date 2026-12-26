@@ -25,6 +25,8 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/foldermodel.cpp ${GF_FILES_SRC}/foldermodel.h
     ${GF_FILES_SRC}/placesmodel.cpp ${GF_FILES_SRC}/placesmodel.h
     ${GF_FILES_SRC}/placesymbols.cpp ${GF_FILES_SRC}/placesymbols.h
+    ${GF_FILES_SRC}/phonelogic.cpp ${GF_FILES_SRC}/phonelogic.h
+    ${GF_FILES_SRC}/phones.cpp ${GF_FILES_SRC}/phones.h
     ${GF_FILES_SRC}/diskprobe.cpp ${GF_FILES_SRC}/diskprobe.h
     ${GF_FILES_SRC}/volumelogic.cpp ${GF_FILES_SRC}/volumelogic.h
     ${GF_FILES_SRC}/volumeactions.cpp ${GF_FILES_SRC}/volumeactions.h
