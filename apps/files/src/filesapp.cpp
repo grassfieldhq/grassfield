@@ -224,6 +224,10 @@ bool launchingBlocked()
 // Tags listed in the sidebar's Tags section at most.
 constexpr int kMaxKnownTags = 64;
 constexpr int kMaxHiddenTags = 256;
+// The editor of Capture, for Annotate a Copy, and the longest side of the copy it is given: it reads at most 256 MB of pixels
+// (apps/screenshot/src/screenshotlogic.h, kAllocationLimitMb), a square of this side.
+const QString kPictureEditor = QStringLiteral("org.grassfield.Screenshot.desktop");
+constexpr int kPictureEditorSide = 8192;
 
 // View settings that found another Files process writing (FolderViews Busy): the first retry, the longest pause, and the
 // one bounded wait, at exit.
@@ -908,7 +912,8 @@ void FilesApp::makePictures(const QStringList &pictures, const PictureCopy::Orde
     job->start();
 }
 
-void FilesApp::copyPictures(const QList<QUrl> &urls, const QString &format, int longest, QObject *folder)
+void FilesApp::recordPictures(const QList<QUrl> &urls, const PictureCopy::Order &order, const QString &text, QObject *folder,
+                              const std::function<void(const QList<PictureJob::Made> &)> &then)
 {
     QStringList pictures;
     const QList<QUrl> found = copiablePictures(urls);
@@ -916,17 +921,37 @@ void FilesApp::copyPictures(const QList<QUrl> &urls, const QString &format, int 
         pictures.append(url.toLocalFile());
     if (pictures.isEmpty())
         return;
-    const PictureCopy::Order order{PictureCopy::formatNamed(format), std::max(0, longest)};
-    makePictures(pictures, order, folder, [this, pictures, order](const QList<PictureJob::Made> &made) {
+    makePictures(pictures, order, folder, [this, pictures, order, text, then](const QList<PictureJob::Made> &made) {
         // What a stop, or one picture that can't be read, left made can be undone too.
-        if (!made.isEmpty())
-            recordCustom(CustomCommand{0, order.format == PictureCopy::Format::Pdf ? tr("Create PDF") : tr("Convert or Resize"), {}, {}, false, pictures, order, made});
+        if (made.isEmpty())
+            return;
+        recordCustom(CustomCommand{0, text, {}, {}, false, pictures, order, made});
+        if (then)
+            then(made);
     });
+}
+
+void FilesApp::copyPictures(const QList<QUrl> &urls, const QString &format, int longest, QObject *folder)
+{
+    recordPictures(urls, {PictureCopy::formatNamed(format), std::max(0, longest)}, tr("Convert or Resize"), folder);
 }
 
 void FilesApp::createPdf(const QList<QUrl> &urls, QObject *folder)
 {
-    copyPictures(urls, PictureCopy::nameOf(PictureCopy::Format::Pdf), 0, folder);
+    recordPictures(urls, {PictureCopy::Format::Pdf, 0}, tr("Create PDF"), folder);
+}
+
+bool FilesApp::canAnnotate(const QList<QUrl> &urls) const
+{
+    return urls.size() == 1 && copiablePictures(urls).size() == 1 && KService::serviceByStorageId(kPictureEditor);
+}
+
+void FilesApp::annotateCopy(const QUrl &url, QObject *folder)
+{
+    if (canAnnotate({url}))
+        recordPictures({url}, {PictureCopy::Format::Png, kPictureEditorSide}, tr("Annotate a Copy"), folder, [this](const QList<PictureJob::Made> &made) {
+            openWith(kPictureEditor, {QUrl::fromLocalFile(made.constFirst().path)});
+        });
 }
 
 void FilesApp::unmake(const QList<PictureJob::Made> &made, const std::function<void()> &done)

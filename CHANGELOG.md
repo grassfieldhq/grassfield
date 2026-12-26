@@ -8,6 +8,7 @@ Format: one section per version, newest first.
 
 - New, Files: Quick Actions > Convert or Resize… makes JPEG, PNG or WebP copies of the selected pictures, as large or smaller, beside the originals.
   Create PDF puts the selected pictures in one PDF, a page for each. Undo takes them back.
+- New, Files: Quick Actions > Annotate a Copy makes a copy of a picture and opens it in the editor of Capture, to crop it, draw or write on it.
 - New, Files: Undo and Redo work for a picture's rotation, one step for all the pictures turned at once.
 - Fixed, Files: the Menu key after Select All opens the menu of the selected items. In a folder just opened it opened the folder's menu, and
   the selection was lost.

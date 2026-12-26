@@ -11,11 +11,14 @@
 #include <QFile>
 #include <QImage>
 #include <QImageReader>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QUrl>
 
 #include <KIO/FileUndoManager>
+#include <KService>
+#include <KSycoca>
 
 #include <algorithm>
 
@@ -237,6 +240,48 @@ TEST_F(PictureJobs, APdfIsNamedAfterItsPicture)
     app.createPdf({url("Pictures.pdf")});
     waitFor([&] { return false; }, 200);
     EXPECT_EQ(names().size(), 4);
+}
+
+// Annotate a Copy opens a copy in the editor of Capture, never the picture itself; without that editor it is not offered.
+TEST_F(PictureJobs, TheEditorOpensACopy)
+{
+    FilesApp app(QList<QUrl>{});
+    const QString applications = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications");
+    const QString entryPath = applications + QStringLiteral("/org.grassfield.Screenshot.desktop");
+    const auto installed = [](bool wanted) {
+        return waitFor([wanted] {
+            KSycoca::self()->ensureCacheValid();
+            return bool(KService::serviceByStorageId(QStringLiteral("org.grassfield.Screenshot.desktop"))) == wanted;
+        });
+    };
+    if (!KService::serviceByStorageId(QStringLiteral("org.grassfield.Screenshot.desktop")))
+        EXPECT_FALSE(app.canAnnotate({url("Kribi.png")}));
+    ASSERT_TRUE(QDir().mkpath(applications));
+    QFile entry(entryPath);
+    ASSERT_TRUE(entry.open(QIODevice::WriteOnly));
+    QTemporaryDir bin;
+    const QString editor = bin.filePath(QStringLiteral("editor"));
+    {
+        QFile script(editor);
+        ASSERT_TRUE(script.open(QIODevice::WriteOnly));
+        script.write("#!/bin/sh\nprintf %s \"$1\" > \"$1.opened\"\n");
+    }
+    ASSERT_EQ(::chmod(QFile::encodeName(editor).constData(), 0755), 0);
+    entry.write("[Desktop Entry]\nType=Application\nName=Editor\nExec=" + QFile::encodeName(editor) + " %f\n");
+    entry.close();
+    ASSERT_TRUE(installed(true));
+    EXPECT_TRUE(app.canAnnotate({url("Kribi.png")}));
+    EXPECT_FALSE(app.canAnnotate({url("Kribi.png"), url("Limbe.png")}));
+    EXPECT_FALSE(app.canAnnotate({QUrl::fromLocalFile(m_dir.path())}));
+    const QByteArray original = bytes("Kribi.png");
+    app.annotateCopy(url("Kribi.png"));
+    ASSERT_TRUE(waitFor([&] { return !bytes("Kribi 2.png.opened").isEmpty(); })) << names().join(QLatin1Char(' ')).toStdString();
+    EXPECT_EQ(QFile::decodeName(bytes("Kribi 2.png.opened")), d("Kribi 2.png"));
+    EXPECT_EQ(bytes("Kribi.png"), original);
+    EXPECT_FALSE(names().contains(QStringLiteral("Kribi.png.opened")));
+    EXPECT_EQ(app.undoText(), QStringLiteral("Undo Annotate a Copy"));
+    QFile::remove(entryPath);
+    EXPECT_TRUE(installed(false));
 }
 
 // The copies are selected together, also the ones the folder already lists when the last one is made.

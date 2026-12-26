@@ -3484,6 +3484,10 @@
         <translation>Pivoter à droite</translation>
     </message>
     <message>
+        <source>Annotate a Copy</source>
+        <translation>Annoter une copie</translation>
+    </message>
+    <message>
         <source>Convert or Resize…</source>
         <translation>Convertir ou réduire…</translation>
     </message>
@@ -7323,6 +7327,10 @@
     <message>
         <source>Convert or Resize</source>
         <translation>Convertir ou réduire</translation>
+    </message>
+    <message>
+        <source>Annotate a Copy</source>
+        <translation>Annoter une copie</translation>
     </message>
     <message>
         <source>“%1” stays: it has changed since it was created.</source>
