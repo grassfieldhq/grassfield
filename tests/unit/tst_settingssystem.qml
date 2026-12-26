@@ -1556,8 +1556,13 @@ TestCase {
         const before = t.backend.actions.length;
         rows[0].muteToggled();
         compare(t.backend.actions.slice(before).map(a => a.argv), [["wpctl", "set-mute", "60", "1"], ["wpctl", "set-mute", "90", "1"]]);
+        verify(rows[0].muted, "the press shows at once, before the next reading");
+        // Its slider moved: the sound is back, at that level.
         rows[0].moved(0.25);
-        compare(t.backend.actions.slice(before + 2).map(a => a.argv), [["wpctl", "set-volume", "60", "0.25"], ["wpctl", "set-volume", "90", "0.25"]]);
+        compare(t.backend.actions.slice(before + 2).map(a => a.argv), [["wpctl", "set-volume", "60", "0.25"], ["wpctl", "set-volume", "90", "0.25"],
+            ["wpctl", "set-mute", "60", "0"], ["wpctl", "set-mute", "90", "0"]]);
+        verify(!rows[0].muted);
+        compare(rows[0].volume, 0.25);
         // Nothing plays any more: the group goes.
         t.backend.finished("audio.status", true, wpctlStatus.replace(/ └─ Streams:[^]*?\nVideo/, " └─ Streams:\n\nVideo"));
         verify(!group.visible);

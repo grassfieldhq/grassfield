@@ -89,10 +89,14 @@ SettingsPage {
         for (const s of root.streams)
             root.system.query(System.streamQuery(s.id), "audio.stream." + s.id);
     }
-    // `command`: what is said to each stream of the app.
-    function actApp(app: var, what: string, command: var): void {
-        for (const id of app.ids)
+    // `command`: what is said to each stream of the app; `change`: what the row shows at once ({volume} or {muted}), before the next reading.
+    function actApp(app: var, what: string, command: var, change: var): void {
+        const next = Object.assign({}, root.levels);
+        for (const id of app.ids) {
             root.system.act(what, command(id), "audio.app");
+            next[id] = Object.assign({}, next[id], change);
+        }
+        root.levels = next;
     }
 
     // The device rows, keyed by node id: a refresh updates, inserts and removes rows in place.
@@ -418,13 +422,15 @@ SettingsPage {
                     muted: appRow.app.muted
                     onMoved: v => {
                         appRest.restart();
-                        root.actApp(appRow.app, "app volume", id => System.setVolume(id, v, 1));
-                        if (appRow.app.muted && v > 0)
-                            root.actApp(appRow.app, "app mute", id => System.setMute(id, false));
+                        const app = appRow.app;
+                        root.actApp(app, "app volume", id => System.setVolume(id, v, 1), {volume: v});
+                        if (app.muted && v > 0)
+                            root.actApp(app, "app mute", id => System.setMute(id, false), {muted: false});
                     }
                     onMuteToggled: {
                         appRest.restart();
-                        root.actApp(appRow.app, "app mute", id => System.setMute(id, !appRow.app.muted));
+                        const muted = !appRow.app.muted;
+                        root.actApp(appRow.app, "app mute", id => System.setMute(id, muted), {muted: muted});
                     }
                 }
             }
