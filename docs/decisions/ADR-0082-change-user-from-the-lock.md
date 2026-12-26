@@ -31,8 +31,8 @@ another console while the first session stayed on tty1, and a second person logg
    session they left on this seat and puts it on screen instead of starting a second one beside it. It is still locked, and asks for
    their password.
 5. **Nobody is taken away from their session.** greetd shows its login screen again as soon as a session ends, and switches to it. The
-   greetd of consoles 7 to 9 are told not to switch (`switch = false`): they wait, with nothing running, until their console is on
-   screen again, and the next "Change User" uses them again. The first greetd keeps Omarchy's setting, so on its console
+   greetd of consoles 7 to 9 are told not to switch (`switch = false`): their login screen waits in the background, and the next
+   "Change User" puts it on screen. The first greetd keeps Omarchy's setting, so on its console
    `login-session` stays until the session it went back to ends.
 
 ## What stays true

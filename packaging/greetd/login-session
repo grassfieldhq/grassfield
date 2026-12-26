@@ -5,8 +5,8 @@
 #
 # A person who already has a graphical session on this computer's seat goes back to it (ADR-0082: someone pressed "Change User" on its
 # lock, and they came back through a login screen), never into a second one beside it. logind only puts it on screen: a session that
-# is locked stays locked until its own lock takes their password. The greetd of consoles 7 to 9 (grassfield-greetd@.service) then waits
-# until its console is on screen again. greetd.service's own would show its login screen at once, over that session: there this one
+# is locked stays locked until its own lock takes their password. The greetd of consoles 7 to 9 (grassfield-greetd@.service) then keeps
+# its login screen in the background. greetd.service's own would show its login screen at once, over that session: there this one
 # waits, doing nothing, for as long as the other lasts.
 own=$(id -u)
 for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{ print $1 }'); do
