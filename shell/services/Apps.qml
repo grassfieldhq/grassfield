@@ -614,7 +614,7 @@ Singleton {
         Quickshell.execDetached(["rm", "-f", "--", path]);
     }
 
-    // Opens the folder of an executable (`command -v`, `readlink -f`) in Files (through the dev open policy in a dev session).
+    // Shows an executable (`command -v`, `readlink -f`) in Files, selected in its folder.
     function revealExecutable(program: string): void {
         if (program === "" || reveal.running)
             return;
@@ -625,12 +625,12 @@ Singleton {
     Process {
         id: reveal
         property string program: ""
-        command: ["sh", "-c", 'p=$(command -v -- "$1") && dirname -- "$(readlink -f -- "$p")"', "sh", program]
+        command: ["sh", "-c", 'p=$(command -v -- "$1") && readlink -f -- "$p"', "sh", program]
         stdout: StdioCollector {
             onStreamFinished: {
-                const dir = text.trim();
-                if (dir !== "")
-                    root.openDetached(["gio", "open", dir]);
+                const file = text.trim();
+                if (file.startsWith("/"))
+                    root.showInFiles(file);
             }
         }
     }
@@ -674,7 +674,7 @@ Singleton {
     }
 
     // Shows a file or a folder in Files, selected in its folder: the desktops' common request (org.freedesktop.FileManager1, ShowItems)
-    // when a program of Grassfield answers it, else its folder is opened (show-items.sh). A dev session opens the folder.
+    // when a program of Grassfield answers it, else Files itself (show-items.sh). A dev session opens the folder.
     function showInFiles(path: string): void {
         const folder = path.slice(0, Math.max(1, path.lastIndexOf("/")));
         if (devSession)

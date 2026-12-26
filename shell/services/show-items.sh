@@ -2,7 +2,8 @@
 # show-items.sh URL FOLDER: shows the item URL (file://...) selected in its folder. The desktops' common request does it
 # (org.freedesktop.FileManager1, ShowItems), but only when a program of Grassfield answers it: any other one that holds the name, or
 # that the bus would start for it, is a second file manager in this session (services/open-real.sh: one for every folder). Without
-# one, or when it refuses, FOLDER opens in Files as before. tests/shell/show_items.sh.
+# one, or when it refuses, Files is started on the item itself (--select); without Files, FOLDER opens in the person's file manager.
+# tests/shell/show_items.sh.
 set -u
 url=${1:?}
 folder=${2:?}
@@ -28,5 +29,9 @@ answers() {
 
 if answers && busctl --user --timeout=5 call "$name" /org/freedesktop/FileManager1 "$name" ShowItems ass 1 "$url" "" >/dev/null 2>&1; then
   exit 0
+fi
+files=${GRASSFIELD_FILES_BIN:-grassfield-files}
+if command -v -- "$files" >/dev/null 2>&1; then
+  exec "$files" --select -- "$url"
 fi
 exec bash "$(dirname -- "${BASH_SOURCE[0]}")/open-real.sh" gio "$folder"
