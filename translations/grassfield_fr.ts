@@ -15073,6 +15073,11 @@
         <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1&#xa0;?</translation>
     </message>
     <message>
+        <source>On this computer, with %1</source>
+        <comment>where a question goes; %1 is a model&apos;s name</comment>
+        <translation>Sur cet ordinateur, avec %1</translation>
+    </message>
+    <message>
         <source>%1 (Return copies the result)</source>
         <comment>the typed expression, then a hint</comment>
         <translation>%1 (Retour copie le résultat)</translation>
@@ -15084,6 +15089,11 @@
     <message>
         <source>Recents</source>
         <translation>Récents</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <comment>the results&apos; group whose row asks a model</comment>
+        <translation>Demander</translation>
     </message>
     <message>
         <source>This script can&apos;t run: the script runner isn&apos;t connected</source>
@@ -15128,6 +15138,58 @@
     <message>
         <source>The text could not be copied</source>
         <translation>Le texte n’a pas pu être copié</translation>
+    </message>
+    <message>
+        <source>Waiting for an answer…</source>
+        <translation>En attente d’une réponse…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>The model gave no answer</source>
+        <translation>Le modèle n’a rien répondu</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Arrêté</translation>
+    </message>
+    <message>
+        <source>The answer is too long: this is its start</source>
+        <translation>La réponse est trop longue&#xa0;: en voici le début</translation>
+    </message>
+    <message>
+        <source>Ollama isn’t running on this computer any more</source>
+        <translation>Ollama ne fonctionne plus sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>This model isn’t installed any more</source>
+        <translation>Ce modèle n’est plus installé</translation>
+    </message>
+    <message>
+        <source>There isn’t enough free memory for this model</source>
+        <translation>Il n’y a pas assez de mémoire libre pour ce modèle</translation>
+    </message>
+    <message>
+        <source>The model stopped answering</source>
+        <translation>Le modèle ne répond plus</translation>
+    </message>
+    <message>
+        <source>The answer was interrupted</source>
+        <translation>La réponse a été interrompue</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>The model could not answer</source>
+        <translation>Le modèle n’a pas pu répondre</translation>
     </message>
     <message>
         <source>Clipboard</source>

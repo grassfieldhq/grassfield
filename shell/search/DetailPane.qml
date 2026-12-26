@@ -226,7 +226,7 @@ Item {
 
                 objectName: "detailAction" + index
                 text: entry === null ? "" : (root.copied && entry.id === "copy" ? qsTr("Copied") : entry.text)
-                primary: index === 0
+                primary: index === 0 && !root.waiting // the one Return presses
                 focusPolicy: Qt.NoFocus
                 Accessible.focused: ring.visible
                 onClicked: if (entry !== null)

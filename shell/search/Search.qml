@@ -9,6 +9,7 @@ import qs.platform.shortcuts
 import qs.services
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "Actions.js" as Actions
+import "Ask.js" as Ask
 import "Calc.js" as Calc
 import "Commands.js" as Commands
 import "ClipboardView.js" as ClipView
@@ -28,7 +29,8 @@ import "../apps/Model.js" as Model // layering-exception: GF-087
 //
 // Providers: apps (DesktopEntries + Ranking.js), calculator (Calc.js), conversion (Units.js),
 // commands (Power service), files (`localsearch search`, falling back to `plocate`, argv only,
-// asynchronous, stale queries ignored) and recent documents (recently-used.xbel, read only).
+// asynchronous, stale queries ignored) and recent documents (recently-used.xbel, read only). Ask, the last row, puts what was typed
+// to the person's own Ollama (LocalModel.qml, ADR-0094); nothing else of Search leaves the shell.
 // The Clipboard view (ADR-0034, docs/specs/clipboard.md CB-5 to CB-12, CB-15) shows the clipboard history instead: the items
 // of the Clipboard service, filtered by the helper's search, pasted, copied, pinned, deleted or previewed (ClipboardView.js).
 // Untrusted strings (desktop entries, file names, copied text) are only ever rendered as plain text.
@@ -242,6 +244,7 @@ Scope {
         // The window a paste may go to: the one active now, never the desktop (FocusReturn remembers the same one).
         const target = DesktopState.holdsKeyboard ? null : Compositor.activeWindow();
         Clipboard.watchTarget(target ? target.address : "");
+        localModel.look();
         screenName = focusedScreenName();
         // Opened again during the fade-out of a Clipboard view: it opens on the results, as after the release.
         released();
@@ -253,6 +256,8 @@ Scope {
         open = false;
         // The notice, sticky or not, stays while the panel fades out (the panel keeps its height) and ends in released().
         closeActions();
+        // A question ends with Search; what came stays on the view while it fades out.
+        dropQuestion();
         // A paste the helper has not confirmed yet ends with Search: a late confirmation pastes nothing (ADR-0034 §4).
         Clipboard.searchClosed();
         leaveChips();
@@ -382,6 +387,11 @@ Scope {
         return {kind: "setting", key: "setting:" + h.page.id, title: h.page.title, subtitle: qsTr("Settings"), glyph: h.page.icon, page: h.page.id};
     }
 
+    // The row that asks (ADR-0094): what is sent, word for word, and where it goes.
+    function mkAsk(text: string): var {
+        return {kind: "ask", key: "ask", title: text, subtitle: qsTr("On this computer, with %1", "where a question goes; %1 is a model's name").arg(localModel.model), glyph: "lightbulb"};
+    }
+
     function mkPath(kind: string, path: string): var {
         return {kind: kind, key: kind + ":" + path, title: Files.baseName(path), subtitle: Files.tildePath(Files.dirName(path), filesRoot),
             iconSource: Quickshell.iconPath("text-x-generic", true), path: path};
@@ -477,6 +487,11 @@ Scope {
             filter = "";
         g = Filters.apply(g, filter, filter !== "" ? chipLabels[filter] : "");
 
+        // Ask, always last: a chip narrows to results, and a question is none.
+        const asked = localModel.model !== "" && filter === "" ? Ask.question(query) : "";
+        if (asked !== "")
+            g.push({id: "ask", title: qsTr("Ask", "the results' group whose row asks a model"), items: [mkAsk(asked)]});
+
         const flat = [];
         const rowList = [];
         let sel = -1;
@@ -491,7 +506,9 @@ Scope {
         }
         groups = g;
         setResults(flat, rowList);
-        selected = flat.length === 0 ? -1 : (sel >= 0 ? sel : 0);
+        // Ask is never chosen for the person: Return right after typing opens a result, and sends nothing when there is none.
+        const first = flat.length === 0 || flat[0].kind === "ask" ? -1 : 0;
+        selected = sel >= 0 ? sel : first;
         if (keyStartMs > 0)
             console.info("grassfield-shell: search keystroke->results", Date.now() - keyStartMs, "ms,", flat.length, "results");
     }
@@ -615,6 +632,9 @@ Scope {
             return;
         case "clip":
             clipPaste(item, false);
+            return;
+        case "ask":
+            askModel(item.title);
             return;
         }
     }
@@ -805,6 +825,10 @@ Scope {
     function showDetails(next: var): void {
         ringDetail(-1);
         detailCopied = false;
+        if (!next.some(l => l.id === "ask")) {
+            dropQuestion();
+            askedText = "";
+        }
         details = next;
     }
 
@@ -821,16 +845,31 @@ Scope {
     function runDetailAction(id: string): void {
         if (detail === null || !detail.actions.some(a => a.id === id))
             return;
-        if (id === "copy")
-            copyDetail();
+        switch (id) {
+        case "copy":
+            copyDetail(false);
+            return;
+        case "paste":
+            copyDetail(true);
+            return;
+        case "stop":
+            if (question !== null)
+                question.handle.stop();
+            return;
+        case "again":
+            askModel(askedText);
+            return;
+        }
     }
 
-    // Copies the text and keeps the view open, as the Clipboard view's Copy does (CB-8). The text goes to wl-copy on its standard
+    // Copies the text and keeps the view open, as the Clipboard view's Copy does (CB-8); `paste`: then closes Search and pastes it into
+    // the window it opened over. The text goes to wl-copy on its standard
     // input: it may be long, and the arguments of a process can be read by others. In a scope of its own, as for the calculator.
-    function copyDetail(): void {
+    function copyDetail(paste: bool): void {
         if (detail === null || detail.text === "" || detailCopy.running)
             return;
         detailCopy.level = detail.id;
+        detailCopy.paste = paste;
         detailCopy.pending = detail.text;
         detailCopy.command = Apps.helperScoped(["wl-copy", "--type", "text/plain;charset=utf-8"], "Grassfield Search copy");
         detailCopy.stdinEnabled = true;
@@ -842,6 +881,7 @@ Scope {
 
         property string level: ""
         property string pending: ""
+        property bool paste: false
 
         onStarted: {
             write(pending);
@@ -855,6 +895,8 @@ Scope {
             if (exitCode === 0) {
                 root.detailCopied = true;
                 detailCopiedTimer.restart();
+                if (paste && root.open)
+                    Clipboard.pasteCopiedText();
             } else {
                 root.updateDetail(level, {message: qsTr("The text could not be copied")});
             }
@@ -865,6 +907,112 @@ Scope {
         id: detailCopiedTimer
         interval: Tokens.searchClipCopiedMs
         onTriggered: root.detailCopied = false
+    }
+
+    // ---- Ask (ADR-0094) --------------------------------------------------------------------
+
+    // The person's own Ollama. The Ask row follows it: found a moment after Search opened, it joins the results.
+    readonly property LocalModel localModel: LocalModel {
+        onModelChanged: {
+            if (!root.open || root.clipboardView)
+                return;
+            root.fileHitsOnly = true; // the selection stays where it is
+            root.compute();
+            root.fileHitsOnly = false;
+        }
+    }
+
+    // The question being answered: {handle, answer}, null when none is. A new question, its view closed, Search closed and the lock
+    // each end it, and nothing it still sends is read.
+    property var question: null
+    // The text of the last one, for Try Again (the view's title is shortened).
+    property string askedText: ""
+
+    function dropQuestion(): void {
+        const q = question;
+        question = null;
+        askPaint.stop();
+        if (q !== null && q.handle !== null)
+            q.handle.stop();
+    }
+
+    // Puts `text` to the model and shows its answer as it comes. Only from the Ask row and from Try Again, each showing the text.
+    function askModel(text: string): void {
+        const model = localModel.model;
+        if (model === "" || SessionState.refuses("search"))
+            return;
+        dropQuestion();
+        if (!openDetail({
+            id: "ask",
+            title: text,
+            subtitle: mkAsk(text).subtitle,
+            state: "waiting",
+            message: qsTr("Waiting for an answer…"),
+            actions: [{id: "stop", text: qsTr("Stop")}]
+        }))
+            return;
+        const q = {handle: null, answer: ""};
+        askedText = text;
+        question = q;
+        const handle = localModel.ask(text, {
+            piece: piece => {
+                if (root.question !== q)
+                    return;
+                q.answer += piece;
+                if (q.answer.length > Details.MAX_TEXT)
+                    root.answerEnded("long");
+                else if (!askPaint.running)
+                    askPaint.start();
+            },
+            end: why => {
+                if (root.question === q)
+                    root.answerEnded(why);
+            }
+        });
+        // It may have ended at once (Ollama gone since the row was drawn).
+        if (question === q)
+            q.handle = handle;
+    }
+
+    // The words of the answer come one by one: they are drawn a few times a second, not each time.
+    Timer {
+        id: askPaint
+        interval: Tokens.motionFast
+        onTriggered: {
+            const text = root.question !== null ? Ask.shown(root.question.answer, true) : "";
+            if (text !== "")
+                root.updateDetail("ask", {text: text, message: ""});
+        }
+    }
+
+    // The answer ended, `why` as LocalModel.js says it, or "long" (more than the view holds). What came is kept, whatever the end.
+    function answerEnded(why: string): void {
+        const text = Ask.shown(question.answer);
+        dropQuestion();
+        const told = {
+            done: text === "" ? qsTr("The model gave no answer") : "",
+            stopped: qsTr("Stopped"),
+            long: qsTr("The answer is too long: this is its start"),
+            absent: qsTr("Ollama isn’t running on this computer any more"),
+            model: qsTr("This model isn’t installed any more"),
+            memory: qsTr("There isn’t enough free memory for this model"),
+            silent: qsTr("The model stopped answering"),
+            cut: qsTr("The answer was interrupted")
+        };
+        const actions = [];
+        if (text !== "") {
+            actions.push({id: "copy", text: qsTr("Copy")});
+            if (Clipboard.pasteReady)
+                actions.push({id: "paste", text: qsTr("Paste")});
+        }
+        if (text === "" || why !== "done" && why !== "long")
+            actions.push({id: "again", text: qsTr("Try Again")});
+        updateDetail("ask", {
+            text: text,
+            state: why === "done" && text !== "" || why === "stopped" || why === "long" ? "done" : "failed",
+            message: told[why] ?? qsTr("The model could not answer"),
+            actions: actions
+        });
     }
 
     // ---- the Clipboard view (ADR-0034) ----------------------------------------------------

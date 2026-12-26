@@ -6,6 +6,10 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New: ask your own model from Search. With Ollama on this computer, the last row puts what you typed to a model that runs here and
+  shows its answer beside the results as it is written, with Stop, Copy and Paste. The row says where the text goes. It is never
+  selected for you, so Return after typing opens a result as before. Nothing but the text is sent, and nothing leaves the computer.
+
 - Fixed: in Search, Esc on a filter chip leaves the chips and keeps what you typed, and Esc in the clipboard's preview closes
   the preview first. It cleared the text in both cases.
 

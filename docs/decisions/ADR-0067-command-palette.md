@@ -322,6 +322,13 @@ either field, a `:cloud` or `-cloud` name, a malformed name or a size under 1 Mi
 - the conversation's previous turns, in a follow-up.
 Never: files, the clipboard history, screen contents, window titles, menu items, the Search query of another view.
 
+**How it is sent (amended 2026-12-26, slice A2).** Detection stays on `XMLHttpRequest`: it carries no text. The question goes through
+`curl`, already a dependency of the package. Measured with the shell's own Quickshell against a stand-in on the port: a
+`307` answer makes `XMLHttpRequest` send the whole body again to the address the answer names, and QML offers no way to refuse it; checking
+`responseURL` afterwards protects the answer, not the question. `curl` is told not to: `-q` (no `~/.curlrc`), `--noproxy *`, `--proto =http`,
+`--max-redirs 0`, one of the two constant addresses. The text goes on its standard input, never in its arguments, which every
+process can read. The listener check runs again right before each question, not from the 60 s cache.
+
 **What comes back** is plain text, drawn with `Text.PlainText`, never executed, never pasted without the person's choice (Copy
 or Paste, the latter through ADR-0034's targeted paste). The model gets no tools and cannot run commands.
 
@@ -481,7 +488,8 @@ scripts. The compositor plugin is not changed by this plan.
    limitations); the targeted paste is exact and already reviewed.
 8. **Forbid `{clipboard}` in web links.** Rejected for showing the expanded target first (D-7).
 9. **libqalculate for dates, zones and units.** Rejected: a new dependency; its currency update reaches the network.
-10. **Ollama via `curl` processes.** Rejected: a process per stream for no gain over XHR to loopback.
+10. **Ollama via `curl` processes.** Rejected at first (a process per stream for no gain over XHR to loopback), **then taken for the
+    question** (2026-12-26): XHR follows a redirect with the text, `curl` does not (D-4, "How it is sent").
 
 ## Failure modes
 - **No plugin:** window commands degrade as in tiling.md.
