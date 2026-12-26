@@ -105,22 +105,33 @@ Singleton {
     // button) until this shell reports the session unlocked, and the menu bar redacts them again while locked.
     property var ongoing: Ongoing.empty()
     // One clock for every ongoing time (the menu bar item and the popover): two timers of their own ticked a second apart, so
-    // the same timer read two different times (review of the Luma pull request, nested finding 10). It ticks once a second
-    // while some activity shows a time that moves.
+    // the same timer read two different times (review of the Luma pull request, nested finding 10). It ticks when a
+    // time shown moves (Ongoing.nextTick): once a second for an application's, once a minute for a timer of the shell's own nobody looks at.
     property real ongoingNow: Date.now()
-    readonly property bool ongoingTicking: Ongoing.ticking(Object.values(root.ongoing.items))
-    onOngoingTickingChanged: {
-        if (root.ongoingTicking)
-            root.ongoingNow = Date.now();
-    }
+    readonly property int ongoingTick: Ongoing.nextTick(Object.values(root.ongoing.items), root.ongoingNow, root.ongoingWatchers > 0, SessionState.locked, Tokens.ongoingTickMs)
+    readonly property bool ongoingTicking: root.ongoingTick > 0
     Timer {
-        interval: Tokens.ongoingTickMs
+        interval: Math.max(1, root.ongoingTick)
         repeat: true
         running: root.ongoingTicking
         onTriggered: {
             root.ongoingNow = Date.now();
             root.ringTimers();
         }
+    }
+    // The capsules and popovers that show a time now: the shell's own timers then count the seconds.
+    property int ongoingWatchers: 0
+    function watchOngoing(on: bool): void {
+        root.ongoingWatchers = Math.max(0, root.ongoingWatchers + (on ? 1 : -1));
+        if (on)
+            root.ongoingNow = Date.now();
+    }
+
+    // The shell's own activities (Countdowns: timers and reminders), beside the applications'; they need no bridge.
+    signal ownAction(string id, string action)
+    function setOwnOngoing(items: var): void {
+        root.ongoingNow = Date.now();
+        root.ongoing = Ongoing.withOwn(root.ongoing, items);
     }
 
     // A moment of an activity (ADR-0074, owner decision Q-51): {id, outcome: "done" | "stopped" | "incoming", item, at}, read
@@ -131,6 +142,7 @@ Singleton {
     // Applies one activity (a parsed "ongoing" line, or the dev session's test activity) and announces its moment, if any.
     function receiveOngoing(item: var): void {
         const known = Ongoing.find(root.ongoing, item.id);
+        root.ongoingNow = Date.now();
         root.ongoing = Ongoing.apply(root.ongoing, item);
         const m = Ongoing.momentOfUpdate(known, Ongoing.find(root.ongoing, item.id), Date.now(), Tokens.ongoingMomentMs);
         if (m)
@@ -155,7 +167,10 @@ Singleton {
         }
     }
     readonly property bool sessionLocked: SessionState.locked
-    onSessionLockedChanged: root.sendLock()
+    onSessionLockedChanged: {
+        root.ongoingNow = Date.now();
+        root.sendLock();
+    }
 
     function sendLock(): void {
         send(Ongoing.lockLine(SessionState.locked));
@@ -164,6 +179,10 @@ Singleton {
     // The user chose button `action` of activity `id`: the bridge sends it to the application that published it. False when
     // nothing was sent (locked, no bridge, invalid).
     function ongoingAction(id: string, action: string): bool {
+        if (Ongoing.isOwnId(id) && !SessionState.locked) {
+            root.ownAction(id, action);
+            return true;
+        }
         const line = Ongoing.actionLine(id, action);
         if (SessionState.locked || line === "" || !socket.connected)
             return false;
@@ -489,7 +508,7 @@ Singleton {
             root.screenSaverInhibited = false;
             screensaverWatch.stop();
             // ... and the activities it relayed are gone with it (their publishers' state is unknown).
-            root.ongoing = Ongoing.empty();
+            root.ongoing = Ongoing.ownOnly(root.ongoing);
             root.openedWindow = "";
             root.openedRegistration = null;
             root.items = [];

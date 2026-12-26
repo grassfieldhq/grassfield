@@ -140,7 +140,7 @@ TestCase {
         compare(Logic.layoutTitles(null, "fr"), []);
     }
 
-    // ADR-0082: Restart and Shut Down are offered unless logind refuses them to this screen; it is asked again when a session opens or ends.
+    // ADR-0096: Restart and Shut Down are offered unless logind refuses them to this screen; it is asked again when a session opens or ends.
     function test_power() {
         compare(Logic.powerAnswer('s "no"\n'), "no");
         for (const other of ['s "yes"\n', 's "challenge"', 's "na"', "", undefined, "no", 's "none"'])

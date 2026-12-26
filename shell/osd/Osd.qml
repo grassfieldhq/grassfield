@@ -33,7 +33,7 @@ Singleton {
     // Where the card shows: `output` while it is connected, else the active display (Compositor.activeScreenName).
     readonly property string screenName: root.output !== "" && Screens.list.some(s => s.name === root.output) ? root.output : Compositor.activeScreenName
 
-    readonly property string iconName: kind === "microphone" ? (muted ? "microphone-off" : "microphone") : kind === "unfit" ? "capture-window" : kind === "notice" ? "desktop" : kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
+    readonly property string iconName: kind === "microphone" ? (muted ? "microphone-off" : "microphone") : kind === "unfit" ? "capture-window" : kind === "notice" ? noticeSymbol : kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
 
     // Changes before this are start-up noise (initial volume read), not user actions.
     property bool armed: false
@@ -143,8 +143,20 @@ Singleton {
         }
     }
 
-    function showNotice(text: string): void {
+    // The trackpad, turned off or on by its key, Settings, Search or the last mouse going (Touchpad).
+    Connections {
+        target: Touchpad
+
+        function onSaid(text: string): void {
+            root.showNotice(text, "trackpad");
+        }
+    }
+
+    // `symbol`: what the words are about.
+    property string noticeSymbol: "desktop"
+    function showNotice(text: string, symbol = "desktop"): void {
         root.showInputSource(text);
+        root.noticeSymbol = symbol;
         root.kind = "notice";
     }
 

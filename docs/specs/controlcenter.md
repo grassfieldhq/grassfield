@@ -37,14 +37,14 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   2. The levels: one tile (corner `quicksettings.radiusSlider`, the card role, 12: docs/design-system.md section 6.1) with a row each (`quicksettings.levelRowHeight` 32, at least
      `density.minHit`): the display (sun), the keyboard backlight (keyboard, only with a `*kbd_backlight` LED) and the sound,
      whose glyph is its mute button and whose chevron opens the sound devices. The tile shows from the rows' own conditions (`levelDisplay`, `levelKeyboard`, `levelSound`), never from their `visible`: that is the effective visibility, false while the panel is hidden, and a tile built on it stayed off from the second opening (rc13; `tests/shell/quick_feed`). Each row: its glyph (`quicksettings.levelGlyph`
-     18), the knobless slider shared with the sound menu (`Slider.knobless`, `control.sliderTrackCompact`), named by its
+     20), the knobless slider shared with the sound menu (`Slider.knobless`, `control.sliderTrackCompact`), named by its
      accessible name. Every row keeps one leading column (the mute button's width) and one trailing column (the devices
      chevron's), empty where the row has no control there, so the tracks start and end on one vertical (UI audit 2026-12-09,
      5.4). The tile is hidden when no level has a device.
   3. Now Playing, a strip across the panel (a 4x1 tile, corner `quicksettings.radiusTile`): the artwork (`panel.ccArtSize`,
      `radius.artwork`), the title and the artist on two lines, previous / play-pause / next; shown only while something plays
      or a track is paused (`StatusLogic.nowPlayingShown`, the bar item's rule; UI audit 2026-12-09, 5.4: the empty strip was
-     noise), "Not playing" with its controls disabled if the player goes while it is shown. The artwork and the title open the app that plays. The Now Playing status item's popover
+     noise), "Nothing playing" with its controls disabled if the player goes while it is shown. The artwork and the title open the app that plays. The Now Playing status item's popover
      shows the same tile on the one popover form, Grassfield.Ui's `Popover` (the panel class, `radius.popover`, no tail; `NowPlayingPopover.qml`, the corner the blur takes: `PopupKinds.blurCorner`; docs/design-system.md section 12.10).
   4. The battery's line, as text on the panel (only with a laptop battery): its glyph, the charge (Inter 13/600) and where the
      power comes from (`Battery.description`, wrapping to two lines); then the dev guard's note ("dev: not applied", or why
@@ -70,7 +70,7 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   `prewarm`): the first click only makes the instance, compiled types ready.
 - **Entrance** (R-7.7, design-system section 8): the panel comes in from the screen's right edge, the edge it stands against:
   it starts `entranceTravel` (its width and `quicksettings.edgeMargin`) to the right of its place and slides there over
-  `motion.panel` (650 ms) on `motion.curvePanel`, whose control point 1.04 is the section's "slight overshoot". The panel
+  `motion.panel` (650 ms) on `motion.curvePanel`, whose control point 1.08 is the section's "slight overshoot" (about 1.7 %, Q-23). The panel
   itself moves (its `x`), so its blur region and its grain follow it; its Mist is judged over its place at rest
   (`Material.backdropRect` = `QuickSettings.restRect`). Under Reduce Motion (R-7.3) it does not move: it fades in where it
   stands within `motion.reducedMax` (`Appearance.duration`).
@@ -104,7 +104,8 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   Appearance), where Return opens it, and so does Right on the last tile of a row. Left (or Esc) goes back in a detail, then Esc
   closes; at the panel's edge Left/Right step to the menu bar's previous or next status menu. The focus ring (3 px outside,
   keyboard only) follows each tile's corner.
-- Not built (no backend or out of scope): file sharing between devices, display mirroring, a screenshot tile, an edit mode.
+- Not built (no backend or out of scope): file sharing between devices, a screenshot tile, an edit mode. Mirroring a display is in Settings ›
+  Displays (ADR-0081).
 
 - Wi-Fi: Quickshell Networking; scan list (deduplicated, connected first, then strength), lock icon for secured, connect to known/open networks, new WPA/WPA2/WPA3-personal network: inline password field (`connectWithPsk`), 802.1X: Settings › Wi-Fi, which has the form. A click on the network in use shows its details under the list (`ConnectedDetails`: the signal, the security) and never cuts it; Disconnect is a button there (usage audit of 2026-12-24, U11). A captive portal (NetworkManager's connectivity is Portal, held `quicksettings.signInSettleMs`) reads "Sign-in needed" on the tile, in the row and in the menu bar's network menu ("Open the Sign-In Page…"), and sends one notification per network whose click opens the page: any plain http address leads there, and the one opened is the address Arch's NetworkManager asks for its own check (U8). Scanning is enabled only while the list is open. SSIDs are PlainText and elided. States (StateMessage, docs/specs/ui.md, States): "Searching for networks…" with the shared Spinner, then "No networks found" once a scan has found nothing for `quicksettings.wifiScanTimeoutMs` (10 s; a network that appears or Wi-Fi switched off and on starts the wait again); "Wi-Fi is off"; a failed join says "Could not join “name”." with one written sentence for its kind (NetworkManager's reason code to the log only), wrapped, never cut. The last row, "Wi-Fi Settings…", closes the panel and opens Settings › Wi-Fi. Without the network service or a Wi-Fi adapter the tile is hidden (the shell hides the control; Settings explains).
 - Bluetooth: paired devices with their battery if exposed; a click connects a device, or shows a connected one's details with Disconnect as a button (U11). Devices are not discovered or paired from here (no pairing flow): the empty list says "No paired devices" with "Pair a device in Bluetooth Settings.", and the last row, "Bluetooth Settings…", opens that pane. A connection or disconnection that falls back (Connecting, then Disconnected) or has not arrived after `quicksettings.bluetoothConnectTimeoutMs` (20 s) is said by the shell's failure notice in the Feed (`Failures`, docs/specs/ui.md, States), never silent.
@@ -116,7 +117,7 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
 - Night Light: a toggle tile (lot 6; it was a switch on the Display module's title line), driving `packaging/bin/grassfield-nightshift on|off|status` (interface unchanged: `status` prints `on` or `off`; hyprsunset behind it; `off` whenever hyprsunset does not run, and from nothing but a whole temperature it answered). Hidden when the helper or hyprsunset is missing. The state is read each time Quick Settings opens and after each change (no event source). The dev guard refuses the change (hyprsunset is the owner's). A change the helper reports as failed is said by the shell's failure notice (`Failures`). `shell/services/NightShift.qml`.
 - Slider IPC (acceptance CC5/6): `qs ipc call controlcenter volume <0..1>` and `brightness <0..1>` make the same calls as the sliders (the dev guard answers `refused: dev guard`); `volumeLevel` and `brightnessLevel` read what the sliders show. Volume scale: PipeWire stores a linear channel volume; `wpctl`, pavucontrol and the volume keys use the cubic one (`wpctl get-volume` 0.50 is linear 0.125), and Quickshell's `PwNodeAudio.volume` already speaks the cubic one (measured nested: raw 0.007994, `wpctl` 0.20, `PwNodeAudio.volume` 0.20). The shell reads and writes it as is everywhere (sliders, menu bar label, OSD, `volumeLevel`; `Audio.qml`), so the slider is perceptual and equals `wpctl`; `volumeLevel` reads the real sink even under visual fixtures (`Audio.deviceVolume`), not the fixed 0.50. Test hooks: refused (`refused`) outside a dev session (docs/specs/security.md "IPC surface", SEC-04). Test: `tests/shell/cc_sliders_ipc.sh` (nested). The write half of the acceptance is the owner's L2 check with the sliders themselves (drag, then `wpctl get-volume @DEFAULT_AUDIO_SINK@` / `brightnessctl -m get`).
 - State IPC (dev only, read-only): `qs ipc call controlcenter state` answers JSON `{appearance, dark, transparency, reduceTransparency, reduceMotion, calm, nightShift}` (`nightShift` is `hidden` without the helper or hyprsunset, else `on`/`off`), what the shell applies. Used by `tests/visual/flow-quicksettings.sh` and `flow-settings.sh`.
-- Sound: output and input device lists (PipeWire), default checked; an empty list says "No output devices" or "No input devices" (StateMessage); the last row, "Sound Settings…", opens that pane.
+- Sound: the volume of each app that plays (`docs/specs/menubar.md`, Sound menu), then output and input device lists (PipeWire), default checked; an empty list says "No output devices" or "No input devices" (StateMessage); the last row, "Sound Settings…", opens that pane.
 - Dev guard (`GRASSFIELD_DEV=1`): Wi-Fi/Bluetooth/airplane toggles, connects, device switches and mute are not executed (logged as `dev guard: ... suppressed`, a "dev: not applied" line appears at the panel's foot); nothing ever changes the owner's audio (volume, mute, default output or input, volume keys), brightness, keyboard backlight or the Now Playing transport: every audio write goes through `Audio.backendWrite()`, which refuses before touching the backend (no exception path; `tests/shell/audio_dev_guard.sh`). A slider whose change is refused snaps back to the real value.
 - Known gaps: Bluetooth device lists are not exercised in the dev session guard keyboard backlight and Bluetooth device rows unverified on this hardware (no kbd LED, no paired devices).
 
@@ -128,7 +129,7 @@ Appearance offers Light, Dark and Auto in Quick Settings (Appearance detail) and
 ## Purpose and non-goals
 Quick settings backed by real services only (§5.8): NetworkManager (Quickshell Networking), BlueZ (Quickshell
 Bluetooth), PipeWire (Quickshell Pipewire), UPower, MPRIS, brightness via `brightnessctl` or logind
-`SetBrightness` (no root). Non-goals: file sharing between devices, display mirroring (no backend), privileged commands from QML.
+`SetBrightness` (no root). Non-goals: file sharing between devices, display mirroring (Settings › Displays has it), privileged commands from QML.
 
 ## Functional requirements
 1. CC1 Wi-Fi tile: on/off, current SSID; expand → scan list, connect to known/open networks; secured new
@@ -164,13 +165,11 @@ Missing service → tile hidden with a note in the spec, never a fake toggle.
 - Lot 6 (2026-12-02) was checked offscreen only (`tests/unit/tst_quicksettings.qml`, `tst_cclabels.qml`, `tst_ccmodel.qml`,
   `tests/shell/quick_feed`, a dev render under Xvfb in light and dark, English and French): NOT on a compositor. Not verified: that
   Quickshell's blur region follows the panel's own `x` frame by frame while it slides in (the region names the panel item), the
-  slide's frames and P3, the pointer on the tiles and their tooltips, `just shot`. The French strings of `QuickSettings`,
-  `ToggleTile`, `PlateausToggle` and the changed ones wait for the catalog update (`just i18n-update`): the component was renamed,
-  so its strings changed context.
+  slide's frames and P3, the pointer on the tiles and their tooltips, `just shot`.
 - Wi-Fi Enterprise (802.1X) and hidden networks are set up in Settings › Wi-Fi (docs/specs/settings.md). The captive portal's
   state and notification were run without a portal (the dev guard, `tests/shell/network_details`): NOT VERIFIED on a real one.
 - An external display has a slider only when it answers DDC/CI (DDC/CI on in its menu, the `i2c-dev` module, access to
   `/dev/i2c-*`; CC5). The slider shows the level the shell last knew: a change made with the display's buttons or in Settings shows after
   the next brightness key. The `controlcenter brightness` and `brightnessLevel` IPC hooks still speak of the backlight only (dev
   session test hooks, where no display is asked over DDC/CI).
-- No file sharing between devices, no display mirroring.
+- No file sharing between devices; mirroring a display is in Settings › Displays.

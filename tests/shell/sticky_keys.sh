@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sticky Keys (A8-18, ADR-0083): the xkb option grassfield:sticky_keys, compiled by the libxkbcommon that Hyprland uses from the
+# Sticky Keys (A8-18, ADR-0097): the xkb option grassfield:sticky_keys, compiled by the libxkbcommon that Hyprland uses from the
 # folder the package installs (packaging/xkb/grassfield, an extension of xkeyboard-config). A modifier key pressed and let go holds
 # for the next key, two presses hold it until a third, and held down it works as always: with a French and an American keyboard, on
 # both sides, AltGr included, beside the options of Omarchy.

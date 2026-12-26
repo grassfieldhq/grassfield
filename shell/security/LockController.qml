@@ -351,10 +351,10 @@ QtObject {
         case "maxtries":
             return qsTr("Too many attempts. Try again later.");
         case "timeout":
-            return qsTr("Authentication timed out");
+            return qsTr("The password check didn’t answer. Try again.");
         case "abort":
             return "";
         }
-        return qsTr("Authentication error");
+        return qsTr("The password could not be checked. Try again.");
     }
 }

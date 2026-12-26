@@ -1,8 +1,8 @@
-# ADR-0083: Keys that are the person's own: shortcuts, sticky keys, input methods
+# ADR-0097: Keys that are the person's own: shortcuts, sticky keys, input methods
 
-Status: Proposed · Date: 2026-12-25 · Decider: owner (the second audit of 1.0.0-rc15, A2a-30, A8-18 and A12-01), design by the Settings
+Status: Accepted (2026-12-26, by the lead's delegation, to be confirmed by the owner; built, not published yet) · Number: ADR-0083 until 26 December 2026 · Date: 2026-12-25 · Decider: owner (the second audit of 1.0.0-rc15, A2a-30, A8-18 and A12-01), design by the Settings
 lot · Related: ADR-0002 (the bindings), ADR-0007 (the plugin's events), ADR-0031 (the files Settings writes for the session), ADR-0045
-(Omarchy's capabilities), ADR-0078 · Touches `config/hypr/grassfield/`, the compositor plugin, the shell's bar and Settings
+(Omarchy's capabilities), ADR-0098 · Touches `config/hypr/grassfield/`, the compositor plugin, the shell's bar and Settings
 
 ## Context
 
@@ -42,6 +42,6 @@ those names, which write no kanji, and Omarchy's own switch and sign belong to i
 
 - A session without any of the three runs nothing more than before: no process, no option, no event.
 - Undo: delete `shortcuts.lua` (or Put All Back); switch Sticky Keys off; Remove in Input Sources (the packages stay installed).
-- Super+I, which Omarchy's command names at its end, is the application's here (ADR-0078): the sheet says Ctrl+Space before the terminal opens.
+- Super+I, which Omarchy's command names at its end, is the application's here (ADR-0098): the sheet says Ctrl+Space before the terminal opens.
 - A new action of Grassfield can be changed as soon as its description is in a group of `Bindings.js`; one bound without `bind()`, or whose
   keys must stay, goes in `OwnShortcuts.FIXED`.

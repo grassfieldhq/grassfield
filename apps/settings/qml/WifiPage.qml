@@ -361,7 +361,7 @@ SettingsPage {
         CurrentNetworkRow {
             visible: root.listsShown && root.current !== null
             name: root.current ? root.current.label : ""
-            status: !root.connected ? qsTr("Connecting…") : root.signIn ? qsTr("Sign-in needed: no internet until you sign in") : qsTr("Connected")
+            status: !root.connected ? qsTr("Connecting…") : root.signIn ? qsTr("This network wants you to sign in. No internet until then.") : qsTr("Connected")
             joining: !root.connected
             signIn: root.connected && root.signIn
             onSignInRequested: root.openSignIn()

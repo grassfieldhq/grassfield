@@ -25,7 +25,7 @@ check bash -c 'grep -q "readonly property int exitDuration: Tokens.motionNormal"
   && grep -q "readonly property bool interactive: shown$" "$0" \
   && grep -q "readonly property bool leaving: !shown && presence > 0$" "$0"' shell/platform/PanelMotion.qml
 
-for f in shell/overlay/QuickSettings.qml shell/overlay/NowPlayingPopover.qml shell/overlay/OngoingPopover.qml shell/overlay/EmojiPanel.qml; do
+for f in shell/overlay/QuickSettings.qml shell/overlay/NowPlayingPopover.qml shell/overlay/WorldClockPopover.qml shell/overlay/OngoingPopover.qml shell/overlay/EmojiPanel.qml; do
   desc="$f: leaves by its PanelMotion (its opacity, its slide), and the Overlay drives it"
   name=$(basename "$f" .qml)
   check bash -c 'grep -q "readonly property PanelMotion panelMotion: PanelMotion {" "$0" \
@@ -34,7 +34,7 @@ for f in shell/overlay/QuickSettings.qml shell/overlay/NowPlayingPopover.qml she
 done
 
 desc="Popovers appear at once and fade out where they stand; Quick Settings comes in and goes back to its edge"
-check bash -c 'for f in NowPlayingPopover OngoingPopover EmojiPanel; do
+check bash -c 'for f in NowPlayingPopover WorldClockPopover OngoingPopover EmojiPanel; do
     awk "/PanelMotion \\{/,/\\}/" shell/overlay/$f.qml | grep -q "enter: \"none\"" || exit 1
     awk "/PanelMotion \\{/,/\\}/" shell/overlay/$f.qml | grep -q "fades: true" || exit 1
   done

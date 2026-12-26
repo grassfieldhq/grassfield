@@ -149,7 +149,7 @@ Scope {
         if (degraded && !noticeWanted) {
             console.warn("grassfield-idle: lock before sleep is not guaranteed (inhibitor failures " + inhibitorFailures + ", watcher failures " + watcherFailures + "); user notified, retrying every " + IdleModel.SLOW_RETRY_MS / 1000 + " s");
             noticeWanted = true;
-            root.postNotice(qsTr("The screen may not lock before sleep"), IdleModel.degraded(watcherFailures) ? qsTr("Grassfield cannot see when the computer goes to sleep. Lock the screen yourself (Super+Control+Q) before you leave the computer.") : qsTr("Grassfield cannot delay sleep until the screen is locked. Lock the screen yourself (Super+Control+Q) before you close the lid."));
+            root.postNotice(qsTr("The screen may not lock before sleep"), IdleModel.degraded(watcherFailures) ? qsTr("Grassfield cannot see when the computer goes to sleep. Lock the screen yourself (Super+Ctrl+Q) before you leave the computer.") : qsTr("Grassfield cannot delay sleep until the screen is locked. Lock the screen yourself (Super+Ctrl+Q) before you close the lid."));
         } else if (!degraded && noticeWanted) {
             console.info("grassfield-idle: lock before sleep available again");
             noticeWanted = false;

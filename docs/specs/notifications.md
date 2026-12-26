@@ -29,7 +29,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   allowed apps.
 - **Le Fil / The Feed** opens from the clock in the menu bar (click), `Super+Ctrl+H` or IPC: a column `notification.centerWidth`
   wide at the right edge under the bar, every surface in it Mist of the notification class. It comes in from the screen's right
-  edge over `motion.panel` on `motion.curvePanel` (its control point 1.04 is the "slight overshoot" of R-7.7); under Reduce
+  edge over `motion.panel` on `motion.curvePanel` (its control point 1.08 is the "slight overshoot" of R-7.7, Q-23); under Reduce
   Motion it fades in where it stands within `motion.reducedMax` and its cards only fade (R-7.3). Closed, it leaves back towards
   that edge over `motion.normal` on `motion.curveExit` (lot D; under Reduce Motion a fade where it stands within
   `motion.reducedMax`): its content stays loaded and its layer mapped until the exit ends, while its input mask and keyboard
@@ -104,6 +104,32 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   header, Show Less, the focus following), `tests/unit/tst_notifcenter.qml` (the head's Tab stops), `tst_glassclasses.qml`,
   `tst_motionroles.qml`, `tests/shell/reduce_motion_wiring.sh`, `tests/shell/focus_ring_wiring.sh`, `tests/shell/notif_sender` (the
   sender, what was not seen, undo, a repeated alert).
+
+## Timers and reminders
+(audit of 2026-12-25, A11-41; `shell/notifications/Countdowns.qml`, `CountdownsLogic.js`, `FeedCountdowns.qml`; tests: `tests/unit/tst_countdowns.qml`,
+`tests/unit/tst_ongoing.qml`, `tests/shell/countdowns`.)
+
+- **Asked in words**, in English or in French whatever the session's language. In Search: "timer 10 min", "minuteur 1h30 gâteau",
+  "reminder 3 pm call Awa", "rappel demain 9 h dentiste", "remind me in 20 min to…", "10 min timer": the first row says what it
+  understood and until when, Return sets it. In the Feed (a click on the clock) the card under the head holds a field where the word may be
+  left out ("10 min pasta", "15 h appeler Awa"), with what was understood under it as one types. "New Timer or Reminder" in Search opens
+  the Feed on that field. A timer lasts a second to 24 hours, a reminder is at most a year away, 24 wait at most. An hour that has passed
+  today is tomorrow's; "at 3" where hours are said twice a day is read in the daytime. A day without an hour is the morning
+  (`notification.calmTomorrowHour`).
+- **Seen**: a timer is an activity in progress of the menu bar (`menubar.md`, 6c: glyph, time, capsule, popover with Stop); it counts
+  whole minutes, the seconds in the last one, and always the seconds where the capsule or the popover shows it. A reminder joins the bar
+  in its last hour; before, it is in the Feed's card, which lists everything that waits, each with an x.
+- **At the hour**: a notice that shows under Calm and stays, "Stop" on it, and the chosen alert sound (at half volume at least, even where
+  the alerts are at 0; the output's volume and mute rule), again every `notification.ringEveryMs`, `notification.ringCount` times. One
+  step ends it: Stop, a click, the x, Clear All. The edge of the screen flashes where the visual alert is on. Under the lock the sound plays and
+  the notice waits.
+- **Nothing is lost**: the state is `$XDG_STATE_HOME/grassfield/countdowns.json` (0600; the text goes to the writer through standard input,
+  never on a command line). After a restart of the shell, a sleep or a new session, what was due rings at once; more than a minute late, the
+  notice says the hour it was for. The computer is not woken from its sleep for a timer (known limit).
+  A write that fails is tried again (`notification.countdownRetryMs`, doubled each time): what has rung does not ring again at the next
+  session.
+- **Cost** (gate P1): one wake-up, at the next hour. While something waits the shell also looks when the menu bar's minute changes, which
+  is what finds a timer after a sleep (within 10 s). Nothing runs without a timer.
 
 ## Purpose and non-goals
 Single `org.freedesktop.Notifications` server for the session (Quickshell `Quickshell.Services.Notifications`),
@@ -238,7 +264,7 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   and stays actionable while the sender keeps the notification alive. x / drag-dismiss calls `dismiss()` (sender told "dismissed"),
   the entry stays in the Center as non-actionable. A sender `CloseNotification` removes the entry. Invoking an action or the default
   click clears the entry unless `resident`. Max 5 banners visible; older ones wait in the queue, at most `Notifications.bannerQueueMax` (20; the oldest non-critical leaves the queue first, the entry stays in the Center). A banner pushed back into the queue by a newer one leaves as a dismissed one does (slide, fade, close) before its slot empties (audit B-11); at most 5 exits play at once. The stack (`BannerStack.qml`, inside the `Banners.qml` window) holds the cards `spacing.lg` from the screen's right edge and `BannerStack.sideRoom` (the notification shadow's reach, `shadow.notificationBlur`) inside the window's left side, so their shadow fades out inside the surface (UI audit of 2026-12-12, O10). It syncs once per event-loop turn, with its live rows indexed by key, and judges every banner's glass over the stack at rest (`restHeight`, audit B-02). A replacement (replaces_id) is one update per turn whatever properties changed (summary, body, actions, urgency, expire_timeout, image, app icon, app name; audit B-09, B-12): the banner takes the replacement's own timeout, one raised to critical shows through Quiet and stays, one lowered from critical under Quiet loses its banner; a replacement that changes nothing emits no signal from Quickshell and is not seen. The attached picture is drawn once into a Canvas the thumbnail's size, cropped and rounded, and the full picture is let go (audit B-19: Quickshell's image provider ignores the requested size).
-- Actions: first 3 non-default actions are buttons, the rest appear after "More" (inline expansion, not a menu). macOS shape (docs/audits/visual-tahoe-2026-10-25.md § Banners — close, 7/10): equal-width capsules 22 pt tall (`notification.actionHeight`), 8 pt apart (`spacing.sm`), under the text; the close badge is 20 pt.
+- Actions: first 3 non-default actions are buttons, the rest appear after "More" (inline expansion, not a menu). Shape: equal-width capsules 22 pt tall (`notification.actionHeight`), 8 pt apart (`spacing.sm`), under the text; the close badge is 20 pt.
 - Click on a banner/row runs `default` and focuses a window of `desktop-entry` when one is open.
 - The Feed's column (Le Fil): separate full-screen transparent window (Esc and click outside the cards close, the menu bar strip stays clickable so the
   clock toggles it). Groups by app name, newest first. A group of two or more that is not opened shows its newest card (`notification.centerGroupCollapsed` 1, `Notifications.groupCollapsed`) with no header, and on the last card it shows the line "N more" (`NotificationList` delegate `collapsed`, `moreCount`; the stack of cards drawn behind the front one, `notification.stack*`, went in lot 6). The line is the group's Show All (accessible name "Show All (n)", Tab stop, Space or Return): it opens the group, which then shows every card with the header (app name, Counter, Show Less, Clear All) on the first. A click elsewhere on the card still runs its default action (the focus tests rely on the card's own action). The focus tests (`tests/shell/notif_center_list`, `notif_clear`) drive their scenes with groups of three collapsed cards (`Notifications.groupCollapsed = 3`; the focus invariant does not depend on the count) and scene 37 covers the product's groups. Every card, each widget
@@ -421,11 +447,6 @@ Not verified: transparency 0.6, Reduce Motion, two outputs, the fr strings on sc
 ## Known limitations
 - Inline reply depends on Quickshell support; otherwise hidden (not faked). Not offered in M2 (`inlineReplySupported: false`).
 - No per-app notification sounds in M2.
-- Lot 6 (2026-12-02): the Feed's head, the "N more" line, the worded Clear All of a group and the Feed's entrance were checked
-  offscreen only (`tests/unit/tst_feedform.qml`, `tests/shell/quick_feed`, `notif_center_list`, `notif_center_random`,
-  `notif_clear`, a dev render under Xvfb in light and dark): NOT on a compositor (the blur under the head, the slide's frames,
-  the pointer on the head's switch, `just shot`), and NOT in French on screen: the strings of `Feed`, `FeedHead` and the new ones
-  of `NotificationList` wait for the catalog update (`just i18n-update`).
 - Banner pointer interactions (hover pause, x button, drag dismiss) were NOT verified with a real pointer. The Feed's
   clear model (hover x on a card, group x growing into Clear All, Show Less, slide-out) was verified with `scripts/dev/pointer.sh` on the
   nested private bus (2026-10-19); the nested compositor draws few frames while idle, so the slide-out can look frozen in a capture taken
@@ -436,7 +457,7 @@ Not verified: transparency 0.6, Reduce Motion, two outputs, the fr strings on sc
 macOS keeps one "Show previews" default (Always, When Unlocked, Never) and lets every app override it. Grassfield does the same; the earlier decision that the single global key was the whole requirement is superseded, and the global key stays as the default.
 - Keys: `notifications.previews` (default `unlocked`) and `notifications.appPreviews`, a list (at most 200) of `{app, previews}`; `app` is the sender's name (`Notification.appName`, the key the Feed groups by, compared without case or surrounding blanks), `previews` is `always`, `unlocked` or `never`. An app without an entry follows the global key. Rules in one copy: `ui/Grassfield/Ui/NotificationPrefs.js` (shell store, Settings, notification service); schema `config/schema/grassfield.schema.json`.
 - Effect (`Notifications.bodyFor(bodyHtml, appName)`, banners and the Feed): `never` hides the title and the text: the app name is the title and a generic "Notification" line replaces the body, in banners and in the Feed (`Notifications.summaryFor`, `bodyFor`); the sender's image and action buttons are hidden with them (only the app icon shows, and only a plain theme-icon name: a path or URL given as `app_icon`, such as a photo, falls back to the generic icon; `imageFor`, `appIconFor`, `actionsFor`); the history file keeps the real text; `always` shows it; `unlocked` hides it while the session lock is on (`Lock.locked`, shell/security/lock) and shows it again after unlocking. The lock screen itself never shows notifications (N10).
-- Settings > Notifications: "Show previews" (global) and "Application Notifications", one row per app that opens the app's sub-pane (Alert style; Show previews: Default / Always / When Unlocked / Never; macOS 27 layout since 2026-10-26, docs/specs/settings.md). Quiet is in Settings > Focus (to be named Calm with the Settings app's lexicon pass). The apps are the senders the shell has seen: the shell writes their names (never text) to `$configDir/notification-apps.json` (`{"apps": [...]}`, rewritten 500 ms after the set changes); apps that have a setting stay listed. Tests: `tests/unit/tst_notifprefs.qml`, `tests/shell/settings_roundtrip`.
+- Settings > Notifications: "Show previews" (global) and "App Notifications", one row per app that opens the app's sub-pane (Alert style; Show previews: Default / Always / When Unlocked / Never; macOS 27 layout since 2026-10-26, docs/specs/settings.md). Quiet is in Settings > Focus (to be named Calm with the Settings app's lexicon pass). The apps are the senders the shell has seen: the shell writes their names (never text) to `$configDir/notification-apps.json` (`{"apps": [...]}`, rewritten 500 ms after the set changes); apps that have a setting stay listed. Tests: `tests/unit/tst_notifprefs.qml`, `tests/shell/settings_roundtrip`.
 - Replacing notifications (same id) update the entry and restart the banner timer, but do not re-show a banner that already expired.
 - Relative times refresh every 30 s.
 - `appIcon` names resolve through the icon theme only; a missing icon shows a bell tile.

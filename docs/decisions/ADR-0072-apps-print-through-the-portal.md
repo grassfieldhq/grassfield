@@ -1,6 +1,6 @@
 # ADR-0072: Grassfield's own apps print through the Print portal
 
-Status: Proposed · Date: 2026-12-10 · Decider: owner (decision Q-32, 10 December: "Fichier › Imprimer… et Super+P dans la
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed · Date: 2026-12-10 · Decider: owner (decision Q-32, 10 December: "Fichier › Imprimer… et Super+P dans la
 Visionneuse et Mémos, sur la feuille d'impression recomposée"), design by the apps engineer · Related: ADR-0035 D-7 (the
 Print portal and its sheet), ADR-0019 (run mode), ADR-0068 · Number: 0072 (the next free number: `docs/decisions/` ends at
 ADR-0071; renumber at merge if another change took it)

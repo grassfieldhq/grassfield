@@ -104,8 +104,10 @@ i18n-update:
 check-inventory:
     python3 -I tests/ci/inventory.py
 
-# The gfc/1 table in ADR-0007 = the compositor code = what the shell reads; every qmldir change of Grassfield.Ui has a changelog line.
+# The gfc/1 table in ADR-0007 = the compositor code = what the shell reads; every qmldir change of Grassfield.Ui has a changelog line;
+# every file, token, setting and shortcut a specification names exists.
 check-contracts:
+    python3 -I tests/ci/doc_refs.py
     python3 -I tests/ci/gfc_parity.py --selftest
     python3 -I tests/ci/gfc_parity.py
     python3 -I tests/ci/ui_api.py --selftest

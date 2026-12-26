@@ -2,8 +2,8 @@
 
 ## Purpose
 One place that says how a key of the session is chosen, on any keyboard, and what the person is told of it. The actions themselves
-belong to their modules (`tiling.md`, `stages.md`, `switcher.md`, `osd.md`…); the words are ADR-0078 (Super is the command key of the
-applications, Super with Ctrl is the shell's) and the owner's decisions Q-60 and Q-61.
+belong to their modules (`tiling.md`, `stages.md`, `switcher.md`, `osd.md`…); the words are ADR-0098 (Super is the command key of the
+applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and Q-61.
 
 ## Functional requirements
 1. **KS1 A sign follows the keyboard.** A shortcut named by a sign (`-`, `=`, `+`, `/`, `,`, `[`, `]`) is on the key that carries the sign,
@@ -30,7 +30,11 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-60 and
    Shift+S (capture) and Super with the arrows (left, right, fill, back to the size before); Ctrl keeps the application's commands.
 10. **KS10 The hardware keys.** Volume, brightness and keyboard light as in `osd.md`; Play, Pause, Next and Previous act on the player the bar shows,
     under the lock too; the microphone's key turns it off or on and says so (`osd.md` O11); the keyboard light's and the trackpad's
-    keys run Omarchy's commands. **The power button** asks: Sleep (the default), Restart, Shut Down or Cancel. Nothing counts down and nothing
+    keys run Omarchy's commands. **The trackpad off** (audit of 2026-12-25, A11-41): its key, Settings › Trackpad and
+    Search do the same thing, by Omarchy's `omarchy-device-touchpad`; the shell follows the file that command keeps and says the change on the
+    screen (`osd.md`, O13). Nobody is left without a pointer (`shell/services/Touchpad.qml`): when the last mouse goes, and when a session
+    starts without one, the trackpad comes back; Settings turns it off only while something else moves the pointer; off by its key or
+    by Search with no mouse, the same key or Search brings it back. **The power button** asks: Sleep (the default), Restart, Shut Down or Cancel. Nothing counts down and nothing
     happens without a choice; a second press takes the question away; under the lock the button puts the computer to sleep. (Omarchy
     has logind leave the button to the session: without this it did nothing but the long press, which cuts the power.)
 11. **KS11 The Desktops** are numbered as the row shows them, on the display in use: Super+Ctrl+2 goes to "Desktop 2", whatever Hyprland calls it
@@ -47,7 +51,7 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-60 and
 14. **KS14 A slow start** loses no shortcut. Hyprland 0.57 stops a configuration that takes more than 1.5 s to read and goes on with what it read; the
     shortcuts come late in it. `config/hypr/grassfield/whole.lua`, loaded first, sees it once the reading has ended and has it read again
     (everything is in memory by then), twice at most per session.
-15. **KS15 The person's own shortcuts** (ADR-0083, `config/hypr/grassfield/shortcuts.lua`) are applied to the keys KS1 to KS7 chose for the keyboard in
+15. **KS15 The person's own shortcuts** (ADR-0097, `config/hypr/grassfield/shortcuts.lua`) are applied to the keys KS1 to KS7 chose for the keyboard in
     use, not before: a change is known by the action and the key it has there (on a French keyboard Super+Shift+: for the list of shortcuts),
     and `keys.lua` says which names are one key. The other keys of an action (a second layout's, Alt+F4, F1, the keypad's) go with the first
     one. Changing a shortcut never moves another one: the keys are chosen as if nothing had changed, then a key given to an action is

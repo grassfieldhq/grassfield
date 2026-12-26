@@ -1,5 +1,5 @@
 #!/bin/sh
-# "Change User" on the lock screen (ADR-0082; cahier des charges section 6.8): a login screen on another console of this computer, for
+# "Change User" on the lock screen (ADR-0096; cahier des charges section 6.8): a login screen on another console of this computer, for
 # another person, while the session that asked stays locked where it is.
 # R12: runs as root, from grassfield-switch-user.service and grassfield-greetd@.service. Security review required for any change.
 #

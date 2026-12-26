@@ -40,9 +40,9 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/grassfield/grassfield-hold-helper</annotate>
   </action>
   <action id="org.grassfield.packages.update-system">
-    <description>Update this computer's software</description>
+    <description>Update this computer’s software</description>
     <description xml:lang="fr">Mettre à jour les logiciels de cet ordinateur</description>
-    <message>Authentication is required to update this computer's software</message>
+    <message>Authentication is required to update this computer’s software</message>
     <message xml:lang="fr">Une authentification est nécessaire pour mettre à jour les logiciels de cet ordinateur</message>
     <defaults>
       <allow_any>no</allow_any>

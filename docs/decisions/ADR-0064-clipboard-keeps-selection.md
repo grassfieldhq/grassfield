@@ -1,5 +1,5 @@
 # ADR-0064: The clipboard helper keeps the clipboard it serves when the shell goes
-Status: Proposed (audit round 2, fluidity note "helper loss on shell restart") · Date: 2026-11-19 · Decider: owner (via the audit brief)
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed (audit round 2, fluidity note "helper loss on shell restart") · Date: 2026-11-19 · Decider: owner (via the audit brief)
 
 ## Context
 grassfield-clipboard-helper (ADR-0034) is one process per shell, a child of Quickshell with PR_SET_PDEATHSIG, in the shell's

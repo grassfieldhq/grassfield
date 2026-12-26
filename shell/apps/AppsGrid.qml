@@ -76,7 +76,7 @@ GridView {
     // dragged every row stays: the cell that holds the pointer must not be reused as the grid scrolls.
     cacheBuffer: dragItem !== null ? Math.max(cellHeight, contentHeight) : cellHeight
     Accessible.role: Accessible.List
-    Accessible.name: qsTr("Applications")
+    Accessible.name: qsTr("Apps")
 
     model: ScriptModel {
         id: scriptModel

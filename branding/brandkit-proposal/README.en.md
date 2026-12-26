@@ -15,7 +15,7 @@ A summit and a nearer relief, standing on one line, evoke the highlands of the G
 - `symbol-black`, `symbol-white`, `symbol-green`: the symbol alone, respectively for light backgrounds, dark backgrounds and brand uses on light backgrounds.
 - `lockup-horizontal-black/white`: the main signature with the name, for the website, documents and communications.
 - `lockup-stacked-black/white`: the centred signature, for vertical compositions.
-- Each variant is provided as an editable SVG and as a transparent PNG exported 1,024 px wide. The SVG signatures use Inter text: install Inter or convert the text to outlines before sending to a printer. The PNG keeps the local rendering.
+- Each variant is provided as an editable SVG and as a transparent PNG exported 1,024 px wide. In the signatures the name is set in Fraunces, already converted to outlines: the SVGs show and print the same everywhere.
 
 **Proposed clear space:** keep free space around the symbol of at least 20 % of its height. For a signature, apply the same margin around the whole. Do not distort, slant or frame the symbol, and do not add a shadow, an outline or a gradient to it. On a photo, place the logo in a calm area with enough contrast; otherwise use a plain surface.
 
@@ -25,20 +25,24 @@ A summit and a nearer relief, standing on one line, evoke the highlands of the G
 
 ## Colours
 
+Palette v2 (owner decision Q-16 of 1 December 2026, `docs/cahier-des-charges.md` § 1; the values are in `ui/tokens/tokens.json`, `color.brand`).
+
 | Role | Colour | Use |
 |---|---|---|
-| Ink | `#101915` | Text, symbol on light backgrounds |
+| Ink | `#0C1A15` | Text, symbol on light backgrounds |
 | White | `#FFFFFF` | Light background, symbol on dark backgrounds |
-| Grassfield green | `#26763F` | Main accent, logo on light backgrounds; the product's existing light accent |
-| Light green | `#4FB36B` | Accent on dark backgrounds; the product's existing dark accent |
-| Light surface | `#F4F7F2` | Proposed communication background |
-| Forest | `#173C2B` | Proposed communication background |
+| Vert Grassfield | `#27723F` | Main accent, logo on light backgrounds |
+| Vert lumière | `#52AE71` | Accent on dark backgrounds |
+| Forêt | `#173C2B` | Deep grounds |
+| Surface claire | `#F4F7F2` | Communication background |
+| Terre | `#9B4A35` | A warm touch, rare |
+| Or, Ocre, Sauge, Lichen, Ardoise, Lac | `#E7C87A`, `#836431`, `#6E967C`, `#A9BDB1`, `#3E5A73`, `#2F5878` | Illustrations, secondary fills |
 
-Computed contrasts: ink/white **17.92:1**, Grassfield green/white **5.61:1**, light green/ink **6.82:1**. Check every other combination and the real states of the interface; do not convey information by colour alone. The colours proposed for communication do not change the application's tokens.
+Computed contrasts: ink/white **17.88:1**, Vert Grassfield/white **5.89:1**, Vert lumière/ink **6.52:1**, white/Forêt **12.23:1**. Check every other combination; do not convey information by colour alone.
 
 ## Typography
 
-**Inter**: headings in SemiBold, text in Regular or Medium. Fallback font: the system sans-serif; the project uses Liberation Sans if Inter is not installed. Keep a simple hierarchy: heading 48/52, subheading 24/30, body 16/24 px as a web starting point. The provided signature uses Inter SemiBold; its SVG display depends on the installed font. The font is not distributed in this kit: check its licence and the version used before distribution.
+**Fraunces** for headings and for the name (cahier R-5.3.2, § 9): weight 500, softness 50, “wonky” off, optical size following the size. **Inter** for everything else, in Regular or Medium. Keep a simple hierarchy: heading 48/52, subheading 34/39, body 16/24 px as a web starting point. In the lockups the name is drawn as outlines, not text: no font is needed to show or print them. The board reads Fraunces from the repository (`ui/Grassfield/Ui/fonts/`, its OFL licence beside it); Inter is not distributed in this kit.
 
 ## Tone and applications
 

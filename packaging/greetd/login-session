@@ -3,7 +3,7 @@
 # by the user's choice, Omarchy's session. greetd runs it on the login screen's console, so its output goes to the journal
 # (identifier grassfield-session) instead of onto the screen. A fixed command: the greeter never starts anything else.
 #
-# A person who already has a graphical session on this computer's seat goes back to it (ADR-0082: someone pressed "Change User" on its
+# A person who already has a graphical session on this computer's seat goes back to it (ADR-0096: someone pressed "Change User" on its
 # lock, and they came back through a login screen), never into a second one beside it. logind only puts it on screen: it is
 # locked, and stays so until its own lock takes their password. The greetd of consoles 7 to 9 (grassfield-greetd@.service) then keeps
 # its login screen in the background. greetd.service's own would show its login screen at once, over that session: there this one

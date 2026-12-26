@@ -144,7 +144,7 @@ selection").
    View As, Sort By, Show Hidden Files). The toolbar Action menu offers the same items. Submenus (Open With, View As,
    Sort By) open to the left of the menu, or move up, when they would leave the window (`PopupMenu.bounds`).
 9. F9 The card (Show Card; the Get Info window before lot 6): icon/thumbnail, name, kind, size (folders: `KIO::directorySize`), where, created, modified,
-   opened, link target, owner, group, permissions, access (read only).
+   opened, link target, owner, group, permissions, and Sharing & Permissions, which can be changed for one's own files (`FilesApp`, ADR-0028).
 10. F10 Window: tabs (section "Tabs and windows": Ctrl+T, Ctrl+W, Ctrl+Shift+W, Ctrl+Alt+W, Ctrl+Tab, Ctrl+Shift+[ ],
     Ctrl+Shift+T, Ctrl+Alt+Shift+T, middle click, drag), new window (Ctrl+N), back/forward (Ctrl+[ / ],
     Alt+Left/Right, a mouse's side buttons and the XF86Back / XF86Forward keys: `HistoryButtons.qml`, over every view and the
@@ -490,16 +490,13 @@ installed (not built here).
   application shows once the folder is listed again (KIO's refresh does not always report attribute changes).
   Symbolic links, items in the Trash, remote items and filesystems without user extended attributes cannot be tagged
   (the row says why). Copies keep their tags (KIO copies extended attributes); a copy made by another tool may not.
-- Preview pane: no Markup (Grassfield has no annotation editor); rotation covers JPEG, PNG and BMP only and is not part
+- Preview pane: no Markup (the Capture app has the annotation editor); rotation covers JPEG, PNG and BMP only and is not part
   of Undo; the gallery's preview changes in place without the macOS slide.
 - Space does not close a Glance from Files by itself; the Glance window has the focus and closes on Space/Esc.
 - KIO's questions are Grassfield sheets since ADR-0035 step 4a (docs/specs/system-dialogs.md section 9): file-exists
   conflicts, skips, certificates, a worker's messages; a document with no application gets a notice until the Choose
   Application sheet of ADR-0035 D-5; Undo keeps a copy changed since it was made and says so. Paste takes items only
   (text or an image on the clipboard is not pasted, as the Finder).
-- Terminal applications (for example `nvim.desktop`, the default for text files here) fail to open: KIO starts them
-  through `kdeglobals` `[General] TerminalApplication` (default konsole, not installed on Omarchy). Observed in a
-  nested run as the banner "Terminal konsole not found…". Workaround: set `TerminalApplication` (owner config).
 - Open With lists the registered applications, then Other… (the Choose Application panel, Recommended or All Applications);
   Get Info's Open with (its section header, SectionHeader, as Sharing & Permissions') ends with Other… for every document, and Change All… then makes the chosen application the default
   even when its desktop file does not list the type (gio, xdg-mime and KService honour a `[Default Applications]` entry
@@ -525,12 +522,10 @@ installed (not built here).
 - The path bar shows home-relative paths inside home, otherwise from `/` ("Computer"); long paths are clipped on the left.
 - The sidebar's Trash shows `trash-full` when the trash holds items (Grassfield's symbol, whatever the icon theme).
 - Accessibility tree not verified with a screen reader (no AT-SPI bus in the nested session).
-- French catalog: `translations/grassfield_fr.ts` (gate I1, `just check-i18n`).
-
 - Combined PR 3–5: an alias is a symbolic link (it breaks when the original moves; Make Alias is undoable, one step per command: see the undo note below);
   Get Info changes only one's own items (ADR-0028's administrator path is not built); Open with has no per-document
-  choice (Linux associates applications with types: the pop-up stages Change All…); Connect to Server's password dialog is
-  kiod's (F-9); Compress makes zip only and Expand asks for no password (ADR-0029); the copy window shows no amounts for a
+  choice (Linux associates applications with types: the pop-up stages Change All…); Connect to Server asks for the password on
+  Grassfield's sheet (`bridges/prompter`, KioServer); Compress makes zip only and Expand asks for no password (ADR-0029); the copy window shows no amounts for a
   paste (KIO::PasteJob forwards none); Empty Trash is never run by an automated test (KIO's empty-trash job empties every
   volume's trash).
 
@@ -549,7 +544,7 @@ selection and keyboard focus measured, A2 in both appearances.
 PRs, kept here so the list is complete), "never" (impossible or excluded, with the reason).
 
 **References** (512 Pixels "Aqua Screenshot Library", macOS 27 Golden Gate release, 2 px per pt, listed in
-`docs/audits/ui-finesse-2026-10-25/tools/webref-urls.txt` and the library index; downloaded into the git-ignored
+the private notes of 25 October; downloaded into the git-ignored
 `design/reference/macos27/`, never committed; only numbers measured on them enter the repository). Short names below are
 the file names without the `27-Golden-Gate-` prefix: Finder-Home, Finder-Menu, Go-Menu, Finder-Gallery, Finder-Search,
 Finder-Get-Info, Finder-Network (column view), Finder-Go-To-Folder, Finder-Connect-to-Server, Finder-Replace (conflict),
@@ -611,7 +606,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-35 | Column view with a preview column; resizable columns | partial: the preview column (PR 2); fixed widths (moved: no reference for the column handles) | Finder-Network | — | — | later (resizing) |
 | FP-36 | Gallery view with the strip and an info panel | done (F15) | Finder-Gallery | — | — | — |
 | FP-37 | Preview pane in every view, View > Show Preview ⇧⌘P (name, kind, size, Information with Show More, Tags) | done (PR 2) | Finder-Gallery | — | — | 2 |
-| FP-38 | Quick actions in the pane: Rotate Left, Markup, More… | partial (PR 2): Rotate Left, More… > Rotate Right; no Markup | Finder-Gallery | JPEG: the EXIF orientation tag; PNG, BMP: Qt image I/O, lossless | Markup: no annotation editor (preview.md non-goals); WebP, HEIF, GIF, TIFF: no lossless turn here, no action | 2 |
+| FP-38 | Quick actions in the pane: Rotate Left, Markup, More… | partial (PR 2): Rotate Left, More… > Rotate Right; no Markup | Finder-Gallery | JPEG: the EXIF orientation tag; PNG, BMP: Qt image I/O, lossless | Markup: not in the pane (the Capture app annotates); WebP, HEIF, GIF, TIFF: no lossless turn here, no action | 2 |
 | FP-39 | Group By (None, Name, Kind, Application, Date Last Opened, Date Added, Date Modified, Date Created, Size, Tags) and Use Groups ⌃⌘0 | done (PR 2) except Date Added | Finder-Home (button) | FolderModel sections | Date Added: see FP-34 | 2 |
 | FP-40 | Sort By (Name, Kind, Date Last Opened, Date Added, Date Modified, Date Created, Size, Tags) within groups | done (PR 2, with Application) except Date Added | none | KFileItem times, tags | — | 2 |
 | FP-41 | Rubber band (lasso) selection in every view | done (PR 2: icon, grouped icon, list and column views; the gallery has none, as in the Finder) | none | — | — | 2 |
@@ -664,7 +659,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 |---|---|---|---|---|---|---|
 | FP-75 | Go menu places with Finder's shortcuts (Recents ⇧⌘F, Documents ⇧⌘O, Desktop ⇧⌘D, Downloads ⌥⌘L, Home ⇧⌘H, Computer ⇧⌘C, Network ⇧⌘K, Applications ⇧⌘A, Utilities ⇧⌘U), Recent Folders | done (combined PR 3–5): Documents ⇧⌘O, Desktop ⇧⌘D, Downloads ⌥⌘L, Computer ⇧⌘C, Network ⇧⌘K, Recent Folders (10, Clear Menu); Utilities ⇧⌘U: never (the Applications location has no category folders) | Go-Menu | — | AirDrop ⇧⌘R, iCloud ⇧⌘I, Shared ⇧⌘S: never | 4 |
 | FP-76 | Go to Folder ⇧⌘G: inline completion and a "Go to:" list of matching paths | done (combined PR 3–5): the panel measured on Finder-Go-To-Folder, inline completion (Tab, →), the Go to: list listed off the GUI thread, the recent folders while empty; Return opens the typed folder itself when it exists ("/" and "~/" open the root and the home folder, not their first subfolder) and completes only a partial path (an arrow key's choice is kept); a file's path opens its folder with the file selected (as the Finder); completion of local folders only (a URL is typed whole) | Finder-Go-To-Folder | `KUrlCompletion`-like listing (own, async) | — | 4 |
-| FP-77 | Connect to Server ⌘K: address field with history, Favorite Servers (+, −), Browse, Connect | done (combined PR 3–5): its own window measured on Finder-Connect-to-Server (address and history, Favorite Servers + −, Browse, Connect); no ? button (no help book) | Finder-Connect-to-Server | KIO `smb`, `sftp` (kio-extras), `ftp`, `webdav(s)` (KIO) | the password prompt is kiod's own dialog (decision F-9); other applications see the share through kio-fuse when installed, otherwise KIO hands them a temporary copy | 4 |
+| FP-77 | Connect to Server ⌘K: address field with history, Favorite Servers (+, −), Browse, Connect | done (combined PR 3–5): its own window measured on Finder-Connect-to-Server (address and history, Favorite Servers + −, Browse, Connect); no ? button (no help book) | Finder-Connect-to-Server | KIO `smb`, `sftp` (kio-extras), `ftp`, `webdav(s)` (KIO) | the password is asked on Grassfield's sheet (`bridges/prompter`); other applications see the share through kio-fuse when installed, otherwise KIO hands them a temporary copy | 4 |
 | FP-78 | Show hidden files ⇧⌘. | done (combined PR 3–5): ⇧⌘. (Ctrl+H stays) | none | KDirLister | — | 4 |
 | FP-79 | New Terminal at Folder | done: an item of the folder's and the background's context menus and of the File menu, Ctrl+Alt+T, opening the selected folder, else the folder shown, in the session's default terminal (dimmed for the Trash, a search, Applications, a server or a file) | Finder-Menu | `xdg-terminal-exec` (decision F-7) | the folder goes as `--dir` (each terminal's own working-directory option; a '/' after a trailing '=' because xdg-terminal-exec 0.14 drops it; no `--dir` for a name with a line break); the default terminal is chosen in Settings > Desktop & Dock > Default Apps | 4 |
 | FP-80 | Terminal applications open (Open With nvim) | done (combined PR 3–5): Terminal=true applications run behind xdg-terminal-exec | none | `xdg-terminal-exec` (F-7) | — | 5 |
@@ -816,7 +811,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   `hyprland-mimeapps.list` and `mimeapps.list`, then each `$XDG_CONFIG_DIRS` directory's desktop lists and `mimeapps.list`,
   e.g. `/etc/xdg`, then the deprecated `$XDG_DATA_HOME/applications` and each `$XDG_DATA_DIRS/applications`; the first list
   that names the type gives its default) names no default for it, or exactly the default Omarchy ships (`$OMARCHY_PATH/default/applications/mimeapps.list` and
-  `config/hyprland-mimeapps.list`, read as data; `/usr/share/omarchy` without the variable). An application chosen earlier
+  Omarchy's own `hyprland-mimeapps.list`, read as data; `/usr/share/omarchy` without the variable). An application chosen earlier
   (rc6's Change All… wrote `mimeapps.list` in the Grassfield session too; xdg-mime; KDE's and GNOME's dialogs) therefore keeps
   its documents, and without Omarchy's shipped list every default the user has counts as a choice (integrator review of
   c5dac3f3, L2; the full lookup order, re-review of 771cbddc, L3: Omarchy's own copy in `/usr/share/applications`, from
@@ -912,7 +907,7 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
   malformed and newer files with the choice waiting, 0600 under umask 000, a stale and a taken lock, a lock path that is a
   directory, a FIFO or a link refused at once, four processes
   writing at once, 68,000 entries under a time budget, changes that keep the mtime). Headless run of the real app (sway,
-  virtual keyboard and pointer, DBusMenu calls): `docs/audits/finder-parity-2026-10-26.md` § PR 1. The tab drag between
+  virtual keyboard and pointer, DBusMenu calls), 2026-10-26. The tab drag between
   two windows after the deferral is verified in the nested session by the integrator (not here).
 
 ## Preview pane
@@ -959,7 +954,7 @@ PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Ga
   links), one whose group, tags, ACLs or other attributes cannot be kept, a picture whose own orientation tag would no
   longer match, a file renamed, replaced or changed while it was being turned. WebP, HEIF, GIF and TIFF get no quick action (a lossy
   re-encode, a lost animation, or TIFF's compression and tags, which Qt does not write back, are never risked). Markup is
-  not offered: Grassfield has no annotation editor (`docs/specs/preview.md` non-goals). A turn is not part of Undo.
+  not offered: the annotation editor is the Capture app's. A turn is not part of Undo.
 - Tests: `tests/unit/files/tst_imagerotate.cpp` (the EXIF table, the kinds, the minimal segment, little-endian tags,
   broken files, a JPEG without EXIF keeps its tags and mode and leaves no temporary file, an in-place change keeps the
   inode, a PNG turned pixel by pixel, links, other kinds, animated PNGs and hard-linked files refused; misnamed pictures

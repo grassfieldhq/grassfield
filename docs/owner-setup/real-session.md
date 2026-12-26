@@ -1,9 +1,10 @@
 # Grassfield real-session test (L2), owner-run
 
-> **Since owner decision Q-30 (2026-12-10, ADR-0071 A-13) Grassfield no longer ships anything for SDDM**: its login screen is
-> the greetd greeter of ADR-0071 (Omarchy 4.6 and later). The SDDM steps below (the drop-in `/etc/sddm.conf.d/grassfield.conf`,
-> the "Grassfield (uwsm)" entry, restarting SDDM) describe installs from before that change; on a current install,
-> `grassfield-login-check` and [docs/install.md](../install.md) are the reference, and the TTY route stays the recovery path.
+> **Historical (October 2026).** This page describes the first tests on the owner's machine: Omarchy 4.0 with SDDM, before the change
+> of direction. Many of its forms, keys and names are gone. To install, repair, go back or uninstall, read
+> [docs/install.md](../install.md) ("If something goes wrong" replaces section 8 here). Still in use: building and installing from your
+> tree (section 3), the snapshot (sections 2 and 10) and what an uninstall leaves (section 9). SDDM is no longer supported (owner
+> decision Q-30, ADR-0071 A-13).
 
 Everything below is run by the owner. Agents install nothing and never touch your session. Verified read-only on
 2026-10-20 against: Omarchy 4, Hyprland 0.56.2-2, Quickshell 0.3.1, Qt 6.11.2, SDDM 0.21.0-7.
@@ -390,10 +391,9 @@ Also write down: time of the problem, what you pressed, which monitor.
 1. Wait 2 minutes if you typed 10 wrong passwords (`faillock`); `sudo faillock --user "$USER" --reset` clears it.
 2. Ctrl+Alt+F3, log in. `loginctl list-sessions` lists the sessions; the Grassfield one is the graphical session
    (`loginctl session-status <id>` shows Hyprland in its process tree).
-3. Restart the shell, which re-reads the lock marker and shows the lock screen again:
-   `systemctl --user restart grassfield-shell.service`. Return with Ctrl+Alt+F1/F2 (the VT of the session).
-   With packages older than 0.4.0-2, applications started from the Dock, Search, Apps or the desktop run inside the
-   shell's unit and this restart closes them (ADR-0011 amendment); from 0.4.0-2 each runs in a scope of its own.
+3. Restart the security process, which holds the lock (ADR-0041), re-reads the lock marker and shows the lock screen again:
+   `systemctl --user restart grassfield-security.service`. Return with Ctrl+Alt+F1 (the VT of the session). Restarting
+   `grassfield-shell.service` changes nothing about the lock.
 4. `loginctl unlock-session <id>` exists and its syntax is right, but **Grassfield does not listen for logind's Unlock
    signal** (nothing under `shell/` handles it), so it does not unlock. Do not rely on it.
 5. Last resort, loses open windows: `loginctl terminate-session <id>` (the Grassfield session id from step 2), or `systemctl reboot`.
@@ -405,13 +405,14 @@ TTY: start Omarchy (`reboot`).
 
 **Compositor extension off after a Hyprland update.** The extension only works with the Hyprland build it was compiled
 for (ADR-0009, "Amendment 2026-10-23"). When no build matches the Hyprland that runs, the session loads none: no
-titlebars/traffic lights, no minimize animation, no global menus, and one notice names the Hyprland version. Recovery, in
+title bars, no minimize animation, no global menus, and one notice names the Hyprland version. Recovery, in
 a terminal of the Grassfield session, as yourself (never with sudo; it refuses root):
 `grassfield-compositor-rebuild` (about a minute; it needs cmake, gcc, make and pkgconf: `sudo pacman -S --needed cmake gcc
 make pkgconf` if it says they are missing), then log out and back in. `grassfield-compositor-rebuild --check` tells which
 build matches, and why your own build is not used when it is not (every directory from `~/.cache` down to it must be
-yours, not writable by group or others, and not a symlink). To have this done automatically after each Hyprland update, turn on Settings > Desktop & Dock > "Rebuild
-the compositor extension after Hyprland updates" (the build then runs in the background and loads itself when it can).
+yours, not writable by group or others, and not a symlink). To have this done automatically after each Hyprland update, turn on
+Settings › Windows › "Rebuild the window extension after Hyprland updates" (the build then runs in the background and loads
+itself when it can).
 A new `grassfield-compositor` package built for the new Hyprland also fixes it (`cd ~/workspace/grassfieldos/packaging/arch
 && makepkg -si`). To run without it: `sudo pacman -Rns grassfield-compositor`.
 

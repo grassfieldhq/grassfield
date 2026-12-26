@@ -1,5 +1,7 @@
 # ADR-0023: One build definition (top-level CMake; `build-direct.sh` as wrappers)
-Status: Accepted as built (owner ratification of 2026-11-08: every Proposed ADR accepted at once for 1.0). Before:
+Status: Accepted, **not built** (corrected 2026-12-26: there is no `CMakeLists.txt` nor `CMakePresets.json` at the root, and the seven
+`build-direct.sh` still compile by themselves; nothing a person sees depends on it). Accepted by the owner ratification of 2026-11-08 with every
+other Proposed ADR; before:
 Proposed (integrator, under owner delegation D-5); accepted when its first slice merges (D2-1) · Date: 2026-10-24 ·
 Decider: integrator
 

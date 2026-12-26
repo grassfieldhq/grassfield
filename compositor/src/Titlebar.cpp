@@ -590,6 +590,12 @@ namespace {
         return reinterpret_cast<uintptr_t>(w.get());
     }
 
+    // The window's menu at `at` (the compositor's layout): asked from the shell, which draws it.
+    void requestMenu(const PHLWINDOW& w, const Vector2D& at) {
+        gf::ipc::postEvent(gf::events::Key{.channel = gf::events::Channel::TitlebarMenu, .id = 0},
+                           gf::gfc::titlebarMenuJson(std::format("{:x}", addressOf(w)), static_cast<int>(std::lround(at.x)), static_cast<int>(std::lround(at.y))));
+    }
+
     // The topmost window under `pos` whose zoom light contains it (TL22, TL24), and that light: the window underPointer found
     // (a revealed full-screen bar is over every window). A window of fixed size (gf::tiler::fixedSize) is under the pointer,
     // but none of its lights opens the tiling popover: nothing in it can be tiled, and its zoom light is disabled, drawn so by a
@@ -1372,7 +1378,7 @@ bool CGrassfieldTitlebar::onInputOnDeco(const eInputType type, const Vector2D& c
 
 bool CGrassfieldTitlebar::onButtonPress(const Vector2D& coords, const IPointer::SButtonEvent& e, bool touch) {
     const auto w = window();
-    if (!w || e.button != BTN_LEFT)
+    if (!w || (e.button != BTN_LEFT && e.button != BTN_RIGHT))
         return false;
 
     const CBox bar = layoutBox();
@@ -1384,6 +1390,14 @@ bool CGrassfieldTitlebar::onButtonPress(const Vector2D& coords, const IPointer::
     focusAndRaise(w);
 
     auto& input = pointerInput();
+    // The other button, anywhere on the bar: the window's menu, which the shell opens at the pointer (docs/specs/compositor.md FR4d).
+    if (e.button == BTN_RIGHT) {
+        m_clicks.reset();
+        input.presses.claim(e.button, false); // acts now; its release is still the titlebar's
+        requestMenu(w, coords);
+        return true;
+    }
+
     // A finger's press (CIO-06) builds the same gesture in its own record and owns no pointer button.
     auto&      grab  = touch ? input.touchGrab : input.grab;
     const auto claim = [&](bool gesture) {
@@ -1977,8 +1991,13 @@ bool CGrassfieldTitlebar::onRevealedBarButton(const IPointer::SButtonEvent& e) {
         input.revealArmed = nullptr;
         input.revealLight.reset();
         const auto w = deco->window();
+        if (e.button == BTN_RIGHT && w) {
+            focusAndRaise(w);
+            requestMenu(w, pos);
+            return;
+        }
         if (e.button != BTN_LEFT || !w)
-            return; // other buttons do nothing on the bar
+            return; // the middle button does nothing on the bar
         const CBox bar = deco->revealBox();
         const auto hit = tb::hitTest(pos.x - bar.x, pos.y - bar.y, bar.w, barMetrics());
         gf::logRequest(Log::INFO, "revealed titlebar: a press taken -> {}", hitName(hit));

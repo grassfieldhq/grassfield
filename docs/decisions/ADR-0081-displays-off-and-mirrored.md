@@ -1,6 +1,6 @@
 # ADR-0081: A display turned off, or showing what another one shows
 
-Status: Proposed · Date: 2026-12-24 · Decider: owner (the usage audit of 24 December, U12, accepted as a whole), design by the Settings
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed · Date: 2026-12-24 · Decider: owner (the usage audit of 24 December, U12, accepted as a whole), design by the Settings
 lot · Related: ADR-0031 (the two display files, the trial), ADR-0044 (D-4: mirroring was not offered; replaced here), audit G4 (the
 lid helper) · Touches `packaging/bin/grassfield-lid`, which asks for the lock (R12: read the one added call)
 

@@ -29,7 +29,7 @@ Item {
     readonly property string appName: (root.app && root.app.name) || ""
     readonly property string blockText: {
         if (!root.backend)
-            return qsTr("Installing and opening apps work in the Store’s window.");
+            return qsTr("Open the Store to install or open apps.");
         if (root.state_ === "get")
             return Store.getBlockText(root.actions ? root.actions.get : "source", root.app ? root.app.kind : "");
         if (root.state_ === "installed")

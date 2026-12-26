@@ -3,7 +3,7 @@ import Grassfield.Ui
 import qs.platform
 import qs.services
 
-// Grassfield menu (the Grassfield mark): About Grassfield, Settings, Help, Keyboard Shortcuts, Recents (RecentItems), Stop an App, Sleep/Restart/Shut Down,
+// Grassfield menu (the Grassfield mark): About Grassfield, Settings, Help, Keyboard Shortcuts, Recents (RecentItems), Stop an App, Sleep/Hibernate/Restart/Shut Down,
 // Lock Screen, Log Out; the lexicon's words (cahier R-4.8.5, docs/design-system.md section 13).
 // About Grassfield and Settings… launch grassfield-settings (`--about` for the first; GRASSFIELD_SETTINGS_CMD overrides the
 // command in dev). Lock Screen engages the session lock.
@@ -11,6 +11,7 @@ PopupMenu {
     id: root
 
     accessibleName: qsTr("Grassfield menu")
+    Component.onCompleted: Power.readHibernate()
     currentIndex: -1
 
     model: [
@@ -26,6 +27,8 @@ PopupMenu {
         {id: "forcequit", text: qsTr("Stop an App…")},
         {separator: true},
         {id: "sleep", text: qsTr("Sleep")},
+        // Only where the computer can and it is set up (Settings > Battery).
+        ...(Power.canHibernate ? [{id: "hibernate", text: qsTr("Hibernate")}] : []),
         {id: "restart", text: qsTr("Restart…")},
         {id: "shutdown", text: qsTr("Shut Down…")},
         {separator: true},
@@ -72,6 +75,10 @@ PopupMenu {
         case "sleep":
             Popups.close();
             Power.sleepNow();
+            break;
+        case "hibernate":
+            Popups.close();
+            Power.hibernateNow();
             break;
         // Restart, Shut Down and Log Out: no message, the dialog shows its countdown (ADR-0040 ID-21).
         case "restart":

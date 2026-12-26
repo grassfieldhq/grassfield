@@ -780,6 +780,10 @@ QtObject {
     readonly property real controlToggleDisabledKnobOpacity: opacityO50
     // a slider's pill knob width, px: a pill a little wider than tall (control.sliderKnob 16); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlSliderKnobWidth: 20
+    // the part of an app's volume row its name takes, the level the rest: a long name ends in an ellipsis and the levels of all the apps start on one line (docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; ADR-0068]
+    readonly property real controlAppVolumeNameShare: 0.42
+    // under this width, px, an app's name stands over its level instead of before it: half a menu's row (panel.statusPopupWidth) held eight letters, and French names are longer (R-8.5; docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; ADR-0068]
+    readonly property int controlAppVolumeStackWidth: 400
     // a compact slider's track (Quick Settings' levels), px: thinner than the windows' slider (control.sliderTrack) inside a card (docs/design-system.md section 12.12); on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlSliderTrackCompact: 4
     // a stepped slider's stops: dots 2 wide under the track (Settings' resolution and key repeat sliders), small enough not to read as a second control [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -920,7 +924,7 @@ QtObject {
     readonly property int panelAboutWidth: 340
     // the width of the Stop an App panel (docs/design-system.md section 13: Stop an App…), px: one list of apps and its buttons; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelForceQuitWidth: 380
-    // the width of the Keyboard Shortcuts sheet, px: an action and its longest shortcut (Super+Ctrl+Alt+Shift+Right) on one line in French, inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0078]
+    // the width of the Keyboard Shortcuts sheet, px: an action and its longest shortcut (Super+Ctrl+Alt+Shift+Right) on one line in French, inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0098]
     readonly property int panelShortcutsWidth: 520
     // the width of the Help sheet, px: its topics beside a page of about seventy characters a line in French, inside 1280 x 720 (a 14-inch panel at 1.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
     readonly property int panelHelpWidth: 720
@@ -928,7 +932,7 @@ QtObject {
     readonly property int panelHelpTopicsWidth: 212
     // the height of the Help sheet's topics and page, px: its twelve topics in sidebar rows without scrolling, the sheet with its title and footer inside 1280 x 720 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
     readonly property int panelHelpHeight: 408
-    // the visible part of the shortcut list, px: about fifteen rows of menu.itemHeight, the sheet with its field and footer inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0078]
+    // the visible part of the shortcut list, px: about fifteen rows of menu.itemHeight, the sheet with its field and footer inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0098]
     readonly property int panelShortcutsListHeight: 360
     // an app's icon in a row of Stop an App: the menu row height less 6, unchanged value, was a literal offset in ForceQuitPanel.qml (ADR-0039 step 3, the literals guard)
     readonly property int panelForceQuitIconSize: 18
@@ -1082,6 +1086,16 @@ QtObject {
     readonly property int notificationCalmForMs: 3600000
     // the local hour at which Calm's "until tomorrow" choice ends: the next morning, when a working day starts (Calme / Calm, Q-42) [ref: docs/cahier-des-charges.md section 13, Q-42; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationCalmTomorrowHour: 8
+    // ms, the longest one wait of the timers and reminders (one wake-up for the next thing to do; a far reminder looks again once an hour, since a timer does not count the time asleep and a QML timer holds 24 days at most) [ref: docs/cahier-des-charges.md section 10, P1; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Timers and reminders]
+    readonly property int notificationCountdownWaitMs: 3600000
+    // ms before the timers' file is written again after a write that failed (a session that starts on a busy computer, a full disk); doubled after each further failure up to notification.countdownWaitMs, so that a timer the person stopped never rings a second time [ref: docs/cahier-des-charges.md section 10, P1; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Timers and reminders]
+    readonly property int notificationCountdownRetryMs: 1000
+    // characters the timers' field takes: a length or an hour and a name of 64 with room for the words around them [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Timers and reminders]
+    readonly property int notificationCountdownFieldMax: 120
+    // ms between two sounds of a timer that rings: the longest alert sound (0.9 s) and twice as much silence, so that it calls without filling the room [ref: docs/cahier-des-charges.md R-4.7.1; docs/design-system.md § 9. Sound; docs/specs/notifications.md § Timers and reminders]
+    readonly property int notificationRingEveryMs: 3000
+    // how many times a timer sounds, half a minute with notification.ringEveryMs: heard from the next room, over by itself when nobody is there; its notice stays [ref: docs/cahier-des-charges.md R-4.7.1; docs/design-system.md § 9. Sound; docs/specs/notifications.md § Timers and reminders]
+    readonly property int notificationRingCount: 10
     // ms between two checks of Calm's deadline and schedule (a timer does not count the time asleep, so a resume ends or starts it at most this late) [ref: docs/cahier-des-charges.md section 13, Q-42; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationCalmCheckMs: 60000
     // ms to wait after the set of sender apps changes before notification-apps.json is rewritten, so a burst of new senders makes one write [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
@@ -4056,6 +4070,23 @@ QtObject {
     readonly property int batteryLowPercent: 20
     // the battery is critical at this charge or less while it does not charge: the menu bar's critical glyph (the exclamation beside an empty body, R-8.4) and the spoken word, at grassfield-battery-watch's very low warning [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
     readonly property int batteryCriticalPercent: 5
+
+    // the World Clock keeps at most this many cities besides your own: every row stays one glance under the bar at 1366 x 768 with the popover scrolled, and the stored list stays small [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockMaxCities: 12
+    // the World Clock's city search lists this many matches under its field, best first (the time zone table's order), enough to tell two cities of one name apart [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockSearchResults: 6
+    // the World Clock popover's width, px: a city's name, its weather and its time on one line, and the longest French detail line (« Après-demain · +10 h 30 · Lever 07:45 ») under it at the caption size [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockPopoverWidth: 340
+    // the height of a World Clock row's daylight strip, px: midnight to midnight, the hours of daylight drawn in the text colour; a line under the row, not a panel; the times of sunrise and sunset are written beside it (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockDaylightHeight: 4
+    // the World Clock daylight strip's mark for now, px: a disc twice the strip's height, so it reads on the lit and the dark part alike [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockMarkerSize: 8
+    // the World Clock reads its cities' weather again after this many ms while the popover is open, and when it opens on older readings: 15 minutes, as the ported Elsewhen panel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockWeatherRefreshMs: 900000
+    // curl's --max-time for the World Clock's one weather request, the Weather widget's [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockWeatherFetchSeconds: widgetWeatherFetchSeconds
+    // the largest weather answer the World Clock reads: the current conditions of at most 13 places are under 4 KB; curl's --max-filesize and the parser's cap [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockWeatherMaxBytes: 65536
 
     // Activity (docs/design-system.md section 13): the default window width, px: the CPU tab's eight default columns without a scroll (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
     readonly property int activityWindowWidth: 980

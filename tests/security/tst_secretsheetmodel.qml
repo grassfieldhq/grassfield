@@ -200,7 +200,7 @@ TestCase {
         const m = createTemporaryObject(modelC, test);
         verify(m.heldNotice(new Date(), "waited").indexOf("while another one was open") >= 0);
         verify(m.heldNotice(new Date(), "locked").indexOf("locked") >= 0);
-        verify(m.heldNotice(new Date(), "confirm").indexOf("no key answers a confirmation") >= 0);
+        verify(m.heldNotice(new Date(), "confirm").indexOf("the keyboard doesn’t answer it before that") >= 0);
         verify(m.heldNotice(new Date(), "network").indexOf("nothing typed elsewhere goes into it") >= 0);
         // The opus delta review of S3, LOW: held for the security process's start alone, it says so, not the saver.
         verify(m.heldNotice(new Date(), "saver").indexOf("while the screen saver was on") >= 0);
@@ -439,7 +439,7 @@ TestCase {
 
     function test_pairingSheet_data() {
         return [
-            {tag: "pin", p: {mode: "pin", code: ""}, message: "Enter the device's PIN code.", code: "", field: true, display: false, authorizes: false},
+            {tag: "pin", p: {mode: "pin", code: ""}, message: "Enter the device’s PIN code.", code: "", field: true, display: false, authorizes: false},
             {tag: "passkey", p: {mode: "passkey", code: ""}, message: "Enter the code shown on the device.", code: "", field: true, display: false, authorizes: false},
             {tag: "display-pin", p: {mode: "display-pin", code: "482913"}, message: "Type this code on the device, then press Return on it.", code: "482913", field: false, display: true, authorizes: false},
             {tag: "display-passkey", p: {mode: "display-passkey", code: "000042", entered: 2}, message: "Type this code on the device, then press Return on it.", code: "000042", field: false, display: true, authorizes: false},
@@ -541,7 +541,7 @@ TestCase {
         const m = createTemporaryObject(modelC, test, {request: pairing({mode: "pin", code: ""})});
         const at = new Date(2026, 10, 1, 9, 30);
         verify(m.heldNotice(at, "pairing-code").indexOf("Click the alert to type the code: nothing typed elsewhere goes into it.") >= 0);
-        verify(m.heldNotice(at, "pairing-answer").indexOf("no key answers it before that") >= 0);
+        verify(m.heldNotice(at, "pairing-answer").indexOf("the keyboard doesn’t answer it before that") >= 0);
         compare(m.heldNotice(at, "pairing-display"), "", "a code shown needs no click to be read");
     }
 }

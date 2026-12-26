@@ -72,7 +72,7 @@ ShellRoot {
     }
 
     // Restart and Shut Down, at the foot of the login screen: logind decides (polkit's org.freedesktop.login1.reboot and power-off,
-    // allowed to the active session's user, the greeter's on its seat). Never while somebody's session is open (ADR-0082: it would end
+    // allowed to the active session's user, the greeter's on its seat). Never while somebody's session is open (ADR-0096: it would end
     // with its unsaved work, and nobody has said who they are here): 49-grassfield-login-screen.rules refuses it to the greeter, and the
     // two buttons are not offered (`power`). A refused one asks again whether they are.
     Process {

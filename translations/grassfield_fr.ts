@@ -86,6 +86,10 @@
         <translation>Qt</translation>
     </message>
     <message>
+        <source>Graphics card</source>
+        <translation>Carte graphique</translation>
+    </message>
+    <message>
         <source>Display</source>
         <translation>Écran</translation>
     </message>
@@ -103,12 +107,12 @@
         <translation>Stockage</translation>
     </message>
     <message>
-        <source>Startup Disk</source>
-        <translation>Disque de démarrage</translation>
-    </message>
-    <message>
         <source>%1 available of %2</source>
         <translation>%1 disponibles sur %2</translation>
+    </message>
+    <message>
+        <source>Start-up Disk</source>
+        <translation>Disque de démarrage</translation>
     </message>
     <message>
         <source>About this computer</source>
@@ -170,10 +174,6 @@
         <source>Memory</source>
         <translation>Mémoire</translation>
     </message>
-    <message>
-        <source>Graphics</source>
-        <translation>Graphismes</translation>
-    </message>
 </context>
 <context>
     <name>AboutWindow</name>
@@ -206,8 +206,8 @@
         <translation>Mémoire</translation>
     </message>
     <message>
-        <source>Graphics</source>
-        <translation>Graphismes</translation>
+        <source>Graphics card</source>
+        <translation>Carte graphique</translation>
     </message>
     <message>
         <source>Details in Settings</source>
@@ -519,6 +519,10 @@
         <translation>Le remplissage et le contour ont une luminosité trop proche (%1:1, sous %2:1)&#xa0;: le pointeur risque d’être difficile à voir. Vos couleurs sont conservées.</translation>
     </message>
     <message>
+        <source>The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield window extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.</source>
+        <translation>Le pointeur change pendant que vous faites glisser, et les apps qui utilisent le pointeur du système le suivent. Sans l’extension de compositeur Grassfield, le pointeur change à son prochain changement de forme. Les apps qui dessinent leur propre pointeur gardent l’ancienne taille et les anciennes couleurs jusqu’à ce que vous les quittiez et les rouvriez.</translation>
+    </message>
+    <message>
         <source>Pointer</source>
         <translation>Pointeur</translation>
     </message>
@@ -529,10 +533,6 @@
     <message>
         <source>Text size makes text larger everywhere: the menu bar, menus, Settings and apps.</source>
         <translation>La taille du texte agrandit le texte partout&#xa0;: la barre des menus, les menus, Réglages et les apps.</translation>
-    </message>
-    <message>
-        <source>The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield compositor extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.</source>
-        <translation>Le pointeur change pendant que vous faites glisser, et les apps qui utilisent le pointeur du système le suivent. Sans l’extension de compositeur Grassfield, le pointeur change à son prochain changement de forme. Les apps qui dessinent leur propre pointeur gardent l’ancienne taille et les anciennes couleurs jusqu’à ce que vous les quittiez et les rouvriez.</translation>
     </message>
     <message>
         <source>Pointer size</source>
@@ -744,7 +744,7 @@
     </message>
     <message>
         <source>The screen reader is not installed. Installing it needs the internet and an administrator’s password.</source>
-        <translation>Le lecteur d’écran n’est pas installé. Pour l’installer, il faut internet et le mot de passe d’un administrateur.</translation>
+        <translation>Le lecteur d’écran n’est pas installé. Pour l’installer, il faut Internet et le mot de passe d’un administrateur.</translation>
     </message>
     <message>
         <source>Install…</source>
@@ -921,7 +921,7 @@
     <name>AccountSheet</name>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>The change was not made: %1.</source>
@@ -1008,7 +1008,7 @@
         <translation>Cette personne a une session ouverte. Elle doit d’abord la fermer.</translation>
     </message>
     <message>
-        <source>Whether this person is logged in cannot be read.</source>
+        <source>Can’t tell whether this person is logged in.</source>
         <translation>Impossible de savoir si cette personne a une session ouverte.</translation>
     </message>
     <message>
@@ -1103,7 +1103,7 @@
         <translation>le service des mots de passe n’a pas répondu à temps</translation>
     </message>
     <message>
-        <source>the password service said too much</source>
+        <source>the password service answered in an unexpected way</source>
         <translation>le service des mots de passe a répondu de façon inattendue</translation>
     </message>
     <message>
@@ -1258,12 +1258,12 @@
         <translation>Réseau</translation>
     </message>
     <message>
-        <source>Show Application Icon</source>
-        <translation>Afficher l’icône de l’application</translation>
-    </message>
-    <message>
         <source>Show Network Usage</source>
         <translation>Afficher l’utilisation du réseau</translation>
+    </message>
+    <message>
+        <source>Show App Icon</source>
+        <translation>Afficher l’icône de l’app</translation>
     </message>
     <message>
         <source>Show Disk Activity</source>
@@ -1362,7 +1362,7 @@
     </message>
     <message>
         <source>Preventing Sleep</source>
-        <translation>Empêche la suspension</translation>
+        <translation>Empêche la veille</translation>
     </message>
     <message>
         <source>Bytes Written</source>
@@ -1424,12 +1424,12 @@
         <translation>%1 octets</translation>
     </message>
     <message>
-        <source>%1 KB</source>
-        <translation>%1 ko</translation>
-    </message>
-    <message>
         <source>%1 MB</source>
         <translation>%1 Mo</translation>
+    </message>
+    <message>
+        <source>%1 kB</source>
+        <translation>%1 ko</translation>
     </message>
     <message>
         <source>%1 GB</source>
@@ -1765,7 +1765,7 @@
         <translation>Type&#xa0;: %1</translation>
     </message>
     <message>
-        <source>Application ID: %1</source>
+        <source>App ID: %1</source>
         <translation>Identifiant de l’app&#xa0;: %1</translation>
     </message>
     <message>
@@ -1831,7 +1831,7 @@
         <translation>Menu Fenêtre</translation>
     </message>
     <message>
-        <source>Application menu</source>
+        <source>App menu</source>
         <translation>Menu de l’app</translation>
     </message>
 </context>
@@ -1840,6 +1840,10 @@
     <message>
         <source>Super+H</source>
         <translation>Super+H</translation>
+    </message>
+    <message>
+        <source>Super+W</source>
+        <translation>Super+W</translation>
     </message>
     <message>
         <source>Super+M</source>
@@ -1928,6 +1932,10 @@
     <message>
         <source>Super+Ctrl+Alt+Shift+Down</source>
         <translation>Super+Ctrl+Alt+Maj+Bas</translation>
+    </message>
+    <message>
+        <source>Centre</source>
+        <translation>Centrer</translation>
     </message>
     <message>
         <source>Left &amp; Right</source>
@@ -2082,10 +2090,6 @@
         <translation>Remplir</translation>
     </message>
     <message>
-        <source>Center</source>
-        <translation>Centrer</translation>
-    </message>
-    <message>
         <source>Move &amp; Resize</source>
         <translation>Déplacer et redimensionner</translation>
     </message>
@@ -2162,6 +2166,10 @@
         <translation>Tout ramener au premier plan</translation>
     </message>
     <message>
+        <source>Close Window</source>
+        <translation>Fermer la fenêtre</translation>
+    </message>
+    <message>
         <source>%1 (minimized)</source>
         <translation>%1 (réduite)</translation>
     </message>
@@ -2195,6 +2203,24 @@
     <message>
         <source>No apps</source>
         <translation>Aucune app</translation>
+    </message>
+</context>
+<context>
+    <name>AppVolumeRow</name>
+    <message>
+        <source>Unmute %1</source>
+        <comment>an app</comment>
+        <translation>Réactiver le son de&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Mute %1</source>
+        <comment>an app</comment>
+        <translation>Couper le son de&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Volume of %1</source>
+        <comment>an app</comment>
+        <translation>Volume de&#xa0;%1</translation>
     </message>
 </context>
 <context>
@@ -2570,7 +2596,7 @@
 <context>
     <name>AppsGrid</name>
     <message>
-        <source>Applications</source>
+        <source>Apps</source>
         <translation>Apps</translation>
     </message>
 </context>
@@ -2585,8 +2611,8 @@
         <translation>Recherche</translation>
     </message>
     <message>
-        <source>Type to filter applications</source>
-        <translation>Saisissez pour filtrer les applications</translation>
+        <source>Type to filter apps</source>
+        <translation>Tapez pour trouver une app</translation>
     </message>
     <message>
         <source>Categories</source>
@@ -2676,7 +2702,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Display arrangement</source>
@@ -2765,8 +2791,8 @@
         <translation>Authentification requise</translation>
     </message>
     <message>
-        <source>An application wants to make changes.</source>
-        <translation>Une application souhaite effectuer des modifications.</translation>
+        <source>An app wants to make changes.</source>
+        <translation>Une app souhaite effectuer des modifications.</translation>
     </message>
     <message>
         <source>Follow the instruction below, or wait for the password field.</source>
@@ -2929,7 +2955,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Maximum capacity</source>
@@ -3127,7 +3153,7 @@
     </message>
     <message>
         <source>Last 24 Hours</source>
-        <translation>Dernières 24 heures</translation>
+        <translation>24 dernières heures</translation>
     </message>
     <message>
         <source>Last 10 Days</source>
@@ -3269,10 +3295,6 @@
         <translation>Fermer la fenêtre</translation>
     </message>
     <message>
-        <source>Toggle floating/tiling</source>
-        <translation>Basculer flottante/mosaïque</translation>
-    </message>
-    <message>
         <source>Full screen</source>
         <translation>Plein écran</translation>
     </message>
@@ -3329,18 +3351,6 @@
         <translation>Page suiv.</translation>
     </message>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
-    </message>
-    <message>
-        <source>Quit the application</source>
-        <translation>Quitter l’app</translation>
-    </message>
-    <message>
-        <source>In the Application</source>
-        <translation>Dans l’app</translation>
-    </message>
-    <message>
         <source>New</source>
         <translation>Nouveau</translation>
     </message>
@@ -3367,26 +3377,6 @@
     <message>
         <source>Reload</source>
         <translation>Actualiser</translation>
-    </message>
-    <message>
-        <source>Settings of the application</source>
-        <translation>Réglages de l’app</translation>
-    </message>
-    <message>
-        <source>Zoom in in the application</source>
-        <translation>Agrandir dans l’app</translation>
-    </message>
-    <message>
-        <source>Zoom out in the application</source>
-        <translation>Réduire dans l’app</translation>
-    </message>
-    <message>
-        <source>Actual size in the application</source>
-        <translation>Taille réelle dans l’app</translation>
-    </message>
-    <message>
-        <source>Tab or view 1 to 9 in the application</source>
-        <translation>Onglet ou vue 1 à 9 dans l’app</translation>
     </message>
     <message>
         <source>Windows</source>
@@ -3427,10 +3417,6 @@
     <message>
         <source>Fill the screen with the window</source>
         <translation>Remplir l’écran avec la fenêtre</translation>
-    </message>
-    <message>
-        <source>Center the window</source>
-        <translation>Centrer la fenêtre</translation>
     </message>
     <message>
         <source>Arrange the windows left and right</source>
@@ -3493,18 +3479,6 @@
         <translation>Fenêtre précédente</translation>
     </message>
     <message>
-        <source>Switch application</source>
-        <translation>Changer d’application</translation>
-    </message>
-    <message>
-        <source>Switch to the previous application</source>
-        <translation>Passer à l’application précédente</translation>
-    </message>
-    <message>
-        <source>Next window of the application</source>
-        <translation>Fenêtre suivante de l’application</translation>
-    </message>
-    <message>
         <source>Move window</source>
         <translation>Déplacer la fenêtre</translation>
     </message>
@@ -3534,7 +3508,7 @@
     </message>
     <message>
         <source>Focus the status menus</source>
-        <translation>Activer les menus d’état</translation>
+        <translation>Aller aux menus d’état</translation>
     </message>
     <message>
         <source>Turn Dock hiding on or off</source>
@@ -3655,6 +3629,10 @@
     <message>
         <source>Back</source>
         <translation>Précédent</translation>
+    </message>
+    <message>
+        <source>In the App</source>
+        <translation>Dans l’app</translation>
     </message>
     <message>
         <source>Forward</source>
@@ -3781,6 +3759,50 @@
         <translation>Bureau précédent</translation>
     </message>
     <message>
+        <source>Centre the window</source>
+        <translation>Centrer la fenêtre</translation>
+    </message>
+    <message>
+        <source>Switch between floating and tiled</source>
+        <translation>Passer la fenêtre en flottante ou en mosaïque</translation>
+    </message>
+    <message>
+        <source>Quit the app</source>
+        <translation>Quitter l’app</translation>
+    </message>
+    <message>
+        <source>Switch app</source>
+        <translation>Changer d’app</translation>
+    </message>
+    <message>
+        <source>Switch to the previous app</source>
+        <translation>Passer à l’app précédente</translation>
+    </message>
+    <message>
+        <source>Settings of the app</source>
+        <translation>Réglages de l’app</translation>
+    </message>
+    <message>
+        <source>Zoom in in the app</source>
+        <translation>Agrandir dans l’app</translation>
+    </message>
+    <message>
+        <source>Zoom out in the app</source>
+        <translation>Réduire dans l’app</translation>
+    </message>
+    <message>
+        <source>Actual size in the app</source>
+        <translation>Taille réelle dans l’app</translation>
+    </message>
+    <message>
+        <source>Tab or view 1 to 9 in the app</source>
+        <translation>Onglet ou vue 1 à 9 dans l’app</translation>
+    </message>
+    <message>
+        <source>Next window of the app</source>
+        <translation>Fenêtre suivante de l’app</translation>
+    </message>
+    <message>
         <source>Overview</source>
         <translation>Vue d’ensemble</translation>
     </message>
@@ -3794,11 +3816,11 @@
     </message>
     <message>
         <source>Focus the menu bar</source>
-        <translation>Activer la barre des menus</translation>
+        <translation>Aller à la barre des menus</translation>
     </message>
     <message>
         <source>Focus the Dock</source>
-        <translation>Activer le Dock</translation>
+        <translation>Aller au Dock</translation>
     </message>
     <message>
         <source>Move the window to a plateau of its own</source>
@@ -3806,7 +3828,7 @@
     </message>
     <message>
         <source>Focus the plateaus</source>
-        <translation>Activer les plateaux</translation>
+        <translation>Aller aux plateaux</translation>
     </message>
     <message>
         <source>Mute</source>
@@ -3856,7 +3878,7 @@
     <name>BluetoothDeviceSheet</name>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Address</source>
@@ -4889,7 +4911,7 @@
     </message>
     <message>
         <source>Arrange Windows: %1</source>
-        <translation>Organiser les fenêtres&#xa0;: %1</translation>
+        <translation>Disposer les fenêtres&#xa0;: %1</translation>
     </message>
     <message>
         <source>Left</source>
@@ -4928,12 +4950,12 @@
         <translation>Remplir</translation>
     </message>
     <message>
-        <source>Center</source>
-        <translation>Centrer</translation>
-    </message>
-    <message>
         <source>Return to Previous Size</source>
         <translation>Revenir à la taille précédente</translation>
+    </message>
+    <message>
+        <source>Centre</source>
+        <translation>Centrer</translation>
     </message>
     <message>
         <source>Left &amp; Right</source>
@@ -5110,6 +5132,62 @@
     <message>
         <source>calm</source>
         <translation>calme</translation>
+    </message>
+    <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
+    </message>
+    <message>
+        <source>time in other cities</source>
+        <translation>heure dans d’autres villes</translation>
+    </message>
+    <message>
+        <source>time zones</source>
+        <translation>fuseaux horaires</translation>
+    </message>
+    <message>
+        <source>Hibernate</source>
+        <translation>Veille prolongée</translation>
+    </message>
+    <message>
+        <source>hibernation</source>
+        <translation>hibernation</translation>
+    </message>
+    <message>
+        <source>Turn Trackpad On</source>
+        <translation>Allumer le trackpad</translation>
+    </message>
+    <message>
+        <source>Turn Trackpad Off</source>
+        <translation>Éteindre le trackpad</translation>
+    </message>
+    <message>
+        <source>trackpad</source>
+        <translation>trackpad</translation>
+    </message>
+    <message>
+        <source>touchpad</source>
+        <translation>pavé tactile</translation>
+    </message>
+    <message>
+        <source>New Timer or Reminder</source>
+        <translation>Nouveau minuteur ou rappel</translation>
+    </message>
+    <message>
+        <source>timer</source>
+        <translation>minuteur</translation>
+    </message>
+    <message>
+        <source>reminder</source>
+        <translation>rappel</translation>
+    </message>
+    <message>
+        <source>alarm</source>
+        <translation>alarme</translation>
+    </message>
+    <message>
+        <source>Or type it here: “timer 10 min”, “reminder 3 pm call Awa”</source>
+        <translation>Ou écrivez ici&#xa0;: «&#xa0;minuteur 10&#xa0;min&#xa0;», «&#xa0;rappel 15&#xa0;h appeler Awa&#xa0;»</translation>
     </message>
     <message>
         <source>Turn Night Light On</source>
@@ -5329,7 +5407,7 @@
     </message>
     <message>
         <source>Record</source>
-        <translation>Enregistrer</translation>
+        <translation>Filmer</translation>
     </message>
     <message>
         <source>Capture</source>
@@ -5718,15 +5796,15 @@
     <name>Connectivity</name>
     <message>
         <source>“%1” needs you to sign in</source>
-        <translation>«&#xa0;%1&#xa0;» demande une connexion</translation>
+        <translation>«&#xa0;%1&#xa0;» vous demande de vous identifier</translation>
     </message>
     <message>
         <source>This network needs you to sign in</source>
-        <translation>Ce réseau demande une connexion</translation>
+        <translation>Ce réseau vous demande de vous identifier</translation>
     </message>
     <message>
         <source>You have no internet until then. Click to open the network’s page.</source>
-        <translation>Vous n’avez pas internet d’ici là. Cliquez pour ouvrir la page du réseau.</translation>
+        <translation>Pas d’accès à Internet avant. Cliquez pour ouvrir la page du réseau.</translation>
     </message>
     <message>
         <source>Open</source>
@@ -5734,7 +5812,7 @@
     </message>
     <message>
         <source>Sign-in needed</source>
-        <translation>Connexion à faire</translation>
+        <translation>Identifiez-vous</translation>
     </message>
     <message>
         <source>Wired connection</source>
@@ -5776,6 +5854,83 @@
             <numerusform>%n mise à jour</numerusform>
             <numerusform>%n mises à jour</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>Countdowns</name>
+    <message>
+        <source>Timer</source>
+        <translation>Minuteur</translation>
+    </message>
+    <message>
+        <source>Reminder</source>
+        <translation>Rappel</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <comment>hours</comment>
+        <translation>%1&#xa0;h</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <comment>minutes</comment>
+        <translation>%1&#xa0;min</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <comment>seconds</comment>
+        <translation>%1&#xa0;s</translation>
+    </message>
+    <message>
+        <source>%1 h %2</source>
+        <comment>hours and minutes, 1 h 05</comment>
+        <translation>%1&#xa0;h&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>tomorrow %1</source>
+        <comment>a time</comment>
+        <translation>demain à&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Timer: %1, until %2</source>
+        <translation>Minuteur&#xa0;:&#xa0;%1, jusqu’à&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Reminder: %1</source>
+        <translation>Rappel&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>Jusqu’à&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>For %1</source>
+        <comment>an hour</comment>
+        <translation>Pour&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Time is up: %1. It ended at %2.</source>
+        <translation>Temps écoulé&#xa0;:&#xa0;%1. C’était fini à&#xa0;%2.</translation>
+    </message>
+    <message>
+        <source>Time is up: %1.</source>
+        <translation>Temps écoulé&#xa0;:&#xa0;%1.</translation>
+    </message>
+    <message>
+        <source>Late: this reminder was for %1.</source>
+        <translation>En retard&#xa0;: ce rappel était pour&#xa0;%1.</translation>
+    </message>
+    <message>
+        <source>It is %1.</source>
+        <translation>Il est&#xa0;%1.</translation>
     </message>
 </context>
 <context>
@@ -6037,8 +6192,8 @@
         <translation>Ouvrir les documents avec</translation>
     </message>
     <message>
-        <source>You can also choose the app for one kind of document in Files: Show Card &gt; Open with &gt; Change All…</source>
-        <translation>Vous pouvez aussi choisir l’app d’un type de document dans Fichiers&#xa0;: Afficher la fiche &gt; Ouvrir avec &gt; Tout modifier…</translation>
+        <source>You can also choose the app for one kind of document in Files: Show Card › Open with › Change All…</source>
+        <translation>Vous pouvez aussi choisir l’app d’un type de document dans Fichiers&#xa0;: Afficher la fiche › Ouvrir avec › Tout modifier…</translation>
     </message>
 </context>
 <context>
@@ -6197,10 +6352,6 @@
         <translation>Les apps que vous quittez et qui ne sont pas gardées dans le Dock restent dans leur propre section jusqu’à ce que de plus récentes les remplacent.</translation>
     </message>
     <message>
-        <source>Show End Task in Dock menus</source>
-        <translation>Afficher Fin de tâche dans les menus du Dock</translation>
-    </message>
-    <message>
         <source>Dock form</source>
         <translation>Forme du Dock</translation>
     </message>
@@ -6251,6 +6402,10 @@
     <message>
         <source>Folders in the Dock</source>
         <translation>Dossiers dans le Dock</translation>
+    </message>
+    <message>
+        <source>Show “Stop” in Dock menus</source>
+        <translation>Afficher «&#xa0;Arrêter&#xa0;» dans les menus du Dock</translation>
     </message>
     <message>
         <source>A folder in the Dock opens as a stack. You can also drag a folder to the right of the divider in the Dock.</source>
@@ -6520,7 +6675,7 @@
     </message>
     <message>
         <source>The change could not be tried: %1</source>
-        <translation>Le changement n’a pas pu être essayé&#xa0;: %1</translation>
+        <translation>La modification n’a pas pu être essayée&#xa0;: %1</translation>
     </message>
     <message>
         <source>The display settings could not be saved for the next login: %1</source>
@@ -6536,7 +6691,7 @@
     </message>
     <message>
         <source>The change was not applied: the Grassfield shell did not answer.</source>
-        <translation>Le changement n’a pas été appliqué&#xa0;: le shell Grassfield n’a pas répondu.</translation>
+        <translation>La modification n’a pas été appliquée&#xa0;: le bureau Grassfield n’a pas répondu.</translation>
     </message>
     <message>
         <source>Display settings are not available: the Grassfield shell has not described the displays.</source>
@@ -6544,7 +6699,7 @@
     </message>
     <message>
         <source>Off or mirrored</source>
-        <translation>Éteints ou en recopie</translation>
+        <translation>Éteints ou en miroir</translation>
     </message>
     <message>
         <source>A display that is off comes on by itself when no other one is lit.</source>
@@ -6561,10 +6716,6 @@
     <message>
         <source>Brightness</source>
         <translation>Luminosité</translation>
-    </message>
-    <message>
-        <source>This display has no name Grassfield can keep its settings under.</source>
-        <translation>Cet écran n’a pas de nom sous lequel Grassfield puisse conserver ses réglages.</translation>
     </message>
     <message>
         <source>Turn the picture with the computer</source>
@@ -6638,6 +6789,10 @@
     <message>
         <source>The Grassfield shell has not answered yet: the display settings are kept as soon as it does.</source>
         <translation>Le bureau Grassfield n’a pas encore répondu&#xa0;: les réglages de l’écran seront conservés dès qu’il le fera.</translation>
+    </message>
+    <message>
+        <source>Grassfield can’t recognise this display the next time, so its settings aren’t kept.</source>
+        <translation>Grassfield ne peut pas reconnaître cet écran d’une fois à l’autre&#xa0;: ses réglages ne seront pas gardés.</translation>
     </message>
     <message>
         <source>Refresh rate</source>
@@ -6808,6 +6963,10 @@
         <translation>Vider la corbeille…</translation>
     </message>
     <message>
+        <source>App Not Responding</source>
+        <translation>L’app ne répond pas</translation>
+    </message>
+    <message>
         <source>Options</source>
         <translation>Options</translation>
     </message>
@@ -6872,20 +7031,12 @@
         <translation>Ouvrir dans Fichiers</translation>
     </message>
     <message>
-        <source>Application Not Responding</source>
-        <translation>L’application ne répond pas</translation>
-    </message>
-    <message>
         <source>Recent Documents</source>
         <translation>Documents récents</translation>
     </message>
     <message>
         <source>Window Layout…</source>
         <translation>Disposition de la fenêtre…</translation>
-    </message>
-    <message>
-        <source>End Task</source>
-        <translation>Fin de tâche</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -6904,12 +7055,12 @@
         <translation>Vider la corbeille</translation>
     </message>
     <message>
-        <source>Unsaved changes in this application will be lost.</source>
-        <translation>Les modifications non enregistrées de cette application seront perdues.</translation>
-    </message>
-    <message>
         <source>Stop “%1”?</source>
         <translation>Arrêter «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Unsaved changes in this app will be lost.</source>
+        <translation>Les modifications non enregistrées de cette app seront perdues.</translation>
     </message>
     <message>
         <source>The document can’t be opened</source>
@@ -7059,7 +7210,7 @@
     </message>
     <message>
         <source>Redo (%1)</source>
-        <translation>Refaire (%1)</translation>
+        <translation>Rétablir (%1)</translation>
     </message>
     <message>
         <source>Ctrl+Shift+Z</source>
@@ -7119,7 +7270,7 @@
     </message>
     <message>
         <source>Redo</source>
-        <translation>Refaire</translation>
+        <translation>Rétablir</translation>
     </message>
     <message numerus="yes">
         <source>%n days</source>
@@ -7269,11 +7420,11 @@
     </message>
     <message>
         <source>Emoji grid</source>
-        <translation>Grille d’emojis</translation>
+        <translation>Grille d’émojis</translation>
     </message>
     <message>
         <source>Emoji list not available</source>
-        <translation>Liste d’emojis indisponible</translation>
+        <translation>Liste d’émojis indisponible</translation>
     </message>
     <message>
         <source>No Results</source>
@@ -7312,7 +7463,7 @@
     </message>
     <message>
         <source>The display turns off and the session locks as set in Lock Screen, whether or not the computer sleeps.</source>
-        <translation>L’écran s’éteint et la session se verrouille selon les réglages d’Écran verrouillé, que l’ordinateur suspende son activité ou non.</translation>
+        <translation>L’écran s’éteint et la session se verrouille selon les réglages d’Écran verrouillé, que l’ordinateur se mette en veille ou non.</translation>
     </message>
     <message>
         <source>Energy Mode</source>
@@ -7461,6 +7612,14 @@
         <translation>Le dossier est peut-être plein, ou vous n’avez pas le droit de le modifier. Rien n’a été remplacé.</translation>
     </message>
     <message>
+        <source>The computer could not hibernate</source>
+        <translation>L’ordinateur n’a pas pu passer en veille prolongée</translation>
+    </message>
+    <message>
+        <source>Nothing was lost. Close a few large apps and try again, or choose Sleep.</source>
+        <translation>Rien n’est perdu. Fermez quelques grosses apps et réessayez, ou choisissez Mettre en veille.</translation>
+    </message>
+    <message>
         <source>The Trash could not be emptied</source>
         <translation>La corbeille n’a pas pu être vidée</translation>
     </message>
@@ -7522,6 +7681,38 @@
     <message>
         <source>Close</source>
         <translation>Fermer</translation>
+    </message>
+</context>
+<context>
+    <name>FeedCountdowns</name>
+    <message>
+        <source>Timers and Reminders</source>
+        <translation>Minuteurs et rappels</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Delete %1</source>
+        <comment>a timer or a reminder</comment>
+        <translation>Supprimer&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>New timer or reminder</source>
+        <translation>Nouveau minuteur ou rappel</translation>
+    </message>
+    <message>
+        <source>The list is full: delete one first.</source>
+        <translation>La liste est pleine&#xa0;: supprimez-en un d’abord.</translation>
+    </message>
+    <message>
+        <source>%1. Return sets it.</source>
+        <translation>%1. Entrée pour valider.</translation>
+    </message>
+    <message>
+        <source>For example: 10 min pasta, or 3 pm call Awa</source>
+        <translation>Par exemple&#xa0;: 10&#xa0;min pâtes, ou 15&#xa0;h appeler Awa</translation>
     </message>
 </context>
 <context>
@@ -8760,7 +8951,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Open Terminal…</source>
@@ -8800,7 +8991,7 @@
     </message>
     <message>
         <source>The reader’s software could not be installed. Check the internet connection and install the waiting updates first.</source>
-        <translation>Le logiciel du lecteur n’a pas pu être installé. Vérifiez la connexion à internet et installez d’abord les mises à jour en attente.</translation>
+        <translation>Le logiciel du lecteur n’a pas pu être installé. Vérifiez la connexion à Internet et installez d’abord les mises à jour en attente.</translation>
     </message>
     <message>
         <source>The finger was not recognised, so nothing was turned on.</source>
@@ -8827,8 +9018,8 @@
         <translation>Soulevez votre doigt et posez-le de nouveau sur le capteur, un peu différemment à chaque fois.</translation>
     </message>
     <message>
-        <source>Adjust your grip to capture the edges of your fingerprint.</source>
-        <translation>Ajustez votre prise pour capturer les bords de votre empreinte.</translation>
+        <source>Tilt your finger a little so its edges are read too.</source>
+        <translation>Inclinez un peu le doigt pour enregistrer les bords de l’empreinte.</translation>
     </message>
     <message>
         <source>That touch was not read. Rest your finger on the sensor again.</source>
@@ -9084,15 +9275,15 @@
     </message>
     <message>
         <source>Calm holds back banners and alert sounds, except critical ones and those of the apps you allow. Notifications still collect in the Feed. Calm is also in Quick Settings and, while it is on, in the menu bar.</source>
-        <translation>Calme retient les bannières et les sons d’alerte, sauf les critiques et ceux des apps que vous autorisez. Les notifications s’accumulent toujours dans Le Fil. Calme est aussi dans les Réglages rapides et, quand il est activé, dans la barre des menus.</translation>
+        <translation>Calme retient les bannières et les sons d’alerte, sauf les critiques et ceux des apps que vous autorisez. Les notifications s’accumulent toujours dans le Fil. Calme est aussi dans les Réglages rapides et, quand il est activé, dans la barre des menus.</translation>
     </message>
     <message>
         <source>Schedule</source>
         <translation>Horaire</translation>
     </message>
     <message>
-        <source>Turned off during its hours, Calm stays off until they start again.</source>
-        <translation>Désactivé pendant ses heures, Calme le reste jusqu’à leur prochain début.</translation>
+        <source>If you turn Calm off during its hours, it stays off until the next ones.</source>
+        <translation>Si vous désactivez Calme pendant la plage prévue, il ne reviendra qu’à la prochaine.</translation>
     </message>
     <message>
         <source>Turn on automatically</source>
@@ -9540,10 +9731,6 @@
 <context>
     <name>ForceQuitPanel</name>
     <message>
-        <source>Unsaved changes in this application will be lost.</source>
-        <translation>Les modifications non enregistrées de cette application seront perdues.</translation>
-    </message>
-    <message>
         <source>Stop an App</source>
         <translation>Arrêter une app</translation>
     </message>
@@ -9567,8 +9754,16 @@
         </translation>
     </message>
     <message>
-        <source>Open applications</source>
-        <translation>Applications ouvertes</translation>
+        <source>Unsaved changes in this app will be lost.</source>
+        <translation>Les modifications non enregistrées de cette app seront perdues.</translation>
+    </message>
+    <message>
+        <source>Open apps</source>
+        <translation>Apps ouvertes</translation>
+    </message>
+    <message>
+        <source>No open app</source>
+        <translation>Aucune app ouverte</translation>
     </message>
     <message>
         <source>%1 (Not Responding)</source>
@@ -9580,10 +9775,6 @@
             <numerusform>%n fenêtre</numerusform>
             <numerusform>%n fenêtres</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>No open application</source>
-        <translation>Aucune app ouverte</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -9691,7 +9882,7 @@
     </message>
     <message>
         <source>The session that opens when you log in.</source>
-        <translation>La session qui s’ouvre quand vous vous connectez.</translation>
+        <translation>La session qui s’ouvrira la prochaine fois.</translation>
     </message>
 </context>
 <context>
@@ -10401,7 +10592,7 @@
         <translation>Liste à puces</translation>
     </message>
     <message>
-        <source>Color</source>
+        <source>Colour</source>
         <translation>Couleur</translation>
     </message>
     <message>
@@ -11053,7 +11244,7 @@
     </message>
     <message>
         <source>On, but this computer has no internet to share now.</source>
-        <translation>Activé, mais cet ordinateur n’a pas d’internet à partager pour l’instant.</translation>
+        <translation>Activé, mais cet ordinateur n’a pas de connexion Internet à partager pour l’instant.</translation>
     </message>
     <message numerus="yes">
         <source>On. %n devices are joined.</source>
@@ -11072,11 +11263,11 @@
     </message>
     <message>
         <source>This computer reaches the internet by Wi-Fi and leaves “%1” when it shares. Plug in a cable or a phone first.</source>
-        <translation>Cet ordinateur va sur internet par le Wi-Fi et quitte «&#xa0;%1&#xa0;» quand il partage. Branchez d’abord un câble ou un téléphone.</translation>
+        <translation>Cet ordinateur va sur Internet par le Wi-Fi et quitte «&#xa0;%1&#xa0;» quand il partage. Branchez d’abord un câble ou un téléphone.</translation>
     </message>
     <message>
         <source>Other devices use the internet of this computer by Wi-Fi.</source>
-        <translation>D’autres appareils utilisent l’internet de cet ordinateur par le Wi-Fi.</translation>
+        <translation>D’autres appareils utilisent la connexion Internet de cet ordinateur, par le Wi-Fi.</translation>
     </message>
     <message>
         <source>Share the Connection</source>
@@ -11104,7 +11295,7 @@
     </message>
     <message>
         <source>The devices join but have no internet?</source>
-        <translation>Les appareils se connectent mais n’ont pas internet&#xa0;?</translation>
+        <translation>Les appareils se connectent mais n’ont pas Internet&#xa0;?</translation>
     </message>
     <message>
         <source>The firewall stops them. Let them through once, and it stays so.</source>
@@ -11419,16 +11610,16 @@
         <translation>Images</translation>
     </message>
     <message>
-        <source>Movies</source>
+        <source>Videos</source>
         <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Music</source>
         <translation>Musique</translation>
-    </message>
-    <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
     </message>
     <message>
         <source>Archives</source>
@@ -11838,7 +12029,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>The login screen was not changed: %1.</source>
@@ -12116,7 +12307,7 @@
     </message>
     <message>
         <source>The change could not be saved: %1.</source>
-        <translation>Le changement n’a pas pu être enregistré&#xa0;: %1.</translation>
+        <translation>La modification n’a pas pu être enregistrée&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Key repeat rate</source>
@@ -12247,8 +12438,8 @@
         <translation>Raccourci</translation>
     </message>
     <message>
-        <source>Ctrl+Super+X</source>
-        <translation>Ctrl+Super+X</translation>
+        <source>Super+Ctrl+X</source>
+        <translation>Super+Ctrl+X</translation>
     </message>
     <message>
         <source>Speech model</source>
@@ -12283,7 +12474,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Put All Back</source>
@@ -12926,12 +13117,12 @@
         <translation>Trop de tentatives. Réessayez plus tard.</translation>
     </message>
     <message>
-        <source>Authentication timed out</source>
-        <translation>Délai d’authentification dépassé</translation>
+        <source>The password check didn’t answer. Try again.</source>
+        <translation>La vérification du mot de passe n’a pas répondu. Réessayez.</translation>
     </message>
     <message>
-        <source>Authentication error</source>
-        <translation>Erreur d’authentification</translation>
+        <source>The password could not be checked. Try again.</source>
+        <translation>Le mot de passe n’a pas pu être vérifié. Réessayez.</translation>
     </message>
 </context>
 <context>
@@ -13137,8 +13328,8 @@
         <translation>Le service de connexion a demandé autre chose que le mot de passe. Cet écran ne peut pas y répondre.</translation>
     </message>
     <message>
-        <source>No account was given to this screen. Nothing can be signed in.</source>
-        <translation>Aucun compte n’a été donné à cet écran. Aucune session ne peut être ouverte.</translation>
+        <source>This screen doesn’t know which account to open. Restart the computer.</source>
+        <translation>Cet écran ne sait pas quel compte ouvrir. Redémarrez l’ordinateur.</translation>
     </message>
     <message>
         <source>Signing in was refused for this account. Try again later, or ask the computer’s administrator.</source>
@@ -13173,7 +13364,7 @@
     </message>
     <message>
         <source>These items open automatically when you log in.</source>
-        <translation>Ces éléments s’ouvrent automatiquement lorsque vous vous connectez.</translation>
+        <translation>Ces éléments s’ouvrent tout seuls à l’ouverture de la session.</translation>
     </message>
     <message>
         <source>The change could not be saved: %1.</source>
@@ -13244,7 +13435,7 @@
     </message>
     <message>
         <source>devices headphones pair connect</source>
-        <translation>appareils casque associer connecter</translation>
+        <translation>appareils casque jumeler associer connecter</translation>
     </message>
     <message>
         <source>Sound</source>
@@ -14084,7 +14275,7 @@
     </message>
     <message>
         <source>The build script could not be fetched. Try again later.</source>
-        <translation>Le script de construction n&apos;a pas pu être récupéré. Réessayez plus tard.</translation>
+        <translation>Le script de construction n’a pas pu être récupéré. Réessayez plus tard.</translation>
     </message>
     <message>
         <source>Build Script of “%1”</source>
@@ -14144,19 +14335,11 @@
     </message>
     <message>
         <source>pacman’s lock file is still there, but no pacman is running. If nothing is installing or updating (Updates in Settings included), remove the lock in a terminal, then try again:</source>
-        <translation>Le fichier de verrou de pacman est toujours là, mais aucun pacman ne tourne. Si rien n’est en cours d’installation ni de mise à jour (Mises à jour, dans les Réglages, comprises), supprimez le verrou dans un terminal, puis réessayez&#xa0;:</translation>
-    </message>
-    <message>
-        <source>This computer is offline. The catalog is from %1.</source>
-        <translation>Cet ordinateur est hors ligne. Le catalogue date du %1.</translation>
+        <translation>Le fichier de verrou de pacman est toujours là, mais aucun pacman ne tourne. Si rien n’est en cours d’installation ni de mise à jour (Mises à jour, dans Réglages, comprises), supprimez le verrou dans un terminal, puis réessayez&#xa0;:</translation>
     </message>
     <message>
         <source>This computer is offline.</source>
         <translation>Cet ordinateur est hors ligne.</translation>
-    </message>
-    <message>
-        <source>The Grassfield catalog isn’t available: Arch’s apps are shown.</source>
-        <translation>Le catalogue Grassfield n’est pas disponible&#xa0;: les apps d’Arch sont affichées.</translation>
     </message>
     <message>
         <source>Loading</source>
@@ -14188,11 +14371,19 @@
     </message>
     <message>
         <source>The script yay runs to build this package, as the AUR has it now. Read it before you install it: yay fetches it again when it builds, and the package’s other files, such as a script run with administrator rights when it is installed, are not shown here.</source>
-        <translation>Le script que yay exécute pour construire ce paquet, tel que l&apos;AUR le fournit maintenant. Lisez-le avant de l&apos;installer&#xa0;: yay le télécharge de nouveau au moment de construire, et les autres fichiers du paquet, comme un script exécuté avec les droits d&apos;administrateur lors de son installation, ne sont pas montrés ici.</translation>
+        <translation>Le script que yay exécute pour construire ce paquet, tel que l’AUR le fournit maintenant. Lisez-le avant de l’installer&#xa0;: yay le télécharge de nouveau au moment de construire, et les autres fichiers du paquet, comme un script exécuté avec les droits d’administrateur lors de son installation, ne sont pas montrés ici.</translation>
     </message>
     <message>
         <source>A package manager stopped mid-way</source>
         <translation>Un gestionnaire de paquets s’est arrêté en cours de route</translation>
+    </message>
+    <message>
+        <source>This computer is offline. The catalogue is from %1.</source>
+        <translation>Cet ordinateur est hors ligne. Le catalogue date du %1.</translation>
+    </message>
+    <message>
+        <source>The Grassfield catalogue isn’t available: Arch’s apps are shown.</source>
+        <translation>Le catalogue Grassfield n’est pas disponible&#xa0;: les apps d’Arch sont affichées.</translation>
     </message>
     <message>
         <source>Installations: %1</source>
@@ -14436,6 +14627,10 @@
         <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
         <source>%1, done</source>
         <translation>%1, terminé</translation>
     </message>
@@ -14452,12 +14647,12 @@
         <translation>Caméra utilisée par&#xa0;%1</translation>
     </message>
     <message>
-        <source>Grassfield menu</source>
-        <translation>Menu Grassfield</translation>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
     </message>
     <message>
-        <source>Application menu: %1</source>
-        <translation>Menu de l’app&#xa0;: %1</translation>
+        <source>Grassfield menu</source>
+        <translation>Menu Grassfield</translation>
     </message>
     <message>
         <source>%1 menu</source>
@@ -14508,6 +14703,10 @@
         <translation>En cours de lecture</translation>
     </message>
     <message>
+        <source>App menu: %1</source>
+        <translation>Menu de l’app&#xa0;: %1</translation>
+    </message>
+    <message>
         <source>More status items</source>
         <translation>Autres icônes d’état</translation>
     </message>
@@ -14521,7 +14720,7 @@
     </message>
     <message>
         <source>Date and time: %1. Notifications you have not seen. Open the Feed</source>
-        <translation>Date et heure&#xa0;: %1. Des notifications n’ont pas été vues. Ouvrir Le Fil</translation>
+        <translation>Date et heure&#xa0;: %1. Des notifications n’ont pas été vues. Ouvrir le Fil</translation>
     </message>
     <message>
         <source>Input source: %1</source>
@@ -14593,6 +14792,10 @@
     <message>
         <source>Never</source>
         <translation>Jamais</translation>
+    </message>
+    <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
     </message>
     <message>
         <source>Choosing which app may show an item is not available: this switch covers all of them.</source>
@@ -14848,7 +15051,7 @@
     </message>
     <message>
         <source>The computer is connected, but the internet does not answer with these settings. Keep them only if this network has no internet.</source>
-        <translation>L’ordinateur est connecté, mais internet ne répond pas avec ces réglages. Conservez-les seulement si ce réseau n’a pas internet.</translation>
+        <translation>L’ordinateur est connecté, mais Internet ne répond pas avec ces réglages. Conservez-les seulement si ce réseau n’a pas Internet.</translation>
     </message>
     <message>
         <source>Putting the previous settings back…</source>
@@ -15058,7 +15261,7 @@
     </message>
     <message>
         <source>Open the Sign-In Page…</source>
-        <translation>Ouvrir la page de connexion…</translation>
+        <translation>Ouvrir la page du réseau…</translation>
     </message>
     <message>
         <source>Wi-Fi Networks</source>
@@ -15078,11 +15281,11 @@
     </message>
     <message>
         <source>Wi-Fi Settings…</source>
-        <translation>Réglages Wi-Fi…</translation>
+        <translation>Réglages du Wi-Fi…</translation>
     </message>
     <message>
         <source>Network Settings…</source>
-        <translation>Réglages Réseau…</translation>
+        <translation>Réglages du réseau…</translation>
     </message>
     <message>
         <source>Ethernet: connected</source>
@@ -15400,8 +15603,8 @@
         <translation>Ouvrir l’app en cours de lecture</translation>
     </message>
     <message>
-        <source>Not playing</source>
-        <translation>Pas de lecture</translation>
+        <source>Nothing playing</source>
+        <translation>Aucune lecture en cours</translation>
     </message>
     <message>
         <source>Previous track</source>
@@ -15422,10 +15625,6 @@
     <message>
         <source>Now Playing, %1, %2</source>
         <translation>En cours de lecture, %1, %2</translation>
-    </message>
-    <message>
-        <source>Not Playing</source>
-        <translation>Pas de lecture</translation>
     </message>
 </context>
 <context>
@@ -15551,10 +15750,6 @@
         <translation>«&#xa0;%1&#xa0;» est dans un dépôt</translation>
     </message>
     <message>
-        <source>What this update lets %1 reach could not be read.</source>
-        <translation>Ce à quoi cette mise à jour permet à %1 d’accéder n’a pas pu être lu.</translation>
-    </message>
-    <message>
         <source>Flatpak installs the apps of Flathub in your own folder, for you alone.</source>
         <translation>Flatpak installe les apps de Flathub dans votre propre dossier, pour vous uniquement.</translation>
     </message>
@@ -15604,7 +15799,15 @@
     </message>
     <message>
         <source>Some of what the AUR lists for it could not be read: the build may install more than this.</source>
-        <translation>Une partie de ce que l&apos;AUR indique pour lui n&apos;a pas pu être lue&#xa0;: la construction peut installer davantage.</translation>
+        <translation>Une partie de ce que l’AUR indique pour lui n’a pas pu être lue&#xa0;: la construction peut installer davantage.</translation>
+    </message>
+    <message>
+        <source>The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings › General › Updates, then try again.</source>
+        <translation>La dernière mise à jour du système n’est pas terminée&#xa0;: des paquets sont plus récents dans les dépôts que sur cet ordinateur. Terminez la mise à jour dans Réglages › Général › Mises à jour, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Your system needs to be updated before you can install apps. Update it in Settings › General › Updates, then get the app again.</source>
+        <translation>Votre système doit être mis à jour avant que vous puissiez installer des apps. Mettez-le à jour dans Réglages › Général › Mises à jour, puis obtenez de nouveau l’app.</translation>
     </message>
     <message>
         <source>Try again when it has finished.</source>
@@ -15624,11 +15827,11 @@
     </message>
     <message>
         <source>A repository has this package, or one that provides it: the Store installs it from there, without building it.</source>
-        <translation>Un dépôt propose ce paquet, ou un autre qui le fournit&#xa0;: le Store l&apos;installe depuis ce dépôt, sans le construire.</translation>
+        <translation>Un dépôt propose ce paquet, ou un autre qui le fournit&#xa0;: le Store l’installe depuis ce dépôt, sans le construire.</translation>
     </message>
     <message>
         <source>It needs %1, which neither the repositories nor the AUR have.</source>
-        <translation>Il a besoin de %1, que ni les dépôts ni l&apos;AUR ne proposent.</translation>
+        <translation>Il a besoin de %1, que ni les dépôts ni l’AUR ne proposent.</translation>
     </message>
     <message>
         <source>The Store could not read what this would change.</source>
@@ -15636,7 +15839,7 @@
     </message>
     <message>
         <source>You are asked for your password for the update. The Store then shows what the AUR builds, for you to confirm.</source>
-        <translation>Votre mot de passe est demandé pour la mise à jour. Le Store montre ensuite ce que l’AUR compile, pour que vous confirmiez.</translation>
+        <translation>Votre mot de passe est demandé pour la mise à jour. Le Store montre ensuite ce qui sera construit depuis l’AUR, pour que vous confirmiez.</translation>
     </message>
     <message>
         <source>You are asked for your password for the update, then for the app. You can go on using this computer meanwhile.</source>
@@ -15707,6 +15910,10 @@
         <translation>Elle ne pourra plus accéder à&#xa0;:</translation>
     </message>
     <message>
+        <source>Can’t tell what “%1” can reach after this update.</source>
+        <translation>Impossible de savoir à quoi «&#xa0;%1&#xa0;» pourra accéder après cette mise à jour.</translation>
+    </message>
+    <message>
         <source>They’re updated in your own folder, for you alone, without administrator rights.</source>
         <translation>Elles sont mises à jour dans votre propre dossier, pour vous seul, sans droits d’administrateur.</translation>
     </message>
@@ -15739,16 +15946,8 @@
         <translation>Des paquets sont plus récents dans les dépôts que sur cet ordinateur, et en installer un seul pourrait casser les autres. Grassfield met d’abord votre système à jour, comme le font les Réglages, puis installe «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
-        <source>The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings &gt; General &gt; Updates, then try again.</source>
-        <translation>La dernière mise à jour du système n’est pas terminée&#xa0;: des paquets sont plus récents dans les dépôts que sur cet ordinateur. Terminez la mise à jour dans Réglages &gt; Général &gt; Mises à jour, puis réessayez.</translation>
-    </message>
-    <message>
         <source>The version of “%1” your system knows is no longer in the repositories. Grassfield updates your system first, as Settings does, then installs it.</source>
         <translation>La version de «&#xa0;%1&#xa0;» que votre système connaît n’est plus dans les dépôts. Grassfield met d’abord votre système à jour, comme le font les Réglages, puis l’installe.</translation>
-    </message>
-    <message>
-        <source>Your system needs to be updated before you can install apps. Update it in Settings &gt; General &gt; Updates, then get the app again.</source>
-        <translation>Votre système doit être mis à jour avant que vous puissiez installer des apps. Mettez-le à jour dans Réglages &gt; Général &gt; Mises à jour, puis obtenez de nouveau l’app.</translation>
     </message>
     <message>
         <source>It needs %1, and %2 are free. Make room, then try again.</source>
@@ -15756,11 +15955,11 @@
     </message>
     <message>
         <source>It would build %1 from the AUR, a name the system, Omarchy or Grassfield uses. The Store doesn’t install it.</source>
-        <translation>Elle compilerait %1 depuis l’AUR, un nom qu’utilise le système, Omarchy ou Grassfield. Le Store ne l’installe pas.</translation>
+        <translation>Elle construirait %1 depuis l’AUR, un nom qu’utilise le système, Omarchy ou Grassfield. Le Store ne l’installe pas.</translation>
     </message>
     <message>
         <source>The AUR doesn’t have this package (anymore).</source>
-        <translation>L&apos;AUR ne propose pas (ou plus) ce paquet.</translation>
+        <translation>L’AUR ne propose pas (ou plus) ce paquet.</translation>
     </message>
     <message>
         <source>Update</source>
@@ -15776,7 +15975,7 @@
     </message>
     <message>
         <source>Install from the AUR</source>
-        <translation>Installer depuis l&apos;AUR</translation>
+        <translation>Installer depuis l’AUR</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -15862,7 +16061,7 @@
     </message>
     <message>
         <source>Input source %1</source>
-        <translation>Source de saisie&#xa0;: %1</translation>
+        <translation>Méthode de saisie&#xa0;: %1</translation>
     </message>
     <message>
         <source>Microphone off</source>
@@ -16266,12 +16465,20 @@
 <context>
     <name>Popups</name>
     <message>
-        <source>The last update could not prepare the startup files, so this computer may not start again. Open Settings &gt; General &gt; Updates and choose Try Again first.</source>
-        <translation>La dernière mise à jour n’a pas pu préparer les fichiers de démarrage&#xa0;: cet ordinateur risque de ne plus démarrer. Ouvrez d’abord Réglages &gt; Général &gt; Mises à jour et choisissez Réessayer.</translation>
+        <source>The last update could not prepare the start-up files, so this computer may not start again. Open Settings › General › Updates and choose Try Again first.</source>
+        <translation>La dernière mise à jour n’a pas pu préparer les fichiers de démarrage&#xa0;: cet ordinateur risque de ne plus démarrer. Ouvrez d’abord Réglages › Général › Mises à jour et choisissez Réessayer.</translation>
     </message>
 </context>
 <context>
     <name>Power</name>
+    <message>
+        <source>Hibernate</source>
+        <translation>Veille prolongée</translation>
+    </message>
+    <message>
+        <source>Development session: Hibernate is disabled here so it cannot turn off your real computer.</source>
+        <translation>Session de développement&#xa0;: la veille prolongée est désactivée ici pour ne pas éteindre votre vrai ordinateur.</translation>
+    </message>
     <message>
         <source>Sleep</source>
         <translation>Mettre en veille</translation>
@@ -16301,8 +16508,8 @@
         <translation>Arrêter une app</translation>
     </message>
     <message>
-        <source>The application had already quit.</source>
-        <translation>L’application s’était déjà fermée.</translation>
+        <source>The app had already quit.</source>
+        <translation>L’app s’était déjà fermée.</translation>
     </message>
 </context>
 <context>
@@ -16801,7 +17008,7 @@
     <name>PrinterSheet</name>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>A document of another person</source>
@@ -16901,7 +17108,7 @@
     </message>
     <message>
         <source>Idle</source>
-        <translation>En veille</translation>
+        <translation>Au repos</translation>
     </message>
     <message>
         <source>%1, Default</source>
@@ -17013,7 +17220,7 @@
     </message>
     <message>
         <source>The change could not be made: %1.</source>
-        <translation>La modification n’a pas pu être effectuée&#xa0;: %1.</translation>
+        <translation>La modification n’a pas pu être faite&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Apps that ask where this computer is are listed here. An app that is off is refused without a question. A new app asks you the first time.</source>
@@ -17355,7 +17562,7 @@
     </message>
     <message>
         <source>Installed Size</source>
-        <translation>Taille une fois installée</translation>
+        <translation>Taille installée</translation>
     </message>
     <message>
         <source>Category</source>
@@ -17403,7 +17610,7 @@
     </message>
     <message>
         <source>The AUR doesn’t have this package anymore.</source>
-        <translation>L&apos;AUR ne propose plus ce paquet.</translation>
+        <translation>L’AUR ne propose plus ce paquet.</translation>
     </message>
 </context>
 <context>
@@ -17433,7 +17640,7 @@
     </message>
     <message>
         <source>Some companies and schools ask that the internet be reached through a server of theirs. They give its address.</source>
-        <translation>Certaines entreprises et écoles demandent de passer par leur propre serveur pour aller sur internet. Elles donnent son adresse.</translation>
+        <translation>Certaines entreprises et écoles demandent de passer par leur propre serveur pour aller sur Internet. Elles donnent son adresse.</translation>
     </message>
     <message>
         <source>Apply</source>
@@ -17549,12 +17756,12 @@
         <translation>Ouvrir d’abord cette page&#xa0;: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;mots&gt;, installed, updates ou translations.</translation>
     </message>
     <message>
-        <source>Print, as JSON, the installed apps whose translation into this language can be installed.</source>
-        <translation>Afficher, en JSON, les apps installées dont la traduction dans cette langue peut être installée.</translation>
+        <source>Print, as JSON, the installed apps by app entry and whether the Store may uninstall each.</source>
+        <translation>Affiche, en JSON, les apps installées par fiche d’app et si le Store peut désinstaller chacune.</translation>
     </message>
     <message>
-        <source>Print, as JSON, the installed apps by application entry and whether the Store may uninstall each.</source>
-        <translation>Affiche, en JSON, les apps installées par entrée d’application et si le Store peut désinstaller chacune.</translation>
+        <source>Print, as JSON, the installed apps whose translation into this language can be installed.</source>
+        <translation>Afficher, en JSON, les apps installées dont la traduction dans cette langue peut être installée.</translation>
     </message>
     <message>
         <source>See the processes and the resources they use.</source>
@@ -17613,7 +17820,7 @@
     </message>
     <message>
         <source>Sign-in needed</source>
-        <translation>Connexion à faire</translation>
+        <translation>Identifiez-vous</translation>
     </message>
     <message>
         <source>Not connected</source>
@@ -17674,7 +17881,7 @@
     </message>
     <message>
         <source>Keyboard brightness</source>
-        <translation>Rétroéclairage du clavier</translation>
+        <translation>Luminosité du clavier</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -17700,8 +17907,8 @@
 <context>
     <name>RecentItems</name>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Documents</source>
@@ -18137,7 +18344,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Never</source>
@@ -18167,11 +18374,11 @@
     </message>
     <message>
         <source>The session locks before the screen saver starts. You can change the timing in Lock Screen settings.</source>
-        <translation>La session se verrouille avant que l’économiseur d’écran ne démarre. Vous pouvez modifier les délais dans les réglages Écran verrouillé.</translation>
+        <translation>La session se verrouille avant que l’économiseur d’écran ne démarre. Vous pouvez modifier les délais dans Réglages › Écran verrouillé.</translation>
     </message>
     <message>
         <source>The display turns off before the screen saver starts. You can change the timing in Lock Screen settings.</source>
-        <translation>L’écran s’éteint avant que l’économiseur d’écran ne démarre. Vous pouvez modifier les délais dans les réglages Écran verrouillé.</translation>
+        <translation>L’écran s’éteint avant que l’économiseur d’écran ne démarre. Vous pouvez modifier les délais dans Réglages › Écran verrouillé.</translation>
     </message>
     <message>
         <source>Screen saver</source>
@@ -18411,8 +18618,25 @@
         <translation>Réglages › %1</translation>
     </message>
     <message>
+        <source>The list is full: delete one first.</source>
+        <translation>La liste est pleine&#xa0;: supprimez-en un d’abord.</translation>
+    </message>
+    <message>
+        <source>%1 (%2 sets it)</source>
+        <comment>what is set; a key: Return</comment>
+        <translation>%1 (%2 pour valider)</translation>
+    </message>
+    <message>
         <source>Help</source>
         <translation>Aide</translation>
+    </message>
+    <message>
+        <source>Timer</source>
+        <translation>Minuteur</translation>
+    </message>
+    <message>
+        <source>Reminder</source>
+        <translation>Rappel</translation>
     </message>
     <message>
         <source>Best Result</source>
@@ -18427,15 +18651,15 @@
         <translation>Aucun résultat pour «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>This script can&apos;t run: the script runner isn&apos;t connected</source>
-        <translation>Ce script ne peut pas s’exécuter&#xa0;: l’exécuteur de scripts n’est pas connecté</translation>
-    </message>
-    <message>
         <source>This script was refused by the runner</source>
         <translation>Ce script a été refusé par l’exécuteur</translation>
     </message>
     <message>
-        <source>This script can&apos;t run: its sandbox isn&apos;t installed</source>
+        <source>This script can’t run: the script runner isn’t connected</source>
+        <translation>Ce script ne peut pas s’exécuter&#xa0;: l’exécuteur de scripts n’est pas connecté</translation>
+    </message>
+    <message>
+        <source>This script can’t run: its sandbox isn’t installed</source>
         <translation>Ce script ne peut pas s’exécuter&#xa0;: son bac à sable n’est pas installé</translation>
     </message>
     <message>
@@ -18537,11 +18761,11 @@
     </message>
     <message>
         <source>Show %1 in Search</source>
-        <translation>Afficher %1 dans Recherche</translation>
+        <translation>Afficher %1 dans la Recherche</translation>
     </message>
     <message>
         <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type never leaves this computer.</source>
-        <translation>Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez ne quitte jamais cet ordinateur.</translation>
+        <translation>La Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez ne quitte jamais cet ordinateur.</translation>
     </message>
     <message>
         <source>Search History</source>
@@ -18557,7 +18781,7 @@
     </message>
     <message>
         <source>Allows these results to appear in Search.</source>
-        <translation>Permet à ces résultats d’apparaître dans Recherche.</translation>
+        <translation>Permet à ces résultats d’apparaître dans la Recherche.</translation>
     </message>
     <message>
         <source>Apps</source>
@@ -18613,7 +18837,7 @@
     </message>
     <message>
         <source>Keep clipboard history after logging out</source>
-        <translation>Conserver l’historique après la déconnexion</translation>
+        <translation>Conserver l’historique après la fermeture de la session</translation>
     </message>
     <message>
         <source>The items you did not pin are kept on this computer, readable only by you, until they are no longer available.</source>
@@ -18633,11 +18857,11 @@
     </message>
     <message>
         <source>Press Return to search the AUR too.</source>
-        <translation>Appuyez sur Entrée pour chercher aussi dans l&apos;AUR.</translation>
+        <translation>Appuyez sur Entrée pour chercher aussi dans l’AUR.</translation>
     </message>
     <message>
         <source>Searching the AUR…</source>
-        <translation>Recherche dans l&apos;AUR…</translation>
+        <translation>Recherche dans l’AUR…</translation>
     </message>
     <message>
         <source>The AUR cannot be searched while this computer is offline.</source>
@@ -18645,19 +18869,19 @@
     </message>
     <message>
         <source>Type at least two characters to search the AUR.</source>
-        <translation>Tapez au moins deux caractères pour chercher dans l&apos;AUR.</translation>
+        <translation>Tapez au moins deux caractères pour chercher dans l’AUR.</translation>
     </message>
     <message>
         <source>The AUR has too many results for “%1”: type more of the name.</source>
-        <translation>L&apos;AUR a trop de résultats pour «&#xa0;%1&#xa0;»&#xa0;: tapez une plus grande partie du nom.</translation>
+        <translation>L’AUR a trop de résultats pour «&#xa0;%1&#xa0;»&#xa0;: tapez une plus grande partie du nom.</translation>
     </message>
     <message>
         <source>The AUR could not be searched. Try again later.</source>
-        <translation>La recherche dans l&apos;AUR a échoué. Réessayez plus tard.</translation>
+        <translation>La recherche dans l’AUR a échoué. Réessayez plus tard.</translation>
     </message>
     <message>
         <source>The AUR has nothing for “%1”.</source>
-        <translation>L&apos;AUR n&apos;a rien pour «&#xa0;%1&#xa0;».</translation>
+        <translation>L’AUR n’a rien pour «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>Loading apps…</source>
@@ -18681,7 +18905,7 @@
     </message>
     <message>
         <source>The list of apps isn’t on this computer yet. Connect to the internet, then try again.</source>
-        <translation>La liste des apps n’est pas encore sur cet ordinateur. Connectez-vous à internet, puis réessayez.</translation>
+        <translation>La liste des apps n’est pas encore sur cet ordinateur. Connectez-vous à Internet, puis réessayez.</translation>
     </message>
     <message>
         <source>Check the spelling, or try a word that says what the app does.</source>
@@ -18693,7 +18917,7 @@
     </message>
     <message>
         <source>From the AUR (not reviewed)</source>
-        <translation>Depuis l&apos;AUR (non vérifié)</translation>
+        <translation>Depuis l’AUR (non vérifié)</translation>
     </message>
 </context>
 <context>
@@ -18787,11 +19011,11 @@
     </message>
     <message>
         <source>Type to search the clipboard history</source>
-        <translation>Saisissez pour rechercher dans l’historique du presse-papiers</translation>
+        <translation>Tapez pour rechercher dans l’historique du presse-papiers</translation>
     </message>
     <message>
         <source>Type to search apps, files, calculations and commands</source>
-        <translation>Saisissez pour rechercher des apps, des fichiers, des calculs et des commandes</translation>
+        <translation>Tapez pour rechercher des apps, des fichiers, des calculs et des commandes</translation>
     </message>
     <message>
         <source>More</source>
@@ -18975,10 +19199,6 @@
         <translation>Cette demande est arrivée à %1, juste après une autre. Cliquez sur l’alerte pour y répondre.</translation>
     </message>
     <message>
-        <source>This request arrived at %1. Click the alert to answer it: no key answers a confirmation before that.</source>
-        <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour y répondre&#xa0;: aucune touche ne répond à une confirmation avant cela.</translation>
-    </message>
-    <message>
         <source>This request arrived at %1. Click the alert to type the password: nothing typed elsewhere goes into it.</source>
         <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour saisir le mot de passe&#xa0;: rien de ce qui est tapé ailleurs n’y entre.</translation>
     </message>
@@ -18989,10 +19209,6 @@
     <message>
         <source>This request arrived at %1. Click the alert to type the code: nothing typed elsewhere goes into it.</source>
         <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour saisir le code&#xa0;: rien de ce qui est tapé ailleurs n’y entre.</translation>
-    </message>
-    <message>
-        <source>This request arrived at %1. Click the alert to answer it: no key answers it before that.</source>
-        <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour y répondre&#xa0;: aucune touche n’y répond avant cela.</translation>
     </message>
     <message>
         <source>This request arrived at %1, just as the screen was unlocked. Click the alert to answer it.</source>
@@ -19027,6 +19243,10 @@
         <translation>L’appareil Bluetooth «&#xa0;%1&#xa0;» demande à se connecter</translation>
     </message>
     <message>
+        <source>This request arrived at %1. Click the alert to answer it: the keyboard doesn’t answer it before that.</source>
+        <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour y répondre&#xa0;: le clavier n’y répond pas avant.</translation>
+    </message>
+    <message>
         <source>Vault</source>
         <translation>Coffre</translation>
     </message>
@@ -19053,10 +19273,6 @@
     <message>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
-    </message>
-    <message>
-        <source>Enter the device&apos;s PIN code.</source>
-        <translation>Saisissez le code PIN de l’appareil.</translation>
     </message>
     <message>
         <source>Enter the code shown on the device.</source>
@@ -19208,7 +19424,7 @@
     </message>
     <message>
         <source>A WPA2 password has 8 to 63 characters, or 64 hexadecimal digits.</source>
-        <translation>Un mot de passe WPA2 compte de 8 à 63 caractères, ou 64 chiffres hexadécimaux.</translation>
+        <translation>Un mot de passe WPA2 a de 8 à 63 caractères, ou 64 chiffres hexadécimaux.</translation>
     </message>
     <message>
         <source>The network’s server could not be verified, or it refused this account.</source>
@@ -19221,6 +19437,10 @@
     <message>
         <source>The passwords do not match. Type the new password again in both fields.</source>
         <translation>Les mots de passe ne correspondent pas. Tapez à nouveau le nouveau mot de passe dans les deux champs.</translation>
+    </message>
+    <message>
+        <source>Enter the device’s PIN code.</source>
+        <translation>Saisissez le code PIN de l’appareil.</translation>
     </message>
     <message>
         <source>Enter your password for this server.</source>
@@ -19339,30 +19559,6 @@
         <translation>Réglages de Grassfield Store</translation>
     </message>
     <message>
-        <source>No catalog yet: this version of Grassfield has no catalog host.</source>
-        <translation>Pas encore de catalogue&#xa0;: cette version de Grassfield n’a pas d’hôte pour le catalogue.</translation>
-    </message>
-    <message>
-        <source>The catalog could not be verified: no trusted Grassfield key is installed yet.</source>
-        <translation>Le catalogue n’a pas pu être vérifié&#xa0;: aucune clé Grassfield de confiance n’est encore installée.</translation>
-    </message>
-    <message>
-        <source>The catalog could not be verified.</source>
-        <translation>Le catalogue n’a pas pu être vérifié.</translation>
-    </message>
-    <message>
-        <source>The catalog could not be fetched; the copy from %1 is in use.</source>
-        <translation>Le catalogue n’a pas pu être récupéré&#xa0;; la copie du %1 est utilisée.</translation>
-    </message>
-    <message>
-        <source>The catalog could not be fetched.</source>
-        <translation>Le catalogue n’a pas pu être récupéré.</translation>
-    </message>
-    <message>
-        <source>The catalog from %1, verified.</source>
-        <translation>Le catalogue du %1, vérifié.</translation>
-    </message>
-    <message>
         <source>Sources</source>
         <translation>Sources</translation>
     </message>
@@ -19399,16 +19595,40 @@
         <translation>dév.&#xa0;: non appliqué</translation>
     </message>
     <message>
+        <source>The catalogue isn’t online yet.</source>
+        <translation>Le catalogue n’est pas encore en ligne.</translation>
+    </message>
+    <message>
+        <source>The catalogue could not be verified: no trusted Grassfield key is installed yet.</source>
+        <translation>Le catalogue n’a pas pu être vérifié&#xa0;: aucune clé Grassfield de confiance n’est encore installée.</translation>
+    </message>
+    <message>
+        <source>The catalogue could not be verified.</source>
+        <translation>Le catalogue n’a pas pu être vérifié.</translation>
+    </message>
+    <message>
+        <source>The catalogue could not be fetched; the copy from %1 is in use.</source>
+        <translation>Le catalogue n’a pas pu être récupéré&#xa0;; la copie du %1 est utilisée.</translation>
+    </message>
+    <message>
+        <source>The catalogue could not be fetched.</source>
+        <translation>Le catalogue n’a pas pu être récupéré.</translation>
+    </message>
+    <message>
+        <source>The catalogue from %1, verified. It may be out of date.</source>
+        <translation>Le catalogue du&#xa0;%1, vérifié. Il n’est peut-être plus à jour.</translation>
+    </message>
+    <message>
+        <source>The catalogue from %1, verified.</source>
+        <translation>Le catalogue du %1, vérifié.</translation>
+    </message>
+    <message>
         <source>Flathub needs the flatpak package.</source>
         <translation>Flathub a besoin du paquet flatpak.</translation>
     </message>
     <message>
         <source>Omarchy is installing Flatpak in a Terminal window.</source>
         <translation>Omarchy installe Flatpak dans une fenêtre de Terminal.</translation>
-    </message>
-    <message>
-        <source>The catalog from %1, verified. It may be out of date.</source>
-        <translation>Le catalogue du&#xa0;%1, vérifié. Il n’est peut-être plus à jour.</translation>
     </message>
     <message>
         <source>Flathub needs Flatpak, which installs its apps in your own folder.</source>
@@ -19455,12 +19675,12 @@
         <translation>Afficher les captures d’écran</translation>
     </message>
     <message>
-        <source>What the Store fetches</source>
-        <translation>Ce que le Store récupère</translation>
+        <source>Catalogue</source>
+        <translation>Catalogue</translation>
     </message>
     <message>
-        <source>The Grassfield catalog, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.</source>
-        <translation>Le catalogue Grassfield, depuis l’hôte des paquets de Grassfield&#xa0;: à l’ouverture du Store, au plus toutes les 6&#xa0;heures, et avec Actualiser.</translation>
+        <source>What the Store fetches</source>
+        <translation>Ce que le Store récupère</translation>
     </message>
     <message>
         <source>Arch’s app data, from your package mirror, when it is not installed.</source>
@@ -19473,10 +19693,6 @@
     <message>
         <source>From Flathub (dl.flathub.org, through flatpak), while it is on: its app data, when the Store opens at most every 6 hours and on Refresh; an app’s details when its page or install sheet opens; and the apps you install.</source>
         <translation>Depuis Flathub (dl.flathub.org, par flatpak), tant qu’il est activé&#xa0;: ses données d’apps, à l’ouverture du Store au plus toutes les 6 heures et sur Actualiser&#xa0;; les détails d’une app quand sa page ou sa fenêtre d’installation s’ouvre&#xa0;; et les apps que vous installez.</translation>
-    </message>
-    <message>
-        <source>Catalog</source>
-        <translation>Catalogue</translation>
     </message>
     <message>
         <source>Channel: %1</source>
@@ -19499,20 +19715,24 @@
         <translation>Actualiser</translation>
     </message>
     <message>
+        <source>The Grassfield catalogue, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.</source>
+        <translation>Le catalogue Grassfield, depuis l’hôte des paquets de Grassfield&#xa0;: à l’ouverture du Store, au plus toutes les 6&#xa0;heures, et avec Actualiser.</translation>
+    </message>
+    <message>
         <source>From the AUR (aur.archlinux.org), while it is on: what you search for after Return, the pages you open, the names of the packages installed from outside the repositories, and a build script when you ask to see it.</source>
-        <translation>Depuis l&apos;AUR (aur.archlinux.org), tant qu&apos;il est activé&#xa0;: ce que vous cherchez après avoir appuyé sur Entrée, les pages que vous ouvrez, les noms des paquets installés hors des dépôts, et un script de construction lorsque vous demandez à le voir.</translation>
+        <translation>Depuis l’AUR (aur.archlinux.org), tant qu’il est activé&#xa0;: ce que vous cherchez après avoir appuyé sur Entrée, les pages que vous ouvrez, les noms des paquets installés hors des dépôts, et un script de construction lorsque vous demandez à le voir.</translation>
     </message>
     <message>
         <source>Nothing on a metered connection unless you choose Refresh, press Return in the search field or open an AUR page. What you search for stays on this computer until you press Return, which sends it to the AUR.</source>
-        <translation>Rien sur une connexion limitée, sauf si vous choisissez Actualiser, appuyez sur Entrée dans le champ de recherche ou ouvrez une page de l&apos;AUR. Ce que vous recherchez reste sur cet ordinateur jusqu&apos;à ce que vous appuyiez sur Entrée, qui l&apos;envoie à l&apos;AUR.</translation>
+        <translation>Rien sur une connexion limitée, sauf si vous choisissez «&#xa0;Actualiser&#xa0;», appuyez sur Entrée dans le champ de recherche ou ouvrez une page de l’AUR. Ce que vous recherchez reste sur cet ordinateur jusqu’à ce que vous appuyiez sur Entrée, qui l’envoie à l’AUR.</translation>
     </message>
     <message>
         <source>Nothing on a metered connection unless you choose Refresh. What you search for stays on this computer.</source>
-        <translation>Rien sur une connexion limitée, sauf si vous choisissez Actualiser. Ce que vous recherchez reste sur cet ordinateur.</translation>
+        <translation>Rien sur une connexion limitée, sauf si vous choisissez «&#xa0;Actualiser&#xa0;». Ce que vous recherchez reste sur cet ordinateur.</translation>
     </message>
     <message>
         <source>This setting could not be saved (%1).</source>
-        <translation>Ce réglage n&apos;a pas pu être enregistré (%1).</translation>
+        <translation>Ce réglage n’a pas pu être enregistré (%1).</translation>
     </message>
 </context>
 <context>
@@ -19527,7 +19747,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>The code was made for another network.</source>
@@ -19864,12 +20084,12 @@
         <translation>L’écran risque de ne pas se verrouiller avant la mise en veille</translation>
     </message>
     <message>
-        <source>Grassfield cannot see when the computer goes to sleep. Lock the screen yourself (Super+Control+Q) before you leave the computer.</source>
-        <translation>Grassfield ne voit pas quand l’ordinateur se met en veille. Verrouillez l’écran vous-même (Super+Contrôle+Q) avant de quitter l’ordinateur.</translation>
+        <source>Grassfield cannot see when the computer goes to sleep. Lock the screen yourself (Super+Ctrl+Q) before you leave the computer.</source>
+        <translation>Grassfield ne voit pas quand l’ordinateur se met en veille. Verrouillez l’écran vous-même (Super+Ctrl+Q) avant de quitter l’ordinateur.</translation>
     </message>
     <message>
-        <source>Grassfield cannot delay sleep until the screen is locked. Lock the screen yourself (Super+Control+Q) before you close the lid.</source>
-        <translation>Grassfield ne peut pas retarder la mise en veille jusqu’au verrouillage de l’écran. Verrouillez l’écran vous-même (Super+Contrôle+Q) avant de fermer le capot.</translation>
+        <source>Grassfield cannot delay sleep until the screen is locked. Lock the screen yourself (Super+Ctrl+Q) before you close the lid.</source>
+        <translation>Grassfield ne peut pas retarder la mise en veille jusqu’au verrouillage de l’écran. Verrouillez l’écran vous-même (Super+Ctrl+Q) avant de fermer le capot.</translation>
     </message>
     <message>
         <source>Lock the screen before sleep</source>
@@ -19985,7 +20205,7 @@
     </message>
     <message>
         <source>Check that this computer is online, then try Update Now again.</source>
-        <translation>Vérifiez que cet ordinateur est connecté, puis réessayez Mettre à jour maintenant.</translation>
+        <translation>Vérifiez que cet ordinateur est connecté, puis choisissez de nouveau «&#xa0;Mettre à jour maintenant&#xa0;».</translation>
     </message>
     <message>
         <source>%1 GB</source>
@@ -20022,10 +20242,6 @@
     <message>
         <source>The keys that check where packages come from are brought up to date first.</source>
         <translation>Les clés qui vérifient la provenance des paquets sont d’abord mises à jour.</translation>
-    </message>
-    <message>
-        <source>Running the last steps, such as preparing the startup files.</source>
-        <translation>Dernières étapes, comme la préparation des fichiers de démarrage.</translation>
     </message>
     <message>
         <source>Running Omarchy’s steps for this update.</source>
@@ -20084,10 +20300,6 @@
         <translation>Un paquet entre en conflit avec un paquet installé&#xa0;; vous choisissez quoi faire dans le terminal.</translation>
     </message>
     <message>
-        <source>Omarchy’s update asks them there and installs everything listed here.</source>
-        <translation>La mise à jour d’Omarchy les pose dans le terminal et installe tout ce qui est listé ici.</translation>
-    </message>
-    <message>
         <source>The update is taking much longer than expected.</source>
         <translation>La mise à jour prend beaucoup plus de temps que prévu.</translation>
     </message>
@@ -20109,7 +20321,7 @@
     </message>
     <message>
         <source>Nothing was changed. Log out and back in, then try Update Now again.</source>
-        <translation>Rien n’a été modifié. Fermez la session puis rouvrez-la, puis réessayez Mettre à jour maintenant.</translation>
+        <translation>Rien n’a été modifié. Fermez la session puis rouvrez-la, puis choisissez de nouveau «&#xa0;Mettre à jour maintenant&#xa0;».</translation>
     </message>
     <message>
         <source>The update is not responding.</source>
@@ -20133,7 +20345,7 @@
     </message>
     <message>
         <source>Nothing was changed. Log out and back in, then try Update Now again, or update in Omarchy’s terminal.</source>
-        <translation>Rien n’a été modifié. Fermez la session puis rouvrez-la, puis réessayez Mettre à jour maintenant, ou mettez à jour dans le terminal d’Omarchy.</translation>
+        <translation>Rien n’a été modifié. Fermez la session puis rouvrez-la, puis choisissez de nouveau «&#xa0;Mettre à jour maintenant&#xa0;», ou mettez à jour dans le terminal d’Omarchy.</translation>
     </message>
     <message>
         <source>The update could not start.</source>
@@ -20153,11 +20365,11 @@
     </message>
     <message>
         <source>The updates were not installed. Check that this computer is online, then try Update Now again.</source>
-        <translation>Les mises à jour n’ont pas été installées. Vérifiez que cet ordinateur est connecté, puis réessayez Mettre à jour maintenant.</translation>
+        <translation>Les mises à jour n’ont pas été installées. Vérifiez que cet ordinateur est connecté, puis choisissez de nouveau «&#xa0;Mettre à jour maintenant&#xa0;».</translation>
     </message>
     <message>
         <source>Nothing was changed. Check that this computer is online, then try Update Now again.</source>
-        <translation>Rien n’a été modifié. Vérifiez que cet ordinateur est connecté, puis réessayez Mettre à jour maintenant.</translation>
+        <translation>Rien n’a été modifié. Vérifiez que cet ordinateur est connecté, puis choisissez de nouveau «&#xa0;Mettre à jour maintenant&#xa0;».</translation>
     </message>
     <message>
         <source>The update ended without saying how it went.</source>
@@ -20166,10 +20378,6 @@
     <message>
         <source>Check for updates to see what is left to install.</source>
         <translation>Recherchez les mises à jour pour voir ce qu’il reste à installer.</translation>
-    </message>
-    <message>
-        <source>The updates are installed, but the startup files could not be prepared: this computer may not start again. Try Again prepares them; it asks for an administrator’s password.</source>
-        <translation>Les mises à jour sont installées, mais les fichiers de démarrage n’ont pas pu être préparés&#xa0;: cet ordinateur risque de ne plus démarrer. Réessayer les prépare&#xa0;; le mot de passe d’un administrateur est demandé.</translation>
     </message>
     <message>
         <source>The update stopped before it finished.</source>
@@ -20301,11 +20509,11 @@
     </message>
     <message>
         <source>System updates were not allowed: %1</source>
-        <translation>Les mises à jour du système n&apos;ont pas été autorisées&#xa0;: %1</translation>
+        <translation>Les mises à jour du système n’ont pas été autorisées&#xa0;: %1</translation>
     </message>
     <message>
         <source>System updates were not held back: %1</source>
-        <translation>Les mises à jour du système n&apos;ont pas été retenues&#xa0;: %1</translation>
+        <translation>Les mises à jour du système n’ont pas été retenues&#xa0;: %1</translation>
     </message>
     <message>
         <source>Grassfield updates were not turned off: %1</source>
@@ -20344,6 +20552,10 @@
         <translation>Saisissez le mot de passe d’un administrateur pour lancer la mise à jour.</translation>
     </message>
     <message>
+        <source>Running the last steps, such as preparing the start-up files.</source>
+        <translation>Dernières étapes, comme la préparation des fichiers de démarrage.</translation>
+    </message>
+    <message>
         <source>Only Grassfield’s own server could not be reached. The rest can be installed without it.</source>
         <translation>Seul le serveur de Grassfield n’a pas répondu. Le reste peut être installé sans lui.</translation>
     </message>
@@ -20356,6 +20568,10 @@
         <translation>Les réglages des paquets du système n’ont pas pu être lus. La mise à jour d’Omarchy, dans son terminal, dit ce qui ne va pas.</translation>
     </message>
     <message>
+        <source>Omarchy asks questions during this update, so it runs in its terminal and installs everything listed here.</source>
+        <translation>Omarchy pose des questions pendant cette mise à jour&#xa0;: elle se fait dans son terminal et installe tout ce qui est listé ici.</translation>
+    </message>
+    <message>
         <source>This update needs a newer version of Grassfield, which isn’t available yet.</source>
         <translation>Cette mise à jour nécessite une version plus récente de Grassfield, qui n’est pas encore disponible.</translation>
     </message>
@@ -20365,11 +20581,15 @@
     </message>
     <message>
         <source>It’s taking longer than expected. You can allow system updates Grassfield hasn’t tested.</source>
-        <translation>Cela prend plus de temps que prévu. Vous pouvez autoriser les mises à jour du système que Grassfield n&apos;a pas testées.</translation>
+        <translation>Cela prend plus de temps que prévu. Vous pouvez autoriser les mises à jour du système que Grassfield n’a pas testées.</translation>
     </message>
     <message>
         <source>A compatible Grassfield update is expected soon. You’ll be told when it’s ready.</source>
-        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Vous serez prévenu quand elle sera prête.</translation>
+        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Grassfield vous préviendra quand elle sera prête.</translation>
+    </message>
+    <message>
+        <source>The updates are installed, but the start-up files could not be prepared: this computer may not start again. Try Again prepares them; it asks for an administrator’s password.</source>
+        <translation>Les mises à jour sont installées, mais les fichiers de démarrage n’ont pas pu être préparés&#xa0;: cet ordinateur risque de ne plus démarrer. Réessayer les prépare&#xa0;; le mot de passe d’un administrateur est demandé.</translation>
     </message>
     <message>
         <source>Nothing was changed. Omarchy’s update in its terminal shows how to finish it.</source>
@@ -20413,11 +20633,11 @@
     </message>
     <message>
         <source>Omarchy rewrote the system’s package configuration, or it was changed by hand. Repair puts Grassfield’s repository back; it asks for an administrator’s password.</source>
-        <translation>Omarchy a réécrit la configuration des paquets du système, ou elle a été modifiée à la main. Réparer remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+        <translation>Omarchy a réécrit la configuration des paquets du système, ou elle a été modifiée à la main. «&#xa0;Réparer&#xa0;» remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
     </message>
     <message>
         <source>Set Up adds Grassfield’s package repository to the system; it asks for an administrator’s password.</source>
-        <translation>Configurer ajoute le dépôt de paquets de Grassfield au système&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+        <translation>«&#xa0;Configurer&#xa0;» ajoute le dépôt de paquets de Grassfield au système&#xa0;; un mot de passe d’administrateur est demandé.</translation>
     </message>
     <message>
         <source>Grassfield’s own updates are not available in this build: it has no package repository or signing key yet.</source>
@@ -20425,7 +20645,7 @@
     </message>
     <message>
         <source>The system’s package configuration points Grassfield updates elsewhere. Repair puts Grassfield’s repository back; it asks for an administrator’s password.</source>
-        <translation>La configuration des paquets du système dirige les mises à jour de Grassfield ailleurs. Réparer remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+        <translation>La configuration des paquets du système dirige les mises à jour de Grassfield ailleurs. «&#xa0;Réparer&#xa0;» remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
     </message>
     <message>
         <source>Update Without Grassfield</source>
@@ -20636,7 +20856,7 @@
     </message>
     <message>
         <source>Get the next version of Grassfield before its release. Turning this off keeps the version you have until a newer one is released.</source>
-        <translation>Recevez la prochaine version de Grassfield avant sa sortie. Désactivé, vous gardez votre version jusqu’à la sortie d’une plus récente.</translation>
+        <translation>Recevez la prochaine version de Grassfield avant sa sortie. Si vous désactivez ceci, vous gardez votre version jusqu’à la sortie d’une plus récente.</translation>
     </message>
     <message>
         <source>Grassfield’s own updates</source>
@@ -20648,15 +20868,15 @@
     </message>
     <message>
         <source>System updates Grassfield hasn’t tested</source>
-        <translation>Mises à jour du système que Grassfield n&apos;a pas testées</translation>
+        <translation>Mises à jour du système que Grassfield n’a pas testées</translation>
     </message>
     <message>
         <source>They wait until Grassfield is ready for them, so an update can’t stop the desktop from working. Security fixes for Qt and Quickshell wait too.</source>
-        <translation>Elles attendent que Grassfield soit prêt, pour qu&apos;une mise à jour ne puisse pas empêcher le bureau de fonctionner. Les correctifs de sécurité de Qt et de Quickshell attendent aussi.</translation>
+        <translation>Elles attendent que Grassfield soit prêt, pour qu’une mise à jour ne puisse pas empêcher le bureau de fonctionner. Les correctifs de sécurité de Qt et de Quickshell attendent aussi.</translation>
     </message>
     <message>
         <source>They are installed with the system’s updates. Grassfield may stop working until its next version arrives.</source>
-        <translation>Elles sont installées avec les mises à jour du système. Grassfield peut cesser de fonctionner jusqu&apos;à l&apos;arrivée de sa prochaine version.</translation>
+        <translation>Elles sont installées avec les mises à jour du système. Grassfield peut cesser de fonctionner jusqu’à l’arrivée de sa prochaine version.</translation>
     </message>
     <message>
         <source>A corrected version is on its way.</source>
@@ -20711,7 +20931,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Update Now installs these packages too.</source>
@@ -20748,6 +20968,10 @@
 <context>
     <name>SoundList</name>
     <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
         <source>Output</source>
         <translation>Sortie</translation>
     </message>
@@ -20773,7 +20997,7 @@
     </message>
     <message>
         <source>Sound Settings…</source>
-        <translation>Réglages Son…</translation>
+        <translation>Réglages du son…</translation>
     </message>
 </context>
 <context>
@@ -20783,12 +21007,8 @@
         <translation>Son</translation>
     </message>
     <message>
-        <source>Selected Sound Output Device</source>
-        <translation>Appareil de sortie audio sélectionné</translation>
-    </message>
-    <message>
         <source>Device not connected</source>
-        <translation>Appareil non connecté</translation>
+        <translation>Périphérique non connecté</translation>
     </message>
     <message>
         <source>Built-in</source>
@@ -20919,12 +21139,28 @@
         <translation>Pour un son trop faible&#xa0;: jusqu’à 150&#xa0;%. Les sons forts peuvent grésiller.</translation>
     </message>
     <message>
+        <source>Apps That Play Sound</source>
+        <translation>Apps qui jouent du son</translation>
+    </message>
+    <message>
+        <source>An app keeps its volume for the next time it plays.</source>
+        <translation>Une app garde son volume pour la prochaine fois.</translation>
+    </message>
+    <message>
+        <source>The volume of the app could not be changed</source>
+        <translation>Le volume de l’app n’a pas pu être changé</translation>
+    </message>
+    <message>
         <source>The sound setting could not be changed</source>
         <translation>Le réglage du son n’a pas pu être modifié</translation>
     </message>
     <message>
         <source>Input</source>
         <translation>Entrée</translation>
+    </message>
+    <message>
+        <source>Chosen Sound Output Device</source>
+        <translation>Périphérique de sortie choisi</translation>
     </message>
     <message>
         <source>Play a sound for notifications</source>
@@ -21092,7 +21328,7 @@
         <translation>Autres</translation>
     </message>
     <message>
-        <source>Startup Disk</source>
+        <source>Start-up Disk</source>
         <translation>Disque de démarrage</translation>
     </message>
     <message>
@@ -21184,7 +21420,7 @@
     </message>
     <message>
         <source>A repository has this package: the Store installs it from there, from its own page.</source>
-        <translation>Un dépôt propose ce paquet&#xa0;: le Store l&apos;installe depuis ce dépôt, à partir de sa propre page.</translation>
+        <translation>Un dépôt propose ce paquet&#xa0;: le Store l’installe depuis ce dépôt, à partir de sa propre page.</translation>
     </message>
     <message>
         <source>Flathub needs the flatpak package.</source>
@@ -21193,6 +21429,18 @@
     <message>
         <source>Installing apps from this source comes in a later version of the Store.</source>
         <translation>L’installation d’apps depuis cette source arrive dans une prochaine version du Store.</translation>
+    </message>
+    <message>
+        <source>Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.</source>
+        <translation>L’installation depuis l’AUR n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose de nouveau dès que son catalogue l’a été.</translation>
+    </message>
+    <message>
+        <source>Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.</source>
+        <translation>Flathub a besoin de Flatpak, et son obtention n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose à nouveau dès que son catalogue l’aura été.</translation>
+    </message>
+    <message>
+        <source>This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.</source>
+        <translation>Cette configuration n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose de nouveau dès que son catalogue l’a été.</translation>
     </message>
     <message>
         <source>1 vote</source>
@@ -21204,7 +21452,7 @@
     </message>
     <message>
         <source>AUR packages are made by users and reviewed by no one, neither Arch Linux nor Grassfield. Their build script runs on this computer and the package is then installed with administrator rights. Install only what you trust.</source>
-        <translation>Les paquets de l&apos;AUR sont faits par des utilisateurs et ne sont vérifiés par personne, ni Arch Linux ni Grassfield. Leur script de construction s&apos;exécute sur cet ordinateur, puis le paquet est installé avec les droits d&apos;administrateur. N&apos;installez que ce en quoi vous avez confiance.</translation>
+        <translation>Les paquets de l’AUR sont faits par des utilisateurs et ne sont vérifiés par personne, ni Arch Linux ni Grassfield. Leur script de construction s’exécute sur cet ordinateur, puis le paquet est installé avec les droits d’administrateur. N’installez que ce en quoi vous avez confiance.</translation>
     </message>
     <message>
         <source>Waiting for another installation or an update to finish</source>
@@ -21263,10 +21511,6 @@
         <translation>L’installation ne s’est pas terminée.</translation>
     </message>
     <message>
-        <source>The Store stopped following this operation after a long time. Check what is installed in Installed.</source>
-        <translation>Le Store a cessé de suivre cette opération au bout d’un long moment. Vérifiez ce qui est installé dans Installées.</translation>
-    </message>
-    <message>
         <source>Checking what this update changes…</source>
         <translation>Vérification de ce que change cette mise à jour…</translation>
     </message>
@@ -21308,7 +21552,7 @@
     </message>
     <message>
         <source>The installation was refused: the system changed since the Store checked it. Try again from its page.</source>
-        <translation>L&apos;installation a été refusée&#xa0;: le système a changé depuis que le Store l&apos;a vérifiée. Réessayez depuis sa page.</translation>
+        <translation>L’installation a été refusée&#xa0;: le système a changé depuis que le Store l’a vérifiée. Réessayez depuis sa page.</translation>
     </message>
     <message>
         <source>The uninstallation failed.</source>
@@ -21400,7 +21644,7 @@
     </message>
     <message>
         <source>Programs that start when you log in</source>
-        <translation>Des programmes qui se lancent à votre connexion</translation>
+        <translation>Des programmes qui se lancent à l’ouverture de votre session</translation>
     </message>
     <message>
         <source>Programs outside its sandbox</source>
@@ -21568,11 +21812,11 @@
     </message>
     <message>
         <source>Turn on the AUR in the Store’s settings to install from it.</source>
-        <translation>Activez l&apos;AUR dans les réglages du Store pour installer depuis celui-ci.</translation>
+        <translation>Activez l’AUR dans les réglages du Store pour installer depuis celui-ci.</translation>
     </message>
     <message>
         <source>The system, Omarchy or Grassfield uses this name, so the Store doesn’t build it from the AUR.</source>
-        <translation>Le système, Omarchy ou Grassfield utilise ce nom&#xa0;: le Store ne le compile pas depuis l’AUR.</translation>
+        <translation>Le système, Omarchy ou Grassfield utilise ce nom&#xa0;: le Store ne le construit pas depuis l’AUR.</translation>
     </message>
     <message>
         <source>Omarchy’s package lists can’t be read, so the Store installs nothing from the AUR.</source>
@@ -21585,18 +21829,6 @@
     <message>
         <source>Your apps are already in your language, or have no translation to add.</source>
         <translation>Vos apps sont déjà dans votre langue, ou n’ont pas de traduction à ajouter.</translation>
-    </message>
-    <message>
-        <source>Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
-        <translation>L&apos;installation depuis l&apos;AUR n&apos;a pas encore été vérifiée avec votre version d&apos;Omarchy. Le Store la propose de nouveau dès que son catalogue l&apos;a été.</translation>
-    </message>
-    <message>
-        <source>Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
-        <translation>Flathub a besoin de Flatpak, et son obtention n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose à nouveau dès que son catalogue l’aura été.</translation>
-    </message>
-    <message>
-        <source>This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
-        <translation>Cette configuration n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose de nouveau dès que son catalogue l’a été.</translation>
     </message>
     <message numerus="yes">
         <source>%n votes</source>
@@ -21630,6 +21862,10 @@
         <translation>Préparation de l’installation…</translation>
     </message>
     <message>
+        <source>The Store stopped following this operation after a long time. Look in “Installed” to see what was installed.</source>
+        <translation>Le Store a cessé de suivre cette opération au bout d’un long moment. Regardez dans «&#xa0;Installées&#xa0;» ce qui a été installé.</translation>
+    </message>
+    <message>
         <source>There is no room left on the disk for this update.</source>
         <translation>Il n’y a plus de place sur le disque pour cette mise à jour.</translation>
     </message>
@@ -21658,6 +21894,14 @@
             <numerusform>L’installation a été interrompue&#xa0;:&#xa0;%n paquet sur&#xa0;%1 a été installé.</numerusform>
             <numerusform>L’installation a été interrompue&#xa0;:&#xa0;%n paquets sur&#xa0;%1 ont été installés.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The system’s update runs in Omarchy’s terminal this time. Finish it in Settings › General › Updates, then get the app again.</source>
+        <translation>Cette fois, la mise à jour du système se fait dans le terminal d’Omarchy. Terminez-la dans Réglages › Général › Mises à jour, puis installez à nouveau l’app.</translation>
+    </message>
+    <message>
+        <source>The system’s update did not finish, so the app was not installed. Settings › General › Updates says what happened.</source>
+        <translation>La mise à jour du système ne s’est pas terminée, donc l’app n’a pas été installée. Réglages › Général › Mises à jour dit ce qui s’est passé.</translation>
     </message>
     <message>
         <source>This app can’t be uninstalled from the Store.</source>
@@ -21689,7 +21933,7 @@
     </message>
     <message>
         <source>Turn on the AUR in the Store’s settings to uninstall it from the Store.</source>
-        <translation>Activez l&apos;AUR dans les réglages du Store pour le désinstaller depuis le Store.</translation>
+        <translation>Activez l’AUR dans les réglages du Store pour le désinstaller depuis le Store.</translation>
     </message>
     <message>
         <source>Turn on Flathub in the Store’s settings to uninstall it from the Store.</source>
@@ -21825,6 +22069,10 @@
             <numerusform>%n autres changements</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Can’t tell what this update can reach.</source>
+        <translation>Impossible de savoir à quoi cette mise à jour pourra accéder.</translation>
+    </message>
     <message numerus="yes">
         <source>%n more</source>
         <translation>
@@ -21844,12 +22092,24 @@
         </translation>
     </message>
     <message>
-        <source>This computer is offline, and it has no saved catalog or app data yet.</source>
+        <source>This computer is offline, and it has no saved catalogue or app data yet.</source>
         <translation>Cet ordinateur est hors ligne, et il n’a encore ni catalogue ni données d’apps enregistrés.</translation>
     </message>
     <message>
-        <source>The Grassfield catalog can’t be verified: no trusted Grassfield key is installed yet.</source>
+        <source>The catalogue isn’t online yet.</source>
+        <translation>Le catalogue n’est pas encore en ligne.</translation>
+    </message>
+    <message>
+        <source>The Grassfield catalogue can’t be verified: no trusted Grassfield key is installed yet.</source>
         <translation>Le catalogue Grassfield ne peut pas être vérifié&#xa0;: aucune clé Grassfield de confiance n’est encore installée.</translation>
+    </message>
+    <message>
+        <source>The Grassfield catalogue could not be verified.</source>
+        <translation>Le catalogue Grassfield n’a pas pu être vérifié.</translation>
+    </message>
+    <message>
+        <source>The Grassfield catalogue could not be fetched.</source>
+        <translation>Le catalogue Grassfield n’a pas pu être récupéré.</translation>
     </message>
     <message>
         <source>Arch’s app data couldn’t be downloaded. Check for updates, then try again.</source>
@@ -21866,14 +22126,6 @@
     <message>
         <source>A folder its path climbs out of (“..”), which could be anywhere</source>
         <translation>Un dossier dont le chemin remonte («&#xa0;..&#xa0;»), qui peut se trouver n’importe où</translation>
-    </message>
-    <message>
-        <source>The system’s update runs in Omarchy’s terminal this time. Finish it in Settings &gt; General &gt; Updates, then get the app again.</source>
-        <translation>Cette fois, la mise à jour du système se fait dans le terminal d’Omarchy. Terminez-la dans Réglages &gt; Général &gt; Mises à jour, puis installez à nouveau l’app.</translation>
-    </message>
-    <message>
-        <source>The system’s update did not finish, so the app was not installed. Settings &gt; General &gt; Updates says what happened.</source>
-        <translation>La mise à jour du système ne s’est pas terminée, donc l’app n’a pas été installée. Réglages &gt; Général &gt; Mises à jour dit ce qui s’est passé.</translation>
     </message>
     <message>
         <source>Open Updates</source>
@@ -22009,7 +22261,7 @@
     </message>
     <message>
         <source>A permission the Store can’t describe: %1</source>
-        <translation>Une permission que le Store ne sait pas décrire&#xa0;: %1</translation>
+        <translation>Une autorisation que le Store ne sait pas décrire&#xa0;: %1</translation>
     </message>
     <message>
         <source>Other files: only those you choose in an Open or Save dialog.</source>
@@ -22024,10 +22276,6 @@
         <translation>lecture seule</translation>
     </message>
     <message>
-        <source>What this update can reach couldn’t be checked.</source>
-        <translation>Ce à quoi cette mise à jour peut accéder n’a pas pu être vérifié.</translation>
-    </message>
-    <message>
         <source>Install</source>
         <translation>Installer</translation>
     </message>
@@ -22037,11 +22285,11 @@
     </message>
     <message>
         <source>System updates are blocked. Open Updates in Settings to see why.</source>
-        <translation>Les mises à jour du système sont bloquées. Ouvrez Mises à jour dans les Réglages pour en connaître la raison.</translation>
+        <translation>Les mises à jour du système sont bloquées. Ouvrez Mises à jour dans Réglages pour en connaître la raison.</translation>
     </message>
     <message>
         <source>Grassfield updates are not set up. Open Updates in Settings to set them up.</source>
-        <translation>Les mises à jour de Grassfield ne sont pas configurées. Ouvrez Mises à jour dans les Réglages pour les configurer.</translation>
+        <translation>Les mises à jour de Grassfield ne sont pas configurées. Ouvrez Mises à jour dans Réglages pour les configurer.</translation>
     </message>
     <message>
         <source>owned it</source>
@@ -22077,7 +22325,7 @@
     </message>
     <message>
         <source>Grassfield couldn’t check for updates. Open Updates in Settings to check.</source>
-        <translation>Grassfield n’a pas pu rechercher de mises à jour. Ouvrez Mises à jour dans les Réglages pour lancer la recherche.</translation>
+        <translation>Grassfield n’a pas pu rechercher de mises à jour. Ouvrez Mises à jour dans Réglages pour lancer la recherche.</translation>
     </message>
     <message>
         <source>Checking what the update changes…</source>
@@ -22099,18 +22347,6 @@
         <source>1 runtime has an update.</source>
         <translation>1 environnement d’exécution a une mise à jour.</translation>
     </message>
-    <message>
-        <source>This version of Grassfield has no catalog host yet.</source>
-        <translation>Cette version de Grassfield n’a pas encore d’hébergement pour le catalogue.</translation>
-    </message>
-    <message>
-        <source>The Grassfield catalog could not be verified.</source>
-        <translation>Le catalogue Grassfield n’a pas pu être vérifié.</translation>
-    </message>
-    <message>
-        <source>The Grassfield catalog could not be fetched.</source>
-        <translation>Le catalogue Grassfield n’a pas pu être récupéré.</translation>
-    </message>
 </context>
 <context>
     <name>StoreBackend</name>
@@ -22126,8 +22362,8 @@
 <context>
     <name>StoreButton</name>
     <message>
-        <source>Installing and opening apps work in the Store’s window.</source>
-        <translation>L’installation et l’ouverture d’apps se font dans la fenêtre du Store.</translation>
+        <source>Open the Store to install or open apps.</source>
+        <translation>Ouvrez le Store pour installer ou ouvrir des apps.</translation>
     </message>
     <message>
         <source>This app has no window of its own.</source>
@@ -22433,15 +22669,36 @@
 <context>
     <name>SwitcherWindow</name>
     <message>
-        <source>Application Switcher</source>
-        <translation>Sélecteur d’applications</translation>
+        <source>App Switcher</source>
+        <translation>Sélecteur d’apps</translation>
     </message>
 </context>
 <context>
     <name>System</name>
     <message>
+        <source>%1 GB/s</source>
+        <translation>%1&#xa0;Go/s</translation>
+    </message>
+    <message>
+        <source>%1 MB/s</source>
+        <translation>%1&#xa0;Mo/s</translation>
+    </message>
+    <message>
+        <source>%1 KB/s</source>
+        <translation>%1&#xa0;Ko/s</translation>
+    </message>
+    <message>
+        <source>Network: ↓ %1, ↑ %2</source>
+        <comment>received, sent</comment>
+        <translation>Réseau&#xa0;: ↓&#xa0;%1, ↑&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>network: %1 received, %2 sent</source>
+        <translation>réseau&#xa0;:&#xa0;%1 reçus,&#xa0;%2 envoyés</translation>
+    </message>
+    <message>
         <source>System, CPU %1%, memory %2%</source>
-        <translation>Système, CPU %1&#xa0;%, mémoire %2&#xa0;%</translation>
+        <translation>Système, processeur %1&#xa0;%, mémoire %2&#xa0;%</translation>
     </message>
     <message>
         <source>System</source>
@@ -22457,7 +22714,7 @@
     </message>
     <message>
         <source>CPU</source>
-        <translation>CPU</translation>
+        <translation>Processeur</translation>
     </message>
     <message>
         <source>Memory</source>
@@ -22612,7 +22869,7 @@
     </message>
     <message>
         <source>the current password is not correct</source>
-        <translation>le mot de passe actuel est incorrect</translation>
+        <translation>le mot de passe actuel n’est pas correct</translation>
     </message>
     <message>
         <source>the fingerprint reader cannot be followed</source>
@@ -22651,14 +22908,6 @@
         <translation>%1, et ses nouveaux réglages n’ont pas pu être supprimés&#xa0;: %2</translation>
     </message>
     <message>
-        <source>the VPN&apos;s state could not be read: it may still be connecting</source>
-        <translation>l’état du VPN n’a pas pu être lu&#xa0;: il est peut-être encore en cours de connexion</translation>
-    </message>
-    <message>
-        <source>the network&apos;s state could not be read: it may still be joining</source>
-        <translation>l’état du réseau n’a pas pu être lu&#xa0;: la connexion est peut-être encore en cours</translation>
-    </message>
-    <message>
         <source>that network does not take a password</source>
         <translation>ce réseau ne prend pas de mot de passe</translation>
     </message>
@@ -22683,10 +22932,6 @@
         <translation>%1. Les réglages d’avant sont remis</translation>
     </message>
     <message>
-        <source>Omarchy&apos;s SSH setup has not run</source>
-        <translation>la configuration SSH d’Omarchy n’a pas été faite</translation>
-    </message>
-    <message>
         <source>the start-up disk is not encrypted</source>
         <translation>le disque de démarrage n’est pas chiffré</translation>
     </message>
@@ -22707,6 +22952,18 @@
         <translation>le serveur du réseau n’a pas pu être vérifié, ou il a refusé le compte</translation>
     </message>
     <message>
+        <source>the VPN’s state could not be read: it may still be connecting</source>
+        <translation>l’état du VPN n’a pas pu être lu&#xa0;: il est peut-être encore en cours de connexion</translation>
+    </message>
+    <message>
+        <source>the network’s state could not be read: it may still be joining</source>
+        <translation>l’état du réseau n’a pas pu être lu&#xa0;: la connexion est peut-être encore en cours</translation>
+    </message>
+    <message>
+        <source>Omarchy’s SSH setup has not run</source>
+        <translation>la configuration SSH d’Omarchy n’a pas été faite</translation>
+    </message>
+    <message>
         <source>no Wi-Fi card that can share the connection</source>
         <translation>aucune carte Wi-Fi ne peut partager la connexion</translation>
     </message>
@@ -22716,7 +22973,7 @@
     </message>
     <message>
         <source>that device is not paired yet</source>
-        <translation>cet appareil n’est pas encore associé</translation>
+        <translation>cet appareil n’est pas encore jumelé</translation>
     </message>
     <message>
         <source>that device is no longer nearby</source>
@@ -22724,7 +22981,7 @@
     </message>
     <message>
         <source>that device is no longer paired</source>
-        <translation>cet appareil n’est plus associé</translation>
+        <translation>cet appareil n’est plus jumelé</translation>
     </message>
     <message>
         <source>the system services cannot be reached</source>
@@ -22764,6 +23021,10 @@
     <message>
         <source>Stop an App…</source>
         <translation>Arrêter une app…</translation>
+    </message>
+    <message>
+        <source>Hibernate</source>
+        <translation>Veille prolongée</translation>
     </message>
     <message>
         <source>Sleep</source>
@@ -22996,7 +23257,7 @@
     </message>
     <message>
         <source>The firewall then lets the devices that join your shared connection reach the internet through this computer. It still refuses the other networks. Only an administrator can change it, so a Terminal window opens and asks for your password.</source>
-        <translation>Le pare-feu laisse alors les appareils qui rejoignent votre partage de connexion aller sur internet par cet ordinateur. Il refuse toujours les autres réseaux. Seul un administrateur peut le changer&#xa0;: une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
+        <translation>Le pare-feu laisse alors les appareils qui rejoignent votre partage de connexion aller sur Internet par cet ordinateur. Il refuse toujours les autres réseaux. Seul un administrateur peut le changer&#xa0;: une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
     </message>
     <message>
         <source>Turn the Picture with the Computer</source>
@@ -23200,6 +23461,25 @@
     </message>
 </context>
 <context>
+    <name>Touchpad</name>
+    <message>
+        <source>Trackpad on: no mouse is connected</source>
+        <translation>Trackpad allumé&#xa0;: aucune souris branchée</translation>
+    </message>
+    <message>
+        <source>Trackpad on</source>
+        <translation>Trackpad allumé</translation>
+    </message>
+    <message>
+        <source>Trackpad off</source>
+        <translation>Trackpad éteint</translation>
+    </message>
+    <message>
+        <source>Trackpad off (Search turns it on)</source>
+        <translation>Trackpad éteint (la Recherche le rallume)</translation>
+    </message>
+</context>
+<context>
     <name>TrackingSpeedRow</name>
     <message>
         <source>Tracking speed</source>
@@ -23222,7 +23502,7 @@
     </message>
     <message>
         <source>The change could not be saved: %1.</source>
-        <translation>Le changement n’a pas pu être enregistré&#xa0;: %1.</translation>
+        <translation>La modification n’a pas pu être enregistrée&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Point &amp; Click</source>
@@ -23235,6 +23515,18 @@
     <message>
         <source>More Gestures</source>
         <translation>Autres gestes</translation>
+    </message>
+    <message>
+        <source>Off. It turns on again by itself when no mouse is connected.</source>
+        <translation>Éteint. Il se rallume tout seul quand aucune souris n’est branchée.</translation>
+    </message>
+    <message>
+        <source>Turn it off while you use a mouse.</source>
+        <translation>Éteignez-le quand vous utilisez une souris.</translation>
+    </message>
+    <message>
+        <source>Connect a mouse to turn it off here: without one, nothing would move the pointer.</source>
+        <translation>Branchez une souris pour l’éteindre ici&#xa0;: sans elle, rien ne ferait bouger le pointeur.</translation>
     </message>
     <message>
         <source>Secondary click</source>
@@ -23342,6 +23634,26 @@
     <message>
         <source>Toolbar</source>
         <translation>Barre d’outils</translation>
+    </message>
+    <message>
+        <source>Minimize</source>
+        <translation>Réduire</translation>
+    </message>
+    <message>
+        <source>Fill the Screen or Go Back</source>
+        <translation>Remplir l’écran ou revenir</translation>
+    </message>
+    <message>
+        <source>Enter Full Screen</source>
+        <translation>Passer en plein écran</translation>
+    </message>
+    <message>
+        <source>Close Window</source>
+        <translation>Fermer la fenêtre</translation>
+    </message>
+    <message>
+        <source>Window menu</source>
+        <translation>Menu Fenêtre</translation>
     </message>
 </context>
 <context>
@@ -23462,11 +23774,11 @@
     </message>
     <message>
         <source>Opens Updates in Settings, which updates the whole system.</source>
-        <translation>Ouvre Mises à jour dans les Réglages, qui met à jour tout le système.</translation>
+        <translation>Ouvre Mises à jour dans Réglages, qui met à jour tout le système.</translation>
     </message>
     <message>
-        <source>Apps from the repositories update with the whole system, in Settings &gt; General &gt; Updates.</source>
-        <translation>Les apps des dépôts se mettent à jour avec tout le système, dans Réglages &gt; Général &gt; Mises à jour.</translation>
+        <source>Apps from the repositories update with the whole system, in Settings › General › Updates.</source>
+        <translation>Les apps des dépôts se mettent à jour avec tout le système, dans Réglages › Général › Mises à jour.</translation>
     </message>
     <message>
         <source>Flatpak Apps</source>
@@ -23539,7 +23851,7 @@
     </message>
     <message>
         <source>Internet accounts</source>
-        <translation>Comptes internet</translation>
+        <translation>Comptes Internet</translation>
     </message>
     <message>
         <source>Mail and calendars</source>
@@ -23786,12 +24098,16 @@
         <translation>Volume de sortie</translation>
     </message>
     <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
         <source>Output</source>
         <translation>Sortie</translation>
     </message>
     <message>
         <source>Sound Settings…</source>
-        <translation>Réglages Son…</translation>
+        <translation>Réglages du son…</translation>
     </message>
 </context>
 <context>
@@ -23802,10 +24118,10 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
-        <source>Startup Disk</source>
+        <source>Start-up Disk</source>
         <translation>Disque de démarrage</translation>
     </message>
     <message>
@@ -23938,7 +24254,7 @@
     </message>
     <message>
         <source>Check the internet connection, then try again.</source>
-        <translation>Vérifiez la connexion à internet, puis réessayez.</translation>
+        <translation>Vérifiez la connexion à Internet, puis réessayez.</translation>
     </message>
 </context>
 <context>
@@ -24035,10 +24351,6 @@
         <translation>Étirer pour remplir l’écran</translation>
     </message>
     <message>
-        <source>Center</source>
-        <translation>Centrer</translation>
-    </message>
-    <message>
         <source>Tile</source>
         <translation>Mosaïque</translation>
     </message>
@@ -24075,28 +24387,8 @@
         <translation>Graphite</translation>
     </message>
     <message>
-        <source>The picture &quot;%1&quot; can&apos;t be found.</source>
-        <translation>L’image «&#xa0;%1&#xa0;» est introuvable.</translation>
-    </message>
-    <message>
-        <source>The picture &quot;%1&quot; can&apos;t be read.</source>
-        <translation>L’image «&#xa0;%1&#xa0;» ne peut pas être lue.</translation>
-    </message>
-    <message>
-        <source>This picture format isn&apos;t supported.</source>
-        <translation>Ce format d’image n’est pas pris en charge.</translation>
-    </message>
-    <message>
         <source>This picture is too large.</source>
         <translation>Cette image est trop grande.</translation>
-    </message>
-    <message>
-        <source>This item can&apos;t be used as a wallpaper.</source>
-        <translation>Cet élément ne peut pas servir de fond d’écran.</translation>
-    </message>
-    <message>
-        <source>The folder &quot;%1&quot; isn&apos;t available.</source>
-        <translation>Le dossier «&#xa0;%1&#xa0;» n’est pas disponible.</translation>
     </message>
     <message>
         <source>No pictures in this folder.</source>
@@ -24107,24 +24399,8 @@
         <translation>Aucune image de ce dossier ne peut être affichée.</translation>
     </message>
     <message>
-        <source>Wallpapers can&apos;t be prepared: the helper is missing.</source>
-        <translation>Les fonds d’écran ne peuvent pas être préparés&#xa0;: l’outil est absent.</translation>
-    </message>
-    <message>
         <source>Preparing the picture took too long.</source>
         <translation>La préparation de l’image a pris trop de temps.</translation>
-    </message>
-    <message>
-        <source>In a development session only pictures inside the project&apos;s .dev folder can be used.</source>
-        <translation>Dans une session de développement, seules les images du dossier .dev du projet peuvent être utilisées.</translation>
-    </message>
-    <message>
-        <source>This path can&apos;t be used.</source>
-        <translation>Ce chemin ne peut pas être utilisé.</translation>
-    </message>
-    <message>
-        <source>The wallpaper can&apos;t be shown.</source>
-        <translation>Le fond d’écran ne peut pas être affiché.</translation>
     </message>
     <message>
         <source>Open a link</source>
@@ -24141,10 +24417,6 @@
     <message>
         <source>Preparing…</source>
         <translation>Préparation…</translation>
-    </message>
-    <message>
-        <source>Downloading today&apos;s picture…</source>
-        <translation>Téléchargement de l’image du jour…</translation>
     </message>
     <message>
         <source>Waiting for a connection</source>
@@ -24208,27 +24480,15 @@
     </message>
     <message>
         <source>Grassfield will download the Wikimedia Commons Picture of the Day once a day. It contacts commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, and only while you are online on a connection that is not metered. These services see your IP address and the picture you ask for. Nothing is contacted until you choose Use Picture of the Day.</source>
-        <translation>Grassfield télécharge l’image du jour de Wikimedia Commons une fois par jour. Il contacte commons.wikimedia.org, thumb.wikimedia.org et upload.wikimedia.org, uniquement lorsque vous êtes en ligne sur une connexion non limitée. Ces services voient votre adresse IP et l’image demandée. Rien n’est contacté tant que vous ne choisissez pas Utiliser l’image du jour.</translation>
+        <translation>Grassfield téléchargera l’image du jour de Wikimedia Commons une fois par jour. Il contacte commons.wikimedia.org, thumb.wikimedia.org et upload.wikimedia.org, uniquement lorsque vous êtes en ligne sur une connexion non limitée. Ces services voient votre adresse IP et l’image demandée. Rien n’est contacté tant que vous ne choisissez pas Utiliser l’image du jour.</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <source>The video &quot;%1&quot; can&apos;t be played.</source>
-        <translation>La vidéo «&#xa0;%1&#xa0;» ne peut pas être lue.</translation>
-    </message>
-    <message>
         <source>This video is too long for a wallpaper (10 minutes at most).</source>
         <translation>Cette vidéo est trop longue pour un fond d’écran (10 minutes au plus).</translation>
-    </message>
-    <message>
-        <source>The video &quot;%1&quot; couldn&apos;t be prepared.</source>
-        <translation>La vidéo «&#xa0;%1&#xa0;» n’a pas pu être préparée.</translation>
-    </message>
-    <message>
-        <source>Video wallpapers can&apos;t be prepared: ffmpeg is missing.</source>
-        <translation>Les fonds d’écran vidéo ne peuvent pas être préparés&#xa0;: ffmpeg est absent.</translation>
     </message>
     <message>
         <source>Preparing the video was cancelled.</source>
@@ -24237,18 +24497,6 @@
     <message>
         <source>The video wallpaper was stopped; a still is shown.</source>
         <translation>Le fond d’écran vidéo a été arrêté&#xa0;; une image fixe s’affiche.</translation>
-    </message>
-    <message>
-        <source>The picture of the day can&apos;t be downloaded right now.</source>
-        <translation>L’image du jour ne peut pas être téléchargée pour le moment.</translation>
-    </message>
-    <message>
-        <source>Today&apos;s entry is not a picture; yesterday&apos;s picture is shown.</source>
-        <translation>L’entrée du jour n’est pas une image&#xa0;; celle d’hier s’affiche.</translation>
-    </message>
-    <message>
-        <source>The picture of the day can&apos;t be read.</source>
-        <translation>L’image du jour ne peut pas être lue.</translation>
     </message>
     <message>
         <source>Astronomy Picture of the Day (NASA)</source>
@@ -24343,10 +24591,6 @@
         <translation>Une fois par jour, Grassfield contacte la source que vous choisissez&#xa0;: commons.wikimedia.org, thumb.wikimedia.org et upload.wikimedia.org, ou api.nasa.gov et apod.nasa.gov. Ces services voient votre adresse IP.</translation>
     </message>
     <message>
-        <source>Grassfield will download NASA&apos;s Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.</source>
-        <translation>Grassfield téléchargera l’Image astronomique du jour de la NASA une fois par jour. Il contacte api.nasa.gov et apod.nasa.gov, et seulement quand vous êtes en ligne sur une connexion non limitée. Ces services voient votre adresse IP et le jour demandé&#xa0;; la clé de démonstration partagée est utilisée, aucun compte n’est donc concerné. Une image qui a un titulaire de droits d’auteur est affichée avec son crédit. Rien n’est contacté tant que vous n’avez pas choisi Utiliser l’image du jour.</translation>
-    </message>
-    <message>
         <source>Use Picture of the Day</source>
         <translation>Utiliser l’image du jour</translation>
     </message>
@@ -24411,6 +24655,74 @@
         <translation>Ajouter un dossier…</translation>
     </message>
     <message>
+        <source>Centre</source>
+        <translation>Centrer</translation>
+    </message>
+    <message>
+        <source>The picture “%1” can’t be found.</source>
+        <translation>L’image «&#xa0;%1&#xa0;» est introuvable.</translation>
+    </message>
+    <message>
+        <source>The picture “%1” can’t be read.</source>
+        <translation>L’image «&#xa0;%1&#xa0;» ne peut pas être lue.</translation>
+    </message>
+    <message>
+        <source>This picture format isn’t supported.</source>
+        <translation>Ce format d’image n’est pas pris en charge.</translation>
+    </message>
+    <message>
+        <source>This item can’t be used as a wallpaper.</source>
+        <translation>Cet élément ne peut pas servir de fond d’écran.</translation>
+    </message>
+    <message>
+        <source>The folder “%1” isn’t available.</source>
+        <translation>Le dossier «&#xa0;%1&#xa0;» n’est pas disponible.</translation>
+    </message>
+    <message>
+        <source>Wallpapers can’t be prepared: the helper is missing.</source>
+        <translation>Les fonds d’écran ne peuvent pas être préparés&#xa0;: l’outil est absent.</translation>
+    </message>
+    <message>
+        <source>In a development session only pictures inside the project’s .dev folder can be used.</source>
+        <translation>Dans une session de développement, seules les images du dossier .dev du projet peuvent être utilisées.</translation>
+    </message>
+    <message>
+        <source>This path can’t be used.</source>
+        <translation>Ce chemin ne peut pas être utilisé.</translation>
+    </message>
+    <message>
+        <source>The video “%1” can’t be played.</source>
+        <translation>La vidéo «&#xa0;%1&#xa0;» ne peut pas être lue.</translation>
+    </message>
+    <message>
+        <source>The video “%1” couldn’t be prepared.</source>
+        <translation>La vidéo «&#xa0;%1&#xa0;» n’a pas pu être préparée.</translation>
+    </message>
+    <message>
+        <source>Video wallpapers can’t be prepared: ffmpeg is missing.</source>
+        <translation>Les fonds d’écran vidéo ne peuvent pas être préparés&#xa0;: ffmpeg est absent.</translation>
+    </message>
+    <message>
+        <source>The picture of the day can’t be downloaded right now.</source>
+        <translation>L’image du jour ne peut pas être téléchargée pour le moment.</translation>
+    </message>
+    <message>
+        <source>Today’s entry is not a picture; yesterday’s picture is shown.</source>
+        <translation>L’entrée du jour n’est pas une image&#xa0;; celle d’hier s’affiche.</translation>
+    </message>
+    <message>
+        <source>The picture of the day can’t be read.</source>
+        <translation>L’image du jour ne peut pas être lue.</translation>
+    </message>
+    <message>
+        <source>The wallpaper can’t be shown.</source>
+        <translation>Le fond d’écran ne peut pas être affiché.</translation>
+    </message>
+    <message>
+        <source>Downloading today’s picture…</source>
+        <translation>Téléchargement de l’image du jour…</translation>
+    </message>
+    <message>
         <source>Add Picture…</source>
         <translation>Ajouter une image…</translation>
     </message>
@@ -24421,6 +24733,10 @@
     <message>
         <source>Add Video…</source>
         <translation>Ajouter une vidéo…</translation>
+    </message>
+    <message>
+        <source>Grassfield will download NASA’s Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.</source>
+        <translation>Grassfield téléchargera l’Image astronomique du jour de la NASA une fois par jour. Il contacte api.nasa.gov et apod.nasa.gov, et seulement quand vous êtes en ligne sur une connexion non limitée. Ces services voient votre adresse IP et le jour demandé&#xa0;; la clé de démonstration partagée est utilisée, aucun compte n’est donc concerné. Une image qui a un titulaire de droits d’auteur est affichée avec son crédit. Rien n’est contacté tant que vous n’avez pas choisi Utiliser l’image du jour.</translation>
     </message>
     <message>
         <source>Changes</source>
@@ -24530,7 +24846,7 @@
     </message>
     <message>
         <source>Blowing snow</source>
-        <translation>Rafales de neige</translation>
+        <translation>Neige et vent</translation>
     </message>
     <message>
         <source>Cloudy</source>
@@ -24550,7 +24866,7 @@
     </message>
     <message>
         <source>Sleet</source>
-        <translation>Grésil</translation>
+        <translation>Neige fondue</translation>
     </message>
     <message>
         <source>Snow</source>
@@ -24749,7 +25065,7 @@
     </message>
     <message>
         <source>Sign-in needed</source>
-        <translation>Connexion à faire</translation>
+        <translation>Identifiez-vous</translation>
     </message>
     <message>
         <source>secured</source>
@@ -24765,11 +25081,11 @@
     </message>
     <message>
         <source>This network wants you to sign in before it gives you the internet.</source>
-        <translation>Ce réseau vous demande de vous connecter avant de donner accès à internet.</translation>
+        <translation>Ce réseau vous demande de vous identifier avant de donner accès à Internet.</translation>
     </message>
     <message>
         <source>Open the Sign-In Page…</source>
-        <translation>Ouvrir la page de connexion…</translation>
+        <translation>Ouvrir la page du réseau…</translation>
     </message>
     <message>
         <source>Password for %1</source>
@@ -24789,7 +25105,7 @@
     </message>
     <message>
         <source>Wi-Fi Settings…</source>
-        <translation>Réglages Wi-Fi…</translation>
+        <translation>Réglages du Wi-Fi…</translation>
     </message>
 </context>
 <context>
@@ -24851,6 +25167,10 @@
         <translation>Aucun matériel Wi-Fi n’a été trouvé.</translation>
     </message>
     <message>
+        <source>This network wants you to sign in. No internet until then.</source>
+        <translation>Ce réseau demande de vous identifier. Pas d’accès à Internet avant.</translation>
+    </message>
+    <message>
         <source>Join Another Network…</source>
         <translation>Rejoindre un autre réseau…</translation>
     </message>
@@ -24865,10 +25185,6 @@
     <message>
         <source>Connect this computer to the internet without a cable. Turn on Wi-Fi, then choose a network to join.</source>
         <translation>Connectez cet ordinateur à Internet sans câble. Activez le Wi-Fi, puis choisissez un réseau à rejoindre.</translation>
-    </message>
-    <message>
-        <source>Sign-in needed: no internet until you sign in</source>
-        <translation>Connexion à faire&#xa0;: pas d’internet d’ici là</translation>
     </message>
     <message>
         <source>Known Network</source>
@@ -24923,7 +25239,7 @@
     </message>
     <message>
         <source>A Wi-Fi password has 8 to 63 characters (letters, digits and symbols), or 64 hexadecimal digits.</source>
-        <translation>Un mot de passe Wi-Fi compte de 8 à 63 caractères (lettres, chiffres et symboles), ou 64 chiffres hexadécimaux.</translation>
+        <translation>Un mot de passe Wi-Fi a de 8 à 63 caractères (lettres, chiffres et symboles), ou 64 chiffres hexadécimaux.</translation>
     </message>
     <message>
         <source>Show password</source>
@@ -24954,7 +25270,7 @@
     </message>
     <message>
         <source>Fills the screen below the menu bar, or restores the window. Alt-click for full screen. Rest on it or hold it for the layout menu</source>
-        <translation>Remplit l’écran sous la barre de menus, ou rétablit la fenêtre. Alt-clic pour le plein écran. Restez dessus ou maintenez-le pour le menu de disposition</translation>
+        <translation>Remplit l’écran sous la barre des menus, ou rétablit la fenêtre. Alt-clic pour le plein écran. Restez dessus ou maintenez-le pour le menu de disposition</translation>
     </message>
     <message>
         <source>Zoom</source>
@@ -25020,10 +25336,6 @@
         <translation>Mosaïque</translation>
     </message>
     <message>
-        <source>Needs the Grassfield compositor extension.</source>
-        <translation>Nécessite l’extension de compositeur Grassfield.</translation>
-    </message>
-    <message>
         <source>Drag windows to left or right edge of screen to tile</source>
         <translation>Faire glisser les fenêtres vers le bord gauche ou droit de l’écran pour les disposer en mosaïque</translation>
     </message>
@@ -25056,7 +25368,11 @@
         <translation>Faire passer les groupes en mosaïque au premier plan ensemble</translation>
     </message>
     <message>
-        <source>Needs the Grassfield compositor extension. The Plateaus switch is also in Quick Settings.</source>
+        <source>Needs the Grassfield window extension.</source>
+        <translation>Nécessite l’extension de compositeur Grassfield.</translation>
+    </message>
+    <message>
+        <source>Needs the Grassfield window extension. The Plateaus switch is also in Quick Settings.</source>
         <translation>Nécessite l’extension de compositeur Grassfield. L’interrupteur Plateaux est aussi dans les Réglages rapides.</translation>
     </message>
     <message>
@@ -25105,27 +25421,39 @@
     </message>
     <message>
         <source>The extension is not built for %1</source>
-        <translation>L’extension n’est pas compilée pour %1</translation>
+        <translation>L’extension n’est pas construite pour %1</translation>
     </message>
     <message>
         <source>It is built in the background. This can take a few minutes; you can go on working.</source>
-        <translation>Elle est compilée en arrière-plan. Cela peut prendre quelques minutes&#xa0;; vous pouvez continuer à travailler.</translation>
+        <translation>Elle est construite en arrière-plan. Cela peut prendre quelques minutes&#xa0;; vous pouvez continuer à travailler.</translation>
     </message>
     <message>
         <source>The tools that build it are missing. Install them, then repair it.</source>
-        <translation>Les outils qui la compilent manquent. Installez-les, puis réparez l’extension.</translation>
+        <translation>Les outils qui la construisent manquent. Installez-les, puis réparez l’extension.</translation>
     </message>
     <message>
         <source>The repair did not work. Restart your computer, then try again.</source>
         <translation>La réparation n’a pas fonctionné. Redémarrez votre ordinateur, puis réessayez.</translation>
     </message>
     <message>
-        <source>Install the grassfield-compositor package to get window titlebars, minimize and global menus.</source>
+        <source>Install the grassfield-compositor package to get window title bars, minimize and global menus.</source>
         <translation>Installez le paquet grassfield-compositor pour avoir les barres de titre, la réduction des fenêtres et les menus globaux.</translation>
     </message>
     <message>
-        <source>Window titlebars, minimize and global menus are off until it is repaired.</source>
+        <source>Window title bars, minimize and global menus are off until it is repaired.</source>
         <translation>Les barres de titre, la réduction des fenêtres et les menus globaux sont désactivés tant qu’elle n’est pas réparée.</translation>
+    </message>
+    <message>
+        <source>Repair the window extension</source>
+        <translation>Réparer l’extension des fenêtres</translation>
+    </message>
+    <message>
+        <source>Rebuild the window extension after Hyprland updates</source>
+        <translation>Reconstruire l’extension des fenêtres après les mises à jour d’Hyprland</translation>
+    </message>
+    <message>
+        <source>Window title bars, minimize and global menus need it. After an update of Hyprland, Grassfield builds it again in the background.</source>
+        <translation>Les barres de titre, la réduction des fenêtres et les menus globaux en dépendent. Après une mise à jour d’Hyprland, Grassfield la reconstruit en arrière-plan.</translation>
     </message>
     <message>
         <source>Install the Tools…</source>
@@ -25136,20 +25464,91 @@
         <translation>Réparer</translation>
     </message>
     <message>
-        <source>Repair the compositor extension</source>
-        <translation>Réparer l’extension du compositeur</translation>
-    </message>
-    <message>
         <source>Log Out…</source>
         <translation>Fermer la session…</translation>
     </message>
+</context>
+<context>
+    <name>WorldClockPopover</name>
     <message>
-        <source>Rebuild the compositor extension after Hyprland updates</source>
-        <translation>Recompiler l’extension du compositeur après les mises à jour de Hyprland</translation>
+        <source>ddd MMM d</source>
+        <translation>ddd d MMM</translation>
     </message>
     <message>
-        <source>Window titlebars, minimize and global menus need it. After an update of Hyprland, Grassfield builds it again in the background.</source>
-        <translation>Les barres de titre, la réduction des fenêtres et les menus globaux en dépendent. Après une mise à jour de Hyprland, Grassfield la recompile en arrière-plan.</translation>
+        <source>Tomorrow</source>
+        <translation>Demain</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Hier</translation>
+    </message>
+    <message>
+        <source>Your time</source>
+        <translation>Votre heure</translation>
+    </message>
+    <message>
+        <source>Same time</source>
+        <translation>Même heure</translation>
+    </message>
+    <message>
+        <source>%1%2 h</source>
+        <translation>%1%2&#xa0;h</translation>
+    </message>
+    <message>
+        <source>%1%2 h %3</source>
+        <translation>%1%2&#xa0;h&#xa0;%3</translation>
+    </message>
+    <message>
+        <source>Sun up all day</source>
+        <translation>Soleil levé toute la journée</translation>
+    </message>
+    <message>
+        <source>Sun down all day</source>
+        <translation>Soleil couché toute la journée</translation>
+    </message>
+    <message>
+        <source>Sunrise %1 · Sunset %2</source>
+        <translation>Lever&#xa0;%1 · Coucher&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
+    </message>
+    <message>
+        <source>Add City (the list is full)</source>
+        <translation>Ajouter une ville (la liste est pleine)</translation>
+    </message>
+    <message>
+        <source>Add City</source>
+        <translation>Ajouter une ville</translation>
+    </message>
+    <message>
+        <source>City or country</source>
+        <translation>Ville ou pays</translation>
+    </message>
+    <message>
+        <source>Search for a city</source>
+        <translation>Rechercher une ville</translation>
+    </message>
+    <message>
+        <source>No city found</source>
+        <translation>Aucune ville trouvée</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Retirer&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Add a city with + to see its time here.</source>
+        <translation>Ajoutez une ville avec + pour voir son heure ici.</translation>
+    </message>
+    <message>
+        <source>Weather: wttr.in</source>
+        <translation>Météo&#xa0;: wttr.in</translation>
     </message>
 </context>
 <context>
@@ -25193,24 +25592,24 @@
         <translation>Ce processus fait partie de votre session.</translation>
     </message>
     <message>
-        <source>This process isn&apos;t running as an app.</source>
+        <source>This process isn’t running as an app.</source>
         <translation>Ce processus ne s’exécute pas en tant qu’app.</translation>
+    </message>
+    <message>
+        <source>Development session: only the nested session’s processes can be changed.</source>
+        <translation>Session de développement&#xa0;: seuls les processus de la session imbriquée peuvent être modifiés.</translation>
+    </message>
+    <message>
+        <source>Efficiency Mode couldn’t be turned on.</source>
+        <translation>Le mode efficacité n’a pas pu être activé.</translation>
+    </message>
+    <message>
+        <source>Efficiency Mode couldn’t be turned off.</source>
+        <translation>Le mode efficacité n’a pas pu être désactivé.</translation>
     </message>
     <message>
         <source>The process has ended.</source>
         <translation>Le processus s’est terminé.</translation>
-    </message>
-    <message>
-        <source>Development session: only the nested session&apos;s processes can be changed.</source>
-        <translation>Session de développement&#xa0;: seuls les processus de la session imbriquée peuvent être modifiés.</translation>
-    </message>
-    <message>
-        <source>Efficiency Mode couldn&apos;t be turned on.</source>
-        <translation>Le mode efficacité n’a pas pu être activé.</translation>
-    </message>
-    <message>
-        <source>Efficiency Mode couldn&apos;t be turned off.</source>
-        <translation>Le mode efficacité n’a pas pu être désactivé.</translation>
     </message>
 </context>
 <context>
@@ -25312,8 +25711,27 @@
         <translation>Démarré&#xa0;:</translation>
     </message>
     <message>
-        <source>Nice:</source>
-        <translation>Nice&#xa0;:</translation>
+        <source>Priority (nice):</source>
+        <translation>Priorité (nice)&#xa0;:</translation>
+    </message>
+    <message>
+        <source>The open files of another user’s process can’t be read.</source>
+        <translation>Les fichiers ouverts du processus d’un autre utilisateur ne peuvent pas être lus.</translation>
+    </message>
+    <message>
+        <source>The open files of this process can’t be read.</source>
+        <translation>Les fichiers ouverts de ce processus ne peuvent pas être lus.</translation>
+    </message>
+    <message>
+        <source>1 more descriptor isn’t listed.</source>
+        <translation>1 autre descripteur n’est pas listé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more descriptors aren’t listed.</source>
+        <translation>
+            <numerusform>%Ln autre descripteur n’est pas listé.</numerusform>
+            <numerusform>%Ln autres descripteurs ne sont pas listés.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Scheduler Policy:</source>
@@ -25366,25 +25784,6 @@
     <message>
         <source>Local socket %1</source>
         <translation>Socket local %1</translation>
-    </message>
-    <message>
-        <source>The open files of another user&apos;s process can&apos;t be read.</source>
-        <translation>Les fichiers ouverts du processus d’un autre utilisateur ne peuvent pas être lus.</translation>
-    </message>
-    <message>
-        <source>The open files of this process can&apos;t be read.</source>
-        <translation>Les fichiers ouverts de ce processus ne peuvent pas être lus.</translation>
-    </message>
-    <message>
-        <source>1 more descriptor isn&apos;t listed.</source>
-        <translation>1 autre descripteur n’est pas listé.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln more descriptors aren&apos;t listed.</source>
-        <translation>
-            <numerusform>%Ln autre descripteur n’est pas listé.</numerusform>
-            <numerusform>%Ln autres descripteurs ne sont pas listés.</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -25681,31 +26080,31 @@
         <translation>Continuer (SIGCONT)</translation>
     </message>
     <message>
-        <source>Development session: only the nested session&apos;s processes can be quit.</source>
+        <source>Development session: only the nested session’s processes can be quit.</source>
         <translation>Session de développement&#xa0;: seuls les processus de la session imbriquée peuvent être quittés.</translation>
     </message>
     <message>
-        <source>The process couldn&apos;t be quit.</source>
-        <translation>Le processus n’a pas pu être quitté.</translation>
-    </message>
-    <message>
-        <source>The signal couldn&apos;t be sent.</source>
+        <source>The signal couldn’t be sent.</source>
         <translation>Le signal n’a pas pu être envoyé.</translation>
     </message>
     <message>
-        <source>The process couldn&apos;t be quit safely.</source>
+        <source>The process couldn’t be quit.</source>
+        <translation>Le processus n’a pas pu être quitté.</translation>
+    </message>
+    <message>
+        <source>The process couldn’t be quit safely.</source>
         <translation>Le processus n’a pas pu être quitté sans risque.</translation>
     </message>
     <message>
-        <source>These processes couldn&apos;t all be quit safely.</source>
+        <source>These processes couldn’t all be quit safely.</source>
         <translation>Ces processus n’ont pas tous pu être quittés sans risque.</translation>
     </message>
     <message>
-        <source>This app can&apos;t stop itself.</source>
+        <source>This app can’t stop itself.</source>
         <translation>Cette app ne peut pas s’arrêter elle-même.</translation>
     </message>
     <message>
-        <source>This app can&apos;t send a signal to itself.</source>
+        <source>This app can’t send a signal to itself.</source>
         <translation>Cette app ne peut pas s’envoyer de signal.</translation>
     </message>
 </context>
@@ -25914,7 +26313,7 @@
 <context>
     <name>memos::MemosApp</name>
     <message>
-        <source>There&apos;s too much text to save. Shorten a memo.</source>
+        <source>There’s too much text to save. Shorten a memo.</source>
         <translation>Il y a trop de texte à enregistrer. Raccourcissez un mémo.</translation>
     </message>
     <message>
@@ -25926,11 +26325,11 @@
         <translation>Le disque est en lecture seule.</translation>
     </message>
     <message>
-        <source>You don&apos;t have permission to save the memos.</source>
+        <source>You don’t have permission to save the memos.</source>
         <translation>Vous n’avez pas l’autorisation d’enregistrer les mémos.</translation>
     </message>
     <message>
-        <source>The memos couldn&apos;t be written.</source>
+        <source>The memos couldn’t be written.</source>
         <translation>Les mémos n’ont pas pu être enregistrés.</translation>
     </message>
     <message>
@@ -25941,36 +26340,16 @@
 <context>
     <name>shell</name>
     <message>
-        <source>Compositor extension needs a rebuild</source>
-        <translation>L’extension du compositeur doit être recompilée</translation>
-    </message>
-    <message>
-        <source>Compositor extension updated</source>
-        <translation>Extension du compositeur mise à jour</translation>
-    </message>
-    <message>
         <source>It is up to date and active.</source>
         <translation>Elle est à jour et active.</translation>
     </message>
     <message>
-        <source>The compositor extension was updated. Log out and back in to use it.</source>
-        <translation>L’extension du compositeur a été mise à jour. Fermez la session et rouvrez-la pour l’utiliser.</translation>
-    </message>
-    <message>
-        <source>Compositor extension rebuilt</source>
-        <translation>Extension du compositeur recompilée</translation>
-    </message>
-    <message>
         <source>It is built for %1 and loaded.</source>
-        <translation>Elle est compilée pour %1 et chargée.</translation>
+        <translation>Elle est construite pour %1 et chargée.</translation>
     </message>
     <message>
         <source>It is built for %1. Log out and back in to use it.</source>
-        <translation>Elle est compilée pour %1. Fermez la session et rouvrez-la pour l’utiliser.</translation>
-    </message>
-    <message>
-        <source>Compositor extension not rebuilt</source>
-        <translation>Extension du compositeur non recompilée</translation>
+        <translation>Elle est construite pour %1. Fermez la session et rouvrez-la pour l’utiliser.</translation>
     </message>
     <message>
         <source>Grassfield %1 includes important security fixes. Install it in Updates.</source>
@@ -25983,10 +26362,6 @@
     <message>
         <source>Log out to finish updating</source>
         <translation>Fermez la session pour terminer la mise à jour</translation>
-    </message>
-    <message>
-        <source>Updating the compositor extension</source>
-        <translation>Mise à jour de l’extension du compositeur</translation>
     </message>
     <message>
         <source>Grassfield was updated. Log out and back in to use the new version.</source>
@@ -26037,10 +26412,6 @@
         <translation>Ne redémarrez pas encore cet ordinateur</translation>
     </message>
     <message>
-        <source>The update could not prepare the computer’s startup files. Open Updates for details.</source>
-        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Ouvrez Mises à jour pour en savoir plus.</translation>
-    </message>
-    <message>
         <source>It’s taking longer than expected. Open Updates to allow system updates Grassfield hasn’t tested.</source>
         <translation>Cela prend plus de temps que prévu. Ouvrez Mises à jour pour autoriser les mises à jour du système que Grassfield n’a pas testées.</translation>
     </message>
@@ -26066,6 +26437,18 @@
     <message>
         <source>Updates installed</source>
         <translation>Mises à jour installées</translation>
+    </message>
+    <message>
+        <source>Updating the window extension</source>
+        <translation>Mise à jour de l’extension des fenêtres</translation>
+    </message>
+    <message>
+        <source>Grassfield was updated, and its window extension is being updated in the background. The title bars of windows come back once it is done, or after the next login. Meanwhile, Super+W closes a window.</source>
+        <translation>Grassfield a été mis à jour, et son extension des fenêtres se met à jour en arrière-plan. Les barres de titre des fenêtres reviennent dès que c’est fait, ou à la prochaine connexion. En attendant, Super+W ferme une fenêtre.</translation>
+    </message>
+    <message>
+        <source>Grassfield was updated. Click to update its window extension, then log out and back in. Until then windows have no title bar: Super+W closes one.</source>
+        <translation>Grassfield a été mis à jour. Cliquez pour mettre à jour son extension des fenêtres, puis fermez la session et rouvrez-la. D’ici là, les fenêtres n’ont pas de barre de titre&#xa0;: Super+W en ferme une.</translation>
     </message>
     <message>
         <source>Apps from the AUR are updated in Omarchy’s terminal. Open Updates to update them.</source>
@@ -26100,16 +26483,12 @@
         <translation>%1 vient d’être installé, et l’extension de Grassfield n’est pas encore construite pour lui. Cliquez pour la construire maintenant&#xa0;: quelques minutes, en arrière-plan. Sinon, les fenêtres n’auront plus de barre de titre une fois la session fermée.</translation>
     </message>
     <message>
-        <source>Grassfield was updated, and its compositor extension is being updated in the background. The title bars of windows come back once it is done, or after the next login. Meanwhile, Super+W closes a window.</source>
-        <translation>Grassfield a été mis à jour, et son extension du compositeur se met à jour en arrière-plan. Les barres de titre des fenêtres reviennent dès que c’est fait, ou à la prochaine connexion. En attendant, Super+W ferme une fenêtre.</translation>
-    </message>
-    <message>
-        <source>Grassfield was updated. Click to update its compositor extension, then log out and back in. Until then windows have no title bar: Super+W closes one.</source>
-        <translation>Grassfield a été mis à jour. Cliquez pour mettre à jour son extension du compositeur, puis fermez la session et rouvrez-la. D’ici là, les fenêtres n’ont pas de barre de titre&#xa0;: Super+W en ferme une.</translation>
-    </message>
-    <message>
         <source>It is not built for %1 yet. Windows have no title bar while it is built in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.</source>
         <translation>Elle n’est pas encore construite pour&#xa0;%1. Les fenêtres n’ont pas de barre de titre pendant qu’elle se construit en arrière-plan. En attendant, Super+W ferme une fenêtre et Super+M la réduit.</translation>
+    </message>
+    <message>
+        <source>Window extension needs a rebuild</source>
+        <translation>L’extension des fenêtres doit être reconstruite</translation>
     </message>
     <message>
         <source>It is not built for %1 yet, so windows have no title bar. Click to build it: a few minutes, in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.</source>
@@ -26120,8 +26499,28 @@
         <translation>Les fenêtres n’ont pas de barre de titre. Super+W ferme une fenêtre et Super+M la réduit.</translation>
     </message>
     <message>
+        <source>Window extension not loaded</source>
+        <translation>Extension des fenêtres non chargée</translation>
+    </message>
+    <message>
+        <source>Window extension updated</source>
+        <translation>Extension des fenêtres mise à jour</translation>
+    </message>
+    <message>
+        <source>The window extension was updated. Log out and back in to use it.</source>
+        <translation>L’extension des fenêtres a été mise à jour. Fermez la session et rouvrez-la pour l’utiliser.</translation>
+    </message>
+    <message>
+        <source>Window extension rebuilt</source>
+        <translation>Extension des fenêtres reconstruite</translation>
+    </message>
+    <message>
         <source>Its build tools are missing, or another build is running. Click to open Windows in Settings, which installs them and tries again.</source>
         <translation>Ses outils de construction manquent, ou une autre construction est en cours. Cliquez pour ouvrir Fenêtres dans Réglages, qui les installe et réessaie.</translation>
+    </message>
+    <message>
+        <source>Window extension not rebuilt</source>
+        <translation>Extension des fenêtres non reconstruite</translation>
     </message>
     <message>
         <source>The build failed. Click to open Windows in Settings and try again. A new version of Grassfield brings the extension ready made.</source>
@@ -26134,6 +26533,10 @@
     <message>
         <source>The updates are installed. Open Updates to finish them.</source>
         <translation>Les mises à jour sont installées. Ouvrez Mises à jour pour les terminer.</translation>
+    </message>
+    <message>
+        <source>The update could not prepare the computer’s start-up files. Open Updates for details.</source>
+        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Ouvrez Mises à jour pour en savoir plus.</translation>
     </message>
     <message>
         <source>Open Updates to try again.</source>
@@ -26161,7 +26564,7 @@
     </message>
     <message>
         <source>Install the grassfield-desktop package to open Settings.</source>
-        <translation>Installez le paquet grassfield-desktop pour ouvrir les Réglages.</translation>
+        <translation>Installez le paquet grassfield-desktop pour ouvrir Réglages.</translation>
     </message>
     <message>
         <source>Glance is not available</source>
@@ -26172,16 +26575,12 @@
         <translation>Installez le paquet grassfield-desktop pour prévisualiser les fichiers avec Espace.</translation>
     </message>
     <message>
-        <source>Compositor extension not loaded</source>
-        <translation>Extension du compositeur non chargée</translation>
-    </message>
-    <message>
         <source>Hyprland %1</source>
         <translation>Hyprland %1</translation>
     </message>
     <message>
         <source>this version of Hyprland</source>
-        <translation>cette version de Hyprland</translation>
+        <translation>cette version d’Hyprland</translation>
     </message>
 </context>
 </TS>

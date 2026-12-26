@@ -1,5 +1,5 @@
 # ADR-0066: The capture suite (floating thumbnail, annotation, text, scrolling capture, richer recording)
-Status: Proposed · Date: 2026-11-22 · Decider: owner (scope; Q-3 answered 2026-11-22); the integrator answered Q-1, Q-2 and Q-4 to Q-6 by delegation (below);
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed · Date: 2026-11-22 · Decider: owner (scope; Q-3 answered 2026-11-22); the integrator answered Q-1, Q-2 and Q-4 to Q-6 by delegation (below);
 integrator (design, merge after review) · Number: 0066 (the next free number on every ref on 2026-11-22)
 
 **Superseded in part by ADR-0068** (direction change, accepted 2026-12-02): the macOS presentation of the floating capture thumbnail. Its behaviour, privacy and storage stay. Where this ADR and ADR-0068 or the cahier des charges (`docs/cahier-des-charges.md`) disagree, they win.

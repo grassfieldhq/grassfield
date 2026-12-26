@@ -17,7 +17,7 @@ Written files:
 A leaf is settable unless its `x-grassfield` annotation says `settable: false` (keys owned by the Dock, `version`).
 Its rule comes from the schema (enum, boolean, number and integer bounds) or from the annotation's `rule`: tint,
 folderColor, pointerColor, localeName, plainText and nodeName are the schema `pattern`; wallpaperPath, wallpaperOutputs, mainDisplays, notificationApps,
-notificationStyles, appNames and pathList have hand-written checks in the engine below. Any other leaf without a rule fails.
+notificationStyles, appNames, pathList and zoneIds have hand-written checks in the engine below. Any other leaf without a rule fails.
 
 Usage: gen-settings.py            write the generated files
        gen-settings.py --check    exit 1 when a generated file is stale (no write)
@@ -40,7 +40,7 @@ DISPLAY_SCOPES = {
     "menubarOutputs": ("MENUBAR_SCHEMA", "menubar", ["autoHide", "showBackground"], []),
     "hotCornersOutputs": ("HOTCORNERS_SCHEMA", "hotCorners", ["topLeft", "topRight", "bottomLeft", "bottomRight"], []),
 }
-CUSTOM_RULES = ("wallpaperPath", "wallpaperOutputs", "dockOutputs", "menubarOutputs", "hotCornersOutputs", "mainDisplays", "notificationApps", "notificationStyles", "appNames", "pathList")
+CUSTOM_RULES = ("wallpaperPath", "wallpaperOutputs", "dockOutputs", "menubarOutputs", "hotCornersOutputs", "mainDisplays", "notificationApps", "notificationStyles", "appNames", "pathList", "zoneIds")
 
 
 def is_group(node):
@@ -137,6 +137,9 @@ def render(schema, errors):
 
 
 ENGINE = r'''
+// A tzdata zone name: "UTC", "Asia/Tokyo", "America/Argentina/Buenos_Aires" (zoneIds).
+const ZONE_ID = /^[A-Za-z][A-Za-z0-9_+-]{0,31}(\/[A-Za-z0-9_+-]{1,32}){0,2}$/;
+
 function isObject(v) {
     return v !== null && typeof v === "object" && !Array.isArray(v);
 }
@@ -196,6 +199,11 @@ function validate(path, value) {
             && !/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(v) && (v.indexOf("/") === 0 || v.indexOf("~/") === 0) && v.split("/").indexOf("..") < 0);
         return ok ? "" : path + ": expected at most 12 absolute paths without control or bidirectional characters";
     }
+    case "zoneIds": {
+        // The World Clock's cities by their tzdata zone ("Asia/Tokyo"): at most 12, each once (shell/widgets/WorldClockLogic.js zoneList).
+        const ok = Array.isArray(value) && value.length <= 12 && value.every((v, i) => typeof v === "string" && ZONE_ID.test(v) && value.indexOf(v) === i);
+        return ok ? "" : path + ": expected at most 12 different time zone names (Area/City)";
+    }
     case "boolean":
         return typeof value === "boolean" ? "" : path + ": expected true or false";
     case "integer":
@@ -236,6 +244,9 @@ function normalize(path, value) {
         return NotificationPrefs.normalizeStyles(value);
     if (rule.type === "appNames")
         return NotificationPrefs.normalizeNames(value);
+    // The World Clock keeps its good, distinct zone names, the first 12.
+    if (rule.type === "zoneIds")
+        return Array.isArray(value) ? value.filter((v, i) => typeof v === "string" && ZONE_ID.test(v) && value.indexOf(v) === i).slice(0, 12) : DEFAULTS[path];
     if ((rule.type === "number" || rule.type === "integer") && typeof value === "number" && isFinite(value)) {
         if (rule.zeroIsExact && (value < 0 || (value !== 0 && Math.round(value) === 0)))
             return DEFAULTS[path];

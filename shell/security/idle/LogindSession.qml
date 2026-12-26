@@ -12,7 +12,7 @@ import "../../lib/RunMode.js" as RunMode
 // make logind emit org.freedesktop.login1.Session.Lock on the session's object; the PrepareForSleep watcher
 // (SleepInhibitor.qml) listens on the manager's object only and never saw it. Here a second `gdbus monitor` listens on this
 // session's object only, and a Lock signal asks for the lock (`lockAsked`: Idle.qml calls Lock.lock("logind"), which only
-// ever locks). So does the session leaving the screen (ADR-0082: its Active property becomes false when another console is shown,
+// ever locks). So does the session leaving the screen (ADR-0096: its Active property becomes false when another console is shown,
 // by Ctrl+Alt+F2, a login screen or another person's session): whoever comes back to it, by the keyboard or because the other
 // session ended, meets the lock. Each time the watcher begins to listen, Active is read once, for a change it did not hear. `away`
 // says it to the lock, which then leaves the fingerprint reader to the session on the screen (Lock.offScreen). The Unlock signal

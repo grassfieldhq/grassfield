@@ -92,7 +92,7 @@ ALLOWED_TYPES = {
     "shell/security/lock/LockStills.qml": {"Image", "Item", "LockStill", "LockWallpaper", "Variants"},
     "shell/security/lock/LockStill.qml": {"Component", "Image", "Item", "Process", "StdioCollector", "Timer"},
     "shell/security/lock/LockAvatar.qml": {"Process", "Scope"},
-    # Draw nothing: pam_faillock's count (two files read), the keyboard layout in use and "Change User" (fixed commands; ADR-0082).
+    # Draw nothing: pam_faillock's count (two files read), the keyboard layout in use and "Change User" (fixed commands; ADR-0096).
     "shell/security/Faillock.qml": {"FileView", "QtObject"},
     "shell/security/lock/LockLayout.qml": {"Connections", "FileView", "Process", "Scope", "StdioCollector"},
     "shell/security/lock/LockSwitchUser.qml": {"FileView", "Process", "Scope"},

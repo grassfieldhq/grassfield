@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The session's keys on every keyboard layout Settings offers (ADR-0078, amendment of 2026-12-25; audit A3-03, A3-04, A3-05, A3-08,
+"""The session's keys on every keyboard layout Settings offers (ADR-0098, amendment of 2026-12-25; audit A3-03, A3-04, A3-05, A3-08,
 A3-18, A3-21, A7-17, A11-42).
 
 config/hypr/grassfield's bindings.lua and forwarding.lua run in a plain Lua interpreter against a stub of Hyprland's `hl`, for each layout;

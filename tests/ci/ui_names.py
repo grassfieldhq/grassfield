@@ -19,6 +19,8 @@ Control Center -> Quick Settings / Réglages rapides...).
 They are matched as names only, case-sensitively (a label or a sentence writes them with capitals): a lower-case search
 keyword such as "do not disturb" or "software update" keeps someone's habit finding the row the lexicon renamed, and is not
 a visible name. Exception: `ui-names-ignore` on the line.
+HOUSE (audit of 2026-12-26, A7-31): the second names of our own things, in the catalogue (every source and every translation is there): one
+thing has one word in each language, docs/design-system.md section 13, "One thing, one word". A line of search words is not a visible name.
 tests/visual/test_token_provenance.py reads these lists too (BANNED, LEXICON and the "Mac" rule): a token's source names none
 of them (gate D1a, cahier R-5.1.2), so the names live here only. Run as a script, not imported, this file scans the tree.
 """
@@ -46,6 +48,34 @@ LEXICON = [
     "Placer dans la corbeille", "Mise à jour logicielle", "Mise à jour de logiciels", "Centre de notifications",
     "Recopie vidéo", "À propos de cet ordinateur", "Créer un alias", "Control Center", "Control Centre", "Centre de contrôle",
 ]
+# (what is not said any more, the word for it), French then English; matched at the start of a word, whatever the case but for (?-i:).
+HOUSE_FR = [
+    (r"suspendre l’activité|suspension d’activité|suspend\w* son activité", "mettre en veille"), (r"sources? de saisie", "méthode de saisie"),
+    (r"refaire(?= \(|$)", "Rétablir"), (r"fin de tâche", "Arrêter"), (r"la boutique\b", "le Store"), (r"connexion à faire", "s’identifier"),
+    (r"en recopie|recopie de", "en miroir"), (r"rétroéclairage", "luminosité du clavier"), (r"contrôle\+", "Ctrl+"),
+    (r"en tant que chemins? d’accès", "le chemin de"), (r"faire pivoter", "pivoter"), (r"barre de menus", "barre des menus"),
+    (r"(?-i:[Ee])mojis?\b", "émoji"), (r"(?:re)?compil(?:er|ée?s?|ent|e)\b", "construire"), (r"de hyprland", "d’Hyprland"),
+    (r"(?:dans|ouvrir|ouvrez) les (?-i:Réglages)\b(?! rapides)", "Réglages, sans article"), (r"privilèges?\b", "autorisation"),
+    (r"permissions?\b", "autorisation"), (r"dossiers? intelligents?", "recherche enregistrée"), (r"applications?\b(?! des)(?<!dossier Applications)", "app"),
+    (r"garder les deux", "conserver les deux"), (r"(?-i:Réglages (?:Son|Réseau|Wi-Fi))…", "Réglages du son…"),
+    (r"organiser les fenêtres", "Disposer"), (r"le changement n’a pas pu", "la modification n’a pas pu"),
+]
+HOUSE_EN = [
+    (r"applications?\b(?<!your Applications)", "app"), (r"end task", "Stop"), (r"colors?\b", "colour"), (r"center(?:ed|s)?\b", "centre"), (r"gray\b", "grey"),
+    (r"favorites?\b", "favourite"), (r"catalogs?\b", "catalogue"), (r"canceled", "cancelled"), (r"behavior", "behaviour"), (r"recogniz", "recognise"),
+    (r"titlebars?\b", "title bar"), (r"startup\b", "start-up"), (r"control\+", "Ctrl+"), (r"ctrl\+super", "Super first"), (r"(?-i:%1 KB)\b", "kB"),
+    (r"smart folders?", "saved search"), (r"movies?\b", "video"),
+]
+HOUSE = [("fr", HOUSE_FR), ("en", HOUSE_EN)]
+HOUSE = {lang: [(re.compile(r"(?<!\w)(?:" + rx + ")", re.I), word) for rx, word in words] for lang, words in HOUSE}
+# Search words: no capital, no punctuation of a sentence. They keep the names people bring.
+KEYWORDS = re.compile(r"[^A-ZÀ-Þ.,:;!?%…“”«»()]*")
+# The sources of apps/files are being rewritten in two other branches: their contexts wait for them, and leave this list with the last one.
+LATER = set("""AccessAlert ArchiveJob BrowserTab BrowserWindow ColumnView ConnectWindow CustomizeFolderWindow FileList FileLogic FilePanel
+FilesApp FolderModel FolderState FolderStyleStore FolderViews GalleryView GlobalMenu GoToFolderPanel GrassfieldJobUiDelegate
+GrassfieldUndoUi GrassfieldUntrustedProgramHandler IconView ImageRotate InfoWindow KioSheets KioSheetsLogic MenuLayer NavCapsule
+PathBar PlacesModel PreviewPane PrintSheet ProgressWindow RenameField SavedSearches ScopeBar SearchCapsule Sidebar TabBar Tags
+ViewSwitcher""".split())
 # Whole words only. "Mac" is matched case-sensitively (the Mac, not a "MAC address").
 PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(n) for n in BANNED) + r")(?!\w)", re.I)
 WORDS = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(n) for n in LEXICON) + r")(?!\w)")
@@ -74,6 +104,25 @@ def hits_in(text, kind):
             found = PATTERN.search(s) or WORDS.search(s) or MAC.search(s)
             if found:
                 out.append((number, found.group(0), s))
+    return out
+
+
+def house_hits(text, later=LATER):
+    """[(context, word shown, word to say, string)] of a catalogue."""
+    out = []
+    for block in re.findall(r"<context>.*?</context>", text, re.S):
+        context = html.unescape(re.search(r"<name>([^<]*)</name>", block).group(1))
+        if context in later:
+            continue
+        for lang, tag in (("en", "source"), ("fr", "translation|numerusform")):
+            for raw in re.findall(r"<(?:%s)[^>]*>([^<]*)</" % tag, block):
+                s = html.unescape(raw).replace("\u00a0", " ").replace("\u202f", " ").strip()
+                if KEYWORDS.fullmatch(s):
+                    continue
+                for pattern, word in HOUSE[lang]:
+                    found = pattern.search(s)
+                    if found:
+                        out.append((context, found.group(0), word, s))
     return out
 
 
@@ -171,6 +220,20 @@ def selftest():
     bad = [c for c in cases if len(hits_in(c[0], c[1])) != c[2]]
     for text, kind, want in bad:
         print(f"selftest FAIL ({kind}, want {want} hits): {text}")
+    def catalogue(source, translation):
+        return "<context><name>C</name><message><source>%s</source><translation>%s</translation></message></context>" % (source, translation)
+    house = [
+        (catalogue("Sleep", "Mettre en veille"), 0), (catalogue("Sleep", "Suspendre l’activité…"), 1), (catalogue("Redo", "Refaire"), 1),
+        (catalogue("Open the app", "Ouvrir l’application"), 1), (catalogue("Copied to your Applications folder.", "Copié dans votre dossier Applications."), 0),
+        (catalogue("The Applications", "Apps"), 1), (catalogue("Applying…", "Application des couleurs…"), 0), (catalogue("%1 KB", "%1 ko"), 1),
+        (catalogue("Colour", "Couleur"), 0), (catalogue("Color", "Couleur"), 1), (catalogue("color startup application", "application emoji suspendre"), 0),
+        (catalogue("Quick Settings", "Ouvrir les Réglages rapides"), 0), (catalogue("Settings.", "Ouvrez les Réglages."), 1),
+        (catalogue("Search the settings.", "Rechercher dans les réglages."), 0),
+    ]
+    for text, want in house:
+        if len(house_hits(text)) != want:
+            print(f"selftest FAIL (house, want {want}): {text}")
+            bad.append((text, "house", want))
     # Nothing to scan (a run from a subdirectory used to list no files) must fail, not pass.
     if run(Path("."), []) != 1:
         print("selftest FAIL: a scan of 0 files must exit 1")
@@ -196,7 +259,12 @@ def main():
     if "--selftest" in sys.argv:
         return selftest()
     root = repo_root()
-    return run(root, tracked(root))
+    rc = run(root, tracked(root))
+    for path in sorted((root / "translations").glob("*.ts")):
+        for context, shown, word, s in house_hits(path.read_text(encoding="utf-8")):
+            print(f"{path.name}, {context}: \"{shown}\", say \"{word}\" (docs/design-system.md section 13): {s}")
+            rc = 1
+    return rc
 
 
 if __name__ == "__main__":

@@ -38,7 +38,7 @@ QtObject {
     property string search: ""
     property int interval: 5
     property string dockIcon: "icon"
-    readonly property var dockIcons: [{key: "icon", title: "Show Application Icon"}, {key: "network", title: "Show Network Usage"},
+    readonly property var dockIcons: [{key: "icon", title: "Show App Icon"}, {key: "network", title: "Show Network Usage"},
         {key: "disk", title: "Show Disk Activity"}, {key: "cpu-usage", title: "Show CPU Usage"}, {key: "cpu-history", title: "Show CPU History"}]
     property int savedWidth: 0
     property int savedHeight: 0

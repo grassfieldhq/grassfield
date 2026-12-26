@@ -20,7 +20,7 @@ QString formatBytes(double bytes, const QLocale &locale)
         return whole == 1 ? QCoreApplication::translate("ActivityFormat", "1 byte")
                           : QCoreApplication::translate("ActivityFormat", "%1 bytes").arg(locale.toString(whole));
     }
-    static const char *const units[] = {QT_TRANSLATE_NOOP("ActivityFormat", "%1 KB"), QT_TRANSLATE_NOOP("ActivityFormat", "%1 MB"),
+    static const char *const units[] = {QT_TRANSLATE_NOOP("ActivityFormat", "%1 kB"), QT_TRANSLATE_NOOP("ActivityFormat", "%1 MB"),
                                         QT_TRANSLATE_NOOP("ActivityFormat", "%1 GB"), QT_TRANSLATE_NOOP("ActivityFormat", "%1 TB"),
                                         QT_TRANSLATE_NOOP("ActivityFormat", "%1 PB")};
     constexpr int unitCount = 5;

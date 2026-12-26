@@ -377,24 +377,24 @@ TestCase {
     function test_quitUnsafeLeavesForceQuit() {
         const t = make();
         t.backend.actions.canQuit = true;
-        t.backend.actions.quitResult = {done: false, unsafe: true, error: "The process couldn't be quit safely."};
+        t.backend.actions.quitResult = {done: false, unsafe: true, error: "The process couldn’t be quit safely."};
         mouseClick(t.win.stopButton);
         const sheet = t.win.sheets.quitSheet;
         keyClick(Qt.Key_Return);
         verify(sheet.shown);
-        compare(sheet.errorText, "The process couldn't be quit safely.");
+        compare(sheet.errorText, "The process couldn’t be quit safely.");
         compare(buttons(sheet).map(b => b.text).filter(x => x === "Quit").length, 0);
         verify(buttonNamed(sheet, "Stop") && buttonNamed(sheet, "Cancel"));
         keyClick(Qt.Key_Return); // cancels: a forced quit is never the default
         verify(!sheet.shown);
         compare(calls(t).indexOf("forceQuit"), -1);
         // Again, and Force Quit fails: its message is shown, the sheet stays.
-        t.backend.actions.forceQuitResult = {done: false, unsafe: false, error: "The process couldn't be quit."};
+        t.backend.actions.forceQuitResult = {done: false, unsafe: false, error: "The process couldn’t be quit."};
         mouseClick(t.win.stopButton);
         keyClick(Qt.Key_Return);
         mouseClick(buttonNamed(sheet, "Stop"));
         verify(sheet.shown);
-        compare(sheet.errorText, "The process couldn't be quit.");
+        compare(sheet.errorText, "The process couldn’t be quit.");
         verify(calls(t).indexOf("forceQuit") >= 0);
         keyClick(Qt.Key_Escape);
     }
@@ -573,9 +573,9 @@ TestCase {
         compare(calls(t), ["prepare:quit", "quit", "release"]);
         mouseClick(t.win.stopButton);
         keyClick(Qt.Key_Return);
-        t.backend.actions.quitFinished({done: false, unsafe: true, error: "The process couldn't be quit safely."});
+        t.backend.actions.quitFinished({done: false, unsafe: true, error: "The process couldn’t be quit safely."});
         verify(sheet.shown);
-        compare(sheet.errorText, "The process couldn't be quit safely.");
+        compare(sheet.errorText, "The process couldn’t be quit safely.");
         compare(sheet.confirmText, "Stop");
         keyClick(Qt.Key_Escape);
         verify(!sheet.shown);
@@ -615,9 +615,9 @@ TestCase {
         e.busy = true;
         verify(!item().enabled);
         e.busy = false;
-        e.finished("Efficiency Mode couldn't be turned off.");
+        e.finished("Efficiency Mode couldn’t be turned off.");
         tryVerify(() => t.win.sheets.efficiencyError.shown);
-        compare(t.win.sheets.efficiencyError.title, "Efficiency Mode couldn't be turned off.");
+        compare(t.win.sheets.efficiencyError.title, "Efficiency Mode couldn’t be turned off.");
         keyClick(Qt.Key_Return);
         verify(!t.win.sheets.efficiencyError.shown);
         // An answer from inside Turn On (the process ended meanwhile) shows once the first sheet has closed.

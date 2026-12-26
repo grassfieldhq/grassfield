@@ -26,7 +26,7 @@ the section id `software-update`, `SoftwareUpdatePage.qml`, `SoftwareUpdate` (th
   found in the background.
 - With automatic checks off, opening the pane still checks.
 - Measures and parity are taken in step 2 on the reference capture `General-Software-Update.png` (macOS 15; no macOS 26 or
-  27 capture exists, `docs/audits/settings-parity-2026-10-26.md`), with that audit's method and the macOS 27 panes' rows,
+  27 capture exists), with the method of the Settings review of 2026-10-26 and the macOS 27 panes' rows,
   groups and type. Visual NOT verified until then.
 
 ## Purpose and non-goals
@@ -702,7 +702,7 @@ place of Omarchy's terminal; R12 review: the helper and the runner changed)
 | A8 | notes: good, rogue, changed, revoked signer, oversize, bad JSON | checker unit tests (Python, fixtures) | L0 |
 | A9 | checker output parsing, states, announced versions, schedule (fake clock), dev guard of the actions | `tests/unit/tst_softwareupdate.qml`; `tests/shell/software_update_service.sh` (the service under Quickshell with a fake checker, its IPC); `tests/unit/tst_settingssoftwareupdate.qml` (the dev guard) | L0 |
 | A10 | grassfield-packages' real packages: stable install, update, beta and back, bad signature, the client sees each update | grassfield-packages end-to-end (step 1b) | L0 |
-| A11 | pane, badge, menu count, notification, light and dark, en and fr, keyboard | `tests/unit/tst_settingssoftwareupdate.qml`, `tst_settingsmain.qml`, `tst_dockmodel.qml`; the Backend's doors in `tests/unit/settings/tst_systemguard.cpp` and `tst_backend.cpp`; captures `docs/audits/settings-parity-2026-10-26/software-update*.png` (offscreen; nested: visual NOT verified) | L0/L1 |
+| A11 | pane, badge, menu count, notification, light and dark, en and fr, keyboard | `tests/unit/tst_settingssoftwareupdate.qml`, `tst_settingsmain.qml`, `tst_dockmodel.qml`; the Backend's doors in `tests/unit/settings/tst_systemguard.cpp` and `tst_backend.cpp`; captures offscreen (nested: visual NOT verified) | L0/L1 |
 | A12 | real flows: the polkit dialog of Set Up…, the beta switch and Turn Off… (cancel once, a wrong password once, then accept), Update in Terminal… in Omarchy's floating terminal | owner, real session | L2 |
 | A13 | the update helper as root: usage and privilege refusals, a hostile environment dropped, up to date without touching the sync databases, a `db.lck` held (busy) or left behind (stale) before anything is read, its own lock busy, Omarchy's key missing (after an incompatible update is said so), a plan line it cannot read, pacman's lock taken for the swap and gone after it, Omarchy's 4.x layout (commands in `usr/bin`, links in `usr/share/omarchy/bin`), a migration reading `/dev/tty`, no command file to scan, a migration that is a link, more than 64 pending (the runner), an update through Omarchy's real guard hook, the compatibility check (a toolkit change refused; joined by a matching Grassfield build; major.minor; Quickshell whole; a build without a record), Omarchy's migrations (a new one that calls a `sudo` command through another; a plain one; one named pending), conflicts inside the transaction, the 16 newest operations kept; through real polkitd and pkexec (a password each time, a wrong one, a user refused); the runner as a user (its state file, migrations run as the user without a terminal, a pending one that asks, Omarchy's lock held) | `tests/integration/update_helper.sh` (throwaway Arch container) | L0 (container) |
 | A14 | the pane's run: Update Now's one launch, each phase and count, the bar, the pane opened again mid-run, a runner gone with or without its helper, a reused process id, each outcome's sentence and action, the end's sheet, no restart after a failed startup image, the dev guard | `tests/unit/tst_softwareupdate.qml` (the run's logic), `tst_settingssoftwareupdate.qml`, `tst_settingsmain.qml`; the launch vectors in `tst_systemguard.cpp`, `tst_backend.cpp`; captures `software-update-run.png` | L0/L1 |
@@ -839,17 +839,14 @@ owner decision O22). Omarchy's commands used:
   shell's connectivity, not an untrusted key from a corrupt database.
 - In a nested dev session the polkit agent cannot register (`docs/specs/security.md` L5); the actions are suppressed there
   anyway. In an Omarchy session the dialog is Omarchy's agent, not Grassfield's sheet.
-- Nothing is published: until the owner enables hosting, the base is the `.invalid` placeholder and "Set Up…" is hidden
-  (Refusals).
 - "Updates" (lot 6; "Software Update" before) is a descriptive name; it is on the legal review list with the pane
-  (`docs/legal/visual-review.md` E37, question 13).
+  (`docs/legal/d1c-review-packet.md`).
 - Without a shell, Settings runs the checker itself without `--offline` (it does not know the connectivity): a failure while
   offline then counts towards `blocking` like one online.
 - Measured parity with macOS is not verified: no capture of the pane is on the machine that built it.
 - The restart rule (U14) is close to Omarchy's `omarchy-update-restart`, not the same. Omarchy:
   - treats the kernel as updated when no package-owned `/usr/lib/modules/*/vmlinuz` belongs to the running release
     (`pacman -Qo`);
-  - also offers a reboot when the running Hyprland binary was replaced;
   - restarts the services its `restart-*-required` markers name;
   - clears its markers when it reboots.
   Grassfield's pane only reads Omarchy's `reboot-required` marker and whether the running kernel's modules folder is gone (no

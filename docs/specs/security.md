@@ -227,7 +227,7 @@ does not check its gate.
 | update | check | action | `packaging/shims/omarchy-shell` (Omarchy's update status from inside `omarchy update`, ADR-0033 U9: origin `omarchy`); Grassfield Settings and Grassfield Store (origin `user`: "Check Now", opening the pane); `packaging/bin/grassfield-pacman-watch` from `grassfield-pacman-watch.service`, started by its path unit when pacman's local database changed (ADR-0041 U31: origin `system`, announced as a scheduled check is). Runs Grassfield's own checker once (a running check is joined, never a second one), answers `ok`, or `refused` for another origin; returns nothing it found (the result goes to `software-update.json`, ADR-0020) |
 | network | airplane | action | Grassfield Settings' Network page (`apps/settings/src/backend.cpp` `askShellAirplane`, through `shellIpcArgs()`): Airplane Mode on or off, as Quick Settings' tile does (REQ-QS-CC3; a soft block of the radios, which any process of the user can set itself). Answers `ok`, `unavailable` or `invalid`; returns no state |
 | launcher | open | action | `packaging/bin/grassfield-launch-key` (the keyboard's launch keys: Calculator, Mail, Web, Files, Settings, Music, Activity): an installed desktop entry's id, which `Apps.open` brings forward when it is open and starts otherwise (audit of 2026-12-24, T7); answers `activated`, `launched` or `unknown`; it takes no command and no argument for the app |
-| apps | toggle, open, close | action | XF86LaunchA, screen corner, 4-finger pinch |
+| apps | toggle, open, close | action | F4, XF86LaunchA, Super alone, screen corner, 4-finger pinch |
 | apps | status | dev | returns the typed query |
 | apps | edit, removable, ask | dev | test hooks of deleting apps (ADR-0046): `edit` starts the delete mode, `removable <json>` gives the Store's answer instead of asking it, `ask <id>` is a Remove button's click: for a removable app it hands the app to the Store (`grassfield-store --page=uninstall:<entry>`, which opens the Store's own alert; the launcher shows none); refused outside a dev session; none removes anything (only Delete in the Store's alert does) |
 | overview | toggle, open, close | action | CTRL+UP, screen corner, 3-finger swipe |
@@ -257,13 +257,14 @@ does not check its gate.
 | dock | hover, unhover, reveal, menu | dev | UI automation for tests |
 | dock | pinned, dragstate, forceinterrupt, forcehold, noactivate, holdmenu, popup, tiles, hidestate, screen, targetrect, autohide, size, position, sizenow, fitsize, form, click, centre, iconrect, stack, addfolder, iconsurface | fixtures | visual tests; `click` launches an app; `iconrect` reads the drawn icon rectangle; `noactivate` makes a Dock activation do nothing (click tests); `addfolder` changes `dock.folders`; `iconsurface` reads the luminance the Dock icons follow (read-only) |
 | dockstack | state, depth, enter, back | fixtures | visual tests of the open folder stack (it lists a folder's file names) |
-| input | next, previous | action | Ctrl+Space and Ctrl+Alt+Space while an input method is in use (`shell/osd/Osd.qml`, ADR-0083): the next or the previous keyboard layout or input method, as Hyprland's own key does for the layouts; takes no argument, returns nothing |
+| input | next, previous | action | Ctrl+Space and Ctrl+Alt+Space while an input method is in use (`shell/osd/Osd.qml`, ADR-0097): the next or the previous keyboard layout or input method, as Hyprland's own key does for the layouts; takes no argument, returns nothing |
 | osd | display, hide, layout, state | dev | OSD spoofing (`layout` feeds a keyboard layout event) |
 | volume | up, down, mute, microphone | action | volume keys and the microphone's key (XF86AudioMicMute), under the lock too: `microphone` turns the default source off or on |
 | media | toggle, next, previous | action | the keyboard's media keys (XF86AudioPlay, Pause, Next, Prev), under the lock too: the player the bar shows (MPRIS) |
 | power | button | action | the computer's power button (XF86PowerOff): asks Sleep, Restart or Shut Down, nothing without a choice; under the lock it only puts the computer to sleep |
 | brightness | up, down | action | brightness keys |
 | keyboard | up, down | action | keyboard backlight keys (XF86KbdBrightnessUp/Down) |
+| input | previous, next | action | Ctrl+Space and Ctrl+Alt+Space while an input method (Japanese, Chinese, Korean) is in use, as the keys themselves: the next layout or method in the person's own list (`InputSource.stepSource`), under the lock too since the password must be typeable. Nothing is read or answered |
 | capabilities | status, devBlock | dev | visual tests wait on `status` (until ADR-0041's amendment of 2026-12-01 the liveness probe asked it too; it now reads the shell's beat file and asks nothing). `devBlock` holds the GUI thread 1 to 300 s (the probe's nested proof: the beat stops with the thread) |
 | session | cover, lift | action | `packaging/bin/grassfield-session-end` once every window has gone (ADR-0040 ID-10): `cover` brings up the exit cover, one opaque fade to the ground over every output (it answers the fade's length and lifts itself after `session.exitCoverHoldMs`), `lift` takes it down when the session could not be ended. Neither ends the session; another process of the user can hide the desktop for that long at most |
 | session | state | dev | the exit cover's nested check (`shown` or `hidden`) |
@@ -1117,7 +1118,7 @@ Only while `/etc/pam.d/omarchy-lock-fingerprint` exists. `Lock.qml` offers the r
 `PamContext("omarchy-lock-fingerprint")` while LOCKED and secure; only its `PamResult.Success` unlocks
 (`controller.fingerprintSucceeded`, then the release fade). The pacing decides when an attempt starts, never whether the
 session unlocks, and reads nothing of the conversation but whether a line is an error (nothing of it is shown or logged).
-Adapted from Omarchy v4.5.0 (`shell/plugins/lock/Service.qml`, `shell/plugins/lock/FingerprintModel.js`, MIT; constants and
+Adapted from Omarchy v4.5.0 (its lock plugin's `Service.qml` and `FingerprintModel.js`, MIT; constants and
 backoff in `LockMachine.js`):
 - Reached or missed: pam_fprintd's instruction (the first line that is not an error) means the reader was reached. An
   attempt that ends without a match and without MaxTries (no finger within pam_fprintd's 30 s, a device error) is followed
@@ -1776,7 +1777,7 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   unlocked; information for other tools (udiskie's hold, and the login screen's scripts, which show a session once it is true).
   A dev session follows nothing and sets nothing (its session is the
   owner's).
-- **A session that leaves the screen locks (ADR-0082, 7).** The same `gdbus monitor` hears the session's `Active` property:
+- **A session that leaves the screen locks (ADR-0096, 7).** The same `gdbus monitor` hears the session's `Active` property:
   false means that another console is shown (Ctrl+Alt+F2, a login screen, another person's session), and asks for
   `Lock.lock("off-screen")`. `Active` is read once each time the monitor begins to listen. Coming back unlocks nothing. The
   compositor takes the lock while its console is not shown, and draws the lock when it is; `login-session` and
@@ -1830,7 +1831,7 @@ Fluidity (same audit):
 - The lock's ownership probe: a lock inherited at start whose surface holds the keyboard is probed every 100 ms only while
   the displays are on; while they are off for lack of input it is probed every second, the rate of any held lock (the
   first input lights them and brings the 100 ms back). A lock surface that lost the keyboard keeps 100 ms, except while another
-  console is on the screen (ADR-0082: none can have it then; back on the screen, 100 ms again). Before, a
+  console is on the screen (ADR-0096: none can have it then; back on the screen, 100 ms again). Before, a
   crash-restore kept ten Hyprland queries a second all night.
 - The crash-recovery marker is still written before the lock request (a crash while the lock surfaces are created must
   find "locked" at the restart; moving it after the request would lose that lock), but costs one write instead of two
@@ -1927,7 +1928,7 @@ exactly when grassfield-desktop is removed.
   on the empty field (after a first Escape that empties it or cancels an attempt) or the foot's **Change User** (disabled while greetd checks a
   password or starts the session, as Escape is) goes back to the picker, the attempt cancelled first. `Login.user` is set only by `choose(index)`, from the validated list, while
   greetd is idle, and emptied only by `unchoose()`: greetd is only ever asked for an account the launcher listed or named.
-  One account: no picker, as before. The lock screen offers "Change User" to reach this screen on another console (ADR-0082; below, "The lock screen's look").
+  One account: no picker, as before. The lock screen offers "Change User" to reach this screen on another console (ADR-0096; below, "The lock screen's look").
 - **Restart and Shut Down** (integrator decision, 2026-12-09, the habit of a login screen): two named buttons run the fixed
   `systemctl reboot` and `systemctl poweroff`, after two presses within `lock.powerConfirmMs` (the first arms and relabels
   the button, "Restart now?"; Escape, Tab away, a click, typing or the end of the window disarms it); only the confirmed
@@ -1935,13 +1936,13 @@ exactly when grassfield-desktop is removed.
   a click, and any click on the screen focuses the password field (scenario 10). Their focus ring is the lock face's white
   ring (3:1 over the Mist on any wallpaper). Busy is said once, by the field's placeholder. logind allows them without a password to an active local session
   (`org.freedesktop.login1.reboot` and `power-off`: `allow_active` yes in systemd 262.1's policy, read 2026-12-09); greetd's
-  greeter session is the seat's active session. **While somebody's session is open on the computer** they are not there (ADR-0082,
+  greeter session is the seat's active session. **While somebody's session is open on the computer** they are not there (ADR-0096,
   6): `49-grassfield-login-screen.rules` refuses the greeter the `-multiple-sessions` forms of reboot, power-off and halt, the
   screen asks logind's `CanPowerOff` at its start and at each `SessionNew` and `SessionRemoved`, and the foot says "A session is
   open: the computer cannot be shut down from here.". The launcher holds logind's `handle-power-key` and `handle-reboot-key`
   (`systemd-inhibit`) as long as the screen runs. No other process than these two, `hyprctl switchxkblayout all <index>`, and
   `busctl` and `gdbus` for that question.
-- **Before the login screen has the console** (ADR-0082, 3): `quiet-console` turns the console's echo off, empties it and throws away
+- **Before the login screen has the console** (ADR-0096, 3): `quiet-console` turns the console's echo off, empties it and throws away
   what was typed, run by `grassfield-switch-user` before it shows a console, by the launcher and by `login-session` first of all. The
   launcher starts Hyprland only on a configuration this Hyprland loads: `grassfield-greetd-start` writes what it judged
   (`/run/grassfield-greetd/verified`: Hyprland, `greeter.lua`, pacman's database), and the launcher asks again when one changed.
@@ -2117,7 +2118,7 @@ goes through the security review (R12), visual ones included.
   artwork the output draws: with a wallpaper of the Grassfield collection (the default) the lock shows it. Open (cahier § 6.8,
   "fond issu de la collection Grassfield"): whether the lock must show a piece of the collection even when the desktop shows a
   picture of the user's own; not decided in lot 6.
-- **"Change User"** (cahier § 6.8, docs/design-system.md 12.16; ADR-0082) stands at the foot when the computer has two person accounts
+- **"Change User"** (cahier § 6.8, docs/design-system.md 12.16; ADR-0096) stands at the foot when the computer has two person accounts
   or more (the login screen's rule: a user id from 1000 to 60000 and a shell that lets one in, `LockMachine.personCount`) and greetd runs
   Grassfield's login screen in this boot. It shows a login screen on another console; this session stays locked. `LockSwitchUser.qml`
   runs one fixed command, `systemctl --no-ask-password start grassfield-switch-user.service`: no state of the lock, no PAM and no
@@ -2410,7 +2411,7 @@ same directory and the modules move without moving a file), one step at a time u
 | `shell/security/lock/LockStill.qml` | Per output (display only): the lock's backdrop decided while unlocked from `LockWallpaper.lockBackdrop`; a picture checked (`/usr/bin/realpath -m`: a plain cache name in the real prepared or video folder; `/usr/bin/stat %f`: a regular file of at most `wallpaper.lockStillMaxBytes`) and decoded into Qt's pixmap cache before any lock (ADR-0040 ID-7, ADR-0016 W8) |
 | `shell/security/lock/LockStills.qml` | The display data the lock surfaces take (one LockStill per output, the account picture decoded ahead), created by `Lock.qml` at run time so that it can never keep the lock from loading |
 | `shell/security/polkit/` | `AuthAgent` (PolkitAgent + overlay window, IPC `polkit status` on the security instance since ADR-0041 S3), `AuthDialog`, `AuthDialogModel` |
-| `shell/security/lock/LockLayout.qml`, `LockSwitchUser.qml` | The keyboard layout in the field; "Change User" (ADR-0082): fixed commands, no part in locking or unlocking |
+| `shell/security/lock/LockLayout.qml`, `LockSwitchUser.qml` | The keyboard layout in the field; "Change User" (ADR-0096): fixed commands, no part in locking or unlocking |
 | `shell/security/Faillock.qml` | pam_faillock's count of the account, read after a refusal to choose the sentence (the lock and the authorization sheet) |
 | `shell/security/idle/` | `Idle` (IdleMonitor, dim layer, idle lock, display power-off on the lock screen, IPC `idle`), `SleepInhibitor` (delay inhibitor, PrepareForSleep watcher, retry and notice, logind budget), `IdleModel.js` |
 | `config/hypr/grassfield/privacy.lua` | Omarchy's `no_screen_share` rules read from Omarchy's own files (SEC-01) |

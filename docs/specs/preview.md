@@ -97,7 +97,7 @@ single instance.
    and pictures. The backend reads it with Qt's own Markdown reader (`QTextDocument::setMarkdown`, GitHub dialect, raw
    HTML off: the document's own tags stay text) on the inspection worker and hands the view rich text
    (`inspect` `markdown`, `html`; `previewlogic` `markdownHtml`), shown by a read-only, selectable `TextEdit` in
-   `RichText` (body `preview.markdownFontSize` 14 in the system font, margin `preview.markdownPadding` 24; zoom scales
+   `RichText` (body `preview.markdownFontSize` 13 in the system font, margin `preview.markdownPadding` 24; zoom scales
    it; Copy gives the text). A picture is shown only when it is a local readable regular file that Preview shows as an
    image (a path relative to the document, an absolute path or a `file:` URL; not under /proc, /sys, /dev; within the P9
    caps), served by the image provider under its token (never by path, never fetched: an `http`, `data:` or missing
@@ -227,7 +227,7 @@ single instance.
       password or a one-time-password secret: "Copy" puts it on the clipboard with the password-manager hint
       (`x-kde-passwordManagerHint`, as Omarchy's `wl-copy --sensitive`), so the clipboard history (ADR-0034) skips it.
 14. P14 Print (owner decision Q-32, ADR-0072; `docs/specs/system-dialogs.md` section 7, PR6). File > Print… and Super+P (shown
-    as Super+P; the window answers Ctrl+P, as which the Grassfield session sends it, ADR-0078, and `Meta+P`, Super as Qt's Meta
+    as Super+P; the window answers Ctrl+P, as which the Grassfield session sends it, ADR-0098, and `Meta+P`, Super as Qt's Meta
     elsewhere) print the file shown: a picture,
     a PDF or a text (not a sound, a video, a file it cannot show, nor during a slideshow). `PreviewApp.printFile` makes it a PDF
     (`apps/printdocument.h`): a PDF goes as it is (its file opened read-only); a picture is decoded on a worker thread with
@@ -329,7 +329,6 @@ decoded."; the media framework's or the decoder's own words go to the journal, a
   among its pages; the sheet opens on its own (no parent window is passed to the portal), not attached to the Viewer's window.
   A picture prints at most 4096 px per side, a text file up to 2 MiB (a longer one is not printed). Print through the real
   portal in a nested session is not verified yet.
-- Toolbar buttons are text (no zoom/rotate icons in the design system yet).
 - A Glance is sized for its first file; later files of a multi-file Glance are fitted into that window. Moving it
   to another output keeps its size.
 - Glance opened from the desktop (OFF in desktop keyboard safe mode, back with the macOS-model redesign) does not

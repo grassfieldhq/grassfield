@@ -471,7 +471,7 @@ function inheritedIdleLockMs(idleSince, now, lockSeconds, enabled) {
 // ---- logind's session (SS-02) ----
 // `loginctl lock-session`, `lock-sessions` and logind.conf's HandleLidSwitch=lock or HandlePowerKey=lock make logind emit
 // org.freedesktop.login1.Session.Lock on the session's object; the security process locks on it, and when the session leaves the
-// screen for another console (ADR-0082). The session is found by
+// screen for another console (ADR-0096). The session is found by
 // `busctl` (sessionPathFrom reads its answer): GetSession(XDG_SESSION_ID), the user's Display session, then
 // GetSessionByPID(the compositor's pid). Unlock is never followed: only a PAM success opens the lock.
 

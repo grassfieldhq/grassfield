@@ -64,7 +64,7 @@ Dialog {
         if (!selected || selectedPid <= 1)
             return;
         Popups.confirm(qsTr("Stop “%1”?").arg(Apps.nameFor(selected.appId)),
-            selectedRow.count > 1 ? qsTr("Its %n windows will close, and unsaved changes in them will be lost.", "", selectedRow.count) : qsTr("Unsaved changes in this application will be lost."), qsTr("Stop"), "forcequit", {pid: selectedPid, cls: selectedClass}, true);
+            selectedRow.count > 1 ? qsTr("Its %n windows will close, and unsaved changes in them will be lost.", "", selectedRow.count) : qsTr("Unsaved changes in this app will be lost."), qsTr("Stop"), "forcequit", {pid: selectedPid, cls: selectedClass}, true);
     }
 
     onRejected: Popups.close()
@@ -108,7 +108,7 @@ Dialog {
                 activeFocusOnTab: true
                 model: root.rows
                 Accessible.role: Accessible.List
-                Accessible.name: qsTr("Open applications")
+                Accessible.name: qsTr("Open apps")
                 Keys.onReturnPressed: root.ask()
                 Keys.onUpPressed: root.userSelect(Math.max(0, list.currentIndex - 1))
                 Keys.onDownPressed: root.userSelect(Math.min(root.rows.length - 1, list.currentIndex + 1))
@@ -196,7 +196,7 @@ Dialog {
                 visible: root.windows.length === 0
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: qsTr("No open application")
+                text: qsTr("No open app")
                 textFormat: Text.PlainText
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily

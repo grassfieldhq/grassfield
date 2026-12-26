@@ -442,7 +442,7 @@ TestCase {
         verify(!shown("The apps you get from Flathub show in your app launcher after you log in again."));
         // Not offered: why, and the button dimmed (or gone, without Omarchy's terminal).
         t.backend.sources = {aur: false, flathub: false, flatpak: false, getFlatpak: "flatpakUnchecked", screenshots: true};
-        verify(shown("Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been."));
+        verify(shown("Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been."));
         verify(getButton() && !getButton().enabled);
         t.backend.sources = {aur: false, flathub: false, flatpak: false, getFlatpak: "missing", screenshots: true};
         verify(shown("Flathub needs the flatpak package."));
@@ -499,7 +499,7 @@ TestCase {
         verify(sheet.message.indexOf("After this update, “Draw” can also reach:\nNetwork: The internet and your local network\n"
                                      + "Files and Folders: Your home folder (read and write) (was: Downloads (read and write))\n\n"
                                      + "It can no longer reach:\nMicrophone and Speakers: Your speakers and microphone") === 0, sheet.message);
-        verify(sheet.message.indexOf("What this update lets Other reach could not be read.") > 0);
+        verify(sheet.message.indexOf("Can’t tell what “Other” can reach after this update.") > 0);
         compare(sheet.confirmText, "Update");
         verify(t.backend.calls.indexOf("update:flatpak:org.example.Draw") < 0, "nothing before the sheet’s button");
         sheet.confirm();
@@ -512,7 +512,7 @@ TestCase {
         tryVerify(() => update() !== null);
         update().clicked();
         tryVerify(() => sheet.visible);
-        verify(sheet.message.indexOf("What this update lets Draw reach could not be read.") === 0, sheet.message);
+        verify(sheet.message.indexOf("Can’t tell what “Draw” can reach after this update.") === 0, sheet.message);
         verify(t.backend.calls.indexOf("update:flatpak:org.example.Draw") < 0, "not without the sheet’s button");
         sheet.cancel();
         tryVerify(() => !sheet.visible);
@@ -695,7 +695,7 @@ TestCase {
         compare(notice.text, "");
         verify(!notice.visible);
         t.backend.online = false;
-        compare(notice.text, "This computer is offline. The catalog is from October 27.");
+        compare(notice.text, "This computer is offline. The catalogue is from October 27.");
         verify(notice.visible);
         t.backend.online = true;
         t.backend.catalog = {inUse: true, problem: "", channel: "stable", date: "August 1", old: true};
@@ -703,7 +703,7 @@ TestCase {
         compare(t.win.page.bottomInset, 0);
         t.win.openSettings();
         tryVerify(() => t.win.settingsWindow && t.win.settingsWindow.visible);
-        verify(find(t.win.settingsWindow.contentItem, i => i.text === "The catalog from August 1, verified. It may be out of date."));
+        verify(find(t.win.settingsWindow.contentItem, i => i.text === "The catalogue from August 1, verified. It may be out of date."));
         t.win.settingsWindow.close();
         t.backend.online = false;
         verify(notice.visible);
@@ -912,7 +912,7 @@ TestCase {
         // so, never "could not be verified", with Software Update beside Try Again.
         t.backend.catalog = {inUse: false, problem: "unconfigured", channel: "stable", date: "", old: false};
         t.backend.appData = {origin: "none", problem: "download"};
-        tryVerify(() => reason.text === "This version of Grassfield has no catalog host yet. Arch’s app data couldn’t be downloaded. "
+        tryVerify(() => reason.text === "The catalogue isn’t online yet. Arch’s app data couldn’t be downloaded. "
                   + "Check for updates, then try again.", 2000, reason.text);
         const update = find(t.win.page, i => i.text === "Open Updates" && i.visible);
         verify(update);
@@ -933,7 +933,7 @@ TestCase {
         t.backend.sectionList = [{id: "discover", builtIn: true, blocks: [{kind: "row", title: "Graphics", category: "graphics",
                                                                             apps: [t.backend.apps[0]]}]}];
         t.backend.dataChanged();
-        tryVerify(() => find(t.win.contentItem, i => i.text === "The Grassfield catalog isn’t available: Arch’s apps are shown.") !== null);
+        tryVerify(() => find(t.win.contentItem, i => i.text === "The Grassfield catalogue isn’t available: Arch’s apps are shown.") !== null);
         verify(!find(t.win.page, i => i.text === "The Store Isn’t Available Right Now" && i.visible));
     }
 

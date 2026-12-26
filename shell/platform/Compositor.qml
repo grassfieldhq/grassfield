@@ -1172,6 +1172,12 @@ Singleton {
     // The plugin's tile-hover event (WindowTiling.parseHover): {address, state: "enter" | "leave" | "open", light, tileable}.
     signal tileHover(var hover)
 
+    // The other button on a window's titlebar (WindowTiling.parseTitlebarMenu): {address, x, y}. AppMenus opens the Window menu there.
+    signal titlebarMenu(var menu)
+    function pointOn(x: real, y: real): var {
+        return WindowTiling.pointOn(x, y, root.screenList());
+    }
+
     // The outputs where a full-screen window's titlebar is revealed at the top edge (the plugin's titlebar-reveal event,
     // WindowTiling.revealsAfter; ADR-0036 D65): the menu bar there comes and goes with it. Empty without the plugin.
     property var titlebarReveals: []
@@ -1684,6 +1690,9 @@ Singleton {
                 const hover = WindowTiling.parseHover(event.data);
                 if (hover)
                     root.tileHover(hover);
+                const menu = WindowTiling.parseTitlebarMenu(event.data);
+                if (menu)
+                    root.titlebarMenu(menu);
                 const notice = WindowTiling.parseNotice(event.data);
                 if (notice)
                     root.tilingNotice(notice);

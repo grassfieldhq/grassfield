@@ -1,5 +1,5 @@
 #!/bin/sh
-# The console a login screen or a session is about to take shows nothing of what is typed on it (ADR-0082). R12: security review required
+# The console a login screen or a session is about to take shows nothing of what is typed on it (ADR-0096). R12: security review required
 # for any change.
 #
 #   quiet-console        the terminal on standard input: no echo, an empty screen without a cursor, what was typed thrown away

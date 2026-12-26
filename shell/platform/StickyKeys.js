@@ -1,6 +1,6 @@
 .pragma library
 
-// The modifier keys Sticky Keys holds (ADR-0083), from the compositor plugin's gfc/1 "keys-held" event. Pure functions, tested in
+// The modifier keys Sticky Keys holds (ADR-0097), from the compositor plugin's gfc/1 "keys-held" event. Pure functions, tested in
 // tests/unit/tst_stickykeys.qml.
 
 var KEYS = ["ctrl", "alt", "shift", "super", "altgr"];

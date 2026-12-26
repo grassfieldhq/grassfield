@@ -1,8 +1,10 @@
-# ADR-0078: Super is the command key of the applications, the Desktops leave Ctrl
+# ADR-0098: Super is the command key of the applications, the Desktops leave Ctrl
+
+Number: ADR-0078 until 26 December 2026 (the notes of 1.0.0-rc15 use that number)
 
 Status: Accepted (owner, 2026-12-24: the recommendations Q-B and Q-C of the audit of 24 December, accepted as a whole) ·
 Date: 2026-12-24 · Decider: owner, design by the UI engineer · Amends: ADR-0002 (Keyboard) · Related: ADR-0024 (shortcut
-labels), ADR-0036 (tiling keys), ADR-0070 (named desktops), cahier des charges R-7.5, R-7.6 and § 13 (Q-60, Q-61)
+labels), ADR-0036 (tiling keys), ADR-0070 (named desktops), cahier des charges R-7.5, R-7.6 and § 13 (Q-83, Q-61)
 
 ## Context
 

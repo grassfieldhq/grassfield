@@ -701,10 +701,10 @@ Window {
             readonly property string wanted: {
                 const c = root.backend.catalog;
                 if (!root.backend.online)
-                    return c.inUse ? qsTr("This computer is offline. The catalog is from %1.").arg(c.date) : qsTr("This computer is offline.");
+                    return c.inUse ? qsTr("This computer is offline. The catalogue is from %1.").arg(c.date) : qsTr("This computer is offline.");
                 // No catalog, Discover from Arch's app data alone (ADR-0037 "Offline"); an empty page says it itself.
                 if (!c.inUse && root.sections.length > 0 && (root.sections[0].blocks || []).length > 0)
-                    return qsTr("The Grassfield catalog isn’t available: Arch’s apps are shown.");
+                    return qsTr("The Grassfield catalogue isn’t available: Arch’s apps are shown.");
                 return "";
             }
             text: wanted === closed ? "" : wanted

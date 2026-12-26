@@ -66,7 +66,7 @@ QStringList thumb(const QString &tool, const QString &width, const QString &out,
 
 } // namespace
 
-// Keyboard > Input Sources (ADR-0083): fcitx5 is given the input methods to have, or asked to keep them; nothing else through busctl.
+// Keyboard > Input Sources (ADR-0097): fcitx5 is given the input methods to have, or asked to keep them; nothing else through busctl.
 TEST(SystemGuard, InputMethodCalls)
 {
     const QStringList controller{QStringLiteral("busctl"), QStringLiteral("--user"), QStringLiteral("call"), QStringLiteral("org.fcitx.Fcitx5"),
@@ -297,6 +297,11 @@ TEST(QueryGuard, NoNetworkOrBluetoothCommandIsAQuery)
     // The node names (the Type column), and nothing else of wpctl's: not another option, not a device's details.
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("status"), QStringLiteral("-n")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("status"), QStringLiteral("-k")}));
+    // The level of one app, by its number alone.
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("get-volume"), QStringLiteral("82")}));
+    for (const char *bad : {"", "@DEFAULT_SINK@", "-1", "8 2", "1234567890"})
+        EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("get-volume"), QLatin1String(bad)})) << bad;
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("get-volume")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("status"), QStringLiteral("-n"), QStringLiteral("-n")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("-n"), QStringLiteral("status")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("inspect"), QStringLiteral("52")}));
@@ -918,6 +923,13 @@ TEST(ActionGuard, DiagnosticReportExactly)
                                   QStringList{login, QStringLiteral("set"), QStringLiteral("other")}, QStringList{login, QStringLiteral("set"), QStringLiteral("omarchy"), QStringLiteral("x")},
                                   QStringList{QStringLiteral("grassfield-login"), QStringLiteral("set"), QStringLiteral("omarchy")}})
         EXPECT_FALSE(isAllowedAction(no) || isReadOnlyQuery(no));
+    // Trackpad: off or on, never a toggle nor another device (A11-41).
+    const QString trackpad = QStringLiteral("omarchy-device-touchpad");
+    EXPECT_TRUE(isAllowedAction({trackpad, QStringLiteral("on")}));
+    EXPECT_TRUE(isAllowedAction({trackpad, QStringLiteral("off")}));
+    EXPECT_FALSE(isAllowedAction({trackpad}));
+    EXPECT_FALSE(isAllowedAction({trackpad, QStringLiteral("toggle")}));
+    EXPECT_FALSE(isAllowedAction({trackpad, QStringLiteral("on"), QStringLiteral("x")}));
     // Displays > Night Light: the shell's own helper, on or off, and its one question.
     const QString night = QStringLiteral("grassfield-nightshift");
     EXPECT_TRUE(isReadOnlyQuery({night, QStringLiteral("status")}));

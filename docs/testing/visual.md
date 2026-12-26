@@ -148,7 +148,7 @@ Light and dark for each item when possible:
 
 ### Public reference sources (found 2026-10-25)
 
-Found during the UI finesse audit (`docs/audits/ui-finesse-2026-10-25.md` section 7). They fill gaps until the owner's
+Found during the UI finesse audit (private notes). They fill gaps until the owner's
 own captures exist. They are Apple screenshots or press images: download them into `design/reference/` (git-ignored),
 use them for measurement only, and never commit, package or redistribute them (master-prompt §2, §14). The repository
 keeps only the numbers measured on them, with their source.
@@ -162,9 +162,9 @@ keeps only the numbers measured on them, with their source.
 | Apple Human Interface Guidelines as data: `https://developer.apple.com/tutorials/data/design/human-interface-guidelines/<page>.json` (for example `typography`, `materials`, `toolbars`, `windows`, `motion`) | the HIG text and tables (macOS text styles, SF tracking, concentric corners), plus light/dark 2x illustration URLs | Apple's own values and rules |
 | Apple developer documentation as data: `https://developer.apple.com/tutorials/data/documentation/<framework>/<symbol>.json` (for example `swiftui/animation/default`) | API defaults (the default spring: response 0.55, damping fraction 1.0) | motion |
 
-Measurement tools: `docs/audits/ui-finesse-2026-10-25/tools/cornermeas.py` (corner radius at 45°, luminance or
-`--alpha`) and `shadowfit.py` (window shadow profile vs Hyprland's model); the exact files used are listed in
-`docs/audits/ui-finesse-2026-10-25/tools/webref-urls.txt`. Press statements (reviews) are data to confirm on a capture,
+The measurement tools stayed with those notes: `cornermeas.py` (corner radius at 45°, luminance or
+`--alpha`) and `shadowfit.py` (window shadow profile vs Hyprland's model); the exact files used are listed
+there. Press statements (reviews) are data to confirm on a capture,
 not values.
 
 ## Baseline approval (F1)
@@ -261,8 +261,8 @@ Tokens changed in the A2 pass, and why:
 | `material.tintAlphaClamp` / `tintClampUntil` | new | 0.82 / 0.6 | the tint never drops below 0.82 for t <= 0.6 (at t = 0.6 it was 0.64 and the wallpaper decided the contrast); text colours carry the rest |
 | `material.bodyOpacity` | 0.85 | removed | notification body drawn at opacity 0.85 measured 4.2-4.4; the rename field backing uses `desktopIcon.renameFillOpacity` |
 | `search.selectedSubtitleOpacity` | 0.8 | removed | the selected Search row is a neutral fill (`search.selectionFillOpacity` 0.06, ADR-0024 lot 2), text keeps `text` / `textSecondary` |
-| `apps.backdropOpacity` | 0.5 | 0.6 | white labels 2.8:1 on a white wallpaper |
-| `launcher.searchFillOpacityDark` | new, 0.10 | | the Apps search field keeps the light translucent fill (docs/specs/apps.md, the macOS model) but in the dark appearance at 0.10 instead of `material.fillOpacity` 0.14: placeholder 4.30:1 on a white wallpaper at transparency 0.6 before; an earlier attempt, a darker inset, was rejected as unlike macOS |
+| `apps.backdropOpacity` (retired since) | 0.5 | 0.6 | white labels 2.8:1 on a white wallpaper |
+| `launcher.searchFillOpacityDark` (retired since) | new, 0.10 | | the Apps search field keeps the light translucent fill (docs/specs/apps.md, the macOS model) but in the dark appearance at 0.10 instead of `material.fillOpacity` 0.14: placeholder 4.30:1 on a white wallpaper at transparency 0.6 before; an earlier attempt, a darker inset, was rejected as unlike macOS |
 | `desktopIcon.labelShadowOpacity/Blur/OffsetY` | new, 1.0 / 0.22 / 0 | | desktop labels: white text, three stacked soft shadow passes; 4.8:1 measured on a white wallpaper |
 | `lock.dimOpacity` | 0.28 | 0.6 | lock clock 1.83:1 on a white wallpaper; white text on the scrim now 5.27:1 over any wallpaper |
 | `lock.fieldFillOpacity` | 0.22 (white fill) | 0.45 (shadow colour) | placeholder 1.41:1 on a white wallpaper; the field is a dark frosted inset: placeholder (`textSecondary`) 8.59:1, dots and caret 10.75:1, return arrow 3.12:1 when hovered |

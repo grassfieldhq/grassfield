@@ -15,7 +15,7 @@ Un sommet et un relief plus proche, posés sur une même ligne, évoquent les ha
 - `symbol-black`, `symbol-white`, `symbol-green` : symbole seul, respectivement pour fond clair, fond sombre et usages de marque sur fond clair.
 - `lockup-horizontal-black/white` : signature principale avec nom, pour site, documents et communications.
 - `lockup-stacked-black/white` : signature centrée, pour compositions verticales.
-- Chaque variante est fournie en SVG éditable et en PNG transparent exporté à 1 024 px de largeur. Les signatures SVG utilisent du texte Inter : installer Inter ou convertir le texte en tracés avant de transmettre à un imprimeur. Le PNG garde le rendu local.
+- Chaque variante est fournie en SVG éditable et en PNG transparent exporté à 1 024 px de largeur. Dans les signatures, le nom est en Fraunces, déjà converti en tracés : les SVG s’affichent et s’impriment partout de la même façon.
 
 **Zone de protection proposée :** garder autour du symbole un espace libre au moins égal à 20 % de sa hauteur. Pour une signature, appliquer cette même marge autour de l’ensemble. Ne pas déformer, incliner, encadrer, ajouter d’ombre, de contour ou de dégradé au symbole. Sur photo, placer le logo dans une zone calme offrant un contraste suffisant ; sinon utiliser une surface unie.
 
@@ -25,20 +25,24 @@ Un sommet et un relief plus proche, posés sur une même ligne, évoquent les ha
 
 ## Couleurs
 
+La palette v2 (décision Q-16 du 1er décembre 2026, `docs/cahier-des-charges.md` § 1 ; les valeurs sont dans `ui/tokens/tokens.json`, `color.brand`).
+
 | Rôle | Couleur | Usage |
 |---|---|---|
-| Encre | `#101915` | Texte, symbole sur fond clair |
+| Encre | `#0C1A15` | Texte, symbole sur fond clair |
 | Blanc | `#FFFFFF` | Fond clair, symbole sur fond sombre |
-| Vert Grassfield | `#26763F` | Accent principal, logo sur fond clair ; accent clair existant du produit |
-| Vert lumière | `#4FB36B` | Accent sur fond sombre ; accent sombre existant du produit |
-| Surface claire | `#F4F7F2` | Fond de communication proposé |
-| Forêt | `#173C2B` | Fond de communication proposé |
+| Vert Grassfield | `#27723F` | Accent principal, logo sur fond clair |
+| Vert lumière | `#52AE71` | Accent sur fond sombre |
+| Forêt | `#173C2B` | Fonds profonds |
+| Surface claire | `#F4F7F2` | Fond de communication |
+| Terre | `#9B4A35` | Une touche chaude, rare |
+| Or, Ocre, Sauge, Lichen, Ardoise, Lac | `#E7C87A`, `#836431`, `#6E967C`, `#A9BDB1`, `#3E5A73`, `#2F5878` | Illustrations, aplats secondaires |
 
-Contrastes calculés : encre/blanc **17,92:1**, vert Grassfield/blanc **5,61:1**, vert lumière/encre **6,82:1**. Vérifier toute autre combinaison et les états réels de l’interface ; ne pas transmettre une information par la couleur seule. Les couleurs proposées pour la communication ne modifient pas les tokens de l’application.
+Contrastes calculés : encre/blanc **17,88:1**, vert Grassfield/blanc **5,89:1**, vert lumière/encre **6,52:1**, blanc/forêt **12,23:1**. Vérifier toute autre combinaison ; ne pas transmettre une information par la couleur seule.
 
 ## Typographie
 
-**Inter** : titres en SemiBold, texte en Regular ou Medium. Police de repli : sans-serif système ; le projet utilise Liberation Sans si Inter n’est pas installé. Garder une hiérarchie simple : titre 48/52, intertitre 24/30, corps 16/24 px comme point de départ web. La signature fournie utilise Inter SemiBold ; elle dépend de la police installée pour l’affichage SVG. La police n’est pas distribuée dans ce kit : vérifier sa licence et la version utilisée avant diffusion.
+**Fraunces** pour les titres et le nom (cahier R-5.3.2, § 9) : graisse 500, douceur 50, « wonky » désactivé, taille optique qui suit la taille. **Inter** pour tout le reste, en Regular ou Medium. Garder une hiérarchie simple : titre 48/52, intertitre 34/39, corps 16/24 px comme point de départ web. Dans les signatures, le nom est tracé (des formes, pas du texte) : aucune police n’est nécessaire pour les afficher ou les imprimer. La planche lit Fraunces dans le dépôt (`ui/Grassfield/Ui/fonts/`, licence OFL jointe) ; Inter n’est pas distribuée dans ce kit.
 
 ## Ton et applications
 

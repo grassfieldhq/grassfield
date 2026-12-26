@@ -202,7 +202,7 @@ function defaultIndex(list, user) {
     return 0;
 }
 
-// ---- Restart and Shut Down (ADR-0082) ----
+// ---- Restart and Shut Down (ADR-0096) ----
 // A session opening or ending makes several signals: the question is asked once they settle.
 var POWER_ASK_MS = 500;
 

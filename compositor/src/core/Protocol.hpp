@@ -261,6 +261,11 @@ namespace gf::gfc {
     // {"v":"gfc/1","type":"titlebar-reveal","output":"<name>","revealed":true}
     std::string titlebarRevealJson(std::string_view output, bool revealed);
 
+    // The other button was pressed on the titlebar of the mapped window `windowAddress`, at this place of the compositor's layout
+    // (whole pixels): the shell opens its Window menu there. No feature: an older plugin never sends it, and the press does nothing.
+    // {"v":"gfc/1","type":"titlebar-menu","address":"<hex>","x":640,"y":72}
+    std::string titlebarMenuJson(std::string_view windowAddress, int x, int y);
+
     // monitors_reapply applied the monitor's rule again (feature monitor-reapply), one event per monitor (no event grows with
     // the number of monitors, ADR-0007): `monitor` its name (at most 64 characters of [A-Za-z0-9._-]), `dpms` true when its
     // output also got a forced DPMS-on commit (Hyprland believed it on). Posted once Hyprland ran the reapply; a request that

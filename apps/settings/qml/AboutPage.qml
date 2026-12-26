@@ -81,7 +81,7 @@ SettingsPage {
     function factsText(): string {
         const rows = [[qsTr("Grassfield"), root.backend.appVersion], [qsTr("Omarchy"), root.info.omarchy || root.unknown], [qsTr("Hyprland"), root.versionText(["hyprland"])],
             [qsTr("Quickshell"), root.versionText(["quickshell", "quickshell-git"])], [qsTr("Qt"), root.backend.qtVersion], [qsTr("Computer"), General.modelName(root.host)],
-            [qsTr("Processor"), root.facts.processor || root.unknown], [qsTr("Graphics"), root.facts.graphics || root.unknown], [qsTr("Memory"), root.facts.memory || root.unknown]]
+            [qsTr("Processor"), root.facts.processor || root.unknown], [qsTr("Graphics card"), root.facts.graphics || root.unknown], [qsTr("Memory"), root.facts.memory || root.unknown]]
             .concat(root.screens.map(s => [qsTr("Display"), (s.model !== "" ? s.model : s.name) + ", " + root.displayText(s)]))
             .concat(root.volume !== null ? [[qsTr("Storage"), qsTr("%1 available of %2").arg(root.diskText(root.volume.available)).arg(root.diskText(root.volume.total))]] : []);
         return rows.filter(r => r[1] !== "").map(r => qsTr("%1: %2", "a fact about the computer: its value").arg(r[0]).arg(r[1])).join("\n") + "\n";
@@ -246,7 +246,7 @@ SettingsPage {
             valueText: root.facts.processor || root.unknown
         }
         SettingsRow {
-            title: qsTr("Graphics")
+            title: qsTr("Graphics card")
             valueText: root.facts.graphics || root.unknown
         }
         SettingsRow {
@@ -297,7 +297,7 @@ SettingsPage {
         visible: root.volume !== null
 
         SettingsRow {
-            title: root.volume && root.volume.name !== "" ? root.volume.name : qsTr("Startup Disk")
+            title: root.volume && root.volume.name !== "" ? root.volume.name : qsTr("Start-up Disk")
             symbol: "drive"
             valueText: root.volume ? qsTr("%1 available of %2").arg(root.diskText(root.volume.available)).arg(root.diskText(root.volume.total)) : ""
         }

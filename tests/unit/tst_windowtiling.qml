@@ -703,4 +703,15 @@ TestCase {
         const spaces = [{id: 1, name: "a"}, {id: 4, name: "b"}];
         verify(WindowTiling.desktopOrder(spaces, [{workspace: 4, output: "DP-1", home: 1}])[1] === spaces[1], "the same objects");
     }
+
+    // The other button on a titlebar (A11-41): the plugin says which window and where; anything else is no menu.
+    function test_titlebarMenu() {
+        compare(WindowTiling.parseTitlebarMenu('{"v":"gfc/1","type":"titlebar-menu","address":"ABC","x":640,"y":-72}'), {address: "abc", x: 640, y: -72});
+        for (const bad of ["", "null", '{"v":"gfc/1","type":"titlebar-menu","address":"zz","x":1,"y":2}', '{"v":"gfc/1","type":"titlebar-menu","address":"abc","x":"1","y":2}',
+                '{"v":"gfc/1","type":"titlebar-reveal","address":"abc","x":1,"y":2}', '{"v":"gfc/2","type":"titlebar-menu","address":"abc","x":1,"y":2}'])
+            compare(WindowTiling.parseTitlebarMenu(bad), null, bad);
+        const screens = [{name: "eDP-1", x: 0, y: 0, width: 1280, height: 720}, {name: "DP-1", x: 1280, y: -100, width: 1920, height: 1080}];
+        compare(WindowTiling.pointOn(1300, 0, screens), {screen: "DP-1", x: 20, y: 100});
+        compare(WindowTiling.pointOn(-1, 0, screens), null);
+    }
 }

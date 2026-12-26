@@ -214,7 +214,7 @@ QtObject {
         if (why === "queued")
             return qsTr("This request arrived at %1, right after another one. Click the alert to answer it.").arg(at);
         if (why === "confirm")
-            return qsTr("This request arrived at %1. Click the alert to answer it: no key answers a confirmation before that.").arg(at);
+            return qsTr("This request arrived at %1. Click the alert to answer it: the keyboard doesn’t answer it before that.").arg(at);
         if (why === "network")
             return qsTr("This request arrived at %1. Click the alert to type the password: nothing typed elsewhere goes into it.").arg(at);
         if (why === "server")
@@ -222,7 +222,7 @@ QtObject {
         if (why === "pairing-code")
             return qsTr("This request arrived at %1. Click the alert to type the code: nothing typed elsewhere goes into it.").arg(at);
         if (why === "pairing-answer")
-            return qsTr("This request arrived at %1. Click the alert to answer it: no key answers it before that.").arg(at);
+            return qsTr("This request arrived at %1. Click the alert to answer it: the keyboard doesn’t answer it before that.").arg(at);
         // A code shown has nothing to type in and no key to answer: no notice.
         if (why === "pairing-display")
             return "";
@@ -270,7 +270,7 @@ QtObject {
     // Grassfield's sentence for a pairing step, under the title that names the device.
     function pairingMessageOf(mode: string, service: string): string {
         if (mode === "pin")
-            return qsTr("Enter the device's PIN code.");
+            return qsTr("Enter the device’s PIN code.");
         if (mode === "passkey")
             return qsTr("Enter the code shown on the device.");
         if (mode === "display-pin" || mode === "display-passkey")

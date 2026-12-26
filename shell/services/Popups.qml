@@ -254,7 +254,7 @@ Singleton {
     // confirmation says so instead of counting down, whoever asked for it (`warned`).
     function confirm(title: string, message: string, confirmLabel: string, action: string, args: var, destructive: bool, screen: string): void {
         const warned = SoftwareUpdate.startupFilesFailed && (action === "restart" || action === "shutdown");
-        openCentered("confirm", {title: title, message: warned ? qsTranslate("Popups", "The last update could not prepare the startup files, so this computer may not start again. Open Settings > General > Updates and choose Try Again first.") : message,
+        openCentered("confirm", {title: title, message: warned ? qsTranslate("Popups", "The last update could not prepare the start-up files, so this computer may not start again. Open Settings › General › Updates and choose Try Again first.") : message,
             confirmLabel: confirmLabel, action: action, args: args, destructive: destructive, warned: warned}, screen);
     }
 

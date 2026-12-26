@@ -787,7 +787,7 @@ expect("fingerprint: the displays going off drop the pending attempt, their wake
        stmts(fp_wake) == ["if (root.displaysOff)", "fingerprintRetry.stop();", "else", "root.startFingerprint();"])
 fp_held_m = re.search(r"^\s*onReaderHeldChanged:\s*\{", lock, re.M)
 fp_held = code(block_after(lock, fp_held_m.start())) if fp_held_m else ""
-expect("fingerprint: going to sleep, or another console on the screen (ADR-0082), drops the open attempt and starts none; it only ever holds the reader back",
+expect("fingerprint: going to sleep, or another console on the screen (ADR-0096), drops the open attempt and starts none; it only ever holds the reader back",
        re.search(r"^\s*readonly property bool readerHeld: root\.sleepPending \|\| root\.offScreen$", lock, re.M) is not None
        and stmts(fp_held) == ["if (root.readerHeld) {", "if (fingerprintPam.active)", "fingerprintPam.abort();", "root.fingerprintEnded();", "fingerprintRetry.stop();",
                               "} else {", "fingerprintRetry.restart();", "}"]

@@ -1,5 +1,5 @@
 # ADR-0055: Bundled apps: Sanaga is the browser and Grassfield Notes is the notebook of the session
-Status: Proposed (2026-11-09), applied provisionally (owner rule of 2026-10-28), awaiting the owner's ratification; D-1 to D-5 and D-7
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed (2026-11-09), applied provisionally (owner rule of 2026-10-28), awaiting the owner's ratification; D-1 to D-5 and D-7
 follow the owner decision of 2026-11-08, D-6 was decided on 2026-11-09 under the owner's delegated rule (closest to macOS 27, no
 technical step for the end user) · Date: 2026-11-09 · Decider: owner (ratify), integrator (merge) · Number:
 0055

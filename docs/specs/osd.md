@@ -121,6 +121,8 @@ on a 4K display at scale 2.
 12. O12 A place on the screen that a window cannot take, since it cannot be made that small (docs/specs/tiling.md TL8: the plugin's `tiling` notice
    with the reason `unfit`, after a key or a drag): the same card, `kind` `unfit`, the window glyph and "GIMP is too large for that place", no line
    and no number, for `osd.sentenceDelay` (3.2 s: a sentence is read). Without a word the key seemed dead (audit of 2026-12-25, A3-37).
+13. O13 The trackpad turned off or on, whoever did it (its key, Settings, Search, the last mouse going: `docs/specs/shortcuts.md` KS10): the `trackpad`
+    glyph and "Trackpad off", "Trackpad on", or why it came back ("no mouse is connected"), as a notice (`Osd.showNotice`).
 
 ## Acceptance criteria
 | ID | Test | Level |

@@ -1010,7 +1010,7 @@ TestCase {
         t.backend.write(helperFile("progress"), "finishing\n");
         t.updates.readRun();
         compare(s.text, "Finishing the update…");
-        compare(s.step, "Running the last steps, such as preparing the startup files.");
+        compare(s.step, "Running the last steps, such as preparing the start-up files.");
         t.backend.write(helperFile("progress"), "migrating\n");
         t.updates.readRun();
         compare(s.step, "Running Omarchy’s steps for this update.");
@@ -1426,8 +1426,8 @@ TestCase {
             migration: "One of Omarchy’s steps in this update asks you questions. Nothing was changed.",
             password: "One of Omarchy’s steps in this update needs your password there. Nothing was changed.",
             unreviewed: "This version of Omarchy is newer than the ones Grassfield has checked, so its steps run where you can follow them. Nothing was changed.",
-            scan: "Omarchy’s update asks them there and installs everything listed here. Nothing was changed.",
-            pending: "Omarchy’s update asks them there and installs everything listed here. Nothing was changed."
+            scan: "Omarchy asks questions during this update, so it runs in its terminal and installs everything listed here. Nothing was changed.",
+            pending: "Omarchy asks questions during this update, so it runs in its terminal and installs everything listed here. Nothing was changed."
         };
         for (const n in needs) {
             const files = {};
