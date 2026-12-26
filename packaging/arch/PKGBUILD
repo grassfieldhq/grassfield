@@ -353,6 +353,10 @@ package_grassfield-desktop() {
     'libnotify: notices from the session helpers (log out blocked by an open document, crash, low battery, a screenshot and its Open in Preview)'
     'hyprsunset: Night Light (grassfield-nightshift)'
     'orca: the screen reader (Settings > Accessibility)'
+    'squeekboard: the keyboard on the screen (Settings > Accessibility > Keyboard)'
+    'dnsmasq: sharing the connection by Wi-Fi (Settings > Sharing)'
+    'iio-sensor-proxy: a picture that turns with the computer (Settings > Displays)'
+    'fwupd: firmware updates (Settings > Updates)'
     'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
   )

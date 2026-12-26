@@ -314,6 +314,8 @@ local function by_place()
     bind_chords(keys_of.digit("SUPER + ALT", n, shell("stages", "activate " .. n)), "Bring plateau 1 to 4 forward")
   end
   bind_chords(keys_of.digit("SUPER + ALT", 8, shell("zoom", "toggle")), "Turn screen zoom on or off")
+  -- The colour filter, beside the zoom: the way back too, whatever the screen looks like.
+  bind_chords(keys_of.digit("SUPER + ALT", 9, shell("colorfilter", "toggle")), "Turn the colour filter on or off")
   if type(input) == "table" and input.control_changes_desktop and input.control_changes_desktop() then
     also("CTRL + LEFT", "SUPER + ALT + LEFT", "Previous Space", desktop("previous"))
     also("CTRL + RIGHT", "SUPER + ALT + RIGHT", "Next Space", desktop("next"))

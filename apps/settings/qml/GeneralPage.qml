@@ -94,6 +94,12 @@ SettingsPage {
             symbol: "apps"
             onClicked: root.open("default-apps")
         }
+        SettingsRow {
+            navigation: true
+            title: qsTr("Fonts")
+            symbol: "document"
+            onClicked: root.open("fonts")
+        }
         // ADR-0045 OC-7: Sharing holds Remote Login only (superseding the owner decision of 2026-10-26 for exactly that).
         SettingsRow {
             navigation: true

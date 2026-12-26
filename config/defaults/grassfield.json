@@ -15,6 +15,10 @@
     "textSize": 1,
     "zoom": false,
     "zoomLevel": 2,
+    "colorFilter": false,
+    "colorFilterKind": "green-red",
+    "colorFilterStrength": 1,
+    "onScreenKeyboard": false,
     "visualAlert": false,
     "screenReader": false
   },
@@ -104,6 +108,8 @@
     "names": []
   },
   "displays": {
+    "autoRotate": false,
+    "rotationLocked": false,
     "main": []
   },
   "menubar": {
@@ -210,6 +216,9 @@
     "volumeFeedback": false,
     "above100": false,
     "notifications": true
+  },
+  "session": {
+    "reopenApps": false
   },
   "store": {
     "sources": {

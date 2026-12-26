@@ -10,9 +10,15 @@ SettingsPage {
     id: root
 
     required property var backend
+    required property var store
 
     // Opens a pane by its section id (Main.qml).
     signal open(string id)
+    // What the on-screen keyboard needs, installed by Omarchy behind the usual sheet (Setups.js).
+    signal setupRequested(string id)
+
+    // squeekboard is there (looked for again when Settings is active again: the terminal closed).
+    property bool hasScreenKeyboard: root.backend.hasCommand("squeekboard")
 
     title: qsTr("Keyboard")
 
@@ -55,6 +61,37 @@ SettingsPage {
                 onToggled: c => root.setSticky(c)
             }
         }
+    }
+
+    // The keyboard on the screen (audit 2, A11-41; shell/services/OnScreenKeyboard.qml runs it).
+    SettingsGroup {
+        caption: qsTr("Without a keyboard")
+        footnote: root.hasScreenKeyboard ? qsTr("Quick Settings shows it and puts it away too. It does not come up by itself, and it is not on the lock and login screens: keep a keyboard at hand for your password.") : ""
+
+        SettingsRow {
+            place: "on-screen"
+            title: qsTr("On-screen keyboard")
+            subtitle: qsTr("A keyboard at the foot of the screen, to type with the pointer or a finger, in your own layout.")
+
+            Toggle {
+                objectName: "onScreenKeyboard"
+                visible: root.hasScreenKeyboard
+                accessibleName: qsTr("On-screen keyboard")
+                checked: root.store.value("accessibility.onScreenKeyboard") === true
+                onToggled: c => root.store.set("accessibility.onScreenKeyboard", c)
+            }
+            Button {
+                visible: !root.hasScreenKeyboard
+                push: true
+                text: qsTr("Install…")
+                Accessible.name: qsTr("Install the on-screen keyboard")
+                onClicked: root.setupRequested("osk-setup")
+            }
+        }
+    }
+
+    ActiveAgain {
+        onReturned: root.hasScreenKeyboard = root.backend.hasCommand("squeekboard")
     }
 
     SettingsGroup {

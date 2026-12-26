@@ -39,6 +39,7 @@ const requests = {
     dock: {keyboard: [], toggleAutohide: []},
     zoom: {toggle: [], zoomIn: [], zoomOut: []},
     screenreader: {toggle: []},
+    colorfilter: {toggle: []},
     stages: {activate: ["int"], newStage: [], keyboard: []},
     volume: {up: [], down: [], mute: [], microphone: []},
     media: {toggle: [], next: [], previous: []},

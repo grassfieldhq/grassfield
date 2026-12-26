@@ -27,6 +27,7 @@
 #include <QElapsedTimer>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QScreen>
@@ -41,6 +42,8 @@
 #include <QTimer>
 
 #include "busjobs.h"
+#include "colorprofiles.h"
+#include "fontfiles.h"
 #include "mocatalog.h"
 #include "accounts.h"
 #include "qtbuscaller.h"
@@ -754,7 +757,8 @@ void Backend::busQuery(const QString &what, const QString &tag)
     static const QStringList known{QStringLiteral("wifi.state"),    QStringLiteral("bt.state"),      QStringLiteral("host.state"),    QStringLiteral("time.state"),
                                    QStringLiteral("time.zones"),    QStringLiteral("locale.state"),  QStringLiteral("user.units"),    QStringLiteral("net.state"),
                                    QStringLiteral("power.state"),   QStringLiteral("privacy.state"), QStringLiteral("sharing.state"), QStringLiteral("disk.state"),
-                                   QStringLiteral("fprint.state"),  QStringLiteral("accounts.state")};
+                                   QStringLiteral("fprint.state"),  QStringLiteral("accounts.state"), QStringLiteral("hotspot.state"),
+                                   QStringLiteral("hotspot.secret")};
     if (!known.contains(what)) {
         qWarning().noquote() << "refused a bus query that is not known:" << what;
         emit finished(tag, false, QString());
@@ -786,6 +790,8 @@ void Backend::busQuery(const QString &what, const QString &tag)
             : what == QLatin1String("time.zones")                ? timeZones(bus)
             : what == QLatin1String("locale.state")              ? localeState(bus)
             : what == QLatin1String("net.state")                 ? networkState(bus)
+            : what == QLatin1String("hotspot.state")             ? hotspotState(bus)
+            : what == QLatin1String("hotspot.secret")            ? hotspotSecret(bus)
             : what == QLatin1String("power.state")               ? powerState(bus)
             : what == QLatin1String("privacy.state")             ? privacyState(bus)
             : what == QLatin1String("sharing.state")             ? sharingState(bus)
@@ -1439,6 +1445,64 @@ QString Backend::setDefaultTerminal(const QString &desktopId) const
     return writeText(path, text);
 }
 
+QString Backend::newPassword() const
+{
+    static const QString letters = QStringLiteral("abcdefghjkmnpqrstuvwxyz23456789"); // i18n-ignore: letters of a password
+    QString out;
+    for (int i = 0; i < 12; ++i) {
+        if (i > 0 && i % 4 == 0)
+            out += QLatin1Char('-');
+        out += letters.at(QRandomGenerator::system()->bounded(int(letters.size())));
+    }
+    return out;
+}
+
+QVariantMap Backend::installColorProfile(const QString &path)
+{
+    if (m_dev) {
+        emit suppressed(QStringLiteral("copy a colour profile")); // i18n-ignore: a log line
+        return {{QStringLiteral("path"), QString()}, {QStringLiteral("error"), QCoreApplication::translate("SystemBus", "nothing is changed in a development session")}};
+    }
+    QString error;
+    const QString copy = grassfield::settings::colorprofiles::install(path, QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/icc"), &error);
+    return {{QStringLiteral("path"), copy}, {QStringLiteral("error"), error}};
+}
+
+QString Backend::fontsDir() const
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/fonts");
+}
+
+void Backend::readFonts(const QString &path, const QString &tag)
+{
+    using namespace grassfield::settings;
+    const QStringList files = path.isEmpty() ? fontfiles::filesIn(fontsDir()) : path.startsWith(QLatin1Char('/')) && QFileInfo(path).isFile() ? QStringList{path} : QStringList();
+    if (files.isEmpty()) {
+        // No font of one's own; or a file that is not there, which says nothing.
+        QMetaObject::invokeMethod(this, [this, tag, path] { emit finished(tag, path.isEmpty(), QString()); }, Qt::QueuedConnection);
+        return;
+    }
+    start(QStringList{QStringLiteral("fc-scan"), QStringLiteral("--format"), QStringLiteral("%{file}\t%{family[0]}\t%{style[0]}\n")} + files, tag, 15000, Track::None);
+}
+
+QString Backend::installFont(const QString &path)
+{
+    if (m_dev) {
+        emit suppressed(QStringLiteral("install a font")); // i18n-ignore: a log line
+        return QCoreApplication::translate("SystemBus", "nothing is changed in a development session");
+    }
+    return grassfield::settings::fontfiles::install(path, fontsDir());
+}
+
+QString Backend::removeFont(const QString &path)
+{
+    if (m_dev) {
+        emit suppressed(QStringLiteral("remove a font")); // i18n-ignore: a log line
+        return QCoreApplication::translate("SystemBus", "nothing is changed in a development session");
+    }
+    return grassfield::settings::fontfiles::remove(path, fontsDir());
+}
+
 QString Backend::removeAutostart(const QString &path) const
 {
     if (!autostartWriteAllowed(path))
@@ -1591,7 +1655,8 @@ QString Backend::displayLinesProblem(const QStringList &lines) const
         if (!grassfield::settings::isDisplayLine(line))
             return QCoreApplication::translate("SystemBus", "a display line is not well formed");
         const bool use = line.startsWith(QLatin1Char('#')); // a display has one line of each kind at most
-        const QString desc = use ? QLatin1Char('#') + line.section(QLatin1Char('\t'), 2, 2) : line.section(QLatin1Char('\t'), 1, 1);
+        const QString desc = line.startsWith(QLatin1String("#icc\t")) ? QStringLiteral("#icc ") + line.section(QLatin1Char('\t'), 1, 1)
+            : use ? QLatin1Char('#') + line.section(QLatin1Char('\t'), 2, 2) : line.section(QLatin1Char('\t'), 1, 1);
         if (seen.contains(desc))
             return QCoreApplication::translate("SystemBus", "a display appears twice");
         seen.insert(desc);
