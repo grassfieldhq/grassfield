@@ -385,6 +385,9 @@ TestCase {
         function rotatableImages(urls: var): var {
             return [];
         }
+        function copiablePictures(urls: var): var {
+            return [];
+        }
         function glance(list: var, owner: var): void {
         }
         function makeFolder(directory: url, name: string, done: var): void {

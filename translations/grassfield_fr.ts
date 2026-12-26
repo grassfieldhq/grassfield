@@ -3484,6 +3484,14 @@
         <translation>Pivoter à droite</translation>
     </message>
     <message>
+        <source>Convert or Resize…</source>
+        <translation>Convertir ou réduire…</translation>
+    </message>
+    <message>
+        <source>Create PDF</source>
+        <translation>Créer un PDF</translation>
+    </message>
+    <message>
         <source>Show Card</source>
         <translation>Afficher la fiche</translation>
     </message>
@@ -7288,6 +7296,55 @@
     <message>
         <source>Rotate Left</source>
         <translation>Pivoter à gauche</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Creating a PDF…</source>
+        <translation>Création d’un PDF…</translation>
+    </message>
+    <message>
+        <source>Creating a copy of 1 picture…</source>
+        <translation>Création de la copie d’une image…</translation>
+    </message>
+    <message numerus="yes">
+        <source>Creating copies of %n pictures…</source>
+        <translation>
+            <numerusform>Création de la copie de %n image…</numerusform>
+            <numerusform>Création des copies de %n images…</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Create PDF</source>
+        <translation>Créer un PDF</translation>
+    </message>
+    <message>
+        <source>Convert or Resize</source>
+        <translation>Convertir ou réduire</translation>
+    </message>
+    <message>
+        <source>“%1” stays: it has changed since it was created.</source>
+        <translation>«&#xa0;%1&#xa0;» reste là&#xa0;: le fichier a changé depuis sa création.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files stay: they have changed since they were created.</source>
+        <translation>
+            <numerusform>%n fichier reste là&#xa0;: il a changé depuis sa création.</numerusform>
+            <numerusform>%n fichiers restent là&#xa0;: ils ont changé depuis leur création.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>“%1” stays: its original is gone.</source>
+        <translation>«&#xa0;%1&#xa0;» reste là&#xa0;: son original n’existe plus.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files stay: their originals are gone.</source>
+        <translation>
+            <numerusform>%n fichier reste là&#xa0;: son original n’existe plus.</numerusform>
+            <numerusform>%n fichiers restent là&#xa0;: leurs originaux n’existent plus.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Home</source>
@@ -13302,6 +13359,110 @@
     <message>
         <source>What “%1” can reach beyond its own window and files, as Flatpak grants it.</source>
         <translation>Ce à quoi «&#xa0;%1&#xa0;» peut accéder au-delà de sa fenêtre et de ses fichiers, tel que Flatpak l’y autorise.</translation>
+    </message>
+</context>
+<context>
+    <name>PictureCopySheet</name>
+    <message>
+        <source>Convert or Resize “%1”</source>
+        <translation>Convertir ou réduire «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Convert or Resize %n Pictures</source>
+        <translation>
+            <numerusform>Convertir ou réduire %n image</numerusform>
+            <numerusform>Convertir ou réduire %n images</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The originals stay as they are. The copies don’t say where or when a photo was taken.</source>
+        <translation>Les originaux ne changent pas. Les copies ne disent ni où ni quand une photo a été prise.</translation>
+    </message>
+    <message>
+        <source>Create Copy</source>
+        <translation>Créer la copie</translation>
+    </message>
+    <message>
+        <source>Create Copies</source>
+        <translation>Créer les copies</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>PNG</source>
+        <translation>PNG</translation>
+    </message>
+    <message>
+        <source>WebP</source>
+        <translation>WebP</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Taille</translation>
+    </message>
+    <message>
+        <source>Same Size</source>
+        <translation>Même taille</translation>
+    </message>
+    <message>
+        <source>Large (%1 px)</source>
+        <translation>Grande (%1 px)</translation>
+    </message>
+    <message>
+        <source>Medium (%1 px)</source>
+        <translation>Moyenne (%1 px)</translation>
+    </message>
+    <message>
+        <source>Small (%1 px)</source>
+        <translation>Petite (%1 px)</translation>
+    </message>
+    <message>
+        <source>Example: %1</source>
+        <translation>Exemple&#xa0;: %1</translation>
+    </message>
+</context>
+<context>
+    <name>PictureJob</name>
+    <message>
+        <source>it has too many pixels</source>
+        <translation>l’image a trop de pixels</translation>
+    </message>
+    <message>
+        <source>the disk is full</source>
+        <translation>le disque est plein</translation>
+    </message>
+    <message>
+        <source>nothing can be written in its folder</source>
+        <translation>rien ne peut être écrit dans son dossier</translation>
+    </message>
+    <message>
+        <source>it took too long to read</source>
+        <translation>la lecture a pris trop de temps</translation>
+    </message>
+    <message>
+        <source>it can’t be read as a picture</source>
+        <translation>ce fichier ne se lit pas comme une image</translation>
+    </message>
+    <message>
+        <source>The PDF wasn’t created. “%1”: %2.</source>
+        <translation>Le PDF n’a pas été créé. «&#xa0;%1&#xa0;»&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>No copy of “%1” was created: %2.</source>
+        <translation>Aucune copie de «&#xa0;%1&#xa0;» n’a été créée&#xa0;: %2.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n pictures have no copy. “%1”: %2.</source>
+        <translation>
+            <numerusform>%n image n’a pas de copie. «&#xa0;%1&#xa0;»&#xa0;: %2.</numerusform>
+            <numerusform>%n images n’ont pas de copie. «&#xa0;%1&#xa0;»&#xa0;: %2.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

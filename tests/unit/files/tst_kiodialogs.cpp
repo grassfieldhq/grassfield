@@ -4,6 +4,7 @@
 // own jobs, Undo of a copy changed since, and the sources of Files (no KIO or Qt widget dialog, no "open or execute").
 // Its own process (scripts/dev/test.sh), offscreen, with HOME and the XDG directories in a scratch directory and no
 // session bus or display: KIO's local file worker does the copies there.
+#include "picturecopy.h"
 #include "kioprompts.h"
 #include "workers.h"
 
@@ -916,6 +917,9 @@ pid_t startPrivateBus(const QString &dir)
 
 int main(int argc, char **argv)
 {
+    // The child that makes copies of pictures is this very binary (PictureJob runs QCoreApplication::applicationFilePath()).
+    if (PictureCopy::isChildInvocation(argc, argv))
+        return PictureCopy::childMain(argc, argv);
     ::testing::InitGoogleTest(&argc, argv);
     // A scratch home: KIO's worker, FileUndoManager and Qt write nothing of the session that runs the tests. Grassfield's own
     // GRASSFIELD_STATE_HOME and GRASSFIELD_CONFIG_HOME win over the XDG folders (runmode.h; the dev shells set them to .dev

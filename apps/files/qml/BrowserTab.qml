@@ -1291,12 +1291,17 @@ FocusScope {
     function quickActions(model: var): var {
         if (root.chooser || !model || model.isTrash || model.isApplications || model.selectedCount === 0)
             return [];
-        if (root.app.rotatableImages(model.selectedUrls()).length !== model.selectedCount)
-            return [];
-        return [
-            {id: "rotateLeft", icon: "rotate-left", text: qsTr("Rotate Left")},
-            {id: "rotateRight", text: qsTr("Rotate Right")}
-        ];
+        const urls = model.selectedUrls();
+        const actions = [];
+        if (root.app.rotatableImages(urls).length === urls.length) {
+            actions.push({id: "rotateLeft", icon: "rotate-left", text: qsTr("Rotate Left")});
+            actions.push({id: "rotateRight", text: qsTr("Rotate Right")});
+        }
+        if (root.app.copiablePictures(urls).length === urls.length) {
+            actions.push({id: "convertPictures", icon: "picture-add", text: qsTr("Convert or Resize…")});
+            actions.push({id: "createPdf", text: qsTr("Create PDF")});
+        }
+        return actions;
     }
 
     function itemMenu(model: var): var {
@@ -1668,6 +1673,13 @@ FocusScope {
         case "rotateLeft":
         case "rotateRight":
             root.app.rotateImages(model.selectedUrls(), id === "rotateRight");
+            break;
+        case "convertPictures":
+            if (root.win)
+                root.win.convertPictures(model.selectedUrls(), model);
+            break;
+        case "createPdf":
+            root.app.createPdf(model.selectedUrls(), model);
             break;
         case "alias":
             root.app.makeAlias(model.selectedUrls(), model);

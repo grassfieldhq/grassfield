@@ -506,6 +506,7 @@ Item {
             y: Tokens.filesPreviewActionTop
 
             Repeater {
+                id: strip
                 model: root.actionList.slice(0, 1).concat([{id: "more", icon: "more-circle", text: qsTr("More…")}])
 
                 delegate: Item {
@@ -513,7 +514,8 @@ Item {
 
                     required property var modelData
 
-                    width: (actions.width - 2 * Tokens.filesPreviewInset) / Tokens.filesPreviewActionSlots
+                    // They share the strip: a caption is not cut while there is room beside it.
+                    width: (actions.width - 2 * Tokens.filesPreviewInset) / Math.min(Tokens.filesPreviewActionSlots, strip.count)
                     height: actionColumn.implicitHeight
                     // A Tab stop that Space or Return runs, with the shared ring on keyboard focus (ADR-0039 step 23).
                     activeFocusOnTab: true

@@ -833,26 +833,139 @@ void FilesApp::turn(const QStringList &paths, bool clockwise, const std::functio
     });
 }
 
-void FilesApp::keepTurned(quint64 serial, const QStringList &paths)
+void FilesApp::amendCustom(quint64 serial, const std::function<bool(CustomCommand &)> &amend)
 {
     const auto is = [serial](const CustomCommand &command) { return command.serial == serial; };
     const auto undo = std::find_if(m_undoCustom.begin(), m_undoCustom.end(), is);
     if (undo != m_undoCustom.end()) {
-        if (paths.isEmpty())
+        if (!amend(*undo))
             m_undoCustom.erase(undo);
-        else
-            undo->turned = paths;
         return;
     }
     // Nothing else was undone meanwhile (canUndo): the command is the last of the redo history, unless a new one has ended it.
     if (m_redoCustom.isEmpty() || !is(m_redoCustom.constLast()))
         return;
-    if (paths.isEmpty()) {
+    if (!amend(m_redoCustom.last())) {
         m_redoCustom.removeLast();
         m_redoKinds.removeLast();
-    } else {
-        m_redoCustom.last().turned = paths;
     }
+}
+
+void FilesApp::keepTurned(quint64 serial, const QStringList &paths)
+{
+    amendCustom(serial, [&paths](CustomCommand &command) {
+        command.turned = paths;
+        return !paths.isEmpty();
+    });
+}
+
+QList<QUrl> FilesApp::copiablePictures(const QList<QUrl> &urls) const
+{
+    QList<QUrl> out;
+    if (urls.size() > kMaxQuickActionItems)
+        return out;
+    static const QMimeDatabase mimes;
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile())
+            continue;
+        const QFileInfo fi(url.toLocalFile());
+        if (fi.isFile() && PictureCopy::reads(mimes.mimeTypeForFile(fi).name()))
+            out.append(url);
+    }
+    return out;
+}
+
+QString FilesApp::pictureCopyName(const QUrl &url, const QString &format) const
+{
+    const QFileInfo original(url.toLocalFile());
+    const QString folder = original.absolutePath() + QLatin1Char('/');
+    return PictureCopy::copyName(original.fileName(), PictureCopy::formatNamed(format), [&folder](const QString &name) {
+        const QFileInfo fi(folder + name);
+        return fi.exists() || fi.isSymLink();
+    });
+}
+
+void FilesApp::makePictures(const QStringList &pictures, const PictureCopy::Order &order, QObject *folder, const std::function<void(const QList<PictureJob::Made> &)> &done)
+{
+    const bool pdf = order.format == PictureCopy::Format::Pdf;
+    const QString first = QFileInfo(pictures.constFirst()).fileName();
+    auto *job = new PictureJob(pictures, order, pictures.size() == 1 ? first.left(FileLogic::baseNameLength(first, false)) : tr("Pictures"), this);
+    connect(job, &KJob::result, this, [job, done, target = QPointer<QObject>(folder)] {
+        const QList<PictureJob::Made> made = job->made();
+        QSet<QString> folders;
+        QList<QUrl> urls;
+        for (const PictureJob::Made &one : made) {
+            folders.insert(QFileInfo(one.path).absolutePath());
+            urls.append(QUrl::fromLocalFile(one.path));
+        }
+        if (auto *f = asFolder(target))
+            f->expectAll(urls);
+        for (const QString &path : std::as_const(folders))
+            org::kde::KDirNotify::emitFilesAdded(QUrl::fromLocalFile(path));
+        done(made);
+    });
+    track(job, pdf ? tr("Creating a PDF…") : countText(tr("Creating a copy of 1 picture…"), tr("Creating copies of %n pictures…", "", int(pictures.size())), pictures.size()));
+    job->start();
+}
+
+void FilesApp::copyPictures(const QList<QUrl> &urls, const QString &format, int longest, QObject *folder)
+{
+    QStringList pictures;
+    const QList<QUrl> found = copiablePictures(urls);
+    for (const QUrl &url : found)
+        pictures.append(url.toLocalFile());
+    if (pictures.isEmpty())
+        return;
+    const PictureCopy::Order order{PictureCopy::formatNamed(format), std::max(0, longest)};
+    makePictures(pictures, order, folder, [this, pictures, order](const QList<PictureJob::Made> &made) {
+        // What a stop, or one picture that can't be read, left made can be undone too.
+        if (!made.isEmpty())
+            recordCustom(CustomCommand{0, order.format == PictureCopy::Format::Pdf ? tr("Create PDF") : tr("Convert or Resize"), {}, {}, false, pictures, order, made});
+    });
+}
+
+void FilesApp::createPdf(const QList<QUrl> &urls, QObject *folder)
+{
+    copyPictures(urls, PictureCopy::nameOf(PictureCopy::Format::Pdf), 0, folder);
+}
+
+void FilesApp::unmake(const QList<PictureJob::Made> &made, const std::function<void()> &done)
+{
+    ++m_turning;
+    emit undoChanged();
+    m_rotations.start([this, made, done] {
+        QStringList changed;
+        QStringList orphans;
+        QSet<QString> folders;
+        for (const PictureJob::Made &one : made) {
+            const QFileInfo file(one.path);
+            if (!file.exists())
+                continue;
+            if (!PictureJob::unchanged(one)) {
+                changed.append(file.fileName());
+            } else if (!one.original.isEmpty() && !QFileInfo::exists(one.original)) {
+                orphans.append(file.fileName());
+            } else if (::unlink(QFile::encodeName(one.path).constData()) != 0) {
+                changed.append(file.fileName());
+            } else {
+                folders.insert(file.absolutePath());
+            }
+        }
+        QMetaObject::invokeMethod(this, [this, changed, orphans, folders, done] {
+            --m_turning;
+            for (const QString &path : folders)
+                org::kde::KDirNotify::emitFilesAdded(QUrl::fromLocalFile(path));
+            // Nothing is lost by an undo (R-6.13.7): what was done to a copy since, or the only picture left.
+            if (!changed.isEmpty())
+                emit operationFailed(changed.size() == 1 ? tr("“%1” stays: it has changed since it was created.").arg(FileLogic::displayName(changed.constFirst()))
+                                                         : tr("%n files stay: they have changed since they were created.", "", int(changed.size())));
+            if (!orphans.isEmpty())
+                emit operationFailed(orphans.size() == 1 ? tr("“%1” stays: its original is gone.").arg(FileLogic::displayName(orphans.constFirst()))
+                                                         : tr("%n files stay: their originals are gone.", "", int(orphans.size())));
+            done();
+            emit undoChanged();
+        }, Qt::QueuedConnection);
+    });
 }
 
 int FilesApp::windowWidth() const
@@ -3747,13 +3860,25 @@ void FilesApp::undo()
         }
         return;
     }
-    // One of Files' own commands (Rename N Items, Make Alias, New Folder with Selection, a tag, a comment): all its steps revert, or none.
+    // One of Files' own commands (Rename N Items, Make Alias, New Folder with Selection, a tag, a comment, a rotation, copies of pictures): all its steps revert, or none.
     const CustomCommand command = m_undoCustom.last();
     if (!command.turned.isEmpty()) {
         m_undoCustom.removeLast();
         m_redoCustom.append(command);
         m_redoKinds.append(true);
         turn(command.turned, !command.clockwise, [this, serial = command.serial](const QStringList &turned) { keepTurned(serial, turned); });
+        return;
+    }
+    if (!command.pictures.isEmpty()) {
+        m_undoCustom.removeLast();
+        m_redoCustom.append(command);
+        m_redoKinds.append(true);
+        unmake(command.made, [this, serial = command.serial] {
+            amendCustom(serial, [](CustomCommand &undone) {
+                undone.made.clear();
+                return true;
+            });
+        });
         return;
     }
     BatchOps::Failure failure;
@@ -3800,6 +3925,22 @@ void FilesApp::redo()
         m_redoKinds.removeLast();
         m_undoCustom.append(command);
         turn(command.turned, command.clockwise, [this, serial = command.serial](const QStringList &turned) { keepTurned(serial, turned); });
+        return;
+    }
+    if (!command.pictures.isEmpty()) {
+        m_redoCustom.removeLast();
+        m_redoKinds.removeLast();
+        m_undoCustom.append(command);
+        ++m_turning;
+        emit undoChanged();
+        makePictures(command.pictures, command.order, nullptr, [this, serial = command.serial](const QList<PictureJob::Made> &made) {
+            --m_turning;
+            amendCustom(serial, [&made](CustomCommand &redone) {
+                redone.made = made;
+                return !made.isEmpty();
+            });
+            emit undoChanged();
+        });
         return;
     }
     BatchOps::Failure failure;

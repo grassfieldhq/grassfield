@@ -419,6 +419,21 @@ TestCase {
         function rotateImages(urls: var, clockwise: bool): void {
             fakeApp.turned = fakeApp.turned.concat([[urls.map(String), clockwise]]);
         }
+        // The pictures copies can be made of, and what was made.
+        property var copiable: []
+        property var copied: []
+        function copiablePictures(urls: var): var {
+            return urls.filter(url => fakeApp.copiable.includes(String(url)));
+        }
+        function pictureCopyName(url: url, format: string): string {
+            return "copy." + format;
+        }
+        function copyPictures(urls: var, format: string, longest: int, folder: var): void {
+            fakeApp.copied = fakeApp.copied.concat([[urls.map(String), format, longest]]);
+        }
+        function createPdf(urls: var, folder: var): void {
+            fakeApp.copied = fakeApp.copied.concat([[urls.map(String), "pdf", 0]]);
+        }
         function applicationsFor(urls: var): var {
             return fakeApp.openWithApps;
         }
@@ -1297,6 +1312,52 @@ TestCase {
         folder.selectedCount = 0;
         compare(tab.quickActions(folder), []);
         fakeApp.rotatable = [];
+    }
+
+    // Copies of pictures: a sheet asks for the format and the size, and says what does not change; a PDF is made at once.
+    function test_copiesOfPictures() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const folder = tab.folder;
+        folder.isApplications = false;
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        const pictures = folder.selectedUrls().map(String);
+        fakeApp.copiable = pictures;
+        fakeApp.copied = [];
+        compare(tab.quickActions(folder).map(a => a.text), ["Convert or Resize…", "Create PDF"], "a kind that can't be turned");
+        verify(tab.quickActions(folder)[0].icon !== undefined, "the pane's strip shows the first one with its icon");
+        fakeApp.rotatable = pictures;
+        compare(tab.quickActions(folder).map(a => a.text), ["Rotate Left", "Rotate Right", "Convert or Resize…", "Create PDF"]);
+
+        tab.runAction("createPdf", folder);
+        compare(fakeApp.copied, [[pictures, "pdf", 0]]);
+        const sheet = findChild(browser.contentItem, "pictureSheet");
+        verify(!sheet.shown);
+        tab.runAction("convertPictures", folder);
+        verify(sheet.shown);
+        verify(browser.sheetUp);
+        const format = findChild(sheet, "copyFormat");
+        const size = findChild(sheet, "copySize");
+        keyClick(Qt.Key_Tab);
+        tryVerify(() => format.activeFocus);
+        compare(findChild(sheet, "copyExample").text, "Example: copy.jpeg");
+        format.picked("webp");
+        compare(findChild(sheet, "copyExample").text, "Example: copy.webp");
+        size.picked("1600");
+        keyClick(Qt.Key_Escape);
+        verify(!sheet.shown);
+        compare(fakeApp.copied.length, 1, "Esc makes nothing");
+        tab.runAction("convertPictures", folder);
+        compare(size.value, "1600", "the last choice stays");
+        keyClick(Qt.Key_Return);
+        verify(!sheet.shown);
+        compare(fakeApp.copied[1], [pictures, "webp", 1600]);
+        fakeApp.rotatable = [];
+        fakeApp.copiable = [];
+        folder.selected = [];
+        folder.selectedCount = 0;
     }
 
     // Open With (ADR-0035 5c-1): Finder's submenu, the type's applications then Other…, which asks for the Choose Application
