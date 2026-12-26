@@ -133,6 +133,9 @@ TestCase {
         }
     }
 
+    // A row that is no picture: the list keeps its icon and asks no thumbnail.
+    readonly property int document: 5
+
     // A thumbnail for two rows of three, each its own URL (the same picture): a stale one is told by its source.
     function thumbnailOf(i: int): string {
         return i % 3 === 0 ? "" : String(test.picture) + "?row=" + i;
@@ -146,7 +149,7 @@ TestCase {
         fakeTab.cancels = 0;
         for (let i = 0; i < count; i++) {
             listing.append({name: "File " + i, url: "file:///sandbox/f" + i, iconName: "", thumbnail: test.thumbnailOf(i), emblem: "",
-                            selected: false, isDir: false, folderColor: "", folderGlyph: "", canPreview: i % 3 !== 0, hidden: false,
+                            selected: false, isDir: false, folderColor: "", folderGlyph: "", canPreview: i % 3 !== 0, isPicture: i !== test.document, hidden: false,
                             cut: false, dimmed: false, tagColors: [], modifiedText: "", sizeText: "", kind: "Plain text document"});
         }
     }
@@ -199,7 +202,7 @@ TestCase {
             const item = listing.get(row);
             compare(String(c.url), item.url, where + ": the cell's row");
             compare(c.name, item.name, where);
-            const icon = c.thumbnail === undefined ? null : test.findItem(c, i => i.thumbnail !== undefined && i.iconName !== undefined && i !== c);
+            const icon = c.thumbnail === undefined || row === test.document ? null : test.findItem(c, i => i.thumbnail !== undefined && i.iconName !== undefined && i !== c);
             if (icon !== null) {
                 compare(icon.thumbnail, item.thumbnail, where + ": row " + row + "'s thumbnail");
                 const image = test.findItem(icon, i => i.status !== undefined && i.sourceSize !== undefined);
@@ -207,7 +210,7 @@ TestCase {
                 if (item.thumbnail === "")
                     verify(!image.visible, where + ": no picture left from the row shown before (row " + row + ")");
             }
-            if (c.canPreview !== undefined)
+            if (c.canPreview !== undefined && row !== test.document)
                 compare(listing.asked[row] ?? 0, item.canPreview ? 1 : 0, where + ": row " + row + "'s thumbnail asked once");
             const field = test.renameField(c);
             if (String(c.url) === fakeTab.renameUrl)
@@ -270,6 +273,8 @@ TestCase {
         tryVerify(() => test.liveCells(list).length > 0);
         const first = test.liveCells(list).slice();
         checkLiveCells(list, "top");
+        compare(listing.asked[test.document], undefined, "no thumbnail for a document");
+        compare(test.findItem(first.find(c => c.index === test.document), i => i.iconName !== undefined && i.overAccent !== undefined).thumbnail, "");
         fakeTab.renameUrl = String(first[2].url);
         verify(test.renameField(first[2]) !== null, "the field is shown");
         for (let y = list.height; y < list.contentHeight; y += list.height) {

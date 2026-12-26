@@ -401,6 +401,9 @@ FocusScope {
                 required property url url
                 required property string iconName
                 required property string emblem
+                required property string thumbnail
+                required property bool canPreview
+                required property bool isPicture
                 required property bool selected
                 required property bool isDir
                 required property string folderColor
@@ -421,10 +424,20 @@ FocusScope {
                 // Reused (reuseItems): in the pool a row is hidden but kept; a rename it showed is canceled (a field taken out
                 // of the view cancels, RenameField) and a click's pending collapse is dropped. Taken again, its required
                 // properties are the new row's.
+                ListView.onReused: request.leavePool()
                 ListView.onPooled: {
+                    request.enterPool();
                     if (entry.renaming)
                         root.tab.cancelRename();
                     entryMouse.collapseOnRelease = false;
+                }
+                readonly property bool pooled: request.pooled
+                readonly property PreviewRequest thumbnailRequest: PreviewRequest {
+                    id: request
+                    model: col.model
+                    row: entry.index
+                    url: entry.url
+                    canPreview: entry.canPreview && entry.isPicture
                 }
 
                 width: lv.width
@@ -472,6 +485,7 @@ FocusScope {
                     size: Tokens.filesListIconSize
                     overAccent: entry.emphasized
                     iconName: entry.iconName
+                    thumbnail: entry.isPicture ? entry.thumbnail : ""
                     isDir: entry.isDir
                     folderColor: entry.folderColor
                     folderGlyph: entry.folderGlyph

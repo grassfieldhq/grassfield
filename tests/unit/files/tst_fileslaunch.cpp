@@ -899,6 +899,13 @@ TEST_F(FilesLaunch, TheListsOtherColumns)
     EXPECT_EQ(text(note, FolderModel::OpenedTextRole), text(note, FolderModel::ModifiedTextRole)) << "made and read just now";
     EXPECT_FALSE(text(note, FolderModel::CreatedTextRole).isEmpty());
     EXPECT_TRUE(text(1 - note, FolderModel::ApplicationRole).isEmpty());
+    // The folder says how many items it holds, once counted; the hidden ones when they are shown.
+    for (const char *name : {"a", "b", ".c"})
+        EXPECT_TRUE(QFile(folder + QStringLiteral("/inside/") + QLatin1String(name)).open(QIODevice::WriteOnly));
+    EXPECT_TRUE(waitFor([&] { return text(1 - note, FolderModel::SizeTextRole) == QLatin1String("2 items"); }))
+        << text(1 - note, FolderModel::SizeTextRole).toStdString();
+    model.setShowHidden(true);
+    EXPECT_EQ(text(1 - note, FolderModel::SizeTextRole), QStringLiteral("3 items"));
     if (tagged)
         EXPECT_TRUE(waitFor([&] { return text(note, FolderModel::TagsTextRole) == QLatin1String("Red, Work"); })) << text(note, FolderModel::TagsTextRole).toStdString();
 }

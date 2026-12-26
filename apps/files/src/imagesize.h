@@ -26,7 +26,7 @@ constexpr int kExitGraceMs = 150;
 enum class Refusal {
     None,
     NotLocal,   // a component on a network, FUSE, pseudo or unknown filesystem: never looked at
-    NotRegular, // a FIFO, a device, a socket or a folder: never opened
+    NotRegular, // a FIFO, a device, a socket or a folder (when a file is asked for): never opened
     Unreadable, // missing, a relative path, a broken or looping link, a lstat error
 };
 
@@ -34,8 +34,8 @@ enum class Refusal {
 // link followed by its text, and every component's filesystem is checked against `mounts` BEFORE it is looked at (local
 // disks, removable disks and memory only); the file at the end must be a regular file (lstat, nothing is opened). `st`
 // (optional) receives its status and `resolved` (optional) the path that was reached: every link in `path` followed, no
-// link left in it. A lstat: never on the GUI thread.
-Refusal check(const QString &path, const FolderStyleStore::Mounts &mounts, struct stat *st = nullptr, QString *resolved = nullptr);
+// link left in it. A lstat: never on the GUI thread. `wanted`: S_IFDIR asks for a folder instead (FolderCount).
+Refusal check(const QString &path, const FolderStyleStore::Mounts &mounts, struct stat *st = nullptr, QString *resolved = nullptr, mode_t wanted = S_IFREG);
 
 // Opens the file check() approved by the path check() reached (`resolved`), read only, without blocking (O_NONBLOCK,
 // O_NOCTTY) and without following a link anywhere in that path (openat2 RESOLVE_NO_SYMLINKS: a link swapped in after the

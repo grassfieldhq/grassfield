@@ -553,6 +553,9 @@ FocusScope {
             required property url url
             required property string iconName
             required property string emblem
+            required property string thumbnail
+            required property bool canPreview
+            required property bool isPicture
             // The columns' texts: a role is read only for a column that is shown.
             required property var model
             required property bool selected
@@ -597,11 +600,21 @@ FocusScope {
             // Reused (reuseItems): in the pool a row is hidden but kept; what it held for its old row ends there, as when it
             // was destroyed: a rename it showed is canceled (a field taken out of the view cancels, RenameField), a band
             // started on it ends, a click's pending collapse is dropped. Taken again, its required properties are the new row's.
+            ListView.onReused: request.leavePool()
             ListView.onPooled: {
+                request.enterPool();
                 if (row.renaming)
                     root.tab.cancelRename();
                 mouse.endBand();
                 mouse.collapseOnRelease = false;
+            }
+            readonly property bool pooled: request.pooled
+            readonly property PreviewRequest thumbnailRequest: PreviewRequest {
+                id: request
+                model: root.model
+                row: row.index
+                url: row.url
+                canPreview: row.canPreview && row.isPicture
             }
             readonly property color foreground: row.emphasized ? Appearance.colors.selectionText : Appearance.colors.text
             readonly property color secondary: row.emphasized ? Appearance.colors.selectionText : Appearance.windowSecondary
@@ -645,6 +658,7 @@ FocusScope {
                 size: Tokens.filesListIconSize
                 overAccent: row.emphasized
                 iconName: row.iconName
+                thumbnail: row.isPicture ? row.thumbnail : ""
                 isDir: row.isDir
                 folderColor: row.folderColor
                 folderGlyph: row.folderGlyph

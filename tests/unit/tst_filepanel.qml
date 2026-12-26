@@ -112,7 +112,7 @@ TestCase {
                         groups.push({title: group, first: listing.count, count: 0});
                     if (grouped)
                         groups[groups.length - 1].count += 1;
-                    listing.append({name: e[0], url: url, iconName: "", thumbnail: "", largeThumbnail: "", emblem: "", isDir: e[1], canPreview: false,
+                    listing.append({name: e[0], url: url, iconName: "", thumbnail: "", largeThumbnail: "", emblem: "", isDir: e[1], canPreview: false, isPicture: false,
                                     hidden: false, cut: false, dimmed: listing.dimmedFor(e[0], e[1]), tagColors: [], folderColor: "", folderGlyph: "",
                                     selected: keep.indexOf(url) >= 0 && !listing.dimmedFor(e[0], e[1]), modifiedText: "", sizeText: "", kind: "", group: group});
                 }
