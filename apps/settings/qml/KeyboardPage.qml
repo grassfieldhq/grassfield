@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "InputOverride.js" as InputOverride
 import "Keyboard.js" as Keyboard
 
 // Keyboard (docs/audits/settings-parity-2026-10-26.md § Keyboard): Key repeat rate and Delay until
@@ -8,7 +9,7 @@ import "Keyboard.js" as Keyboard
 // and the person's changes to them, in a sheet); Text Input > Input Sources with Edit…. The repeat and the layouts go to the Grassfield-owned
 // keyboard.lua next to grassfield.json (Keyboard.js), which holds only what was chosen here: the session's values (Omarchy's
 // 40 and 250, the layout of /etc/vconsole.conf) are shown until then. The shell has Hyprland read its configuration again when
-// the file changes (ADR-0031 amendment), so a choice applies at once; the user's own input.lua still wins.
+// the file changes (ADR-0031 amendment), so a choice applies at once; the user's own input.lua still wins, and OverrideNote says so when it does.
 SettingsPage {
     id: root
 
@@ -33,13 +34,20 @@ SettingsPage {
     property string writeError: ""
 
     // Keyboard Shortcuts…: the keys the session really has, as the compositor gives them (`hyprctl binds -j`), asked when the button is
-    // pressed, so a choice made here is in them.
+    // pressed, so a choice made here is in them; with what each key of the first input source types (keysigns.lua, beside the session's own
+    // files), so they are named as they are printed.
+    function signs(): var {
+        const layout = Bindings.layoutName(root.sources[0]);
+        const file = root.backend.readText(root.backend.bindingsFile.replace(/bindings\.lua$/, "keysigns.lua"));
+        return Bindings.signs(file.ok ? file.text : "", [layout])[layout] ?? null;
+    }
+
     Connections {
         target: root.backend
 
         function onFinished(tag: string, ok: bool, output: string): void {
             if (tag === "keyboard.binds")
-                root.shortcutsRequested(ok ? output : "", null);
+                root.shortcutsRequested(ok ? output : "", root.signs());
         }
     }
 
@@ -63,12 +71,32 @@ SettingsPage {
             root.choices = next;
     }
 
+    // The last word to this page or to the person's input.lua. The values shown are written with it: a file that holds none of them would
+    // give the page nothing to put first.
+    function setWins(wins: bool): void {
+        const next = Object.assign({}, root.choices, {wins: wins ? true : undefined});
+        if (wins)
+            Object.assign(next, {rate: root.choices.rate ?? Keyboard.SESSION_RATE, delay: root.choices.delay ?? Keyboard.SESSION_DELAY, sources: root.sources});
+        const failure = root.backend.writeText(root.path, Keyboard.serialize(next));
+        root.writeError = failure;
+        if (failure === "")
+            root.choices = next;
+    }
+
     // InputSourcesSheet's answer: the new list, the first is the one in use at login.
     function setSources(list: var): void {
         root.change("sources", list.slice(0, Keyboard.MAX_LAYOUTS));
     }
 
     Component.onCompleted: root.reload()
+
+    OverrideNote {
+        backend: root.backend
+        tag: "keyboard.options"
+        wins: root.choices.wins === true
+        shown: InputOverride.keyboard(root.choices.rate ?? Keyboard.SESSION_RATE, root.choices.delay ?? Keyboard.SESSION_DELAY, Keyboard.latinFirst(root.sources))
+        onPicked: wins => root.setWins(wins)
+    }
 
     SettingsGroup {
         footnote: root.writeError !== "" ? qsTr("The change could not be saved: %1.").arg(root.writeError.replace(/[.\s]+$/, "")) : ""
@@ -116,6 +144,29 @@ SettingsPage {
                 model: [{id: "automatic", text: qsTr("Automatic")}, {id: "mac", text: qsTr("Symbols")}, {id: "pc", text: qsTr("Key Names")}]
                 value: root.store.value("keyboard.shortcutStyle")
                 onPicked: id => root.store.set("keyboard.shortcutStyle", id)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Open Apps with the Super key")
+            subtitle: qsTr("Press Super alone and let go.")
+
+            Toggle {
+                accessibleName: qsTr("Open Apps with the Super key")
+                checked: root.choices.superAlone !== "off"
+                onToggled: c => root.change("superAlone", c ? undefined : "off")
+            }
+        }
+
+        // Off by default: these keys take the place of Super's commands in the apps, which Ctrl keeps (bindings.lua, windows_keys).
+        SettingsRow {
+            title: qsTr("Shortcuts as on Windows")
+            subtitle: qsTr("Super+L locks the screen, Super+D shows the desktop, Super+E opens Files, Super+V shows what you copied, and Super with an arrow places the window. In the apps, use Ctrl instead of Super.")
+
+            Toggle {
+                accessibleName: qsTr("Shortcuts as on Windows")
+                checked: root.choices.windowsKeys === true
+                onToggled: c => root.change("windowsKeys", c ? true : undefined)
             }
         }
 

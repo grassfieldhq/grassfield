@@ -15,6 +15,9 @@
 
 #include <atomic>
 
+#include <csignal>
+#include <sys/resource.h>
+
 using namespace memos;
 
 namespace {
@@ -50,6 +53,51 @@ bool waitFor(const std::function<bool()> &done, int ms = 3000)
 }
 
 } // namespace
+
+// A disk that takes no byte (a file size limit of zero stands for it): the memos open and say so, nothing is written without the
+// store's lock, and the first save that can takes it (audit of 2026-12-26, A9-06).
+TEST(MemosApp, AFullDiskOpensTheMemosAndSaysSo)
+{
+    Fixture fx;
+    {
+        MemosApp before(fx.data.path(), fx.reader());
+        before.open(240, 200);
+        before.createMemo({}, 240, 200, 20);
+        ASSERT_TRUE(before.saveNow());
+    }
+    struct rlimit was{};
+    ASSERT_EQ(::getrlimit(RLIMIT_FSIZE, &was), 0);
+    const auto handler = std::signal(SIGXFSZ, SIG_IGN);
+    struct rlimit none = was;
+    none.rlim_cur = 0;
+    ASSERT_EQ(::setrlimit(RLIMIT_FSIZE, &none), 0);
+    qint64 holder = -1;
+    bool taken = true;
+    const auto lock = lockStore(fx.data.path(), &holder, &taken);
+    MemosApp app(fx.data.path(), fx.reader());
+    app.lockAtSave();
+    const qsizetype shown = app.open(240, 200).size();
+    const QString error = app.saveError();
+    const bool leaves = app.saveNow(); // nothing new: Quit asks nothing
+    const QVariantMap made = app.createMemo({}, 240, 200, 20);
+    const bool saved = app.saveNow();
+    const QString kept = app.saveError();
+    ::setrlimit(RLIMIT_FSIZE, &was);
+    std::signal(SIGXFSZ, handler);
+    EXPECT_FALSE(lock);
+    EXPECT_FALSE(taken) << "nobody has the store";
+    EXPECT_EQ(shown, 1);
+    EXPECT_FALSE(error.isEmpty());
+    EXPECT_TRUE(leaves);
+    EXPECT_FALSE(made.isEmpty());
+    EXPECT_FALSE(saved);
+    EXPECT_FALSE(kept.isEmpty());
+    // Room again: the write passes by itself, with the lock.
+    EXPECT_TRUE(waitFor([&] { return app.saveError().isEmpty(); }, 6000));
+    EXPECT_EQ(fx.written().size(), 2);
+    EXPECT_FALSE(lockStore(fx.data.path(), &holder, &taken));
+    EXPECT_TRUE(taken) << "this Memos has it now";
+}
 
 TEST(MemosApp, OpensCreatesNearTheFrontMemoAndSavesAfterTheDebounce)
 {

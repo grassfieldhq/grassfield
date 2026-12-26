@@ -640,6 +640,20 @@ namespace gf::tiling {
         return r;
     }
 
+    Rect broughtInside(const Rect& frame, const Rect& area, const Constraints& limits) {
+        if (!(area.w > 0) || !(area.h > 0))
+            return frame;
+        Rect r = frame;
+        if (r.w > area.w)
+            r.w = std::max(std::floor(area.w), std::ceil(limits.minW));
+        if (r.h > area.h)
+            r.h = std::max(std::floor(area.h), std::ceil(limits.minH + limits.band));
+        // The far edges first: a window larger than the area keeps its titlebar's start in it.
+        r.x = std::max(area.x, std::min(r.x, area.x + area.w - r.w));
+        r.y = std::max(area.y, std::min(r.y, area.y + area.h - r.h));
+        return Rect{std::round(r.x), std::round(r.y), r.w, r.h};
+    }
+
     bool fitsOnMove(const std::optional<DeskPlace>& from, std::string_view toOutput, bool toSpecial) {
         return !toSpecial && from && !from->special && !from->output.empty() && !toOutput.empty() && from->output != toOutput;
     }
@@ -1368,6 +1382,7 @@ namespace gf::tiling {
             case Reason::Forgotten: return "forgotten";
             case Reason::Relaid: return "relaid";
             case Reason::Invalid: return "invalid";
+            case Reason::Unfit: return "unfit";
             case Reason::Locked: return "locked";
             case Reason::Unavailable: return "unavailable";
         }

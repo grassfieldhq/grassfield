@@ -21,6 +21,11 @@ TestCase {
             property var files: ({})
             property var writes: []
             property string failure: ""
+            property var queries: []
+            signal finished(string tag, bool ok, string output)
+            function query(argv: var, tag: string, timeoutMs: int, quiet: bool): void {
+                queries.push(tag);
+            }
             function readText(path: string): var {
                 return path in files ? {exists: true, ok: true, text: files[path]} : {exists: false, ok: false, text: ""};
             }

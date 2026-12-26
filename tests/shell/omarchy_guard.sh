@@ -70,8 +70,8 @@ if [[ -d $omarchy/bin ]]; then
   check grep -q 'omarchy-restart-shell' "$omarchy/bin/omarchy-update-restart"
   desc="Omarchy's own commands of the same names still exist (the stand-ins shadow real ones)"
   check bash -c '[[ -e "$1/bin/omarchy-restart-shell" && -e "$1/bin/omarchy-launch-shell" ]]' _ "$omarchy"
-  desc="no other Omarchy command starts the shell by another name (only the launcher runs quickshell with the Omarchy config)"
-  others=$(grep -Rl 'quickshell -n -p\|qs -n -p' "$omarchy/bin" 2>/dev/null | xargs -r -n1 basename | grep -v '^omarchy-launch-shell$' || true)
+  desc="no other Omarchy command starts the shell by another name (only the launcher and the restart, both shadowed by the stand-ins, run quickshell with the Omarchy config)"
+  others=$(grep -Rl 'quickshell -n -p\|qs -n -p' "$omarchy/bin" 2>/dev/null | xargs -r -n1 basename | grep -vE '^omarchy-(launch|restart)-shell$' || true)
   check test -z "$others"
 else
   echo "SKIP: Omarchy is not installed here (call chain not checked)"

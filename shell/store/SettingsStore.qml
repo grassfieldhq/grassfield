@@ -342,6 +342,8 @@ Scope {
     // The Mist's level (Settings > Appearance > Material; cahier des charges Q-8, docs/design-system.md section 4.2): "opaque",
     // "mist" (the default) or "light" (Light Mist).
     readonly property string mistLevel: read("material.level")
+    // This computer draws without a graphics card and the shell lowered the effects once (services/Drawing.qml).
+    readonly property bool materialLowered: read("material.lowered")
     readonly property bool reduceTransparency: read("accessibility.reduceTransparency")
     readonly property bool reduceMotion: read("accessibility.reduceMotion")
     readonly property bool increaseContrast: read("accessibility.increaseContrast")
@@ -563,7 +565,8 @@ Scope {
     readonly property string captureMode: read("capture.mode")
     // Save to (capture.location; capture.saveTo is the older key, read only while location is absent: CaptureLocation.effective,
     // which keeps its documents, clipboard and preview and moves its desktop, the old default, to the Screenshots folder).
-    readonly property string captureLocation: CaptureLocation.effective(rawValue("capture.location"), rawValue("capture.saveTo"), root.unsafeFile)
+    readonly property string captureLocation: CaptureLocation.effective(rawValue("capture.location"), rawValue("capture.saveTo"), root.unsafeFile, captureFolder)
+    readonly property string captureFolder: read("capture.folder")
     // The older key as the contract reads it (the settings vectors; nothing else reads it).
     readonly property string captureSaveTo: read("capture.saveTo")
     readonly property string captureTimer: read("capture.timer")
@@ -633,6 +636,14 @@ Scope {
 
     function setReduceMotion(value: bool): void {
         change("accessibility.reduceMotion", value);
+    }
+
+    // What a computer without a graphics card gets, or gives back (services/DrawingLogic.js): only these three keys.
+    function applyDrawing(changes: var): void {
+        for (const key of ["material.lowered", "material.level", "accessibility.reduceMotion"]) {
+            if (changes[key] !== undefined)
+                change(key, SettingsContract.normalize(key, changes[key]));
+        }
     }
 
     // A picture as the wallpaper: of `screen` when it has one of its own (WallpaperConfig.sourceOverridden), else of every display.

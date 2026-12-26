@@ -20,15 +20,6 @@ namespace gf::rim {
         return Box{.x = rx, .y = ry, .w = std::round(x + w - rx), .h = std::round(y + h - ry)};
     }
 
-    Box bottomLine(const Box& logical, int pt, float scale) {
-        const int t = widthPx(pt, scale);
-        if (t <= 0)
-            return Box{};
-        const Box    s = snap(logical, scale);
-        const double h = std::min(static_cast<double>(t), s.h);
-        return Box{.x = s.x, .y = s.y + s.h - h, .w = s.w, .h = h};
-    }
-
     int widthPx(int pt, float scale) {
         if (pt <= 0 || !(scale > 0.F))
             return 0;

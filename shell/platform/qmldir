@@ -23,3 +23,4 @@ singleton PanelRotation 1.0 PanelRotation.qml
 singleton Displays 1.0 Displays.qml
 singleton SessionConfig 1.0 SessionConfig.qml
 HyprQuery 1.0 HyprQuery.qml
+SessionKeys 1.0 SessionKeys.qml

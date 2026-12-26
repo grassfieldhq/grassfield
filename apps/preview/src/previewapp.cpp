@@ -10,10 +10,18 @@
 #include "controlsside.h"
 #include "density.h"
 #include "../../../ui/i18n/translationloader.h"
+#include "filelogic.h"
+#include "imagerotate.h"
+#include "shownwatch.h"
 
 #include <QBuffer>
 #include <QClipboard>
 #include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDBusUnixFileDescriptor>
 #include <QDebug>
 #include <QGuiApplication>
 #include <QMutexLocker>
@@ -22,6 +30,7 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QImageReader>
+#include <QImageWriter>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
@@ -30,23 +39,31 @@
 #include <QPainter>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QTextDocument>
+#include <QTransform>
 #include <QStandardPaths>
 
 #include <memory>
 
+#include <fcntl.h>
 #include <sys/resource.h>
+#include <unistd.h>
 
 namespace {
+
+// A JPEG larger than this is not read whole to see whether its end is there.
+constexpr qint64 kMaxCheckedJpeg = 64LL * 1024 * 1024;
 
 QString configFile()
 {
     return grassfield::apps::runmode::configDir() + QStringLiteral("/grassfield.json");
 }
 
+// One rule for sizes everywhere: Files' (units of 1000), so one file has one weight (audit of 2026-12-26, A7-05).
 QString sizeText(qint64 bytes)
 {
-    return QLocale().formattedDataSize(bytes, 1, QLocale::DataSizeIecFormat);
+    return FileLogic::formatSize(bytes);
 }
 
 // Size of the image as displayed (EXIF rotation by 90 degrees swaps the sides); invalid when unknown.
@@ -66,12 +83,11 @@ QByteArray recognitionImage(const QString &path)
 {
     QImageReader reader(path);
     reader.setAutoTransform(true);
-    const QSize native = displaySize(reader);
-    if (native.isValid() && !preview::imageSizeAllowed(native))
+    const QSize raw = reader.size();
+    if (raw.isValid() && !preview::reducedSize(reader.format(), raw).isValid())
         return {};
     // Decoded at the tools' size where the format can (JPEG scales while decoding: a 48 MP photo costs a fraction of its
     // full decode, P5). The box is square: the rotation applied after it changes nothing.
-    const QSize raw = reader.size();
     if (raw.isValid() && !reader.supportsAnimation()
         && (raw.width() > preview::kRecognitionMaxSide || raw.height() > preview::kRecognitionMaxSide))
         reader.setScaledSize(raw.scaled(preview::kRecognitionMaxSide, preview::kRecognitionMaxSide, Qt::KeepAspectRatio));
@@ -101,10 +117,9 @@ QImage printImage(const QString &path)
 {
     QImageReader reader(path);
     reader.setAutoTransform(true);
-    const QSize native = displaySize(reader);
-    if (native.isValid() && !preview::imageSizeAllowed(native))
-        return {};
     const QSize raw = reader.size();
+    if (raw.isValid() && !preview::reducedSize(reader.format(), raw).isValid())
+        return {};
     if (raw.isValid() && !reader.supportsAnimation() && (raw.width() > kPrintMaxSide || raw.height() > kPrintMaxSide))
         reader.setScaledSize(raw.scaled(kPrintMaxSide, kPrintMaxSide, Qt::KeepAspectRatio));
     QImage image = reader.read();
@@ -145,7 +160,7 @@ QByteArray printPdf(const QString &path, preview::Kind kind, const QString &titl
         const QByteArray bytes = file.read(preview::kMaxTextBytes + 1);
         if (!preview::textSizeAllowed(bytes.size()))
             return {};
-        const QString text = QString::fromUtf8(bytes);
+        const QString text = preview::decodeText(bytes);
         PrintTextDocument document;
         if (preview::isMarkdown(path) && text.size() <= preview::kMaxMarkdownChars) {
             document.setDefaultFont(QFontDatabase::systemFont(QFontDatabase::GeneralFont));
@@ -159,18 +174,81 @@ QByteArray printPdf(const QString &path, preview::Kind kind, const QString &titl
     return ok ? out : QByteArray();
 }
 
-QVariantList filesFor(const QStringList &paths, const PreviewApp *app)
+QVariantMap fileEntry(const QString &path, preview::Kind kind, const PreviewApp *app)
+{
+    return QVariantMap{{QStringLiteral("path"), path},
+                       {QStringLiteral("name"), QFileInfo(path).fileName()},
+                       {QStringLiteral("url"), QUrl::fromLocalFile(path)},
+                       {QStringLiteral("kind"), preview::kindName(kind)},
+                       {QStringLiteral("token"), app->tokenFor(path)}};
+}
+
+// `opened`: the only file of a folder's list whose content is read for its kind, the thousands beside it by their names.
+QVariantList filesFor(const QStringList &paths, const PreviewApp *app, const QString &opened = {})
 {
     QVariantList files;
-    for (const QString &p : paths) {
-        const QFileInfo info(p);
-        files.append(QVariantMap{{QStringLiteral("path"), p},
-                                 {QStringLiteral("name"), info.fileName()},
-                                 {QStringLiteral("url"), QUrl::fromLocalFile(p)},
-                                 {QStringLiteral("kind"), preview::kindName(preview::classify(p))},
-                                 {QStringLiteral("token"), app->tokenFor(p)}});
-    }
+    files.reserve(paths.size());
+    for (const QString &p : paths)
+        files.append(fileEntry(p, opened.isEmpty() || p == opened ? preview::classify(p) : preview::classifyByName(p), app));
     return files;
+}
+
+// A picture as the viewer shows it: the first frame, EXIF orientation applied, turned by `turns` more quarter turns, within the caps
+// (a JPEG over them smaller). Null when it cannot be decoded.
+QImage shownImage(const QString &path, int turns)
+{
+    if (preview::vectorTooLarge(path, QFileInfo(path).size()))
+        return {};
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const QSize raw = reader.size();
+    if (raw.isValid()) {
+        const QSize size = preview::reducedSize(reader.format(), raw);
+        if (!size.isValid())
+            return {};
+        if (size != raw)
+            reader.setScaledSize(size);
+    }
+    const QImage image = reader.read();
+    if (image.isNull() || !preview::imageSizeAllowed(image.size()))
+        return {};
+    return turns % 4 == 0 ? image : image.transformed(QTransform().rotate(90 * (turns % 4)));
+}
+
+// `image` written whole as `format` beside `beside`, under the first free name after its own ("Photo 2.jpg"): the file's name, or ""
+// (nothing is left then). The name is taken first, by an empty file nobody else can have made, and the picture replaces that file in
+// one step once it is on the disk.
+QString saveBeside(const QImage &image, const QByteArray &format, const QString &beside)
+{
+    const QFileInfo info(beside);
+    const QString suffix = format == "jpeg" ? QStringLiteral("jpg") : QString::fromLatin1(format);
+    for (int n = 2; n < 1000; ++n) {
+        const QString path = info.absolutePath() + QLatin1Char('/') + info.completeBaseName() + QLatin1Char(' ') + QString::number(n) + QLatin1Char('.') + suffix;
+        const int fd = ::open(QFile::encodeName(path).constData(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
+        if (fd < 0) {
+            if (errno == EEXIST)
+                continue;
+            qWarning("preview: cannot make a file in that folder");
+            return {};
+        }
+        ::close(fd);
+        QSaveFile file(path);
+        bool ok = file.open(QIODevice::WriteOnly);
+        if (ok) {
+            QImageWriter writer(&file, format);
+            if (format != "png")
+                writer.setQuality(92);
+            ok = writer.write(image);
+            if (!ok)
+                qWarning("preview: the copy could not be written: %s", qPrintable(writer.errorString()));
+        }
+        if (ok && file.commit())
+            return QFileInfo(path).fileName();
+        file.cancelWriting();
+        QFile::remove(path);
+        return {};
+    }
+    return {};
 }
 
 } // namespace
@@ -186,6 +264,7 @@ PreviewApp::PreviewApp(const QStringList &paths, const QStringList &errors, bool
     m_files = filesFor(paths, this);
     m_firstPath = paths.value(m_startIndex);
     m_inspectPool.setMaxThreadCount(1);
+    m_editPool.setMaxThreadCount(1);
     m_snippetPool.setMaxThreadCount(1);
     readPower();
     // Appearance follows grassfield.json (read only), like every Grassfield surface.
@@ -234,6 +313,7 @@ PreviewApp::~PreviewApp()
     m_snippetPool.clear();
     m_inspectPool.waitForDone();
     m_snippetPool.waitForDone();
+    m_editPool.waitForDone(); // a turn or a copy the person asked for is written, however soon the window closed
     cancelBrowse();
     // No recognition answers once the backend goes: the tools are killed, the decoders joined (each finishes its one image).
     m_decoding.clear();
@@ -296,9 +376,9 @@ void PreviewApp::startBrowse(preview::BrowseKinds kinds)
     // Decided before the window closes: no result is applied after the application started to quit.
     connect(qApp, &QCoreApplication::aboutToQuit, this, &PreviewApp::cancelBrowse, Qt::DirectConnection);
     m_worker = QThread::create([this, path, kinds] {
-        const preview::Browse browse = preview::browseFolder(path, kinds, preview::filesSortSpec(), &m_cancel);
-        // The per-file kind (content sniffing) is also off the GUI thread.
-        const QVariantList files = m_cancel ? QVariantList() : filesFor(browse.paths, this);
+        const preview::Browse browse = preview::browseFolder(path, kinds, preview::filesSortSpec(QFileInfo(path).absolutePath()), &m_cancel);
+        // The entries are made off the GUI thread too.
+        const QVariantList files = m_cancel ? QVariantList() : filesFor(browse.paths, this, path);
         if (!m_cancel)
             QMetaObject::invokeMethod(this, [this, browse, files] { applyBrowse(browse, files); }, Qt::QueuedConnection);
     });
@@ -309,15 +389,20 @@ void PreviewApp::applyBrowse(const preview::Browse &browse, const QVariantList &
 {
     m_listing = false;
     if (browse.paths.size() > 1) {
-        {
-            const QMutexLocker lock(&m_lock);
-            m_paths = browse.paths;
-        }
-        m_files = files;
         m_startIndex = browse.index;
-        emit filesChanged();
+        setList(browse.paths, files);
     }
     emit listingChanged();
+}
+
+void PreviewApp::setList(const QStringList &paths, const QVariantList &files)
+{
+    {
+        const QMutexLocker lock(&m_lock);
+        m_paths = paths;
+    }
+    m_files = files;
+    emit filesChanged();
 }
 
 void PreviewApp::readAppearance()
@@ -474,7 +559,11 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
     out[QStringLiteral("modified")] = grassfield::apps::shortDateTime(info.lastModified());
     out[QStringLiteral("folder")] = info.absolutePath();
     if (!info.isFile() || !info.isReadable()) {
-        out[QStringLiteral("error")] = tr("This file cannot be read.");
+        out[QStringLiteral("error")] = info.exists() ? tr("This file cannot be read.") : tr("This file can’t be found. It may have been moved or deleted.");
+        return out;
+    }
+    if (info.size() == 0) {
+        out[QStringLiteral("error")] = tr("This file is empty.");
         return out;
     }
     switch (kind) {
@@ -487,7 +576,7 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
         QImageReader reader(path);
         reader.setAutoTransform(true);
         if (!reader.canRead()) {
-            out[QStringLiteral("error")] = tr("This image cannot be decoded.");
+            out[QStringLiteral("error")] = tr("This picture can’t be read. The file may be damaged.");
             return out;
         }
         QSize size = displaySize(reader);
@@ -504,12 +593,14 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
             if (probe.isNull()) {
                 // The decoder's own words go to the journal; the view says the written sentence (UI audit 2026-12-09, 10.6).
                 qWarning().noquote() << "preview: decoding failed:" << reader.errorString();
-                out[QStringLiteral("error")] = tr("This image cannot be decoded.");
+                out[QStringLiteral("error")] = tr("This picture can’t be read. The file may be damaged.");
                 return out;
             }
             size = probe.size();
         }
-        if (!preview::imageSizeAllowed(size)) {
+        // A JPEG over the limits is read smaller; its true size stays the one that is said.
+        const QSize decoded = preview::reducedSize(reader.format(), size);
+        if (!decoded.isValid()) {
             out[QStringLiteral("error")] = tr("This image is too large to preview (%1 × %2 pixels; limit %3 per side and %4 MB in memory).")
                                                .arg(size.width()).arg(size.height()).arg(preview::kMaxImageSide).arg(preview::kAllocationLimitMb);
             return out;
@@ -517,6 +608,12 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
         // QTiffHandler only knows the number of directories after the first query: ask twice.
         const int firstCount = reader.imageCount();
         const int frames = qMax(1, qMax(firstCount, reader.imageCount()));
+        out[QStringLiteral("reduced")] = decoded != size;
+        if (reader.format() == "jpeg" && info.size() <= kMaxCheckedJpeg) {
+            QFile whole(path);
+            if (whole.open(QIODevice::ReadOnly) && preview::jpegIsCut(whole.readAll()))
+                out[QStringLiteral("note")] = tr("This picture is damaged: the end of the file is missing.");
+        }
         out[QStringLiteral("width")] = size.width();
         out[QStringLiteral("height")] = size.height();
         out[QStringLiteral("frames")] = frames;
@@ -525,26 +622,25 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
         return out;
     }
     case preview::Kind::Text: {
-        if (!preview::textSizeAllowed(info.size())) {
-            out[QStringLiteral("error")] = tr("This file is too large to preview (%1; limit %2).")
-                                               .arg(sizeText(info.size()), sizeText(preview::kMaxTextBytes));
-            return out;
-        }
         QFile f(path);
         if (!f.open(QIODevice::ReadOnly)) {
             out[QStringLiteral("error")] = tr("This file cannot be read.");
             return out;
         }
-        const QByteArray data = f.read(preview::kMaxTextBytes + 1);
+        // The first part of a long text, to the end of a line, and a word about the rest.
+        QByteArray data = f.read(preview::kMaxTextBytes + 1);
         if (!preview::textSizeAllowed(data.size())) {
-            out[QStringLiteral("error")] = tr("This file is too large to preview.");
-            return out;
+            data.truncate(preview::kMaxTextBytes);
+            if (const qsizetype line = data.lastIndexOf('\n'); line > preview::kMaxTextBytes / 2)
+                data.truncate(line + 1);
+            out[QStringLiteral("cut")] = true;
+            out[QStringLiteral("note")] = tr("Only the beginning is shown: %1 of %2.").arg(sizeText(data.size()), sizeText(info.size()));
         }
         if (preview::looksBinary(data.left(8192))) {
             out[QStringLiteral("error")] = tr("This file is not text.");
             return out;
         }
-        const QString text = QString::fromUtf8(data);
+        const QString text = preview::decodeText(data);
         out[QStringLiteral("text")] = text;
         // A Markdown document shows rendered (Quick Look), its pictures checked here and served by the image provider
         // under a token, like the files of the list; one past kMaxMarkdownChars shows its source.
@@ -779,7 +875,8 @@ bool PreviewApp::canPrint(int index) const
     if (path.isEmpty())
         return false;
     const preview::Kind kind = preview::classify(path);
-    return kind == preview::Kind::Image || kind == preview::Kind::Pdf || kind == preview::Kind::Text;
+    // Not the beginning alone of a long text: a print is the whole document.
+    return kind == preview::Kind::Image || kind == preview::Kind::Pdf || (kind == preview::Kind::Text && QFileInfo(path).size() <= preview::kMaxTextBytes);
 }
 
 void PreviewApp::useAsWallpaper(int index) const
@@ -844,6 +941,265 @@ bool PreviewApp::printFile(int index)
     return true;
 }
 
+QVariantMap PreviewApp::refusal() const
+{
+    if (m_refusal.isEmpty())
+        return {};
+    const QString text = m_refusal == QLatin1String("missing") ? tr("This file can’t be found. It may have been moved or deleted.")
+        : m_refusal == QLatin1String("remote")               ? tr("Only the files of this computer can be shown here.")
+                                                             : tr("This is not a file that can be shown.");
+    return {{QStringLiteral("title"), m_refused}, {QStringLiteral("text"), text}};
+}
+
+void PreviewApp::setRefusal(const QString &kind, const QString &name)
+{
+    m_refusal = kind;
+    m_refused = name;
+}
+
+QString PreviewApp::actionPath(int index) const
+{
+    const QString path = pathAt(index);
+    const QFileInfo info(path);
+    return !path.isEmpty() && info.isAbsolute() && info.isFile() && !preview::isSystemPath(info.canonicalFilePath()) ? path : QString();
+}
+
+void PreviewApp::copyImage(int index, int turns)
+{
+    const QString path = actionPath(index);
+    if (path.isEmpty() || preview::classify(path) != preview::Kind::Image)
+        return;
+    m_editPool.start([this, path, turns] {
+        const QImage image = shownImage(path, turns);
+        QMetaObject::invokeMethod(this, [this, path, image] {
+            if (image.isNull()) {
+                emit actionFailed(QStringLiteral("copy"), QFileInfo(path).fileName());
+                return;
+            }
+            auto *data = new QMimeData;
+            data->setImageData(image);
+            data->setUrls({QUrl::fromLocalFile(path)});
+            QGuiApplication::clipboard()->setMimeData(data);
+            emit copied();
+        }, Qt::QueuedConnection);
+    });
+}
+
+bool PreviewApp::trashFile(int index)
+{
+    const QString path = actionPath(index);
+    if (path.isEmpty())
+        return false;
+    if (grassfield::apps::runmode::dev()) {
+        qInfo("dev guard: a file is not moved to the person's own Trash");
+        return false;
+    }
+    if (!QFile::moveToTrash(path)) {
+        emit actionFailed(QStringLiteral("trash"), QFileInfo(path).fileName());
+        return false;
+    }
+    QStringList paths;
+    {
+        const QMutexLocker lock(&m_lock);
+        paths = m_paths;
+    }
+    paths.removeAt(index);
+    QVariantList files = m_files;
+    files.removeAt(index);
+    setList(paths, files);
+    return true;
+}
+
+void PreviewApp::openWith(int index)
+{
+    const QString path = actionPath(index);
+    if (path.isEmpty() || grassfield::apps::runmode::dev())
+        return;
+    const QString name = QFileInfo(path).fileName();
+    const int fd = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_CLOEXEC | O_NOCTTY);
+    if (fd < 0) {
+        emit actionFailed(QStringLiteral("open"), name);
+        return;
+    }
+    QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.portal.Desktop"), QStringLiteral("/org/freedesktop/portal/desktop"),
+                                                       QStringLiteral("org.freedesktop.portal.OpenURI"), QStringLiteral("OpenFile"));
+    call << QString() << QVariant::fromValue(QDBusUnixFileDescriptor(fd)) << QVariantMap{{QStringLiteral("ask"), true}};
+    ::close(fd); // the message holds its own
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(call), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, name](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        if (w->isError()) {
+            qWarning().noquote() << "preview: the portal did not open the file:" << w->error().name();
+            emit actionFailed(QStringLiteral("open"), name);
+        }
+    });
+}
+
+void PreviewApp::showInFiles(int index)
+{
+    const QString path = actionPath(index);
+    if (!path.isEmpty() && !grassfield::apps::runmode::dev())
+        grassfield::apps::startApplication(QStringLiteral("gio"), {QStringLiteral("open"), QFileInfo(path).absolutePath()});
+}
+
+bool PreviewApp::localSendAvailable() const
+{
+    return !QStandardPaths::findExecutable(QStringLiteral("localsend")).isEmpty() && !QStandardPaths::findExecutable(QStringLiteral("systemd-run")).isEmpty();
+}
+
+// Omarchy's invocation, as Files' Share (apps/files/qml/ShareLogic.js LOCALSEND_ARGV): the path is absolute, so it is no option.
+void PreviewApp::sendWithLocalSend(int index)
+{
+    const QString path = actionPath(index);
+    if (path.isEmpty() || !localSendAvailable() || grassfield::apps::runmode::dev())
+        return;
+    if (!QProcess::startDetached(QStringLiteral("systemd-run"), {QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"),
+                                                                 QStringLiteral("localsend"), QStringLiteral("--headless"), QStringLiteral("send"), path}))
+        emit actionFailed(QStringLiteral("open"), QFileInfo(path).fileName());
+}
+
+bool PreviewApp::canRotateFile(int index) const
+{
+    const QString path = actionPath(index);
+    if (path.isEmpty() || !QFileInfo(path).isWritable())
+        return false;
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) && file.size() <= ImageRotate::kMaxFileSize && ImageRotate::methodForContent(file.read(64 * 1024)) != ImageRotate::Method::None
+        && ImageRotate::methodFor(QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension).name().toLatin1()) != ImageRotate::Method::None;
+}
+
+void PreviewApp::rotateFile(int index, bool clockwise)
+{
+    const QString path = actionPath(index);
+    if (path.isEmpty())
+        return;
+    m_editPool.start([this, path, clockwise] {
+        const QString why = ImageRotate::rotate(path, QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension).name().toLatin1(), clockwise);
+        QMetaObject::invokeMethod(this, [this, path, why] {
+            // What was decoded of the picture before is not it any more.
+            m_decodedImages.removeIf([&path](const auto &kept) { return kept.first == path; });
+            emit rotated(path, why);
+            if (!why.isEmpty()) {
+                qWarning().noquote() << "preview: not turned:" << why;
+                emit actionFailed(QStringLiteral("rotate"), QFileInfo(path).fileName());
+            }
+        }, Qt::QueuedConnection);
+    });
+}
+
+QStringList PreviewApp::imageFormats() const
+{
+    QStringList out;
+    const QList<QByteArray> writable = QImageWriter::supportedImageFormats();
+    for (const char *format : {"jpeg", "png", "webp"}) {
+        if (writable.contains(format))
+            out << QString::fromLatin1(format);
+    }
+    return out;
+}
+
+void PreviewApp::saveCopy(int index, const QVariantMap &options)
+{
+    const QString path = actionPath(index);
+    const QByteArray format = options.value(QStringLiteral("format")).toString().toLatin1();
+    if (path.isEmpty() || preview::classify(path) != preview::Kind::Image || !imageFormats().contains(QString::fromLatin1(format)))
+        return;
+    m_editPool.start([this, path, options, format] {
+        const QString name = [&] {
+            QImage image = shownImage(path, options.value(QStringLiteral("turns")).toInt());
+            const QRect part(options.value(QStringLiteral("x")).toInt(), options.value(QStringLiteral("y")).toInt(), options.value(QStringLiteral("w")).toInt(),
+                             options.value(QStringLiteral("h")).toInt());
+            if (!part.isEmpty())
+                image = image.copy(part.intersected(image.rect()));
+            const int width = options.value(QStringLiteral("width")).toInt();
+            if (width > 0 && width != image.width() && !image.isNull()) {
+                const QSize size(width, qMax(1, qRound(double(image.height()) * width / image.width())));
+                if (!preview::imageSizeAllowed(size))
+                    return QString();
+                image = image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+            }
+            if (image.isNull())
+                return QString();
+            // A JPEG has no transparency: on white, as paper.
+            if (format == "jpeg" && image.hasAlphaChannel()) {
+                QImage flat(image.size(), QImage::Format_RGB32);
+                flat.fill(Qt::white);
+                QPainter painter(&flat);
+                painter.drawImage(0, 0, image);
+                painter.end();
+                image = flat;
+            }
+            return saveBeside(image, format, path);
+        }();
+        QMetaObject::invokeMethod(this, [this, path, name] {
+            if (name.isEmpty()) {
+                emit actionFailed(QStringLiteral("save"), QFileInfo(path).fileName());
+                return;
+            }
+            QStringList paths;
+            {
+                const QMutexLocker lock(&m_lock);
+                paths = m_paths;
+            }
+            const int at = int(paths.indexOf(path)) + 1;
+            const QString made = QFileInfo(path).absolutePath() + QLatin1Char('/') + name;
+            paths.insert(at, made);
+            QVariantList files = m_files;
+            files.insert(at, fileEntry(made, preview::Kind::Image, this));
+            setList(paths, files);
+            emit saved(name, at);
+        }, Qt::QueuedConnection);
+    });
+}
+
+void PreviewApp::keepAwake(QWindow *window, bool on)
+{
+    if (window && !m_watched.contains(window)) {
+        m_watched.insert(window);
+        connect(window, &QObject::destroyed, this, [this, window] {
+            m_watched.remove(window);
+            m_awakeShown = false;
+            applyAwake();
+        });
+        new grassfield::apps::ShownWatch(window, [this](bool shown) {
+            m_awakeShown = shown;
+            applyAwake();
+        });
+    }
+    m_awakeWanted = on;
+    applyAwake();
+}
+
+void PreviewApp::applyAwake()
+{
+    const bool on = m_awakeWanted && m_awakeShown;
+    if (on == (m_awakeCookie != 0) || m_awakeCookie < 0) // while the answer is on its way, it decides
+        return;
+    const auto call = [](const QString &method) {
+        return QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.ScreenSaver"), QStringLiteral("/org/freedesktop/ScreenSaver"),
+                                              QStringLiteral("org.freedesktop.ScreenSaver"), method);
+    };
+    if (!on) {
+        QDBusMessage release = call(QStringLiteral("UnInhibit"));
+        release << quint32(m_awakeCookie);
+        m_awakeCookie = 0;
+        QDBusConnection::sessionBus().asyncCall(release);
+        return;
+    }
+    QDBusMessage ask = call(QStringLiteral("Inhibit"));
+    ask << QStringLiteral("org.grassfield.Preview") << tr("A film or a slideshow is playing");
+    m_awakeCookie = -1;
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(ask), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusPendingReply<quint32> reply = *w;
+        // Without the service (another session) nothing is held: the next change asks again.
+        m_awakeCookie = reply.isError() ? 0 : qint64(reply.value());
+        if (m_awakeCookie != 0)
+            applyAwake(); // stopped meanwhile
+    });
+}
+
 // Always on Qt Quick's image reader thread: a TextEdit's rich-text picture (a Markdown document's) asks a plain provider on
 // the window's thread (measured 2026-11-22, Qt 6.12: "requestImage on GUI thread"; with this flag, on a worker). The Image
 // items that use it already load asynchronously, so for them nothing changes.
@@ -898,7 +1254,8 @@ QImage PreviewImageProvider::requestImage(const QString &id, QSize *size, const 
     const int frame = thumbnail ? 0 : id.left(slash).toInt(&okFrame);
     // The last part is the file's token, not its place in the list: the folder listing moves the opened file to another
     // index, and the same file must keep the same URL (no second decode, no cached picture under another file's name).
-    const int token = id.mid(slash + 1).toInt(&okIndex);
+    // (A thumbnail asked again after a turn has "?<n>" after it, only so that no cached picture answers.)
+    const int token = id.mid(slash + 1).section(QLatin1Char('?'), 0, 0).toInt(&okIndex);
     if (slash < 0 || (!thumbnail && !okFrame) || !okIndex || frame < 0 || token < 0)
         return {};
     const QString path = m_app->pathForToken(token);
@@ -909,8 +1266,13 @@ QImage PreviewImageProvider::requestImage(const QString &id, QSize *size, const 
     if (!reader.canRead() || (frame > 0 && !reader.jumpToImage(frame)))
         return {};
     const QSize native = displaySize(reader);
-    if (native.isValid() && !preview::imageSizeAllowed(native))
-        return {};
+    if (native.isValid()) {
+        const QSize decoded = preview::reducedSize(reader.format(), reader.size());
+        if (!decoded.isValid())
+            return {};
+        if (decoded != reader.size())
+            reader.setScaledSize(decoded);
+    }
     // A thumbnail is decoded at its size where the format can (JPEG scales while decoding): a folder of large photos
     // stays cheap. The scaled size is for the stored (not yet rotated) image; the rotation keeps the aspect ratio.
     if (thumbnail && requestedSize.isValid() && !reader.supportsAnimation()) {

@@ -18,12 +18,15 @@
 #include "plancheck.h"
 #include "removal.h"
 #include "storemodel.h"
+#include "storesearch.h"
 #include "systemupdate.h"
 #include "storeview.h"
 
 #include <QDateTime>
 #include <QFileSystemWatcher>
+#include <QJsonObject>
 #include <QLocale>
+#include <QNetworkInformation>
 #include <QObject>
 #include <QSet>
 #include <QThreadPool>
@@ -42,6 +45,16 @@ namespace grassfield::store {
 inline const QString kGetFlatpakApp = QStringLiteral("store:flatpak");
 // Update All of the Flatpak group (step 4): the operation of all the Flathub updates at once.
 inline const QString kFlatpakUpdatesApp = QStringLiteral("store:flatpak-updates");
+// The translations the installed apps lack (translations.h; Settings > General > Language & Region asks for them): the
+// operation of all of them.
+inline const QString kTranslationsApp = QStringLiteral("store:translations");
+
+// What a package's application entry shows: the entry, and its name, comment and icon (a file, or "").
+struct PackageLauncher {
+    QString id;
+    LocalizedText name, comment;
+    QString icon;
+};
 
 // Everything one load read and made; never changed once built (StoreApp::entry points into `catalog`).
 struct Snapshot {
@@ -61,6 +74,8 @@ struct Snapshot {
     QSet<QString> foreign;          // packages no repository has (pacman -Qm)
     QSet<QString> foreignWithEntry; // those of them that own an application entry
     QHash<QString, QStringList> entries; // package -> the desktop ids of its entries in /usr/share/applications
+    QHash<QString, PackageLauncher> launchers; // package -> what its launcher shows (of several, the one that names the whole)
+    QSet<QString> hiddenEntries;               // packages whose every entry the launcher hides: parts of the system, not apps
     DenyList deny;                       // what is never removed (removal.h)
     QList<view::WebAppEntry> webApps;
     // Flathub (step 3c), while its switch is on and flatpak is there: its AppStream in the user's installation, the apps
@@ -77,7 +92,18 @@ struct Snapshot {
     QList<StoreApp> apps;
     QHash<QString, int> index; // app id -> apps
     QHash<QString, QString> tints; // app id -> hero tint (#rrggbb)
+    // The search's words (storesearch.h): English, and the session's language when it is another.
+    QList<SearchEntry> searchEn, searchLocal;
     bool pacmanRead = false;
+    QSet<QString> installedNames() const // of the repositories' packages
+    {
+        QSet<QString> out;
+        for (const SyncPackage &p : sync) {
+            if (p.installed)
+                out.insert(p.name);
+        }
+        return out;
+    }
     const QList<CatalogCategory> &categories() const { return catalog ? catalog->categories : fallback.categories; }
 };
 
@@ -175,6 +201,8 @@ public:
     // A category's apps, by name; kind "" for all, else only that source.
     Q_INVOKABLE QVariantList categoryApps(const QString &id, const QString &kind = QString()) const;
     Q_INVOKABLE QVariantList search(const QString &query) const;
+    // The Edit menu's Emoji & Characters… (apps/shellcall.h).
+    Q_INVOKABLE void openEmojiPanel();
     // The search off the GUI thread (SR6, SU-06 note): the snapshot's model searched on a worker, answered by searchResults
     // with the same query; an answer to a query asked before the latest one is dropped (never shown over a newer one).
     Q_INVOKABLE void searchAsync(const QString &query);
@@ -250,17 +278,20 @@ public:
     Q_INVOKABLE bool install(const QString &id);
     // The running operation as an ongoing activity in the menu bar (ADR-0052): "op-<id>" -> "Installing “App”", its count
     // ("2 of 5") and bar, and Stop while it can be stopped; none while nothing runs (a waiting queue shows nothing).
-    static QHash<QString, apps::OngoingActivity> ongoingActivities(const QVariantList &operations);
+    // `hidden`: no window of the Store is shown; then the first one that waits shows too.
+    static QHash<QString, apps::OngoingActivity> ongoingActivities(const QVariantList &operations, bool hidden = false);
     Q_INVOKABLE bool uninstall(const QString &id);
     // A Flatpak's Update, or Update All of the group (kFlatpakUpdatesApp), with the plan made last for it: the refs it checked.
     Q_INVOKABLE bool update(const QString &id);
     Q_INVOKABLE bool removeWaiting(const QString &operationId);
-    // The running Flatpak install stops (the ring's square, SD26); false when it cannot.
+    // The running install stops (the ring's square, the menu bar's Stop; SD26): a Flatpak's, or a repository app's while pacman
+    // only downloads; one that waits leaves the queue. False when it cannot.
     Q_INVOKABLE bool stopOperation(const QString &operationId);
     Q_INVOKABLE void dismiss(const QString &id);
     // Open (SR21): the app's entry through uwsm (ADR-0011), a web app by omarchy-launch-webapp; false when it did not start.
     Q_INVOKABLE bool open(const QString &id);
-    // Ctrl+Q: quits at once, or once the running operation ended (the window closes meanwhile; waiting ones are dropped).
+    // Ctrl+Q: quits at once, or once the running operation and those that wait ended (the window closes meanwhile; the menu bar
+    // shows them, a notification how each ended).
     Q_INVOKABLE void quitWhenIdle();
     // The Store asked for again (a second launch handed over its page, SD35): the window is back, so the quit Ctrl+Q or the
     // closed window asked for is off; the running operation ends with the window still there.
@@ -270,11 +301,17 @@ public:
     // "Open Software Update" of a refused plan (SR15): Settings at General, where Software Update lives (ADR-0033); false
     // when it did not start (in a dev session only through the fake program).
     Q_INVOKABLE bool openSoftwareUpdate();
+    // Settings > General > Storage, for an install that found no room.
+    Q_INVOKABLE bool openStorage();
     // "Update, Then Install" (ADR-0080 s3): Software Update's runner, then a new plan of this app, then its install; an AUR
     // app asks again with its new plan (confirmAfterUpdate). One at a time, and never while an operation runs. The run shows
     // in `operations` (path "update"), a run that did not finish in `results`.
     Q_INVOKABLE bool updateThenInstall(const QString &id);
     bool canUpdateFirst() const { return m_systemUpdate && m_systemUpdate->available(); }
+
+    // Whether a network counts as online: anything but none, or one with no way out of the local network (the one rule of
+    // docs/specs/ui.md, States). `linked`: a link is up, what decides when NetworkManager does not say.
+    static bool countsAsOnline(QNetworkInformation::Reachability reach, bool linked);
 
     // The first load; the window calls it once its first frame is up.
     void start();
@@ -321,6 +358,8 @@ protected:
     // The snapshot in use from now on. Protected for the unit tests (tst_storebackend), which hand it states a load
     // builds only from a signed catalog (its keys are tests/integration/store_catalog.sh's) or only for a moment.
     void apply(std::shared_ptr<const Snapshot> snapshot);
+    // The network as it is now (readNetwork, NetworkManager's word); protected for the same reason.
+    void networkMoved(bool online, bool metered);
 
 private:
     struct Job {
@@ -347,6 +386,7 @@ private:
     // Omarchy differs from the catalog's pins), source (its source cannot install yet); for the AUR, aurOff, repository,
     // aurProtected (a name of the deny list), listsMissing, aurUnchecked (the catalog does not pin its command).
     QString getBlock(const StoreApp &a) const;
+    QString helperBlock() const; // the root helper's part of it: dev, missing, or ""
     // "" when "Uninstall…" is offered for `a`, else why not (SR22): system, omarchy, grassfield, dependency, notApp,
     // notFromRepository, listsMissing, notInstalled, source, dev, missing, omarchyChanged.
     QString uninstallBlock(const StoreApp &a) const;
@@ -368,6 +408,11 @@ private:
     // Get Flatpak's plan (SD24): the flatpak package and what pacman adds with it, checked as a setup's (the pins, the
     // update lock, an unfinished update, the mirror), on a worker.
     void planGetFlatpak();
+    // The translations and the dictionary the installed apps lack, and their plan (kTranslationsApp).
+    QStringList installedApps() const;
+    QStringList translationsToAdd() const;
+    void planTranslations();
+    bool openSettings(const QString &section) const;
     // The AUR package an id names: an AUR page's, or a catalog app's whose source is the AUR ("" otherwise).
     QString aurName(const QString &id) const;
     AurConfig aurConfig() const;
@@ -459,6 +504,21 @@ private:
     void systemUpdated(const QString &result);
     void planAfterUpdate(const QString &id, const QString &kind, const QVariantMap &plan);
     void quitIfWaiting();
+    // A Store whose window was closed while operations ran or waited (quitWhenIdle): its end.
+    static bool windowShown();
+    void leave();
+    void dropWaiting();
+    void operationEnded(const QString &app, const QString &kind, const QString &name);
+    void notifyEnd(const QString &kind, const QString &name, const QString &outcome);
+    // Operations that are done while the system's new state is not read yet: app id -> what its button still shows, until the
+    // read (`job`, counted by m_jobs) that began after its end is in place.
+    struct Settling {
+        QString kind, name;
+        int job = 0;
+    };
+    QHash<QString, Settling> m_settling;
+    int m_jobs = 0;               // the reads of the system begun so far
+    bool m_addingFlathub = false; // the read that runs adds Flathub
     QHash<QString, InstallPlan> m_installPlans; // app id -> the plan its sheet showed
     QHash<QString, RemovePlan> m_removePlans;
     QHash<QString, AurPackage> m_aurPackages; // name -> what the AUR answered this run
@@ -503,5 +563,9 @@ private:
     QThreadPool m_updatePool; // Updates' jobs (step 4); with m_pool, after every other member: they wait for their jobs,
     QThreadPool m_pool;       // last member: waits for the jobs while the rest is still there; m_cancel stops their children
 };
+
+// `--translations`, for Settings: the names of the installed apps whose translation into `locale` could be installed
+// ({version: 1, apps: [name]}). Two reads of pacman, no network.
+QJsonObject translationsReport(const QString &locale);
 
 } // namespace grassfield::store

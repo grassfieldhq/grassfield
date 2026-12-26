@@ -15,6 +15,7 @@
 #include <netinet/in.h>
 #include <sstream>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/un.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -383,8 +384,10 @@ TEST(InspectKernel, AChildReadThroughItsDescriptorUntilItEnds)
     EXPECT_TRUE(pipeSeen);
     EXPECT_TRUE(listenSeen) << "no TCP listener on 127.0.0.1" << port;
     EXPECT_TRUE(localSeen);
-    if (geteuid() != 0) {
-        // Its parent (this test, the user's own) gives its stat; pid 1 (root's) refuses the descriptors (A1).
+    struct stat first{};
+    if (geteuid() != 0 && ::stat("/proc/1", &first) == 0 && first.st_uid != geteuid()) {
+        // Its parent (this test, the user's own) gives its stat; pid 1 (root's; in a container it can be the user's own) refuses the
+        // descriptors (A1).
         ProcessInspector init("/proc", getuid(), sysconf(_SC_CLK_TCK));
         std::ifstream f1("/proc/1/stat");
         std::stringstream t1;

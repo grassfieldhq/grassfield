@@ -11,6 +11,7 @@ import "ClientChrome.js" as ClientChrome
 import "Layout.js" as Layout
 import "V2.js" as V2
 import "Motion.js" as Motion
+import "../lib/PointerGate.js" as PointerGate
 import "DesktopRow.js" as DesktopRow
 import "../dock/Geometry.js" as DockGeometry
 import "../platform/WindowTiling.js" as WindowTiling
@@ -232,8 +233,26 @@ Variants {
         // The selection ring (the keyboard's place, a drop target, the chosen window) in the horizon line's colour where it holds
         // 3.5:1 on the Mist, else the text colour (docs/design-system.md sections 11 and 12.13; DesktopRow.ringColor).
         readonly property color ringColor: DesktopRow.ringColor(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
-        // The ring of a window, over the dimmed wallpaper (DesktopRow.windowRing).
-        readonly property color windowRingColor: DesktopRow.windowRing(Appearance.colors.accentLine,
+        // Where the pointer was last seen over a window, in the surface; null until it is seen after the Overview opens (PointerGate.js).
+        property var pointerAt: null
+
+        function pointerMoved(item: Item, x: real, y: real): bool {
+            const at = item.mapToItem(win.contentItem, x, y);
+            const moved = PointerGate.moved(win.pointerAt, at.x, at.y);
+            win.pointerAt = {x: at.x, y: at.y};
+            return moved;
+        }
+
+        Connections {
+            target: root.controller
+
+            function onOpenChanged(): void {
+                win.pointerAt = null;
+            }
+        }
+
+        // The ring of a window, over the dimmed wallpaper (DesktopRow.windowRing): one line, or two where the picture is too varied for one.
+        readonly property var windowRing: DesktopRow.windowRing(Appearance.colors.accentLine,
             Backdrop.wallpaperUnder(screenName, Qt.rect(0, Tokens.menubarHeight, modelData ? modelData.width : 0, modelData ? modelData.height - Tokens.menubarHeight : 0)),
             Appearance.effectiveTransparency > 0 ? Tokens.overviewBackdropOpacity : Tokens.overviewBackdropOpacityOpaque, Tokens.colorBrand.surface, Tokens.colorBrand.forest, Tokens.controlFocusRingMinContrast)
         // Renaming in place (cahier des charges § 6.4): the desktop whose name field is open (its workspace id, 0 for none) and the
@@ -394,6 +413,18 @@ Variants {
                 });
             else
                 root.controller.closeAnd(null);
+        }
+
+        // The window's layouts (TL26): the Overview closes on the window, then the popover of its zoom button opens, for every window, also
+        // one that draws its own bar (audit of 2026-12-25, A11-17).
+        function arrangeWindow(key: string): void {
+            const info = byKey[key];
+            if (info && Compositor.canTileHover)
+                root.controller.closeAnd({
+                    kind: "window",
+                    address: info.address,
+                    layouts: true
+                });
         }
 
         // Esc / backdrop: closes without a choice; the controller returns to the window that was active at open. An open name
@@ -761,6 +792,10 @@ Variants {
                         break;
                     case Qt.Key_Up:
                         c.arrow("up");
+                        break;
+                    case Qt.Key_Menu:
+                        // As the other button on the selected window.
+                        win.arrangeWindow(c.selected);
                         break;
                     case Qt.Key_Delete:
                     case Qt.Key_Backspace:
@@ -1371,11 +1406,12 @@ Variants {
 
                     // Selection / hover outline: one ring outside the window, the desktops' gap clear of it (UI audit 2026-11-05, LOW:
                     // one ring model for the windows and the desktops), in the horizon line's colour where it shows on the wallpaper
-                    // (win.windowRingColor).
+                    // (win.windowRing), with a second line round it where no colour shows on the whole picture.
                     SelectionRing {
                         objectName: "windowRing"
                         shapeRadius: Tokens.overviewThumbRadius
-                        ringColor: win.windowRingColor
+                        ringColor: win.windowRing.ring
+                        edgeColor: win.windowRing.edge ?? "transparent"
                         visible: thumb.isSelected
                     }
 
@@ -1386,9 +1422,11 @@ Variants {
 
                         anchors.fill: parent
                         hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        // The pointer chooses when it moves, not a window that comes under it at rest: opened with the keyboard, the
+                        // Overview keeps the window in use (audit of 2026-12-25, A3-35; the Switcher's SW6).
                         onEntered: {
-                            if (win.dragKey === "")
+                            if (win.pointerMoved(thumbMouse, mouseX, mouseY) && win.dragKey === "")
                                 root.controller.hoverSelect(thumb.key);
                         }
                         onPressed: mouse => {
@@ -1396,7 +1434,12 @@ Variants {
                             moved = false;
                         }
                         onPositionChanged: mouse => {
-                            if (!pressed)
+                            if (!pressed) {
+                                if (win.pointerMoved(thumbMouse, mouse.x, mouse.y) && win.dragKey === "" && root.controller.selected !== thumb.key)
+                                    root.controller.hoverSelect(thumb.key);
+                                return;
+                            }
+                            if (!(mouse.buttons & Qt.LeftButton))
                                 return;
                             const p = mapToItem(contentRoot, mouse.x, mouse.y);
                             const dx = p.x - pressAt.x;
@@ -1413,6 +1456,10 @@ Variants {
                             }
                         }
                         onReleased: mouse => {
+                            if (!moved && mouse.button === Qt.RightButton) {
+                                win.arrangeWindow(thumb.key);
+                                return;
+                            }
                             if (!moved) {
                                 win.activateWindow(thumb.key);
                                 return;

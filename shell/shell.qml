@@ -409,6 +409,10 @@ ShellRoot {
 
     // One degraded-mode notice when the compositor extension is absent; withdrawn if it loads later.
     property string degradedNoticeKey: ""
+    // The plain notice was shown because the tool had not answered in time: its answer still replaces it (A3-33).
+    property bool degradedProvisional: false
+    // The Hyprland whose missing extension was said while this session goes on (ExtensionStatus.early).
+    property string extensionEarlyVersion: ""
     // Why it is absent (ADR-0009 "Amendment 2026-10-23", GF-033): the session loads no build that is not made for the
     // Hyprland that runs. The rebuild tool says whether none is (--status); with the opt-in setting
     // windows.rebuildExtension the shell builds it once in the background (--session) and says how it went.
@@ -433,6 +437,35 @@ ShellRoot {
         }
     }
 
+    function takeExtensionStatus(text: string): void {
+        if (Capabilities.absent)
+            postDegradedNotice(text);
+        else
+            postEarlyNotice(text);
+    }
+
+    // pacman's database changed while the session goes on: is there an extension for the Hyprland now installed?
+    function checkExtensionEarly(): void {
+        if (Capabilities.pluginPresent && !extensionStatus.running && !extensionSession.running)
+            extensionStatus.running = true;
+    }
+
+    function postEarlyNotice(text: string): void {
+        const status = ExtensionStatus.parse(text);
+        const step = ExtensionStatus.early(status, Settings.windowsRebuildExtension, extensionEarlyVersion);
+        if (step === "")
+            return;
+        extensionVersion = ExtensionStatus.version(status);
+        extensionEarlyVersion = extensionVersion;
+        extensionStale = ExtensionStatus.notice(status) === "stale";
+        extensionRebuildTried = false; // another Hyprland than the one an earlier build was for
+        console.info("grassfield: no compositor extension for the installed Hyprland (" + step + ")");
+        if (step === "rebuild")
+            startExtensionRebuild("the setting");
+        else
+            Notifications.postInternalAction(qsTr("Keep your window title bars"), qsTr("%1 was installed, and Grassfield’s extension is not built for it yet. Click to build it now: a few minutes, in the background. Otherwise windows have no title bar after you log out.").arg(hyprlandName()), () => root.startExtensionRebuild("the notice"));
+    }
+
     // "Hyprland 0.56.2", or a generic name when the tool gave no version.
     function hyprlandName(): string {
         return extensionVersion !== "" ? qsTr("Hyprland %1").arg(extensionVersion) : qsTr("this version of Hyprland");
@@ -440,10 +473,14 @@ ShellRoot {
 
     // The notice for the --status answer (`text`, "" when the tool is not there or did not answer in time).
     function postDegradedNotice(text: string): void {
+        const inTime = extensionStatusLate.running;
         extensionStatusLate.stop();
-        if (!Capabilities.absent || degradedNoticeKey !== "")
-            return;
         const status = ExtensionStatus.parse(text);
+        if (!Capabilities.absent || degradedNoticeKey !== "" && !ExtensionStatus.replaces(degradedProvisional, status))
+            return;
+        if (degradedNoticeKey !== "")
+            Notifications.clear(degradedNoticeKey);
+        degradedProvisional = !inTime;
         // The choice is ExtensionStatus.degradedNotice (unit tested: a stale build never gets a text naming Hyprland).
         const key = ExtensionStatus.degradedNotice(status, Settings.windowsRebuildExtension, extensionRebuildTried);
         console.info("grassfield: degraded notice posted (compositor extension absent: " + ExtensionStatus.notice(status) + ")");
@@ -453,20 +490,20 @@ ShellRoot {
         switch (key) {
         case "stale-rebuilding":
             // GF-083's wording: an update finishes at the next login.
-            degradedNoticeKey = Notifications.postInternal(qsTr("Updating the compositor extension"), qsTr("Grassfield was updated, and its compositor extension is being updated in the background. Window titlebars and minimize come back once it is done, or after the next login."));
+            degradedNoticeKey = Notifications.postInternal(qsTr("Updating the compositor extension"), qsTr("Grassfield was updated, and its compositor extension is being updated in the background. The title bars of windows come back once it is done, or after the next login. Meanwhile, Super+W closes a window."));
             break;
         case "stale-manual":
             // ADR-0041 step 2d (SP-6): no command to type; a click runs the rebuild the opt-in setting would have run.
-            degradedNoticeKey = Notifications.postInternalAction(qsTr("Log out to finish updating"), qsTr("Grassfield was updated. Click to update its compositor extension, then log out and back in. Window titlebars and minimize are unavailable until then."), () => root.startExtensionRebuild("the notice"));
+            degradedNoticeKey = Notifications.postInternalAction(qsTr("Log out to finish updating"), qsTr("Grassfield was updated. Click to update its compositor extension, then log out and back in. Until then windows have no title bar: Super+W closes one."), () => root.startExtensionRebuild("the notice"));
             break;
         case "mismatch-rebuilding":
-            degradedNoticeKey = Notifications.postInternal(qsTr("Compositor extension needs a rebuild"), qsTr("It is not built for %1 yet. Window titlebars and minimize are unavailable while it is built in the background.").arg(hyprlandName()));
+            degradedNoticeKey = Notifications.postInternal(qsTr("Compositor extension needs a rebuild"), qsTr("It is not built for %1 yet. Windows have no title bar while it is built in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.").arg(hyprlandName()));
             break;
         case "mismatch-manual":
-            degradedNoticeKey = Notifications.postInternalAction(qsTr("Compositor extension needs a rebuild"), qsTr("It is not built for %1 yet, so window titlebars and minimize are unavailable. Click to build it, then log out and back in.").arg(hyprlandName()), () => root.startExtensionRebuild("the notice"));
+            degradedNoticeKey = Notifications.postInternalAction(qsTr("Compositor extension needs a rebuild"), qsTr("It is not built for %1 yet, so windows have no title bar. Click to build it: a few minutes, in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.").arg(hyprlandName()), () => root.startExtensionRebuild("the notice"));
             break;
         default:
-            degradedNoticeKey = Notifications.postInternal(qsTr("Compositor extension not loaded"), qsTr("Window titlebars and minimize are unavailable (compositor extension not loaded)."));
+            degradedNoticeKey = Notifications.postInternal(qsTr("Compositor extension not loaded"), qsTr("Windows have no title bar. Super+W closes a window and Super+M minimizes it."));
             return;
         }
         if (rebuild)
@@ -498,16 +535,16 @@ ShellRoot {
         else if (outcome === "rebuilt-built")
             Notifications.postInternal(qsTr("Compositor extension rebuilt"), qsTr("It is built for %1. Log out and back in to use it.").arg(hyprlandName()));
         else if (outcome === "cannot-build")
-            Notifications.postInternal(qsTr("Compositor extension not rebuilt"), qsTr("The build tools are missing or another build is running. Run grassfield-compositor-rebuild in a terminal to see why."));
+            Notifications.postInternalAction(qsTr("Compositor extension not rebuilt"), qsTr("Its build tools are missing, or another build is running. Click to open Windows in Settings, which installs them and tries again."), () => SettingsApp.openSection("windows"));
         else
-            Notifications.postInternal(qsTr("Compositor extension not rebuilt"), qsTr("The build failed. Run grassfield-compositor-rebuild in a terminal to see why."));
+            Notifications.postInternalAction(qsTr("Compositor extension not rebuilt"), qsTr("The build failed. Click to open Windows in Settings and try again. A new version of Grassfield brings the extension ready made."), () => SettingsApp.openSection("windows"));
     }
 
     Process {
         id: extensionStatus
         command: [root.extensionTool, "--status"]
         stdout: StdioCollector {
-            onStreamFinished: root.postDegradedNotice(text)
+            onStreamFinished: root.takeExtensionStatus(text)
         }
     }
 
@@ -568,6 +605,10 @@ ShellRoot {
 
     Connections {
         target: SoftwareUpdate
+
+        function onPackagesChanged(): void {
+            root.checkExtensionEarly();
+        }
 
         function onAnnounce(kind: string, version: string, installed: string): void {
             const open = () => SettingsApp.openSection("software-update");
@@ -1181,6 +1222,40 @@ ShellRoot {
             return "not ready";
         }
     }
+    // The keyboard's media keys act on the player the bar shows.
+    IpcHandler {
+        target: "media"
+        // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
+        Component.onCompleted: Shortcuts.attach(this)
+
+        function toggle(): void {
+            Media.togglePlaying();
+        }
+
+        function next(): void {
+            Media.next();
+        }
+
+        function previous(): void {
+            Media.previous();
+        }
+    }
+    // The computer's power button: the question (a second press takes it away), and Sleep under the lock, where no dialog
+    // opens (GF-116): nothing is lost and the session stays locked.
+    IpcHandler {
+        target: "power"
+        // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
+        Component.onCompleted: Shortcuts.attach(this)
+
+        function button(): void {
+            if (SessionState.locked)
+                Power.sleepNow();
+            else if (Popups.kind === "power")
+                Popups.close();
+            else
+                Popups.openCentered("power", {});
+        }
+    }
     IpcHandler {
         target: "overview"
         // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
@@ -1244,5 +1319,5 @@ ShellRoot {
     // "emoji" for Ctrl+Super+Space and reads Recently Used (ADR-0045 OC-3; Omarchy's list waits for the first opening);
     // referencing Sounds makes it listen to the compositor's bell and the power adapter from the start, and Audio starts its
     // output routing (ADR-0047).
-    Component.onCompleted: console.info("grassfield-shell: started, version", SystemInfo.grassfieldVersion, "plugin protocol", Capabilities.protocol, "lock", LockClient.state || "no state yet", "recent items", RecentItems.max, "clipboard history", Clipboard.state, "not responding", NotResponding.marks.length, "share picker", SharePicker.current === null ? "idle" : "open", "tiling popover", TilingHover.address === "" ? "closed" : "open", "tiling suggestions", TilingSuggest.shown ? "shown" : "none", "software update", SoftwareUpdate.count, "activity link", ActivityLink.folder !== "" ? "ready" : "no runtime folder", "key window", KeyWindow.path !== "" ? "written" : "no runtime folder", "terminal theme", TerminalTheme.state, "emoji", Emoji.state, "sounds", Sounds.devSession ? "dev: silent" : "on", "audio routing", Audio.routingFile, "health", ShellHealth.recordPath !== "" ? "recorded" : "no runtime folder")
+    Component.onCompleted: console.info("grassfield-shell: started, version", SystemInfo.grassfieldVersion, "plugin protocol", Capabilities.protocol, "lock", LockClient.state || "no state yet", "recent items", RecentItems.max, "clipboard history", Clipboard.state, "not responding", NotResponding.marks.length, "share picker", SharePicker.current === null ? "idle" : "open", "tiling popover", TilingHover.address === "" ? "closed" : "open", "tiling suggestions", TilingSuggest.shown ? "shown" : "none", "software update", SoftwareUpdate.count, "activity link", ActivityLink.folder !== "" ? "ready" : "no runtime folder", "key window", KeyWindow.path !== "" ? "written" : "no runtime folder", "terminal theme", TerminalTheme.state, "graphics card", Drawing.state, "emoji", Emoji.state, "sounds", Sounds.devSession ? "dev: silent" : "on", "audio routing", Audio.routingFile, "health", ShellHealth.recordPath !== "" ? "recorded" : "no runtime folder")
 }

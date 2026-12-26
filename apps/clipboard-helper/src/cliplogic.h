@@ -47,6 +47,9 @@ constexpr qint64 kClearedSoonMs = 60 * 1000;
 
 // The type the helper adds to what it serves, holding the item id: its own selection is known by it.
 extern const char kMarkerType[];
+// The type of what an insertion lends to the clipboard and of what it gives back (insertion.h): neither is a new copy, so the history
+// passes over them.
+extern const char kPassingType[];
 
 enum class Kind { None, Text, Image, Files };
 // Why an offer is not read. Secret: a password-manager or nspasteboard.org hint (the data is never requested).

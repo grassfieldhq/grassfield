@@ -39,6 +39,7 @@ TestCase {
     function test_blurCallIsBuiltFromIntegersInRange() {
         compare(Minimized.blurCall(18, 3), "function() hl.config({ decoration = { blur = { enabled = true, size = 18, passes = 3 } } }) end");
         compare(Minimized.blurCall(18, 0), "function() hl.config({ decoration = { blur = { enabled = false } } }) end", "the Reduced effects: no blur");
+        compare(Minimized.blurCall(1, 1, true), "function() hl.config({ decoration = { blur = { enabled = false } } }) end", "a computer without a graphics card, at Opaque");
         compare(Minimized.blurCall(0, 3), "");
         compare(Minimized.blurCall(18, 9), "");
         compare(Minimized.blurCall(18.5, 3), "");
@@ -651,8 +652,8 @@ TestCase {
         }
         verify(Minimized.motionCall(false).indexOf("leaf = \"fadeLayersOut\", enabled = true, speed = 1.2, bezier = \"gfAccelerate\"") >= 0);
         verify(reduced.indexOf("leaf = \"fadeLayersOut\", enabled = true, speed = 1, bezier = \"gfStandard\"") >= 0);
-        // Lot 6 of ADR-0068: the window opens with the sprout (R-7.2), no longer the 94 % pop-in (tests/unit/tst_sprout.qml).
-        compare(Minimized.motionCall(false).indexOf("leaf = \"windowsIn\", enabled = true, speed = 3.5, bezier = \"gfSprout\", style = \"popin 85%\"") >= 0, true);
+        // Q-54: a window with no visible source fades in at its size, no sprout from its centre (tests/unit/tst_sprout.qml).
+        compare(Minimized.motionCall(false).indexOf("leaf = \"windowsIn\", enabled = true, speed = 2.2, bezier = \"gfDecelerate\", style = \"popin 100%\"") >= 0, true);
     }
 
     // GF-064: Reduce Motion also stops the compositor's screen zoom from gliding.

@@ -617,6 +617,8 @@ package_grassfield-desktop() {
   install -Dm644 "$root/packaging/dconf/profile-local" "$pkgdir/usr/share/grassfield/dconf/profile-local"
   install -Dm644 "$root/packaging/fontconfig/fonts.conf" "$pkgdir/usr/share/grassfield/fontconfig/fonts.conf"
   install -Dm644 "$root/packaging/xdg-config/kwalletrc" "$pkgdir/usr/share/grassfield/xdg-config/kwalletrc"
+  # fcitx5's quick phrases and clipboard list open on no key in this session (Super+; is Emoji & Characters).
+  install -Dm644 -t "$pkgdir/usr/share/grassfield/xdg-config/fcitx5/conf" "$root"/packaging/xdg-config/fcitx5/conf/*.conf
   # Text opens in a graphical editor in this session, whatever a person chose winning (owner decision Q-63).
   install -Dm644 "$root/packaging/xdg-config/mimeapps.list" "$pkgdir/usr/share/grassfield/xdg-config/mimeapps.list"
   dconf compile "$srcdir/grassfield.db" "$root/packaging/dconf/grassfield.d"
@@ -645,23 +647,23 @@ package_grassfield-compositor() {
   # The plugin and the shell of one release speak one protocol (ADR-0007; the gfc/1 amendment of 2026-10-24 changed the
   # Stages event): this package needs the desktop of exactly its own version, so pacman upgrades the pair together and
   # refuses a partial upgrade of either. The desktop does not depend on this package: it runs without the plugin (C2).
-  depends=(hyprland "grassfield-desktop=$pkgver-$pkgrel")
+  # hyprwayland-scanner and wayland-protocols: the two small tools of the rebuild that nothing else brings on an Omarchy computer (its
+  # base has the compiler, CMake and make; Hyprland brings lua): without the first, the build a person asked for after a Hyprland
+  # update ended at once with "missing hyprwayland-scanner" (audit of 2026-12-25, A3-33).
+  depends=(hyprland hyprwayland-scanner wayland-protocols "grassfield-desktop=$pkgver-$pkgrel")
   # Own code MIT; the server code generated from the KDE appmenu protocol XML LGPL-2.1-or-later; Hyprland's headers BSD-3-Clause;
   # the server code generated from wayland-protocols' xdg-toplevel-drag XML MIT (packaging/licenses/compositor-protocols-notices.txt).
   license=(MIT LGPL-2.1-or-later BSD-3-Clause)
   # Debug symbols stay in the .so (built RelWithDebInfo): a crash inside Hyprland has to be readable. No split package.
   options=(!strip)
-  # What the user's rebuild needs besides Hyprland's own dependencies (headers, pixman, libdrm, libglvnd).
-  # hyprwayland-scanner and wayland-protocols are only build dependencies of Arch's hyprland, and the rebuild asks
-  # pkg-config for lua's headers (compositor/CMakeLists.txt): named here, since Hyprland's package may not bring them.
+  # What the user's rebuild needs besides Hyprland's own dependencies (headers, pixman, libdrm, libglvnd) and the two above. The rebuild
+  # asks pkg-config for lua's headers (compositor/CMakeLists.txt): named here, since Hyprland's package may not bring them.
   optdepends=(
     'cmake: grassfield-compositor-rebuild (the extension for a newer Hyprland)'
     'gcc: grassfield-compositor-rebuild'
     'make: grassfield-compositor-rebuild'
     'pkgconf: grassfield-compositor-rebuild'
-    'hyprwayland-scanner: grassfield-compositor-rebuild'
     'lua: grassfield-compositor-rebuild'
-    'wayland-protocols: grassfield-compositor-rebuild'
   )
   local root
   root=$(_root)

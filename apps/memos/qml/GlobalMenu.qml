@@ -13,7 +13,8 @@ Platform.MenuBar {
     // MemoWindow.qml.
     required property var win
     readonly property var editor: bar.win.editor
-    readonly property bool expanded: !bar.win.collapsed
+    // The text can be worked on: the memo is open, and no question of its own is up.
+    readonly property bool expanded: bar.win.editable
 
     Platform.Menu {
         title: qsTr("File")
@@ -22,6 +23,13 @@ Platform.MenuBar {
             text: qsTr("New Memo")
             shortcut: "Ctrl+N"
             onTriggered: bar.win.manager.newMemo()
+        }
+        // The memos that were closed (they are kept) come back.
+        Platform.MenuItem {
+            text: qsTr("Show All Memos")
+            shortcut: "Ctrl+Shift+A"
+            enabled: bar.win.manager.someAway
+            onTriggered: bar.win.manager.showAll()
         }
         Platform.MenuSeparator {}
         // Print… (owner decision Q-32): shown and exported as Super+P, written "Meta+P" for Qt (Super is Qt's Meta). In the
@@ -37,6 +45,12 @@ Platform.MenuBar {
             text: qsTr("Close")
             shortcut: "Ctrl+W"
             onTriggered: bar.win.requestClose()
+        }
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Delete Memo…")
+            shortcut: "Ctrl+Shift+Backspace"
+            onTriggered: bar.win.requestDelete()
         }
     }
 
@@ -80,6 +94,12 @@ Platform.MenuBar {
             shortcut: StandardKey.SelectAll
             enabled: bar.expanded
             onTriggered: bar.editor.selectAll()
+        }
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Emoji & Characters…").replace("&", "&&")
+            enabled: bar.expanded
+            onTriggered: bar.win.backend.openEmojiPanel()
         }
     }
 

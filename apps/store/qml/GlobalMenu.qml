@@ -78,6 +78,12 @@ Platform.MenuBar {
         }
         Platform.MenuSeparator {}
         Platform.MenuItem {
+            text: qsTr("Emoji & Characters…").replace("&", "&&")
+            enabled: bar.keysHere && bar.field.focus
+            onTriggered: bar.win.backend.openEmojiPanel()
+        }
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
             text: qsTr("Find")
             shortcut: "Ctrl+F"
             enabled: bar.keysHere

@@ -5,13 +5,15 @@ import Grassfield.Ui
 
 // The keyboard shortcuts of the session, to look up: a search field over the list by group (Applications, Windows, Desktops…),
 // each action with its keys in the device's style. The one list of the shell's sheet (Super+/, the Grassfield menu) and of
-// Settings > Keyboard (docs/specs/menubar.md, Keyboard shortcuts). `shortcuts` comes from Bindings.parse(). With `editing` (Settings, ADR-0083: then from OwnShortcuts.withChanges()) a shortcut that can
+// Settings > Keyboard (docs/specs/menubar.md, Keyboard shortcuts). `shortcuts` comes from Bindings.fromBinds(). With `editing` (Settings, ADR-0083: then from OwnShortcuts.withChanges()) a shortcut that can
 // be changed has a Change… button.
 FocusScope {
     id: root
 
-    // [{keys: "Super + Q", description}] (Bindings.parse).
+    // [{keys: "Super + Q", description}] (Bindings.fromBinds).
     property var shortcuts: []
+    // The host is still asking for them: no message meanwhile.
+    property bool waiting: false
     property bool editing: false
 
     // Change… on the shortcut of a row (OwnShortcuts.rows `entry`), with the action's name as shown.
@@ -77,7 +79,7 @@ FocusScope {
 
             StateMessage {
                 anchors.fill: parent
-                visible: root.rows.length === 0
+                visible: root.rows.length === 0 && !root.waiting
                 scene: "search"
                 color: root.secondaryColor
                 text: field.text === "" ? qsTr("The list of shortcuts could not be read.") : qsTr("No results for “%1”").arg(field.text)

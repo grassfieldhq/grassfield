@@ -91,7 +91,7 @@ private:
     void queueNewImage(const ClipLogic::Item &item);
     void queueThumbnail(const QByteArray &id);
     void nextThumbnail();
-    void imageDone(const ImageJob &job, const QByteArray &png);
+    void imageDone(const ImageJob &job, const QByteArray &png, const QSize &original);
     void cancelNewImages();
     void closeWriter(Writer *w);
     void expire();
@@ -135,6 +135,7 @@ private:
     quint64 m_seq = 0;
     std::unique_ptr<Pending> m_pending;
     QHash<QByteArray, QString> m_thumbs;
+    QHash<QByteArray, QByteArray> m_sizes; // a picture's own size, "640x480", as its worker read it
     // One worker at a time for every image (ADR-0034 §1f); the clears cancel the new copies' images, waiting or running.
     QList<ImageJob> m_imageQueue;
     ThumbnailJob *m_thumbJob = nullptr;

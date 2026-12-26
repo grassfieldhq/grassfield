@@ -104,7 +104,7 @@ TestCase {
         compare(ids(fr, "verrouiller"), ["sys.lock"]);
         compare(ids(fr, "Éteindre"), ["sys.shutdown"]);
         compare(ids(fr, "eteindre"), ["sys.shutdown"]);
-        compare(ids(fr, "lock"), []);
+        compare(ids(fr, "lock"), ["sys.lock"], "the English words answer in every language (command-palette.md § 3.4)");
         // keywordsEn keeps the English words next to the translated ones.
         const e = entry("sys.lock");
         e.title = "Verrouiller l’écran";
@@ -113,6 +113,44 @@ TestCase {
         const r = Commands.build([[e]]);
         compare(ids(r, "lock"), ["sys.lock"]);
         compare(ids(r, "verrou"), ["sys.lock"]);
+    }
+
+    // The everyday words of the five commands, in both languages (audit S1-26): one word too many must not lose the command.
+    function test_everydayWords() {
+        const said = {
+            "sys.sleep": ["mettre en veille", "mise en veille", "mettre l'ordinateur en veille", "mettre le PC en veille", "dormir", "sleep", "go to sleep", "suspend"],
+            "sys.shutdown": ["éteindre l'ordinateur", "éteindre le pc", "éteindre mon ordinateur", "arrêter l’ordinateur", "arrêter le pc", "shut down", "shutdown", "turn off the computer"],
+            "sys.logout": ["se déconnecter", "me déconnecter", "quitter la session", "fermer la session", "log out", "logout", "sign out"],
+            "sys.restart": ["redémarrer le pc", "redémarrer l'ordinateur", "relancer l'ordinateur", "reboot", "restart the computer"],
+            "sys.lock": ["verrouiller", "verrouiller l'écran", "verrouiller l'ordinateur", "verrouiller la session", "lock screen", "lock"]
+        };
+        for (const t of [words, wordsFr]) {
+            const r = reg(t);
+            for (const id in said) {
+                for (const q of said[id]) {
+                    const hits = Commands.match(r, q);
+                    verify(hits.length > 0, q);
+                    compare(hits[0].cmd.id, id, q);
+                    verify(!hits[0].typo, q);
+                    verify(Commands.ordered(hits[0].cmd, q, false), q + " asks for it");
+                }
+            }
+        }
+    }
+
+    // A noun is not an order: the thing's name alone lists the commands, and none of them is the row Return runs.
+    function test_nounsAreNotOrders() {
+        const r = reg(wordsFr);
+        for (const q of ["ordinateur", "pc", "session", "écran", "veille", "computer"])
+            verify(Commands.match(r, q).every(h => !Commands.ordered(h.cmd, q, false)), q);
+        verify(Commands.ordered(Commands.find(r, "sys.lock"), "verr", false), "a word on its way");
+        verify(Commands.ordered(Commands.find(r, "sys.lock"), "verouiller", false), "a forgiven slip");
+        // An entry that cuts what it names asks for a verb; one with no words of its own is always an answer.
+        const cut = entry("a.cut");
+        cut.cuts = true;
+        verify(!Commands.ordered(cut, "wifi", false) && Commands.ordered(cut, "couper le wifi", true));
+        verify(Commands.ordered(entry("a.plain"), "x", false));
+        compare(Commands.validate(Object.assign(entry("a.own"), {own: "x"})), "own must be strings");
     }
 
     function test_availability() {
@@ -181,5 +219,39 @@ TestCase {
         on = false;
         verify(!Commands.runAction(r, "a.acts", "edit", "row"), "the entry became unavailable");
         compare(seen, ["edit:row"], "nothing ran");
+    }
+
+    // The Help's pages in Search: what asks for one, what only holds its words.
+    readonly property var guide: [
+        {id: "start", icon: "book", title: "Premiers pas", words: "aide, guide, débuter, Dock"},
+        {id: "windows", icon: "capture-window", title: "Fenêtres", words: "fenêtre, moitié, partager l’écran, fermer, plein écran"},
+        {id: "overview", icon: "overview", title: "Vue d’ensemble et bureaux", words: "bureau, geste, trois doigts"},
+        {id: "problem", icon: "book", title: "Signaler un problème", words: "problème, plantage, arrêter une app"}
+    ]
+
+    function test_helpPages_data() {
+        return [
+            {tag: "aide", pages: ["start"], asked: true},
+            {tag: "Help", pages: ["start"], asked: true},
+            {tag: "aid", pages: ["start"], asked: false},
+            {tag: "aide fenêtres", pages: ["windows"], asked: true},
+            {tag: "comment partager l'écran", pages: ["windows"], asked: true},
+            {tag: "comment faire pour arrêter une app", pages: ["problem"], asked: true},
+            {tag: "trois doigts", pages: ["overview"], asked: false},
+            {tag: "fenetre", pages: ["windows"], asked: false},
+            {tag: "comment", pages: []},
+            {tag: "guide utilisateur", pages: []},
+            {tag: "trois doigst", pages: []},
+            {tag: "", pages: []}
+        ];
+    }
+    function test_helpPages(d) {
+        const hits = Commands.helpPages(guide, d.tag, {help: "Aide"});
+        compare(hits.map(h => h.page), d.pages);
+        for (const h of hits) {
+            compare(h.asked, d.asked);
+            verify(h.score > 0 && h.icon !== "" && h.title !== "" && h.subtitle !== "" && h.title !== h.subtitle);
+        }
+        compare(Commands.helpPages([], d.tag, {help: "Aide"}), []);
     }
 }

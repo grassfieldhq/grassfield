@@ -13,6 +13,8 @@
 //   Actions.js (palette P3) drops a malformed one and puts the destructive ones last.
 // - cuts: true when running it switches off or cuts what its name says (Wi-Fi, Bluetooth...): never the row Return runs for a query
 //   that only names the thing (Search.qml compute).
+// - own: the words one of which the query must hold (or begin) for the entry to be the row Return runs, folded: "éteindre l'ordinateur"
+//   shuts down, "ordinateur" alone does not; "heure" names no wish for an hour of Calm. Absent: any match will do.
 // - available: a boolean or a function returning one (default: available); an unavailable entry is never offered or run.
 // - run(args, origin): the action; origin is "row", "quickkey", "hotkey", "ipc" or "refresh".
 
@@ -38,6 +40,8 @@ function validate(entry) {
         return "empty title";
     if (!_strings(entry.keywords) || !_strings(entry.keywordsEn))
         return "keywords must be strings";
+    if (!_strings(entry.own))
+        return "own must be strings";
     if (entry.kind !== undefined && KINDS.indexOf(entry.kind) < 0)
         return "unknown kind";
     if (entry.args !== undefined && !Array.isArray(entry.args))
@@ -111,12 +115,40 @@ function match(registry, query) {
     return [];
 }
 
+// Whether the query asks for this command, so that it may be the best result and the row Return runs (docs/specs/search.md, "A noun is
+// not an order"). `asked`: the query holds a verb (SearchIndex.asksForAction).
+function ordered(entry, query, asked) {
+    if (entry.cuts === true && !asked)
+        return false;
+    if (!Array.isArray(entry.own))
+        return true;
+    return Ui.SearchIndex.queryWords(query).some(w => entry.own.some(o => o.startsWith(w) || Ui.SearchIndex.typoWord(o, w)));
+}
+
+// The everyday words of the five system commands, in English and in French whatever the session's language (command-palette.md § 3.4),
+// without their small words, which a query loses too ("mettre en veille" is read "mettre veille"); `own`: the ones that ask for it.
+const SYSTEM_WORDS = {
+    "sys.lock": {words: ["lock screen", "lock computer", "lock session", "verrouiller écran", "verrouiller ordinateur", "verrouiller pc", "verrouiller session"],
+        own: ["lock", "verrouiller", "verrouille", "verrouillage"]},
+    "sys.sleep": {words: ["sleep", "suspend", "standby", "go sleep", "put computer sleep", "suspendre", "mettre veille", "mise veille", "mettre ordinateur veille",
+            "mettre pc veille", "dormir", "endormir"],
+        own: ["sleep", "suspend", "standby", "suspendre", "suspension", "mettre", "mise", "dormir", "endormir"]},
+    "sys.restart": {words: ["restart", "reboot", "restart computer", "restart pc", "redémarrer ordinateur", "redémarrer pc", "relancer ordinateur", "relancer pc", "rebooter"],
+        own: ["restart", "reboot", "redemarrer", "redemarre", "redemarrage", "relancer", "rebooter"]},
+    "sys.shutdown": {words: ["shut down", "shutdown", "shut down computer", "power off", "turn off computer", "turn off pc", "switch off computer", "éteindre ordinateur",
+            "éteindre pc", "arrêter ordinateur", "arrêter pc"],
+        own: ["shut", "shutdown", "power", "poweroff", "turn", "switch", "eteindre", "eteins", "arreter", "arrete", "arret", "extinction"]},
+    "sys.logout": {words: ["log out", "logout", "log off", "sign out", "quit session", "end session", "se déconnecter", "me déconnecter", "déconnecter", "déconnexion",
+            "quitter session", "fermer session"],
+        own: ["log", "logout", "sign", "signout", "quit", "end", "deconnecter", "deconnexion", "quitter", "fermer"]}
+};
+
 // The system provider: the five commands Search always had, in their old order. `t` holds the translated words (Search.qml
 // owns the qsTr calls so lupdate finds them), `act` the function each command calls today, `lockOn` whether Lock Screen is
 // offered. Ids are stable; the glyphs are branding/icons/symbolic names.
 function systemCommands(t, act, lockOn) {
-    const mk = (id, title, words, glyph, run, available) => ({id: id, title: title, subtitle: t.subtitle, keywords: words, glyph: glyph,
-        kind: "system", provider: "system", available: available !== false, run: run});
+    const mk = (id, title, words, glyph, run, available) => ({id: id, title: title, subtitle: t.subtitle, keywords: words, keywordsEn: SYSTEM_WORDS[id].words,
+        own: SYSTEM_WORDS[id].own, glyph: glyph, kind: "system", provider: "system", available: available !== false, run: run});
     return [
         mk("sys.lock", t.lock, [t.lockWord], "lock", act.lock, lockOn),
         mk("sys.sleep", t.sleep, [t.sleepWord], "moon", act.sleep),
@@ -124,6 +156,32 @@ function systemCommands(t, act, lockOn) {
         mk("sys.shutdown", t.shutdown, [t.shutdownWord, t.shutdownWord2], "power", act.shutdown),
         mk("sys.logout", t.logout, [t.logoutWord, t.logoutWord2], "person", act.logout)
     ];
+}
+
+// ---- The Help (shell/overlay/HelpPages.qml) ------------------------------------------------------------------------------------
+
+const HELP_MAX = 3;
+// The names of the Help, the words that ask for one of its pages ("how do I…"), and the small ones that go with them; folded, in English
+// and French.
+const HELP_NAMES = ["help", "guide", "aide", "manual", "manuel", "tutorial", "tutoriel"];
+const HELP_ASKS = new Set(HELP_NAMES.concat(["how", "comment", "aider"]));
+const HELP_SMALL = new Set(["do", "does", "can", "i", "faire", "fait", "je", "j", "on"]);
+
+// The pages of the Help that answer the query, best first: [{page, title, subtitle, score, asked}]. `asked`: the query asks for help
+// ("aide", "comment partager l'écran"), so its page may be the best result; a page that only holds the words ("trois doigts") is an
+// answer when nothing else is (Search.qml). `t`: {help: the Help's name}. No typo is forgiven.
+function helpPages(pages, query, t) {
+    const words = Ui.SearchIndex.queryWords(query);
+    const asked = words.some(w => HELP_ASKS.has(w));
+    const rest = asked ? words.filter(w => !HELP_ASKS.has(w) && !HELP_SMALL.has(w)) : words;
+    const whole = Ui.SearchIndex.score({title: t.help, keywords: HELP_NAMES}, query, false);
+    if (whole > 0 && pages.length > 0)
+        return [{page: pages[0].id, icon: pages[0].icon, title: t.help, subtitle: pages[0].title, score: whole, asked: asked}];
+    if (rest.length === 0)
+        return [];
+    return pages.map((p, i) => ({page: p.id, icon: p.icon, title: p.title, subtitle: t.help, asked: asked, at: i,
+        score: Ui.SearchIndex.score({title: p.title, keywords: String(p.words).split(/\s*[,،、]\s*/)}, rest.join(" "), false)}))
+        .filter(h => h.score > 0).sort((a, b) => b.score - a.score || a.at - b.at).slice(0, HELP_MAX);
 }
 
 // The one place a command runs. Returns whether it ran; an unknown or unavailable id does nothing.

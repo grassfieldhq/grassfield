@@ -72,9 +72,13 @@ table, a cell, a paragraph or a run; the text kept), so a hand-edited file loads
   menu's Quit sends one to every window, a key binding to one) cannot be told from a user's per-window close, so it keeps the
   memo: the window goes, the memo opens again at the next launch or activation; when no memo window is left the app quits.
   The last memo deleted quits the app too (a later launch opens a new memo, as macOS does with no note).
+- **Amended on 2026-12-26** (audit of 2026-12-26, S2-13): one gesture had two meanings, since Super+W is the compositor's close
+  (the memo was kept, without a word) and Ctrl+W the app's (it was deleted). Close now always puts the memo away and keeps it;
+  an empty memo goes. "Delete Memo…" (File, Ctrl+Shift+Backspace) is the command that deletes, with the alert above, and
+  File > Show All Memos (Ctrl+Shift+A) opens the closed ones again.
 - The middle button pastes the primary selection, plain text like every paste.
 - Global menus (T1, the other apps' pattern: Qt.labs.platform MenuBar only while the registrar exists, each memo window its
-  own): File (New Memo Ctrl+N, Close Ctrl+W), Edit (Undo, Redo, Cut, Copy, Paste, Select All), Font (Bold Ctrl+B, Italic
+  own): File (New Memo Ctrl+N, Show All Memos, Print…, Close Ctrl+W, Delete Memo…), Edit (Undo, Redo, Cut, Copy, Paste, Select All), Font (Bold Ctrl+B, Italic
   Ctrl+I, Underline Ctrl+U, Bigger Ctrl++, Smaller Ctrl+-, Bulleted List), Color (the six, Ctrl+1 to Ctrl+6), and Note
   (Translucent Ctrl+Alt+T, Collapse Ctrl+Alt+C, a check mark on the first; Stickies' own name for that menu, so that the
   French menu "Note" never reads as the app menu "Mémos"). macOS puts both in its Window menu, and a third item, Float on Top

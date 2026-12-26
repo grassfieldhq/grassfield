@@ -58,6 +58,10 @@ takes its rule with it (`set_enabled(false)`), again after a reload. No monitor 
 takes the id of a named desktop. Where Hyprland refuses the call the names still last, and an empty named desktop comes back when its
 id does. The signals `desktopAdded` and `desktopRemoved` are gone.
 
+**Amendment (2026-12-25, audit A3-24, A3-25).** The keys follow the number shown. ADR-0078 bound Super+Ctrl+2 to Hyprland's workspace 2, which is not
+"Desktop 2" once a desktop went, nor ever on a second display. The shell resolves the key now (`WindowTiling.desktopTarget`, the IPC target `desktops`): the n-th
+desktop of the row of the display in use, and past the last one a single new desktop, as the three-finger swipe does (`docs/specs/shortcuts.md` KS11).
+
 ## Consequences
 - `config/schema/grassfield.schema.json` gains the `desktops` section (`desktops.names`) and `dock.currentDesktopOnly` (R-4.2.5:
   the Dock's lines count the windows of the current desktop only); `SettingsStore` gains the `desktops` revision section.

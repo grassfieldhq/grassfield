@@ -1,6 +1,7 @@
 #include "storemodel.h"
 
 #include "flatpak.h"
+#include "storesearch.h"
 
 #include <QFileInfo>
 
@@ -9,19 +10,6 @@
 namespace grassfield::store {
 
 namespace {
-
-// Lower case, accents removed, for matching only.
-QString fold(const QString &text)
-{
-    const QString decomposed = text.normalized(QString::NormalizationForm_KD).toCaseFolded();
-    QString out;
-    out.reserve(decomposed.size());
-    for (const QChar c : decomposed) {
-        if (c.category() != QChar::Mark_NonSpacing)
-            out += c;
-    }
-    return out;
-}
 
 QString iconFile(const QString &root, const AppStreamComponent &c)
 {
@@ -66,12 +54,40 @@ QStringList mapCategories(const QStringList &freedesktop, const Catalog *catalog
     return out;
 }
 
+void addOnce(QStringList *list, const QStringList &more)
+{
+    for (const QString &s : more) {
+        if (!list->contains(s))
+            list->append(s);
+    }
+}
+
 LocalizedText prefer(const LocalizedText &ours, const LocalizedText &theirs)
 {
     return ours.isEmpty() ? theirs : ours;
 }
 
 } // namespace
+
+int mainApp(const QStringList &names, const QString &package)
+{
+    const auto tight = [](const QString &text) { return foldWords(text).remove(QLatin1Char(' ')); };
+    const QString whole = tight(package);
+    int best = -1, shortest = -1;
+    qsizetype length = 0;
+    for (int i = 0; i < names.size(); ++i) {
+        const QString name = tight(names.at(i));
+        if (name.isEmpty())
+            continue;
+        if (whole.startsWith(name) && name.size() > length) {
+            best = i;
+            length = name.size();
+        }
+        if (shortest < 0 || names.at(i).size() < names.at(shortest).size())
+            shortest = i;
+    }
+    return best >= 0 ? best : shortest;
+}
 
 QList<StoreApp> buildModel(const ModelInputs &in)
 {
@@ -81,11 +97,30 @@ QList<StoreApp> buildModel(const ModelInputs &in)
             sync.insert(p.name, p); // pacman's order: the first repository that has it wins, as for pacman -S
     }
     QHash<QString, int> byId; // index into in.appstream
+    QHash<QString, QList<int>> byPackage; // the desktop applications of each package
     for (int i = 0; i < in.appstream.size(); ++i) {
         const AppStreamComponent &c = in.appstream.at(i);
-        if (c.type == QLatin1String("desktop-application") && !byId.contains(c.id))
+        if (c.type != QLatin1String("desktop-application"))
+            continue;
+        if (!byId.contains(c.id))
             byId.insert(c.id, i);
+        byPackage[c.pkgname].append(i);
     }
+    // What the package's other apps are found by, and what they open: this one is offered for all of them.
+    const auto takeOthers = [&in, &byPackage](StoreApp *a, const QString &package) {
+        const QList<int> all = byPackage.value(package);
+        for (const int i : all) {
+            if (i == a->component)
+                continue;
+            const AppStreamComponent &c = in.appstream.at(i);
+            a->others.append(c.name);
+            addOnce(&a->keywords, c.keywords);
+            addOnce(&a->keywordsFr, c.keywordsFr);
+            addOnce(&a->mediaTypes, c.mediaTypes);
+            if (!a->entry || a->entry->categories.isEmpty())
+                addOnce(&a->categories, mapCategories(c.categories, in.catalog));
+        }
+    };
     QHash<QString, int> byFlatpak; // index into in.flathub, by app id
     for (int i = 0; in.flathubOn && i < in.flathub.size(); ++i) {
         const AppStreamComponent &c = in.flathub.at(i);
@@ -174,10 +209,13 @@ QList<StoreApp> buildModel(const ModelInputs &in)
                 a.icon = in.catalogIcon(*e.icon);
             a.screenshots = c ? c->screenshots : QStringList{};
             a.keywords = c ? c->keywords : QStringList{};
+            a.keywordsFr = c ? c->keywordsFr : QStringList{};
             a.mediaTypes = c ? c->mediaTypes : QStringList{};
             a.categories = !e.categories.isEmpty() ? e.categories : mapCategories(c ? c->categories : QStringList{}, in.catalog);
             if (a.name.isEmpty())
                 a.name.en = a.package.isEmpty() ? a.id : a.package;
+            if (e.source.kind == CatalogSource::Kind::Repo)
+                takeOthers(&a, a.package);
             listedIds.insert(a.id);
             for (const QString &p : a.packages)
                 listedPackages.insert(p);
@@ -191,6 +229,14 @@ QList<StoreApp> buildModel(const ModelInputs &in)
         const auto it = sync.constFind(c.pkgname);
         if (it == sync.constEnd())
             continue;
+        const QList<int> &together = byPackage[c.pkgname];
+        if (together.size() > 1) {
+            QStringList names;
+            for (const int k : together)
+                names.append(in.appstream.at(k).name.en);
+            if (together.value(mainApp(names, c.pkgname), i) != i)
+                continue; // its package's main app comes in its own turn
+        }
         StoreApp a;
         a.id = c.id;
         a.repo = it->repo;
@@ -209,8 +255,10 @@ QList<StoreApp> buildModel(const ModelInputs &in)
         a.icon = iconFile(in.appstreamRoot, c);
         a.screenshots = c.screenshots;
         a.keywords = c.keywords;
+        a.keywordsFr = c.keywordsFr;
         a.mediaTypes = c.mediaTypes;
         a.categories = mapCategories(c.categories, in.catalog);
+        takeOthers(&a, c.pkgname);
         listedIds.insert(a.id);
         listedPackages.insert(c.pkgname);
         apps.append(a);
@@ -241,51 +289,18 @@ QList<StoreApp> buildModel(const ModelInputs &in)
         a.icon = flathubIcon(in.flathubRoot, c);
         a.screenshots = c.screenshots;
         a.keywords = c.keywords;
+        a.keywordsFr = c.keywordsFr;
         a.mediaTypes = c.mediaTypes;
         a.categories = mapCategories(c.categories, in.catalog);
         listedIds.insert(a.id);
         listedIds.insert(c.id);
         apps.append(a);
     }
-    std::stable_sort(apps.begin(), apps.end(), [](const StoreApp &x, const StoreApp &y) {
-        return fold(x.name.en).compare(fold(y.name.en)) < 0;
+    const auto key = [](const StoreApp &a) { return foldWords(a.name.en); };
+    std::stable_sort(apps.begin(), apps.end(), [&key](const StoreApp &x, const StoreApp &y) {
+        return key(x).compare(key(y)) < 0;
     });
     return apps;
-}
-
-QList<int> searchApps(const QList<StoreApp> &apps, const QString &query, const QString &language, int limit)
-{
-    const QString q = fold(query.simplified());
-    if (q.isEmpty())
-        return {};
-    QList<QPair<int, int>> ranked; // rank, index
-    for (int i = 0; i < apps.size(); ++i) {
-        const StoreApp &a = apps.at(i);
-        const QString name = fold(a.name.pick(language));
-        int rank = -1;
-        if (name.startsWith(q))
-            rank = 0;
-        else if (name.contains(QLatin1Char(' ') + q))
-            rank = 1;
-        else if (name.contains(q))
-            rank = 2;
-        else if (std::any_of(a.keywords.begin(), a.keywords.end(), [&](const QString &k) { return fold(k).startsWith(q); }))
-            rank = 3;
-        else if (fold(a.summary.pick(language)).contains(q))
-            rank = 4;
-        else if (a.package.contains(q) || std::any_of(a.packages.begin(), a.packages.end(), [&](const QString &p) { return p.contains(q); }))
-            rank = 5;
-        if (rank >= 0)
-            ranked.append({rank, i});
-    }
-    std::stable_sort(ranked.begin(), ranked.end(), [](const auto &x, const auto &y) { return x.first < y.first; });
-    QList<int> out;
-    for (const auto &r : ranked) {
-        if (out.size() >= limit)
-            break;
-        out.append(r.second);
-    }
-    return out;
 }
 
 QList<int> appsForType(const QList<StoreApp> &apps, const QStringList &types, int limit)

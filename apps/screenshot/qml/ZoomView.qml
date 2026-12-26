@@ -30,7 +30,7 @@ Item {
     function snap(value: real): real {
         return PixelGrid.snap(value, root.dpr);
     }
-    readonly property string zoomLabel: Math.round(root.viewScale * 100) + "%"
+    readonly property string zoomLabel: qsTr("%1%").arg(Math.round(root.viewScale * 100))
     // The content has scrolled under the window's toolbar: the toolbar draws its rule (ADR-0039 D3, step 16).
     readonly property bool scrolled: flick.contentY > flick.originY
     readonly property alias holder: pictureHolder

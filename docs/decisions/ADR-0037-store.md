@@ -277,8 +277,8 @@ is not enough (S6: an interrupted pacman exits 0); the state alone is not enough
   replaces `$(command_line)` with the helper's argument vector as pkexec reports it (S18), so the names come from polkit, not
   from the Store. The dialog is Grassfield's polkit sheet (SEC6). For this one action id it shows "Install" or "Remove" and
   the package names, read from that line by a strict pattern (the helper's path, `install` or `remove`, an operation id,
-  names of e.5); a line that does not match is shown as polkit gives it (SD2). Each operation asks once: a queue of three
-  operations asks three times.
+  names of e.5); a line that does not match is shown as polkit gives it (SD2). Each request asks once; the installs that wait
+  share the next one (amendment of 2026-12-25, at the end).
 - Verbs, its argument vector only: `install <op-id> <package>…` and `remove <op-id> <package>…` (1 to 64 names). It reads no
   environment variable at all (as `grassfield-channel-helper`: `bash -p`, then itself again under `env -i` while its
   environment holds anything, so not even `PKEXEC_UID`); it sets its own `PATH`, `LC_ALL=C` and `umask 022`; it refuses
@@ -1376,3 +1376,36 @@ Update's helper already solved this (ADR-0033 step 3): it re-executes itself in 
 The helper stays minimal and validated on the root side; no new polkit action. A log out during an install no longer leaves a
 broken pacman state. Tests: tests/shell/store_helper_e2e.sh (systemd-run and systemd-inhibit stand-ins), tst_operations.cpp
 HelperFollowedInItsUnit. Owner check (L2): an install with a real log out in the middle.
+
+## Amendment to ADR-0037 (Grassfield Store), b.1, f, SD13 and SD16: one password for what waits, a stop while it downloads, translations
+
+Status: accepted (audit 2, 2026-12-25: A6-09, A6-17, A11-53, S2-21; R12: the helper changed)
+
+## Context
+Three apps in a row meant three passwords, an accepted install could not be stopped, nothing said how much of a download had
+come, closing the window dropped the apps that waited without a word, and on Arch Linux an app's translation, a package that owns no
+application entry, was refused by SD1's rule: LibreOffice and Firefox spoke English on a French desktop. The audit proposed
+`auth_admin_keep`; the counter-review refused it (b.1, MAJOR), and what polkit keeps in a session is still not verified.
+
+## Decision
+- **The password** stays `auth_admin`, never kept. The repository installs that wait when an operation starts go in its request:
+  `install <op-id> <every name>`, one password, every name in polkit's dialog (SD2, SD17), one pacman transaction. store.json's
+  record holds the others under `with`; each app is judged on its own plan. A removal never shares a request.
+- **Stop.** The Store keeps the helper's standard input as a pipe of its own. The word "cancel" there, and only it (the pipe's end
+  says nothing), asks the run to stop: the outer instance sends SIGTERM to the process `<op-id>.started` names, checked by its start
+  time, and that process decides. While `pacman -Sw` downloads, it interrupts pacman's process group (SIGINT, a person's Ctrl+C:
+  pacman lets db.lck go and keeps the unfinished file; measured on pacman 7.1), waits for its end and exits **130**. Before `pacman -S`
+  or `-Rns` it writes `<op-id>.changing`; from then on a stop is logged and the run goes on to its end, as SU-03 decided. The Store
+  offers Stop only until that file is there. (A stop of the unit before any change exits 130 too; it was 1.)
+- **The amount.** `<op-id>.received`: the bytes in pacman's own download folder (`download-*`, 0700, the `alpm` user's), once a
+  second. A number, nothing else.
+- **Translations.** `install` also takes a package that owns no entry when it is the translation of an app: named after it
+  (`<app>-i18n-<language>`, `<app>-<language>`), its `Depends On` naming the app, the app being one of the run's names (which passes
+  SD1 itself) or an installed one that owns an entry; and, with a translation, `hunspell-<the same language>…`. `remove` takes a
+  translation beside its app only (the app needs it gone: pacman refuses otherwise). Every other rule (repositories only, no installed
+  package changed, the deny list) applies to them.
+- **SD13.** A Store whose window is closed goes on with what waits, not only with what runs, then quits; it tells how each ended.
+
+## Consequences
+No new polkit action, no kept authorization, and the helper reads one word more than its argument vector. Tests:
+tests/shell/store_helper_e2e.sh (the whole script, with and without systemd), tst_operations.cpp, tst_storebackend.cpp, tst_translations.cpp.

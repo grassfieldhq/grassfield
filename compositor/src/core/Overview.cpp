@@ -230,6 +230,16 @@ namespace gf::overview {
         return "";
     }
 
+    bool transformsWorkspace(WorkspaceFullscreen presented) {
+        return presented == WorkspaceFullscreen::None;
+    }
+
+    Reason refusal(size_t listed, size_t accepted, bool presented) {
+        if (presented)
+            return Reason::Fullscreen;
+        return listed > 0 && accepted == 0 ? Reason::NoWindows : Reason::None;
+    }
+
     bool focusEndsOverview(FocusCause cause) {
         switch (cause) {
             case FocusCause::UserOrOther: return true;

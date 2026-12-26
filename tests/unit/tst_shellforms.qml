@@ -81,7 +81,7 @@ TestCase {
         verify(text.indexOf("Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)") >= 0, "the horizon line's colour");
         verify(/objectName: "osdLine"[\s\S]{0,300}height: Tokens\.osdLineThickness[\s\S]{0,120}color: win\.lineColor/.test(text), "the line");
         verify(/objectName: "osdLevel"[\s\S]{0,900}width: parent\.width \* \(Osd\.muted \? 0 : Math\.min\(1, Osd\.level \/ Osd\.full\)\)\s*height: Tokens\.osdLevelThickness[\s\S]{0,160}color: win\.lineColor/.test(text), "the level");
-        verify(/objectName: "osdValue"[\s\S]{0,400}text: qsTr\("%1%"\)\.arg\(Math\.round\(Osd\.level \* 100\)\)/.test(text), "the level in words");
+        verify(/objectName: "osdValue"[\s\S]{0,400}text: [\s\S]{0,90}qsTr\("%1%"\)\.arg\(Math\.round\(Osd\.level \* 100\)\)/.test(text), "the level in words");
         verify(/font\.features: \{"tnum": 1\}/.test(text), "in tabular figures");
         verify(text.indexOf("osdBarHeight") < 0 && text.indexOf("id: track") < 0, "no bar");
         // Its names for a screen reader are kept, and the level still jumps under Reduce Motion.
@@ -149,15 +149,24 @@ TestCase {
         compare((cell.match(/NumberAnimation/g) ?? []).length, 1, "one animation: the hover plate's fade out");
         verify(cell.indexOf("Tokens.colors.destructive") < 0 && cell.indexOf("colors.destructive") < 0, "no red badge");
         verify(cell.indexOf("CloseGlyph") < 0, "no cross on the icon");
-        verify(/objectName: "appsRemovePlate"\s*visible: root\.editing && root\.removable\s*mistClass: "panel"\s*shadowEnabled: false/.test(cell), "the plate of Mist");
+        verify(/objectName: "appsRemovePlate"\s*visible: root\.removing\s*mistClass: "panel"\s*shadowEnabled: false/.test(cell), "the plate of Mist");
         verify(/radius: Tokens\.launcherRemovePlateRadius/.test(cell));
-        verify(/objectName: "appsRemove"\s*visible: root\.editing && root\.removable/.test(cell), "the Remove button");
+        verify(/objectName: "appsRemove"\s*visible: root\.removing/.test(cell), "the Remove button");
+        verify(cell.indexOf("readonly property bool removing: root.editing && root.removable") > 0);
+        // It stands in the place of the name, clear of the icon (audit A4-33).
+        verify(/y: PixelGrid\.snap\(root\.list \? \(root\.cellH - height\) \/ 2 : root\.iconTop \+ Tokens\.launcherIconSize \+ Tokens\.launcherLabelGap, root\.pixelRatio\)/.test(cell), "under the icon");
+        verify(/ElidedText \{\s*visible: !root\.list && !root\.removing/.test(cell), "in the place of the name");
+        // The right button opens the item's menu, in the mode or not (audit A13-08).
+        verify(/mouse\.button === Qt\.RightButton\)\s*root\.menuRequested\(mouse\.x, mouse\.y\);/.test(cell), "the right button is the menu");
+        // The grid and the window name an item by its id, which the person's arrangement keeps, never by the model's key.
+        verify(!/\.key\b/.test(source("shell/apps/AppsGrid.qml")), "ids in the grid");
+        verify(!/(item|\]|modelData)\.key\b/.test(source("shell/apps/AppsWindow.qml")), "ids in the window");
         verify(/push: true[\s\S]{0,80}text: qsTr\("Remove"\)\s*Accessible\.name: qsTr\("Remove \u201c%1\u201d"\)\.arg\(root\.info\.name\)\s*onClicked: root\.deleteRequested\(\)/.test(cell), "the shared push button, named after the app");
-        verify(/onClicked: mouse => \{[\s\S]{0,200}else if \(!root\.editing\)\s*root\.activated\(\);/.test(cell), "a click launches nothing in the mode");
+        verify(/onClicked: mouse => \{[\s\S]{0,260}else if \(!root\.editing \|\| root\.folder\)\s*root\.activated\(\);/.test(cell), "a click launches nothing in the mode");
         verify(source("shell/apps/AppsGrid.qml").indexOf("position: index") < 0, "no phase to hand each icon");
         // The keys: Return on the selected removable app is its Remove button; Alt starts and ends the mode, Esc ends it.
         const controller = source("shell/apps/AppsController.qml");
-        verify(/if \(editing\)\s*requestDelete\(items\[at\]\);\s*else\s*activate\(items\[at\]\);/.test(controller), "Return in the mode");
+        verify(/if \(editing && !items\[at\]\.folder\)\s*requestDelete\(items\[at\]\);\s*else\s*activate\(items\[at\]\);/.test(controller), "Return in the mode");
         const win = source("shell/apps/AppsWindow.qml");
         verify(/case Qt\.Key_Alt:\s*if \(c\.editing\)\s*c\.stopEditing\(\);\s*else\s*c\.startEditing\(\);/.test(win));
         verify(/case Qt\.Key_Escape:\s*if \(c\.editing\) \{\s*c\.stopEditing\(\);/.test(win));

@@ -43,7 +43,7 @@ SettingsPage {
         let system = [];
         for (const dir of root.backend.systemAutostartDirs)
             system = system.concat(root.entries(dir));
-        root.items = General.loginItems(root.entries(root.backend.autostartDir), system, root.backend.currentDesktops, Qt.uiLanguage || Qt.locale().name);
+        root.items = General.loginItems(root.entries(root.backend.autostartDir), system, root.backend.currentDesktops, root.backend.entryLanguage || Qt.uiLanguage || Qt.locale().name);
         if (root.selected === null)
             root.selectedFile = "";
     }
@@ -58,7 +58,7 @@ SettingsPage {
         let all = [];
         for (const dir of root.backend.applicationDirs)
             all = all.concat(root.entries(dir));
-        root.addRequested(General.applications(all, root.backend.currentDesktops, Qt.uiLanguage || Qt.locale().name));
+        root.addRequested(General.applications(all, root.backend.currentDesktops, root.backend.entryLanguage || Qt.uiLanguage || Qt.locale().name));
     }
 
     function write(file: string, text: string): void {
@@ -112,7 +112,7 @@ SettingsPage {
 
         function onDesktopEntriesRead(tag: string, entries: var): void {
             if (tag === "login.applications")
-                root.addRequested(General.applications(entries, root.backend.currentDesktops, Qt.uiLanguage || Qt.locale().name));
+                root.addRequested(General.applications(entries, root.backend.currentDesktops, root.backend.entryLanguage || Qt.uiLanguage || Qt.locale().name));
         }
 
         function onFinished(tag: string, ok: bool, output: string): void {

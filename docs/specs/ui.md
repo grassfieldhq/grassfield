@@ -28,6 +28,7 @@ Design system shared by the shell and (later) native apps: tokens, the Highland 
 | `terminal.theme` | string, an Omarchy theme name or empty | `""` | the theme chosen while `terminal.matchAppearance` is off (`grassfield-terminal-theme own`, run when it changes, never at login) |
 | `material.transparency` | number 0–1 | 0.25 | Appearance.transparency |
 | `material.level` | `"opaque"` \| `"mist"` \| `"light"` (anything else reads as `"mist"`) | `"mist"` | Appearance.mistLevel, in the shell and Settings (Settings > Appearance > Material: Opaque, Mist, Light Mist; cahier des charges Q-8, docs/design-system.md section 4.2): Opaque makes `effectiveTransparency` 0, as Reduce Transparency (no blur, no grain); Light Mist scales every class's tint by `mist.levelLightScale`. The security process keeps Mist: `shell/security/host/SecurityHost.qml` is pinned by its hash (R12), as for `density` below |
+| `material.lowered` | bool, written by the shell only | false | services/Drawing.qml: this computer draws without a graphics card (`omarchy-hw-software-rendering`, asked once per login), so the shell set `material.level` to `"opaque"` and `accessibility.reduceMotion` to true once, in place of the defaults only; Settings > Appearance > Material says so. While it is true and the level Opaque, the compositor's blur is off (`decoration:blur:enabled`). What the person sets back stays; when a graphics card draws again the two defaults come back (cahier des charges 5.2) |
 | `density` | `"comfort"` \| `"compact"` \| `"dense"` (anything else reads as `"comfort"`) | `"comfort"` | Appearance.density, in every process that draws Grassfield.Ui (Density, below; cahier des charges R-5.4), except the security process: `shell/security/host/SecurityHost.qml` is pinned by its hash (R12), so the lock and the prompts keep `"comfort"` (and the default transparency) until a host change passes the security review (lot 6 left the host unchanged) |
 | `accessibility.reduceTransparency` | bool | false | Appearance |
 | `accessibility.reduceMotion` | bool | false | Appearance |
@@ -369,9 +370,8 @@ wallpaper's crossfade (no nested session; `qs ipc call wallpaper phase <dawn|day
 - **Text** is not snapped by Grassfield: Qt's scene graph puts glyph rows on device rows itself (measured 2026-12-12, native and
   Qt rendering, at 1 and 1.25). A text must not be drawn into a layer that resamples it off the grid (the menu bar's shadowed
   labels sit in a box of whole device pixels on the grid).
-- **The plugin** rounds in device pixels as Hyprland does: its capsule edge is `max(1, round(scale))` (the apps' `stroke`), its
-  symbols are drawn at their whole device width (`glyphMask`), and the hairline under its titlebar is `gf::rim::bottomLine`: one
-  thickness on the bar's snapped bottom edge wherever the window is.
+- **The plugin** rounds in device pixels as Hyprland does: its capsule edge is `max(1, round(scale))` (the apps' `stroke`), and its
+  symbols are drawn at their whole device width (`glyphMask`). Its titlebar carries no line at its foot.
 - **Checks**: `tests/ci/pixel_grid.py` (in `just check-literals`) fails on a screen's ratio read outside `PixelGrid.ratio` and on
   a local hairline, stroke or snap formula (`// pixel-ok: <reason>` for a picture decoded for a whole output);
   `tests/unit/tst_pixelgrid.qml` runs at 1, 1.25 and 2 (`scripts/dev/test.sh`) and walks Rectangle, Image, MultiEffect,
@@ -440,7 +440,11 @@ Every surface says its edge states with one component and one set of words (cahi
   needs the legal review of gate D1c before a public release.
 - **One wording per state.** Empty: "No …" (No notifications, No results, No paired devices, No networks found). Loading: the
   Spinner, with a gerund and an ellipsis where a word helps (Searching for networks…, Loading…). Offline: "This computer is
-  offline." everywhere (Settings › Updates, the Store, the Weather widget). Missing service: "<Feature> is not available", and
+  offline." everywhere (Settings › Updates, the Store, the Weather widget). **Offline has one rule** (audit 2, A6-22): the computer
+  has no way out (no connection, networking turned off, or a connection that stays inside the local network). A network NetworkManager's own check does not pass
+  ("limited", "site only": the check's address is down or blocked, or a sign-in page answers) is not offline: what a person asks for
+  is tried, and says itself that it failed. Only what starts by itself waits for a network NetworkManager calls fully usable
+  (`shell/services/Connectivity.qml` `fullyConnected`: the online wallpaper, the background check for updates). Missing service: "<Feature> is not available", and
   in Settings the plain reason ("…: the network service does not answer."). A failure: what did not happen, then what to do.
   Casing (`docs/design-system.md` section 13): sentence case; a noun phrase and a state line among controls (a list's or a
   menu's row, a tile) take no full stop; prose (a view's message, a note, a notice, a detail line, a footnote) is made of full

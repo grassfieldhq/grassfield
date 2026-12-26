@@ -5,7 +5,8 @@
   "material": {
     "transparency": 0.25,
     "profile": "balanced",
-    "level": "mist"
+    "level": "mist",
+    "lowered": false
   },
   "accessibility": {
     "reduceTransparency": false,
@@ -171,6 +172,7 @@
     "mode": "selection",
     "saveTo": "desktop",
     "location": "screenshots",
+    "folder": "",
     "timer": "none",
     "microphone": "none",
     "showPointer": false,

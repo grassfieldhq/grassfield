@@ -147,6 +147,16 @@ Window {
         sequence: "Ctrl+W"
         onActivated: Qt.quit()
     }
+    // A film looked at keeps the displays on, as in the viewer.
+    readonly property bool awake: content.info.kind === "video" && win.view?.playing === true
+    onAwakeChanged: if (typeof win.backend.keepAwake === "function")
+        win.backend.keepAwake(win, win.awake)
+    // The picture's menu with the keyboard.
+    Shortcut {
+        sequences: ["Menu", "Shift+F10"]
+        enabled: typeof win.view?.openContextMenu === "function"
+        onActivated: win.view.openContextMenu()
+    }
     Shortcut {
         sequence: "Ctrl+O"
         onActivated: win.openInPreview()

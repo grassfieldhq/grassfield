@@ -12,8 +12,7 @@
 
 // Actions whose keys stay: held keys (the switchers), the pointer, the runs of digits, what system.lua binds.
 const FIXED = ["Switch application", "Switch to the previous application", "Next window", "Previous window", "Move window", "Resize window",
-    "Go to Desktop 1 to 9", "Move the window to Desktop 1 to 9", "Bring plateau 1 to 4 forward", "Bring Plateau 1 forward", "Bring Plateau 2 forward",
-    "Bring Plateau 3 forward", "Bring Plateau 4 forward", "Screenshot of the screen", "Screenshot of a selection", "Capture text from the screen",
+    "Go to Desktop 1 to 9", "Move the window to Desktop 1 to 9", "Bring plateau 1 to 4 forward", "Screenshot of the screen", "Screenshot of a selection", "Capture text from the screen",
     "Copy text from the screen", "Stop the screen recording"];
 // The session's among the group of the text (the others are commands of the application in front, as the whole group of commands).
 const IN_TEXT = ["Clipboard history", "Emoji & Characters", "Previous input source", "Next input source", "Start or stop dictation"];
@@ -25,8 +24,11 @@ function ownAction(description) {
     return group !== undefined && group.id !== "commands" && (group.id !== "text" || IN_TEXT.indexOf(description) >= 0);
 }
 
+// Super alone opens Apps: a key let go, with a switch of its own in Keyboard, so it is listed and not changed.
+const ALONE = "Super_L";
+
 function editable(entry) {
-    return entry.own && !/mouse:/.test(entry.raw);
+    return entry.own && entry.raw !== ALONE && !/mouse:/.test(entry.raw);
 }
 
 const MODIFIERS = ["SUPER", "CTRL", "ALT", "SHIFT"];
@@ -50,14 +52,13 @@ const PLACES = {"30": "U", "31": "I", "44": "J", "45": "K", "46": "L"};
 
 // The key in words: the digit of a digit key, what the keyboard has on another key bound by its place, else its name.
 function keyName(key, signs) {
+    if (key === ALONE)
+        return Bindings.NAMES.SUPER;
     const m = /^code:(\d+)$/.exec(key);
     if (!m)
         return Bindings.prettyKey(key);
-    const pair = signs ? signs[m[1]] : undefined;
-    const sign = pair ? pair.find(s => /^[0-9]$/.test(s)) ?? pair.find(s => s !== " ") : undefined;
-    if (sign !== undefined)
-        return sign.toUpperCase();
-    return PLACES[m[1]] ?? (Number(m[1]) >= 10 && Number(m[1]) <= 19 ? String((Number(m[1]) - 9) % 10) : Bindings.prettyKey(key));
+    const printed = Bindings.printed(Number(m[1]), signs);
+    return printed !== key ? printed : PLACES[m[1]] ?? Bindings.prettyKey(key);
 }
 
 // "Super + K", "" for none.
@@ -120,7 +121,8 @@ function changeOf(entry, changes, signs) {
 
 // The session's shortcuts as Grassfield has them, from the compositor's answer (`reply`: `hyprctl binds -j`) and the changes in force when it
 // was asked: an action that has the person's keys goes under its own first ones again, one switched off comes back. [] for no answer.
-// Left out: releases, the key maps, and what has no name (the applications' own letters).
+// Left out: releases (but Super alone), the key maps, what has no name (the applications' own letters), the keypad's twins, and a sign that
+// the keyboard does not give on a key alone (the key of the other layout, when there are two): as Bindings.fromBinds.
 function entries(reply, changes, signs) {
     let binds = [];
     try {
@@ -141,7 +143,14 @@ function entries(reply, changes, signs) {
         const description = typeof b.description === "string" ? b.description : "";
         const code = b.keycode > 0 ? b.keycode : 0;
         const key = code > 0 ? "code:" + code : typeof b.key === "string" ? b.key : "";
-        if (description === "" || b.submap || b.release === true || key === "" || /^(switch:|KP_)/.test(key) || /^Command\+/.test(description))
+        if (description === "Apps" && !b.submap && /^Super_[LR]$/i.test(key)) {
+            add(description, ALONE);
+            continue;
+        }
+        if (description === "" || b.submap || b.release === true || key === "" || /^(switch:|KP_)/.test(key) || Bindings.KEYPAD.indexOf(code) >= 0)
+            continue;
+        const sign = SIGNS[key.toUpperCase()] ?? (/^[a-z]$/i.test(key) ? key.toLowerCase() : "");
+        if (sign !== "" && signs && !Object.keys(signs).some(c => signs[c][0] === sign))
             continue;
         const raw = join(MODIFIERS.filter(m => (b.modmask & MASKS[m]) !== 0), key);
         const own = changes.find(c => c.now !== "" && c.description === description && canonical(c.now, signs) === canonical(raw, signs));
@@ -227,7 +236,7 @@ function rows(list, query, tr, label) {
         for (const description of g.items) {
             const all = list.filter(e => e.description === description);
             const entry = all.filter(editable).map((e, i) => ({e: e, i: i})).sort((a, b) => rank(a.e) - rank(b.e) || a.i - b.i).map(x => x.e)[0] ?? null;
-            const keys = all.filter(e => e.keys !== "" && !/XF86/.test(e.now)).map(e => label(Bindings.translateKeys(e.keys, tr).split(" + ").join("+")));
+            const keys = Bindings.runs(all.filter(e => e.keys !== "" && !/XF86/.test(e.now)).map(e => e.keys)).map(k => Bindings.shownKeys(k, tr, label));
             if (keys.length === 0 && entry === null)
                 continue;
             const row = {group: tr(g.title), title: tr(Bindings.uiName(description)), keys: keys, entry: entry};
@@ -239,14 +248,11 @@ function rows(list, query, tr, label) {
     return out;
 }
 
-// The shell's list ([{keys, description}], Bindings.parse) with the changes: the keys of a changed action are its own, what has none leaves.
-function shown(list, changes) {
-    const given = changes.filter(c => c.now !== "").map(c => words(c.now, null));
-    const out = [];
-    for (const b of list) {
-        const change = changes.find(c => c.description === b.description && words(c.was, null) === b.keys);
-        if (change ? change.now !== "" : given.indexOf(b.keys) < 0)
-            out.push(change ? {keys: words(change.now, null), description: b.description} : b);
-    }
-    return out;
+// What a menu writes beside an action of the session whose first keys are `was`: null while it has them, else its keys in words, "" for
+// none. The action tells the change, not its first keys, which are others on some keyboards (/ is Shift+: on a French one).
+function menuKeys(changes, action, was) {
+    const change = changes.find(c => c.description === action && !/XF86/.test(c.was));
+    if (change)
+        return words(change.now, null);
+    return changes.some(c => c.now !== "" && canonical(c.now, null) === canonical(was, null)) ? "" : null;
 }

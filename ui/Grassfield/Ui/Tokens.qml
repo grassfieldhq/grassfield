@@ -1173,6 +1173,8 @@ QtObject {
     readonly property int osdGap: notificationBannerGap
     // estimate: the card stays this long after the last change, long enough to read the level once the key is let go, short enough to be gone before the next glance (docs/specs/osd.md O3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/osd.md]
     readonly property int osdHideDelay: 1600
+    // twice osd.hideDelay: a card that says a sentence (a place too small for a window, docs/specs/osd.md O12) stays the time to read it, not only to see a level [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/osd.md]
+    readonly property int osdSentenceDelay: 3200
     // Q-27, cahier des charges section 11: the visual alert's band of Highland Mist along each edge of the active display, one step of the spacing scale, wide enough to be seen at the edge of vision [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/osd.md]
     readonly property int osdAlertEdge: spacingLg
     // Q-27, R-4.1.8: the horizon line drawn along the inner side of the visual alert's band, as thick as the active window's [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/osd.md]
@@ -2760,6 +2762,8 @@ QtObject {
     readonly property int previewThumbnailTextSize: 6
     // estimate: ink of the text lines in the sidebar thumbnail of a text file (drawn on the white paper, in both themes); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #4A4A4A at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
     readonly property string previewPaperInk: "#4C4A46"
+    // how much of the view's height an arrow key scrolls a document by: a few lines, so that the reading place stays in sight (audit of 2026-12-26, A11-48) [ref: docs/cahier-des-charges.md; docs/specs/preview.md § Behavior]
+    readonly property real previewScrollStep: 0.12
     // the time one picture stays in a slideshow, ms: long enough to look at it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property int previewSlideshowInterval: 3000
     // Select Text in Images: the text highlight colour over the words of a picture at this opacity, translucent so the text stays readable under it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
@@ -2779,6 +2783,8 @@ QtObject {
     readonly property int screenshotWindowMinWidth: 560
     // estimate: the shortest editor window [ref: docs/specs/capture-suite.md § 3.3 The Screenshot app]
     readonly property int screenshotWindowMinHeight: 360
+    // the least room for the picture's name in the editor's toolbar, pt: under it the name is not drawn, a name cut to its three dots says nothing (audit of 2026-12-26, A7-01) [ref: docs/cahier-des-charges.md; docs/specs/capture-suite.md § 3.3 The Screenshot app]
+    readonly property int screenshotTitleMinWidth: 72
     // as preview.toolbarHeight and files.toolbarHeight: glass capsule groups in a 52-pt band, one unified toolbar for every app window [ref: docs/specs/capture-suite.md § 3.3 The Screenshot app]
     readonly property int screenshotToolbarHeight: 52
     // the glyph inside one of Capture's toolbar buttons, px: control.toolIconSize, one glyph size for every app's toolbar (owner decision Q-49) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
@@ -2884,6 +2890,14 @@ QtObject {
     readonly property real launcherEmptyOffsetFraction: 0.33
     // cahier des charges section 6.9: the search field inside the Apps panel, at the end of the heading's row (docs/design-system.md sections 12.8 and 12.15): room for a long French query (+30 %, R-8.5) at the body size; narrower only when the row is [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int launcherFieldWidth: 280
+    // an app inside a folder's tile, px: two by two in the tile of an app (launcher.iconSize) with launcher.folderGap around and between them, 2 x 22 + 3 x 6 = 62 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherFolderIconSize: 22
+    // around and between the four apps of a folder's tile, px, the rest of the tile once they have launcher.folderIconSize [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherFolderGap: 6
+    // a row of the Apps panel shown as a list: a result row's height, the name over its line [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherListRowHeight: searchRowHeight
+    // an app's icon in the Apps panel shown as a list: a result row's icon [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherListIconSize: searchRowIconSize
     // R-7.1, R-7.3, R-7.7: the Apps panel rises this far into place as it clears, over motion.normal on the enter curve (docs/design-system.md section 8); Reduce Motion: a fade in place of at most motion.reducedMax, no rise [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int launcherOpenRise: 16
 
@@ -3502,16 +3516,6 @@ QtObject {
     readonly property real titlebarPreviewRimOpacity: 0.22
     // the tiling preview's edge, logical px (grassfield-compositor kTilePreviewRim before D-8): the selection ring's family, a 2 px line [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/tiling.md § Appearance]
     readonly property int titlebarPreviewRimWidth: 2
-    // the hairline under the bar, light appearance: the apps' toolbar rule (color.light.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property string titlebarRuleLight: "#000000"
-    // its opacity: the apps' separator opacity in the light appearance (material.separatorOpacityLight) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property real titlebarRuleOpacityLight: 0.08
-    // the hairline under the bar, dark appearance (color.dark.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property string titlebarRuleDark: "#FFFFFF"
-    // its opacity: the apps' separator opacity in the dark appearance (material.separatorOpacity) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property real titlebarRuleOpacityDark: 0.16
-    // its width, one point, as every separator (ADR-0039 D5) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property int titlebarRuleWidth: 1
 
     // the Store: the default window width, px: the sidebar and two cards per row (store.contentReferenceWidth) at 1440 x 900; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/store.md § Functional requirements]
     readonly property int storeWindowWidth: 1180
@@ -3878,6 +3882,10 @@ QtObject {
     readonly property int captureIconsSettleMs: 2000
     // estimate: the longest the shell holds the acknowledgement of a shot for the hidden desktop icons to be presented; under the helper's 1 s wait, so a shot never hangs
     readonly property int captureIconsHideWaitMs: 400
+    // how long after the session starts the originals kept of edited captures are first looked at (a week old, or their capture gone), ms: after the start's own work [ref: docs/cahier-des-charges.md; docs/specs/capture-suite.md § 3.3 The Screenshot app]
+    readonly property int captureHistoryFirstCleanMs: 120000
+    // then every so often, ms: four times a day, so that the picture under a redaction does not outlive its capture by more than a few hours [ref: docs/cahier-des-charges.md; docs/specs/capture-suite.md § 3.3 The Screenshot app]
+    readonly property int captureHistoryCleanMs: 21600000
     // estimate: a result file older than this when the shell reads it is not shown (a file left from before the shell started)
     readonly property int captureThumbnailFreshMs: 30000
 

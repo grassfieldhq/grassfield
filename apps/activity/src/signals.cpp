@@ -146,6 +146,12 @@ std::string ProcessHandle::parentCgroup(const std::string &procRoot) const
     return ok ? parseCgroupV2(text) : std::string();
 }
 
+bool ProcessHandle::ended() const
+{
+    StatFields st;
+    return m_fd < 0 || !readStat(m_fd, "stat", st) || st.pid != m_pid || st.state == 'Z' || st.state == 'X';
+}
+
 int ProcessHandle::signal(int sig) const
 {
     if (m_fd < 0)

@@ -179,16 +179,21 @@ Singleton {
     // The open bridge menu popup (BridgeMenu registers itself; read by the menubar test hook), null if none.
     property Item popup: null
 
-    // PopupMenu model of a menu (its children) in the latest tree; `rev` makes bindings follow new revisions.
-    function popupModel(dbusId: int, rev: int): var {
+    // PopupMenu model of a menu (its children) in the latest tree; `rev` makes bindings follow new revisions, `keys` are the session's
+    // own keys for some of its commands (Logic.popupModel).
+    function popupModel(dbusId: int, rev: int, keys: var): var {
         const it = rev >= 0 ? Logic.findItem(root.items, dbusId) : null;
-        return it ? Logic.popupModel(it.children) : [];
+        return it ? Logic.popupModel(it.children, keys) : [];
+    }
+
+    function needsSessionKeys(rev: int): bool {
+        return rev >= 0 && Logic.needsSessionKeys(root.items);
     }
 
     // The menu bar's overflow menu (Logic.overflowModel): the titles the bar had no room for, each with its menu as a
     // submenu, in the latest tree; `rev` as popupModel's.
-    function overflowModel(menus: var, rev: int): var {
-        return rev >= 0 ? Logic.overflowModel(menus, dbusId => root.popupModel(dbusId, rev)) : [];
+    function overflowModel(menus: var, rev: int, keys: var): var {
+        return rev >= 0 ? Logic.overflowModel(menus, dbusId => root.popupModel(dbusId, rev, keys)) : [];
     }
 
     function aboutToShow(dbusId: int): void {

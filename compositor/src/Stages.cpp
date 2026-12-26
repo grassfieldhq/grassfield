@@ -1206,7 +1206,10 @@ namespace {
         if (const auto stage = sp->model.stageOf(address); stage && sp->model.activate(*stage)) {
             sp->model.raise(address);
             gf::logRequest(Log::INFO, "stages: strip window {:x} focused (reason {}): its stage {} becomes active", address, static_cast<int>(reason), *stage);
-            scheduleSync();
+            // The window takes the keyboard once its stage is unblocked (retarget: unblock, then focus). Hyprland 0.57 clears the focus of a
+            // window that is still blocked as soon as anything else touches its input block (its raise, stacking.lua): the window came forward
+            // and what was typed went nowhere (audit of 2026-12-25, A3-11).
+            scheduleSync(std::nullopt, w);
         }
     }
 
@@ -1620,17 +1623,11 @@ namespace {
         const st::Box band = st::stripBand(strip->tiles, OVERLAP_MARGIN);
         if (!tf::touches(frame, mon, band))
             return;
-        // A window's decorations reach at most this far beyond its surface box (titlebar, border, shadow): only a window this
-        // close to the band has its full box computed.
-        constexpr double kDecorationReach = 512;
-        const st::Box    near{band.x - kDecorationReach, band.y - kDecorationReach, band.w + (2 * kDecorationReach), band.h + (2 * kDecorationReach)};
-        bool             overlap = false;
+        bool overlap = false;
         for (const auto& w : Desktop::windowState()->windows()) {
             if (!w || !gf::compat::mapped(w) || w->isHidden() || w->m_workspace != mon->m_activeWorkspace || !w->acceptsInput())
                 continue;
-            if (!gf::minimize::intersects(tf::surfaceBox(w), near))
-                continue;
-            if (gf::minimize::intersects(tf::fullBox(w), band)) {
+            if (st::coversBand(tf::surfaceBox(w), gf::chrome::bandOf(w), band)) {
                 overlap = true;
                 break;
             }

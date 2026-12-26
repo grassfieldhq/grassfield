@@ -57,6 +57,7 @@ TEST(AppStream, ComponentsAndTheirPlainTexts)
     EXPECT_EQ(gimp->license, QStringLiteral("GPL-3.0-or-later"));
     EXPECT_EQ(gimp->categories, (QStringList{QStringLiteral("Graphics"), QStringLiteral("RasterGraphics")}));
     EXPECT_EQ(gimp->keywords, QStringList{QStringLiteral("photo")});
+    EXPECT_EQ(gimp->keywordsFr, QStringList{QStringLiteral("retouche")});
     EXPECT_EQ(gimp->desktopId, QStringLiteral("gimp.desktop"));
     EXPECT_EQ(gimp->cachedIcon, QStringLiteral("128x128/gimp_org.gimp.GIMP.png")); // the largest cached, at most 512
     EXPECT_EQ(gimp->screenshots, (QStringList{QStringLiteral("https://example.com/first.png"), QStringLiteral("https://example.com/second.png")}));
@@ -357,4 +358,18 @@ TEST(AppStream, ProductPageFacts)
     EXPECT_TRUE(list.at(1).rating.isEmpty());
     const QList<AppStreamComponent> extra = parseAppStream(storetest::readFixture(QStringLiteral("appstream-extra.xml")));
     EXPECT_FALSE(find(extra, QStringLiteral("org.gimp.GIMP"))->rated);
+}
+
+// The keywords of the two languages the Store speaks, apart (audit 2, A6-02): Arch's data puts the language on the list, older
+// data on each word; any other language's are left out.
+TEST(AppStream, KeywordsByLanguage)
+{
+    const QByteArray xml = R"(<components version="0.14" origin="archlinux-arch-extra"><component type="desktop-application"><id>a.b.Mail</id><pkgname>mail</pkgname>
+<name>Mail</name><keywords><keyword>E-mail</keyword></keywords><keywords xml:lang="de"><keyword>Post</keyword></keywords>
+<keywords xml:lang="fr"><keyword>courrier</keyword><keyword>courrier</keyword></keywords><keywords><keyword xml:lang="fr">messagerie</keyword><keyword xml:lang="es">correo</keyword></keywords>
+</component></components>)";
+    const QList<AppStreamComponent> all = parseAppStream(xml);
+    ASSERT_EQ(all.size(), 1);
+    EXPECT_EQ(all.at(0).keywords, QStringList{QStringLiteral("E-mail")});
+    EXPECT_EQ(all.at(0).keywordsFr, (QStringList{QStringLiteral("courrier"), QStringLiteral("messagerie")}));
 }

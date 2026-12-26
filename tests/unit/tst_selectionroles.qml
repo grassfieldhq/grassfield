@@ -54,7 +54,7 @@ TestCase {
             {tag: "the switcher's tile wears the horizon ring instead", path: "shell/switcher/SwitcherWindow.qml", count: 0},
             {tag: "the stack grid's cell", path: "shell/overlay/StackPopup.qml", count: 1},
             {tag: "an Overview Desktop tile and minimized window", path: "shell/overview/OverviewWindow.qml", count: 2},
-            {tag: "the tiling suggestions' window", path: "shell/overlay/TilingSuggestions.qml", count: 1}
+            {tag: "the tiling suggestions' window wears the selection ring instead (A11-52)", path: "shell/overlay/TilingSuggestions.qml", count: 0}
         ];
     }
 

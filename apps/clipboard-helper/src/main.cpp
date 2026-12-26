@@ -7,6 +7,10 @@
 //   grassfield-clipboard-helper --apply-clears --state <dir> [--cleared-at <ms>] [--pinned-cleared-at <ms>]
 //                                      carries out the settings' clears not carried out yet (the history being off), then exits
 //   grassfield-clipboard-helper --thumbnail <png|jpeg|webp> <max px>  the image worker: one image on stdin, a PNG on stdout
+//   grassfield-clipboard-helper --insert <glyph> --display <absolute socket>  lends the glyph to the clipboard for one paste
+//                                      (insertion.h), history on or off. stdout: READY (send the keys), then DONE read | unread |
+//                                      cancelled; or UNSUPPORTED, LOCKED, ERROR <why>. stdin: SENT <window's process> (the keys were sent), CANCEL.
+//                                      It then serves the former copy until another one is made, also once the shell is gone.
 //
 // The display is only ever the socket named by --display: WAYLAND_DISPLAY and WAYLAND_SOCKET are removed from the environment
 // first and never read (libwayland's own lookup takes WAYLAND_SOCKET first, whatever name it is given).
@@ -15,7 +19,8 @@
 //   S ok | S unsupported | S error <why>     the state (unsupported: exit 3; error: exit 1)
 //   L 0|1                                   the compositor's lock state (hyprland_lock_notifier_v1)
 //   O <seq> <kind>                          a copy to decide: the shell answers Y or N; nothing is read before Y
-//   I <id> <kind> <mimes> <size> <copiedAt> <pinnedAt> <formatted> <files> <title> <excerpt> <thumbnail> <app>
+//   I <id> <kind> <mimes> <size> <copiedAt> <pinnedAt> <formatted> <files> <title> <excerpt> <thumbnail> <app> <size>
+//                                           (a picture's own size, "640x480", "" for the rest or not known yet)
 //   X <id>                                  an item is gone (deleted, expired, pushed out, cleared)
 //   A <id> | A                              the clipboard now holds that item | the request failed or another client took it
 //   R <seq> <id>...                         the items matching a search, pinned first, newest first
@@ -31,6 +36,7 @@
 // until another client takes it (Helper::keepSelection), so the clipboard survives a shell restart.
 // stdout is non-blocking: lines wait in a queue while the shell is busy (B-14), the helper never stops for it.
 #include "helper.h"
+#include "insertion.h"
 #include "thumbnail.h"
 
 #include <QCoreApplication>
@@ -188,8 +194,51 @@ int usage()
                          "       grassfield-clipboard-helper --clear-pinned --state <dir>\n"
                          "       grassfield-clipboard-helper --clear-history --state <dir>\n"
                          "       grassfield-clipboard-helper --apply-clears --state <dir> [--cleared-at <ms>] [--pinned-cleared-at <ms>]\n"
-                         "       grassfield-clipboard-helper --thumbnail <png|jpeg|webp> <max px>\n");
+                         "       grassfield-clipboard-helper --thumbnail <png|jpeg|webp> <max px>\n"
+                         "       grassfield-clipboard-helper --insert <glyph> --display <absolute socket>\n");
     return 2;
+}
+
+int runInsertion(int argc, char **argv, const QByteArray &display, const QByteArray &glyph)
+{
+    QCoreApplication app(argc, argv);
+    if (::pipe2(g_signalPipe, O_CLOEXEC | O_NONBLOCK) != 0)
+        return 1;
+    ::signal(SIGTERM, onSignal);
+    ::signal(SIGINT, onSignal);
+    QSocketNotifier signalNotifier(g_signalPipe[0], QSocketNotifier::Read);
+    QObject::connect(&signalNotifier, &QSocketNotifier::activated, &app, [] { QCoreApplication::exit(0); });
+    Insertion insertion(
+        display, QString::fromUtf8(glyph),
+        [](const QByteArray &line) {
+            // A few short lines: the pipe always has room for them. A closed one is the shell's end (stdin says so too).
+            [[maybe_unused]] const ssize_t n = ::write(1, (line + '\n').constData(), size_t(line.size() + 1));
+        },
+        [](int code) { QMetaObject::invokeMethod(qApp, [code] { QCoreApplication::exit(code); }, Qt::QueuedConnection); });
+    if (const int failed = insertion.start())
+        return failed;
+    ::fcntl(0, F_SETFL, ::fcntl(0, F_GETFL) | O_NONBLOCK);
+    QSocketNotifier input(0, QSocketNotifier::Read);
+    QByteArray buffer;
+    QObject::connect(&input, &QSocketNotifier::activated, &app, [&insertion, &input, &buffer] {
+        char chunk[256];
+        const ssize_t n = ::read(0, chunk, sizeof chunk);
+        if (n < 0)
+            return;
+        if (n == 0) {
+            input.setEnabled(false);
+            insertion.shellGone();
+            return;
+        }
+        buffer.append(chunk, qsizetype(n));
+        for (qsizetype at = buffer.indexOf('\n'); at >= 0; at = buffer.indexOf('\n')) {
+            insertion.command(buffer.left(at));
+            buffer.remove(0, at + 1);
+        }
+        if (buffer.size() > 1024)
+            buffer.clear(); // no command is that long
+    });
+    return app.exec();
 }
 } // namespace
 
@@ -210,6 +259,7 @@ int main(int argc, char **argv)
     bool clearPinned = false;
     bool clearHistory = false;
     bool applyClears = false;
+    QByteArray glyph;
     // A clear time: digits only, 0 or more (the settings' milliseconds).
     const auto clearTime = [](const char *text, qint64 *out) {
         const QByteArray value(text);
@@ -233,6 +283,8 @@ int main(int argc, char **argv)
             if (!clearTime(argv[++i], &options.pinnedClearedAtMs))
                 return usage();
         }
+        else if (arg == "--insert" && hasValue && argv[i + 1][0] != '\0')
+            glyph = QByteArray(argv[++i]);
         else if (arg == "--display" && hasValue)
             options.display = QByteArray(argv[++i]);
         else if (arg == "--state" && hasValue)
@@ -246,6 +298,8 @@ int main(int argc, char **argv)
         else
             return usage();
     }
+    if (!glyph.isEmpty())
+        return options.display.isEmpty() || options.display.at(0) != '/' ? usage() : runInsertion(argc, argv, options.display, glyph);
     if (!options.stateDir.startsWith(QLatin1Char('/')))
         return usage();
     if (clearPinned)

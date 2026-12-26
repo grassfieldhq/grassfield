@@ -58,6 +58,7 @@ QString script(const QTemporaryDir &dir, const char *name, const QByteArray &bod
 struct JobResult {
     bool called = false;
     QByteArray png;
+    QSize original;
     qint64 ms = 0;
 };
 
@@ -67,9 +68,10 @@ JobResult runJob(const QString &program, const QByteArray &image)
     QEventLoop loop;
     QElapsedTimer clock;
     clock.start();
-    ThumbnailJob job(program, "png", 256, image, [&](const QByteArray &png) {
+    ThumbnailJob job(program, "png", 256, image, [&](const QByteArray &png, const QSize &original) {
         r.called = true;
         r.png = png;
+        r.original = original;
         r.ms = clock.elapsed();
         loop.quit();
     });
@@ -119,6 +121,21 @@ TEST(Thumbnail, SizeLimits)
     EXPECT_TRUE(Thumbnail::decode(QByteArray(), "png", 256, &error).isNull());
 }
 
+TEST(Thumbnail, TheAnswerSaysThePicturesOwnSize)
+{
+    app();
+    QByteArray error;
+    QSize original;
+    ASSERT_FALSE(Thumbnail::decode(encoded(1000, 500, "png"), "png", 256, &error, &original).isNull());
+    EXPECT_EQ(original, QSize(1000, 500)) << "before it is scaled";
+    EXPECT_EQ(Thumbnail::pngOf("1000 500\npng-bytes\n", &original), QByteArray("png-bytes\n"));
+    EXPECT_EQ(original, QSize(1000, 500));
+    for (const char *bad : {"", "png-bytes", "1000\nx", "1000 0\nx", "-1 5\nx", "1000 500 3\nx", "99999 5\nx", "a b\nx"}) {
+        EXPECT_TRUE(Thumbnail::pngOf(bad, &original).isEmpty()) << bad;
+        EXPECT_FALSE(original.isValid()) << bad;
+    }
+}
+
 TEST(ThumbnailJob, AWorkerStillRunningAfterTwoSecondsIsKilled)
 {
     app();
@@ -156,10 +173,11 @@ TEST(ThumbnailJob, TheWorkerGetsItsLimitsTheImageAndOnlyLcAll)
                                    "for n in $(compgen -e); do case $n in LC_ALL|PWD|OLDPWD|SHLVL|_) ;; *) exit 7 ;; esac; done\n"
                                    "IFS= read -r -d '' input\n"
                                    "[ \"$input\" = image-bytes ] || exit 8\n"
-                                   "printf ok\n");
+                                   "printf '640 480\\nok'\n");
     const JobResult r = runJob(program, "image-bytes");
     ASSERT_TRUE(r.called);
     EXPECT_EQ(r.png, QByteArray("ok"));
+    EXPECT_EQ(r.original, QSize(640, 480));
 }
 
 TEST(ThumbnailJob, AWorkerThatCannotStartGivesNothing)
@@ -178,7 +196,7 @@ TEST(ThumbnailJob, ADeletedJobReportsNothing)
     ASSERT_FALSE(sleep.isEmpty());
     bool called = false;
     auto *job = new ThumbnailJob(script(dir, "slow-worker", "exec " + QFile::encodeName(sleep) + " 30\n"), "png", 256, "x",
-                                 [&called](const QByteArray &) { called = true; });
+                                 [&called](const QByteArray &, const QSize &) { called = true; });
     job->start();
     QElapsedTimer clock;
     clock.start();

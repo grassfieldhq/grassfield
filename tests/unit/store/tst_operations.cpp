@@ -64,6 +64,25 @@ if [ "$mode" = gone ] || [ "$mode" = unreachable ]; then
   echo 1 >"$root/run/.$op.exit" && mv "$root/run/.$op.exit" "$root/run/$op.exit"
   exit 1
 fi
+# No room left on the disk (pacman's space check).
+if [ "$mode" = full ]; then
+  echo "error: Partition / too full: 9000 blocks needed, 700 blocks free" >>"$root/run/$op.log"
+  echo "error: failed to commit transaction (not enough free disk space)" >>"$root/run/$op.log"
+  echo 1 >"$root/run/.$op.exit" && mv "$root/run/.$op.exit" "$root/run/$op.exit"
+  exit 1
+fi
+# The real helper's download: how much came, then "cancel" on its standard input ends it (130), or comes too late (mode late).
+echo "$*" >>"$root/requests"
+if [ "$mode" = download ] || [ "$mode" = late ]; then
+  echo 40 >"$root/run/$op.received"
+  read -r -t 5 word
+  if [ "$mode" = download ] && [ "$word" = cancel ]; then
+    echo 130 >"$root/run/.$op.exit" && mv "$root/run/.$op.exit" "$root/run/$op.exit"
+    exit 130
+  fi
+  : >"$root/run/$op.changing"
+  sleep 0.5
+fi
 n=0
 for p in "$@"; do
   n=$((n + 1))
@@ -403,7 +422,7 @@ TEST(Operations, OutcomesFromCodeAndState)
 
     // A planned file the mirror no longer has (the integrator's note on PR #36): the system is older than the mirror,
     // "outdated" (Software Update); pacman's lines stay in the details, not in the line. A mirror that does not answer
-    // is a failure like any other.
+    // is a lost connection, a full disk says so (audit 2, A6-19).
     f.mode("gone");
     ops.enqueue(helperRecord(QStringLiteral("d"), QStringLiteral("install"), {QStringLiteral("d")}));
     ASSERT_TRUE(waitFor([&] { return finished.count() == 5; }));
@@ -413,7 +432,162 @@ TEST(Operations, OutcomesFromCodeAndState)
     f.mode("unreachable");
     ops.enqueue(helperRecord(QStringLiteral("e"), QStringLiteral("install"), {QStringLiteral("e")}));
     ASSERT_TRUE(waitFor([&] { return finished.count() == 6; }));
-    EXPECT_EQ(ops.results().value(QStringLiteral("e")).outcome, QStringLiteral("failed"));
+    EXPECT_EQ(ops.results().value(QStringLiteral("e")).outcome, QStringLiteral("connection"));
+    f.mode("full");
+    ops.enqueue(helperRecord(QStringLiteral("f"), QStringLiteral("install"), {QStringLiteral("f")}));
+    ASSERT_TRUE(waitFor([&] { return finished.count() == 7; }));
+    EXPECT_EQ(ops.results().value(QStringLiteral("f")).outcome, QStringLiteral("noSpace"));
+}
+
+namespace {
+// The line of an app in list().
+QVariantMap lineOf(const Operations &ops, const QString &app)
+{
+    const QVariantList all = ops.list();
+    for (const QVariant &v : all) {
+        if (v.toMap().value(QStringLiteral("app")).toString() == app)
+            return v.toMap();
+    }
+    return {};
+}
+OperationRecord sized(OperationRecord r, qint64 bytes)
+{
+    for (PlannedPackage &p : r.plan)
+        p.downloadSize = bytes;
+    return r;
+}
+} // namespace
+
+// The repository installs that wait go in one request, one password for all of them (audit 2, A11-53): each app keeps its
+// line, its result and its progress.
+TEST(Operations, WaitingInstallsShareOneRequest)
+{
+    Fixture f;
+    f.mode("slow");
+    Operations ops(f.config);
+    Ended finished(ops);
+    for (const QString &n : {QStringLiteral("one"), QStringLiteral("two"), QStringLiteral("three")})
+        ops.enqueue(helperRecord(n, QStringLiteral("install"), {n, QStringLiteral("shared")}));
+    ops.enqueue(helperRecord(QStringLiteral("old"), QStringLiteral("remove"), {QStringLiteral("old")}));
+    ASSERT_TRUE(waitFor([&] { return finished.count() == 1; }));
+    EXPECT_TRUE(ops.queued(QStringLiteral("three")));
+    ASSERT_TRUE(waitFor([&] { return lineOf(ops, QStringLiteral("three")).value(QStringLiteral("state")).toString() == QLatin1String("running"); }));
+    EXPECT_EQ(lineOf(ops, QStringLiteral("two")).value(QStringLiteral("total")).toInt(), 3) << "a package both need counts once";
+    EXPECT_EQ(lineOf(ops, QStringLiteral("old")).value(QStringLiteral("state")).toString(), QStringLiteral("waiting")) << "a removal is its own request";
+    EXPECT_EQ(f.record().value(QStringLiteral("with")).toArray().size(), 1) << "a Store that opens again knows both";
+    ASSERT_TRUE(waitFor([&] { return finished.count() == 4; }));
+    EXPECT_EQ(f.read(QStringLiteral("requests")), QByteArray("one shared\ntwo shared three\nold\n"));
+    EXPECT_TRUE(ops.results().isEmpty());
+}
+
+// Stop while pacman downloads (A11-53): the helper is asked and ends, nothing is said; another app of the request waits
+// again. Once packages change it is too late, and the installation goes on to its end.
+TEST(Operations, StopWhileItDownloads)
+{
+    Fixture f;
+    f.mode("download");
+    Operations ops(f.config);
+    Ended finished(ops);
+    OperationRecord one = sized(helperRecord(QStringLiteral("one"), QStringLiteral("install"), {QStringLiteral("one")}), 100);
+    ops.enqueue(one);
+    EXPECT_FALSE(ops.stop(one.id)) << "not before it runs";
+    ASSERT_TRUE(waitFor([&] { return lineOf(ops, QStringLiteral("one")).value(QStringLiteral("received")).toLongLong() == 40; }));
+    QVariantMap line = lineOf(ops, QStringLiteral("one"));
+    EXPECT_EQ(line.value(QStringLiteral("size")).toLongLong(), 100);
+    EXPECT_NEAR(line.value(QStringLiteral("progress")).toDouble(), 0.28, 0.001);
+    EXPECT_TRUE(line.value(QStringLiteral("stoppable")).toBool());
+    EXPECT_TRUE(ops.stop(one.id));
+    line = lineOf(ops, QStringLiteral("one"));
+    EXPECT_TRUE(line.value(QStringLiteral("stopping")).toBool());
+    EXPECT_FALSE(line.value(QStringLiteral("stoppable")).toBool());
+    ASSERT_TRUE(waitFor([&] { return finished.count() == 1; }, 3000));
+    EXPECT_EQ(ops.results().value(QStringLiteral("one")).outcome, QStringLiteral("cancelled"));
+    EXPECT_FALSE(f.read(QStringLiteral("installed")).contains("one"));
+
+    // Two in one request: the other one is asked for again, alone.
+    f.mode("slow");
+    ops.enqueue(helperRecord(QStringLiteral("first"), QStringLiteral("install"), {QStringLiteral("first")}));
+    const OperationRecord a = sized(helperRecord(QStringLiteral("a"), QStringLiteral("install"), {QStringLiteral("a")}), 100);
+    const OperationRecord b = sized(helperRecord(QStringLiteral("b"), QStringLiteral("install"), {QStringLiteral("b")}), 100);
+    ops.enqueue(a);
+    ops.enqueue(b);
+    ASSERT_TRUE(waitFor([&] { return ops.items().value(0).record.app == QLatin1String("first") && ops.items().value(0).state == Operations::State::Running; }));
+    f.mode("download");
+    ASSERT_TRUE(waitFor([&] { return lineOf(ops, QStringLiteral("b")).value(QStringLiteral("stoppable")).toBool(); }));
+    f.mode("ok"); // the next request's
+    EXPECT_TRUE(ops.stop(b.id));
+    ASSERT_TRUE(waitFor([&] { return finished.count() == 4; }));
+    EXPECT_EQ(finished.apps.mid(2), (QStringList{QStringLiteral("b"), QStringLiteral("a")}));
+    EXPECT_TRUE(f.read(QStringLiteral("installed")).contains("a 1-1"));
+    EXPECT_FALSE(f.read(QStringLiteral("installed")).contains("b 1-1"));
+    EXPECT_FALSE(ops.results().contains(QStringLiteral("a")));
+
+    // Too late.
+    f.mode("late");
+    const OperationRecord late = sized(helperRecord(QStringLiteral("late"), QStringLiteral("install"), {QStringLiteral("late")}), 100);
+    ops.enqueue(late);
+    ASSERT_TRUE(waitFor([&] { return lineOf(ops, QStringLiteral("late")).value(QStringLiteral("stoppable")).toBool(); }));
+    EXPECT_TRUE(ops.stop(late.id));
+    ASSERT_TRUE(waitFor([&] { return lineOf(ops, QStringLiteral("late")).value(QStringLiteral("tooLate")).toBool(); }));
+    EXPECT_FALSE(ops.stop(late.id)) << "never while packages change";
+    ASSERT_TRUE(waitFor([&] { return finished.count() == 5; }));
+    EXPECT_FALSE(ops.results().contains(QStringLiteral("late"))) << "installed whole";
+}
+
+// The menu bar reads "done" of a progress that reached 1 and "stopped" of one that did not (ADR-0074): the last state of an
+// operation says which.
+TEST(Operations, TheLastStateSaysHowItEnded)
+{
+    Fixture f;
+    Operations ops(f.config);
+    QList<double> progress;
+    QObject::connect(&ops, &Operations::changed, &ops, [&] {
+        if (!ops.list().isEmpty())
+            progress.append(ops.list().constFirst().toMap().value(QStringLiteral("progress")).toDouble());
+    });
+    Ended finished(ops);
+    f.mode("ok");
+    ops.enqueue(helperRecord(QStringLiteral("a"), QStringLiteral("install"), {QStringLiteral("a")}));
+    ASSERT_TRUE(waitFor([&] { return finished.count() == 1; }));
+    EXPECT_EQ(progress.last(), 1.0);
+    progress.clear();
+    f.mode("partial");
+    ops.enqueue(helperRecord(QStringLiteral("b"), QStringLiteral("install"), {QStringLiteral("b"), QStringLiteral("b2")}));
+    ASSERT_TRUE(waitFor([&] { return finished.count() == 2; }));
+    EXPECT_EQ(progress.last(), 0.5);
+    EXPECT_LT(*std::max_element(progress.cbegin(), progress.cend()), 1.0);
+}
+
+// What ended while no window showed it is said when the Store opens again, once (audit 2, S2-21); what cannot run is not
+// forgotten in silence either.
+TEST(Operations, ResultsKeptForTheNextTime)
+{
+    Fixture f;
+    {
+        Operations ops(f.config);
+        Ended finished(ops);
+        f.mode("full");
+        ops.enqueue(helperRecord(QStringLiteral("gimp"), QStringLiteral("install"), {QStringLiteral("gimp")}));
+        ASSERT_TRUE(waitFor([&] { return finished.count() == 1; }));
+        ops.keepResult(QStringLiteral("gimp"));
+        storetest::writeFile(f.config.dbLock, "");
+        ops.enqueue(helperRecord(QStringLiteral("vlc"), QStringLiteral("install"), {QStringLiteral("vlc")}));
+        EXPECT_EQ(ops.abandonWaiting(QStringLiteral("busy")), QStringList{QStringLiteral("vlc")});
+        EXPECT_TRUE(ops.items().isEmpty());
+        ops.keepResult(QStringLiteral("vlc"));
+        EXPECT_TRUE(ops.drain(2000));
+        QFile::remove(f.config.dbLock);
+    }
+    Operations again(f.config);
+    again.recover();
+    ASSERT_EQ(again.results().size(), 2);
+    EXPECT_EQ(again.results().value(QStringLiteral("gimp")).outcome, QStringLiteral("noSpace"));
+    EXPECT_TRUE(again.results().value(QStringLiteral("gimp")).details.contains(QStringLiteral("too full")));
+    EXPECT_EQ(again.results().value(QStringLiteral("vlc")).record.name, QStringLiteral("vlc"));
+    EXPECT_TRUE(again.drain(2000));
+    Operations third(f.config);
+    third.recover();
+    EXPECT_TRUE(third.results().isEmpty()) << "once";
 }
 
 TEST(Operations, OneAtATimeAndTheLocks)

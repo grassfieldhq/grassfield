@@ -29,6 +29,11 @@ if [ -x /usr/lib/grassfield/grassfield-language-seed ]; then
     unset GRASSFIELD_SEED_LANG
 fi
 
+# The class of the session, as pam_systemd names it for a person's own (a greeter's is "greeter"). The compositor and the user manager do
+# not get it from the login, and units ask for it: localsearch's indexer runs only with ConditionEnvironment=XDG_SESSION_CLASS=user, so
+# where it is installed the contents of documents were never searched (audit A4-23). uwsm exports it to the user manager and cleans it up.
+export XDG_SESSION_CLASS=user
+
 # ADR-0035 D-6 (step 7a): xdg-desktop-portal-hyprland, which the systemd user manager starts, runs its screen-sharing picker
 # by name through PATH (`hyprland-share-picker`, or Omarchy's `hyprland-preview-share-picker` from xdph.conf); the session's
 # stand-ins come first so that the Grassfield picker shows. The directory also holds hyprland-dialog, which only Hyprland runs
@@ -100,7 +105,7 @@ fi
 # saved passwords and every libsecret client then go to KWallet. The session's kwalletrc turns that off; it is read through
 # this directory, first in XDG_CONFIG_DIRS and below the user's own ~/.config (the user's kwalletrc wins). /etc/xdg stays in
 # the list. Only when the file is readable, and only once. The same directory holds the session's default for text, a graphical
-# editor (mimeapps.list there; owner decision Q-63), below every choice of the user's own.
+# editor (mimeapps.list there; owner decision Q-63), below every choice of the user's own, and fcitx5's keys (fcitx5/conf there).
 if [ -r /usr/share/grassfield/xdg-config/kwalletrc ]; then
     case ":${XDG_CONFIG_DIRS:-}:" in
         *:/usr/share/grassfield/xdg-config:*) ;;

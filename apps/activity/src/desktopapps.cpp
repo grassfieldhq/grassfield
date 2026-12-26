@@ -112,7 +112,7 @@ DesktopApps DesktopApps::fromEnvironment()
     const QString system = qEnvironmentVariable("XDG_DATA_DIRS");
     dirs << (system.isEmpty() ? QStringList{QStringLiteral("/usr/local/share"), QStringLiteral("/usr/share")}
                               : system.split(QLatin1Char(':'), Qt::SkipEmptyParts));
-    return DesktopApps(dirs, grassfield::i18n::uiLocale().name());
+    return DesktopApps(dirs, grassfield::i18n::entryLocale().name());
 }
 
 const DesktopApp &DesktopApps::app(const QString &desktopId)

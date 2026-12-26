@@ -222,7 +222,6 @@ TEST(QueryGuard, OnlyXdgTerminalExecPrintIdIsAQuery)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("-e"), QStringLiteral("sh")}));
 }
 
-// Keyboard Shortcuts… reads the session's own keys, with these very words and no others.
 // Displays > Colour profile (audit 2, A11-41): one more line of displays.conf.
 TEST(SystemGuard, ColourProfileLine)
 {
@@ -276,11 +275,18 @@ TEST(SystemGuard, FirmwareAndSnapshots)
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot create; reboot")}));
 }
 
-TEST(QueryGuard, TheKeysOfTheSessionAreAQuery)
+// Keyboard, Mouse and Trackpad read the session's own keys and input options, with these very words and no others.
+TEST(QueryGuard, TheKeysAndTheInputOptionsOfTheSessionAreQueries)
 {
+    const QString options = QStringLiteral("getoption input:kb_layout;getoption input:kb_variant;getoption input:repeat_rate;getoption input:repeat_delay;"
+                                           "getoption input:sensitivity;getoption input:natural_scroll;getoption input:left_handed;getoption input:touchpad:natural_scroll;"
+                                           "getoption input:touchpad:tap_to_click;getoption input:touchpad:clickfinger_behavior");
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("binds"), QStringLiteral("-j")}));
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("-j"), QStringLiteral("--batch"), options}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("binds")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("-j"), QStringLiteral("--batch"), options + QStringLiteral(";dispatch exit")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("-j"), QStringLiteral("--batch"), QStringLiteral("dispatch exit")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("dispatch"), QStringLiteral("exit")}));
 }
 
@@ -658,6 +664,14 @@ TEST(QueryGuard, OmarchyThemeListOnly)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-theme-current")}));
     EXPECT_FALSE(isAllowedAction({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));
+}
+
+// Language & Region hands the apps' translations over to the Store's own sheet: that page, no other.
+TEST(ActionGuard, TheStoreForTheTranslationsOnly)
+{
+    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=translations")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=uninstall:gimp.desktop")}));
 }
 
 TEST(ActionGuard, OmarchyLanguageMayWaitForItsPrompt)

@@ -52,9 +52,15 @@ function keepsHeight(collapsed, height, stripHeight) {
     return !collapsed && height > stripHeight;
 }
 
-// Close: an empty memo goes at once; one with text asks first (its text cannot be recovered).
-function closeNeedsConfirm(plainText) {
+// Whether a memo holds something to keep: an empty one goes when it is closed, and is deleted without a question.
+function hasText(plainText) {
     return String(plainText ?? "").trim() !== "";
+}
+
+// A text of the live document (TextEdit.getText) as an ordinary text: its paragraphs and its line breaks end with a new line,
+// not with U+2029 and U+2028, which no text file and few editors know.
+function plainLines(text) {
+    return String(text ?? "").replace(/[\u2028\u2029]/g, "\n");
 }
 
 // The first non-empty line of a memo's plain text, trimmed (the collapsed strip and the title show it). `plain` is the live

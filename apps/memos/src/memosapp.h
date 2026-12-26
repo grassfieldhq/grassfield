@@ -51,6 +51,9 @@ public:
     explicit MemosApp(const QString &storeDir, std::function<QHash<QString, Frame>()> frames, QObject *parent = nullptr);
     ~MemosApp() override;
 
+    // Before open(): MemoStore::lockAtSave. The memos then say at once that they cannot be saved, until a write passes.
+    void lockAtSave() { m_store.lockAtSave(); }
+
     // Opens the store with these default sides (the tokens memos.windowWidth and windowHeight) and returns the memos to show,
     // oldest first, as maps {id, color, html (cleaned), width, height, collapsed, translucent, tag}. Empty when
     // the store is read only (refusal()).
@@ -66,6 +69,8 @@ public:
     Q_INVOKABLE bool moveToTrash(const QString &title, const QString &text);
     // The memo window's xdg-toplevel tag now (memo:<id>[@x,y], hyprframes.h), from the frames read last.
     Q_INVOKABLE QString tagFor(const QString &id) const;
+    // The Edit menu's Emoji & Characters… (apps/shellcall.h).
+    Q_INVOKABLE void openEmojiPanel();
     // Reads the window frames from Hyprland on the worker thread; framesRead() follows once they are applied (always, also
     // when the compositor does not answer). A collapse and a New Memo wait for it (the corner the memo has now).
     Q_INVOKABLE void refreshFrames();
@@ -75,7 +80,8 @@ public:
     // Positions read and every change written on the worker thread, without waiting (a memo left, the debounce); saved()
     // follows.
     Q_INVOKABLE void save();
-    // The same, waiting for the write (Quit, the last memo closed, SIGTERM): true once it passed.
+    // The same, waiting for the write (Quit, the last memo closed, SIGTERM): true once it passed, or when it failed with nothing
+    // new to write (nothing is lost by leaving).
     Q_INVOKABLE bool saveNow();
     // Ends the app (Main.qml, once Quit may go on): the memos are written once more on the way out (main.cpp, aboutToQuit).
     Q_INVOKABLE void quit();

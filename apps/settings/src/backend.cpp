@@ -8,6 +8,7 @@
 #include <numeric>
 
 #include "runmode.h"
+#include "shellcall.h"
 // The session's default applications: Files' one writer (DefaultApps::writeSessionDefaults), shared (owner report 2026-11-22).
 #include "files/src/applicationslogic.h"
 
@@ -488,6 +489,11 @@ QVariantMap Backend::userFolders() const
 QString Backend::softwareUpdateFile() const
 {
     return grassfield::apps::runmode::stateDir() + QStringLiteral("/software-update.json");
+}
+
+void Backend::openEmojiPanel()
+{
+    grassfield::apps::openEmojiPanel();
 }
 
 QStringList Backend::shellIpc(const QString &tag, QProcessEnvironment *env)
@@ -1510,6 +1516,11 @@ QString Backend::removeAutostart(const QString &path) const
 QString Backend::qtVersion() const
 {
     return QString::fromLatin1(qVersion());
+}
+
+QString Backend::entryLanguage() const
+{
+    return grassfield::i18n::entryLocale().name();
 }
 
 QString Backend::appVersion() const

@@ -24,10 +24,10 @@ TestCase {
     }
 
     readonly property var session: [["SUPER + W", "Close window"], ["ALT + F4", "Close window"], ["SUPER + TAB", "Switch application"], ["SUPER + TAB", "Switch application", true], ["ALT + TAB", "Next window"],
-        ["SUPER + mouse:272", "Move window"], ["SUPER + ALT + LEFT", "Previous Space"], ["SUPER + CTRL + code:12", "Switch to Space 3"], ["SUPER + ALT + 2", "Bring Plateau 2 forward"],
+        ["SUPER + mouse:272", "Move window"], ["SUPER + ALT + LEFT", "Previous Space"], ["SUPER + CTRL + code:12", "Go to Desktop 1 to 9"], ["SUPER + ALT + code:11", "Bring plateau 1 to 4 forward"],
         ["SUPER + CTRL + code:45", "Tile the window to the bottom-right quarter"], ["SUPER + CTRL + code:46", "Show the tiling options of the window"], ["SUPER + RETURN", "Terminal"],
         ["SUPER + SPACE", "Search"], ["XF86Search", "Search"], ["SUPER + CTRL + Q", "Lock screen"], ["SUPER + F3", "Show Desktop"], ["XF86Explorer", "Files"], ["SUPER + SHIFT + code:13", "Screenshot of a selection"],
-        ["ALT + LEFT", "Previous word"], ["SUPER + C", "Copy"], ["SUPER + S", "Save"], ["SUPER + J", "Command+J in the application"], ["SUPER + SHIFT + E", ""], ["SUPER + CTRL + V", "Clipboard history"]]
+        ["ALT + LEFT", "Previous word"], ["SUPER + C", "Copy"], ["SUPER + S", "Save"], ["SUPER + J", ""], ["SUPER + SHIFT + E", ""], ["SUPER + CTRL + V", "Clipboard history"]]
     readonly property var all: OwnShortcuts.entries(reply(session), [], null)
 
     function entry(description, list) {
@@ -86,9 +86,6 @@ TestCase {
         compare(rows.length, 1);
         compare(rows[0].keys, []);
         compare(rows[0].entry.raw, "SUPER + CTRL + Q");
-        const shell = [{keys: "Super + Ctrl + Q", description: "Lock screen"}, {keys: "Super + Space", description: "Search"}, {keys: "Super + K", description: "Copy"}];
-        compare(OwnShortcuts.shown(shell, changes), shell.slice(1));
-        compare(OwnShortcuts.shown(shell, [{description: "Search", was: "SUPER + SPACE", now: "SUPER + K"}]), [shell[0], {keys: "Super + K", description: "Search"}]);
     }
 
     function test_conflicts() {
@@ -136,6 +133,47 @@ TestCase {
         compare(entry("Terminal", now).keys, "");
         compare(OwnShortcuts.entries("", [], null), []);
         compare(OwnShortcuts.entries("not json", [], null), []);
+    }
+
+    // The list to change (Settings) and the one to look up (the shell) show the same keys for every action, on the session's real binds
+    // (tests/shell/key_layouts.py keeps the file), and every action of the session but the held keys and the runs of digits can change.
+    function test_theTwoListsAgree_data() {
+        return [{tag: "us"}, {tag: "fr"}];
+    }
+
+    function test_theTwoListsAgree(row) {
+        const read = path => {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+            xhr.send();
+            return xhr.responseText;
+        };
+        const binds = JSON.stringify(JSON.parse(read("tests/unit/data/binds.json"))[row.tag]);
+        const signs = Bindings.signs(read("config/hypr/grassfield/keysigns.lua"), [row.tag])[row.tag];
+        const list = OwnShortcuts.withChanges(OwnShortcuts.entries(binds, [], signs), [], signs);
+        const own = OwnShortcuts.rows(list, "", t => t, k => k);
+        const shell = Bindings.rows(Bindings.fromBinds(binds, signs), "", t => t, k => k);
+        const shown = rows => rows.filter(r => r.keys.length > 0).map(r => r.group + "|" + r.title + "|" + r.keys.join(" "));
+        compare(shown(own), shown(shell));
+        verify(shown(own).length > 80);
+        const fixed = own.filter(r => r.entry === null && ["In the Application", "Text"].indexOf(r.group) < 0).map(r => r.title);
+        compare(fixed.sort(), ["Switch application", "Switch to the previous application", "Next window", "Previous window", "Move window", "Resize window", "Go to Desktop 1 to 9",
+            "Move the window to Desktop 1 to 9", "Bring plateau 1 to 4 forward",
+            // system.lua's.
+            "Screenshot of the screen", "Screenshot of a selection", "Capture text from the screen", "Stop the screen recording"].sort());
+        // An action on a sign, and one that is on another key there, are changed by the keys they have.
+        const sheet = list.find(e => e.description === "Keyboard shortcuts");
+        compare(sheet.raw, row.tag === "fr" ? "SUPER + SHIFT + code:60" : "SUPER + slash");
+        compare(OwnShortcuts.change(list, [], sheet, "SUPER + CTRL + F9", signs), [{description: "Keyboard shortcuts", was: sheet.raw, now: "SUPER + CTRL + F9"}]);
+    }
+
+    function test_whatAMenuWrites() {
+        const menu = (changes, action) => OwnShortcuts.menuKeys(changes, action, "SUPER + slash");
+        compare(menu([], "Keyboard shortcuts"), null, "its own");
+        compare(menu([{description: "Keyboard shortcuts", was: "SUPER + SHIFT + code:60", now: "SUPER + CTRL + F9"}], "Keyboard shortcuts"), "Super + Ctrl + F9", "changed on a French keyboard");
+        compare(menu([{description: "Keyboard shortcuts", was: "SUPER + slash", now: ""}], "Keyboard shortcuts"), "", "switched off");
+        compare(OwnShortcuts.menuKeys([{description: "Files", was: "XF86Explorer", now: "SUPER + CTRL + Q"}], "Lock screen", "SUPER + CTRL + Q"), "", "given to another");
+        compare(OwnShortcuts.menuKeys([{description: "Files", was: "XF86Explorer", now: "SUPER + ALT + E"}], "Files", "SUPER + E"), null, "a key added to a media key");
     }
 
     // With the signs of the keyboard two names of one key are the same key: on a French one the sixth digit key is "-".

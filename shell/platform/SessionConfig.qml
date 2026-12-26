@@ -25,10 +25,8 @@ Singleton {
     // The keys a menu writes beside an action of bindings.lua: `own` (its keys as the menu words them) until the person changed it, then
     // theirs, "" for none. `was` is what the file binds.
     function menuShortcut(action: string, was: string, own: string): string {
-        const change = root.ownShortcuts.find(c => c.description === action && c.was === was);
-        if (change)
-            return change.now === "" ? "" : Bindings.translateKeys(OwnShortcuts.words(change.now, null), t => qsTranslate("Bindings", t)).split(" + ").join("+");
-        return root.ownShortcuts.some(c => c.now !== "" && OwnShortcuts.canonical(c.now, null) === OwnShortcuts.canonical(was, null)) ? "" : own;
+        const now = OwnShortcuts.menuKeys(root.ownShortcuts, action, was);
+        return now === null ? own : Bindings.translateKeys(now, t => qsTranslate("Bindings", t)).split(" + ").join("+");
     }
 
     // Hyprland's answer to a request reload() made: its ticket (what reload() returned) and whether it said "ok" (it answers

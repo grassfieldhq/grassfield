@@ -4,11 +4,12 @@ import QtQuick.Window
 import Quickshell.Io
 import Grassfield.Ui
 import qs.lib
+import qs.platform
 import qs.services
 import "../services/PopupKinds.js" as PopupKinds
 
 // Help (the Grassfield menu, Search; docs/specs/menubar.md): a short guide in the product, read without a network. Its topics at the
-// left, the page of the chosen one at the right: a few sentences, the keys of the session for it (read from the bindings, as the
+// left, the page of the chosen one at the right: a few sentences, the keys of the session for it (SessionKeys.qml, as the
 // Keyboard Shortcuts sheet) and, where it helps, a button that does it. Payload: {page} opens on that topic.
 // Keyboard: Up and Down choose a topic, Page Up and Page Down scroll the page, Tab reaches its button, Esc closes.
 Dialog {
@@ -27,15 +28,11 @@ Dialog {
         id: guide
     }
 
-    // The keys, from the session's own bindings file (as ShortcutsPanel).
-    FileView {
-        id: bindingsFile
-        path: Mode.shellDir + (Mode.dev ? "/../config/hypr/grassfield/" : "/../hypr/grassfield/") + "bindings.lua"
-        blockLoading: true
-        printErrors: false
+    SessionKeys {
+        id: sessionKeys
     }
     // [{title, keys: [text]}] of every action, by its description.
-    readonly property var actions: Bindings.actions(bindingsFile.text(), t => qsTranslate("Bindings", t), k => MenuShortcut.label(k, Appearance.shortcutStyle))
+    readonly property var actions: Bindings.actions(sessionKeys.list, t => qsTranslate("Bindings", t), k => MenuShortcut.label(k, Appearance.shortcutStyle))
     readonly property var keyRows: root.page.keys.map(k => root.actions[k]).filter(a => a !== undefined)
 
     // What the sheet is tall without its page (constant once laid out): the page gives way on a small screen.

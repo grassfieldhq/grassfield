@@ -1,52 +1,25 @@
 #pragma once
 
 #include "activityapp.h"
+#include "../../shownwatch.h"
 
-#include <QEvent>
-#include <QObject>
 #include <QWindow>
 
 #include <functional>
 
 namespace activity {
 
-// AM8, AD35: the window is on screen when it is visible, exposed and not minimized; the backend samples only then. Hidden
-// comes from what the compositor sends: Hyprland suspends every window whose workspace is not shown (xdg_toplevel's
-// `suspended` state; Grassfield's minimize moves the window to special:minimized), and Qt's Wayland client then reports
-// the window not exposed. Qt's Minimized state is for the platforms that keep it: on Wayland Qt reverts it at once.
-// An Inspect window follows the same rule (AM57): `shown` is called with the window's state at each change.
-class ShownWatch : public QObject
+// AM8, AD35: the backend samples only while the window is on screen (apps/shownwatch.h). An Inspect window follows the same rule
+// (AM57).
+using grassfield::apps::kAwayMs;
+class ShownWatch : public grassfield::apps::ShownWatch
 {
 public:
-    ShownWatch(QWindow *window, std::function<void(bool)> shown)
-        : QObject(window)
-        , m_window(window)
-        , m_shown(std::move(shown))
-    {
-        window->installEventFilter(this);
-        connect(window, &QWindow::visibilityChanged, this, [this] { update(); });
-        update();
-    }
+    using grassfield::apps::ShownWatch::ShownWatch;
     ShownWatch(QWindow *window, ActivityApp *backend)
-        : ShownWatch(window, [backend](bool shown) { backend->setWindowShown(shown); })
+        : grassfield::apps::ShownWatch(window, [backend](bool shown) { backend->setWindowShown(shown); })
     {
     }
-
-    bool eventFilter(QObject *watched, QEvent *event) override
-    {
-        if (watched == m_window && (event->type() == QEvent::Expose || event->type() == QEvent::Show || event->type() == QEvent::Hide))
-            QMetaObject::invokeMethod(this, [this] { update(); }, Qt::QueuedConnection);
-        return false;
-    }
-
-private:
-    void update()
-    {
-        m_shown(m_window->isVisible() && m_window->isExposed() && m_window->visibility() != QWindow::Minimized);
-    }
-
-    QWindow *m_window;
-    std::function<void(bool)> m_shown;
 };
 
 // AM1, AD34: a second launch's activation. Qt's next activation request takes the token (xdg-activation-v1) and the window
