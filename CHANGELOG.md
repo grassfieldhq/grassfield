@@ -63,6 +63,9 @@ Format: one section per version, newest first.
 - Changed, package: `udiskie` (removable media), `kimageformats` (HEIF, AVIF and JPEG XL pictures) and `ffmpegthumbnailer`
   (video thumbnails) are now dependencies (owner decision Q-71). `papers` is optional: it makes the thumbnails of PDFs.
 
+- Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
+  Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
+
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
   only the first) and sets the system (GTK) appearance and Chromium's own frame in it and in all your other profiles.

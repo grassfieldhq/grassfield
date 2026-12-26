@@ -35,6 +35,22 @@ var TERMINAL_45 = {
     "dictation-remove": "omarchy-remove-dictation-voxtype"
 };
 
+// Omarchy 4.6 renamed the security setups: setup and removal are one command with --disable for removal, and the fingerprint
+// setup's terminal form is --terminal. Older trees have only the TERMINAL names. Each value is one exact argument to the
+// launcher, and all are fixed strings of systemguard.cpp's inTerminal list.
+var TERMINAL_46 = {
+    "fingerprint-setup": "omarchy-security-fingerprint --terminal",
+    "fingerprint-remove": "omarchy-security-fingerprint --disable",
+    "fido2-setup": "omarchy-security-fido2",
+    "fido2-remove": "omarchy-security-fido2 --disable",
+    "sshd-setup": "omarchy-security-sshd"
+};
+
+// The program a command string names: the first space-separated word, for hasCommand, which takes a plain name.
+function executable(command) {
+    return String(command).split(" ")[0];
+}
+
 // Dictation's Language Model…: Omarchy's command opens its floating terminal itself (`voxtype setup model`, whose model picker
 // is interactive); wrapped in the launcher it would open two terminals.
 var MODEL = ["omarchy-voxtype-model"];
@@ -44,8 +60,13 @@ var MODEL = ["omarchy-voxtype-model"];
 function launchArgv(id, has) {
     if (id === "dictation-model")
         return MODEL.slice();
-    if (Object.prototype.hasOwnProperty.call(TERMINAL, id))
-        return [LAUNCHER, (has && Object.prototype.hasOwnProperty.call(TERMINAL_45, id) && has(TERMINAL_45[id])) ? TERMINAL_45[id] : TERMINAL[id]];
+    if (Object.prototype.hasOwnProperty.call(TERMINAL, id)) {
+        if (has && Object.prototype.hasOwnProperty.call(TERMINAL_46, id) && has(executable(TERMINAL_46[id])))
+            return [LAUNCHER, TERMINAL_46[id]];
+        if (has && Object.prototype.hasOwnProperty.call(TERMINAL_45, id) && has(TERMINAL_45[id]))
+            return [LAUNCHER, TERMINAL_45[id]];
+        return [LAUNCHER, TERMINAL[id]];
+    }
     return null;
 }
 
