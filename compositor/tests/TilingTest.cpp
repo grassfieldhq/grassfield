@@ -508,11 +508,14 @@ namespace {
     // Eight columns of an eighth (15/120), and a layout of fifths: neither is on the twelfths of the catalogue.
     std::vector<Zone> eighths() {
         std::vector<Zone> out;
+        out.reserve(8);
         for (int i = 0; i < 8; ++i)
             out.push_back(Zone{i * 15, 0, 15, kZoneGrid});
         return out;
     }
-    const std::vector<Zone> kFifths{Zone{0, 0, 48, 120}, Zone{48, 0, 72, 60}, Zone{48, 60, 72, 60}};
+    std::vector<Zone> fifths() {
+        return {Zone{0, 0, 48, 120}, Zone{48, 0, 72, 60}, Zone{48, 60, 72, 60}};
+    }
 
     Placement zoneAt(std::string layout, int zone) {
         return Placement{.place = std::nullopt, .layout = std::move(layout), .zone = zone};
@@ -523,7 +526,7 @@ TEST_F(UserLayouts, TheSetIsReadStrictly) {
     const auto set = parseLayouts(R"({"layouts":[{"id":"user-1","zones":[[0,0,48,120],[48,0,72,60],[48,60,72,60]]},{"zones":[[0,0,120,120]],"later":{"a":1},"id":"user-20"}]})");
     ASSERT_TRUE(set.has_value()) << set.error();
     ASSERT_EQ(set->size(), 2U);
-    EXPECT_EQ(set->front(), (Layout{"user-1", kFifths}));
+    EXPECT_EQ(set->front(), (Layout{"user-1", fifths()}));
     EXPECT_EQ(set->back(), (Layout{"user-20", {Zone{}}}));
     const auto none = parseLayouts(R"({"layouts":[]})");
     ASSERT_TRUE(none.has_value());
@@ -567,7 +570,7 @@ TEST_F(UserLayouts, TheSetIsReadStrictly) {
 
 TEST_F(UserLayouts, ZonesTileTheWorkArea) {
     EXPECT_TRUE(tilesArea(eighths()));
-    EXPECT_TRUE(tilesArea(kFifths));
+    EXPECT_TRUE(tilesArea(fifths()));
     EXPECT_TRUE(tilesArea(std::array{Zone{}}));
     EXPECT_FALSE(tilesArea({}));
     // As large as the whole and inside it, but overlapping on one side and open on the other.
@@ -596,7 +599,7 @@ TEST_F(UserLayouts, TheyAreLayoutsOfArrangeBesideTheCatalogue) {
 // The frames of zones off the twelfths meet exactly as the catalogue's do: no gap, no overlap, one margin between two, every
 // edge on the grid, at every step an output can have.
 TEST_F(UserLayouts, TheFramesMeetAtEveryScale) {
-    for (const auto& zones : {eighths(), kFifths}) {
+    for (const auto& zones : {eighths(), fifths()}) {
         for (const int step : {1, 2, 3, 4}) {
             for (const double margin : {0.0, kMargin}) {
                 const Area area{.box = Rect{0, 24, 1707, 936}, .margin = margin, .grid = Grid{0, 0, step}};
@@ -619,7 +622,7 @@ TEST_F(UserLayouts, TheFramesMeetAtEveryScale) {
 }
 
 TEST_F(UserLayouts, AChangeRelaysARemovalFrees) {
-    const std::vector<Layout> before{Layout{"user-1", kFifths}, Layout{"user-2", eighths()}, Layout{"user-3", {Zone{}}}};
+    const std::vector<Layout> before{Layout{"user-1", fifths()}, Layout{"user-2", eighths()}, Layout{"user-3", {Zone{}}}};
     auto                      now = before;
     now[1].zones                  = {Zone{0, 0, 60, 120}, Zone{60, 0, 60, 120}};
     now.pop_back();
@@ -640,7 +643,7 @@ TEST_F(UserLayouts, TheirZonesAreNamedInTwelfths) {
     const Area        area{.box = Rect{0, 24, 1440, 826}, .margin = 0, .grid = Grid{}};
     const Constraints wide{.minW = 300, .minH = 200, .band = 32};
     EXPECT_TRUE(unfitUserZones(wide, area).empty());
-    setUserLayouts({Layout{"user-1", eighths()}, Layout{"user-2", {zone12(0, 0, 6, 12), zone12(6, 0, 6, 12)}}, Layout{"user-3", kFifths}, Layout{"user-4", {Zone{}}}});
+    setUserLayouts({Layout{"user-1", eighths()}, Layout{"user-2", {zone12(0, 0, 6, 12), zone12(6, 0, 6, 12)}}, Layout{"user-3", fifths()}, Layout{"user-4", {Zone{}}}});
     const auto unfit = unfitUserZones(wide, area);
     EXPECT_EQ(unfit.size(), 8U) << "the eight columns of 180 px, and not the fifths, the halves nor the whole";
     EXPECT_EQ(unfit.front(), "0,0,1.5,12");
