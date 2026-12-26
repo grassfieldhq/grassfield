@@ -248,6 +248,15 @@ Scope {
         }
     }
 
+    // Search asks for a tool (CaptureState.toolWanted), as the toolbar's button does.
+    Connections {
+        target: CaptureState
+
+        function onToolWanted(name: string): void {
+            root.startTool(name);
+        }
+    }
+
     // The helper's state is not written yet when it has just started: the desktop icons stay hidden for this long (a phase that is
     // not idle keeps them hidden after it).
     Timer {
@@ -265,13 +274,10 @@ Scope {
             root.toggle();
         }
 
-        // The frozen screen's tools (Search; a person may bind a key to them).
-        function pickColor(): void {
-            root.startTool("color");
-        }
-
-        function ruler(): void {
-            root.startTool("ruler");
+        // A tool of the frozen screen (nested checks): "color" or "ruler".
+        function tool(name: string): void {
+            if (VisualFixtures.dev)
+                root.startTool(name);
         }
 
         function open(): void {

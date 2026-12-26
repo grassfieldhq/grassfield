@@ -126,8 +126,7 @@ Scope {
             idle: CaptureState.phase === "idle"
         };
         const actCapture = {
-            // The capture toolbar's own requests (the IPC target "capture"), as a key bound to them would ask.
-            capture: fn => Shortcuts.deliver({target: "capture", fn: fn, args: []})
+            tool: name => CaptureState.toolWanted(name)
         };
         const ctx = {
             hasTarget: top !== null && hyprTop !== null,

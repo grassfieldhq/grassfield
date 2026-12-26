@@ -73,13 +73,13 @@ function systemCommands(t, st, act, refuses) {
 // ---- ADR-0079: the frozen screen's tools ----------------------------------------------------------------------------
 
 // Pick Color and Ruler (docs/specs/capture-suite.md § 3.1). `st`: {idle (the capture helper is: a recording or a countdown owns it
-// otherwise)}; `act`: {capture(fn)}, the capture toolbar's own requests.
+// otherwise)}; `act`: {tool(name)}, the toolbar's own button.
 function captureCommands(t, st, act, refuses) {
-    const tool = (id, title, words, wordsEn, glyph, fn) =>
+    const tool = (id, title, words, wordsEn, glyph, name) =>
         _entry({id: id, title: title, subtitle: t.subtitleCapture, words: words, wordsEn: wordsEn, glyph: glyph, kind: KIND_SYSTEM,
-            run: () => act.capture(fn), available: st.idle}, refuses);
+            run: () => act.tool(name), available: st.idle}, refuses);
     return [
-        tool("capture.color", t.pickColor, t.pickColorWords, ["pick color", "color picker", "eyedropper", "hex"], "eyedropper", "pickColor"),
+        tool("capture.color", t.pickColor, t.pickColorWords, ["pick color", "color picker", "eyedropper", "hex"], "eyedropper", "color"),
         tool("capture.ruler", t.ruler, t.rulerWords, ["ruler", "measure", "distance", "pixels"], "ruler", "ruler")
     ];
 }

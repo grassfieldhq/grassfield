@@ -137,17 +137,17 @@ TestCase {
     }
 
     function test_captureToolsNeedAnIdleHelper() {
-        const r = reg(Builtin.captureCommands(words(), {idle: true}, {capture: rec("capture")}, refuses));
+        const r = reg(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses));
         verify(runId(r, "capture.color") && runId(r, "capture.ruler"));
-        compare(calls, ["capture:pickColor", "capture:ruler"]);
-        const busy = reg(Builtin.captureCommands(words(), {idle: false}, {capture: rec("capture")}, refuses));
+        compare(calls, ["tool:color", "tool:ruler"]);
+        const busy = reg(Builtin.captureCommands(words(), {idle: false}, {tool: rec("tool")}, refuses));
         compare(Commands.match(busy, "ruler").length, 0, "a recording runs: the screen cannot be frozen");
     }
 
     function test_nothingRunsWhileLocked() {
         locked = true;
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses)
-            .concat(Builtin.captureCommands(words(), {idle: true}, {capture: rec("capture")}, refuses))
+            .concat(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses))
             .concat(Builtin.windowCommands(words(), ctx(), winAct(), refuses))
             .concat(Builtin.toggleCommands(words(), togState(), togAct(), refuses)));
         for (const e of r.entries)
@@ -347,7 +347,7 @@ TestCase {
 
     function test_allIdsAreValidAndDistinct() {
         const all = Builtin.systemCommands(words(), sysState(), sysAct(), refuses)
-            .concat(Builtin.captureCommands(words(), {idle: true}, {capture: rec("capture")}, refuses))
+            .concat(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses))
             .concat(Builtin.windowCommands(words(), ctx(), winAct(), refuses))
             .concat(Builtin.toggleCommands(words(), togState(), togAct(), refuses));
         const r = Commands.build([all]);

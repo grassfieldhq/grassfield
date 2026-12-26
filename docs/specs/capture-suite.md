@@ -263,7 +263,7 @@ The existing keys and the toolbar keep their behaviour, and the toolbar grows:
   a picture in the same window.
 - **The tools of the frozen screen** (ADR-0079 § 3.2, R-6.14.7: Pick Color and Ruler; `FrozenTool.qml`, `FrozenToolBar.qml`,
   `FrozenPixels.js`). Two buttons of the capture toolbar, after the areas, and two commands of Search start them
-  (`Capture.startTool`; IPC `capture pickColor` and `capture ruler`); no key is bound. They need an idle helper: a recording or a
+  (`Capture.startTool`; Search asks in the shell, `CaptureState.toolWanted`); no key and no request from outside starts them. They need an idle helper: a recording or a
   countdown owns its state, so the buttons are disabled and Search does not list them meanwhile.
   - The helper's `freeze` grabs the frames as for a screenshot (the state's `kind` is "tool") and saves nothing whatever the answer.
     Once every display has read its frame the shell answers with a cancel, so the frames leave the disk at once and the tool stays
