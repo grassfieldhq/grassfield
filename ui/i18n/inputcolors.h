@@ -20,8 +20,13 @@ inline void followColors(QQmlEngine *engine)
     if (!engine || !qGuiApp)
         return;
     QObject::connect(qGuiApp, &QGuiApplication::focusObjectChanged, engine, [engine](QObject *focused) {
-        // A password field holds back a dot, whose colour says nothing: the lock, whose only field it is, never follows the appearance.
+        // Only what holds such text back: an open field, and no password's, which holds back a dot. The lock, whose only field is one,
+        // never follows the appearance (tests/security/lock_palette_render.sh).
         if (!focused || SecretFields::holdsSecret(focused))
+            return;
+        QInputMethodQueryEvent open(Qt::ImEnabled);
+        QCoreApplication::sendEvent(focused, &open);
+        if (!open.value(Qt::ImEnabled).toBool())
             return;
         const QObject *appearance = engine->singletonInstance<QObject *>("Grassfield.Ui", "Appearance");
         if (!appearance)
