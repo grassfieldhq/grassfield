@@ -25,6 +25,28 @@ FocusScope {
         return root.editing ? OwnShortcuts.rows(root.shortcuts, field.text, tr, label) : Bindings.rows(root.shortcuts, field.text, tr, label);
     }
     readonly property alias query: field.text
+    // The row whose Change… was pressed, and the place of the list: a change makes every row anew, so the keyboard goes back there.
+    property var asked: null
+    // The Change… button of that row takes the keyboard.
+    signal buttonWanted(int index)
+
+    onRowsChanged: if (root.asked !== null)
+        Qt.callLater(root.returnToRow)
+
+    function returnToRow(): void {
+        const asked = root.asked;
+        root.asked = null;
+        if (asked === null || root.activeFocus)
+            return;
+        list.forceLayout();
+        list.contentY = asked.y;
+        const i = root.rows.findIndex(r => r.entry?.raw === asked.raw && r.entry?.description === asked.description);
+        if (i >= 0)
+            list.positionViewAtIndex(i, ListView.Contain);
+        list.forceLayout();
+        field.forceActiveFocus();
+        root.buttonWanted(i);
+    }
 
     implicitHeight: column.implicitHeight
 
@@ -156,10 +178,21 @@ FocusScope {
                             anchors.right: parent.right
                             active: row.changeable
                             sourceComponent: Button {
+                                id: change
                                 objectName: "changeShortcut"
                                 text: qsTr("Change…")
                                 Accessible.name: qsTr("Change the shortcut of %1").arg(row.modelData.title)
-                                onClicked: root.changeRequested(row.modelData.entry, row.modelData.title)
+                                onClicked: {
+                                    root.asked = {raw: row.modelData.entry.raw, description: row.modelData.entry.description, y: list.contentY};
+                                    root.changeRequested(row.modelData.entry, row.modelData.title);
+                                }
+                                Connections {
+                                    target: root
+                                    function onButtonWanted(index: int): void {
+                                        if (index === row.index)
+                                            change.forceActiveFocus();
+                                    }
+                                }
                             }
                         }
                     }

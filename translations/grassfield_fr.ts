@@ -11671,7 +11671,7 @@
     </message>
     <message>
         <source>The account of %1 is ready.</source>
-        <translation>Le compte de&#xa0;%1 est prêt.</translation>
+        <translation>Le compte «&#xa0;%1&#xa0;» est prêt.</translation>
     </message>
     <message>
         <source>Your password was changed.</source>

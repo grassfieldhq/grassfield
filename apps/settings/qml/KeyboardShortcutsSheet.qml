@@ -25,8 +25,11 @@ Sheet {
     // Every shortcut back as Grassfield has it.
     extraButtons: root.changes.length > 0 ? [{id: "back", text: qsTr("Put All Back")}] : []
     onExtra: id => {
-        if (id === "back")
+        if (id === "back") {
             root.errorText = root.write([]);
+            // The button that was pressed is gone: the keyboard goes to the list.
+            root.bodyItem?.forceActiveFocus();
+        }
     }
 
     // `binds`: the compositor's answer (`hyprctl binds -j`), "" when it gave none.

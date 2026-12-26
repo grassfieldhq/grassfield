@@ -194,6 +194,9 @@ TestCase {
             }
             SettingsQml.ShortcutChangeSheet {
                 id: changeSheet
+                // As Main.qml does for every sheet.
+                onShownChanged: if (changeSheet.shown)
+                    changeSheet.focusBack = changeSheet.Window.activeFocusItem
                 onChosen: raw => {
                     const failure = list.change(changeSheet.entry, raw);
                     if (failure !== "")
@@ -260,5 +263,40 @@ TestCase {
         host.list.extra("back");
         compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]), []);
         compare(entry("Search", host.list.effective).keys, "Super + Space");
+    }
+
+    // Every change makes the rows anew: the list keeps its place and the keyboard goes back to the button that was pressed, so Escape
+    // still closes the sheet.
+    function test_keyboardComesBack() {
+        const host = createTemporaryObject(hostComponent, testCase, {backend: testCase.made(backendComponent, {})});
+        host.list.openWith(testCase.reply(testCase.session), null);
+        const list = find(host.list, i => i instanceof ShortcutList);
+        const view = find(list, i => i instanceof ListView);
+        const button = () => find(view, i => i.objectName === "changeShortcut" && i.Accessible.name === "Change the shortcut of Show Desktop");
+        const row = list.rows.findIndex(r => r.title === "Show Desktop");
+        verify(row > 0);
+        view.positionViewAtIndex(row, ListView.Beginning);
+        tryVerify(() => button() !== null);
+        const place = view.contentY;
+        button().forceActiveFocus();
+        keyClick(Qt.Key_Space);
+        verify(host.change.shown);
+        keyClick(Qt.Key_L);
+        keyClick(Qt.Key_Return);
+        verify(!host.change.shown);
+        tryVerify(() => button()?.activeFocus === true);
+        compare(view.contentY, place);
+        // Cancelled: the same button.
+        keyClick(Qt.Key_Space);
+        verify(host.change.shown);
+        keyClick(Qt.Key_Escape);
+        verify(!host.change.shown);
+        verify(button().activeFocus);
+        // Put All Back: its button goes, the keyboard stays in the sheet.
+        host.list.extra("back");
+        wait(0);
+        verify(list.activeFocus);
+        keyClick(Qt.Key_Escape);
+        verify(!host.list.shown);
     }
 }
