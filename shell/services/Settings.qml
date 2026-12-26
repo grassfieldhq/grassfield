@@ -186,6 +186,7 @@ Singleton {
     readonly property bool searchLocalModelEnabled: store.searchLocalModelEnabled
     readonly property string searchLocalModelModel: store.searchLocalModelModel
     readonly property bool searchLocalModelKeepConversations: store.searchLocalModelKeepConversations
+    readonly property bool agentsEnabled: store.agentsEnabled
     readonly property int screenSaverIdleMinutes: store.screenSaverIdleMinutes
     readonly property string screenSaverKind: store.screenSaverKind
     readonly property string screenSaverFolder: store.screenSaverFolder

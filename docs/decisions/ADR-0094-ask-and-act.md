@@ -271,7 +271,7 @@ One pull request each. "R12" is the dedicated security review.
 | 6.1 | Reading real menus: time and side effects (palette M1) | the owner's machine |
 | 6.2 | The menus of the active app in Search (palette M2, M3) | 6.1 |
 | 6.3 | Say proposes a menu item (D-14) | 2.5, 6.2, R12 |
-| 7.1 | The channel of Act (D-6) | R12 |
+| 7.1 | **Built.** The channel of Act (D-6) | R12 |
 | 7.2 | `grassfield-mcp`, the Read class, the switch in Settings (D-4) | 7.1, R12 |
 | 7.3 | The "Ask first" class, the request (D-5), the In Progress entry | 2.2, 7.2, R12 |
 | 8.1 | `grassfield-ask` with Claude Code (D-3) | 4.1, R12, D1c's answer (D-8) |
