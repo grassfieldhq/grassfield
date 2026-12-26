@@ -131,8 +131,9 @@ tilt of stacked thumbnails (they are stacked flat, 8 px apart).
   workspace's last window is a restore; any other is the redirected request (the Dock activating an app of another
   Desktop) and brings its stage forward. Hyprland's reasons are mapped one to one in the core (`gf::stages::FocusCause`,
   unit test `StagesInput.OnlyRealUserFocusIsAChoice`); a reason added by a Hyprland update is a compiler warning.
-  **Window cycling (decision, macOS model).** Hyprland's `cycle_next` (the session binds ALT+TAB to it; the app switcher,
-  `docs/specs/switcher.md`, is SUPER+TAB) skips windows that do not take input, so it cycles among the active stage's windows (and
+  **Window cycling (decision, macOS model).** ALT+TAB goes through the windows of the Desktop by last use (`cycle_windows` in
+  `config/hypr/grassfield/bindings.lua`, since 1.0.0-rc15; the app switcher, `docs/specs/switcher.md`, is SUPER+TAB). Like Hyprland's own cycle it skips
+  windows that do not take input, so it cycles among the active stage's windows (and
   windows Stages does not manage) and never reaches a strip window. That is the macOS model: Cmd+` cycles the windows of
   the current app, and with Stages the active stage holds the current app's windows; Cmd+Tab switches apps and brings the
   chosen app's stage forward, which is Grassfield's activation path (Dock, Search, the app switcher: they focus the app's
@@ -581,7 +582,7 @@ when the overview opens: prototype limit); desktop focus is unaffected (a press 
   (`FFM`) and the click is forgotten, as without Stages. Touch and tablet presses count only without an Exclusive layer.
 - Touch: a touch held when its window goes to the strip keeps its target until it ends (ST6); touch is not exercised (no
   touch device in the nested session).
-- ALT+TAB (Hyprland's `cycle_next`) does not reach strip stages until the Grassfield app switcher exists (ST10 decision).
+- ALT+TAB does not reach the strip's windows: SUPER+TAB, the app switcher, does (ST10 decision).
 - The session lock during a swap is not exercised (ST23 covers Exclusive layers).
 - A strip revealed over an overlapping window draws its thumbnails under it (contract item 6).
 - The input block uses an unused bit of Hyprland's `eWindowInputBlockReason` (`1 << 6`): internal API, re-verify on every

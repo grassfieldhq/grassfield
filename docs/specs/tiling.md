@@ -5,14 +5,14 @@ Status: step 1 merged (PR #18: engine and placement, TL1-TL15); step 2 merged (P
 (PR #35: the Layouts section, its number keys and the suggestions, TL27, TL28), 4b merged (PR #38: tile groups, TL29), 4c
 merged (PR #42: the shared edge, TL30); step 5 merged (PR #43: Settings > Desktop & Dock > Windows, TL32); step 6 is split
 in two, then five (ADR-0036 D40, D40 amended, D63, D70): 6a merged (PR #48: the Split View Desktop, TL33), 6b merged (PR
-#56: the separator's reset and the swap), 6c merged (PR #70: full screen's reveal, Dock and green button; windows gathered
+#56: the separator's reset and the swap), 6c merged (PR #70: full screen's reveal, Dock and zoom button; windows gathered
 after an unplug), 6d merged (PR #78: the Split View rows, the Overview's drop rule), 6e merged (PR #99: the titles hidden
 and revealed at the top, the revealed bar's drag). ADR-0036's plan is done (D77): the parity matrix's Later rows stay
 recorded for their modules. After the plan, ADR-0036 D78 (owner report on rc1-16) made Zoom Fill: TL35. Below, "Today"
 is the state before step 1. A requirement
-marked (T<n>) follows the owner decision T<n> of `docs/audits/tiling-2026-10-27/decisions.md`, answered on 2026-10-27
-(the recommended option each time). The parity matrix (`docs/audits/tiling-2026-10-27/parity-matrix.md`,
-rows M01-M56 and W01-W31) gives the source of each behaviour. UI names follow master-prompt §14: no Apple or Microsoft
+marked (T<n>) follows the owner decision T<n> (ADR-0036), answered on 2026-10-27
+(the recommended option each time). Rows M01-M56 and
+W01-W31 are those of the comparison of 27 October, a private note. UI names follow master-prompt §14: no Apple or Microsoft
 feature name.
 
 Today (main 68ee009, plugin 0.14.0): drag tiling for the plugin's titlebar (halves, quarters, fill, blurred preview), the
@@ -62,7 +62,7 @@ spec extends them and takes precedence where it is more precise.
 Purpose: place windows in tiles, layouts and groups with macOS 27's look and gestures and the Windows 11 features the
 owner takes, through the compositor plugin, with nothing lost without it (C2).
 
-Non-goals: Hyprland's tiled layouts (dwindle, SUPER+T) as part of Grassfield's tiles; a custom zone editor; layout
+Non-goals: Hyprland's tiled layouts (dwindle, SUPER+CTRL+G) as part of Grassfield's tiles; a custom zone editor; layout
 suggestions from app usage history (W05); browser tabs as suggestions (W13); tips (W06); Mission Control on a drag through
 the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); restoring windows when an output comes back
 (M55, W17; gate R3); tiling dialogs and sheets (M32); per-window xdg TILED states.
@@ -121,7 +121,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
 - **TL4** Places: left, right, top, bottom, top-left, top-right, bottom-left, bottom-right, fill, center (today); left
   third, middle third, right third, left two thirds, right two thirds, and the quarter columns of the ultra-wide class
   (T1f). Center keeps the window's size (at most `tiling.centerMaxFraction` of the work area) in the middle.
-- **TL5** Layout catalogue: token group `tiling.layouts`, zones as fractions, per output class (T1f: small, large,
+- **TL5** Layout catalogue: the tokens `tiling.layout*`, zones as fractions, per output class (T1f: small, large,
   ultra-wide, portrait; class from the output's logical width and aspect), generated into the plugin and the shell by
   `ui/tools/gen-tokens.py` (`--check` fails on a stale copy).
 - **TL6** Arrangements (M27, M28): Left & Right, Right & Left, Top & Bottom, Bottom & Top, Quarters, and Left, Right, Top,
@@ -297,7 +297,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   scratchpad), never between two Desktops of one output, and never for a window whose last Desktop is unknown. A window
   larger than its own output's work area keeps its size when it changes Desktop on that output, as on macOS.
 
-### Popover and Window menu (step 3, waits for the merge of PRs #8-#10)
+### Popover and Window menu (step 3)
 - **TL22** Hover: the pointer resting on the capsule's zoom button for `window.capsuleMenuDelayMs` (450 ms; cahier des
   charges R-4.1.3, ADR-0068 lot 2: the layout menu; it was `tiling.hoverDelay` with the lights), or a press held there as
   long (the long press: `CHoverDwell::hold`, whose release then zooms nothing, `openedByHold`), makes the plugin post
@@ -347,8 +347,8 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   hit-tests the zoom light at its token position (ADR-0015 `WindowControls`) to post the same hover; spike first in step 3
   (full-screen and zoomed windows, right-to-left layouts). Third-party client chrome gets no popover.
   Step 3 as built (D23): an `org.grassfield.*` window with the client-chrome tag, not in full screen: its xdg-toplevel tag
-  names the row, `info` the titlebar row (`window.titlebarLightInset`), any other role the unified toolbar row
-  (`window.unifiedLightCentre`); zoomed windows keep their lights there; Grassfield apps never mirror their lights.
+  names the row, `info` the titlebar row (`window.capsuleInsetTitlebar`), any other role the unified toolbar row
+  (`window.capsuleInsetUnified`); zoomed windows keep their capsule there.
   A window of fixed size (minimum = maximum on both axes, core `fixedSize`; About This Computer, ADR-0040 step 1b) posts
   no `tile-hover` from its zoom light, which its app draws disabled, and `tile_popover` (Super+Ctrl+L) is refused for it:
   nothing opens, on hover or click (integrator nested pass of 85c2c10, scenario 6). The reply lists such windows
@@ -500,7 +500,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   TL21). Kept here so a later change of mind starts from the design: the plugin would hit-test zones the shell publishes
   (as the Stages strip does) and post the hovered zone.
 
-### Settings (step 5, waits for the merge of PRs #8-#10)
+### Settings (step 5)
 - **TL32** Desktop & Dock > Windows, in this order: "Drag windows to left or right edge of screen to tile"
   (`windows.tilingEdges`, on), "Drag windows to menu bar to fill screen" (`windows.tilingMenuBar`, on), "Hold Alt key
   while dragging windows to tile" (`windows.tilingOptionDrag`, on), "Tiled windows have margins" (`windows.tilingMargins`,
@@ -535,7 +535,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   (a window that cannot be tiled now, full screen, zoomed) and while Stages is on (D47: the plugin refuses them while its
   strip shows). The plugin's `split(address, side)` makes a Desktop with the next free id on the window's output and shows
   it (D41: the shell lists it right after the Desktop it came from, in the Overview strip and the Move to Desktop rows;
-  Hyprland's next and previous Desktop keys and Ctrl+number keep the id order); the window takes that half of the whole
+  Hyprland's next and previous Desktop keys and Super+Ctrl+number keep the id order); the window takes that half of the whole
   output, one `tiling.margin` separator between the halves, none at the outer edges, whatever the margins switch says
   (D42, core `splitArea`). The suggestions (TL28) offer the other half with the windows of the Desktop it came from,
   always (D48); a pick joins the window's tile group, so the shared edge (TL30) is the separator that resizes both.
@@ -547,7 +547,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   (D46). The `hyprctl grassfield-tiling` reply lists `"splits":[{"workspace","output","home","windows","waiting"}]`.
   After the integrator review of c7a6b6e (D49-D55): a Split View Desktop has members, the window it was made for and the one
   picked, whatever their state; another window there is an ordinary floating window, no member, and changes nothing (D52;
-  once no member is left the Split View ends and that Desktop stays, an ordinary one). The green button of a member, with or
+  once no member is left the Split View ends and that Desktop stays, an ordinary one). The zoom button of a member, with or
   without Alt, leaves the Split View as Exit Full Screen does (D49). An app's own full screen or a zoom keeps a member and
   its half, the other keeps its own, and the window comes back to its half after; one of Hyprland's moves (Super+drag) puts
   a member back in its half at the release; the tiling keys, Arrange and an edge double-click refuse a member, Fill aside for
@@ -563,7 +563,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   popover opens on a member and offers its Exit Full Screen (it closed itself as it opened, leaving the overlay mapped
   with no popup; a popup's close made while it opens now waits for the end of that open, and the popover compares its
   window's state with the one it opened in). A Split View the shell did not start shows its picker too (D48 amended). A
-  member is not minimized: its yellow light is grey, as in full screen, the Window menu greys Minimize and Super+M does
+  member is not minimized: its minimize button is grey, as in full screen, the Window menu greys Minimize and Super+M does
   nothing (D56). A window whose minimum size does not fit half of its output is refused up front: Left and Right of Screen
   greyed in the popover (`splittable`) and Full Screen Tile in the Window menu (the reply's `unfit`, read again when the
   menu opens; D57 amended), `split` and a pick into the other half refused, and that half's picker offers only windows that
@@ -584,10 +584,10 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   a popup is loaded on it (a stale `open` with no popup lets every key and click through, logged; its mapping follows `open`,
   as tying it to the popup made the window resize under the popup's position: a binding loop), and a
   window in full screen is not minimized (Minimize greyed, Super+M nothing).
-  Step 6c as built (ADR-0036 D63-D68): a click on the green light while its tiling popover is open (the popover's overlay
-  takes it) runs the light, released over it: a Split View member leaves the Split View, a full-screen window leaves full
+  Step 6c as built (ADR-0036 D63-D68): a click on the zoom button while its tiling popover is open (the popover's overlay
+  takes it) runs the button, released over it: a Split View member leaves the Split View, a full-screen window leaves full
   screen, with Alt a window enters it, else Zoom; then the popover closes (shell `WindowTiling.greenAction`); the overlay's menu bar strip passes a press on to the bar
-  only while the bar is in view, so a Split View member's light under it is the light's (`WindowTiling.stripPress`). In full
+  only while the bar is in view, so a Split View member's button under it is the button's (`WindowTiling.stripPress`). In full
   screen the plugin posts `titlebar-reveal` when the window's titlebar is revealed at the top edge of an output or goes
   away (ADR-0007); the menu bar there is in view while it is revealed and leaves with it, without its hide grace
   (`AutoHide.leaveNow`); an older plugin sends nothing and the bar keeps its own auto-hide. The Dock hides on an output
@@ -627,14 +627,14 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
 ### Zoom (ADR-0036 D78, after the plan)
 - **TL35** Zoom is Fill (owner report on rc1-16: a zoomed foot window sat glued under the menu bar and against the left
   edge, Hyprland's maximized mode at [1, 57] 1534x741 on eDP-1 1920x1080 at scale 1.25, reserved [0, 24, 0, 65], its
-  rounded corners against the menu bar). Grassfield's Zoom, from the zoom light without Alt, a titlebar double-click set
-  to Fill (the default) or Zoom, Super+Alt+F (`window_size("maximized")`), Window > Zoom and the green light clicked under
+  rounded corners against the menu bar). Grassfield's Zoom, from the zoom button without Alt, a titlebar double-click set
+  to Fill (the default) or Zoom, Super+Alt+F (`window_size("maximized")`), Window > Zoom and the zoom button clicked under
   its popover (D64), places the window as Fill (TL4: the work area of TL1 with the margins of TL2, on the grid of TL3), so a
   zoomed window keeps `tiling.margin` from the menu bar, the Dock and the screen's edges while "Tiled windows have margins"
   is on and touches them when it is off, as macOS does. The same Zoom of a window placed as Fill (its record Tiled with
   place `fill`) puts back its box from before (Return to Previous Size, TL10). A window in Hyprland's maximized mode (a
   dispatcher, another client) leaves it into Fill. Client chrome zooms the same way from its own controls (D78 amended,
-  ADR-0015 amendment 2026-11-03): while `window-tiling` is advertised its own maximize request (its green light, its
+  ADR-0015 amendment 2026-11-03): while `window-tiling` is advertised its own maximize request (its zoom button, its
   toolbar double-click) is this Zoom, Hyprland told to ignore it. A window moved to another output since it was filled
   (move_to) unzooms on that output and its Desktop; a window at the Fill frame whose record a plugin reload forgot unzooms to
   the Center place's frame (TL4), Free. The Window menu says Return to Previous Size for a filled window. Unchanged:
@@ -682,11 +682,11 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
 - Targets: geometry within ±1 pt of the owner's captures, tints within ±0.1, contrast A2, motion by tokens. Tokens only;
   the geometry constants of today (`kEdge`, `kCorner`, `kMargin`, `kCenterMaxFraction`) move to the token group `tiling`
   in step 1.
-- Proposed tokens (values from the owner's captures where measured, else marked estimate until measured in nested):
-  `tiling.popoverWidth` 230, `tiling.popoverRadius` 12, `tiling.popoverGlyph` 26, `tiling.popoverGlyphPitch` 52, section
+- Tokens (their values and sources are in `ui/tokens/tokens.json`):
+  `tiling.popoverWidth` 230, the menus' radius, `tiling.glyphWidth` 26, `tiling.glyphPitch` 52, section
   titles in the menu header style, `tiling.hoverDelay` (estimate 1000 ms), `tiling.previewDelay` (estimate, U),
   `tiling.margin` 8, `tiling.edge` 4, `tiling.cornerBand` 96, `tiling.centerMaxFraction` 0.9, `tiling.handleLength`
-  (estimate, U), `tiling.layouts` (TL5).
+  (estimate, U), `tiling.layout*` (TL5).
 - Popover: the layout menu is Mist of the menu class (ADR-0068 lot 4; docs/design-system.md sections 4.3, 12.3 and 12.6: it
   carries text, the A2 floor applies), its dew rim and matt edge, no tail, the menus' shadow (section 7). Glyphs: the outline
   and the window's own area in the label colour, the other windows' areas in the secondary label colour; hover and keyboard
@@ -726,7 +726,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
 - **Settings keys:** TL32, in the settings contract (ADR-0020) and `config/schema/`.
 
 ## Dependencies (verified versions)
-- Hyprland 0.56.2, commit efb50993: the internals of ADR-0036 and `docs/audits/tiling-2026-10-27/sources.md` (read in the
+- Hyprland 0.56.2, commit efb50993: the internals of ADR-0036 (read in the
   sources; re-verify on every Hyprland update, the ABI check refuses a mismatched build).
 - Quickshell 0.3.1 (overlay layer surfaces, ScreencopyView for the suggestions) and Qt 6.11.2: the qmltypes are checked in
   steps 3 and 4 on the owner's machine (not available in this container).
@@ -802,7 +802,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   the other button or the Menu key on a window in the Overview (it closes on that window), and Super+Ctrl+L. The Window
   menu, the keys and the drags work for them too.
 - While the popover is open the overlay holds the pointer: the window under it gets no hover or click until it closes (as
-  under any menu); a click on the zoom light itself then closes the popover instead of zooming.
+  under any menu); a click on the zoom button itself then closes the popover instead of zooming.
 - Hyprland tells every xdg window it is tiled and maximized (TILED_* and MAXIMIZED states, H21), floating or not; no
   per-window change.
 - X11 windows: their minimum comes from size hints and Hyprland's commit clamp does not apply to them.
@@ -813,9 +813,8 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   Stages strip): they keep the box they were given until the next tiling (TL1).
 - Windows arranged by Hyprland's own layout (Super+Ctrl+G) are outside Grassfield's groups. They keep their title bar; a drag of it, a
   place chosen from the popover, the Window menu or a key takes the window out of that layout first (audit of 2026-12-25, A3-10).
-- The Split View (step 6a) has no separator double-click reset, no swap by titlebar drag and no revealed titles yet
-  (step 6b); Left and Right of Screen are refused while Stages shows its strip (ADR-0036 D47).
-- A Split View Desktop is listed after the Desktop it came from, but Hyprland's next and previous Desktop keys, Ctrl+number
+- Split View: Left and Right of Screen are refused while Stages shows its strip (ADR-0036 D47).
+- A Split View Desktop is listed after the Desktop it came from, but Hyprland's next and previous Desktop keys, Super+Ctrl+number
   and the three-finger swipe go by Hyprland's id order (ADR-0036 D41).
 - Without the plugin there is no tiling at all, and Zoom is Hyprland's maximized mode: the window fills the work area
   without margins (TL35, C2).

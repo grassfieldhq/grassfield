@@ -84,7 +84,7 @@ No battery: Battery hidden from the gallery; a placed one shows "No Battery". No
 P2: with 5 widgets (3 desktop, 2 in the Center) RSS grew by about 32 MB with the Center closed and 46 MB with it open (nested, empty 330 MB). A closed Center holds no widget items; a desktop window exists only on screens with desktop widgets. Sampling timers run only while `active`. Accessibility: tiles are `Accessible.Grouping` with name, size and a hint for the Menu key; menu, gallery, size segments and buttons have names and roles and are reachable with Tab. All strings use `qsTr`; external text is `PlainText`.
 
 ## Known limitations
-- Desktop widget moving is pointer only (the Bottom layer cannot take the keyboard without stealing it from windows); add, remove and resize work from the keyboard through the gallery and the Center menus, and the desktop menu is keyboard operable once opened.
+- A widget is dragged with the pointer; from the keyboard its menu moves it (Move Left, Right, Up, Down). Add, remove and resize work through the gallery and the Center menus, and the desktop menu is keyboard operable once opened.
 - "Desktop is active" cannot be detected when the user clicks the wallpaper (Hyprland keeps the window focused); only clicks on widgets and a focus change reveal full color, then it times out.
 - Per-screen grids are independent; changing the screen resolution shows the widgets in the nearest free cells, and hides those that have no room until there is some.
 - Coverage is geometric: a translucent window over a widget still counts as covering it.

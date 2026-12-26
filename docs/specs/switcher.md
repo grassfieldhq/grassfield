@@ -35,10 +35,10 @@ keyboard has Command (ADR-0002). The form is Grassfield's own (UI audit of 2026-
   and it does not start while the session is locked (`Switcher.locked`).
 - **SW8** SUPER+` activates the next window of the focused app (`windows cycleApp`; minimized windows are skipped). The key
   is bound by keycode (`code:49`, the key above Tab: grave on a US layout, a different symbol on AZERTY), so it works on
-  every layout; Settings > Keyboard shows it as "Key above Tab" (fr: "Touche au-dessus de Tab"). ALT+TAB keeps cycling
-  windows of the active stage (ST10).
+  every layout; Settings > Keyboard shows it as "Key above Tab" (fr: "Touche au-dessus de Tab"). ALT+TAB goes
+  through the windows of the Desktop, or of the active stage, by last use (ST10).
 - **SW9** Settings > Keyboard lists the shortcuts: the binds are literal `bind("KEYS", "Description", ...)` lines that
-  `apps/settings/qml/Bindings.js` parses, with their descriptions and fr strings.
+  `ui/Grassfield/Ui/Bindings.js` parses, with their descriptions and fr strings.
 
 ## Key handling (decision, verified on Hyprland 0.56.2 Lua and in nested)
 
@@ -54,7 +54,7 @@ depend on an event that can fail to arrive, so the redesign has no global mode a
 
 How it works (`config/hypr/grassfield/bindings.lua`, `Switcher.qml`, `SwitcherWindow.qml`):
 
-- `SUPER + TAB` / `SUPER + SHIFT + TAB` (repeating binds in the default map) run `qs ipc call switcher next|previous <id>`.
+- `SUPER + TAB` / `SUPER + SHIFT + TAB` (repeating binds in the default map) send `switcher next|previous <id>` in process (ADR-0058; `qs ipc call` is the fallback).
   `<id>` is a hold id: Lua increments it when SUPER goes down for a new hold (it starts from `os.time()`, so a config
   reload never reuses an id the shell has seen).
 - The session holds an **exclusive-keyboard layer surface** (`SwitcherWindow`, namespace `grassfield-switcher`, on the
@@ -63,7 +63,7 @@ How it works (`config/hypr/grassfield/bindings.lua`, `Switcher.qml`, `SwitcherWi
   (`Keys.onReleased`: Key_Super_L / Key_Super_R / Key_Meta). Hyprland still runs binds first, so SUPER+TAB (and its
   repeats) never reach it.
 - Second path, **the release bind in the default map** (`SUPER + Super_L`, `SUPER + Super_R`, `Super_L`, `Super_R`,
-  `release`, `non_consuming`, `transparent`) sends `qs ipc call switcher release <id>` once per hold. It covers a release
+  `release`, `non_consuming`, `transparent`) sends `switcher release <id>` once per hold. It covers a release
   that happens before the surface has the keyboard (a quick tap: the two `qs ipc` processes take ~100-250 ms). `transparent`
   is required: after SUPER+TAB fired, `shadowKeybinds` disables every bind whose key is still down, and only `transparent`
   binds are exempt (found in nested: without it the bind never fired).

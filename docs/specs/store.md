@@ -7,18 +7,15 @@ it still says Software Update; `apps/store/qml/` and the catalog hold the curren
 `openSoftwareUpdate`, `softwareUpdateRequested`, `software-update.json`, the Settings section id `software-update`.
 Status: step 0 (this spec, ADR-0037 and the parity matrix), revised after the first opus review (FAIL, 3 MAJOR). Step 1
 (the read-only backend) is merged; step 2 (the UI, read only: SR1 to SR13 shown, buttons disabled, Installed, the Updates
-list, the settings window without its switches; ADR-0037 SD6 to SD10) is built and measured
-(`docs/audits/store-2026-10-27/step2.md`); install, open and uninstall are step 3 (3a repository packages and web apps,
-3b1 Omarchy's setups, and 3b2 the AUR, merged; 3c Flathub: part 1 merged, part 2, the Flathub source, built
-(`docs/audits/store-2026-10-27/step3c.md`), part 3 "Install Flatpak…" merged); step 4 (the Updates page with Flatpak updates, the
-sidebar's count, the search by document type for Files, one Store per user; ADR-0037 SD32 to SD35) is built
-(`docs/audits/store-2026-10-27/step4.md`). The owner answered ADR-0037 ST1 to ST10 on 2026-10-27 (in the owner's own words in the ADR): §4 amended; AUR and Flathub both
+list, the settings window without its switches; ADR-0037 SD6 to SD10) is built and measured; install, open and uninstall are step 3 (3a repository packages and web apps,
+3b1 Omarchy's setups, and 3b2 the AUR, merged; 3c Flathub: part 1 merged, part 2, the Flathub source, built,
+part 3 "Install Flatpak…" merged); step 4 (the Updates page with Flatpak updates, the
+sidebar's count, the search by document type for Files, one Store per user; ADR-0037 SD32 to SD35) is built. The owner answered ADR-0037 ST1 to ST10 on 2026-10-27 (in the owner's own words in the ADR): §4 amended; AUR and Flathub both
 off until turned on; the sheet alone for per-user installs; repository packages through the Store's root helper behind
 polkit, the AUR and Omarchy's recipes in Omarchy's terminal; Arch's AppStream from its package, else fetched; screenshots
 when a product page opens; the AUR's web service; the only update badge on Settings; the proposed step order; publishers'
 icons in our catalog for apps without metadata.
-Decisions and evidence: `docs/decisions/ADR-0037-store.md` (probes S0 to S18). Parity and measures:
-`docs/audits/store-2026-10-27/parity.md`. App id `org.grassfield.Store`, binary `grassfield-store`, package `grassfield-store`.
+Decisions and evidence: `docs/decisions/ADR-0037-store.md` (probes S0 to S18). App id `org.grassfield.Store`, binary `grassfield-store`, package `grassfield-store`.
 Name: "Grassfield Store" in both languages (a product name). Never "App Store" or "Arcade" (§14). The name and the
 sidebar's structure need legal review (ADR-0037 e.10).
 
@@ -466,7 +463,7 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
 | Omarchy's terminal does not start the script within 60 s | "The terminal did not open"; the late script refuses to start |
 | "Uninstall" of a package of Omarchy's two lists, Grassfield's packages, the system's (deny list, `HoldPkg`), a dependency, a package without an application entry (from a repository), or a package whose `-Rs --print` plan names a protected one | not offered, with the reason (SR22); the helper refuses them too (ADR-0037 b.1) |
 | A fetched AppStream package whose signature does not pass pacman's rule (ADR-0037 c, S19) | not used, not cached; "Arch's app data could not be verified" in the settings window; pacman's descriptions only |
-| Arch's AppStream package, or its `.sig`, that could not be downloaded | "Arch's app data couldn't be downloaded. Check for updates, then try again." with "Open Software Update" (settings window, an empty page); the catalog alone is used, or nothing (Try Again) |
+| Arch's AppStream package, or its `.sig`, that could not be downloaded | "Arch's app data couldn't be downloaded. Check for updates, then try again." with "Open Updates" (settings window, an empty page); the catalog alone is used, or nothing (Try Again) |
 | A catalog whose `channel` is not the channel it was fetched from | not used, as a bad signature |
 | A stale `db.lck` with no pacman running | an explanation and Arch's recovery as text; the Store never removes it |
 | An uninstall that would break another installed package | the sheet names the packages that need it; nothing runs |
@@ -577,7 +574,7 @@ installed on Omarchy), Omarchy 4.0.4's commands, `pacman` 7.1, `yay` (Omarchy's,
 - No ratings or reviews; the AUR's votes and popularity are its own facts, not ratings.
 - No pause or resume. The AUR and setups cancel only in Omarchy's terminal, which can leave a part of the packages installed
   (S6); the Store reports it. A repository install can be stopped while it downloads, never once pacman changes packages.
-- Nothing installs from a repository, the AUR or a setup while the last system update is unfinished (`pacman -Qu`, S12).
+- Where an install needs a system update first, the Store offers Update Then Install (ADR-0080 decision 2); a waiting update stops nothing by itself.
 - Every request to install or remove from the repositories asks for the password, with no grace period (`auth_admin`): apps asked
   for while another is being installed share the next one, a removal has its own.
 - The published catalog gives most of its chosen apps no name and no icon: before Arch's app data is read (or while it cannot be),

@@ -1563,7 +1563,7 @@ unchanged: 0.57's `__hyprland_api_get_client_hash` builds the same string with `
   true)`, else a non-empty name → `setCursorFromName(name, true)`, else `setCursorFromName("left_ptr", true)`.
   `shouldRenderCursor()` = `!m_cursorHidden && m_cursorHasSurface` (both protected).
 - Overview close focus (plugin 0.8.0-ovfocus, read from the 0.56.2 headers `desktop/state/FocusState.hpp`,
-  `config/shared/actions/ConfigActions.hpp`, `protocols/LayerShell.hpp`, `managers/SessionLockManager.hpp`,
+  Hyprland's `ConfigActions.hpp`, `protocols/LayerShell.hpp`, `managers/SessionLockManager.hpp`,
   `state/WorkspaceState.hpp`, `desktop/Workspace.hpp`; exported symbols checked with `nm -D /usr/bin/Hyprland`
   (`Config::Actions::focus`, `Config::Actions::changeWorkspace(PHLWORKSPACE)`); behaviour read from the binary with
   `objdump -d`, no source used): `Config::Actions::focus` runs `changeWorkspace` when needed, then
@@ -2059,15 +2059,6 @@ is drawn as Hyprland does.
   request (`timeout`) and Hyprland's own refocus decides when it closes. The activation order behind the front window starts
   at the plugin load (before it, and after a reload, the stack order is used). A touch or tablet press during the close counts
   as a press into the Exclusive layer (it never retargets). Stages on during a close focus was not exercised in nested.
-- Funnel (FR44): the window bends under the menu bar and the Dock (drawn before the top layers, like the shrink
-  effect), so its neck disappears behind the Dock's material instead of pouring over the tile, a known difference from
-  macOS, deferred (R13 of the funnel, integrator decision): drawing above the Dock means drawing at
-  `RENDER_LAST_MOMENT`, after the top and overlay layers, which also runs while the session is locked, so it needs a
-  lock guard (nothing of a window may be drawn over the lock screen) and its own damage handling first. The snapshot is
-  sampled without colour management (correct on SDR outputs; an HDR output would show the window's colours unconverted
-  during the 0.5 s) and without mipmaps (the shrunk end of the funnel can shimmer slightly); each mesh quad is two affine
-  triangles (no visible seam at 32 x 96). A rotated or flipped snapshot monitor, a Dock tile behind the window's top
-  edge, or the Vulkan renderer use the shrink effect instead.
 - The animation shows a snapshot taken at the start: a window that changes while it animates (video) is
   frozen for 300 ms; translucent windows are drawn without their blur during the animation (Hyprland renders
   snapshots without blur).
@@ -2078,11 +2069,8 @@ is drawn as Hyprland does.
 - `animations:enabled = false` in the Hyprland config does not disable the minimize animation.
 - A restoring window is transparent but still receives input during its 300 ms animation (as during
   Hyprland's own fade-in).
-- No hover glyphs (×, −, +), no grey inactive-window buttons, no pressed state.
 - Appearance follows the shell's light/dark appearance (FR53); before the shell's first push (a few hundred ms after a load)
   the titlebars are dark.
-- Titlebar drags don't snap to screen edges or other windows (SUPER+drag still does).
-- Client-side-decorated apps that ignore the server-side decoration request get a second titlebar.
 - Long titles are clamped to the available width by Hyprland's text renderer; ellipsis behaviour depends on it.
 - The square join (FR3) redraws the content's texture under the surface in the two corner squares. Translucent
   content is drawn twice in the part of each square inside the corner curve (slightly more opaque there); windows
@@ -2090,7 +2078,6 @@ is drawn as Hyprland does.
   bar-coloured curve.
 - The titlebar sits above the client's requested position, so a centered window's titlebar extends 32 px
   above the centered area.
-- Fractional scaling: geometry is scaled by the monitor scale but only scale 1 was tested.
 - Runtime unload through `scripts/nestctl` is exercised by `tests/compositor/overview.sh` (unload during an open
   overview) and `tests/compositor/desktop_focus.sh` (unload while the desktop holds the keyboard), each followed by a
   load (Hyprland alive, features back); the appmenu pinning path (FR23) is still not verified with client objects alive,
@@ -2111,8 +2098,8 @@ is drawn as Hyprland does.
   dragged one (counter-review finding, reproduced by `tests/compositor/input_consistency.sh`; an earlier
   version of this section wrongly stated that the next click was correct).
 - Appmenu: only Wayland clients that implement `org_kde_kwin_appmenu` (Qt 6.11, Chromium 152) and only when
-  `com.canonical.AppMenu.Registrar` is on their bus at start-up; X11 apps, GTK and Electron apps are not covered
-  (T0 menus). The plugin only links windows to DBusMenu addresses; reading and showing the menus is step B.
+  `com.canonical.AppMenu.Registrar` is on their bus at start-up; X11 and GTK apps are not covered
+  (T0 menus); Electron's are (docs/specs/menu-bridge.md MB17). The plugin only links windows to DBusMenu addresses; reading and showing the menus is step B.
 - The plugin library is never unloaded at runtime: its GNU_UNIQUE symbols keep the image mapped after `PLUGIN_EXIT`
   (and appmenu pins it as well when client objects are alive, FR23), so a load of the same path runs the image already
   in memory: a rebuilt plugin runs only after Hyprland restarts (in development: restart the nested session; details in

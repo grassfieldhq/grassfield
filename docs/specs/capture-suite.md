@@ -9,7 +9,7 @@ Naming (CLAUDE.md, master-prompt §5.5):
 - The UI never shows "CleanShot", "Quick Access Overlay", "Markup", "Live Text" or any Apple name.
 - UI names are generic and follow macOS 27 wording where that wording is a plain word:
   - the floating thumbnail is "thumbnail" (Options: "Show a Thumbnail Afterwards"),
-  - the editor is the **Screenshot** app ("Annotate" as an action),
+  - the editor is the **Capture** app (named Screenshot until owner decision Q-25) ("Annotate" as an action),
   - "Pin to Screen", "Capture Text", "Capture Scrolling Area", "Recent Captures", "Redact", "Pixelate".
 - Code names: `CaptureThumbnails` (shell), `grassfield-screenshot` (app, `org.grassfield.Screenshot`).
 
@@ -59,15 +59,18 @@ recording; :75-:110) and OC-2 (text and QR codes in images). The recording known
 applies: gpu-screen-recorder's KMS backend records `no_screen_share` windows (docs/specs/security.md "Screen-share
 protection", :1090-).
 
-### 1.2 Limitations documented today, which this plan addresses
+### 1.2 Limitations on the day of this plan (22 November 2026)
+
+Built since, unless marked "still": the thumbnail and its options, the picture of a window alone, the system's sound, the choice of the
+microphone, another folder.
 
 These are in `docs/specs/system-dialogs.md` §10 "Known limitations" (:1688-:1726):
 - There is no floating thumbnail (a notice stands in for it). There are no Remember Last Selection or Show Floating
   Thumbnail options.
 - Capture Selected Window captures the window's on-screen box, with whatever covers it, without a shadow and without
   Grassfield's title bar.
-- Nothing marks the display under the pointer in the Entire Screen modes.
-- Recordings are MP4 only, show no clicks and carry no system audio. The microphone list has only the default input.
+- Nothing marks the display under the pointer in the Entire Screen modes (still).
+- Recordings are MP4 only and show no clicks (still), and carry no system audio. The microphone list has only the default input.
 - Save to has no Other Location.
 
 ### 1.3 Tools on this machine

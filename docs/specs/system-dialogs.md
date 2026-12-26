@@ -3,9 +3,9 @@
 Status: step 0 (docs only, owner brief 2026-10-27 « toutes les boîtes de dialogue au design Grassfield »); §6 is built
 (steps 2b and 2c), §4 (step 3), §9 (step 4a in Files, step 4b in the panels), §1 (step 4b) and §2's permission alerts (step
 5a; Open With is step 5b); §4b's notice is built but not active on Hyprland 0.56.2; §5's bridge (step 9a) and the shell's queue
-and secret sheets for gcr's prompts (step 9b) are built; the other sections are not built yet. Decisions and delivery order:
-`docs/decisions/ADR-0035-system-dialogs.md`. Inventory (every dialog of a Grassfield session, its provider and category):
-`docs/audits/dialogs-2026-10-27/inventory.md`. Row ids (P*, H*, S*, K*, O*, T*, G*) refer to that inventory; Q* are the
+and secret sheets for gcr's prompts (step 9b), the later steps 9c and 9e, the capture toolbar (step 10) and printing are built. Decisions and delivery order:
+`docs/decisions/ADR-0035-system-dialogs.md`. Row ids (P*, H*, S*, K*, O*, T*, G*) are those of the
+inventory of 27 October (every dialog of a Grassfield session, its provider and category), a private note whose results are in the ADR; Q* are the
 owner's decisions recorded in the ADR.
 
 This spec covers the surfaces Grassfield draws in place of another desktop's (category A of the inventory) and the toolkit
@@ -156,7 +156,7 @@ flight fails (the app gets an error), D-Bus activation starts a new process at t
 forwarded to gtk. Files' KIO workers missing: local folders only, a note in the sidebar.
 
 ### Automated tests · Manual verification steps
-Unit (fake frontend, fake gtk peer, scratch HOME); nested (`tests/visual/flow-filechooser.sh`, Chromium and a GTK 4 test app);
+Unit (fake frontend, fake gtk peer, scratch HOME); nested (Chromium and a GTK 4 test app, by hand);
 manual: an Electron app (Obsidian) Open and Save, a Flatpak if installed.
 
 ### Performance · Accessibility · i18n
@@ -175,7 +175,7 @@ given.
   environment of the session's processes, the browser's included); GTK 4 (4.24 uses the portal by default; it has only a
   `no-portals` debug key, so `GDK_DEBUG=portals` changes nothing there any more); Chromium and Electron (the portal dialog
   whenever the frontend answers, GTK's only for a frontend older than FileChooser 3: read in Chromium's main branch on
-  2026-11-07, `ui/shell_dialogs/select_file_dialog_linux_portal.cc`, not in Chromium 155's own source; the 155 binary has the
+  2026-11-07, Chromium's `select_file_dialog_linux_portal.cc`, not in Chromium 155's own source; the 155 binary has the
   portal dialog's class and no kdialog arguments); Firefox (its "auto" mode follows `GTK_USE_PORTAL`; not installed here);
   Flatpaks; apps that call the portal themselves (Omarchy's hype: `org.freedesktop.portal.FileChooser` among its binary's
   strings). The panel takes everything they pass (filters and the current one, the folder, the
@@ -1180,9 +1180,8 @@ holds it, flattened, so two networks with look-alike names look alike (macOS sho
 characters that are not hexadecimal is refused by NetworkManager, not by the sheet; NetworkManager stops waiting at 120 s,
 so a Wi-Fi sheet left unanswered is withdrawn at 110 s; GDBus marshals a copy of a Wi-Fi secret into the reply it writes and
 frees it unwiped (the bridge is not dumpable and has no core file and no swap); a real NetworkManager and the Wi-Fi alert's
-look are not verified; until step 2a ships the session's `kwalletrc` (ADR-0035 Q17-b), KWallet's `ksecretd` can hold
-the Secret Service for a session when a KWallet client starts before gnome-keyring, and libsecret clients then meet KWallet's
-dialogs (inventory S12); a user `kwalletrc` that turns the key back on wins. The handover (SC10, step 2c) moves what
+look are not verified; the session's `kwalletrc` (ADR-0035 Q17-b, `packaging/xdg-config/kwalletrc`) keeps KWallet's `ksecretd` off
+the Secret Service; a user `kwalletrc` that turns the key back on wins. The handover (SC10, step 2c) moves what
 KWallet holds into the keychain, and makes a leftover ksecretd quit; what remains: a Chromium that made a new key before the
 handover keeps it, and what it saved under the old key stays unreadable (the handover never overwrites); an app opened
 while the handover waits for the answer to KWallet's password question, or an app of Open at Login (started alongside the
@@ -1948,7 +1947,7 @@ The capture toolbar and recording (ADR-0045 OC-1) differ from macOS 27 here:
 - Destination Viewer keeps the file in the Screenshots folder (Preview cannot save a document); macOS keeps it unsaved in Preview.
 - A stored `capture.saveTo` of Desktop from before 1.0.0-rc7 moves to the Screenshots folder even if it was chosen: it cannot
   be told from the default every file the shell created held. Choosing Desktop again keeps it (`capture.location`).
-- Recordings are MP4 (gpu-screen-recorder's container, as Omarchy's), not MOV; no system audio (as macOS); no mouse clicks
+- Recordings are MP4 (gpu-screen-recorder's container, as Omarchy's), not MOV; no mouse clicks
   shown. gpu-screen-recorder's `-cursor` option and its exit on SIGINT are taken from its documented behaviour and Omarchy's
   use, not run in the cloud session that built this (no recorder there): NOT VERIFIED until the owner's session.
 - Include the Pointer off: on a GPU where Hyprland draws the pointer in software, grim's picture holds the pointer all the

@@ -52,7 +52,7 @@ Decision record: `docs/decisions/ADR-0051-memos.md` (D-1 to D-7). The app is "Me
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, Italic, Underline |
 | Ctrl++ (Ctrl+=), Ctrl+- | Bigger, Smaller |
 | Ctrl+Shift+7 | Bulleted List |
-| Ctrl+1 to Ctrl+6 | Yellow, Blue, Green, Pink, Purple, Grey |
+| Ctrl+1 to Ctrl+6 | Gold, Sage, Lichen, Lake, Earth, Light (MM4) |
 | Ctrl+Alt+T, Ctrl+Alt+C | Translucent, Collapse |
 
 ## Interfaces

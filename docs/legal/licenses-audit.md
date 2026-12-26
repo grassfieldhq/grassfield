@@ -2,7 +2,8 @@
 
 Status: preparation material for the owner and a lawyer. **Not legal advice; no legal conclusion is stated here.**
 Prepared 2026-10-18 from the repository at commit 53b6c10 and the packages installed on the development machine
-(master-prompt §14, ADR-0005). Companion document: `docs/legal/visual-review.md`.
+(master-prompt §14, ADR-0005). The review of the visual identity is a private note; what goes to the counsel is
+`docs/legal/d1c-review-packet.md`.
 
 Tags: **VERIFIED** (checked in this session, source cited), **ASSUMPTION** (memory or project docs, unchecked),
 **needs legal review** (question for counsel; the note states the question only).
@@ -28,7 +29,7 @@ Tags: **VERIFIED** (checked in this session, source cited), **ASSUMPTION** (memo
 > PKGBUILD list MIT, CC-BY-SA-4.0, Unicode-3.0 and BSD-3-Clause for `grassfield-desktop`, MIT, LGPL-2.1-or-later and
 > BSD-3-Clause for `grassfield-compositor`, MIT and GPL-3.0-only for `grassfield-icons`. The art licence is CC-BY-SA-4.0,
 > decided by the owner on 2026-10-27, the Grassfield logo excluded (all rights reserved); `THIRD_PARTY.md` carries the
-> AI-assistance statement. The owner's decisions of 2026-10-27 are in `docs/legal/visual-review.md` section 7.
+> AI-assistance statement. The owner's decisions of 2026-10-27 are in `branding/LICENSES.md` and ADR-0005.
 
 **Decision on file (as of 2026-10-18; ADR-0005 has been Accepted since 2026-10-18, see the update above):** `docs/decisions/ADR-0005-license.md`, status **Proposed**, "needs legal review":
 - code (shell QML, plugin C++, bridge, apps, scripts, config): MIT, a root `LICENSE`, `SPDX-License-Identifier: MIT`

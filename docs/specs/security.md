@@ -227,7 +227,7 @@ does not check its gate.
 | update | check | action | `packaging/shims/omarchy-shell` (Omarchy's update status from inside `omarchy update`, ADR-0033 U9: origin `omarchy`); Grassfield Settings and Grassfield Store (origin `user`: "Check Now", opening the pane); `packaging/bin/grassfield-pacman-watch` from `grassfield-pacman-watch.service`, started by its path unit when pacman's local database changed (ADR-0041 U31: origin `system`, announced as a scheduled check is). Runs Grassfield's own checker once (a running check is joined, never a second one), answers `ok`, or `refused` for another origin; returns nothing it found (the result goes to `software-update.json`, ADR-0020) |
 | network | airplane | action | Grassfield Settings' Network page (`apps/settings/src/backend.cpp` `askShellAirplane`, through `shellIpcArgs()`): Airplane Mode on or off, as Quick Settings' tile does (REQ-QS-CC3; a soft block of the radios, which any process of the user can set itself). Answers `ok`, `unavailable` or `invalid`; returns no state |
 | launcher | open | action | `packaging/bin/grassfield-launch-key` (the keyboard's launch keys: Calculator, Mail, Web, Files, Settings, Music, Activity): an installed desktop entry's id, which `Apps.open` brings forward when it is open and starts otherwise (audit of 2026-12-24, T7); answers `activated`, `launched` or `unknown`; it takes no command and no argument for the app |
-| apps | toggle, open, close | action | XF86LaunchA, screen corner, 4-finger pinch |
+| apps | toggle, open, close | action | F4, XF86LaunchA, Super alone, screen corner, 4-finger pinch |
 | apps | status | dev | returns the typed query |
 | apps | edit, removable, ask | dev | test hooks of deleting apps (ADR-0046): `edit` starts the delete mode, `removable <json>` gives the Store's answer instead of asking it, `ask <id>` is a Remove button's click: for a removable app it hands the app to the Store (`grassfield-store --page=uninstall:<entry>`, which opens the Store's own alert; the launcher shows none); refused outside a dev session; none removes anything (only Delete in the Store's alert does) |
 | overview | toggle, open, close | action | CTRL+UP, screen corner, 3-finger swipe |
@@ -1117,7 +1117,7 @@ Only while `/etc/pam.d/omarchy-lock-fingerprint` exists. `Lock.qml` offers the r
 `PamContext("omarchy-lock-fingerprint")` while LOCKED and secure; only its `PamResult.Success` unlocks
 (`controller.fingerprintSucceeded`, then the release fade). The pacing decides when an attempt starts, never whether the
 session unlocks, and reads nothing of the conversation but whether a line is an error (nothing of it is shown or logged).
-Adapted from Omarchy v4.5.0 (`shell/plugins/lock/Service.qml`, `shell/plugins/lock/FingerprintModel.js`, MIT; constants and
+Adapted from Omarchy v4.5.0 (its lock plugin's `Service.qml` and `FingerprintModel.js`, MIT; constants and
 backoff in `LockMachine.js`):
 - Reached or missed: pam_fprintd's instruction (the first line that is not an error) means the reader was reached. An
   attempt that ends without a match and without MaxTries (no finger within pam_fprintd's 30 s, a device error) is followed

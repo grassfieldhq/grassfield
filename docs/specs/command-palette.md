@@ -24,9 +24,9 @@ Naming (CLAUDE.md, master-prompt §5.5, `tests/ci/ui_names.py`):
   docs/specs/settings.md:95), **Favorites**, **Keyboard Shortcut**. Grassfield-own words: **Links** « Liens » (Raycast's
   quicklinks), **Scripts** « Scripts » (script commands), **Ask Local Model** « Demander au modèle local » (Raycast's Quick AI).
   The French of "Quick Keys" is UNCONFIRMED (no French Apple page read); slice P5 checks it against Apple's French guide.
-- Code names: `Commands.js` (catalogue), `Actions.js`, `Placeholders.js`, `ScriptMeta.js`, `Scripts.qml`, `LocalModel.qml`,
+- Code names: `Commands.js` (catalogue), `Actions.js`, `Placeholders.js`, `ScriptMeta.js`, `Scripts.qml`, `LocalModel.js`,
   `CommandStore.qml` (the one writer of `commands.json`), `grassfield-script-run` (runner helper),
-  `config/hypr/grassfield/commands.lua` (keyboard shortcuts), all in existing directories.
+  a `commands.lua` beside `config/hypr/grassfield/bindings.lua` (keyboard shortcuts; slice P8a, not built), all in existing directories.
 - Compatibility wording: the UI never names Raycast (`tests/ci/ui_names.py` bans it). Any user-facing sentence saying the
   script format is "compatible with Raycast Script Commands" (documentation, release notes, the website) waits for the
   owner's legal review; this spec and the ADR may say it.
@@ -58,7 +58,10 @@ compact mode, deeplinks, Quit Applications, Kill Process, Search Screenshots, Di
 clipboard encryption; Spotlight menu-item search, dictionary source, web suggestions and the ⌘1/⌘2/⌘4 keys on an Apple page
 (only ⌘3 is on [A2]). The Script Commands README names no languages besides Bash.
 
-## 1. Inventory: what Grassfield's Search does today (8398b59a)
+## 1. Inventory: what Grassfield's Search did before the palette (8398b59a, November 2026)
+
+The commands are now a registry (`Commands.js`, `BuiltinCommands.js`), and the pages of Settings come from `SearchIndex.js` in
+Grassfield.Ui (docs/specs/search.md); the line numbers below are those of that commit.
 
 ### 1.1 Components
 
@@ -118,7 +121,7 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 | N7 | Global hotkey per command [R3] | yes | no | Settings > Keyboard lists fixed bindings | **Keyboard Shortcut** action: records a chord, refused when it collides with `bindings.lua`/`forwarding.lua` or Omarchy's; the shell writes `commands-keys.lua` (`k<n> = "<chord>"` only), which `commands.lua` reads as text and never runs; the bind sends `gfkey/1 search run <slot>` (ADR-0067 D-2). Listed in Settings > Keyboard > Keyboard Shortcuts. | M | The socket payload is a slot word; no user text reaches Hyprland; scripts still pass the approval gate. | N2 | P7, P8a, P8b |
 | N8 | Arguments on commands, filled inline [R16][R6] | yes (up to 3) | yes: "fill in its fields in the search field" [A2] | none | Argument chips inside the capsule after the title (macOS model), Tab between them, Return runs; types text, password (dots, never stored or logged), dropdown. | M | Password values: memory only, cleared on close. | N2 | P9, P10 |
 | N9 | Navigation: Esc clears then closes, Backspace on empty goes back, pop to root after idle [R1] | yes | Esc returns from an action to search [A2] | Esc clears then closes; Backspace leaves the Clipboard view | Same stack model for detail views (script output, answers, AI): Esc or Backspace on empty pops one level. Pop to root: Search already forgets its query on close; nothing to add. | S | — | P11 | P11 |
-| N10 | Detail view (long output, previews) [R16 fullOutput] | yes | preview pane (Quick Look [A1]) | the clipboard preview pane | One **detail pane** in the panel's right half (the clipboard preview's geometry, tokens `search.detail*`): plain text, monospace option, ANSI colour subset, Copy, scroll. | M | ANSI parser strips everything but SGR colours; no links. | — | P11, P12 |
+| N10 | Detail view (long output, previews) [R16 fullOutput] | yes | preview pane (Quick Look [A1]) | the clipboard preview pane | One **detail pane** in the panel's right half (the clipboard preview's geometry, tokens `search.detail*`, not built yet): plain text, monospace option, ANSI colour subset, Copy, scroll. | M | ANSI parser strips everything but SGR colours; no links. | — | P11, P12 |
 | N11 | Browse views ⌘1 Apps, ⌘2 Files, ⌘3 Actions, ⌘4 Clipboard [P1]; `/` kind filter [P1] | — | ⌘3 confirmed [A2]; others PRESS | ⌘4 (Clipboard), chips | ⌘1, ⌘2, ⌘3 select the matching chip view (forwarded Super+digit → Ctrl+digit, forwarding.lua:117). `/` filter: not planned (the chips already filter). | S | — | N2 | P13 |
 | N12 | Fallback commands when nothing matches [R18 quick-ai] (page UNCONFIRMED) | yes | Return asks Siri AI [A1] | "No Results for …" | The no-results notice gains rows: **Search Files for "…"** (content search), **Ask Local Model** (when present, D-4), **Create Link / Text Replacement from "…"**. No web search (D-net). | S | — | P11 | P14 |
 | N13 | Import / export settings (encrypted .rayconfig) [R19] | yes | no | none | **Export Commands…** and **Import…** in Settings > Search: one JSON file (quick keys, shortcuts, favorites, links, text replacements; no clipboard, no AI history, no script trust). Importing Raycast's documented snippet and quicklink JSON (R5, R4) maps fields; .rayconfig is encrypted and proprietary: not planned. | S | Imported links and snippets are data; imported scripts are never trusted (D-3). | X, T | E5 |
@@ -261,7 +264,7 @@ language (the localized name is a keyword of each); Page Up/Down scroll to the g
 
 ### 3.4 Layout, glass and tokens (ADR-0024; master-prompt §5.5)
 - The capsule and panel are unchanged (search.md: 520 wide, rows 63, Inter 17/15). The detail pane takes the clipboard
-  preview's place and width (tokens `search.detail*` derived from the existing `search.clipPreview*` and `search.clipPage*`), so the window grows the way
+  preview's place and width (tokens `search.detail*`, not built yet, derived from the existing `search.clipPreview*` and `search.clipPage*`), so the window grows the way
   the Clipboard view already does.
 - Argument chips sit inside the capsule after the command title: the filter chips' geometry and fill (`search.fieldInset`, `search.chipBottom`, `colors.chipFill`), a placeholder in the
   secondary text colour, a password chip with dots.
@@ -318,7 +321,7 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
   request**, asks 127.0.0.1 then [::1] (2 s per request), caches the answer (an absent one too) for 60 s and shares one run
   among concurrent callers. The base URLs are constants; `create` has no URL, host, port or proxy option (tested with such
   options passed in). Tests: `tests/unit/tst_searchlocalmodel.qml`.
-- **Left for the QML wrapper (A2, `LocalModel.qml`):** reading `/proc/net/tcp{,6}`, `/etc/passwd` and the uid (a `FileView`
+- **Left for the QML wrapper (A2, not built; the rules are in `LocalModel.js`):** reading `/proc/net/tcp{,6}`, `/etc/passwd` and the uid (a `FileView`
   or the existing helper) and the real `XMLHttpRequest`. The **proxy test of D-4** (a fake proxy on `http_proxy`,
   `https_proxy`, `all_proxy` that must see nothing while a loopback responder is reached) needs a real socket and Qt's network
   stack, so it belongs to that wrapper's L1 test; it is NOT covered by A1's pure unit.
@@ -347,8 +350,8 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | P5 | Quick Keys: store, matcher (exact, prefix, rest as argument), Add Quick Key… sheet. | P3b, E1b | Unit: match order vectors from [R1]; invalid keys refused; L1 screenshot of the key cap. |
 | P6 | Favorites strip (empty field, reorder by drag and by Actions Move Up/Down) and Reset Ranking; usage file gains `cmd:` keys (version 3, v2 migrated). | P3b | Unit `tst_searchranking.qml`: v2→v3 migration, reset per id, menu ids never recorded; L1 empty-field screenshot with and without favorites. |
 | P7 | Keyboard Shortcut… recorder: chord capture, collision check against the parsed `bindings.lua`/`forwarding.lua` (`Bindings.js`) and Omarchy's, slots `k1`…`k99`. | P3b | Unit: collisions refused, slot allocation, the chord's label. |
-| P8a | `config/hypr/grassfield/commands.lua`: reads `commands-keys.lua` with `input.lua`'s `read_table` (never run), validates chords, skips taken ones, binds `gfkey/1 search run k<n>`; one `require` in `bindings.lua`. | — | Lua test (as `tests/shell/session_input.sh`): hostile files (code, long lines, escapes, unknown modifiers, taken chords) bind nothing; a valid pair binds the event. |
-| P8b | The shell (`CommandStore`) writes `commands-keys.lua` from `commands.json`; `SessionConfig.qml` watches it; `Shortcuts.js` `search: {run: ["word"]}`; IPC `run(slot)` through `Commands.run` (origin `hotkey`); Settings > Keyboard > Keyboard Shortcuts lists them. | P7, P8a, E1b | Unit `tst_shortcuts.qml`: `run` accepted with a slot word only; the generator writes only `k<n> = "<chord>"` whatever the titles (fuzz 1 000 cases); a script behind a slot still meets the approval gate and its confirmation; `tests/security/ipc_inventory.sh` updated. L1 nested: a bound chord runs Toggle Dark Mode. |
+| P8a (not built) | `commands.lua` in `config/hypr/grassfield`: reads `commands-keys.lua` with `input.lua`'s `read_table` (never run), validates chords, skips taken ones, binds `gfkey/1 search run k<n>`; one `require` in `bindings.lua`. | — | Lua test (as `tests/shell/session_input.sh`): hostile files (code, long lines, escapes, unknown modifiers, taken chords) bind nothing; a valid pair binds the event. |
+| P8b (not built) | The shell (`CommandStore`) writes `commands-keys.lua` from `commands.json`; `SessionConfig.qml` watches it; `Shortcuts.js` `search: {run: ["word"]}`; IPC `run(slot)` through `Commands.run` (origin `hotkey`); Settings > Keyboard > Keyboard Shortcuts lists them. | P7, P8a, E1b | Unit `tst_shortcuts.qml`: `run` accepted with a slot word only; the generator writes only `k<n> = "<chord>"` whatever the titles (fuzz 1 000 cases); a script behind a slot still meets the approval gate and its confirmation; `tests/security/ipc_inventory.sh` updated. L1 nested: a bound chord runs Toggle Dark Mode. |
 | P9 | Argument chips model (pure): types, required/optional, dropdown data, percent-encoding. | P1 | Unit: [R16] ARGUMENTS vectors; password values absent from every log and model dump. |
 | P10 | Argument chips UI in the capsule, Tab between them, Return runs. | P9 | L1 screenshot with three chips at 1.25; unit key map. |
 | P11 | Detail view stack (push/pop, Esc/Backspace), plain text pane, Copy. | P3b | Unit: stack transitions; L1 screenshot. |
@@ -380,7 +383,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 |---|---|---|---|
 | M1 | Spike: walk a real DBusMenu tree through `aboutToShow` in nested (Qt app, Chromium, Firefox), measure items and time, check side effects; decide shell-side walk vs a bridge `layout` request (menu/1 additive). Report in the spec. | — | Spike report with numbers; no code merged unless trivial. |
 | M2 | Menu items provider: capped walk (depth 4, 500 items, 300 ms, 50 rows shown), path labels, shortcut, toggle state; Return activates after FocusReturn. | M1, P2 | Unit with a fake MenuBridge tree: caps, disabled items, separators skipped, labels mnemonic-stripped (`_File`); activation only for the remembered window. |
-| M3 | Privacy and degradation: no record in usage, no log of labels; T0 apps show nothing; bridge absent shows nothing. | M2 | Unit; grep test on logs in `tests/shell/search_menu` (new). L1 nested with a Qt test app. |
+| M3 | Privacy and degradation: no record in usage, no log of labels; T0 apps show nothing; bridge absent shows nothing. | M2 | Unit; grep test on logs. L1 nested with a Qt test app. |
 
 **Lane T: text** (`shell/search/Placeholders.js`, `Links.js`, `TextReplacements.js`; `apps/clipboard-helper/` for T11; `apps/settings/` pane)
 
@@ -422,7 +425,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | X9 | Approval prompt and permission switches: the prompt (title, folder, level), the Allow network and Allow access to my session switches with their warnings (ADR-0067 D-3 wording), the row's level glyph. | X7 | Unit: the switches write the store and are off by default; strings en and fr; L1 screenshot of the prompt at 1.25. Review note (X1/E1a): the script title, folder and file name are drawn as plain text, with the hidden-character set of `PlainText.js`. |
 | X8 | Script icons: an emoji as plain text; a file icon read only after approval, only a relative path resolving inside the script's folder to a regular file ≤ 256 KiB (`O_NOFOLLOW`, `O_NONBLOCK`), through `shell/services/image-copy.py`; https never fetched. | X7 | Unit and L0: a link, a FIFO, a path outside the folder, an oversize file and an https URL give the generic glyph; nothing is read before approval. |
 
-**Lane A: local AI** (`shell/search/LocalModel.qml`, `AiPrompt.js`)
+**Lane A: local AI** (`shell/search/LocalModel.js`; its QML wrapper and `AiPrompt.js` are not built)
 
 | # | Slice | Depends on | Acceptance tests |
 |---|---|---|---|
