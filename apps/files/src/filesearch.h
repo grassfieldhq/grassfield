@@ -20,9 +20,10 @@
 // are asked at the same time, each answer checked with one lstat and kept under `root` without a hidden path segment (unless
 // `showHidden`), then a bounded walk of `root` completes them: an index is never the whole truth (a day old, folders it skips).
 // A folder: the walk alone (breadth first, its filesystem only, never through symbolic links, kMaxVisited entries, kMaxResults
-// matches, kMaxDepth levels), the text matched against names. Contents rows need localsearch: without it the search ends at once
-// and says so. Matches arrive in batches through found(), each path once; done() says what the answer lacks. cancel() stops it at the next entry or the next poll of an
-// external program (which is killed); a cancelled search emits nothing more. Deletes itself (deleteLater) once finished.
+// matches, kMaxDepth levels), the text matched against names. Contents rows are the index's; in a folder, ripgrep also reads the
+// text files there (readTexts). When neither can answer, the search ends at once and says so. Matches arrive in batches through
+// found(), each path once; done() says what the answer lacks. cancel() stops it at the next entry or the next poll of an external
+// program (which is killed); a cancelled search emits nothing more. Deletes itself (deleteLater) once finished.
 class FileSearch : public QThread
 {
     Q_OBJECT
@@ -33,6 +34,10 @@ public:
     static constexpr int kMaxDepth = 32;
     // An index program that has not answered in this time is killed (the shell's Search waits 2 s as well).
     static constexpr int kProgramMs = 2000;
+    // Reading the text files of a folder ends after this time, with what it found.
+    static constexpr int kContentsMs = 10000;
+    // A larger text file is not read (rg's own unit).
+    static constexpr const char *kMaxTextSize = "16M";
     // At most this much of a program's output is read.
     static constexpr qint64 kMaxOutput = 8 * 1024 * 1024;
 
@@ -44,6 +49,7 @@ public:
         TooManyResults = 1, // kMaxResults
         TooManyItems = 2, // kMaxVisited, or folders deeper than kMaxDepth
         NoContents = 4, // a Contents row that nothing here can answer
+        OnlyTexts = 8, // Contents rows answered by reading the text files: no document was opened
     };
 
     struct Settings {
@@ -55,6 +61,8 @@ public:
         QString localsearch;
         QString plocate;
         QString plocateDb;
+        // ripgrep ("rg"; kio-extras brings it), "" when absent.
+        QString ripgrep;
     };
 
     FileSearch(quint64 generation, const Settings &settings);
@@ -79,13 +87,16 @@ private:
     };
     // Runs them at the same time; `answered(i, paths)` as each ends, nullopt when it could not run, failed or timed out.
     void runPrograms(const QList<Program> &programs, const std::function<void(int, const std::optional<QStringList> &)> &answered);
+    // The text files under `base` that hold `phrase`, as they are found; false when ripgrep could not run. Stopped by time or by
+    // output, it leaves TooManyItems in m_lacks.
+    bool readTexts(const QString &base, const QString &phrase, const std::function<void(const QStringList &)> &read);
     Program indexed(const QString &text) const;
     Program named(const QString &text) const;
     // Whether `path` is under `base` without a hidden segment below it (unless showHidden): the index answers for the whole
     // disk.
     bool inScope(const QString &path, const QString &base) const;
     bool facts(const QByteArray &path, SearchLogic::Facts *out) const;
-    void walk(const QString &base, const QSet<QString> *contents);
+    void walk(const QString &base);
     void keep(const QString &path);
     void flush(bool force);
 

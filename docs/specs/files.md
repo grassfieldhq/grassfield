@@ -302,6 +302,7 @@ selection").
 | F11 | nested: drag of a file onto a folder moved it (sandbox), Ctrl+Z moved it back | L1 |
 | F14 | nested, private bus with the bridge: File, Edit, View, Go in the bar; File > New Folder and Edit > Undo clicked with the pointer created and removed the folder (sandbox); Open With lists the selection's applications; `tests/integration/global_menus.sh` covers the same T1 path with Preview | L1 |
 | Search (ADR-0027): location round trips, criteria on facts, saved search JSON and file names, the walk, localsearch and plocate stand-ins (root and hidden filtering, no match vs error, Contents needs the index), the disk completing both (a file newer than the database, a folder the index skips, each path once), a program that hangs, the bound that stopped it, superseded runs, the saved searches store (0600, same name replaces), an empty smart folder asks for nothing | `tests/unit/files/tst_search.cpp` (gtest, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
+| Contents rows in a folder without an index: the phrase as plain text, no link, nothing hidden, no large or binary file, never the user's ripgrep configuration (it can name a program); several rows; the home folder is not read; a folder reached through a link is searched (E1.1) | `tests/unit/files/tst_search.cpp` (`FileSearchContents.*`, `AFolderReachedThroughALinkIsSearched`; skipped without `rg`) | L0 |
 | What a search lacks is said with the status bar hidden: in the empty view, above the results, never while it runs; the home folder is offered once (E1.1) | `tests/unit/tst_filesbrowser.qml` (`test_aSearchSaysWhatItLacks`, `test_searchScopesAreTwoPlaces`) | L0 |
 | A space in a typed name (E1.5): "Photo 7" is typed whole, Glance stays shut; Space alone, or once the typing has rested, opens it | `tests/unit/tst_filesbrowser.qml` (`test_spaceInATypedName`) | L0 |
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
@@ -349,7 +350,8 @@ selection").
   op, value, unit}],"sidebar":bool}`; at most 200 files of 64 KiB are read, a file that is not version 1 JSON is left as
   it is and not listed.
 - External programs, never through a shell: `localsearch search -f -l N -- <term>` and `plocate -i -b -l N -- <term>`
-  (search backends, ADR-0027), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (New Terminal at Folder and
+  (search backends, ADR-0027), `rg --no-config --no-pre --fixed-strings --files-with-matches … -- <folder>` (the Contents rows
+  of a search in a folder: ADR-0027, amendment 1; ripgrep comes with kio-extras), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (New Terminal at Folder and
   terminal applications, decision F-7), `/usr/bin/chmod -R -- <ops> <folder>` (Apply to enclosed items, ADR-0028 option 1).
 - Extended attribute `user.xdg.tags` (F16): UTF-8 tag names separated by commas, no escaping (a comma inside a tag
   becomes a space when Files writes it); colour tags under the keys Red, Orange, Yellow, Green, Blue, Purple, Gray.
@@ -499,8 +501,9 @@ installed (not built here).
   and folders can be sent (not the Trash, Applications, a server's items or a search of a server). Not in the File menu
   (macOS has Share… there too). The send was not run in the cloud session that built it (no LocalSend there).
 - Search (ADR-0027, amendment 1) finds names through localsearch and plocate, asked together, and always completes them with
-  a bounded walk of the scope (200 000 items, 2000 results, 32 levels), so a file no index knows yet is found; contents only
-  where localsearch indexed them. A bound that stopped it is said (F-14). Results do not update live
+  a bounded walk of the scope (200 000 items, 2000 results, 32 levels), so a file no index knows yet is found; contents
+  where localsearch indexed them and, in a folder, in its text files (`rg`, 16 MiB a file, 10 s), never in the PDF or office
+  documents of an unindexed folder. A bound that stopped it is said (F-14). Results do not update live
   (a file created while they are shown appears at the next search). The Open and Save panels still filter their folder
   (F-14). Recents lists what `recently-used.xbel` holds (files
   opened by applications that write it), not every file opened; a recent file renamed while no Recents view is open
@@ -677,7 +680,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
 |---|---|---|---|---|---|---|
 | FP-71 | Find ⌘F; title "Searching “This Mac”"; scope bar This Mac / "folder" (Grassfield says "Home", F-14) | done (combined PR 3–5; E1.1): ⌘F searches the home folder as one types (250 ms), "Searching “Home”", the scope bar; the Open and Save panels still filter their folder | Finder-Search | ADR-0027 | — | 3 |
-| FP-72 | Filters: Kind, Last opened, Last modified, Created, Name, Contents, Size, Tags (the + rows) | done (combined PR 3–5): the + rows (attribute, condition, value, unit; − removes); Contents only through localsearch, said in the view without it (E1.1) | Finder-Search (+) | ADR-0027 | contents only where localsearch indexed them, or a bounded scan of the folder | 3 |
+| FP-72 | Filters: Kind, Last opened, Last modified, Created, Name, Contents, Size, Tags (the + rows) | done (combined PR 3–5): the + rows (attribute, condition, value, unit; − removes); Contents through localsearch, or in the text files of a folder (E1.1); what was not read is said in the view | Finder-Search (+) | ADR-0027 | contents where localsearch indexed them, or a bounded read of the folder's text files | 3 |
 | FP-72b | The field's suggestion tokens: typing offers "Name matches", "Contents matches", Kind and date suggestions that become capsule tokens inside the field | **gap, recorded (review of PR #98)**: the same filters are all there as the + rows of the scope bar (FP-72), reached with one click and no typed syntax; the typed text is matched against names (and contents through localsearch) | Finder-Search (suggestion list) | the criteria of ADR-0027 (`SearchLogic`) | a token field is a new control of the shared UI (the field's text, the tokens, a suggestion pop-up, keyboard and VoiceOver model for deleting a token), well over the size of this PR and not verifiable here without a nested visual pass; the engine needs nothing new (a token is a criterion row) | later (own PR with `SearchField` tokens) |
 | FP-73 | Saved searches (Save, a smart folder in the sidebar), New Smart Folder ⌥⌘N | done (combined PR 3–5): Save (name, Add To Sidebar; one place, so no Where pop-up), saved searches in Favorites (Remove from Sidebar, Move to Trash: the file goes to the Trash, as the Finder does for a smart folder), File > New Smart Folder ⌥⌘N | Finder-Search (Save) | JSON saved searches (ADR-0027) | — | 3 |
 | FP-74 | The path bar shows the selected result's path | done (combined PR 3–5): the path bar shows itself while searching, with the selected result's path (nothing without a selection) | Finder-Search | — | — | 3 |

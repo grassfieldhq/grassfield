@@ -7736,6 +7736,10 @@
         <translation>Applications</translation>
     </message>
     <message>
+        <source>Text files can be searched in a folder. In the whole home folder, it needs the search index (localsearch), which isn’t available.</source>
+        <translation>Les fichiers texte peuvent être cherchés dans un dossier. Dans tout le dossier personnel, il faut l’index de recherche (localsearch), qui n’est pas disponible.</translation>
+    </message>
+    <message>
         <source>Searching the contents of files needs the search index (localsearch), which isn’t available.</source>
         <translation>Chercher dans le contenu des fichiers demande l’index de recherche (localsearch), qui n’est pas disponible.</translation>
     </message>
@@ -7746,6 +7750,10 @@
     <message>
         <source>The search stopped before the end, there are too many items here: search in a smaller folder to see everything.</source>
         <translation>La recherche s’est arrêtée avant la fin, il y a trop d’éléments ici&#xa0;: cherchez dans un dossier plus petit pour tout voir.</translation>
+    </message>
+    <message>
+        <source>Only text files were read: other documents need the search index (localsearch).</source>
+        <translation>Seuls les fichiers texte ont été lus&#xa0;: les autres documents demandent l’index de recherche (localsearch).</translation>
     </message>
     <message>
         <source>Recents</source>

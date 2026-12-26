@@ -102,8 +102,8 @@ bool matchesCriteria(const Query &query, const Facts &facts, const QDateTime &no
 // Whether the search text matches a name: every word of the text is in the name (folded for case and accents, as the
 // folder filter). An empty text matches everything.
 bool textMatchesName(const QString &text, const QString &name);
-// The text of the query's Contents rows ("" without any).
-QString contentsText(const Query &query);
+// What the query's Contents rows look for, one phrase a row (empty without any).
+QStringList contentsPhrases(const Query &query);
 // A term for the name indexes (localsearch, plocate): the text, else the value of a Name row; "" when there is none.
 QString nameTerm(const Query &query);
 // Whether a row needs the candidate's lstat, type or tags (a text-only search does not).

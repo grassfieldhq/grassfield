@@ -20,6 +20,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <memory>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/xattr.h>
 #include <vector>
@@ -31,6 +32,9 @@ constexpr int kBatchMs = 100;
 constexpr int kBatchSize = 64;
 // How often a wait on an index program looks at the cancel flag.
 constexpr int kPollMs = 50;
+// ripgrep reads many files: under what the user does meanwhile, on two threads.
+constexpr int kReaderNice = 10;
+constexpr int kReaderThreads = 2;
 
 QStringList readTags(const QByteArray &path)
 {
@@ -151,6 +155,61 @@ void FileSearch::runPrograms(const QList<Program> &programs, const std::function
     }
 }
 
+bool FileSearch::readTexts(const QString &base, const QString &phrase, const std::function<void(const QStringList &)> &read)
+{
+    if (m_settings.ripgrep.isEmpty())
+        return false;
+    // The files are not to be trusted (R-6.13.6): no configuration of the user's (it can name a program to run on each file), no
+    // archive opened, no link followed, no file mapped in memory; the phrase is text, never a pattern.
+    QStringList arguments{QStringLiteral("--no-config"), QStringLiteral("--no-pre"), QStringLiteral("--no-search-zip"), QStringLiteral("--no-follow"),
+                          QStringLiteral("--no-mmap"), QStringLiteral("--one-file-system"), QStringLiteral("--no-ignore"), QStringLiteral("--no-messages"),
+                          QStringLiteral("--files-with-matches"), QStringLiteral("--null"), QStringLiteral("--ignore-case"), QStringLiteral("--fixed-strings"),
+                          QStringLiteral("--color=never"), QStringLiteral("--threads=%1").arg(kReaderThreads),
+                          QStringLiteral("--max-depth=%1").arg(kMaxDepth + 1), QStringLiteral("--max-filesize=%1").arg(QLatin1String(kMaxTextSize))};
+    if (m_settings.showHidden)
+        arguments << QStringLiteral("--hidden");
+    arguments << QStringLiteral("--regexp=") + phrase << QStringLiteral("--") << QDir::cleanPath(base);
+
+    QProcess process;
+    process.setProgram(m_settings.ripgrep);
+    process.setArguments(arguments);
+    process.setStandardInputFile(QProcess::nullDevice());
+    process.setStandardErrorFile(QProcess::nullDevice());
+    process.setChildProcessModifier([] { ::setpriority(PRIO_PROCESS, 0, kReaderNice); });
+    process.start(QIODevice::ReadOnly);
+    QElapsedTimer clock;
+    clock.start();
+    QByteArray pending;
+    qint64 total = 0;
+    for (;;) {
+        process.waitForReadyRead(kPollMs);
+        const bool over = process.state() == QProcess::NotRunning;
+        const QByteArray output = process.readAllStandardOutput();
+        total += output.size();
+        pending += output;
+        QStringList paths;
+        for (qsizetype end = pending.indexOf('\0'); end >= 0; end = pending.indexOf('\0')) {
+            paths.append(QFile::decodeName(pending.left(end)));
+            pending.remove(0, end + 1);
+        }
+        if (cancelled())
+            break;
+        if (!paths.isEmpty())
+            read(paths);
+        if (over)
+            return process.error() != QProcess::FailedToStart && process.exitStatus() == QProcess::NormalExit;
+        if (m_lacks)
+            break;
+        if (clock.elapsed() > kContentsMs || total > kMaxOutput) {
+            m_lacks |= TooManyItems;
+            break;
+        }
+    }
+    process.kill();
+    process.waitForFinished(kPollMs);
+    return true;
+}
+
 bool FileSearch::inScope(const QString &path, const QString &base) const
 {
     const QString clean = QDir::cleanPath(path);
@@ -217,11 +276,12 @@ void FileSearch::flush(bool force)
     }
 }
 
-void FileSearch::walk(const QString &base, const QSet<QString> *contents)
+void FileSearch::walk(const QString &base)
 {
     const QByteArray root = QFile::encodeName(QDir::cleanPath(base));
     struct stat rootStat;
-    if (root.isEmpty() || ::lstat(root.constData(), &rootStat) != 0 || !S_ISDIR(rootStat.st_mode))
+    // The folder itself may be reached through a link: it is the one the user opened.
+    if (root.isEmpty() || ::stat(root.constData(), &rootStat) != 0 || !S_ISDIR(rootStat.st_mode))
         return;
     const SearchLogic::Query &query = m_settings.query;
     const bool needFacts = SearchLogic::needsFacts(query);
@@ -263,7 +323,7 @@ void FileSearch::walk(const QString &base, const QSet<QString> *contents)
                 continue;
             const QString decoded = QFile::decodeName(name);
             // The name first: most entries end there without a stat.
-            if (SearchLogic::textMatchesName(query.text, decoded) && (!contents || contents->contains(QFile::decodeName(path)))) {
+            if (SearchLogic::textMatchesName(query.text, decoded)) {
                 SearchLogic::Facts f;
                 if (!needFacts || facts(path, &f)) {
                     if (!needFacts)
@@ -289,46 +349,73 @@ void FileSearch::run()
 {
     const SearchLogic::Query &query = m_settings.query;
     const QString base = query.inComputer() ? m_settings.root : query.folder.toLocalFile();
+    const QDateTime now = QDateTime::currentDateTime();
     Backend backend = Walk;
 
-    // Contents rows: the files the index matched; without the index nothing can answer them.
-    std::optional<QSet<QString>> contents;
-    const QString contentsText = SearchLogic::contentsText(query);
-    if (!contentsText.isEmpty()) {
-        runPrograms({indexed(contentsText)}, [&contents](int, const std::optional<QStringList> &paths) {
-            if (paths)
-                contents = QSet<QString>(paths->cbegin(), paths->cend());
+    const auto check = [&](const QStringList &paths, bool names) {
+        for (const QString &path : paths) {
+            if (cancelled() || m_lacks)
+                break;
+            if (m_kept.contains(path) || !inScope(path, base))
+                continue;
+            SearchLogic::Facts f;
+            if (!facts(QFile::encodeName(path), &f))
+                continue;
+            // The index matched the text in the name or the contents; plocate only matched one word of it.
+            if (names && !SearchLogic::textMatchesName(query.text, f.name))
+                continue;
+            if (SearchLogic::matchesCriteria(query, f, now))
+                keep(path);
+        }
+        flush(true);
+    };
+
+    // Contents rows: the files the index matched and, in a folder, the text files that hold every row's words. Every path they
+    // name is checked, so there is nothing left for the walk to find.
+    const QStringList phrases = SearchLogic::contentsPhrases(query);
+    if (!phrases.isEmpty()) {
+        bool indexAnswered = false;
+        QSet<QString> matched;
+        runPrograms({indexed(phrases.join(QLatin1Char(' ')))}, [&](int, const std::optional<QStringList> &paths) {
+            indexAnswered = paths.has_value();
+            if (paths) {
+                matched = QSet<QString>(paths->cbegin(), paths->cend());
+                check(*paths, true);
+            }
         });
+        // The typed text may be in the contents too: what the index matched for both.
+        if (const QString term = SearchLogic::nameTerm(query); !matched.isEmpty() && !term.isEmpty()) {
+            runPrograms({indexed(term)}, [&](int, const std::optional<QStringList> &paths) {
+                QStringList both = paths.value_or(QStringList());
+                both.removeIf([&matched](const QString &path) { return !matched.contains(path); });
+                check(both, false);
+            });
+        }
+        bool read = !query.inComputer() && !m_lacks && !cancelled();
+        std::optional<QSet<QString>> held;
+        for (qsizetype i = 0; read && i < phrases.size(); i++) {
+            const bool last = i == phrases.size() - 1;
+            QSet<QString> found;
+            read = readTexts(base, phrases.at(i), [&](const QStringList &paths) {
+                QStringList kept;
+                for (const QString &path : paths) {
+                    if (!held || held->contains(path))
+                        last ? kept.append(path) : void(found.insert(path));
+                }
+                check(kept, true);
+            });
+            held = found;
+        }
         if (cancelled())
             return;
-        if (!contents) {
-            emit done(m_generation, Index, NoContents);
-            return;
-        }
-        backend = Index;
+        flush(true);
+        if (!indexAnswered)
+            m_lacks |= read ? OnlyTexts : NoContents;
+        emit done(m_generation, indexAnswered ? Index : Walk, m_lacks);
+        return;
     }
 
     if (query.inComputer()) {
-        const QDateTime now = QDateTime::currentDateTime();
-        const auto check = [&](const QStringList &paths, bool names) {
-            for (const QString &path : paths) {
-                if (cancelled() || m_lacks)
-                    break;
-                if (m_kept.contains(path) || !inScope(path, base) || (contents && !contents->contains(path)))
-                    continue;
-                SearchLogic::Facts f;
-                if (!facts(QFile::encodeName(path), &f))
-                    continue;
-                // The index matched the text in the name or the contents; plocate only matched one word of it.
-                if (names && !SearchLogic::textMatchesName(query.text, f.name))
-                    continue;
-                if (SearchLogic::matchesCriteria(query, f, now))
-                    keep(path);
-            }
-            flush(true);
-        };
-        if (contents)
-            check(QStringList(contents->cbegin(), contents->cend()), true);
         const QString term = SearchLogic::nameTerm(query);
         if (!term.isEmpty()) {
             runPrograms({indexed(term), named(term)}, [&](int program, const std::optional<QStringList> &paths) {
@@ -344,10 +431,8 @@ void FileSearch::run()
         if (cancelled())
             return;
     }
-    // The disk completes what an index said: a file of this minute, a folder the index skips. Contents are the index's alone:
-    // every file it named was checked above.
-    if (!(query.inComputer() && contents))
-        walk(base, contents ? &*contents : nullptr);
+    // The disk completes what an index said: a file of this minute, a folder the index skips.
+    walk(base);
     if (cancelled())
         return;
     flush(true);
