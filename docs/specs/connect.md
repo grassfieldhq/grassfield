@@ -314,6 +314,8 @@ refuses; it writes it to its journal and does not say so on the bus.
 - For the review (C5): any program of the session can speak with BlueZ, and read the same notifications, with or without Connect, once the phone is paired.
 - For the review (C6): **a device that may control this computer can do what the person at the keyboard can.** The switch is off at pairing, one a device, closed by the lock, and says so; the program that moves the pointer runs only while a
   device has it, and answers the engine's process only (its bus name's owner, asked at each call). Any other application that asks for the RemoteDesktop portal is refused, as before.
+  This bounds sandboxed applications and other uses of the portal, not a program of the person's own session: one could call the backend directly in the engine's name while the switch is on, but Hyprland already lets it
+  create the same virtual pointer and keyboard without asking.
 - For the review (C6): with `input` on, what is typed after the pointer crossed goes to the other computer, encrypted, never at the lock screen. The bus monitor that brings the pointer back hears one method of one interface.
 - For the review (C6): **sshfs trusts the phone it reaches**: the engine gives no key of the phone's server, so who answers at the paired phone's address is not proved (the password it gave, for one use, is). Our `sshfs`
   checks the user, the port and the folder that the phone names, and lets it run nothing and act as nobody else (`noexec`, `nosuid`, `nodev`). To be settled upstream.
