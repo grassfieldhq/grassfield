@@ -519,8 +519,9 @@ Unified toolbar 52 px, title Inter 15/600, sidebar edge to edge in `sidebarFill`
   square's sides) sits on the device grid: a pixel's centre for an odd width in device pixels, a pixel edge for an even one. The
   capsule, its buttons and its symbols' boxes are placed on the device grid, and its outline is one device pixel at least, in the
   apps as in the plugin (ADR-0073). The same drawing in the apps (`WindowGlyph`)
-  and in the plugin's titlebar (`glyphMask`); the generated GTK themes and the libadwaita sheet draw the same symbols as SVG
-  images made from these tokens (`ui/tools/gen-gtk-themes.py` `symbol_svg`), GTK's own icons hidden.
+  and in the plugin's titlebar (`glyphMask`); the generated GTK themes and the libadwaita sheet draw the same symbols as
+  images made from these tokens (`ui/tools/gen-gtk-themes.py` `symbol_shape`: SVG files for GTK 3, PNG in GTK 4's sheets), GTK's own
+  icons hidden.
 - **Rest**: fill `text` at 6 % (dark 10 %), outline 10 %, glyphs visible.
 - **Hover**: the capsule takes the accent tint (14 %, outline 35 %); close fills Terre `#9B4A35` with a white glyph
   (6.1:1); minimize and zoom take the accent.

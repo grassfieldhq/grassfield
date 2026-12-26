@@ -3638,7 +3638,7 @@ party app. Changes:
    (`close,minimize,maximize:` or `:close,minimize,maximize`, the capsule's order on either side, R-4.1.5, R-4.1.6) and
    `org.gnome.desktop.interface text-scaling-factor` from `accessibility.textSize` (1 to 1.3).
 4. **The capsule and the widgets in GTK.** The title buttons carry the capsule's own symbols (the shared geometry
-   `window.capsuleGlyph*`, SVG files in GTK 3, which reads no `data:` URL, and `data:` URLs in GTK 4), GTK's icons hidden; fields,
+   `window.capsuleGlyph*`, SVG files in GTK 3, which reads no `data:` URL, and PNG `data:` URLs in GTK 4, which would give each SVG to a process of its own), GTK's icons hidden; fields,
    buttons, tabs, menus and popovers take the tokens; the focus ring is `control.focusOutline` wide at `control.focusGap`; GTK 3's
    stylesheet holds only properties GTK 3 reads (the 70 parse errors of every GTK 3 and Qt process are gone).
 5. **Security note.** The backend's unit gains `RuntimeDirectory=grassfield-libadwaita`: the one directory it writes, its own, a
