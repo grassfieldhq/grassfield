@@ -87,6 +87,22 @@ TestCase {
         property url newWindowUrl: "file:///sandbox"
         property var initialUrls: []
         property var startWindows: []
+        function sameUrl(a: url, b: url): bool {
+            return String(a) === String(b);
+        }
+        // NavLogic::startWindows, for addresses without surprises: tst_navlogic.cpp has the rest.
+        function windowsFor(urls: var, select: bool): var {
+            const out = [];
+            for (const u of urls) {
+                const folder = select ? String(u).replace(/\/[^\/]*$/, "") : String(u);
+                const there = out.find(w => select && w.folder === folder);
+                if (there)
+                    there.select.push(String(u));
+                else
+                    out.push({folder: folder, select: select ? [String(u)] : []});
+            }
+            return out;
+        }
         // FilesApp's: a drag from another application left a window (Main.qml outsideDrags).
         signal outsideDragEnded(var window, bool dropped)
     }
@@ -98,6 +114,10 @@ TestCase {
             property int tabId: 0
             property var win: null
             property url url
+            property var shown: []
+            function showItems(urls: var): void {
+                shown = urls;
+            }
         }
     }
 
@@ -113,8 +133,14 @@ TestCase {
             property int width: 0
             property int height: 0
             property var tabs: []
+            property int currentIndex: 0
+            readonly property var tab: w.tabs[w.currentIndex] ?? null
             property var calls: []
             property bool closed: false
+            property int activated: 0
+            function selectTab(index: int): void {
+                w.currentIndex = index;
+            }
             function adopt(tab: var, index: int): void {
                 w.calls = w.calls.concat(["adopt"]);
                 const list = w.tabs.filter(t => t !== tab);
@@ -136,6 +162,7 @@ TestCase {
                 w.tabs = TabsLogic.moved(w.tabs, from, to);
             }
             function requestActivate(): void {
+                w.activated++;
             }
             function addTab(): var {
                 const tab = fakeTabComponent.createObject(w, {tabId: w.manager.nextTabId(), win: w, url: w.startUrl});
@@ -190,6 +217,55 @@ TestCase {
         verify(s.a.closed, "window a, left without a tab, closes");
         compare(s.main.windows.length, 1);
         compare(s.main.draggedTab, null);
+    }
+
+    // ADR-0086: a later start of Files reaches this process. Each folder it names has a window, brought forward; without any, a new one.
+    function test_aLaterStartOpensItsWindowsHere() {
+        const main = createTemporaryObject(mainComponent, test);
+        verify(main);
+        main.show(["file:///sandbox/b", "file:///sandbox/c"], "windows");
+        compare(main.windows.length, 3);
+        compare(String(main.windows[1].startUrl), "file:///sandbox/b");
+        compare(main.windows[2].activated, 1, "the last one takes the keyboard");
+        main.show([], "windows");
+        compare(main.windows.length, 4);
+        compare(String(main.windows[3].startUrl), "file:///sandbox");
+        compare(main.windows[3].activated, 1);
+        // A folder that is open already: asked for as a window, it has one more.
+        main.show(["file:///sandbox/b"], "windows");
+        compare(main.windows.length, 5);
+    }
+
+    // An item to show takes the tab that lists its folder, even behind another, rather than a second window on the same place.
+    function test_anItemToShowTakesTheTabOfItsFolder() {
+        const s = test.twoWindows();
+        s.a.addTab();
+        s.a.tabs[1].url = "file:///sandbox/docs";
+        s.main.show(["file:///sandbox/docs/x.txt", "file:///sandbox/docs/y.txt"], "select");
+        compare(s.main.windows.length, 2, "no window more");
+        compare(s.a.currentIndex, 1, "its tab comes to the front");
+        compare(s.a.tabs[1].shown, ["file:///sandbox/docs/x.txt", "file:///sandbox/docs/y.txt"]);
+        compare(s.a.activated, 1);
+        // Two windows list it: the one used last.
+        s.b.tabs[0].url = "file:///sandbox/docs";
+        s.main.lastActiveWindow = s.b;
+        s.main.show(["file:///sandbox/docs/z.txt"], "select");
+        compare(s.b.tabs[0].shown, ["file:///sandbox/docs/z.txt"]);
+        // Nowhere yet: a window.
+        s.main.show(["file:///sandbox/new/n.txt"], "select");
+        compare(s.main.windows.length, 3);
+        compare(String(s.main.windows[2].startUrl), "file:///sandbox/new");
+        compare(s.main.windows[2].tabs[0].shown, ["file:///sandbox/new/n.txt"]);
+    }
+
+    // Started for a card (--info), Files opens windows when it is asked to, and no longer ends with its cards.
+    function test_aFilesStartedForACardOpensWindows() {
+        const main = createTemporaryObject(mainComponent, test);
+        verify(main);
+        main.infoOnly = true;
+        main.show(["file:///sandbox/b"], "windows");
+        compare(main.windows.length, 2);
+        verify(!main.infoOnly);
     }
 
     function test_aTabDropOnItsOwnBarReordersAfterTheDrag() {

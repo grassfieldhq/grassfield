@@ -61,4 +61,5 @@ Folio window open.
 - The pull request asks for a security review of the program: it answers any application of the session.
 - Checked on a private bus with `dbus-broker` 37 (Arch's default) and `dbus-daemon`: the runtime file wins over Folio's, and gives
   the name back when it is removed. To be seen on a real session (audit § 9, V1).
-- A window of its own at each call, even when that folder is already open in Files: each Files window is its own process.
+- A window of its own at each call, even when that folder is already open in Files: each Files window is its own process. Since ADR-0086, one
+  process holds them all: the tab that shows the folder is used, and a window opens only when there is none.

@@ -60,7 +60,11 @@ selection").
 ## Functional requirements
 1. F1 Launcher `apps/files/src/main.cpp`: `QApplication` (KIO's widgets library expects one; its dialogs are Grassfield sheets, ADR-0035 D-12 a),
    `setDesktopFileName("org.grassfield.Files")`, `grassfield-files [locations...]` opens one window per location
-   (default: home). QML from the baked-in directory (installed `/usr/share/grassfield/files/qml`); a dev session only may
+   (default: home). One process holds them all (ADR-0086, `src/filesinstance.h`): it owns `org.grassfield.Files` on the session's bus (a
+   development run and a run with its own state directory have other names), and a later start hands it over what it was asked to show,
+   then leaves: `Show(as addresses, s how, s token)`, how being `windows`, `select` (the tab that already shows the folder, else a new
+   window) or `info`. An address is shown, never opened (R-6.13.2): `--open` is not handed over, and a call has no word for it. A Files
+   that does not answer in 5 s is not waited for (R-6.13.12). QML from the baked-in directory (installed `/usr/share/grassfield/files/qml`); a dev session only may
    name another with `GRASSFIELD_FILES_QML` (`runmode::devValue`: an installed Files never loads its interface from a
    directory the environment names). Image providers `image://icon/<theme name>` (asynchronous for QML, rendered through
    QIcon on the GUI thread only, a few milliseconds per event loop turn) and `image://thumbnail/<id>`. Everything
@@ -345,6 +349,7 @@ selection").
 | Unmount: never forced, the encrypted container locked after it without a question, what udisks2 answers | `tests/unit/files/tst_volumeactions.cpp` (gtest, 3 tests, a stand-in for udisks2 on a private bus) | L0 |
 | A locked volume listed until it is unlocked; udiskie's answers (closed, refused, unlocked), the passphrase in no output | `tests/unit/files/tst_volumelogic.cpp`, `tst_volumeactions.cpp`, `tests/unit/tst_filessidebar.qml`, `tests/integration/unlock_volume.sh` (the installed udiskie, stand-ins for udisks2 and the helper) | L0 |
 | `--open`: a document and a script without a window, a program, a launcher, an unknown type and a failure in one, nothing else started; Space on an application, a server's item | `tests/integration/open_item.sh` (the built Files, a stand-in application), `tests/unit/files/tst_applicationchooser.cpp`, `tests/unit/tst_filesbrowser.qml` | L0 |
+| One process: the name, the addresses accepted, no call that opens, a Files that is silent or ends; a second start on one bus; the tab used for an item; a copy that outlives the last window | `tests/unit/files/tst_filesinstance.cpp`, `tests/integration/one_files_process.sh`, `tests/unit/tst_filestabs.qml`, `tests/unit/files/tst_fileops.cpp` | L0 |
 | F4 the list's columns: a folder's own ones, the edge, a dragged header, a fitted column, the keyboard, the menus; the stored list, damaged or not; the new roles | `tests/unit/tst_fileslistcolumns.qml`, `tst_filesnav.qml`, `tst_filesglobalmenu.qml`; `tests/unit/files/tst_folderviews.cpp`, `tst_fileslaunch.cpp` | L0 |
 | F4 the number of items of a folder: hidden ones, a link, a file, a share never opened, never waited for, again when the folder changes, dropped with the listing; the Size text | `tests/unit/files/tst_foldercount.cpp`, `tst_fileslaunch.cpp` | L0 |
 | F4 folders expanded in place: under their folder in every order and in groups, changes on disk, selection, filter, hidden items, a renamed folder, one that can't be read | `tests/unit/files/tst_expandinplace.cpp` | L0 |
@@ -949,6 +954,9 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
 - **New windows and tabs** open at `FilesApp.newWindowUrl`, the home folder (Finder's "New Finder windows show"; its
   default, Recents, arrives with PR 2). Open in New Tab and Cmd-double-click on a folder open that folder in a new tab.
   New tabs go last.
+- **One process** (F1, ADR-0086): a window opened from the Dock, the desktop, a terminal or another application is a window of the Files
+  that runs, so tabs move between them, Undo, copies and closed tabs are common. With its last window closed, Files ends its copies, then
+  stops (R-6.13.7). An undo that stopped holds it no longer: KIO forgets that job, Files ends it (`UndoTracker`, `kioprompts.cpp`).
 - **Closing**: Ctrl+W closes the tab (the window with its last tab), Ctrl+Shift+W the window with all its tabs (File >
   Close Window, shown while there are tabs), Ctrl+Alt+W every window (File > Close All, shown with more than one window).
   Closed tabs (also those of a closed window) go on a stack of 10 for File > Reopen Closed Tab (Ctrl+Alt+Shift+T, decision
@@ -969,7 +977,7 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
   (location, history, view, selection, scroll position): the tab object itself changes window (`FilesApp.reparent` makes
   the new window its owner, and tabs are created from the application's context, not their window's).
 - **Dragging a tab** (a platform drag of `application/x-grassfield-files-tab`, "<pid>:<tab id>"; a tab of another Files
-  process is refused): along its own bar the other tabs slide to open the slot under the pointer (motion token
+  process, rare since ADR-0086, is refused): along its own bar the other tabs slide to open the slot under the pointer (motion token
   `motionFast`) and the drop reorders; over another window's tab bar a slot opens there and the drop moves the tab there
   (an emptied window closes); anywhere else over another window it joins that window last; over its own window outside the
   bar nothing happens; dropped outside every Files window it becomes a window (a window's only tab stays). The drag image

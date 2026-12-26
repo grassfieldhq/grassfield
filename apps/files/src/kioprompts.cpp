@@ -545,10 +545,9 @@ void GrassfieldJobUiDelegate::slotWarning(KJob *, const QString &message)
 GrassfieldUndoUi::GrassfieldUndoUi(const std::function<void(const QString &)> &reportError)
     : m_reportError(reportError)
 {
-    // An undo's progress would go to KIO's job tracker, which, with no KDE job server on the bus (a Grassfield session),
-    // opens KIO's progress window (KWidgetJobTracker, src/widgets/kdynamicjobtracker.cpp:103-195). Files' own jobs hide it
-    // the same way (KIO::HideProgressInfo).
-    setShowProgressInfo(false);
+    // An undo's job goes to KIO's job tracker, which install() replaces by one that opens no progress window: it learns of the
+    // job there (UndoTracker).
+    setShowProgressInfo(true);
 }
 
 void GrassfieldUndoUi::jobError(KIO::Job *job)
@@ -563,6 +562,34 @@ bool GrassfieldUndoUi::copiedFileWasModified(const QUrl &, const QUrl &dest, con
                       .arg(itemName(dest)));
     return false;
 }
+
+namespace
+{
+// KIO's job tracker while Files runs: it shows nothing (ADR-0035 4a-12), and ends the job of an undo that stopped. KIO forgets that
+// job (FileUndoManagerPrivate::stopUndoOrRedo, 6.33) when copiedFileWasModified says no, and a job left alive holds the
+// application: Files would keep running, without a window, until the end of the session.
+class UndoTracker : public KJobTrackerInterface
+{
+public:
+    explicit UndoTracker(QObject *parent)
+        : KJobTrackerInterface(parent)
+    {
+        connect(KIO::FileUndoManager::self(), &KIO::FileUndoManager::undoJobFinished, this, [this] {
+            if (m_undo)
+                m_undo->deleteLater();
+        });
+    }
+    void registerJob(KJob *job) override
+    {
+        if (job->inherits("KIO::UndoJob"))
+            m_undo = job;
+        KJobTrackerInterface::registerJob(job);
+    }
+
+private:
+    QPointer<KJob> m_undo;
+};
+} // namespace
 
 namespace KioDialogs
 {
@@ -579,7 +606,7 @@ KioPrompts *install(KioPrompts *prompts, const std::function<void(const QString 
     // KIO's progress window when no KDE job server answers on the bus (kdynamicjobtracker.cpp:103-195): one that tracks
     // nothing instead (ADR-0035 4a-12; KIO's own setter, marked internal, jobtracker.h:28).
     KJobTrackerInterface *previousTracker = KIO::getJobTracker();
-    KIO::setJobTracker(new KJobTrackerInterface(prompts));
+    KIO::setJobTracker(new UndoTracker(prompts));
     QObject::connect(prompts, &QObject::destroyed, [previous, factory, previousTracker] {
         KIO::setDefaultJobUiDelegateFactory(previous);
         delete factory;
