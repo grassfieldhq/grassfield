@@ -3,7 +3,10 @@ import QtQuick
 import Quickshell
 import qs.desktop
 import qs.services
+// The copy beside the shell (desktop_groups.sh) resolves it; the linter sees this folder only.
+// qmllint disable import
 import "desktop/IconsLogic.js" as Logic
+// qmllint enable import
 
 // Group by Kind on the real IconsView and DesktopFiles, on a temporary desktop folder (docs/specs/desktop.md): the tiles and what they
 // say, a group opened in place and closed, one at a time, a file renamed in a closed group, the plate, the stored slots left alone, and
