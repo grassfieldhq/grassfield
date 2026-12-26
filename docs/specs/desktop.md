@@ -87,7 +87,7 @@ The desktop shows the files and folders of the Desktop folder as large icons wit
    for each kind that has several files; a file that is alone of its kind stays itself, since a group of one would only hide its name. The
    kinds, their rules and their words are those of Files (View > Group By > Kind, `FileLogic::kindCategoryOf`; `IconsLogic.KIND_RULES`, one test
    compares the two): PDF Documents, Documents, Spreadsheets, Presentations, Images, Movies, Music, Applications, Archives, Other, always in that
-   order. A tile is the kind's icon on the plate of the "N more" tile, its name, how many files it holds, and an arrow (right: closed, down: open).
+   order. A tile is the kind's icon on the plate of the "N more" tile, its name, how many files it holds (after the name when that takes two lines), and an arrow (right: closed, down: open).
    - **It opens in place**: its files stand right after it, the items after them move on, and a quiet plate behind the tile and its files says
      which ones are of the group (`desktopIcon.groupPlateOpacity`). One group is open at a time; none is when the desktop starts. Its files are
      icons like the others: they are selected, dragged, renamed, opened, put in the Trash.

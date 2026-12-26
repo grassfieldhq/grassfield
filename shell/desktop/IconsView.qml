@@ -38,8 +38,22 @@ FocusScope {
     // An icon drag (real drag-and-drop) is in progress.
     property bool dragging: false
 
-    // The keyboard is on the "N more" tile.
-    readonly property bool moreCurrent: more !== null && current === moreKey
+    // The keyboard is on the "N more" tile, or on a group's (its key, "" for none): it alone is selected then.
+    readonly property bool moreCurrent: more !== null && current === moreKey && selected[moreKey] === true
+    readonly property string currentGroup: Logic.isGroup(current) && selected[current] === true ? current : ""
+    // The wallpaper under the open group is bright rather than dark: the plate behind it, one tone for all its columns, is a wash of the
+    // other one.
+    readonly property bool brightUnderGroup: {
+        const name = screen ? screen.name : "";
+        const last = openColumns[openColumns.length - 1];
+        if (!last)
+            return false;
+        const left = Logic.slotPos(last.col, 0, areaW, cellW, cellH).x;
+        const right = Logic.slotPos(openColumns[0].col, 0, areaW, cellW, cellH).x + cellW;
+        const grid = Backdrop.grids[name] ?? null;
+        const under = (grid ? GlassTint.gridRange(grid, Qt.rect(leftInset + left, topInset, right - left, areaH), 0) : null) ?? Backdrop.wallpapers[name] ?? null;
+        return under !== null && (under.lumMin + under.lumMax) / 2 >= Tokens.menubarToneLightBelow;
+    }
     // Selected names ({name: true}) and the keyboard cursor.
     property var selected: ({})
     property string current: ""
@@ -736,22 +750,22 @@ FocusScope {
             // Return renames the selected file (the habit kept); opening is Ctrl+O or a double click. The "N more" tile only opens.
             if (root.moreCurrent)
                 root.openMore();
-            else if (Logic.isGroup(root.current))
-                root.toggleGroup(root.current);
+            else if (root.currentGroup !== "")
+                root.toggleGroup(root.currentGroup);
             else if (root.selectedNames.length === 1)
                 root.beginRename(root.selectedNames[0]);
             event.accepted = true;
         } else if (ctrl && event.key === Qt.Key_O && root.fileKeyActions) {
             if (root.moreCurrent)
                 root.openMore();
-            else if (Logic.isGroup(root.current))
-                root.toggleGroup(root.current);
+            else if (root.currentGroup !== "")
+                root.toggleGroup(root.currentGroup);
             root.openNames(root.selectedVolumes.concat(root.selectedNames));
             event.accepted = true;
         } else if (event.key === Qt.Key_Space && !ctrl) {
             // Glance at the selected files (Space again closes it; folders are skipped by Glance itself).
-            if (Logic.isGroup(root.current))
-                root.toggleGroup(root.current);
+            if (root.currentGroup !== "")
+                root.toggleGroup(root.currentGroup);
             else if (root.selectedPaths.length > 0)
                 GlanceApp.toggle(root.selectedPaths);
             event.accepted = true;
@@ -906,12 +920,13 @@ FocusScope {
             }
 
             objectName: "groupPlate"
-            x: at.x
+            // Two columns are two plates, a little apart.
+            x: at.x + Tokens.spacingXs / 2
             y: at.y
-            width: root.cellW
+            width: root.cellW - Tokens.spacingXs
             height: modelData.rows * root.cellH - Tokens.spacingXs
             radius: Tokens.radiusControl
-            color: Appearance.withAlpha(Appearance.darkColors.text, Tokens.desktopIconGroupPlateOpacity)
+            color: Appearance.withAlpha((root.brightUnderGroup ? Appearance.lightColors : Appearance.darkColors).text, Tokens.desktopIconGroupPlateOpacity)
         }
     }
 
@@ -933,6 +948,7 @@ FocusScope {
             isDir: false
             filePath: ""
             volumeLabel: root.kindName(modelData.kind)
+            count: modelData.count
             note: qsTr("%n files", "", modelData.count)
             kindIcon: Logic.KIND_ICONS[modelData.kind]
             open: root.openGroup === modelData.key
@@ -941,7 +957,7 @@ FocusScope {
             height: root.cellH
             x: root.rectOf(modelData.key).x
             y: root.rectOf(modelData.key).y
-            selected: root.current === modelData.key
+            selected: root.currentGroup === modelData.key
             key: root.isKey
             movable: false
             onPressedIcon: (modifiers, right) => root.pressTile(modelData.key)

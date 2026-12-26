@@ -56,6 +56,12 @@ function labelLines(name, fits, elide) {
     return rest === "" ? first : first + "\n" + (fits(rest) ? rest : elide(rest));
 }
 
+// The label of a group: its name over `note` ("12 files"), or, when the name does not fit on one line, the name on two with the number
+// after it ("Feuilles de" / "calcul (3)"): the name is never cut to make room for the count.
+function groupLabel(name, note, count, fits, elide) {
+    return fits(name) && fits(note) ? name + "\n" + note : labelLines(name + " (" + count + ")", fits, elide);
+}
+
 // ---- grid ---------------------------------------------------------------------------------------
 
 // {cols, rows} that fit in a work area of w x h px.

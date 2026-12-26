@@ -22,9 +22,10 @@ Item {
     property string volumeLabel: ""
     // A symbol on a plate in the place of an icon (the "N more" tile), "" for none.
     property string symbol: ""
-    // A group of files of one kind (Group by Kind): the theme's icon of the kind on the same plate, a second line under its name (how
-    // many files), and whether it is open. "" for anything else.
+    // A group of files of one kind (Group by Kind): the theme's icon of the kind on the same plate, how many files it holds, that in
+    // words for the line under its name, and whether it is open. "" for anything else.
     property string kindIcon: ""
+    property int count: 0
     property string note: ""
     property bool open: false
     // False: the item stays in its slot (the "N more" tile, a group).
@@ -373,7 +374,8 @@ Item {
                 // (IconsLogic.labelLines). Qt's own elide cuts wrapped text only at its end.
                 wrapMode: Text.NoWrap
                 maximumLineCount: Tokens.desktopIconLabelMaxLines
-                text: root.note !== "" ? [root.label, root.note].map(t => labelMetrics.elidedText(t, Qt.ElideRight, labelText.width)).join("\n")
+                // A group: its name over how many files it holds; a name of two lines (small icons) has the number after it.
+                text: root.note !== "" ? Logic.groupLabel(root.label, root.note, root.count, t => labelMetrics.advanceWidth(t) <= labelText.width, t => labelMetrics.elidedText(t, Qt.ElideMiddle, labelText.width))
                     : Logic.labelLines(DisplayName.text(root.label), t => labelMetrics.advanceWidth(t) <= labelText.width, t => labelMetrics.elidedText(t, Qt.ElideMiddle, labelText.width))
                 textFormat: Text.PlainText
                 // White text with a soft dark drop shadow whatever the appearance (a desktop label sits on the wallpaper, not

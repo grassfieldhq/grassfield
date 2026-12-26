@@ -526,6 +526,13 @@ TestCase {
         compare(Logic.runColumns(wide.run), [{col: 0, row: 2, rows: 2}, {col: 1, row: 0, rows: 1}, {col: 1, row: 2, rows: 1}]);
     }
 
+    function test_groupLabel() {
+        const label = (name, note, count, width) => Logic.groupLabel(name, note, count, t => t.length <= width, t => t.slice(0, width));
+        compare(label("Images", "3 fichiers", 3, 14), "Images\n3 fichiers");
+        compare(label("Feuilles de calcul", "3 fichiers", 3, 14), "Feuilles de\ncalcul (3)", "a long name keeps both its lines");
+        compare(label("Documents PDF", "2 fichiers", 2, 12), "Documents\nPDF (2)");
+    }
+
     // A group larger than the room left shows its first files and how many are not shown; the other items keep a slot.
     function test_aLargeGroupNeverHidesTheOthers() {
         const g = grouped(["1.png", "2.png", "3.png", "4.png", "a.txt", "b.txt", "Dossier"]);
