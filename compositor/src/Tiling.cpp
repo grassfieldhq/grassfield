@@ -2216,7 +2216,7 @@ namespace gf::tiler {
         if (!place)
             return std::nullopt;
         if (*place == tiling::Place::Center)
-            return Snap{.where = {.place = *place, .layout = {}}, .frame = toCBox(tiling::centerFrame(toRect(w->layoutTarget()->position()), limits.band, area)), .monitor = m};
+            return Snap{.where = {.place = place, .layout = {}}, .frame = toCBox(tiling::centerFrame(toRect(w->layoutTarget()->position()), limits.band, area)), .monitor = m};
         auto& near = st().neighbourScratch;
         if (isHalf(*place))
             neighbourFramesInto(idOf(w), m->m_name, desk, near);
@@ -2228,7 +2228,7 @@ namespace gf::tiler {
         const std::array<tiling::Zone, 1>        zones{tiling::zoneOf(*place).value_or(tiling::Zone{})};
         const std::array<tiling::Rect, 1>        frames{start};
         const std::array<tiling::Constraints, 1> bounds{limits};
-        return Snap{.where = {.place = *place, .layout = {}}, .frame = toCBox(tiling::fitFrames(zones, frames, bounds, area).front()), .monitor = m};
+        return Snap{.where = {.place = place, .layout = {}}, .frame = toCBox(tiling::fitFrames(zones, frames, bounds, area).front()), .monitor = m};
     }
 
     std::optional<Snap> dragMotion(const PHLWINDOW& w, const Vector2D& pointer) {
