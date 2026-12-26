@@ -8,7 +8,7 @@ const CHIPS = [
     {id: "apps", kinds: ["app"]},
     {id: "commands", kinds: ["command"]},
     {id: "settings", kinds: ["setting"]},
-    {id: "documents", kinds: ["file", "recent"]}
+    {id: "documents", kinds: ["file", "recent", "find"]}
 ];
 
 // The chip ids that have at least one item in `groups` ([{id, title, items}]), in the fixed chip order.

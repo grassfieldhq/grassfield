@@ -134,6 +134,41 @@ command); in French the Settings page reads "Écran verrouillé" and the command
 - No-results notice: a non-empty query that nothing answers, once the file search settled (`filesPending`: the debounce timer and every live `localsearch`, `plocate` and `find` process), shows "No Results for ...", centred under the field; a second line says when the disk was not read to the end (`filesStopped`) and sends to Files, which searches one folder.
 - Clipboard view (ADR-0034, `docs/specs/clipboard.md`): ⌘4 in the field (Super+4, forwarded as Ctrl+4), the Clipboard button right of the empty field, or Super+Ctrl+V (IPC `search clipboard`, opening only through `show()`) switch the same window to the clipboard history: the clipboard symbol and "Clipboard" in the field, the More button, the history's rows, the row and More menus and a preview panel beside the results. Backspace in the empty field returns to the results. Test: `tests/shell/search_clipboard`.
 
+## Find: a sentence about a file (lot 13, slice 5.2; ADR-0094 D-13 and D-15)
+"The quote of last week", « le bail qui parle de garantie décennale »: the sentence becomes words, what the file holds, a
+kind and a date, and Files searches with them. No model takes part: `Find.js` reads English and French, both always, with
+lists of words and dates, so it works with no model installed and nothing leaves the computer.
+- **What is read.** A date or a period (today, an hour ago, last week, in June, since Monday, 12 June, between March and May,
+  the week of 9 November, last summer, the first quarter; seasons are those of the calendar, the other way round in the
+  south; weeks start on the locale's day, 6/12 is read in the locale's order), which is that of the last change unless the
+  sentence says opened, created, made, downloaded or received; what the file holds ("that says…", "containing…", « où figure…
+  », a phrase in quotes after "with"); a kind of Files; and the words left, looked for in the names. The end of a name ("logo
+  png") stays a word, more exact than a kind. A picture taken or a page scanned counts as changed that day: a copy keeps that
+  date, not the one of its creation. A word that is not understood stays a word.
+- **What is not.** A calculation, a question that asks for no file, a kind or a date alone, more than 200 characters or 8
+  words, a year at the end of a name ("invoice 2024" is a name), and words with a typing mistake.
+- **The search** is the one of Files: `grassfield-files --search <location>` (ADR-0027, amendment 2), started 0.1 s after the
+  last key, 0.6 s when what files hold is asked, stopped by the next key and by closing Search. Its files join Documents:
+  those whose name is the sentence as written come first, then the ones it found, by name when there are words, else the
+  newest first; at most 20, none outside the home folder and none hidden.
+- **The filters are shown** in a last row, "Search in Files": "quote · Modified last week", then "Searching…", "Show in
+  Files, where each filter can be changed", or what is missing (no file, stopped before the end, contents that can't be
+  read). Return opens Files on the same search, each filter in its own row there. A result is a file, never an answer.
+- **When it may be something else** (a kind and words, "video editor"; words and a day, "restart the computer tonight"; a
+  month at the end, "devis cuisine avril", which may be a name: Documents looks for it as written), the row shows only when a
+  file was found, and nothing is searched when an app, a command or a setting matches.
+- Settings › Search › Documents off: nothing is read as a sentence.
+- Tests: `tests/unit/tst_searchfind.qml` (the reading), `tests/shell/search_find.sh` (the real Search against a stand-in for
+  Files), `tests/unit/files/tst_search.cpp` (`SearchCommandLine.*`).
+- **Measured** on 360 sentences in three sets of 120 (315 about a file, 45 about something else), each set written by a
+  separate model session that had not seen the lists of words nor the other sets: `tests/fixtures/find/sentences.json`. Read
+  whole as their author meant (words, phrase, kind and days) before the reader learned from the set: 51, then 69, then **76
+  of 105**; that last number is what to expect of new sentences. With what each set taught: 99, 98 and 99 of 105, which the
+  test holds. Of the 45 others, 1 shows a row with no file found. What stays wrong is mostly a typing mistake in the very
+  word that says the kind ("spredsheet"), Easter, and a name that holds the word of a kind ("contrat prestation photo"): the
+  row says how the sentence was read, and Files changes it. Not measured: people. The sentences come from models told to
+  write as people do.
+
 ## Limitations (v1)
 - Ctrl+Return reveals with `gio open <parent folder>` (default file manager) until Grassfield Files exists (M4).
 - localsearch output parsing (`file://` URIs per line) could not be verified against real results: nothing is indexed on the dev machine.

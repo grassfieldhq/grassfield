@@ -7736,10 +7736,6 @@
         <translation>Applications</translation>
     </message>
     <message>
-        <source>Text files can be searched in a folder. In the whole home folder, it needs the search index (localsearch), which isn’t available.</source>
-        <translation>Les fichiers texte peuvent être cherchés dans un dossier. Dans tout le dossier personnel, il faut l’index de recherche (localsearch), qui n’est pas disponible.</translation>
-    </message>
-    <message>
         <source>Searching the contents of files needs the search index (localsearch), which isn’t available.</source>
         <translation>Chercher dans le contenu des fichiers demande l’index de recherche (localsearch), qui n’est pas disponible.</translation>
     </message>
@@ -15115,6 +15111,157 @@
     <message>
         <source>Recents</source>
         <translation>Récents</translation>
+    </message>
+    <message>
+        <source>contains “%1”</source>
+        <comment>what a file holds, among the filters of a search</comment>
+        <translation>contient «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>PDF</source>
+        <translation>PDF</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Movies</source>
+        <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musique</translation>
+    </message>
+    <message>
+        <source>Spreadsheets</source>
+        <translation>Feuilles de calcul</translation>
+    </message>
+    <message>
+        <source>Presentations</source>
+        <translation>Présentations</translation>
+    </message>
+    <message>
+        <source>Archives</source>
+        <translation>Archives</translation>
+    </message>
+    <message>
+        <source>Folders</source>
+        <translation>Dossiers</translation>
+    </message>
+    <message>
+        <source>Text documents</source>
+        <comment>a kind of file, among the filters of a search</comment>
+        <translation>Documents texte</translation>
+    </message>
+    <message>
+        <source>Modified %1</source>
+        <comment>a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026</comment>
+        <translation>Modifié %1</translation>
+    </message>
+    <message>
+        <source>Opened %1</source>
+        <comment>a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026</comment>
+        <translation>Ouvert %1</translation>
+    </message>
+    <message>
+        <source>Created %1</source>
+        <comment>a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026</comment>
+        <translation>Créé %1</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>aujourd’hui</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>hier</translation>
+    </message>
+    <message>
+        <source>this week</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>cette semaine</translation>
+    </message>
+    <message>
+        <source>this month</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>ce mois-ci</translation>
+    </message>
+    <message>
+        <source>this year</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>cette année</translation>
+    </message>
+    <message>
+        <source>last week</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>la semaine dernière</translation>
+    </message>
+    <message>
+        <source>last month</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>le mois dernier</translation>
+    </message>
+    <message>
+        <source>last year</source>
+        <comment>after Modified, Opened or Created</comment>
+        <translation>l’année dernière</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+        <translation>le %1</translation>
+    </message>
+    <message>
+        <source>in %1</source>
+        <comment>after Modified, Opened or Created; %1 is a month or a year: June 2026, 2026</comment>
+        <translation>en %1</translation>
+    </message>
+    <message>
+        <source>since %1</source>
+        <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+        <translation>depuis le %1</translation>
+    </message>
+    <message>
+        <source>before %1</source>
+        <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+        <translation>avant le %1</translation>
+    </message>
+    <message>
+        <source>after %1</source>
+        <comment>after Modified, Opened or Created; %1 is a day: 3 June 2026</comment>
+        <translation>après le %1</translation>
+    </message>
+    <message>
+        <source>from %1 to %2</source>
+        <comment>after Modified, Opened or Created; two days: 3 June 2026</comment>
+        <translation>du %1 au %2</translation>
+    </message>
+    <message>
+        <source>Searching…</source>
+        <translation>Recherche…</translation>
+    </message>
+    <message>
+        <source>Show in Files, where each filter can be changed</source>
+        <translation>Afficher dans Fichiers, où chaque filtre se change</translation>
+    </message>
+    <message>
+        <source>No file found. Show in Files to change the filters</source>
+        <translation>Aucun fichier trouvé. Afficher dans Fichiers pour changer les filtres</translation>
+    </message>
+    <message>
+        <source>Stopped before the end. Show in Files to search in one folder</source>
+        <translation>Arrêtée avant la fin. Afficher dans Fichiers pour chercher dans un seul dossier</translation>
+    </message>
+    <message>
+        <source>What files hold can’t be read here. Show in Files to change the filters</source>
+        <translation>Le contenu des fichiers ne peut pas être lu ici. Afficher dans Fichiers pour changer les filtres</translation>
+    </message>
+    <message>
+        <source>Search in Files</source>
+        <translation>Rechercher dans Fichiers</translation>
     </message>
     <message>
         <source>This script can&apos;t run: the script runner isn&apos;t connected</source>

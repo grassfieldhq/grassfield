@@ -13,6 +13,7 @@ import "Calc.js" as Calc
 import "Commands.js" as Commands
 import "ClipboardView.js" as ClipView
 import "Files.js" as Files
+import "Find.js" as Find
 import "Filters.js" as Filters
 import "KeyedRows.js" as KeyedRows
 import "Ranking.js" as Ranking
@@ -193,6 +194,7 @@ Scope {
             fileTimer.stop();
             cancelFiles();
             fileHits = [];
+            find = null;
         }
     }
 
@@ -285,6 +287,9 @@ Scope {
         leaveChips();
         fileHits = [];
         cancelFiles();
+        const locale = Qt.locale();
+        find = showDocuments && filesCommand.length > 0 ? Find.read(text, {now: new Date(), weekStart: locale.firstDayOfWeek % 7, monthFirst: locale.dateFormat(Locale.ShortFormat).startsWith("M"),
+            south: Find.south(locale.name)}) : null;
         compute();
         const q = text.trim();
         if (showDocuments && q.length >= 2 && !q.startsWith("-"))
@@ -389,6 +394,7 @@ Scope {
         const commandTitles = new Set(cmds.map(c => Ranking.norm(c.cmd.title)));
         pages = pages.filter(p => !commandTitles.has(Ranking.norm(p.page.title)));
         const seen = {};
+        otherResults = apps.length + cmds.length + pages.length > 0;
         let docs = [];
         for (const p of showDocuments ? fileHits : []) {
             seen[p] = true;
@@ -448,6 +454,9 @@ Scope {
             g.push({id: "settings", title: qsTr("Settings"), items: pages.map(h => mkSetting(h))});
         if (docs.length > 0)
             g.push({id: "files", title: qsTr("Documents"), items: docs});
+        // After the files it found. Without a date or a phrase, only once there is one.
+        if (finding && !calc && !unit && (find.sure ? findState !== "failed" : foundFiles.length > 0))
+            g.push({id: "find", title: findWords.title, items: [mkFind()]});
         if (recents.length > 0)
             // The lexicon's word for recent items (R-4.8.5: Récents / Recents).
             g.push({id: "recent", title: qsTr("Recents"), items: recents});
@@ -466,7 +475,8 @@ Scope {
         const prevKey = selected >= 0 && selected < items.length ? items[selected].key : "";
         for (const grp of g) {
             for (const it of grp.items) {
-                if (prevKey !== "" && it.key === prevKey && fileHitsOnly)
+                // The filters' row was first only until a file is found: then the file is.
+                if (prevKey !== "" && it.key === prevKey && fileHitsOnly && !(prevKey === "find" && selected === 0))
                     sel = flat.length;
                 rowList.push({item: it, itemIndex: flat.length, groupId: grp.id});
                 flat.push(Object.assign({groupId: grp.id}, it));
@@ -492,7 +502,8 @@ Scope {
 
     Timer {
         id: fileTimer
-        interval: 100
+        // Reading what files hold is work: only once the sentence is written.
+        interval: root.find !== null && root.find.holds !== "" ? 600 : 100
         onTriggered: root.startFiles()
     }
 
@@ -556,6 +567,7 @@ Scope {
         filesStopped = false;
         spawnSearch(fileSeq, term, "localsearch");
         spawnSearch(fileSeq, term, "plocate");
+        startFind();
     }
 
     function cancelFiles(): void {
@@ -565,6 +577,153 @@ Scope {
                 p.running = false;
         }
         liveSearches = [];
+        findTimer.stop();
+        foundFiles = [];
+        findLacks = [];
+        findState = "";
+    }
+
+    // ---- find: a sentence about a file (docs/specs/search.md "Find") -----------------------
+
+    // What the query says of a file (Find.read), null for none; the files found, and the search: "" (not started), "searching", "done", "failed".
+    property var find: null
+    property var foundFiles: []
+    property string findState: ""
+    property var findLacks: []
+    // An app, a command or a page may have the very words of a sentence without a date ("video editor").
+    property bool otherResults: false
+    readonly property bool finding: find !== null && (find.sure || !otherResults)
+    // Files, whose search it is: the development build in a dev session (GRASSFIELD_FILES_CMD), none without one.
+    property var filesCommand: Mode.dev ? Mode.devValue("FILES_CMD").split(" ").filter(w => w !== "") : ["grassfield-files"]
+
+    // Texts in a binding, not in the functions that use them: there they stay in English.
+    readonly property var findWords: ({
+            holds: qsTr("contains “%1”", "what a file holds, among the filters of a search"),
+            kinds: {
+                pdf: qsTr("PDF"),
+                image: qsTr("Images"),
+                movie: qsTr("Movies"),
+                music: qsTr("Music"),
+                spreadsheet: qsTr("Spreadsheets"),
+                presentation: qsTr("Presentations"),
+                archive: qsTr("Archives"),
+                folder: qsTr("Folders"),
+                document: qsTr("Text documents", "a kind of file, among the filters of a search")
+            },
+            modified: qsTr("Modified %1", "a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026"),
+            opened: qsTr("Opened %1", "a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026"),
+            created: qsTr("Created %1", "a file; %1 is a date in words: yesterday, last week, in June 2026, since 3 June 2026"),
+            today: qsTr("today", "after Modified, Opened or Created"),
+            yesterday: qsTr("yesterday", "after Modified, Opened or Created"),
+            thisWeek: qsTr("this week", "after Modified, Opened or Created"),
+            thisMonth: qsTr("this month", "after Modified, Opened or Created"),
+            thisYear: qsTr("this year", "after Modified, Opened or Created"),
+            lastWeek: qsTr("last week", "after Modified, Opened or Created"),
+            lastMonth: qsTr("last month", "after Modified, Opened or Created"),
+            lastYear: qsTr("last year", "after Modified, Opened or Created"),
+            day: qsTr("on %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
+            "in": qsTr("in %1", "after Modified, Opened or Created; %1 is a month or a year: June 2026, 2026"),
+            since: qsTr("since %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
+            before: qsTr("before %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
+            after: qsTr("after %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
+            range: qsTr("from %1 to %2", "after Modified, Opened or Created; two days: 3 June 2026"),
+            searching: qsTr("Searching…"),
+            found: qsTr("Show in Files, where each filter can be changed"),
+            none: qsTr("No file found. Show in Files to change the filters"),
+            stopped: qsTr("Stopped before the end. Show in Files to search in one folder"),
+            contents: qsTr("What files hold can’t be read here. Show in Files to change the filters"),
+            title: qsTr("Search in Files")
+        })
+
+    Component {
+        id: findProc
+
+        Process {
+            id: finder
+            property int seq: 0
+            property string stage: "find"
+            property int lines: 0
+            // A program that cannot start ends without having started, and says no exit.
+            property bool didStart: false
+            onStarted: didStart = true
+            onRunningChanged: {
+                if (!running && !didStart)
+                    root.findEnded(finder, -1);
+            }
+            stdout: SplitParser {
+                onRead: line => {
+                    if (finder.seq === root.fileSeq && ++finder.lines <= Find.MAX_LINES)
+                        root.findLine(Find.line(line));
+                }
+            }
+            onExited: code => root.findEnded(finder, code)
+        }
+    }
+
+    // Lines come one by one, by the hundred: the rows follow a few times a second.
+    Timer {
+        id: findTimer
+        interval: 100
+        onTriggered: root.mergeFiles()
+    }
+
+    function startFind(): void {
+        foundFiles = [];
+        findLacks = [];
+        findState = "";
+        if (!finding)
+            return;
+        const p = findProc.createObject(root, {seq: fileSeq, command: filesCommand.concat(["--search", Find.location(find)]), environment: Apps.openEnvironment()}) as Process;
+        liveSearches = liveSearches.concat([p]);
+        findState = "searching";
+        p.running = true;
+    }
+
+    function findLine(said: var): void {
+        if (said === null)
+            return;
+        if (said.lacks !== undefined) {
+            findLacks = said.lacks;
+            findState = "done";
+            return;
+        }
+        const path = Files.homePath(said.path, filesRoot);
+        if (path === "")
+            return;
+        foundFiles.push({path: path, when: said.when});
+        if (!findTimer.running)
+            findTimer.start();
+    }
+
+    function findEnded(proc: var, code: int): void {
+        liveSearches = liveSearches.filter(p => p !== proc);
+        proc.destroy(200);
+        if (proc.seq !== fileSeq)
+            return;
+        if (findState !== "done")
+            findState = "failed";
+        findTimer.stop();
+        mergeFiles();
+    }
+
+    // The files whose name holds the query as it is written, then those of the sentence.
+    function mergeFiles(): void {
+        const ctx = {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: Date.now()};
+        const literal = Ranking.rankFiles(filePaths, query.trim(), ctx, Tokens.searchMaxFiles);
+        const found = find !== null && foundFiles.length > 0 ? Find.order(foundFiles, find, ctx, Tokens.searchMaxFiles) : [];
+        fileHits = literal.concat(found.filter(p => literal.indexOf(p) < 0)).slice(0, Tokens.searchMaxFiles);
+        fileHitsOnly = true;
+        compute();
+        fileHitsOnly = false;
+    }
+
+    // The filters in words, and what Return does: Files with the same search, where each one is a row to change.
+    function mkFind(): var {
+        const locale = Qt.locale();
+        const told = findState !== "done" ? findWords.searching : findLacks.indexOf("contents") >= 0 ? findWords.contents : foundFiles.length > 0 ? findWords.found
+            : findLacks.indexOf("items") >= 0 ? findWords.stopped : findWords.none;
+        return {kind: "find", key: "find", title: Find.describe(find, findWords, d => locale.toString(d, "d MMMM yyyy"), d => locale.toString(d, "MMMM yyyy")), subtitle: told, glyph: "search",
+            location: Find.location(find)};
     }
 
     function filesFinished(proc: var, text: string): void {
@@ -576,17 +735,14 @@ Scope {
         const limit = Ranking.FILE_CANDIDATES;
         const paths = proc.stage === "localsearch" ? Files.parseLocalsearch(text, filesRoot, limit) : Files.parsePlocate(text, proc.term, filesRoot, limit);
         // Both indexes have answered: the disk completes them, whatever they said.
-        if (proc.stage !== "disk" && liveSearches.every(p => p.seq !== proc.seq))
+        if (proc.stage !== "disk" && liveSearches.every(p => p.seq !== proc.seq || p.stage === "find"))
             spawnSearch(proc.seq, proc.term, "disk");
         const more = paths.filter(p => filePaths.indexOf(p) < 0);
         if (more.length === 0)
             return;
         filePaths = filePaths.concat(more);
         const t0 = Date.now();
-        fileHits = Ranking.rankFiles(filePaths, proc.term, {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: t0}, Tokens.searchMaxFiles);
-        fileHitsOnly = true;
-        compute();
-        fileHitsOnly = false;
+        mergeFiles();
         console.info("grassfield-shell: search files via", proc.stage, paths.length, "results, merge", Date.now() - t0, "ms");
     }
 
@@ -630,6 +786,13 @@ Scope {
                 Apps.openDetached(["gio", "open", Files.dirName(item.path)]);
             else
                 Apps.openDetached(["xdg-open", item.path]);
+            return;
+        case "find":
+            hide();
+            Apps.whenScopeKnown(() => Quickshell.execDetached({
+                    "command": Apps.scoped(root.filesCommand.concat([item.location])),
+                    "environment": Apps.launchEnvironment()
+                }));
             return;
         case "clip":
             clipPaste(item, false);

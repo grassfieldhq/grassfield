@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+# A stand-in for grassfield-files: notes what it was asked, then answers `--search` as Files does (apps/files/src/searchcommand.h).
+import json
+import os
+import signal
+import sys
+import time
+import urllib.parse
+
+seen, root = os.environ["GF_FIND_SEEN"], os.environ["GRASSFIELD_SEARCH_ROOT"]
+
+
+def note(what):
+    with open(seen, "a") as f:
+        f.write(json.dumps(what) + "\n")
+
+
+note(sys.argv[1:])
+if sys.argv[1:2] != ["--search"]:
+    sys.exit(0)
+words = urllib.parse.parse_qs(urllib.parse.urlsplit(sys.argv[2]).query, keep_blank_values=True)["q"][0]
+
+
+def say(*names, lacks=()):
+    for i, name in enumerate(names):
+        print(json.dumps({"path": name if name.startswith("/") else root + "/" + name, "when": 1000 + i}), flush=True)
+    print(json.dumps({"done": True, "lacks": list(lacks)}), flush=True)
+
+
+if words == "slow":
+    signal.signal(signal.SIGTERM, lambda *a: (note("stopped"), os._exit(0)))
+    print(json.dumps({"path": root + "/slow.txt", "when": 1}), flush=True)
+    time.sleep(30)
+elif words == "devis":
+    say("Lilas/devis lilas.pdf", "devis.odt", "/etc/devis.txt", ".hidden/devis.txt", "../devis.txt")
+elif words == "many":
+    say(*["many%d.txt" % i for i in range(2000)], lacks=["results"])
+elif words == "broken":
+    print("not JSON\n[]")
+    sys.exit(1)
+elif words == "budget":
+    say(lacks=["items"])
+elif words == "Léa":
+    say("a.jpg")
+elif words == "account":
+    say("account.png")
+elif words == "secret":
+    say(lacks=["contents"])
+else:
+    say()
