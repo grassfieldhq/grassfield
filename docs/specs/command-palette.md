@@ -494,7 +494,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | A3 | **Built** (section 3.8). Answer actions and the fallback row. | A2, P14 | Unit. |
 | A4 | Conversation in the pane (follow-ups), memory only. | A2 | Unit: context window cap, New Conversation clears. |
 | A5 | Keep conversations (7 days, 0600 store, Clear). | A4, E4 | Unit: retention pruning, modes, clear. |
-| A6 | Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |
+| A6 | **Built** (`docs/specs/text-commands.md`). Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |
 | A7 | User-defined AI commands (name, prompt, placeholders) in `commands.json`. | A6 | Unit: placeholders resolved only at run; export excludes nothing secret (no history). |
 
 **Lane E: settings and schema** (`config/schema/grassfield.schema.json`, `apps/settings/`)

@@ -84,7 +84,7 @@ entries = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 bodies = [json.loads(e["body"]) for e in entries if e["at"] == "ollama" and e["body"]]
 facts = []
 for b in bodies:
-    if set(b) != {"model", "prompt", "stream", "think"} or b["model"] != "test:1b" or b["think"] is not False:
+    if set(b) != {"model", "prompt", "stream", "truncate", "shift", "think"} or b["model"] != "test:1b" or b["think"] is not False:
         sys.exit("seen: %r" % b)
     facts.append([l for l in b["prompt"].split("\n") if l.startswith("- ")])
 crash = "- %s closed unexpectedly in the last hour."

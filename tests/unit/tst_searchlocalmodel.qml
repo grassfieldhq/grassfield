@@ -410,7 +410,7 @@ TestCase {
         const text = "what's \"a lake\"?\n$(id) é";
         const a = asked("llama3.2:3b", text);
         compare(streams.length, 1);
-        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: text, stream: true}, "the model, the text, nothing else");
+        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: text, stream: true, truncate: false, shift: false}, "the model, the text, nothing else");
         const argv = streams[0].argv;
         compare(argv[0], "curl");
         compare(argv[1], "-q", "first, or the person's curlrc is read");
@@ -441,7 +441,19 @@ TestCase {
         const d = detector();
         detectNow(d);
         d.ask({model: "llama3.2:3b", text: "hot", quick: true}, {piece: () => {}, end: () => {}});
-        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: "hot", stream: true, think: false});
+        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: "hot", stream: true, truncate: false, shift: false, think: false});
+    }
+
+    // A long text asks for the room it needs; an answer that ran out of it says so, and so does a text that never had it.
+    function test_askRoom() {
+        const d = detector();
+        detectNow(d);
+        const ends = [];
+        d.ask({model: "llama3.2:3b", text: "long", quick: true, room: 8192}, {piece: () => {}, end: why => ends.push(why)});
+        compare(JSON.parse(streams[0].input).options, {num_ctx: 8192});
+        streams[0].line(JSON.stringify({response: "", done: true, done_reason: "length"}));
+        compare(ends, ["long"]);
+        compare(LocalModel.askFailure("request (15204 tokens) exceeds the available context size (512 tokens), try increasing it"), "room");
     }
 
     function test_askChecksTheListenerAgain() {
@@ -516,7 +528,7 @@ TestCase {
     }
 
     function test_reasoningIsNotTheAnswer() {
-        compare(LocalModel.askLine('{"response":"","thinking":"I wonder","done":false}'), {text: "", done: false, error: "", bad: false});
+        compare(LocalModel.askLine('{"response":"","thinking":"I wonder","done":false}'), {text: "", done: false, full: false, error: "", bad: false});
     }
 
     function test_identity() {

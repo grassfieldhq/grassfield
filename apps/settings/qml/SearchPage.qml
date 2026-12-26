@@ -166,7 +166,7 @@ SettingsPage {
 
     SettingsGroup {
         caption: qsTr("Ask", "the results' group whose row asks a model")
-        captionDetail: qsTr("The last row of Search puts what you typed to a model that runs on this computer with Ollama, when you choose it. Only the text is sent, and it stays on this computer.")
+        captionDetail: qsTr("When you choose it, Search puts what you typed, or what it shows you, to a model that runs on this computer with Ollama. Nothing else is sent, and it stays on this computer.")
 
         SettingsRow {
             title: qsTr("Ask a model from Search")

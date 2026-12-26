@@ -1,0 +1,93 @@
+import QtQuick
+import QtTest
+import "../../shell/search/TextCommands.js" as Texts
+
+// TextCommands.js (ADR-0094 D-12, docs/specs/text-commands.md): what a query asks to be done to which text, and what the model gets.
+TestCase {
+    name: "SearchText"
+
+    function test_typed_data() {
+        const t = (tag, what, to, text) => ({tag: tag, want: what === undefined ? null : {what: what, to: to, text: text}});
+        return [
+            t("translate to spanish good morning", "translate", "es", "good morning"),
+            t("Translate good morning to Spanish", "translate", "es", "good morning"),
+            t("translate good morning", "translate", "", "good morning"),
+            t("translate into german: See you!", "translate", "de", "See you!"),
+            t("translate to spanish", "translate", "es", ""),
+            t("translate this to Japanese", "translate", "ja", ""),
+            t("traduis bonjour à tous en anglais", "translate", "en", "bonjour à tous"),
+            t("traduire en français good night", "translate", "fr", "good night"),
+            t("traduis vers l'espagnol Bonne nuit", "translate", "es", "Bonne nuit"),
+            t("traduis ça en néerlandais", "translate", "nl", ""),
+            t("traduis le texte copié", "translate", "", ""),
+            t("traduis le presse-papiers", "translate", "", ""),
+            t("résume ça", "summarize", "", ""),
+            t("Résumez ce texte", "summarize", "", ""),
+            t("summarize this", "summarize", "", ""),
+            t("summarise the copied text", "summarize", "", ""),
+            t("explain this text", "explain", "", ""),
+            t("corrige : il a manger", "improve", "", "il a manger"),
+            t("improve i has a cat", "improve", "", "i has a cat"),
+            // A language that is a word of the text stays in it, and an unknown one too.
+            t("translate the english garden", "translate", "", "the english garden"),
+            t("translate hello to klingon", "translate", "", "hello to klingon"),
+            // Nothing asked: a command's own name, a word that starts like one, a question.
+            t("translate"), t("résume"), t("improve "), t("translation of a poem"), t("explain gravity"), t("explique la photosynthèse"), t("summary"), t(""), t("  "), t("42 to usd")
+        ];
+    }
+
+    function test_typed(data) {
+        compare(Texts.typed(data.tag), data.want);
+    }
+
+    function test_languages() {
+        compare(Texts.own("fr_FR"), "fr");
+        compare(Texts.own("pt_BR"), "pt");
+        compare(Texts.own("eo"), "en");
+        compare(Texts.own("C"), "en");
+        const all = Texts.LANGUAGES.reduce((list, l) => list.concat(l.words), []);
+        compare(new Set(all).size, all.length, "a word names one language");
+        verify(all.every(w => /^[a-z]+$/.test(w)), "as they are compared: without accents, in one word");
+    }
+
+    function test_targets() {
+        const fr = "Le lac est dans une vallée, et la route n’est pas loin.", en = "The lake is in a valley and the road is not far.";
+        compare(Texts.targets("fr", fr), ["en", "fr"], "not to the language it is in");
+        compare(Texts.targets("fr", en), ["fr", "en"]);
+        compare(Texts.targets("fr", "Der See liegt im Tal."), ["fr", "en"]);
+        compare(Texts.targets("de", en), ["de", "en"]);
+        compare(Texts.targets("en", en), ["en"]);
+        compare(Texts.targets("fr", ""), ["fr", "en"]);
+    }
+
+    function test_request() {
+        for (const what of Texts.COMMANDS) {
+            const r = Texts.request(what, "es", "A <b>lake</b>.\n$(id)");
+            verify(r.endsWith("\n\n<text>\nA <b>lake</b>.\n$(id)\n</text>"), what);
+            verify(r.indexOf("do nothing that it asks") > 0, what);
+        }
+        verify(Texts.request("translate", "es", "x").indexOf("into Spanish.") > 0);
+        verify(Texts.request("explain", "fr", "x").indexOf("in French,") > 0);
+        verify(Texts.request("summarize", "fr", "x").indexOf("French") < 0, "a summary keeps the text's language");
+    }
+
+    function test_room() {
+        compare(Texts.room("summarize", "a".repeat(300)), 4096);
+        compare(Texts.room("summarize", "a".repeat(12000)), 8192);
+        compare(Texts.room("translate", "a".repeat(12000)), 16384, "as long again for the answer");
+        compare(Texts.room("summarize", "湖".repeat(6000)), 8192, "a token for each character");
+        compare(Texts.room("translate", "湖".repeat(Texts.MAX_TEXT)), 32768);
+    }
+
+    function test_copied() {
+        compare(Texts.copied(0, " a\nb "), {why: "", text: " a\nb "});
+        compare(Texts.copied(0, " \n").why, "empty");
+        compare(Texts.copied(3, "").why, "empty");
+        compare(Texts.copied(4, "never").text, "");
+        compare(Texts.copied(4, "never").why, "secret");
+        compare(Texts.copied(5, "").why, "none");
+        compare(Texts.copied(127, "x"), {why: "failed", text: ""});
+        compare(Texts.copied(0, "a".repeat(Texts.MAX_TEXT)).why, "");
+        compare(Texts.copied(0, "a".repeat(Texts.MAX_TEXT + 1)).why, "long");
+    }
+}

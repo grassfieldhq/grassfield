@@ -262,7 +262,7 @@ One pull request each. "R12" is the dedicated security review.
 | 2.6 | Dictation in the field of Search | |
 | 3.1 | **Built.** The diagnosis, without a model (D-11) | 1.1 |
 | 3.2 | **Built.** "Why is it slow?" in words, on this computer (D-11) | 1.2, 3.1, R12 |
-| 4.1 | The text commands and the "text to send" view (A6, D-12) | 1.2, R12 |
+| 4.1 | **Built.** The text commands and the "text to send" view (A6, D-12) | 1.2, R12 |
 | 4.2 | Ask about the text of a part of the screen (D-12) | 4.1, the capture of pull request #200, R12 |
 | 4.3 | Ask about an image, with a local model that reads images (D-12) | 4.2, R12 |
 | 5.1 | Keep (D-13) | 2.3; its action on a Say list comes with 2.5 |

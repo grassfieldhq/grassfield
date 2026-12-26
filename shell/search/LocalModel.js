@@ -208,16 +208,18 @@ function askCommand(base) {
         "--data-binary", "@-", base + "/api/generate"];
 }
 
-// The whole of what is sent: the model's name and the text, nothing added to it. `quick`: a model that reasons first is told not to (one
-// that never does takes the option too).
-function askBody(model, text, quick) {
-    return JSON.stringify(Object.assign({model: model, prompt: text, stream: true}, quick === true ? {think: false} : {}));
+// The whole of what is sent: the model's name and the text, nothing added to it. A text longer than the model can read is an error, and
+// an answer longer than its room stops there: Ollama would cut the start of the text without a word (`truncate`, `shift`). `quick`: a model that reasons first is told not to (one
+// that never does takes the option too). `room`: how many tokens the text and its answer need, when that is more than a question's.
+function askBody(model, text, quick, room) {
+    return JSON.stringify(Object.assign({model: model, prompt: text, stream: true, truncate: false, shift: false}, quick === true ? {think: false} : {},
+        room > 0 ? {options: {num_ctx: room}} : {}));
 }
 
-// One line of the answer: {text, done, error, bad}. `error` is Ollama's own sentence, `bad` a line that is not Ollama's. A model's
+// One line of the answer: {text, done, full, error, bad}. `full`: it ended because the model had no room left. `error` is Ollama's own sentence, `bad` a line that is not Ollama's. A model's
 // reasoning (`thinking`) is not its answer and is left out.
 function askLine(line) {
-    const out = {text: "", done: false, error: "", bad: false};
+    const out = {text: "", done: false, full: false, error: "", bad: false};
     if (typeof line !== "string" || line.trim() === "")
         return out;
     const o = _json(line);
@@ -226,15 +228,18 @@ function askLine(line) {
     else if (typeof o.error === "string")
         out.error = o.error === "" ? "error" : o.error;
     else
-        Object.assign(out, {text: o.response, done: o.done === true});
+        Object.assign(out, {text: o.response, done: o.done === true, full: o.done === true && o.done_reason === "length"});
     return out;
 }
 
-// Why a question failed, from Ollama's own sentence: "memory", "model" (removed since it was found) or "failed".
+// Why a question failed, from Ollama's own sentence: "memory", "room" (longer than the model can read), "model" (removed since it was
+// found) or "failed".
 function askFailure(error) {
     const e = String(error).toLowerCase();
     if (/\bmemory\b/.test(e))
         return "memory";
+    if (/\bcontext\b/.test(e))
+        return "room";
     return /\bnot found\b/.test(e) ? "model" : "failed";
 }
 
@@ -414,7 +419,7 @@ function create(deps) {
                 end("absent");
                 return;
             }
-            stopStream = d.startStream(askCommand(from.base), askBody(request.model, text, request.quick), line => {
+            stopStream = d.startStream(askCommand(from.base), askBody(request.model, text, request.quick, request.room), line => {
                 if (over)
                     return;
                 beat();
@@ -426,7 +431,7 @@ function create(deps) {
                 if (l.text !== "")
                     on.piece(l.text);
                 if (l.done)
-                    end("done");
+                    end(l.full ? "long" : "done");
             }, code => end(code === CURL_REFUSED ? "absent" : "cut"));
             // Ended while it started: the stop above had nothing to stop yet.
             if (over)

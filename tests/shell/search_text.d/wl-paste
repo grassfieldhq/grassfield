@@ -1,0 +1,9 @@
+#!/bin/sh
+# A stand-in for wl-paste over the files of $GF_CLIP (tests/shell/search_text.sh): `types`, one per line, and `text`. What it is asked is
+# kept in `asked`.
+echo "$*" >>"$GF_CLIP/asked"
+[ -s "$GF_CLIP/types" ] || exit 1
+case $1 in
+  --list-types) cat "$GF_CLIP/types" ;;
+  *) cat "$GF_CLIP/text" ;;
+esac

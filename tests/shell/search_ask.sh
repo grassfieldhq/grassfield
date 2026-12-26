@@ -70,7 +70,7 @@ import json, sys
 entries = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 bodies = [json.loads(e["body"]) for e in entries if e["at"] == "ollama" and e["body"]]
 want = ["what is a lake?", "slow one", "slow one", "slow two", "slow three", "redirect me", "memory please", "cut here"]
-if bodies != [{"model": "test:1b", "prompt": t, "stream": True} for t in want]:
+if bodies != [{"model": "test:1b", "prompt": t, "stream": True, "truncate": False, "shift": False} for t in want]:
     sys.exit("seen: %r" % bodies)
 PY
 desc="3 the proxy saw nothing"

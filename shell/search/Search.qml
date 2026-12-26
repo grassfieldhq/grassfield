@@ -14,6 +14,7 @@ import "Calc.js" as Calc
 import "Commands.js" as Commands
 import "ClipboardView.js" as ClipView
 import "Details.js" as Details
+import "TextCommands.js" as Texts
 import "Why.js" as WhyJs
 import "Files.js" as Files
 import "Filters.js" as Filters
@@ -80,7 +81,7 @@ Scope {
     property var fileHits: []
     // Filter chips under the field: the chip ids the unfiltered results offer, and the selected one ("" = all).
     // Nothing was found: no row, or Ask alone, which is an offer and no result. The "No Results" notice stands above it.
-    readonly property bool nothingFound: items.length === 0 || items[0].kind === "ask"
+    readonly property bool nothingFound: items.length === 0 || items[0].groupId === "ask"
     // File search still running or about to start: the "No Results" notice waits for it.
     readonly property bool filesPending: fileTimer.running || liveSearches.length > 0
     property var chips: []
@@ -259,8 +260,9 @@ Scope {
         open = false;
         // The notice, sticky or not, stays while the panel fades out (the panel keeps its height) and ends in released().
         closeActions();
-        // A question ends with Search; what came stays on the view while it fades out.
+        // A question ends with Search, and its text is forgotten; what came stays on the view while it fades out.
         dropQuestion();
+        texts.forget();
         // A paste the helper has not confirmed yet ends with Search: a late confirmation pastes nothing (ADR-0034 §4).
         Clipboard.searchClosed();
         leaveChips();
@@ -356,6 +358,8 @@ Scope {
         builtins.entries,
         // The diagnosis (ADR-0094 D-11): it opens beside the results.
         why.entries,
+        // The text commands (ADR-0094 D-12), with a model: they open beside the results.
+        texts.entries,
         // X2: the user's script commands (nothing runs before the approval gate, X7).
         scripts.entries
     ])
@@ -381,9 +385,26 @@ Scope {
         onLeft: root.hide()
     }
 
-    // Its level closed: nothing goes on being measured.
-    onDetailsChanged: if (why.running && !details.some(l => l.id === why.levelId))
-        why.stop()
+    readonly property alias textCommands: texts
+    TextCommands {
+        id: texts
+        model: root.localModel.model
+        place: root.localPlace
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+        }
+        onChanged: (id, patch) => root.updateDetail(id, patch)
+        onAsked: request => root.putQuestion(request, texts.answerId, text => root.updateDetail(texts.answerId, {text: text, message: ""}), (why, text) => root.answerEnded(texts.answerId, why, text))
+    }
+
+    // Its level closed: nothing goes on being measured, and no text is kept.
+    onDetailsChanged: {
+        if (why.running && !details.some(l => l.id === why.levelId))
+            why.stop();
+        if (texts.current !== null && !details.some(l => l.id === texts.textId || l.id === texts.answerId))
+            texts.forget();
+    }
 
     Scripts {
         id: scripts
@@ -408,9 +429,18 @@ Scope {
         return {kind: "setting", key: "setting:" + h.page.id, title: h.page.title, subtitle: qsTr("Settings"), glyph: h.page.icon, page: h.page.id};
     }
 
+    // Where a text goes, in words, on every row that sends one.
+    readonly property string localPlace: qsTr("On this computer, with %1", "where a question goes; %1 is a model's name").arg(localModel.model)
+
+    // The rows of a text command: on the text typed in the field, which the row shows, or on the copied one, which its view shows first.
+    function mkText(t: var): var {
+        const name = t.text === "" ? texts.copiedTitle(t.what, t.to) : texts.title(t.what, t.to !== "" ? t.to : texts.ownLanguage);
+        return {kind: "text", key: "text", title: t.text === "" ? name : qsTr("%1: %2", "a command, then the text it is done to").arg(name).arg(t.text), subtitle: localPlace, glyph: texts.glyphs[t.what], what: t.what, to: t.to, text: t.text};
+    }
+
     // The row that asks (ADR-0094): what is sent, word for word, and where it goes.
     function mkAsk(text: string): var {
-        return {kind: "ask", key: "ask", title: text, subtitle: qsTr("On this computer, with %1", "where a question goes; %1 is a model's name").arg(localModel.model), glyph: "lightbulb"};
+        return {kind: "ask", key: "ask", title: text, subtitle: localPlace, glyph: "lightbulb"};
     }
 
     function mkPath(kind: string, path: string): var {
@@ -435,6 +465,11 @@ Scope {
         const diagnosis = showCommands && WhyJs.asks(q) ? Commands.find(commandRegistry, "sys.why") : null;
         if (diagnosis !== null)
             cmds = [{cmd: diagnosis, score: Infinity}].concat(cmds.filter(c => c.cmd.id !== diagnosis.id));
+        // A text command said in words: on the copied text ("summarize this") it is the best answer, on a typed one it is with Ask.
+        const text = localModel.model !== "" ? Texts.typed(query) : null;
+        const copied = showCommands && text !== null && text.text === "";
+        if (copied)
+            cmds = cmds.filter(c => c.cmd.id !== "text." + text.what);
         let pages = showSettings && q !== "" ? SettingsPages.match(settingsPageList, q) : [];
         // A command and a Settings page that read the same are one row, the command (the action wins; the page is one click
         // away in Settings). In French the page is "Écran verrouillé" and the command "Verrouiller l’écran": both stay.
@@ -461,8 +496,8 @@ Scope {
             recents = recents.filter(r => docs.every(d => d.path !== r.path));
 
         // Best Result: best app or command, else a document. Never when an inline answer exists.
-        let top = null;
-        if (q !== "" && !calc && !unit) {
+        let top = copied ? mkText(text) : null;
+        if (top === null && q !== "" && !calc && !unit) {
             const appScore = apps.length > 0 ? apps[0].score : 0;
             const cmdScore = cmds.length > 0 ? cmds[0].score : 0;
             const pageScore = pages.length > 0 ? pages[0].score : 0;
@@ -515,7 +550,7 @@ Scope {
         // Ask, always last: a chip narrows to results, and a question is none.
         const asked = localModel.model !== "" && filter === "" ? Ask.question(query) : "";
         if (asked !== "")
-            g.push({id: "ask", title: qsTr("Ask", "the results' group whose row asks a model"), items: [mkAsk(asked)]});
+            g.push({id: "ask", title: qsTr("Ask", "the results' group whose row asks a model"), items: (text !== null && text.text !== "" ? [mkText(text)] : []).concat([mkAsk(asked)])});
 
         const flat = [];
         const rowList = [];
@@ -632,8 +667,8 @@ Scope {
             return;
         case "command":
             // A script command stays open: nothing runs until the runner is connected (X7), and Search says why under the rows.
-            // The diagnosis answers here.
-            if (isScript(item.command) || item.command === "sys.why") {
+            // The diagnosis and the text commands answer here.
+            if (isScript(item.command) || item.command === "sys.why" || item.command.startsWith("text.")) {
                 runCommand(item.command);
                 return;
             }
@@ -660,6 +695,12 @@ Scope {
             return;
         case "ask":
             askModel(item.title);
+            return;
+        case "text":
+            if (item.text === "")
+                texts.open(item.what, item.to);
+            else
+                texts.ask(item.what, item.to, item.text);
             return;
         }
     }
@@ -884,6 +925,8 @@ Scope {
         }
         if (detail.id === why.levelId)
             why.action(id);
+        else if (detail.id === texts.textId || detail.id === texts.answerId)
+            texts.action(id);
         else if (id === "again")
             askModel(askedText);
     }
@@ -939,13 +982,16 @@ Scope {
 
     // The person's own Ollama. The Ask row follows it: found a moment after Search opened, it joins the results.
     readonly property LocalModel localModel: LocalModel {
-        onModelChanged: {
-            if (!root.open || root.clipboardView)
-                return;
-            root.fileHitsOnly = true; // the selection stays where it is
-            root.compute();
-            root.fileHitsOnly = false;
-        }
+        // Once everything that names the model has followed it: the rows' words and the text commands.
+        onModelChanged: Qt.callLater(root.modelChanged)
+    }
+
+    function modelChanged(): void {
+        if (!open || clipboardView)
+            return;
+        fileHitsOnly = true; // the selection stays where it is
+        compute();
+        fileHitsOnly = false;
     }
 
     // The question being answered: {handle, answer, level (the view it writes in), shown(text), ended(why, text)}, null when none is. A new question, its view closed, Search closed and the lock
@@ -977,10 +1023,10 @@ Scope {
         }))
             return;
         askedText = text;
-        putQuestion({text: text}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded(why, text));
+        putQuestion({text: text}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded("ask", why, text));
     }
 
-    // Puts `request` ({text, quick}, LocalModel.js) to the model of this computer; its answer goes to the open level `level`: `shown` as it
+    // Puts `request` ({text, quick, room}, LocalModel.js) to the model of this computer; its answer goes to the open level `level`: `shown` as it
     // comes, `ended` once, with how it ended (`endText` says it).
     function putQuestion(request: var, level: string, shown: var, ended: var): void {
         const q = {handle: null, answer: "", level: level, shown: shown, ended: ended};
@@ -1033,6 +1079,7 @@ Scope {
             long: qsTr("The answer is too long: this is its start"),
             absent: qsTr("Ollama isn’t running on this computer any more"),
             model: qsTr("This model isn’t installed any more"),
+            room: qsTr("This is too long for this model"),
             memory: qsTr("There isn’t enough free memory for this model"),
             silent: qsTr("The model stopped answering"),
             cut: qsTr("The answer was interrupted")
@@ -1040,8 +1087,8 @@ Scope {
         return told[why] ?? qsTr("The model could not answer");
     }
 
-    // What came is kept, whatever the end.
-    function answerEnded(why: string, text: string): void {
+    // The answer of the level `level` ended. What came is kept, whatever the end.
+    function answerEnded(level: string, why: string, text: string): void {
         const actions = [];
         if (text !== "") {
             actions.push({id: "copy", text: qsTr("Copy")});
@@ -1050,7 +1097,7 @@ Scope {
         }
         if (text === "" || why !== "done" && why !== "long")
             actions.push({id: "again", text: qsTr("Try Again")});
-        updateDetail("ask", {
+        updateDetail(level, {
             text: text,
             state: why === "done" && text !== "" || why === "stopped" || why === "long" ? "done" : "failed",
             message: endText(why, text === ""),
