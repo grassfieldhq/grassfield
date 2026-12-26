@@ -393,7 +393,10 @@ groups other than the administrator right (user accounts are the Users pane sinc
      General > About), Processor, Memory and Graphics (`AboutFacts.qml`, shared with General > About; the processor's short
      name alone, on one line cut in the middle, its full model name in a tooltip when shortened or cut); Details in Settings
      (asks the running Settings for its window at General > About; it was "More Info…", the button of another system's About
-     window, UI audit of 2026-12-09, 5.10) and "Built for Omarchy · based on Arch Linux". No picture of a
+     window, UI audit of 2026-12-09, 5.10) and "Built for Omarchy · based on Arch Linux" ("Arch Linux" on an Arch-like
+     system, by `ID` or `ID_LIKE` of `/etc/os-release`, or of `/usr/lib/os-release` when the first is missing (os-release(5),
+     `SysInfo.osReleaseText`, also General > About's Omarchy version); elsewhere its `NAME`, "Ubuntu" for one, and "Linux"
+     when the file says nothing: `SysInfo.baseSystem`). No picture of a
      computer (the former `DevicePicture`, the form of another system's About window). Nothing waits on the
      GUI thread: hostname1 and lspci answer asynchronously (lspci and General > About's `pacman -Q` are shared read-only queries,
      `settings.aboutQueryTimeout`); the window maps once both have answered, at the latest after

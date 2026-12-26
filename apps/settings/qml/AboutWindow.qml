@@ -299,7 +299,7 @@ Window {
             lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.typographyCaptionLineHeight
             textFormat: Text.PlainText
-            text: qsTr("Built for Omarchy · based on Arch Linux")
+            text: qsTr("Built for Omarchy · based on %1").arg(root.facts.baseSystem)
             color: Appearance.colors.textSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
