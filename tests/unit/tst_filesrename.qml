@@ -56,6 +56,14 @@ TestCase {
         return field;
     }
 
+    // Its ring stands outside it, whole: the field clips a long name, and clipped its own ring (A5-16).
+    function test_theRingIsOutsideTheField(): void {
+        const field = makeField();
+        const ring = findChild(field, "renameRing");
+        verify(ring !== null && ring.visible);
+        verify(ring.x < 0 && ring.width > field.width && !field.clip && !ring.parent.clip);
+    }
+
     function test_returnCommits(): void {
         makeField();
         keyClick(Qt.Key_N);

@@ -405,8 +405,13 @@ QString shownFolderName(const QString &path, const QString &name)
     };
     // The name first: Qt reads user-dirs.dirs for each location asked.
     for (const Own &o : own) {
-        if (name == QLatin1String(o.name))
-            return QDir::cleanPath(path) == QDir::cleanPath(QStandardPaths::writableLocation(o.location)) ? tr(o.name) : name;
+        if (name != QLatin1String(o.name))
+            continue;
+        QString folder = QDir::cleanPath(QStandardPaths::writableLocation(o.location));
+        // Omarchy turns the desktop off there (the home folder itself): Grassfield's is ~/Desktop then (shell/desktop/IconsLogic.js, desktopDir).
+        if (o.location == QStandardPaths::DesktopLocation && folder == QDir::cleanPath(QDir::homePath()))
+            folder += QLatin1Char('/') + name;
+        return QDir::cleanPath(path) == folder ? tr(o.name) : name;
     }
     return name;
 }

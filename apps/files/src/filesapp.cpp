@@ -1298,9 +1298,14 @@ void FilesApp::open(const QList<QUrl> &urls)
     // Several documents of one application open together: ten pictures are one Viewer with ten files, not ten windows.
     QStringList order;
     QHash<QString, QList<QUrl>> together;
-    if (allowed.size() > 1) {
+    // An application chosen a moment ago (Change All…): KDE's index of the applications, which KIO asks, still names the former one.
+    const auto justChosen = [this](const QUrl &url) {
+        const auto chosen = m_chosenDefaults.constFind(mimeTypeOf(url));
+        return chosen != m_chosenDefaults.cend() && !chosen->second.hasExpired();
+    };
+    if (allowed.size() > 1 || !m_chosenDefaults.isEmpty()) {
         for (const QUrl &url : std::as_const(allowed)) {
-            const KService::Ptr service = url.isLocalFile() && QFileInfo(url.toLocalFile()).isFile() ? KApplicationTrader::preferredService(mimeTypeOf(url)) : KService::Ptr();
+            const KService::Ptr service = url.isLocalFile() && QFileInfo(url.toLocalFile()).isFile() ? KService::serviceByStorageId(defaultApplication(mimeTypeOf(url))) : KService::Ptr();
             if (!service || service->desktopEntryName() == QLatin1String("org.grassfield.files"))
                 continue; // a folder, an item on a server, a type with no application: each opens by itself, below
             const QString id = service->storageId();
@@ -1311,7 +1316,7 @@ void FilesApp::open(const QList<QUrl> &urls)
     }
     for (const QString &id : std::as_const(order)) {
         const QList<QUrl> group = together.value(id);
-        if (group.size() < 2)
+        if (group.size() < 2 && !justChosen(group.first()))
             continue;
         allowed.removeIf([&group](const QUrl &url) { return group.contains(url); });
         openWithChecked(id, group, group); // decided above, item by item: no sheet

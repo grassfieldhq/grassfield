@@ -54,6 +54,8 @@ public:
             return QString();
         if (qstrcmp(source, "Downloads") == 0)
             return QStringLiteral("Téléchargements");
+        if (qstrcmp(source, "Desktop") == 0)
+            return QStringLiteral("Bureau");
         return qstrcmp(source, "Pictures") == 0 ? QStringLiteral("Images") : QString();
     }
 };
@@ -68,7 +70,7 @@ protected:
         for (const char *name : {"Downloads", "Photos", "work/Downloads"})
             ASSERT_TRUE(home.mkpath(QString::fromLatin1(name)));
         m_userDirs = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/user-dirs.dirs");
-        write(m_userDirs, "XDG_DOWNLOAD_DIR=\"$HOME/Downloads\"\nXDG_PICTURES_DIR=\"$HOME/Photos\"\n");
+        write(m_userDirs, "XDG_DOWNLOAD_DIR=\"$HOME/Downloads\"\nXDG_PICTURES_DIR=\"$HOME/Photos\"\nXDG_DESKTOP_DIR=\"$HOME/\"\n");
         QCoreApplication::installTranslator(&m_french);
     }
     void TearDown() override
@@ -95,6 +97,9 @@ TEST_F(ShownNames, APersonsFolderHasOneName)
         << "another folder of that name keeps it";
     EXPECT_EQ(FileLogic::shownFolderName(home + QStringLiteral("/Photos"), QStringLiteral("Photos")), QStringLiteral("Photos"))
         << "a name the person chose stays";
+
+    EXPECT_EQ(FileLogic::shownFolderName(home + QStringLiteral("/Desktop"), QStringLiteral("Desktop")), QStringLiteral("Bureau"))
+        << "Omarchy's list says the home folder: the desktop's own rule";
 
     const auto segments = FileLogic::pathSegments(QUrl::fromLocalFile(home + QStringLiteral("/Downloads/work")), home, QStringLiteral("Computer"), QStringLiteral("Trash"));
     ASSERT_EQ(segments.size(), 3);
