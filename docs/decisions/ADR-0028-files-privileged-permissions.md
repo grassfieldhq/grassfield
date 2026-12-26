@@ -4,6 +4,7 @@ Proposed (integrator, under owner delegation D-5). The unprivileged part is appl
 privileged part needs an `opus` reviewer PASS on this ADR before any of its code is written, then on that code
 (privileged action, master-prompt R12 spirit). Revised 2026-10-26 after the first opus review (FAIL; see "Review
 history") · Date: 2026-10-26 · Decider: integrator
+Amended by ADR-0092 (2026-12-26): its privileged part (option 2) is replaced by one thing, taking ownership; nothing else of it is built.
 
 ## Context
 - Owner goal (2026-10-26, `docs/specs/files.md` FP-60, FP-61): in Get Info, the owner, the group and the permissions can be
