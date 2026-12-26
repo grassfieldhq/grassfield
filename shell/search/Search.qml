@@ -14,6 +14,7 @@ import "Calc.js" as Calc
 import "Commands.js" as Commands
 import "ClipboardView.js" as ClipView
 import "Details.js" as Details
+import "Why.js" as WhyJs
 import "Files.js" as Files
 import "Filters.js" as Filters
 import "KeyedRows.js" as KeyedRows
@@ -353,6 +354,8 @@ Scope {
         }, lockAvailable),
         // S1, S3, S6: system extras, window commands for the window Search opened over, and the Control Center toggles.
         builtins.entries,
+        // The diagnosis (ADR-0094 D-11): it opens beside the results.
+        why.entries,
         // X2: the user's script commands (nothing runs before the approval gate, X7).
         scripts.entries
     ])
@@ -365,6 +368,22 @@ Scope {
         screenName: root.screenName
         onStartSaver: root.startScreenSaver()
     }
+
+    Why {
+        id: why
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+        }
+        onChanged: patch => root.updateDetail(why.levelId, patch)
+        model: root.localModel.model
+        onAsked: text => root.putQuestion({text: text, quick: true}, why.levelId, text => why.wording(text), (how, text) => why.worded(how, text, root.endText(how, text === "")))
+        onLeft: root.hide()
+    }
+
+    // Its level closed: nothing goes on being measured.
+    onDetailsChanged: if (why.running && !details.some(l => l.id === why.levelId))
+        why.stop()
 
     Scripts {
         id: scripts
@@ -412,6 +431,10 @@ Scope {
 
         let apps = showApps && q !== "" ? Ranking.rank(appRecords, q, usage, 8) : [];
         let cmds = showCommands && q !== "" ? Commands.match(commandRegistry, q) : [];
+        // A sentence that asks why the computer is slow: the diagnosis comes first, whatever its words are.
+        const diagnosis = showCommands && WhyJs.asks(q) ? Commands.find(commandRegistry, "sys.why") : null;
+        if (diagnosis !== null)
+            cmds = [{cmd: diagnosis, score: Infinity}].concat(cmds.filter(c => c.cmd.id !== diagnosis.id));
         let pages = showSettings && q !== "" ? SettingsPages.match(settingsPageList, q) : [];
         // A command and a Settings page that read the same are one row, the command (the action wins; the page is one click
         // away in Settings). In French the page is "Écran verrouillé" and the command "Verrouiller l’écran": both stay.
@@ -609,7 +632,8 @@ Scope {
             return;
         case "command":
             // A script command stays open: nothing runs until the runner is connected (X7), and Search says why under the rows.
-            if (isScript(item.command)) {
+            // The diagnosis answers here.
+            if (isScript(item.command) || item.command === "sys.why") {
                 runCommand(item.command);
                 return;
             }
@@ -826,10 +850,10 @@ Scope {
     function showDetails(next: var): void {
         ringDetail(-1);
         detailCopied = false;
-        if (!next.some(l => l.id === "ask")) {
+        if (question !== null && !next.some(l => l.id === question.level))
             dropQuestion();
+        if (!next.some(l => l.id === "ask"))
             askedText = "";
-        }
         details = next;
     }
 
@@ -857,10 +881,11 @@ Scope {
             if (question !== null)
                 question.handle.stop();
             return;
-        case "again":
-            askModel(askedText);
-            return;
         }
+        if (detail.id === why.levelId)
+            why.action(id);
+        else if (id === "again")
+            askModel(askedText);
     }
 
     // Copies the text and keeps the view open, as the Clipboard view's Copy does (CB-8); `paste`: then closes Search and pastes it into
@@ -923,7 +948,7 @@ Scope {
         }
     }
 
-    // The question being answered: {handle, answer}, null when none is. A new question, its view closed, Search closed and the lock
+    // The question being answered: {handle, answer, level (the view it writes in), shown(text), ended(why, text)}, null when none is. A new question, its view closed, Search closed and the lock
     // each end it, and nothing it still sends is read.
     property var question: null
     // The text of the last one, for Try Again (the view's title is shortened).
@@ -937,10 +962,9 @@ Scope {
             q.handle.stop();
     }
 
-    // Puts `text` to the model and shows its answer as it comes. Only from the Ask row and from Try Again, each showing the text.
+    // Shows the view of a question of the person's and puts it to the model. Only from the Ask row and from Try Again, each showing the text.
     function askModel(text: string): void {
-        const model = localModel.model;
-        if (model === "" || SessionState.refuses("search"))
+        if (localModel.model === "" || SessionState.refuses("search"))
             return;
         dropQuestion();
         if (!openDetail({
@@ -952,22 +976,29 @@ Scope {
             actions: [{id: "stop", text: qsTr("Stop")}]
         }))
             return;
-        const q = {handle: null, answer: ""};
         askedText = text;
+        putQuestion({text: text}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded(why, text));
+    }
+
+    // Puts `request` ({text, quick}, LocalModel.js) to the model of this computer; its answer goes to the open level `level`: `shown` as it
+    // comes, `ended` once, with how it ended (`endText` says it).
+    function putQuestion(request: var, level: string, shown: var, ended: var): void {
+        const q = {handle: null, answer: "", level: level, shown: shown, ended: ended};
+        dropQuestion();
         question = q;
-        const handle = localModel.ask(text, {
+        const handle = localModel.ask(request, {
             piece: piece => {
                 if (root.question !== q)
                     return;
                 q.answer += piece;
                 if (q.answer.length > Details.MAX_TEXT)
-                    root.answerEnded("long");
+                    root.questionEnded("long");
                 else if (!askPaint.running)
                     askPaint.start();
             },
             end: why => {
                 if (root.question === q)
-                    root.answerEnded(why);
+                    root.questionEnded(why);
             }
         });
         // It may have ended at once (Ollama gone since the row was drawn).
@@ -982,16 +1013,22 @@ Scope {
         onTriggered: {
             const text = root.question !== null ? Ask.shown(root.question.answer, true) : "";
             if (text !== "")
-                root.updateDetail("ask", {text: text, message: ""});
+                root.question.shown(text);
         }
     }
 
-    // The answer ended, `why` as LocalModel.js says it, or "long" (more than the view holds). What came is kept, whatever the end.
-    function answerEnded(why: string): void {
+    // The answer ended, `why` as LocalModel.js says it, or "long" (more than the view holds).
+    function questionEnded(why: string): void {
         const text = Ask.shown(question.answer);
+        const ended = question.ended;
         dropQuestion();
+        ended(why, text);
+    }
+
+    // How an answer ended, in words, "" when there is nothing to say.
+    function endText(why: string, empty: bool): string {
         const told = {
-            done: text === "" ? qsTr("The model gave no answer") : "",
+            done: empty ? qsTr("The model gave no answer") : "",
             stopped: qsTr("Stopped"),
             long: qsTr("The answer is too long: this is its start"),
             absent: qsTr("Ollama isn’t running on this computer any more"),
@@ -1000,6 +1037,11 @@ Scope {
             silent: qsTr("The model stopped answering"),
             cut: qsTr("The answer was interrupted")
         };
+        return told[why] ?? qsTr("The model could not answer");
+    }
+
+    // What came is kept, whatever the end.
+    function answerEnded(why: string, text: string): void {
         const actions = [];
         if (text !== "") {
             actions.push({id: "copy", text: qsTr("Copy")});
@@ -1011,7 +1053,7 @@ Scope {
         updateDetail("ask", {
             text: text,
             state: why === "done" && text !== "" || why === "stopped" || why === "long" ? "done" : "failed",
-            message: told[why] ?? qsTr("The model could not answer"),
+            message: endText(why, text === ""),
             actions: actions
         });
     }

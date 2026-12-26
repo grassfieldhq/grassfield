@@ -46,12 +46,11 @@ Scope {
         };
     }
 
-    // LocalModel.js's `ask`.
-    function ask(text: string, on: var): var {
-        return detector.ask({
-            model: root.model,
-            text: text
-        }, on);
+    // LocalModel.js's `ask`. `request`: {text, quick (no reasoning first)}.
+    function ask(request: var, on: var): var {
+        return detector.ask(Object.assign({}, request, {
+            model: root.model
+        }), on);
     }
 
     readonly property var detector: Ollama.create({

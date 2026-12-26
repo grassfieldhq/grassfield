@@ -20429,6 +20429,217 @@
     </message>
 </context>
 <context>
+    <name>Why</name>
+    <message>
+        <source>Why Is It Slow?</source>
+        <translation>Pourquoi est-ce lent&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Measures this computer</source>
+        <translation>Mesure cet ordinateur</translation>
+    </message>
+    <message>
+        <source>slow</source>
+        <translation>lent</translation>
+    </message>
+    <message>
+        <source>lag</source>
+        <translation>ralentissement</translation>
+    </message>
+    <message>
+        <source>diagnosis</source>
+        <translation>diagnostic</translation>
+    </message>
+    <message>
+        <source>speed</source>
+        <translation>vitesse</translation>
+    </message>
+    <message>
+        <source>Measured on this computer</source>
+        <translation>Mesuré sur cet ordinateur</translation>
+    </message>
+    <message numerus="yes">
+        <source>Measuring for %n seconds…</source>
+        <translation>
+            <numerusform>Mesure pendant %n&#xa0;seconde…</numerusform>
+            <numerusform>Mesure pendant %n&#xa0;secondes…</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Measure Again</source>
+        <translation>Mesurer à nouveau</translation>
+    </message>
+    <message>
+        <source>This computer could not be measured</source>
+        <translation>Cet ordinateur n’a pas pu être mesuré</translation>
+    </message>
+    <message>
+        <source>Open Activity</source>
+        <translation>Ouvrir Activité</translation>
+    </message>
+    <message>
+        <source>Open Storage</source>
+        <translation>Ouvrir Stockage</translation>
+    </message>
+    <message>
+        <source>Open Battery</source>
+        <translation>Ouvrir Batterie</translation>
+    </message>
+    <message>
+        <source>Open Energy</source>
+        <translation>Ouvrir Énergie</translation>
+    </message>
+    <message>
+        <source>Open Network</source>
+        <translation>Ouvrir Réseau</translation>
+    </message>
+    <message>
+        <source>Open Wi-Fi</source>
+        <translation>Ouvrir Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Explain</source>
+        <translation>Expliquer</translation>
+    </message>
+    <message>
+        <source>%1 is reading the measures…</source>
+        <comment>a model&apos;s name</comment>
+        <translation>%1 lit les mesures…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>In plain words, by %1 (a model can be wrong)</source>
+        <comment>a model&apos;s name</comment>
+        <translation>En clair, par %1 (un modèle peut se tromper)</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <comment>a measure, for example 87%</comment>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>The system</source>
+        <translation>Le système</translation>
+    </message>
+    <message>
+        <source>%1 is not responding.</source>
+        <translation>%1 ne répond pas.</translation>
+    </message>
+    <message>
+        <source>Programs wait for memory %1 of the time (a problem from %2).</source>
+        <translation>Les programmes attendent la mémoire %1 du temps (un problème à partir de %2).</translation>
+    </message>
+    <message>
+        <source>%1 uses the most: about %2.</source>
+        <translation>%1 en utilise le plus&#xa0;: environ %2.</translation>
+    </message>
+    <message>
+        <source>%1 of the memory is left (a problem below %2).</source>
+        <translation>Il reste %1 de la mémoire (un problème sous %2).</translation>
+    </message>
+    <message>
+        <source>The processor is busy at %1 (a problem from %2).</source>
+        <translation>Le processeur est occupé à %1 (un problème à partir de %2).</translation>
+    </message>
+    <message>
+        <source>%1 takes %2 of it.</source>
+        <translation>%1 en prend %2.</translation>
+    </message>
+    <message>
+        <source>The processor is hot and slows itself down.</source>
+        <translation>Le processeur est trop chaud et se ralentit lui-même.</translation>
+    </message>
+    <message>
+        <source>Programs wait for the disk %1 of the time (a problem from %2).</source>
+        <translation>Les programmes attendent le disque %1 du temps (un problème à partir de %2).</translation>
+    </message>
+    <message>
+        <source>%1 reads and writes the most: %2 per second.</source>
+        <translation>%1 lit et écrit le plus&#xa0;: %2 par seconde.</translation>
+    </message>
+    <message>
+        <source>The disk is almost full: %1 free of %2 (a problem below %3).</source>
+        <translation>Le disque est presque plein&#xa0;: %1 libres sur %2 (un problème sous %3).</translation>
+    </message>
+    <message>
+        <source>%1 keeps one processor core busy at %2 (a problem from %3). It can be slow while the rest is not.</source>
+        <translation>%1 occupe un cœur du processeur à %2 (un problème à partir de %3). Ce programme peut être lent alors que le reste ne l’est pas.</translation>
+    </message>
+    <message>
+        <source>Low Power Mode is on: the processor runs slower.</source>
+        <translation>Le mode économie d’énergie est activé&#xa0;: le processeur tourne moins vite.</translation>
+    </message>
+    <message>
+        <source>This computer is not connected to the internet: pages and downloads wait.</source>
+        <translation>Cet ordinateur n’est pas connecté à Internet&#xa0;: les pages et les téléchargements attendent.</translation>
+    </message>
+    <message>
+        <source>The Wi-Fi signal is weak: %1 (a problem below %2). Pages and downloads can be slow.</source>
+        <translation>Le signal Wi-Fi est faible&#xa0;: %1 (un problème sous %2). Les pages et les téléchargements peuvent être lents.</translation>
+    </message>
+    <message>
+        <source>%1 closed unexpectedly in the last hour.</source>
+        <translation>%1 s’est fermé de façon inattendue dans la dernière heure.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 closed unexpectedly %n times in the last hour.</source>
+        <translation>
+            <numerusform>%1 s’est fermé %n&#xa0;fois de façon inattendue dans la dernière heure.</numerusform>
+            <numerusform>%1 s’est fermé %n&#xa0;fois de façon inattendue dans la dernière heure.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Nothing that slows this computer down was found.</source>
+        <translation>Aucune cause de lenteur n’a été trouvée.</translation>
+    </message>
+    <message>
+        <source>One thing can slow this computer down:</source>
+        <translation>Une chose peut ralentir cet ordinateur&#xa0;:</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n things can slow this computer down:</source>
+        <translation>
+            <numerusform>%n&#xa0;chose peut ralentir cet ordinateur&#xa0;:</numerusform>
+            <numerusform>%n&#xa0;choses peuvent ralentir cet ordinateur&#xa0;:</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Memory used: %1 of %2</source>
+        <translation>Mémoire utilisée&#xa0;: %1 sur %2</translation>
+    </message>
+    <message>
+        <source>Processor: %1</source>
+        <translation>Processeur&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Waiting for memory: %1 of the time</source>
+        <translation>Attente de la mémoire&#xa0;: %1 du temps</translation>
+    </message>
+    <message>
+        <source>Waiting for the disk: %1 of the time</source>
+        <translation>Attente du disque&#xa0;: %1 du temps</translation>
+    </message>
+    <message>
+        <source>Free space: %1 of %2</source>
+        <translation>Espace libre&#xa0;: %1 sur %2</translation>
+    </message>
+    <message>
+        <source>Measures</source>
+        <translation>Mesures</translation>
+    </message>
+</context>
+<context>
     <name>WidgetGallery</name>
     <message>
         <source>Widget gallery</source>

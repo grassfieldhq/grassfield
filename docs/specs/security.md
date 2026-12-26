@@ -274,15 +274,17 @@ The one path by which a text typed in the shell reaches another program's model.
 - **To whom:** every listener on the port must belong to the user or to the system account `ollama`. Read for each look and **again right
   before each question**: another local user who took the port in between gets nothing. A listener that changes in the few milliseconds
   between that reading and the connection is not seen (residual).
-- **What:** the model's name and the text on the row. On the standard input of `curl`, never in an argument; never in the journal.
+- **What:** the model's name and the text on the row; for **Explain** (`docs/specs/diagnosis.md` section 2, slice 3.2), the findings that are on
+  the screen, with the names of programs they hold, and what to do with them. On the standard input of `curl`, never in an argument; never in the journal.
 - **No redirect is followed** (`--max-redirs 0`), so a listener that passed the check cannot pass the text on through the shell. What Ollama
   itself does with it is Ollama's; models it runs elsewhere are refused (spec command-palette, spike A1).
 - **Only the person asks.** The row is never selected by itself, and no IPC function runs a row, in any session (the hooks that fill
-  the field, `open` and `query`, are for development only). ↓ then Return, or a click, sends the text that is on the row.
+  the field, `open` and `query`, are for development only). ↓ then Return, or a click, sends the text that is on the row. Explain is a button of the diagnosis, reached the same two ways.
 - **What comes back** is plain text without control characters or bidirectional overrides, at most 64 KiB, never run, copied or pasted
   without a button. Paste goes through ADR-0034's checks (same window, still open, no other surface).
 - **The lock** ends the question, closes the view and forgets both.
-- **Tests:** `tests/unit/tst_searchlocalmodel.qml`, `tests/shell/search_ask.sh` (proxy, redirect, body, connection closed at each end).
+- **Tests:** `tests/unit/tst_searchlocalmodel.qml`, `tests/shell/search_ask.sh` (proxy, redirect, body, connection closed at each end),
+  `tests/shell/search_explain.sh` (the same for Explain).
 
 ### Private sockets of the security modules (not Quickshell IPC)
 Grassfield processes that serve the security modules over a Unix socket of their own, outside `qs ipc` (ADR-0035

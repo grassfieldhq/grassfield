@@ -4,7 +4,8 @@
 
 One line of JSON in LOG for each thing seen: {"at": "ollama" | "proxy" | "elsewhere", "path", "body"}, and {"at": "closed"} when the
 asker went away before the end of an answer. What the question holds chooses the answer: "slow" says one word then waits, "redirect"
-answers 307 to ELSEWHERE_PORT, "memory" answers Ollama's error, "cut" stops in the middle. `lo` brings the loopback up first (a new
+answers 307 to ELSEWHERE_PORT, "memory" answers Ollama's error, "cut" stops in the middle. The words of Explain
+(tests/shell/search_explain.sh, a request with `think`) always hold "slow": only "Snail" makes those wait. `lo` brings the loopback up first (a new
 network namespace starts without it). Prints "ready" once the three listen.
 """
 import fcntl
@@ -75,7 +76,7 @@ def handler(name):
             self.send_header("Transfer-Encoding", "chunked")
             self.end_headers()
             self.chunk("Un **lac**")
-            if "slow" in body:
+            if "Snail" in body or "slow" in body and "think" not in json.loads(body):
                 # The asker's end of the connection becomes readable, and empty, when it closes.
                 if select.select([self.connection], [], [], 20)[0] and self.connection.recv(1) == b"":
                     log(at="closed")
