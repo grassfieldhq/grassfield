@@ -120,7 +120,7 @@ compile() {
 
 defs=()
 mocs=()
-for h in foldermodel placesmodel filesapp tagsearch filesearch savedsearches archivejob recents kioprompts applicationchooser diskprobe programlaunch fskind foldercount listingmodel glancelink filesinstance trashage factsreader picturejob renamebatch useractions actionjob; do
+for h in foldermodel placesmodel filesapp tagsearch filesearch savedsearches archivejob recents kioprompts applicationchooser diskprobe programlaunch fskind foldercount listingmodel glancelink filesinstance templates trashage factsreader picturejob renamebatch useractions actionjob; do
   "$moc" "${kf_includes[@]}" "$here/src/$h.h" -o "$out/moc_files_$h.cpp"
   mocs+=("$out/moc_files_$h.cpp")
 done
