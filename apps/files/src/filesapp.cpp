@@ -1505,10 +1505,15 @@ void FilesApp::openFromServer(const QUrl &url, const QString &storageId)
     connect(fetch, &ServerDocumentFetch::started, this, [this](KJob *job, const QUrl &from) {
         track(job, tr("Opening “%1”…").arg(FileLogic::displayName(from.fileName())), tr("Opening"), {from});
     });
-    fetch->fetch(url, [this, fetch, url, storageId](const QString &path, KJob *) {
+    fetch->fetch(url, [this, fetch, url, storageId](const QString &path, KJob *failed) {
         fetch->deleteLater();
-        if (!path.isEmpty()) // else track() has said why
+        if (!path.isEmpty()) {
             openCopy(path, url, storageId);
+        } else if (!failed || !failed->error()) { // else track() has said why
+            OperationError::Facts facts;
+            facts.item = url.fileName();
+            emit operationFailed(OperationError::sentence(KIO::ERR_CANNOT_WRITE, facts));
+        }
     });
 }
 
@@ -3468,7 +3473,7 @@ void FilesApp::publishJobs()
         activities.insert(QStringLiteral("copy-%1").arg(p.id), a);
     }
     // A long operation is not cut by the automatic sleep; one that waits for the person is no reason to stay awake (S2-23).
-    m_sleep.hold(runs, rows.isEmpty() ? QString() : titleOf(rows.first()));
+    m_sleep.hold(runs);
     if (m_ongoing)
         m_ongoing->sync(activities);
     if (list == m_jobList)

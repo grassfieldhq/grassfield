@@ -15373,6 +15373,10 @@
         <translation>Horloge mondiale</translation>
     </message>
     <message>
+        <source>Weather from wttr.in, for the place of each city, asked only while the list is open.</source>
+        <translation>Météo de wttr.in, pour le lieu de chaque ville, demandée seulement pendant que la liste est ouverte.</translation>
+    </message>
+    <message>
         <source>Choosing which app may show an item is not available: this switch covers all of them.</source>
         <translation>Choisir app par app n’est pas possible&#xa0;: cet interrupteur les couvre toutes.</translation>
     </message>
@@ -20671,6 +20675,18 @@
         <translation>Réessayer</translation>
     </message>
     <message>
+        <source>Waiting for its own network</source>
+        <translation>En attente de son réseau</translation>
+    </message>
+    <message>
+        <source>On this network, another computer could pass for “%1”. “%2” waits, safe on this computer, until you are back on its network.</source>
+        <translation>Sur ce réseau, un autre ordinateur peut se faire passer pour «&#xa0;%1&#xa0;». «&#xa0;%2&#xa0;» reste à l’abri ici jusqu’à votre retour sur son réseau.</translation>
+    </message>
+    <message>
+        <source>Send to %1 Anyway</source>
+        <translation>Envoyer à&#xa0;%1 quand même</translation>
+    </message>
+    <message>
         <source>Someone else changed this document</source>
         <translation>Quelqu’un d’autre a modifié ce document</translation>
     </message>
@@ -21264,6 +21280,10 @@
     <message>
         <source>Files</source>
         <translation>Fichiers</translation>
+    </message>
+    <message>
+        <source>Files is still working on your items</source>
+        <translation>Fichiers travaille encore sur vos éléments</translation>
     </message>
 </context>
 <context>

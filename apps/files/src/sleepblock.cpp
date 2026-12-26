@@ -19,7 +19,7 @@ SleepBlock::SleepBlock(const QDBusConnection &bus, const QString &service, QObje
 {
 }
 
-void SleepBlock::hold(bool on, const QString &why)
+void SleepBlock::hold(bool on)
 {
     m_wanted = on;
     if (!on) {
@@ -33,7 +33,8 @@ void SleepBlock::hold(bool on, const QString &why)
         return;
     m_asking = true;
     QDBusMessage call = QDBusMessage::createMethodCall(m_service, QStringLiteral("/org/freedesktop/login1"), QStringLiteral("org.freedesktop.login1.Manager"), QStringLiteral("Inhibit"));
-    call << QStringLiteral("sleep") << QCoreApplication::translate("SleepBlock", "Files") << why << QStringLiteral("block");
+    call << QStringLiteral("sleep") << QCoreApplication::translate("SleepBlock", "Files")
+         << QCoreApplication::translate("SleepBlock", "Files is still working on your items") << QStringLiteral("block");
     auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(call), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();

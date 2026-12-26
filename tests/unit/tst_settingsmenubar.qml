@@ -177,7 +177,13 @@ TestCase {
             const row = rowOf(box);
             verify(row && row.check, title + ": a check row");
             compare(box.mapToItem(row, 0, 0).x, Tokens.settingsRowInset);
-            compare(row.height, Tokens.settingsRowHeight + 1);
+            // World Clock says where its weather comes from, under its name.
+            if (key === "menubar.showWorldClock") {
+                verify(row.subtitle.indexOf("wttr.in") >= 0, row.subtitle);
+                verify(row.height > Tokens.settingsRowHeight + 1);
+            } else {
+                compare(row.height, Tokens.settingsRowHeight + 1);
+            }
             verify(row.symbol !== "", title + ": its symbol, on no tile");
             // World Clock is off until it is asked for: it takes room, and its weather asks a service on the Internet.
             const on = key !== "menubar.showWorldClock";

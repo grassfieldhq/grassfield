@@ -72,20 +72,20 @@ TEST(FilesAway, TheSleepLockIsHeldWhileAnOperationRunsAndNoLonger)
         GTEST_SKIP() << "no session bus";
     {
         SleepBlock block(QDBusConnection::sessionBus(), QStringLiteral("org.grassfield.Test.login1"));
-        block.hold(true, QStringLiteral("Copying “film.mkv”"));
-        block.hold(true, QStringLiteral("Copying “film.mkv”")); // each time the rows are published
+        block.hold(true);
+        block.hold(true); // each time the rows are published
         ASSERT_TRUE(waitFor([&] { return block.held(); }));
         ASSERT_EQ(logind.calls.size(), 1) << "asked once";
         EXPECT_EQ(logind.calls.first().member(), QStringLiteral("Inhibit"));
         const QVariantList arguments = logind.calls.first().arguments();
         ASSERT_EQ(arguments.size(), 4);
         EXPECT_EQ(arguments.at(0).toString(), QStringLiteral("sleep"));
-        EXPECT_EQ(arguments.at(2).toString(), QStringLiteral("Copying “film.mkv”"));
+        EXPECT_EQ(arguments.at(2).toString(), QStringLiteral("Files is still working on your items")) << "every account reads it: no name of a file";
         EXPECT_EQ(arguments.at(3).toString(), QStringLiteral("block"));
         block.hold(false);
         EXPECT_FALSE(block.held()) << "a question, or the end: the computer may sleep";
         // Ended before logind had answered: the lock is not kept.
-        block.hold(true, QStringLiteral("x"));
+        block.hold(true);
         block.hold(false);
         ASSERT_TRUE(waitFor([&] { return logind.calls.size() == 2; }));
         waitFor([] { return false; }, 100);

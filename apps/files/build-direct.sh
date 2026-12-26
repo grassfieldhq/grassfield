@@ -119,7 +119,7 @@ done
 "$moc" "$here/../ongoing.h" -o "$out/moc_files_ongoing.cpp"
 mocs+=("$out/moc_files_ongoing.cpp")
 compile "$out/files-core-obj" "$here/src/filesapp.cpp" "$here/src/foldermodel.cpp" "$here/src/placesmodel.cpp" "$here/src/diskprobe.cpp" "$here/src/volumelogic.cpp" \
-  "$here/src/operationerror.cpp" "$here/src/serverdocuments.cpp" "$here/src/desktopnotice.cpp" "$here/src/undobook.cpp" "$here/src/sleepblock.cpp" \
+  "$here/src/operationerror.cpp" "$here/src/networkplace.cpp" "$here/src/serverdocuments.cpp" "$here/src/desktopnotice.cpp" "$here/src/undobook.cpp" "$here/src/sleepblock.cpp" \
   "$here/src/imageproviders.cpp" "$here/src/filelogic.cpp" "$here/src/launchguard.cpp" "$here/src/programlaunch.cpp" "$here/src/taglogic.cpp" "$here/src/tagstore.cpp" \
   "$here/src/tagsearch.cpp" "$here/src/searchlogic.cpp" "$here/src/navlogic.cpp" "$here/src/placesymbols.cpp" "$here/src/renamelogic.cpp" "$here/src/archivelogic.cpp" "$here/src/batchops.cpp" "$here/src/archivejob.cpp" "$here/src/permissionlogic.cpp" "$here/src/filesearch.cpp" "$here/src/savedsearches.cpp" "$here/src/applicationslogic.cpp" "$here/src/appicons.cpp" "$here/src/folderstylelogic.cpp" "$here/src/folderstylestore.cpp" "$here/src/folderviews.cpp" "$here/src/imagerotate.cpp" "$here/src/imagesize.cpp" "$here/src/recents.cpp" \
   "$here/src/kioprompts.cpp" "$here/src/documentindex.cpp" "$here/src/kiopromptlogic.cpp" "$here/src/applicationchooser.cpp" "$here/src/fskind.cpp" "$here/src/workers.cpp" "${mocs[@]}"
