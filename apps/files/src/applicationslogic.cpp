@@ -258,6 +258,7 @@ QString vendorOf(const QString &id)
 QStringList defaultHelperIds()
 {
     return {QStringLiteral("avahi-discover"), QStringLiteral("bssh"), QStringLiteral("bvnc"), QStringLiteral("lstopo"),
+            QStringLiteral("omarchy-browser"),
             QStringLiteral("org.fcitx.Fcitx5"), QStringLiteral("org.fcitx.fcitx5-qt5-gui-wrapper"),
             QStringLiteral("org.fcitx.fcitx5-qt6-gui-wrapper"), QStringLiteral("fcitx5-migrator")};
 }

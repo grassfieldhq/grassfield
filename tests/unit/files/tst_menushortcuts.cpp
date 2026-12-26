@@ -343,7 +343,8 @@ TEST(MenuShortcuts, EveryKeyOfTheMenuBarsIsRead)
             const QString shortcut = line.next().captured();
             for (auto key = text.globalMatch(shortcut); key.hasNext();) {
                 const QString sequence = key.next().captured(1);
-                if (sequence.isEmpty())
+                // The start of a key put together ("Ctrl+" + number) is no key.
+                if (sequence.isEmpty() || (sequence.endsWith(QLatin1Char('+')) && !sequence.endsWith(QLatin1String("++"))))
                     continue;
                 read++;
                 const QKeySequence keys(sequence);

@@ -16,7 +16,6 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <QMimeData>
-#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QThread>
@@ -149,12 +148,13 @@ TEST(ShownItems, ANewDayWritesTheDatesAgain)
     FolderModel model;
     model.setUrl(QUrl::fromLocalFile(dir.path()));
     ASSERT_TRUE(waitFor([&] { return !model.loading() && model.count() == 1; }));
-    QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+    QList<QList<int>> changed;
+    QObject::connect(&model, &QAbstractItemModel::dataChanged, &model, [&changed](const QModelIndex &, const QModelIndex &, const QList<int> &roles) { changed.append(roles); });
     model.lookAtDay();
-    EXPECT_EQ(changed.count(), 0) << "the same day";
+    EXPECT_TRUE(changed.isEmpty()) << "the same day";
     model.lookAtDay(QDate::currentDate().addDays(1));
-    ASSERT_EQ(changed.count(), 1);
-    EXPECT_TRUE(changed.at(0).at(2).value<QList<int>>().contains(int(FolderModel::ModifiedTextRole)));
+    ASSERT_EQ(changed.size(), 1);
+    EXPECT_TRUE(changed.first().contains(int(FolderModel::ModifiedTextRole)));
 }
 
 // A picture or a text copied in an app is pasted as a new file, under the desktop's names (A11-49); a name that is taken gets a number.
