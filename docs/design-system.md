@@ -353,7 +353,7 @@ above do not change. The windows' Hyprland shadows keep their pair (the composit
 ## 8. Motion
 
 Tokens: `motion.fast` 120, `normal` 220, `slow` 350, `panel` 650, `reducedMax` 100; curves `curveStandard`
-(0.2, 0, 0, 1), `curvePanel` (0.24, 0.24, 0.15, 1.04), `curveEnter` (0.32, 0.72, 0, 1), `curveExit` (0.4, 0, 1, 1).
+(0.2, 0, 0, 1), `curvePanel` (0.3, 0.9, 0.3, 1.08; an overshoot of about 1.7 %, owner decision Q-23), `curveEnter` (0.32, 0.72, 0, 1), `curveExit` (0.4, 0, 1, 1).
 New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350, `sproutOvershoot` 0.03, `sproutStiffness` 260, `sproutDamping` 0.82, `foldDuration` 220,
 `foldTravel` 330, `restoreDuration` 450, `overviewStagger` 70, `overviewOpen` 300.
 
@@ -1140,8 +1140,8 @@ Lot 6 (2026-12-02):
   the panel class (R-4.4.1); no surface changes. Updated with what they pinned: `tst_glassclasses`, `tst_mist`,
   `tst_glasstint`, `tst_materialshadow`, `tst_tokens`, `tst_pixelgrid`, `tst_glassrects`, `tst_sheetbuttons`,
   `contrast-roles.json`, the provenance ratchet (1130).
-- **Open**: the sprout's origin and rise (plugin); `motion.curvePanel`'s overshoot is 0.14 %, invisible (a visible 2 %
-  would change a curve sheets and banners share: an owner decision); the security host binds neither the transparency,
+- **Open**: the sprout's origin and rise (plugin); `motion.curvePanel`'s overshoot was 0.14 %, invisible (settled since:
+  about 1.7 %, owner decision Q-23); the security host binds neither the transparency,
   the Mist level nor the density (a pinned file: after the review); the screen saver keeps the old scrim and Inter
   clock (the SDDM greeter was dropped, Q-30); the
   words left by the lexicon pass: `bindings.lua` keeps "Notification Center", "Force Quit Applications" and "Activity

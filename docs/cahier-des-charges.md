@@ -24,6 +24,7 @@
   - la fenêtre active porte une ligne d'horizon (retirée le 12 décembre, Q-44) ;
   - les fichiers de règles et de design sont en anglais.
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
+- **Mises à jour du 26 décembre 2026** : deux règles suivent ce qui a été décidé et livré depuis. Le niveau Opaque est à 100 % (§ 5.2, Q-62 ; il était écrit à 0,97). « Quoi de neuf » est une alerte, son titre est en Inter gras (R-5.3.2, § 6.11 ; il était écrit en Fraunces).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -263,7 +264,7 @@ Image directrice : la brume du matin sur les plateaux, qui adoucit ce qui est de
 | Bord | Un pixel mat : Forêt à 14 % en clair, blanc à 10 % en sombre. Pas de reflet spéculaire. |
 | Profondeur | « Deux reliefs » : un plan proche plus dense et un plan lointain plus léger (par exemple un panneau et sa barre). |
 | Par surface | Une densité par classe : barre 0,66, Dock 0,60, barre latérale 0,72, panneau 0,80, menu 0,86, notification 0,84, overlay 0,55, verrouillage 0,38 (valeurs du clair ; le sombre est dans `mist.class*`). La teinte adaptative au fond d'écran et le réglage de transparence de l'ADR-0024 sont conservés. |
-| Niveaux | **Opaque** (= Réduire la transparence, 0,97, sans flou ni grain), **Brume** (par défaut), **Brume légère** (densités × 0,78, flou de 18 px), au choix dans Réglages › Apparence › Matériau. |
+| Niveaux | **Opaque** (= Réduire la transparence, 100 % opaque, sans flou ni grain, Q-62), **Brume** (par défaut), **Brume légère** (densités × 0,78, flou de 18 px), au choix dans Réglages › Apparence › Matériau. |
 | Contraste | Le test A2 s'applique à chaque niveau : 4,5:1 pour le texte, 3:1 pour les glyphes. Avec Augmenter le contraste, le grain est retiré, la densité augmente de 0,12 et le bord double. |
 | Performance | Profils Complet (3 passes de flou), Équilibré (2), Réduit (sans flou, teinte et grain gardés), mesurés par P3. Budget du grain : moins d'1 ms par image en 2560 × 1600. |
 
@@ -275,11 +276,11 @@ Image directrice : la brume du matin sur les plateaux, qui adoucit ce qui est de
 - **R-5.3.1** **Texte** : Inter (Inter Display à partir de 20 px quand aucun titre ne s'applique), avec le réglage d'approche dynamique existant.
 - **R-5.3.2** **Titres** : **Fraunces**. Elle sert pour :
   - l'horloge et l'écran de verrouillage ;
-  - les titres de pages (Réglages, Store, À propos, Quoi de neuf) ;
+  - les titres de pages (Réglages, Store, À propos) ;
   - le premier démarrage ;
   - la marque.
 
-  Elle n'est jamais utilisée pour le texte courant, les menus, les contrôles, les tableaux, la Recherche ou la barre de menus.
+  Elle n'est jamais utilisée pour le texte courant, les menus, les contrôles, les tableaux, les alertes (« Quoi de neuf » en est une, § 6.11), la Recherche ou la barre de menus.
 - **R-5.3.3** Points à vérifier au lot 1 :
   - licence OFL ;
   - police variable de préférence ;
@@ -373,7 +374,7 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 L'assistant relève de l'ISO (ADR-0045). La maquette en sept étapes sert de référence à ce travail ; elle n'est pas requise pour la 1.0 du shell.
 
 ### 6.11 Quoi de neuf
-Après une mise à jour, une fenêtre présente les notes signées de `grassfield-notes.json` (ADR-0033) : titre en Fraunces, version, trois nouveautés, « Continuer ». Si les notes sont absentes ou invalides, elle ne s'affiche pas.
+Après une mise à jour, une fenêtre présente les notes signées de `grassfield-notes.json` (ADR-0033), sous la forme d'une alerte (design-system § 12.17) : le symbole, le titre en Inter gras, la version, trois nouveautés, « Continuer ». Si les notes sont absentes ou invalides, elle ne s'affiche pas.
 
 ### 6.12 Bureau et widgets
 - Les icônes du bureau ont des libellés lisibles sur tout fond : sombres sur un fond clair, blancs sur un fond sombre, selon la luminance du fond.

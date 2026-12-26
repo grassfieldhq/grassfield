@@ -29,7 +29,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   allowed apps.
 - **Le Fil / The Feed** opens from the clock in the menu bar (click), `Super+Ctrl+H` or IPC: a column `notification.centerWidth`
   wide at the right edge under the bar, every surface in it Mist of the notification class. It comes in from the screen's right
-  edge over `motion.panel` on `motion.curvePanel` (its control point 1.04 is the "slight overshoot" of R-7.7); under Reduce
+  edge over `motion.panel` on `motion.curvePanel` (its control point 1.08 is the "slight overshoot" of R-7.7, Q-23); under Reduce
   Motion it fades in where it stands within `motion.reducedMax` and its cards only fade (R-7.3). Closed, it leaves back towards
   that edge over `motion.normal` on `motion.curveExit` (lot D; under Reduce Motion a fade where it stands within
   `motion.reducedMax`): its content stays loaded and its layer mapped until the exit ends, while its input mask and keyboard

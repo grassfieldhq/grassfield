@@ -70,7 +70,7 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   `prewarm`): the first click only makes the instance, compiled types ready.
 - **Entrance** (R-7.7, design-system section 8): the panel comes in from the screen's right edge, the edge it stands against:
   it starts `entranceTravel` (its width and `quicksettings.edgeMargin`) to the right of its place and slides there over
-  `motion.panel` (650 ms) on `motion.curvePanel`, whose control point 1.04 is the section's "slight overshoot". The panel
+  `motion.panel` (650 ms) on `motion.curvePanel`, whose control point 1.08 is the section's "slight overshoot" (about 1.7 %, Q-23). The panel
   itself moves (its `x`), so its blur region and its grain follow it; its Mist is judged over its place at rest
   (`Material.backdropRect` = `QuickSettings.restRect`). Under Reduce Motion (R-7.3) it does not move: it fades in where it
   stands within `motion.reducedMax` (`Appearance.duration`).
