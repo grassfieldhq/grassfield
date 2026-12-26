@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Grassfield.Ui
@@ -74,11 +75,10 @@ TestCase {
     }
 
     function make(config, files, section) {
-        const backend = fakeBackend.createObject(testCase);
         const all = Object.assign({}, files || {});
         if (config !== null)
             all[testCase.configPath] = typeof config === "string" ? config : JSON.stringify(Object.assign({version: 1}, config));
-        backend.files = all;
+        const backend = fakeBackend.createObject(testCase, {files: all});
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/Main.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
         const win = createTemporaryObject(comp, testCase, {backend: backend, globalMenu: false, startSection: section});
