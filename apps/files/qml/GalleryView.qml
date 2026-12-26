@@ -82,6 +82,8 @@ FocusScope {
         height: Tokens.filesGalleryStripIconSize
         visible: false
         Drag.dragType: Drag.Automatic
+        // A thumbnail has its own size, up to twice the icon's: the picture dragged is the icon seen.
+        Drag.imageSourceSize: Qt.size(Tokens.filesGalleryStripIconSize, Tokens.filesGalleryStripIconSize)
         // No link: Wayland drag and drop has none (a drop proposing it is refused); Files makes an alias itself
         // for Option-Cmd (FilesApp.drop).
         Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
