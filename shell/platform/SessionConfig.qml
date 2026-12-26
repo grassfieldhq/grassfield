@@ -60,7 +60,7 @@ Singleton {
     }
 
     // The request's ticket (answered() names it), or 0 when there is no Hyprland to ask. `answerMs`: how long its answer may
-    // take (a display trial's reload gets longer than the input files': Tokens.settingsDisplayTrialAnswerMs).
+    // take (reading the Lua configuration takes longer than a blur push: Tokens.settingsDisplayTrialAnswerMs).
     function reload(why: string, answerMs: int): int {
         return root.ask(why, answerMs, false);
     }
@@ -129,11 +129,28 @@ Singleton {
         onLoadFailed: error => loadError = error
     }
 
+    // A choice about the keyboard, the pointer or an input method. A busy computer may leave the first request without an answer, and
+    // the choice without effect until the next session (seen with Sticky Keys): asked once more then.
+    property int inputTicket: 0
+    property bool inputAgain: false
+
+    function reloadInput(why: string): void {
+        root.inputAgain = true;
+        root.inputTicket = root.reload(why, Tokens.settingsDisplayTrialAnswerMs);
+    }
+
+    onAnswered: (ticket, ok) => {
+        if (ticket !== root.inputTicket || ok || !root.inputAgain)
+            return;
+        root.inputAgain = false;
+        root.inputTicket = root.reload("no answer, asked again", Tokens.settingsDisplayTrialAnswerMs);
+    }
+
     // Settings writes a file on every step of a slider: one reload once the writes settle.
     Timer {
         id: inputSettle
         interval: Tokens.settingsInputReloadMs
-        onTriggered: root.reload("input settings", Tokens.materialBlurAnswerMs)
+        onTriggered: root.reloadInput("input settings")
     }
 
     FileView {

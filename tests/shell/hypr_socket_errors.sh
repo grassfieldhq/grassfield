@@ -36,7 +36,8 @@ ui/i18n/build-direct.sh >/dev/null
 # the instance directory, so the request socket never came: the integrator's follow-up on #104). Only `reload` requests are
 # the probe's: anything else (a JSON query of Quickshell's Hyprland module) gets "[]" and is not counted. The reloads, in
 # order: the first is closed without an answer (a peer that hangs up), the second answers "ok", the third is held silent for
-# 2.5 s, past the probe's 1 s answer bound, then closed (a late hang-up on a socket judged already).
+# 2.5 s, past the probe's 1 s answer bound, then closed (a late hang-up on a socket judged already); the fourth and the fifth are
+# closed without an answer: a choice about the input is asked once more, and only once.
 cat >"$tmp/fake.py" <<'PY'
 import os, socket, sys, threading, time
 base, log, go = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -53,8 +54,8 @@ def handle(c):
     with lock:
         count += 1
         n = count
-    if n == 1:
-        c.close(); note("1 hangup")
+    if n in (1, 4, 5):
+        c.close(); note("%d hangup" % n)
     elif n == 2:
         c.sendall(b"ok"); c.close(); note("2 answered")
     else:
@@ -93,6 +94,6 @@ grep -q 'hypr-socket-errors: PASS' <<<"$res" || { fail=1; echo "$out" | tail -20
 if ((rc == 0)); then echo "PASS: hypr_socket_errors Quickshell exited 0 (no crash on the error paths)"
 else echo "FAIL: hypr_socket_errors Quickshell exited $rc (139 is a crash, 124 a hang)"; fail=1; fi
 seen=$(paste -sd';' "$tmp/connections.log" 2>/dev/null || true)
-if [[ $seen == "1 hangup;2 answered;3 late" ]]; then echo "PASS: hypr_socket_errors the fake saw the three connections in order (hang-up, answer, late hang-up)"
-else echo "FAIL: hypr_socket_errors the fake saw '$seen', not '1 hangup;2 answered;3 late'"; fail=1; fi
+if [[ $seen == "1 hangup;2 answered;3 late;4 hangup;5 hangup" ]]; then echo "PASS: hypr_socket_errors the fake saw the connections in order (hang-up, answer, late hang-up, a choice asked twice)"
+else echo "FAIL: hypr_socket_errors the fake saw '$seen', not the five it expects"; fail=1; fi
 exit $fail

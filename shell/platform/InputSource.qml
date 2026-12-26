@@ -145,7 +145,7 @@ QtObject {
             engine = "";
         // The keys are bound for a method when the configuration is read (bindings.lua): read again when the first one comes or the last goes.
         if (profileRead && had !== (engines.length > 0))
-            SessionConfig.reload("input methods", Tokens.materialBlurAnswerMs);
+            SessionConfig.reloadInput("input methods");
         profileRead = true;
     }
 
