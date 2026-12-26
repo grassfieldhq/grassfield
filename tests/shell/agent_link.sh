@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The channel of Act end to end (ADR-0094 D-6, docs/specs/act.md): the real AgentLink under the real Quickshell, offscreen, asked by
 # packaging/bin/grassfield-mcp through the real `qs ipc` and by peers that do not behave (agent_link.d/drive.py says what is checked);
-# then grassfield-mcp as the MCP server an agent starts (mcp.py).
+# then grassfield-mcp as the MCP server an agent starts (mcp.py), and the person's agreement (agreement.py).
 # Nothing here can reach a real shell: XDG_RUNTIME_DIR is the test's own. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -37,13 +37,19 @@ shell=$!
 for _ in {1..150}; do grep -q "agent-probe: ready" "$tmp/out" && break; sleep 0.1; done
 grep -q "agent-probe: ready, agents off" "$tmp/out" || { tail -n 20 "$tmp/out"; echo "FAIL: agent_link: the probe shell did not come up"; exit 1; }
 fail=0
-env "${common[@]}" GRASSFIELD_SHELL_DIR="$tmp/cfg" timeout 80 python3 -I tests/shell/agent_link.d/drive.py "$root/packaging/bin/grassfield-mcp" "$tmp/config/grassfield.json" "$tmp/cfg" || fail=1
-env "${common[@]}" GRASSFIELD_SHELL_DIR="$tmp/cfg" timeout 80 python3 -I tests/shell/agent_link.d/mcp.py "$root/packaging/bin/grassfield-mcp" "$tmp/config/grassfield.json" "$tmp/cfg" || fail=1
-if grep -qiE "zqx|open the door" "$tmp/out"; then
-  echo "FAIL: agent_link: the log holds what was asked, or by whom"
+for driver in drive mcp agreement; do
+  env "${common[@]}" GRASSFIELD_SHELL_DIR="$tmp/cfg" timeout 80 python3 -I "tests/shell/agent_link.d/$driver.py" "$root/packaging/bin/grassfield-mcp" "$tmp/config/grassfield.json" "$tmp/cfg" || fail=1
+done
+# One line per change or refusal: who, the tool, what became of it. No window, no app, no value.
+said='grassfield: agent "zqx-agent"( [a-z_]+: (done|failed|declined|unanswered)|: stopped by the person)$'
+if grep -iE "zqx|zqpaper|zqmail|open the door" "$tmp/out" | grep -vE "$said" | grep -q .; then
+  echo "FAIL: agent_link: the log holds more of a request than its tool, who asked and its end"
+  fail=1
+elif ! grep -qE "$said" "$tmp/out"; then
+  echo "FAIL: agent_link: a change is not in the log"
   fail=1
 else
-  echo "PASS: agent_link: nothing of a request is in the shell's log"
+  echo "PASS: agent_link: the log holds who asked, the tool and its end, and no more"
 fi
 ((fail == 0)) || grep -v hyprland.ipc "$tmp/out" | tail -n 15
 exit $fail

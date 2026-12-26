@@ -89,7 +89,9 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      (or the sweep) or the time, and the app's buttons (at most 3; a click sends the action and closes). The items are in the
      menu cycle and menu tracking. While the session is locked every item and the popover show "In Progress", the glyph and the
      progress only, and buttons do nothing. Optional for crowding, as Now Playing. At a moment, or after the pointer rests on
-     it, an item grows into its In Progress capsule (below, ADR-0074). Model: `shell/platform/Ongoing.js`
+     it, an item grows into its In Progress capsule (below, ADR-0074). The shell has entries of its own too (`MenuBridge.showOwn`; the
+     agreement an agent was given, `docs/specs/act.md` section 4): the kind's glyph in place of an app's icon, no bar and no time, always
+     among the items shown, and a button that the shell answers itself. Model: `shell/platform/Ongoing.js`
      (`tests/unit/tst_ongoing.qml`). Rendering is NOT VERIFIED in the container that built it (no Quickshell runtime).
    - Crowding (macOS: status items that would collide with the menus are hidden): the status area gets the width between the application menus and the right inset; third-party items, Now Playing and Search (the optional ones) are hidden leftmost first until the rest fits; the system items, Quick Settings and the clock stay, and an application name too long for the room they leave is elided, so nothing overlaps the menus. Pure decision `StatusLogic.hiddenItems` (`tst_statuslogic.qml`); test hook `menubar statusState`.
 7. Keyboard in menus: Up/Down/Home/End, Return/Space activate, Right opens a submenu, Left closes it, Esc closes. Disabled rows are skipped. A disabled row never takes the highlight from the pointer either: the pointer moving onto one takes it off the row it came from (a submenu row keeps it while its submenu is open), and a pointer resting on one while the rows redraw leaves the keys' highlight alone. A click on a disabled row, a separator, a header or the padding stays the menu's: it does nothing and the menu stays open (`tests/unit/tst_popupmenu.qml`).

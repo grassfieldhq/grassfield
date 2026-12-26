@@ -99,7 +99,7 @@ TestCase {
     // the panels run their own exit, the bar's keyboard mode (nothing drawn) goes at once.
     function test_whatFadesOut() {
         for (const k of ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "screenshare",
-                "input", "dock", "dockstack", "tiling", "tilingSuggest", "forcequit", "confirm", "appabout", "notice", "sharePicker"])
+                "input", "dock", "dockstack", "tiling", "tilingSuggest", "forcequit", "confirm", "appabout", "notice", "sharePicker", "agentRequest"])
             verify(PopupKinds.fadesOut(k), k + " fades out");
         for (const k of PopupKinds.panels)
             verify(!PopupKinds.fadesOut(k), k + ": its own exit");

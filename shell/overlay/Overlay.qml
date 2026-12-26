@@ -596,6 +596,8 @@ Variants {
                     return forceQuit;
                 case "sharePicker":
                     return sharePicker;
+                case "agentRequest":
+                    return agentRequest;
                 case "confirm":
                     return confirmDialog;
                 case "appabout":
@@ -730,6 +732,11 @@ Variants {
         Component {
             id: sharePicker
             SharePickerPanel {}
+        }
+
+        Component {
+            id: agentRequest
+            AgentRequestPanel {}
         }
 
         Component {

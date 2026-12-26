@@ -6,6 +6,7 @@ import Quickshell.Io
 import qs.lib
 import qs.services
 import "AgentLink.js" as Logic
+import "Tools.js" as Tools
 
 // The channel of Act (ADR-0094 D-6; docs/specs/act.md): the person's own agent runs packaging/bin/grassfield-mcp, which asks here with
 // `agent open <id> <socket>`; the answer comes at once: "accepted", "off" (the switch, off by default), "locked", "busy" (enough of
@@ -20,19 +21,16 @@ Singleton {
     // The open channels (Channel below).
     property var channels: []
 
-    // The tools: name -> (args, channel) => the answer, an object, or a word of docs/specs/act.md for a refusal.
-    readonly property var tools: ({
-        read_desktop: () => Desktop.states()
-    })
-
-    // One request of `channel`, answered with a line.
-    function answer(channel: var, asked: var): string {
+    // What a request of `channel` gives: an object, a word of docs/specs/act.md for a refusal, or null when the person is asked first.
+    function answer(channel: var, asked: var): var {
         if (SessionState.refuses("agent"))
-            return Logic.error(asked.n, "locked");
-        if (!Object.prototype.hasOwnProperty.call(root.tools, asked.tool))
-            return Logic.error(asked.n, "unknown");
-        const value = root.tools[asked.tool](asked.args, channel);
-        return typeof value === "string" ? Logic.error(asked.n, value) : Logic.result(asked.n, value);
+            return "locked";
+        const tool = Tools.find(asked.tool);
+        if (tool === null)
+            return "unknown";
+        if (!Tools.valid(asked.tool, asked.args))
+            return "arguments";
+        return tool.asks ? Agreement.ask(channel, asked) : Desktop.states();
     }
 
     function closeAll(): void {
@@ -62,11 +60,18 @@ Singleton {
         property bool greeted: false
         property bool over: false
         property string buffer: ""
+        // The windows this channel was told of, {handle: address}; whether the person agreed to what it asks until it ends, with the entry
+        // of In Progress that says so; and until when it is refused without a request (Agreement).
+        property var handles: ({})
+        property bool agreed: false
+        property string entry: ""
+        property double refusedUntil: 0
 
         function end(): void {
             if (over)
                 return;
             over = true;
+            Agreement.ended(sock);
             buffer = "";
             root.channels = root.channels.filter(c => c !== sock);
             if (greeted)
@@ -82,6 +87,12 @@ Singleton {
         function lost(): void {
             if (!sock.connected)
                 sock.end();
+        }
+
+        // The answer to `asked`: `value` as `answer` above gives it. Nothing once the channel is over.
+        function answerLater(asked: var, value: var): void {
+            if (!over)
+                reply(typeof value === "string" ? Logic.error(asked.n, value) : Logic.result(asked.n, value));
         }
 
         function reply(line: string): void {
@@ -119,11 +130,19 @@ Singleton {
                 reply(Logic.ready());
                 return;
             }
+            const given = Logic.cancelled(line);
+            if (given > 0) {
+                Agreement.cancelled(sock, given);
+                return;
+            }
             const asked = Logic.request(line);
-            if (asked === null)
+            if (asked === null) {
                 end();
-            else
-                reply(root.answer(sock, asked));
+                return;
+            }
+            const value = root.answer(sock, asked);
+            if (value !== null)
+                answerLater(asked, value);
         }
 
         // The connection and the first line within 2 s.
@@ -178,6 +197,32 @@ Singleton {
             if (!Mode.dev)
                 return Mode.refused;
             return JSON.stringify({enabled: root.enabled, channels: root.channels.map(c => ({name: c.name, greeted: c.greeted}))});
+        }
+
+        // Test hook: the shell's list of tools and the values each takes.
+        function tools(): string {
+            return Mode.dev ? JSON.stringify(Tools.TOOLS) : Mode.refused;
+        }
+
+        // Test hook: the request on the screen, {tool, name, title}, "none".
+        function asked(): string {
+            if (!Mode.dev)
+                return Mode.refused;
+            const c = Agreement.current;
+            return c === null ? "none" : JSON.stringify({tool: c.asked.tool, name: c.channel.name, title: c.title});
+        }
+
+        // Test hook: answers the request in the person's place ("no", "once", "session"), or presses Stop ("stop"). Never in a real session.
+        function answer(what: string): string {
+            if (!Mode.dev)
+                return Mode.refused;
+            if (what === "stop") {
+                for (const c of root.channels.filter(c => c.agreed))
+                    Agreement.stop(c);
+            } else {
+                Agreement.answer(what);
+            }
+            return "ok";
         }
     }
 }

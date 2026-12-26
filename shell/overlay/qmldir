@@ -1,6 +1,7 @@
 module qs.overlay
 Overlay 1.0 Overlay.qml
 Dialog 1.0 Dialog.qml
+AgentRequestPanel 1.0 AgentRequestPanel.qml
 ConfirmDialog 1.0 ConfirmDialog.qml
 NoticeDialog 1.0 NoticeDialog.qml
 AppAboutPanel 1.0 AppAboutPanel.qml

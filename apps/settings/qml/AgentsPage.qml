@@ -35,14 +35,14 @@ SettingsPage {
     }
 
     SettingsGroup {
-        footnote: qsTr("What an agent reads goes to whoever runs its model, most often a company. It is never told a network’s name, a window, a file or what is on the screen.")
+        footnote: qsTr("What an agent reads goes to whoever runs its model, most often a company. It is never told a network’s name, a window’s title, a file or what is on the screen.")
 
         SettingsRow {
-            title: qsTr("Let Agents Read This Desktop’s State")
-            subtitle: qsTr("The appearance, the volume, Calm, Night Light, and whether Wi-Fi is on. Nothing else, and an agent changes nothing.")
+            title: qsTr("Let Agents Use This Desktop")
+            subtitle: qsTr("They read the appearance, the volume, Calm, Night Light, and whether Wi-Fi is on. This desktop asks you before one lists your windows or changes anything.")
 
             Toggle {
-                accessibleName: qsTr("Let Agents Read This Desktop’s State")
+                accessibleName: qsTr("Let Agents Use This Desktop")
                 checked: root.store.value("agents.enabled") === true
                 onToggled: c => root.store.set("agents.enabled", c)
             }

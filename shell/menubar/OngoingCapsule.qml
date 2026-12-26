@@ -66,6 +66,8 @@ PopupWindow {
     readonly property var item: root.liveItem ?? (root.drawn ? root.drawn.item : null)
     readonly property string outcome: root.drawn && root.drawn.outcome ? root.drawn.outcome : ""
     readonly property bool redacted: root.item !== null && root.item.redacted === true
+    // Nothing of an app to draw: the locked session, or the shell's own entry (MenuBridge.showOwn). The kind's symbol then.
+    readonly property bool unnamed: root.redacted || root.item !== null && root.item.own === true
     readonly property var entry: root.item && !root.redacted && root.item.app !== "" ? Apps.lookup(root.item.app) : null
     readonly property string appName: root.item && !root.redacted && root.item.app !== "" ? Apps.nameFor(root.item.app) : ""
     readonly property string title: root.item && !root.redacted && root.item.title !== "" ? root.item.title : qsTr("In Progress")
@@ -365,8 +367,8 @@ PopupWindow {
             width: Tokens.ongoingCapsuleIconSize
             height: Tokens.ongoingCapsuleIconSize
             size: Tokens.ongoingCapsuleIconSize
-            visible: !root.redacted
-            source: root.redacted || !root.item ? "" : ThemeIcons.appIcon(root.entry ? root.entry.icon : root.item.app, "application-x-executable")
+            visible: !root.unnamed
+            source: root.unnamed || !root.item ? "" : ThemeIcons.appIcon(root.entry ? root.entry.icon : root.item.app, "application-x-executable")
             asynchronous: true
             fallback: "app"
             fallbackLabel: root.appName
@@ -376,7 +378,7 @@ PopupWindow {
         Icon {
             x: root.pad
             y: PixelGrid.snap((body.height - height) / 2, body.pixelRatio)
-            visible: root.redacted
+            visible: root.unnamed
             size: Tokens.ongoingCapsuleIconSize
             color: Appearance.colors.text
             name: root.item ? OngoingLogic.symbolOf(root.item.kind) : ""

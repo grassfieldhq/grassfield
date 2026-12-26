@@ -152,9 +152,38 @@ Singleton {
         send(Ongoing.lockLine(SessionState.locked));
     }
 
+    // The shell's own entries of In Progress (ADR-0094 D-5: an agent the person lets change things), {id: what its button does}. They
+    // are drawn as the others and end with the shell's word alone.
+    property var own: ({})
+
+    // Shows an entry ({kind, title, subtitle, actions}) and returns its id; `act` runs on its button.
+    function showOwn(entry: var, act: var): string {
+        const id = Array.from({length: 16}, () => Math.floor(Math.random() * 16).toString(16)).join("");
+        root.receiveOngoing(Object.assign(Ongoing.parse(Object.assign({
+            id: id
+        }, entry)), {
+            own: true
+        }));
+        root.own = Object.assign({}, root.own, {
+            [id]: act
+        });
+        return id;
+    }
+
+    function endOwn(id: string): void {
+        const rest = Object.assign({}, root.own);
+        delete rest[id];
+        root.own = rest;
+        root.receiveOngoingEnd(id);
+    }
+
     // The user chose button `action` of activity `id`: the bridge sends it to the application that published it. False when
     // nothing was sent (locked, no bridge, invalid).
     function ongoingAction(id: string, action: string): bool {
+        if (root.own[id] !== undefined && !SessionState.locked) {
+            root.own[id]();
+            return true;
+        }
         const line = Ongoing.actionLine(id, action);
         if (SessionState.locked || line === "" || !socket.connected)
             return false;
@@ -463,7 +492,7 @@ Singleton {
             root.screenSaverInhibited = false;
             screensaverWatch.stop();
             // ... and the activities it relayed are gone with it (their publishers' state is unknown).
-            root.ongoing = Ongoing.empty();
+            root.ongoing = Ongoing.ownOnly(root.ongoing);
             root.openedWindow = "";
             root.openedRegistration = null;
             root.items = [];

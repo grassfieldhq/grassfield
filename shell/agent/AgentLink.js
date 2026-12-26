@@ -66,6 +66,12 @@ function request(line) {
     return args !== null && typeof args === "object" && !Array.isArray(args) ? {n: o.n, tool: o.tool, args: args} : null;
 }
 
+// The program gives up a request the person has not answered yet, `{"cancel": <n>}`: n, or 0 for another line.
+function cancelled(line) {
+    const o = _object(line);
+    return o !== null && _only(o, ["cancel"]) && Number.isInteger(o.cancel) && o.cancel > 0 ? o.cancel : 0;
+}
+
 function ready() {
     return JSON.stringify({ready: PROTOCOL});
 }
