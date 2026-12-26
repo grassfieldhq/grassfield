@@ -1,24 +1,9 @@
 #include "officesandbox.h"
 
+#include "confine.h"
+
 #include <QHash>
 #include <QRegularExpression>
-
-#include <cerrno>
-#include <cstddef>
-#include <fcntl.h>
-#include <linux/audit.h>
-#include <linux/filter.h>
-#include <linux/seccomp.h>
-#include <sched.h>
-#include <sys/ioctl.h>
-#include <sys/prctl.h>
-#include <sys/resource.h>
-#include <sys/socket.h>
-#include <sys/syscall.h>
-#include <unistd.h>
-
-#include <csignal>
-#include <vector>
 
 namespace preview::office {
 
@@ -87,28 +72,16 @@ QStringList command(const Format &format, const Descriptors &fds, bool scope, co
         out << QStringLiteral("/usr/bin/systemd-run") << QStringLiteral("--user") << QStringLiteral("--scope") << QStringLiteral("--quiet") << QStringLiteral("--collect")
             << QStringLiteral("--property=MemoryMax=") + number(kScopeMemoryBytes) << QStringLiteral("--property=MemorySwapMax=0")
             << QStringLiteral("--property=TasksMax=") + number(kScopeTasks) << QStringLiteral("--");
-    out << QStringLiteral("/usr/bin/bwrap");
-    // Each namespace by its name: --unshare-all would go on without the user's or the network's where the kernel refuses them.
-    for (const char *space : {"user", "ipc", "pid", "net", "uts", "cgroup"})
-        out << QStringLiteral("--unshare-") + QLatin1String(space);
-    out << QStringLiteral("--disable-userns") << QStringLiteral("--die-with-parent") << QStringLiteral("--new-session") << QStringLiteral("--cap-drop") << QStringLiteral("ALL");
-    out << QStringLiteral("--seccomp") << number(fds.calls);
-    out << QStringLiteral("--clearenv");
+    out << grassfield::apps::confine::bubblewrap(fds.calls);
     const auto variable = [&out](const char *name, const QString &value) { out << QStringLiteral("--setenv") << QLatin1String(name) << value; };
-    variable("PATH", QStringLiteral("/usr/bin"));
     variable("HOME", QStringLiteral("/tmp/home"));
     variable("SAL_USE_VCLPLUGIN", QStringLiteral("svp")); // it draws in memory: no display to look for
     static const QRegularExpression locale(QStringLiteral("\\A[A-Za-z]{1,8}(_[A-Za-z]{2})?(\\.[A-Za-z0-9-]{1,16})?(@[A-Za-z]{1,16})?\\z"));
     variable("LANG", locale.match(language).hasMatch() ? language : QStringLiteral("C.UTF-8"));
-    // What it sees, all of it read only.
+    // What it sees beside the system, all of it read only.
     const auto shown = [&out](const char *how, const QString &path) { out << QLatin1String(how) << path << path; };
-    shown("--ro-bind", QStringLiteral("/usr"));
-    for (const char *link : {"/lib", "/lib64"})
-        out << QStringLiteral("--symlink") << QStringLiteral("usr/lib") << QLatin1String(link);
-    out << QStringLiteral("--symlink") << QStringLiteral("usr/bin") << QStringLiteral("/bin");
-    for (const char *path : {"/etc/fonts", "/etc/libreoffice", "/etc/ld.so.cache", "/var/cache/fontconfig"})
+    for (const char *path : {"/etc/fonts", "/etc/libreoffice", "/var/cache/fontconfig"})
         shown("--ro-bind-try", QLatin1String(path));
-    out << QStringLiteral("--proc") << QStringLiteral("/proc") << QStringLiteral("--dev") << QStringLiteral("/dev");
     out << QStringLiteral("--size") << number(kFolderBytes) << QStringLiteral("--tmpfs") << QStringLiteral("/tmp");
     out << QStringLiteral("--dir") << QStringLiteral("/tmp/home");
     if (!fonts.isEmpty())
@@ -148,105 +121,6 @@ QByteArray settings()
     set("Office.Writer/Content/Update", "Link", "1");
     set("Office.Calc/Content/Update", "Link", "1");
     return out + "</oor:items>\n";
-}
-
-QByteArray refusedCalls()
-{
-#if defined(__x86_64__)
-    constexpr uint32_t arch = AUDIT_ARCH_X86_64;
-#elif defined(__aarch64__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-    constexpr uint32_t arch = AUDIT_ARCH_AARCH64;
-#else
-    constexpr uint32_t arch = 0;
-#endif
-    if (arch == 0)
-        return {};
-    constexpr uint32_t kRefuse = SECCOMP_RET_ERRNO | EPERM;
-    constexpr uint32_t kUnknown = SECCOMP_RET_ERRNO | ENOSYS; // as a kernel without it: the C library takes the older call
-    std::vector<sock_filter> f;
-    const auto add = [&f](sock_filter s) { f.push_back(s); };
-    const auto loadNumber = [&add] { add(BPF_STMT(BPF_LD | BPF_W | BPF_ABS, uint32_t(offsetof(struct seccomp_data, nr)))); };
-    const auto loadArgument = [&add](int index) { add(BPF_STMT(BPF_LD | BPF_W | BPF_ABS, uint32_t(offsetof(struct seccomp_data, args) + 8 * index))); };
-    add(BPF_STMT(BPF_LD | BPF_W | BPF_ABS, uint32_t(offsetof(struct seccomp_data, arch))));
-    add(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, arch, 1, 0));
-    add(BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS)); // the 32-bit calls, which these numbers do not name
-    loadNumber();
-#if defined(__x86_64__)
-    add(BPF_JUMP(BPF_JMP | BPF_JGE | BPF_K, 0x40000000u, 0, 1)); // x32: the same calls under other numbers
-    add(BPF_STMT(BPF_RET | BPF_K, kRefuse));
-#endif
-    const auto answer = [&add](long number, uint32_t with) {
-        add(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, uint32_t(number), 0, 1));
-        add(BPF_STMT(BPF_RET | BPF_K, with));
-    };
-    for (const long number : {
-             // Another process's memory and calls.
-             long(SYS_ptrace), long(SYS_process_vm_readv), long(SYS_process_vm_writev), long(SYS_kcmp), long(SYS_pidfd_getfd), long(SYS_process_madvise),
-             // Keys kept by the kernel.
-             long(SYS_add_key), long(SYS_request_key), long(SYS_keyctl),
-             // Namespaces, mounts and roots.
-             long(SYS_unshare), long(SYS_setns), long(SYS_mount), long(SYS_umount2), long(SYS_pivot_root), long(SYS_chroot), long(SYS_open_tree),
-             long(SYS_move_mount), long(SYS_fsopen), long(SYS_fsconfig), long(SYS_fsmount), long(SYS_fspick), long(SYS_mount_setattr),
-             long(SYS_name_to_handle_at), long(SYS_open_by_handle_at),
-             // Large parts of the kernel a document has no use for.
-             long(SYS_bpf), long(SYS_perf_event_open), long(SYS_userfaultfd), long(SYS_io_uring_setup), long(SYS_io_uring_enter), long(SYS_io_uring_register),
-             long(SYS_fanotify_init), long(SYS_move_pages), long(SYS_migrate_pages), long(SYS_mbind), long(SYS_set_mempolicy), long(SYS_personality),
-#if defined(__x86_64__)
-             long(SYS_modify_ldt), long(SYS_iopl), long(SYS_ioperm),
-#endif
-             // The machine's.
-             long(SYS_init_module), long(SYS_finit_module), long(SYS_delete_module), long(SYS_kexec_load), long(SYS_kexec_file_load), long(SYS_reboot),
-             long(SYS_swapon), long(SYS_swapoff), long(SYS_acct), long(SYS_quotactl), long(SYS_syslog), long(SYS_settimeofday), long(SYS_clock_settime),
-             long(SYS_adjtimex), long(SYS_clock_adjtime), long(SYS_sethostname), long(SYS_setdomainname), long(SYS_vhangup)})
-        answer(number, kRefuse);
-    // clone3 has its flags in memory, out of a filter's reach: the C library then calls clone.
-    answer(SYS_clone3, kUnknown);
-    // clone: no new namespace.
-    add(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, uint32_t(SYS_clone), 0, 4));
-    loadArgument(0);
-    add(BPF_JUMP(BPF_JMP | BPF_JSET | BPF_K, uint32_t(CLONE_NEWUSER | CLONE_NEWNS | CLONE_NEWPID | CLONE_NEWNET | CLONE_NEWIPC | CLONE_NEWUTS | CLONE_NEWCGROUP), 0, 1));
-    add(BPF_STMT(BPF_RET | BPF_K, kRefuse));
-    add(BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW));
-    // socket and socketpair: a local one only.
-    for (const long number : {long(SYS_socket), long(SYS_socketpair)}) {
-        add(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, uint32_t(number), 0, 4));
-        loadArgument(0);
-        add(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, uint32_t(AF_UNIX), 1, 0));
-        add(BPF_STMT(BPF_RET | BPF_K, kRefuse));
-        add(BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW));
-    }
-    // ioctl: nothing typed into a terminal (TIOCSTI) nor pasted into a console (TIOCLINUX).
-    add(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, uint32_t(SYS_ioctl), 0, 5));
-    loadArgument(1);
-    add(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, uint32_t(TIOCSTI), 1, 0));
-    add(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, uint32_t(TIOCLINUX), 0, 1));
-    add(BPF_STMT(BPF_RET | BPF_K, kRefuse));
-    add(BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW));
-    add(BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW));
-    return QByteArray(reinterpret_cast<const char *>(f.data()), qsizetype(f.size() * sizeof(sock_filter)));
-}
-
-void confineCaller(const Descriptors &fds)
-{
-    const struct rlimit data = {kProcessDataBytes, kProcessDataBytes};
-    const struct rlimit cpu = {kProcessCpuSeconds, kProcessCpuSeconds};
-    const struct rlimit core = {0, 0};
-    // One of them missing is a document read without a bound: nothing starts.
-    if (::prctl(PR_SET_PDEATHSIG, SIGKILL) != 0 // systemd-run becomes bubblewrap, whose own --die-with-parent holds from there
-        || ::setrlimit(RLIMIT_DATA, &data) != 0 || ::setrlimit(RLIMIT_CPU, &cpu) != 0 || ::setrlimit(RLIMIT_CORE, &core) != 0
-        // Every descriptor of Preview's goes when the program starts, but those meant for it.
-        || ::syscall(SYS_close_range, 3u, ~0u, 4u /* CLOSE_RANGE_CLOEXEC */) != 0)
-        ::_exit(126);
-    for (const int fd : {fds.document, fds.settings, fds.calls}) {
-        if (fd >= 0)
-            ::fcntl(fd, F_SETFD, 0);
-    }
-    // When memory runs out, this goes first.
-    const int score = ::open("/proc/self/oom_score_adj", O_WRONLY | O_CLOEXEC);
-    if (score >= 0) {
-        [[maybe_unused]] const ssize_t written = ::write(score, "1000", 4);
-        ::close(score);
-    }
 }
 
 } // namespace preview::office

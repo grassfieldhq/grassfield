@@ -1,5 +1,6 @@
 #include "officepreview.h"
 
+#include "confine.h"
 #include "runmode.h"
 
 #include <QDebug>
@@ -11,11 +12,11 @@
 #include <QStandardPaths>
 
 #include <fcntl.h>
-#include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 using namespace preview::office;
+namespace confine = grassfield::apps::confine;
 
 namespace {
 
@@ -26,19 +27,6 @@ constexpr int kKept = 4;
 bool hasScopes()
 {
     return QFileInfo::exists(QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/systemd/private"));
-}
-
-// `bytes` as a descriptor to read, in memory.
-int inMemory(const char *name, const QByteArray &bytes)
-{
-    const int fd = ::memfd_create(name, MFD_CLOEXEC);
-    if (fd < 0)
-        return -1;
-    if (::write(fd, bytes.constData(), size_t(bytes.size())) != ssize_t(bytes.size()) || ::lseek(fd, 0, SEEK_SET) != 0) {
-        ::close(fd);
-        return -1;
-    }
-    return fd;
 }
 
 } // namespace
@@ -68,7 +56,7 @@ QString OfficePreview::missing()
 {
     if (!QFileInfo(QStringLiteral("/usr/bin/soffice")).isExecutable())
         return tr("LibreOffice shows the content of these documents. It is not installed.");
-    const bool confined = QFileInfo(QStringLiteral("/usr/bin/bwrap")).isExecutable() && !refusedCalls().isEmpty() && (hasScopes() || grassfield::apps::runmode::dev());
+    const bool confined = QFileInfo(QStringLiteral("/usr/bin/bwrap")).isExecutable() && !confine::refusedCalls().isEmpty() && (hasScopes() || grassfield::apps::runmode::dev());
     return confined ? QString() : tr("This document can’t be read safely on this computer, so its content is not shown.");
 }
 
@@ -138,8 +126,8 @@ void OfficePreview::start()
     QByteArray first(kStartBytes, '\0');
     first.resize(readable ? qMax<ssize_t>(0, ::pread(fds.document, first.data(), size_t(first.size()), 0)) : 0);
     const auto format = formatOf(QMimeDatabase().mimeTypeForFile(m_current.path, QMimeDatabase::MatchDefault).name(), first);
-    fds.settings = inMemory("settings", settings());
-    fds.calls = inMemory("calls", refusedCalls());
+    fds.settings = confine::inMemory("settings", settings());
+    fds.calls = confine::inMemory("calls", confine::refusedCalls());
     const auto close = [&fds] {
         for (const int fd : {fds.document, fds.settings, fds.calls}) {
             if (fd >= 0)
@@ -171,7 +159,7 @@ void OfficePreview::start()
     m_process = process;
     process->setProcessChannelMode(QProcess::ForwardedErrorChannel); // what bubblewrap could not do goes to the journal
     process->setStandardInputFile(QProcess::nullDevice());
-    process->setChildProcessModifier([fds] { confineCaller(fds); });
+    process->setChildProcessModifier([fds] { confine::caller({kProcessDataBytes, kProcessCpuSeconds}, {fds.document, fds.settings, fds.calls}); });
     connect(process, &QProcess::readyReadStandardOutput, this, &OfficePreview::read);
     connect(process, &QProcess::errorOccurred, this, [this, broken](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)

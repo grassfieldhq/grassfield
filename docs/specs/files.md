@@ -359,6 +359,7 @@ selection").
 | Sidebar: Eject and Unmount target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` | L0 |
 | Preview pane quick actions: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
 | Preview pane Dimensions: a FIFO and a link to /dev/zero named .png refused without being opened, a 4 GiB file read up to the budget, a header that never ends (a PBM comment running through 4 GiB) stopped by the budget, a link swapped in after the check never followed (for the file or a folder above it; at the end of the path only where openat2 answers ENOSYS or EPERM), network and FUSE mounts never looked at (links into them included), sizes by content and EXIF orientation, the reader never blocks its caller and calls nobody after its owner | `tests/unit/files/tst_imagesize.cpp` (gtest, 10 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
+| What a file says of itself: Exif in each container and both byte orders, a damaged picture read within its bounds, the answers of the two programs, their sandbox (its options, its walls tried from inside, ffprobe on real files), once for each state of the file, never a FIFO or a device, a program that hangs, floods or fails, the last shown first | `tests/unit/files/tst_filefacts.cpp`, `tests/unit/files/tst_factsreader.cpp` (gtest; two of them need a kernel with user namespaces) | L0 |
 | Key window: Get Info (opened with Ctrl+I) and Customize Folder take the keys; Ctrl+W (Escape in Get Info) closes them alone and the browser window stays with its tab, with and without the global menu; none of the browser's Shortcuts or keyed global menu items is live meanwhile, all are again after; with Get Info or Customize Folder open and the browser the key window, Ctrl+T, Ctrl+W (every press) and Escape act on the browser only. A drag keeps its view on a real tab until its handlers have returned | `tests/unit/tst_filesbrowser.qml` (9 cases: the real windows offscreen over a stand-in FilesApp) | L0 |
 | Recents: the xbel parse (local files, newest first, once), broken documents, location and file, the loader (existing regular files only), renames followed; only a regular list is read, bounded and whole (a link to /dev/zero, a FIFO, a folder, over 32 MiB refused), the loader ends on them | `tests/unit/files/tst_recents.cpp` (gtest, 8 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
 | Applications location (FP-26): the list of what the Apps grid lists, entry ids, Copy of the entries, refusals; icon decoding in a child (PNG and SVG by their bytes, hostile SVGs refused, a big icon written in pieces is read to EOF: without the fix `TheDecoderChildReadsAnIconWrittenInPiecesToTheEnd` and `ABigIconFileGoesThroughLoadIsolated` fail, 0 of 3) | `tests/unit/files/tst_applications.cpp`, `tst_appicons.cpp`, `tst_imageproviders.cpp` (gtest); `tests/unit/tst_filesinfoapp.qml` (Get Info), `tst_filesnav.qml` (history with the location, the icon source routing), `tst_filessidebar.qml`, `tst_filesbrowser.qml` (double-click and File > Open launch, at most ten), `tst_filesglobalmenu.qml` (no Open With, no Glance), `tst_filesgrouped.qml` (no drag out of it); the launch command (`execArguments`, `launchCommand`: xdg-terminal-exec for Terminal=true), a FIFO named .desktop and a folder link to a huge tree (folder limit 5000) in `tst_applications.cpp` | L0 |
@@ -743,7 +744,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-57 | Rename multiple items (Replace Text, Add Text, Format with index, counter or date) | done (combined PR 3–5): Replace Text, Add Text, Format with an example; checked before anything is renamed (RenameLogic, and every target on the disk); local items: all renamed or none (a failure part-way puts back what was done), ONE Undo step (review of PR #98); items on a server: one KIO job each, neither all-or-nothing nor one step | none | `BatchOps` (`renameat2` without replace) for local items, `KIO::moveAs` per item for a server | a server's batch is not atomic | 4 |
 | FP-58 | New Folder ⇧⌘N; New Folder with Selection ⌃⌘N | done (combined PR 3–5): ⌃⌘N moves the items into "New Folder With Items", renamed in place; a local folder: made and moved together or not at all, ONE Undo step (review of PR #98); a server's folder: two KIO jobs, two steps | none | `BatchOps` (local), `KIO::mkdir` + move (server) | a server's folder keeps two undo steps | 4 |
 | FP-59 | Compress (zip) and Expand (double-click an archive) | done (combined PR 3–5): ADR-0029; opening an archive expands it next to itself | none | `bsdtar` (libarchive) out of process (ADR-0029) | — | 4 |
-| FP-60 | Get Info ⌘I: General, More Info, Name & Extension, Comments, Open with + Change All…, Preview, Sharing & Permissions | partial (combined PR 3–5): General, tags, Customize Folder, Open with + Change All…, Sharing & Permissions editable for one's own items, Comment (E2.6); Name & Extension, Preview: missing | Finder-Get-Info | KIO stat, `KIO::chmod`, `KIO::chown` | Locked: no user-level lock flag (`chattr +i` needs root, never); Stationery pad: n/a | 4 (permissions), 5 (Open with) |
+| FP-60 | Get Info ⌘I: General, More Info, Name & Extension, Comments, Open with + Change All…, Preview, Sharing & Permissions | partial (combined PR 3–5): General, tags, Customize Folder, Open with + Change All…, Sharing & Permissions editable for one's own items, Comment and what the file says of itself (E2.6); Name & Extension, Preview: missing | Finder-Get-Info | KIO stat, `KIO::chmod`, `KIO::chown` | Locked: no user-level lock flag (`chattr +i` needs root, never); Stationery pad: n/a | 4 (permissions), 5 (Open with) |
 | FP-61 | Sharing & Permissions editable, the padlock for items you do not own | partial (combined PR 3–5): one's own items (owner, group, everyone, the group's pop-up, Apply to enclosed items…); the padlock stays closed for other items until the owner's pkexec check and the opus review of ADR-0028's privileged path. The table keeps the window's one content margin; the Privilege and group cells are inline pop-ups (text and the up-down disc, no bezel). Known limit (follow-up: a small pop-up size for table cells, as Finder's): in French, beside "Lecture et écriture", the group pop-up has only a few letters at the 264-pt window (F1 gap 17), "ale…" for "alexandra" on screen, and its text is the menu size, larger than the name labels; English shows short names in full | Finder-Get-Info | unprivileged: `KIO::chmod`/`KIO::chown`; privileged: ADR-0028 (polkit) | — | 4 |
 | FP-62 | Inspector ⌥⌘I (one Info window that follows the selection) | missing | none | — | — | later |
 | FP-63 | Tags… editor: named tags, Add Tags field in Info and the preview pane | done (combined PR 3–5): Tags… adds and removes named tags (a colour's name gives the colour tag); the preview pane's field (PR 2); Info keeps the colour row | Finder-Gallery, Finder-Get-Info | `user.xdg.tags` | — | 5 |
@@ -1030,8 +1031,8 @@ PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Ga
   (`view/galleryInfo`, on), as the column view's last column on the window background (`view/columnPreview`, on). It
   shows the selected item; with nothing selected the folder; with several items their number. A hidden pane is not made
   at all, and a shown one reads the item again only when the shown or a selected row changes.
-- **Information**: Created, Modified, Dimensions (pictures: read from the file's header, turned by its EXIF orientation);
-  Show More adds Last opened, Size in bytes (zero and one spelt out) and Where.
+- **Information**: Created, Modified, Dimensions (pictures: read from the file's header, turned by its EXIF orientation), what the file says
+  of itself (below) and the comment; Show More adds the rest of what the file says, Last opened, Size in bytes (zero and one spelt out) and Where.
 - **Dimensions are never read on the GUI thread** (`FolderModel::dimensionsAt`, `src/imagesize.h`): an item's type comes
   from its name, so a FIFO named `pipe.png` or a link to `/dev/zero` named `x.png` is "a picture" to KIO, and opening it
   would never return. The row is asked only when the listing says a local regular file of an image type; a worker thread
@@ -1201,6 +1202,29 @@ another browser, it goes there. Each choice applies at once, to every window, wi
 - A place taken out of the sidebar here is the same as one taken out with its menu (decision F-17), and comes back here or with File > Add to
   Sidebar; the Open and Save panels have the same sidebar. The volumes are not in the list: they say what is plugged in, and Eject is there. Tags have their own menu.
 - Not here: how a folder looks (View Options, Ctrl+J), the bars and the hidden files (View).
+
+## What a file says of itself
+
+The card and the preview pane show what the file carries (R-6.13.5, ADR-0087). The pane keeps the rows marked + for Show More; the card has them all.
+
+| File | Rows |
+|---|---|
+| Photo (Exif in JPEG, PNG, WebP, HEIF, AVIF, TIFF and the raw formats built on it) | Taken, Camera, Lens +, Exposure + ("1/250 s · f/2.8 · ISO 400 · 50 mm") |
+| Film | Dimensions (as it is shown, turned), Duration, Title, Artist, Album |
+| Song | Duration, Title, Artist, Album |
+| PDF | Pages, Title +, Author + |
+
+- Read by one reader for the application (`FactsReader`, `FilesApp::factsOf`), away from the interface (R-6.13.12): the rows come when they are known,
+  and `factsRevision` says so. Answers are kept for the state of the file that was listed (its date and size), 256 at most. A file that changes
+  keeps its rows until it is read again.
+- A photo is read by Files, on a thread: 4 MiB at most, no pixel decoded (`FileFacts::ofPicture`). A film or a song is read by `ffprobe`, a PDF by
+  `grassfield-pdf-facts`, each inside bubblewrap with the file alone: no other file, no network, nowhere to write, 256 MiB, 8 s
+  (`FileFacts::command`, `apps/confine.h`; R-6.13.6). One at a time, the item shown last first, 150 ms after the selection has stopped.
+- Only a regular file of a local disk (`ImageSize::check`). A playlist is not read: it names other files. Without bubblewrap, or for a file that says
+  nothing, the rows are not there.
+- The date a photo was taken is its camera's: a clock without a time zone.
+- Not done: these facts as columns or orders of the list (each row would start a program); pictures whose Exif is elsewhere (Canon CR3, Fujifilm RAF).
+- In a development session `GRASSFIELD_PDF_FACTS` names the program that reads PDFs.
 
 ## Comments
 

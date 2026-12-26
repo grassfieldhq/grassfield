@@ -1,6 +1,7 @@
 // Unit tests for apps/preview/src/officesandbox.{h,cpp} and officepreview.{h,cpp} (gtest): how an office document is read (ADR-0085,
 // R-6.13.6). The list of refused calls runs for real in a child; the whole sandbox too where bubblewrap and LibreOffice are there (skipped
 // where they are not); the rest with a stand-in for the command.
+#include "confine.h"
 #include "officepreview.h"
 
 #include <QCoreApplication>
@@ -156,7 +157,7 @@ TEST_F(OfficePreviewTest, TheSandboxHidesEverythingButTheDocument)
     EXPECT_EQ(options(c, QStringLiteral("--remount-ro")), (QStringList{QStringLiteral("/dev"), QStringLiteral("/")}));
     // Of the user's files, the fonts alone; of the machine's, no configuration but the fonts' and LibreOffice's.
     EXPECT_EQ(options(c, QStringLiteral("--ro-bind")), QStringList{QStringLiteral("/usr")});
-    EXPECT_EQ(options(c, QStringLiteral("--ro-bind-try")), (QStringList{QStringLiteral("/etc/fonts"), QStringLiteral("/etc/libreoffice"), QStringLiteral("/etc/ld.so.cache"),
+    EXPECT_EQ(options(c, QStringLiteral("--ro-bind-try")), (QStringList{QStringLiteral("/etc/ld.so.cache"), QStringLiteral("/etc/fonts"), QStringLiteral("/etc/libreoffice"),
                                                                        QStringLiteral("/var/cache/fontconfig"), QStringLiteral("/home/someone/.local/share/fonts")}));
     EXPECT_TRUE(c.contains(QStringLiteral("MS Word 2007 XML")));
     EXPECT_TRUE(c.contains(QStringLiteral("pdf:writer_pdf_Export:{\"PageRange\":{\"type\":\"string\",\"value\":\"1-50\"}}")));
@@ -199,7 +200,7 @@ TEST_F(OfficePreviewTest, NothingInTheDocumentRuns)
 // The filter as the kernel takes it: a child installs it, then tries each kind of call. Bit n of its status: case n went wrong.
 TEST_F(OfficePreviewTest, TheKernelRefusesWhatNoDocumentNeeds)
 {
-    const QByteArray list = refusedCalls();
+    const QByteArray list = grassfield::apps::confine::refusedCalls();
 #if !defined(__x86_64__) && !defined(__aarch64__)
     EXPECT_TRUE(list.isEmpty());
     GTEST_SKIP() << "no list for this processor: no document is read";

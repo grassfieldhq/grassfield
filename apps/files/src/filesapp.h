@@ -30,6 +30,7 @@
 #include "archivejob.h"
 #include "batchops.h"
 #include "tagstore.h"
+#include "factsreader.h"
 #include "trashage.h"
 
 #include <functional>
@@ -155,6 +156,7 @@ class FilesApp : public QObject
     Q_PROPERTY(QStringList colorTagNames READ colorTagNames CONSTANT)
     // Changes whenever Files writes tags (bindings that show tag states re-read them).
     Q_PROPERTY(int tagRevision READ tagRevision NOTIFY tagRevisionChanged)
+    Q_PROPERTY(int factsRevision READ factsRevision NOTIFY factsRevisionChanged)
     // Tags removed from the sidebar (stored names), for the Tags section's menu that lists them again.
     Q_PROPERTY(QStringList hiddenTags READ hiddenTags NOTIFY hiddenTagsChanged)
 
@@ -281,6 +283,7 @@ public:
     QObject *focusWindow() const;
     QStringList colorTagNames() const;
     int tagRevision() const { return m_tagRevision; }
+    int factsRevision() const { return m_factsRevision; }
     QStringList hiddenTags() const { return m_hiddenTags; }
 
     // Keeps the size of a browser window for the next one (bounded; nothing is written for an unchanged size).
@@ -483,6 +486,10 @@ public:
     Q_INVOKABLE QString commentOf(const QUrl &url) const;
     Q_INVOKABLE QString commentUnavailable(const QUrl &url) const;
     Q_INVOKABLE bool setComment(const QUrl &url, const QString &text);
+    // What a file of this computer says of itself (ADR-0087): [{key, label, value, more}], the camera of a photo, the length of a film
+    // or a song, the pages of a PDF. Empty until it is read, away from the interface: callers depend on factsRevision. `stamp`: the one
+    // of FolderModel::info.
+    Q_INVOKABLE QVariantList factsOf(const QUrl &url, const QString &stamp);
     // A tag's shown name (colour tags translated).
     Q_INVOKABLE QString tagName(const QString &tag) const;
     // Palette index of a colour tag, -1 for other tags.
@@ -634,6 +641,7 @@ signals:
     // Files wrote the tags or the comment of `urls` (every listing reads them again).
     void tagsChanged(const QList<QUrl> &urls);
     void tagRevisionChanged();
+    void factsRevisionChanged();
     void hiddenTagsChanged();
     // Files wrote the folder looks of `urls`; allFolderStylesChanged: the per-user store changed under us.
     void folderStylesChanged(const QList<QUrl> &urls);
@@ -835,6 +843,8 @@ private:
     // Tag state of the items asked about by the menus (selection), probed once per few seconds.
     mutable TagStore::Cache m_tagCache;
     int m_tagRevision = 0;
+    FactsReader m_facts;
+    int m_factsRevision = 0;
 
     // id -> .desktop path of the rows the Applications location listed last (built by a FolderModel on its thread).
     QVariantMap m_applicationPaths;

@@ -48,7 +48,7 @@ TestCase {
             // Nothing selected: the shown folder.
             if (row < 0)
                 return {name: "sandbox", kind: "Folder", sizeText: "", isDir: true, created: "", modified: "", accessed: "", where: "/"};
-            return {name: listing.get(row).name, kind: "Plain text document", sizeText: "1 KB", isDir: false, created: "Today at 10:00", modified: "Today at 11:00", accessed: "", where: "/sandbox"};
+            return {name: listing.get(row).name, kind: "Plain text document", sizeText: "1 KB", isDir: false, created: "Today at 10:00", modified: "Today at 11:00", accessed: "", where: "/sandbox", url: listing.get(row).url, stamp: "s" + row};
         }
         function requestPreview(row: int, large: bool): void {
             if (large) {
@@ -105,6 +105,13 @@ TestCase {
 
             function rotatableImages(urls: var): var {
                 return [];
+            }
+            property int factsRevision: 0
+            property var facts: []
+            property var factsAsked: []
+            function factsOf(target: url, stamp: string): var {
+                tabItem.app.factsAsked.push(String(target) + " " + stamp);
+                return tabItem.app.facts;
             }
             function tagsUnavailable(urls: var): string {
                 return "";
@@ -256,6 +263,32 @@ TestCase {
         compare(gallery.info.name, "epsilon.md");
         // The previous page stays in the view's cache next to the new current one: its request is still held.
         tryVerify(() => listing.largeLive[delta] !== undefined);
+    }
+
+    // What the file says of itself (ADR-0087), the lesser rows behind Show More.
+    function test_thePaneSaysWhatTheFileSays() {
+        const labels = () => {
+            const out = [];
+            const walk = item => {
+                if (item.visible && item.Accessible.role === Accessible.StaticText && item.Accessible.name !== "")
+                    out.push(item.Accessible.name);
+                for (let i = 0; i < item.children.length; i++)
+                    walk(item.children[i]);
+            };
+            walk(gallery);
+            return out;
+        };
+        tabItem.app.factsAsked = [];
+        keyClick(Qt.Key_Home);
+        keyClick(Qt.Key_Right);
+        verify(tabItem.app.factsAsked.includes("file:///sandbox/beta.txt s1"), tabItem.app.factsAsked.join());
+        tabItem.app.facts = [{key: "taken", label: "Taken", value: "14/07/2026", more: false}, {key: "lens", label: "Lens", value: "XF23mm", more: true}];
+        tabItem.app.factsRevision++;
+        tryVerify(() => labels().includes("Taken 14/07/2026"));
+        verify(!labels().some(l => l.startsWith("Lens")), "for Show More");
+        tabItem.app.facts = [];
+        tabItem.app.factsRevision++;
+        tryVerify(() => !labels().includes("Taken 14/07/2026"));
     }
 
     function test_tagsFieldAddsWhatWasTyped() {

@@ -11,7 +11,9 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick DBus)
 # Qt 6.10+ defines the private module targets (Qt6::GuiPrivate, linked below for windowchrome.h) only when asked for.
 find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
 # QtPdf/QtPdfQuick (qt6-webengine) and QtMultimedia are QML modules used at run time.
-find_package(Qt6 COMPONENTS Pdf PdfQuick Multimedia)
+find_package(Qt6 COMPONENTS PdfQuick Multimedia)
+# grassfield-pdf-facts is built on QtPdf itself.
+find_package(Qt6 REQUIRED COMPONENTS Pdf)
 
 # The application that opens an item by default, as Files asks for it (ADR-0083).
 find_package(KF6Service REQUIRED)
@@ -27,7 +29,7 @@ add_executable(grassfield-preview
     src/previewlogic.cpp src/previewlogic.h
     src/itemcard.cpp src/itemcard.h
     src/glanceinput.cpp src/glanceinput.h
-    src/officesandbox.cpp src/officesandbox.h
+    src/officesandbox.cpp src/officesandbox.h ../confine.cpp ../confine.h
     src/officepreview.cpp src/officepreview.h
     ${FILES_LOGIC})
 target_include_directories(grassfield-preview PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../ui/i18n ${CMAKE_CURRENT_SOURCE_DIR}/.. ${CMAKE_CURRENT_SOURCE_DIR}/../files/src)
@@ -39,7 +41,12 @@ target_link_libraries(grassfield-preview PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6
 target_compile_definitions(grassfield-preview PRIVATE
     GRASSFIELD_PREVIEW_QML_DIR="${CMAKE_INSTALL_PREFIX}/share/grassfield/preview/qml")
 
+# What a PDF says of itself, for Files (ADR-0087).
+add_executable(grassfield-pdf-facts src/pdffacts_main.cpp)
+target_link_libraries(grassfield-pdf-facts PRIVATE Qt6::Core Qt6::Pdf)
+
 install(TARGETS grassfield-preview RUNTIME DESTINATION bin)
+install(TARGETS grassfield-pdf-facts RUNTIME DESTINATION lib/grassfield)
 install(DIRECTORY qml/ DESTINATION share/grassfield/preview/qml FILES_MATCHING PATTERN "*.qml" PATTERN "*.js" PATTERN "*.svg")
 install(FILES org.grassfield.Preview.desktop DESTINATION share/applications)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../branding/icons/apps/org.grassfield.Preview.svg DESTINATION share/icons/hicolor/scalable/apps)
@@ -52,7 +59,7 @@ if(GTest_FOUND)
     add_executable(preview-unit-tests ../../tests/unit/preview/tst_previewlogic.cpp ../../tests/unit/preview/tst_shortcutstyle.cpp
                    ../../tests/unit/preview/tst_previewapp.cpp ../../tests/unit/preview/tst_itemcard.cpp ../../tests/unit/preview/tst_glanceinput.cpp ../../tests/unit/preview/tst_officepreview.cpp src/previewlogic.cpp src/previewapp.cpp
                    src/previewapp.h src/itemcard.cpp src/glanceinput.cpp src/glanceinput.h
-                   src/officesandbox.cpp src/officepreview.cpp src/officepreview.h ${FILES_LOGIC})
+                   src/officesandbox.cpp ../confine.cpp src/officepreview.cpp src/officepreview.h ${FILES_LOGIC})
     target_include_directories(preview-unit-tests PRIVATE src ../files/src ..)
     target_link_libraries(preview-unit-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus KF6::Service GTest::gtest GTest::gtest_main)
     add_test(NAME preview-unit-tests COMMAND preview-unit-tests)

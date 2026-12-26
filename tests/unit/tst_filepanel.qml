@@ -335,6 +335,10 @@ TestCase {
         function formatSize(bytes: real): string {
             return String(bytes);
         }
+        property int factsRevision: 0
+        function factsOf(target: url, stamp: string): var {
+            return [];
+        }
         function tagsUnavailable(urls: var): string {
             return "";
         }
