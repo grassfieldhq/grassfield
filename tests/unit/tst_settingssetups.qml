@@ -69,6 +69,17 @@ TestCase {
         compare(Setups.launchArgv("fido2-setup", has45), [L, "omarchy-setup-security-fido2"], "only the dictation pair has a 4.5 name");
         for (const id in Setups.TERMINAL_45)
             verify(guard.indexOf("QStringLiteral(\"" + Setups.TERMINAL_45[id] + "\")") >= 0, id + ": 4.5 name in systemguard.cpp");
+        // Omarchy 4.6 renamed the security setups: one command with flags where that name is installed, the old pair otherwise.
+        const has46 = c => c === "omarchy-security-fingerprint" || c === "omarchy-security-fido2" || c === "omarchy-security-sshd";
+        compare(Setups.launchArgv("fingerprint-setup", has46), [L, "omarchy-security-fingerprint --terminal"]);
+        compare(Setups.launchArgv("fingerprint-remove", has46), [L, "omarchy-security-fingerprint --disable"]);
+        compare(Setups.launchArgv("fido2-setup", has46), [L, "omarchy-security-fido2"]);
+        compare(Setups.launchArgv("fido2-remove", has46), [L, "omarchy-security-fido2 --disable"]);
+        compare(Setups.launchArgv("sshd-setup", has46), [L, "omarchy-security-sshd"]);
+        compare(Setups.launchArgv("fingerprint-setup", has406), [L, "omarchy-setup-security-fingerprint"], "old names stay where 4.6's are absent");
+        compare(Setups.executable("omarchy-security-fingerprint --disable"), "omarchy-security-fingerprint");
+        for (const id in Setups.TERMINAL_46)
+            verify(guard.indexOf("QStringLiteral(\"" + Setups.TERMINAL_46[id] + "\")") >= 0, id + ": 4.6 name in systemguard.cpp");
         const bindings = readRepo("config/hypr/grassfield/bindings.lua");
         verify(bindings.indexOf("omarchy-dictation toggle") >= 0 && bindings.indexOf("voxtype record toggle") >= 0, "key: 4.5 backend, else voxtype");
         verify(guard.indexOf("QStringList{QStringLiteral(\"omarchy-voxtype-model\")}") >= 0);
@@ -447,6 +458,21 @@ TestCase {
         sheet.confirm();
         compare(s.backend.launches.length, 1);
         sheet.cancel();
+        // Omarchy 4.6's names: the command is looked up without its flags, and the flag travels to the launcher.
+        s.backend.commands = ["omarchy-launch-floating-terminal-with-presentation", "omarchy-security-fingerprint",
+            "omarchy-security-fido2", "omarchy-security-sshd"];
+        sheet.openFor("fingerprint-remove");
+        compare(sheet.missing, "");
+        sheet.confirm();
+        compare(s.backend.launches.length, 2);
+        compare(s.backend.launches[1].argv, ["omarchy-launch-floating-terminal-with-presentation", "omarchy-security-fingerprint --disable"]);
+        s.backend.commands = ["omarchy-launch-floating-terminal-with-presentation", "omarchy-security-fingerprint"];
+        sheet.openFor("fido2-remove");
+        compare(sheet.missing, "omarchy-remove-security-fido2");
+        verify(!sheet.confirmEnabled);
+        sheet.cancel();
+        s.backend.commands = ["omarchy-launch-floating-terminal-with-presentation", "omarchy-hibernation-setup", "omarchy-voxtype-model",
+            "omarchy-voxtype-install"];
         const d = service(true, {});
         d.backend.commands = s.backend.commands;
         const devSheet = createTemporaryObject(terminalComp, testCase, {system: d.system, backend: d.backend});
