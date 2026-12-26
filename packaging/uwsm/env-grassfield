@@ -19,6 +19,11 @@
 # it again at the end of the session; the Omarchy session never sources this file.
 export GRASSFIELD_SESSION=1
 
+# The class of the session, as pam_systemd names it for a person's own (a greeter's is "greeter"). The compositor and the user manager do
+# not get it from the login, and units ask for it: localsearch's indexer runs only with ConditionEnvironment=XDG_SESSION_CLASS=user, so
+# where it is installed the contents of documents were never searched (audit A4-23). uwsm exports it to the user manager and cleans it up.
+export XDG_SESSION_CLASS=user
+
 # ADR-0035 D-6 (step 7a): xdg-desktop-portal-hyprland, which the systemd user manager starts, runs its screen-sharing picker
 # by name through PATH (`hyprland-share-picker`, or Omarchy's `hyprland-preview-share-picker` from xdph.conf); the session's
 # stand-ins come first so that the Grassfield picker shows. The directory also holds hyprland-dialog, which only Hyprland runs
