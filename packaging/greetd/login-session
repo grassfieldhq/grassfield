@@ -4,10 +4,11 @@
 # (identifier grassfield-session) instead of onto the screen. A fixed command: the greeter never starts anything else.
 #
 # A person who already has a graphical session on this computer's seat goes back to it (ADR-0082: someone pressed "Change User" on its
-# lock, and they came back through a login screen), never into a second one beside it. logind only puts it on screen: a session that
-# is locked stays locked until its own lock takes their password. The greetd of consoles 7 to 9 (grassfield-greetd@.service) then keeps
+# lock, and they came back through a login screen), never into a second one beside it. logind only puts it on screen: it is
+# locked, and stays so until its own lock takes their password. The greetd of consoles 7 to 9 (grassfield-greetd@.service) then keeps
 # its login screen in the background. greetd.service's own would show its login screen at once, over that session: there this one
 # waits, doing nothing, for as long as the other lasts.
+[ -t 0 ] && "${0%/*}/quiet-console"
 own=$(id -u)
 for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{ print $1 }'); do
   [ "$id" = "${XDG_SESSION_ID:-}" ] && continue
@@ -16,6 +17,13 @@ for id in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{ print $1 }')
     "Class=user Seat=seat0 State=active Type=wayland User=$own " | "Class=user Seat=seat0 State=online Type=wayland User=$own ") ;;
     *) continue ;;
   esac
+  # Locked before it shows, whatever left it open (it locks itself when it leaves the screen; its lock may be slow, 8 s at most).
+  loginctl lock-session "$id" 2>/dev/null
+  tick=0
+  while [ "$(loginctl show-session "$id" -p LockedHint --value 2>/dev/null)" != yes ] && [ "$tick" -lt 40 ]; do
+    tick=$((tick + 1))
+    sleep 0.2
+  done
   loginctl activate "$id" 2>/dev/null || continue
   echo "grassfield-session: this person's session $id is on screen again; no second one is started" >&2
   # On screen for good before greetd looks at its console again (5 s at most).

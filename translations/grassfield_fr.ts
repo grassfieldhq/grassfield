@@ -10314,6 +10314,10 @@
         <translation>Éteindre maintenant&#xa0;? Appuyez de nouveau pour éteindre l’ordinateur.</translation>
     </message>
     <message>
+        <source>A session is open: the computer cannot be shut down from here.</source>
+        <translation>Une session est ouverte&#xa0;: l’ordinateur ne peut pas être éteint d’ici.</translation>
+    </message>
+    <message>
         <source>Keyboard layout: %1. Press to switch.</source>
         <translation>Disposition du clavier&#xa0;: %1. Appuyez pour changer.</translation>
     </message>

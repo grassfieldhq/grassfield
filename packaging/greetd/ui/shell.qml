@@ -8,7 +8,7 @@ import "Login.js" as Logic
 
 // Grassfield's login screen (ADR-0071). greetd runs Hyprland as the `greeter` user with the greeter's own Lua config, which runs
 // `quickshell --path /usr/share/grassfield/greeter/ui/shell.qml`. This file reads what the launcher exported, owns the
-// conversation with greetd (Login.qml), the three fixed commands of the greeter and the names of the keyboard layouts, and draws
+// conversation with greetd (Login.qml), the five fixed commands of the greeter and the names of the keyboard layouts, and draws
 // one GreeterScreen per output.
 //
 // The environment (set by packaging/greetd/greeter, never trusted beyond display and one validated login name):
@@ -72,15 +72,62 @@ ShellRoot {
     }
 
     // Restart and Shut Down, at the foot of the login screen: logind decides (polkit's org.freedesktop.login1.reboot and power-off,
-    // allowed to the active session's user, the greeter's on its seat).
+    // allowed to the active session's user, the greeter's on its seat). Never while somebody's session is open (ADR-0082: it would end
+    // with its unsaved work, and nobody has said who they are here): 49-grassfield-login-screen.rules refuses it to the greeter, and the
+    // two buttons are not offered (`power`). A refused one asks again whether they are.
     Process {
         id: reboot
         command: ["systemctl", "reboot"]
+        // qmllint disable signal-handler-parameters
+        onExited: root.askPower()
+        // qmllint enable signal-handler-parameters
     }
 
     Process {
         id: powerOff
         command: ["systemctl", "poweroff"]
+        // qmllint disable signal-handler-parameters
+        onExited: root.askPower()
+        // qmllint enable signal-handler-parameters
+    }
+
+    // Whether this screen may switch the computer off, in logind's own words: "" (not known yet: neither button), "no" (somebody's
+    // session is open: the foot says so) or "yes" (any other answer, and none at all: logind still decides at the press). Asked at the
+    // start and each time a session opens or ends.
+    property string power: ""
+    function askPower(): void {
+        if (mayPowerOff.running)
+            askAgain.restart();
+        else
+            mayPowerOff.running = true;
+    }
+
+    Process {
+        id: mayPowerOff
+        running: true
+        command: ["busctl", "--system", "--timeout=5", "call", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "CanPowerOff"]
+        stdout: StdioCollector {
+            onStreamFinished: root.power = Logic.powerAnswer(text)
+        }
+    }
+
+    Timer {
+        id: askAgain
+        interval: Logic.POWER_ASK_MS
+        onTriggered: root.askPower()
+    }
+
+    // logind's sessions, opening and ending (it dies with this process: setpriv).
+    Process {
+        id: sessions
+        running: true
+        command: ["setpriv", "--pdeathsig", "TERM", "--", "gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1", "--object-path", "/org/freedesktop/login1"]
+        stdout: SplitParser {
+            onRead: line => {
+                if (Logic.sessionsChanged(line))
+                    askAgain.restart();
+            }
+        }
     }
 
     // The layout names: read-only, one fixed path of xkeyboard-config.
@@ -117,6 +164,7 @@ ShellRoot {
             layoutIndex: root.layoutIndex
             layoutNames: root.layoutNames
             layoutTitles: root.layoutTitles
+            power: root.power
             onCycleLayout: root.cycleLayout()
             onRestart: reboot.running = true
             onShutDown: powerOff.running = true

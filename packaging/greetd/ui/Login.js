@@ -201,3 +201,18 @@ function defaultIndex(list, user) {
     }
     return 0;
 }
+
+// ---- Restart and Shut Down (ADR-0082) ----
+// A session opening or ending makes several signals: the question is asked once they settle.
+var POWER_ASK_MS = 500;
+
+// logind's answer to CanPowerOff, as busctl prints it: "no" (its rule refuses this screen while somebody's session is open), else
+// "yes": "yes" itself, "challenge", "na", and no answer; logind decides again at the press.
+function powerAnswer(text) {
+    return /^\s*s "no"\s*$/.test(String(text || "")) ? "no" : "yes";
+}
+
+// A line of `gdbus monitor` on logind's manager says that a session opened or ended.
+function sessionsChanged(line) {
+    return /^\/org\/freedesktop\/login1: org\.freedesktop\.login1\.Manager\.Session(New|Removed) \(/.test(String(line || ""));
+}
