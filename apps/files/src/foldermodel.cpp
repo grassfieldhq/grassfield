@@ -2,6 +2,7 @@
 #include "listingmodel.h"
 
 #include "applicationslogic.h"
+#include "archivefolder.h"
 #include "filelogic.h"
 #include "filesearch.h"
 #include "glancewire.h"
@@ -331,7 +332,9 @@ FolderModel::FolderModel(QObject *parent)
             return;
         const QString said = job->errorString();
         qWarning().noquote() << "files: listing" << m_url.toDisplayString() << "failed:" << job->error() << said;
-        const QString sentence = KioPromptLogic::folderError(job->error());
+        const QString sentence = ArchiveFolder::isInside(m_url) && job->error() != KIO::ERR_USER_CANCELED && job->error() != KIO::ERR_ABORTED && job->error() != KIO::ERR_DOES_NOT_EXIST
+                                   ? tr("This archive can’t be read: it may be damaged, or protected by a password.")
+                                   : KioPromptLogic::folderError(job->error());
         if (!sentence.isEmpty())
             setError(sentence, said);
     });
@@ -439,6 +442,9 @@ void FolderModel::setUrl(const QUrl &url)
     if (clean == m_url && (search || applications || m_lister->url().isValid()))
         return;
     m_url = clean;
+    if (m_archiveCheck)
+        m_archiveCheck->store(true);
+    m_archiveCheck.reset();
     applySelection({});
     m_expandAgain.clear();
     collapseAll();
@@ -482,6 +488,8 @@ void FolderModel::setUrl(const QUrl &url)
         // An Expand or Compress staging folder (".grassfield-expand-…"): its files are not marked yet (second counter-review
         // of fd5823de, m2). Nothing is listed there. A link into one is found by the folder's probe (probeAnswered).
         refuseStaging();
+    } else if (ArchiveFolder::isInside(m_url)) {
+        enterArchive();
     } else {
         if (sourceModel() != m_folder)
             setSourceModel(m_folder);
@@ -1055,6 +1063,39 @@ void FolderModel::probeAnswered(const QString &dir)
             forgetSorted(url);
         sortAgain();
     }
+}
+
+void FolderModel::enterArchive()
+{
+    // No row of the folder before while it is looked at.
+    m_lister->stop();
+    m_results->clear();
+    m_apps.clear();
+    if (sourceModel() != m_results)
+        setSourceModel(m_results);
+    m_loading = true;
+    emit loadingChanged();
+    lookAtArchive();
+}
+
+void FolderModel::lookAtArchive()
+{
+    if (m_archiveCheck)
+        m_archiveCheck->store(true);
+    m_archiveCheck = ArchiveGate::instance()->ask(m_url, this, [this](ArchiveFolder::Trouble trouble) {
+        if (trouble != ArchiveFolder::Trouble::None) {
+            m_lister->stop();
+            if (sourceModel() != m_results)
+                setSourceModel(m_results);
+            m_loading = false;
+            emit loadingChanged();
+            setError(ArchiveFolder::sentence(trouble));
+            return;
+        }
+        if (sourceModel() != m_folder)
+            setSourceModel(m_folder);
+        m_lister->openUrl(m_url, KDirLister::Reload);
+    });
 }
 
 void FolderModel::refuseStaging()
@@ -2058,6 +2099,12 @@ void FolderModel::reload()
     if (rowCount() > 0)
         emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {TagsRole, TagColorsRole, TagsTextRole, CommentRole});
     m_styles.clear();
+    // An archive that has changed is looked at again before it is listed again.
+    if (ArchiveFolder::isInside(m_url)) {
+        setError(QString());
+        lookAtArchive();
+        return;
+    }
     if (sourceModel() == m_results)
         return; // a staging folder (setUrl): nothing is listed there
     // The listing starts from nothing: the folders expanded in it are again as their rows come back.

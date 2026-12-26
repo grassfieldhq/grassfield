@@ -165,6 +165,8 @@ class FilesApp : public QObject
     Q_PROPERTY(bool restoresWindows READ restoresWindows WRITE setRestoresWindows NOTIFY prefsChanged)
     // A rename that changes the extension of a file asks first (rename/warnExtension, on).
     Q_PROPERTY(bool warnsExtension READ warnsExtension WRITE setWarnsExtension NOTIFY prefsChanged)
+    // Opening an archive shows what it holds (ADR-0089) instead of expanding it.
+    Q_PROPERTY(bool archivesAsFolders READ archivesAsFolders WRITE setArchivesAsFolders NOTIFY prefsChanged)
     // The search field looks in the folder shown (search/inFolder, off: in the home folder).
     Q_PROPERTY(bool searchesFolder READ searchesFolder WRITE setSearchesFolder NOTIFY prefsChanged)
     // What has been in the Trash for more than 30 days is deleted (trash/removeOld, off; TrashAge).
@@ -304,6 +306,8 @@ public:
     bool restoresWindows() const;
     void setRestoresWindows(bool on);
     void setNewWindowUrl(const QUrl &url); // empty: the home folder
+    bool archivesAsFolders() const;
+    void setArchivesAsFolders(bool on);
     bool warnsExtension() const;
     void setWarnsExtension(bool on);
     bool searchesFolder() const;
@@ -508,6 +512,10 @@ public:
     QString renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder);
     // Compress and Expand (ADR-0029, ArchiveJob): local items of one folder into a zip there; an archive next to itself.
     Q_INVOKABLE bool isArchive(const QUrl &url) const;
+    // The first folder of an archive of this computer (ADR-0089); "" for anything else.
+    Q_INVOKABLE QUrl archiveFolder(const QUrl &url) const;
+    // The item a folder is in the folder above it: itself, or the archive for an archive's first folder.
+    Q_INVOKABLE QUrl itemOf(const QUrl &folder) const;
     Q_INVOKABLE void compress(const QList<QUrl> &urls, QObject *folder);
     Q_INVOKABLE void expand(const QUrl &archive, QObject *folder);
     Q_INVOKABLE void cancelArchives();
@@ -996,6 +1004,9 @@ private:
     mutable FolderViews m_folderViews;
     WindowsStore m_windowsStore;
     Templates m_templates;
+    // Items in an archive, or elsewhere than on this computer, as copies one can open (LocalCopy), one after the other; `then` gets them all, or is
+    // not called: what can't be copied, or opened from there, is said.
+    void withLocalCopies(const QList<QUrl> &urls, std::function<void(const QList<QUrl> &)> then, const QList<QUrl> &done = {});
     void startUserAction(const QString &name, const QString &program, const QStringList &items, const QUrl &shown);
     UserActions m_userActions;
     bool m_remembersWindows = false;

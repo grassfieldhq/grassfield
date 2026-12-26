@@ -8,6 +8,8 @@ Format: one section per version, newest first.
 
 - New, Files: pause a copy or a move and let it go on, in its window or from the menu bar. Several copies can go one at a time: Move Up and Start Now set
   their order. The window says the speed, and View > Show Transfers brings it back when it was closed.
+- New, Files: an archive can be opened as a folder, without being expanded (Open as Folder in its menu). Items are opened, copied or dragged out of it.
+  Files Settings > Archives says what opening an archive does.
 - New, Files: your own actions. A script or a program in the Actions folder (File > Quick Actions > Open Actions Folder) is listed under Quick Actions
   for the items it takes. Files asks before it runs one for the first time, and when it has changed.
 - New, Files: renaming several items shows every new name before anything is renamed, and marks those that can't be used. It can also replace text with a

@@ -345,6 +345,13 @@ TestCase {
         function folderStyleUnavailable(urls: var): string {
             return "";
         }
+        property bool archivesAsFolders: false
+        function archiveFolder(url: url): url {
+            return "";
+        }
+        function itemOf(folder: url): url {
+            return folder;
+        }
         function applicationsFor(urls: var): var {
             return [];
         }

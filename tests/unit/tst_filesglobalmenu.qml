@@ -82,6 +82,15 @@ TestCase {
             return "";
         }
         // Applications that could open the files: always one, so that only the menu's own rule can empty the list.
+        property bool archivesAsFolders: false
+        // The folder of the selected archive ("": it is no archive).
+        property string archive: ""
+        function archiveFolder(url: url): url {
+            return fakeApp.archive;
+        }
+        function itemOf(folder: url): url {
+            return folder;
+        }
         function applicationsFor(urls: var): var {
             return [{storageId: "editor", name: "Editor"}];
         }
@@ -219,6 +228,23 @@ TestCase {
         findAny(bar, "Open Actions Folder").triggered();
         compare(ran, ["rotateRight", "actionsFolder"]);
         fakeWin.tab = tab;
+    }
+
+    // File > Open as Folder, for one archive; Expand when opening it shows what it holds.
+    function test_anArchive() {
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar);
+        select([0], {0: false});
+        verify(!findAny(bar, "Open as Folder").enabled);
+        fakeApp.archive = "zip:/docs/Trip.zip";
+        verify(findAny(bar, "Open as Folder").enabled);
+        select([0], {0: true});
+        verify(!findAny(bar, "Open as Folder").enabled, "a folder");
+        select([0], {0: false});
+        fakeApp.archivesAsFolders = true;
+        verify(findAny(bar, "Expand").enabled);
+        fakeApp.archivesAsFolders = false;
+        fakeApp.archive = "";
     }
 
     // View > Two Folders and Go > Other Folder.
