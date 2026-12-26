@@ -37,6 +37,7 @@ local function win(t) local w = {} for k, v in pairs(base) do w[k] = v end for k
 print("tall " .. open(win({ address = "0xa1", at = { 10, 0 }, size = { 800, 1080 } })))
 print("fits " .. open(win({ address = "0xa2", at = { 100, 200 }, size = { 800, 600 } })))
 print("browser " .. open(win({ address = "0xa3", class = "firefox", at = { 100, 200 }, size = { 400, 300 } })))
+print("snapbrowser " .. open(win({ address = "0xa4", class = "firefox_firefox", at = { 100, 200 }, size = { 400, 300 } })))
 LUA
 on=$(lua "$tmp/run.lua" "$root" plugin)
 off=$(lua "$tmp/run.lua" "$root" none)
@@ -44,5 +45,6 @@ printf '    %s\n' "$on"
 expect "an oversized window is fitted and settled at once (no slide from under the menu bar)" "$(sed -n 's/^tall //p' <<<"$on")" "resize,move,settle 0xa1"
 expect "a window the hook leaves alone keeps its opening animation (no settle)" "$(sed -n 's/^fits //p' <<<"$on")" ""
 expect "a browser's first window grows to the default size at once" "$(sed -n 's/^browser //p' <<<"$on")" "resize,center,settle 0xa3"
+expect "Snap Firefox's first window grows to the default size at once" "$(sed -n 's/^snapbrowser //p' <<<"$on")" "resize,center,settle 0xa4"
 expect "without the plugin the fit is dispatched as before" "$(sed -n 's/^tall //p' <<<"$off")" "resize,move"
 exit $fail

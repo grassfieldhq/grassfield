@@ -148,15 +148,30 @@ for f in battlenet davinci-resolve geforce moonlight retroarch steam telegram pi
   have "app rules default/hypr/apps/$f.lua exist (config/hypr/grassfield/apps.lua ports them)" test -r "$omarchy/default/hypr/apps/$f.lua"
 done
 # Settings' setups (ADR-0045 OC-0.4, OC-5 to OC-10): the exact commands of systemguard.cpp's launch allowlist and read-only checks.
-for c in omarchy-setup-security-fingerprint omarchy-remove-security-fingerprint omarchy-setup-security-fido2 omarchy-remove-security-fido2 omarchy-setup-security-sshd omarchy-drive-password omarchy-hibernation-setup omarchy-hibernation-remove omarchy-hibernation-available omarchy-voxtype-model omarchy-hw-fingerprint omarchy-network-qr; do
+for c in omarchy-drive-password omarchy-hibernation-setup omarchy-hibernation-remove omarchy-hibernation-available omarchy-voxtype-model omarchy-hw-fingerprint omarchy-network-qr; do
   have "command $c exists (Settings: Fingerprint & Security Key, Sharing, Disk Encryption, Hibernation, Dictation, Share Network)" test -x "$omarchy/bin/$c"
 done
+# Omarchy 4.6 renamed the security setups into omarchy-security-fingerprint/-fido2/-sshd with --terminal and --disable; older trees
+# have the separate setup and remove commands. Settings launches whichever form is installed (apps/settings/qml/Setups.js, systemguard.cpp).
+have "a fingerprint setup exists (4.0.6-4.5 omarchy-setup-security-fingerprint/-remove, or 4.6 omarchy-security-fingerprint)" \
+  bash -c '{ test -x "$1/bin/omarchy-setup-security-fingerprint" && test -x "$1/bin/omarchy-remove-security-fingerprint"; } ||
+    test -x "$1/bin/omarchy-security-fingerprint"' _ "$omarchy"
+have "a security key setup exists (4.0.6-4.5 omarchy-setup-security-fido2/-remove, or 4.6 omarchy-security-fido2)" \
+  bash -c '{ test -x "$1/bin/omarchy-setup-security-fido2" && test -x "$1/bin/omarchy-remove-security-fido2"; } ||
+    test -x "$1/bin/omarchy-security-fido2"' _ "$omarchy"
+have "an SSH setup exists (4.0.6-4.5 omarchy-setup-security-sshd, or 4.6 omarchy-security-sshd)" \
+  bash -c 'test -x "$1/bin/omarchy-setup-security-sshd" || test -x "$1/bin/omarchy-security-sshd"' _ "$omarchy"
 # Dictation's setup pair was renamed in Omarchy 4.5 (omarchy-voxtype-install/-remove became omarchy-install/remove-dictation-voxtype);
 # Settings launches whichever pair exists (apps/settings/qml/Setups.js, systemguard.cpp).
 have "a dictation setup pair exists (4.0.6 omarchy-voxtype-install/-remove, or 4.5 omarchy-install/remove-dictation-voxtype)" \
   bash -c '{ test -x "$1/bin/omarchy-voxtype-install" && test -x "$1/bin/omarchy-voxtype-remove"; } ||
     { test -x "$1/bin/omarchy-install-dictation-voxtype" && test -x "$1/bin/omarchy-remove-dictation-voxtype"; }' _ "$omarchy"
-have "omarchy-setup-security-sshd still writes the hardening file Settings reads (10-omarchy-hardening.conf)" has_grep '10-omarchy-hardening.conf' "$omarchy/bin/omarchy-setup-security-sshd"
+sshd_setup="$omarchy/bin/omarchy-setup-security-sshd"
+[ -x "$omarchy/bin/omarchy-security-sshd" ] && sshd_setup="$omarchy/bin/omarchy-security-sshd"
+have "the SSH setup still writes the hardening file Settings reads (10-omarchy-hardening.conf)" has_grep '10-omarchy-hardening.conf' "$sshd_setup"
+if [ -x "$omarchy/bin/omarchy-security-sshd" ]; then
+  have "omarchy-security-sshd still takes --disable (Remote Login's switch and Setups.js)" has_grep '--disable' "$omarchy/bin/omarchy-security-sshd"
+fi
 have "omarchy-network-qr still has --meta (Share Network reads its meta line and matrix)" has_grep '--meta' "$omarchy/bin/omarchy-network-qr"
 for pkg in gpu-screen-recorder tesseract zbarimg ddcutil localsend wtype wl-copy curl; do
   command -v "$pkg" >/dev/null 2>&1 && info "$pkg installed (ADR-0045)" || info "$pkg not installed: the ADR-0045 feature that uses it is hidden"
