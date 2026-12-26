@@ -20348,7 +20348,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Network locations and the Trash</source>
-        <translation>Emplacements réseau et corbeille</translation>
+        <translation>Emplacements réseau et Corbeille</translation>
     </message>
     <message>
         <source>Network settings</source>
