@@ -112,7 +112,7 @@ function update(stack, id, patch) {
 // The key of the field while a detail view is open. `ringed`: the keyboard ring is on one of the level's buttons. Returns:
 //   "back"                   Esc; Backspace in the empty field: one level back (Esc on a button goes back to the field first);
 //   "field"                  Esc while a button is ringed;
-//   "primary"                Return: the level's first action;
+//   "primary"                Return: the level's first action (none while it is waiting);
 //   "press"                  Return or Space on the ringed button;
 //   "next", "previous"       Tab, Shift+Tab: the level's buttons, then the field again;
 //   "copy"                   Ctrl+C with nothing selected in the field;

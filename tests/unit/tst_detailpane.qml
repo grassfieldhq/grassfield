@@ -114,6 +114,9 @@ Item {
             const other = findChild(pane, "detailAction1");
             compare(copy.text, "Copy");
             verify(copy.primary && !other.primary, "the first one is what Return does");
+            show({state: "waiting"});
+            verify(!findChild(pane, "detailAction0").primary, "Return does nothing while an answer is awaited");
+            show({state: "done"});
             mouseClick(other);
             compare(actions.count, 1);
             compare(actions.signalArguments[0][0], "other");

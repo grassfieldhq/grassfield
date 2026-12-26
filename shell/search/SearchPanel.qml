@@ -336,7 +336,9 @@ Variants {
                 c.runDetailAction(actions[c.detailAction]?.id ?? "");
                 return;
             case "primary":
-                c.runDetailAction(actions[0]?.id ?? "");
+                // Nothing while an answer is awaited: a second Return, or one held down, would stop the question it has just asked.
+                if (c.detail.state !== "waiting")
+                    c.runDetailAction(actions[0]?.id ?? "");
                 return;
             case "copy":
                 c.runDetailAction("copy");

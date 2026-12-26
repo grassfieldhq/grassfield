@@ -77,7 +77,7 @@ stay refused by `LocalModel.js`: that row says "On this computer".
 ### D-3. Ask: what is sent, by provider
 | Provider | Path | What leaves the shell |
 |---|---|---|
-| Ollama | the shell, over loopback HTTP (ADR-0067 D-4, unchanged) | the text |
+| Ollama | the shell, over loopback HTTP (ADR-0067 D-4, as slice 1.2 amended it: `curl`, which follows no redirect) | the text |
 | Claude Code, Codex | `grassfield-ask`, a one-shot helper outside the shell | the text, plus the technical context the agent adds by itself |
 
 ADR-0067 D-4 promised "only the typed text". **That promise cannot be kept with an agent**, so it is not made: Settings says

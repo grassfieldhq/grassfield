@@ -100,6 +100,9 @@ TestCase {
                 model("llama3.2:3b")
             ]});
         compare(LocalModel.parseTags(tags), ["llama3.2:3b", "mistral:7b"]);
+        // What a model says it can do (Ollama 0.40.25): one that does not write text is no use here.
+        compare(LocalModel.parseTags(JSON.stringify({models: [model("embed:1b", {capabilities: ["embedding"]}), model("none:1b", {capabilities: []}),
+            model("sees:1b", {capabilities: ["vision", "completion"]})]})), ["sees:1b"]);
         compare(LocalModel.parseTags("{}"), []);
         compare(LocalModel.parseTags("[]"), []);
         compare(LocalModel.parseTags("nope"), []);
@@ -138,6 +141,7 @@ TestCase {
     property int identityReads: 0
     property var identity: null
     property var logs: []
+    property var streams: []
 
     function fakeXhr() {
         const x = {readyState: 0, status: 0, responseText: "", onreadystatechange: null, aborted: false, url: ""};
@@ -180,6 +184,13 @@ TestCase {
                 cb(identity);
             },
             log: m => logs.push(m),
+            startStream: (argv, input, line, exit) => {
+                const s = {argv: argv, input: input, line: line, exit: exit, live: true};
+                streams.push(s);
+                return () => {
+                    s.live = false;
+                };
+            },
             // ignored on purpose: nothing can redirect the detector
             url: "http://evil.example:80", baseUrl: "http://10.0.0.1:11434", host: "10.0.0.1", port: 80, proxy: "http://127.0.0.1:3128"
         });
@@ -191,6 +202,7 @@ TestCase {
         clock = 1000;
         identityReads = 0;
         logs = [];
+        streams = [];
         identity = {tcp: head + row(v4Loop, "0A", 1000), tcp6: head, passwd: passwd, uid: 1000};
         routes = {
             "http://127.0.0.1:11434/api/version": {status: 200, body: '{"version":"0.40.17"}'},
@@ -366,6 +378,137 @@ TestCase {
         clock += 1000;
         compare(detectNow(d).state, "absent");
         compare(requests.length, n);
+    }
+
+    // ---- one question ----
+
+    // The detector after a look, and a question to `name`: {handle, text, ends} where text grows with the pieces.
+    function asked(name, text, before) {
+        const d = detector();
+        detectNow(d);
+        if (before)
+            before();
+        const a = {text: "", ends: []};
+        a.handle = d.ask({model: name, text: text}, {piece: t => a.text += t, end: why => a.ends.push(why)});
+        return a;
+    }
+
+    function answer(response, done) {
+        return JSON.stringify({model: "llama3.2:3b", created_at: "2026-12-26T08:42:19Z", response: response, done: done === true});
+    }
+
+    function test_askSendsTheTextAlone() {
+        const text = "what's \"a lake\"?\n$(id) é";
+        const a = asked("llama3.2:3b", text);
+        compare(streams.length, 1);
+        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: text, stream: true}, "the model, the text, nothing else");
+        const argv = streams[0].argv;
+        compare(argv[0], "curl");
+        compare(argv[1], "-q", "first, or the person's curlrc is read");
+        verify(argv.every(w => w.indexOf("lake") < 0), "the text is not in the arguments");
+        compare(argv.filter(w => w.indexOf("://") >= 0), ["http://127.0.0.1:11434/api/generate"]);
+        compare(argv[argv.indexOf("--noproxy") + 1], "*");
+        compare(argv[argv.indexOf("--max-redirs") + 1], "0");
+        verify(argv.indexOf("-L") < 0 && argv.indexOf("--location") < 0, "a redirect is never followed");
+        streams[0].line(answer("A la"));
+        streams[0].line("");
+        streams[0].line(answer("ke", false));
+        compare(a.text, "A lake");
+        compare(a.ends, []);
+        streams[0].line(answer("", true));
+        compare(a.ends, ["done"]);
+        verify(!streams[0].live);
+        streams[0].line(answer("late"));
+        streams[0].exit(0);
+        a.handle.stop();
+        compare(a.text, "A lake");
+        compare(a.ends, ["done"], "it ends once");
+        verify(timers.every(t => !t.live), "no timer is left");
+        verify(logs.every(l => l.indexOf("lake") < 0), "nothing of it in the journal");
+    }
+
+    function test_askChecksTheListenerAgain() {
+        const reads = () => identityReads;
+        let a = asked("llama3.2:3b", "hi", () => identity = {tcp: head + row(v4Loop, "0A", 1001), tcp6: head, passwd: passwd, uid: 1000});
+        compare(reads(), 2);
+        compare(streams.length, 0, "another user's listener gets nothing");
+        compare(a.ends, ["absent"]);
+        compare(logs.length, 1);
+        init();
+        a = asked("llama3.2:3b", "hi", () => identity = null);
+        compare(streams.length, 0);
+        compare(a.ends, ["absent"]);
+    }
+
+    function test_askRefusals() {
+        compare(asked("other:1b", "hi").ends, ["absent"], "a model that was not found");
+        compare(asked("x:cloud", "hi").ends, ["absent"], "a cloud model");
+        compare(asked("llama3.2:3b", "").ends, ["absent"]);
+        compare(asked("llama3.2:3b", undefined).ends, ["absent"]);
+        compare(streams.length, 0);
+        const never = [];
+        detector().ask({model: "llama3.2:3b", text: "hi"}, {piece: () => {}, end: why => never.push(why)});
+        compare(never, ["absent"], "nothing before a look");
+        compare(LocalModel.askCommand("http://10.0.0.1:11434"), null);
+        compare(LocalModel.askCommand("http://127.0.0.1:11434@evil.example"), null);
+        compare(LocalModel.askCommand(undefined), null);
+    }
+
+    function test_askEnds_data() {
+        const err = m => JSON.stringify({error: m});
+        return [
+            {tag: "memory", line: err("model requires more system memory (9.1 GiB) than is available (3.2 GiB)"), why: "memory"},
+            {tag: "removed", line: err("model 'llama3.2:3b' not found"), why: "model"},
+            {tag: "another error", line: err("llama runner process has terminated"), why: "failed"},
+            {tag: "an empty error", line: err(""), why: "failed"},
+            {tag: "not JSON", line: "<html>", why: "failed"},
+            {tag: "not Ollama's", line: '{"hello":1}', why: "failed"},
+            {tag: "nothing listens", exit: 7, why: "absent"},
+            {tag: "ended before its end", exit: 0, why: "cut"},
+            {tag: "broken", exit: 56, why: "cut"}
+        ];
+    }
+
+    function test_askEnds(data) {
+        const a = asked("llama3.2:3b", "hi");
+        if (data.line !== undefined)
+            streams[0].line(data.line);
+        else
+            streams[0].exit(data.exit);
+        compare(a.ends, [data.why]);
+        verify(!streams[0].live);
+    }
+
+    function test_askStopsAndStalls() {
+        let a = asked("llama3.2:3b", "hi");
+        streams[0].line(answer("one"));
+        a.handle.stop();
+        streams[0].line(answer("two"));
+        compare(a.text, "one");
+        compare(a.ends, ["stopped"]);
+        verify(!streams[0].live);
+        init();
+        a = asked("llama3.2:3b", "hi");
+        const first = timers.filter(t => t.live);
+        compare(first.length, 1);
+        streams[0].line(answer("one"));
+        verify(!first[0].live, "each word starts the wait again");
+        timers.filter(t => t.live)[0].fn();
+        compare(a.ends, ["silent"]);
+        verify(!streams[0].live);
+    }
+
+    function test_reasoningIsNotTheAnswer() {
+        compare(LocalModel.askLine('{"response":"","thinking":"I wonder","done":false}'), {text: "", done: false, error: "", bad: false});
+    }
+
+    function test_identity() {
+        const m = LocalModel.IDENTITY_MARK + "\n";
+        compare(LocalModel.parseIdentity("1000\n" + m + "tcp\n" + m + "tcp6\n" + m + "root:x:0\n"), {uid: 1000, tcp: "tcp\n", tcp6: "tcp6\n", passwd: "root:x:0\n"});
+        compare(LocalModel.parseIdentity("1000\n" + m + "tcp\n" + m + m + "p\n").tcp6, "", "a machine without IPv6");
+        compare(LocalModel.parseIdentity("1000\n" + m + m + m + "p\n"), null);
+        compare(LocalModel.parseIdentity(m + "tcp\n" + m + m), null);
+        compare(LocalModel.parseIdentity(""), null);
     }
 
     function test_concurrentCallsShareOne() {
