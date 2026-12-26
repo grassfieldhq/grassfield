@@ -114,7 +114,7 @@ FocusScope {
         m.sortDescending = root.sortDescending;
         m.foldersFirst = root.app.foldersFirst;
         m.showHidden = root.app.showHidden;
-        m.previewSize = Tokens.filesIconSize * Tokens.filesThumbnailOversample;
+        m.previewSize = (root.iconsShown ? root.iconSize : Tokens.filesIconSize) * Tokens.filesThumbnailOversample;
         m.largePreviewSize = Tokens.filesGalleryPreviewSize * Tokens.filesThumbnailOversample;
         if (root.chooser)
             m.chooser = root.chooser.filter;
@@ -179,8 +179,9 @@ FocusScope {
                 sortDescending: root.sortDescending, groupBy: root.groupBy};
     }
 
+    // View Options keeps the keyboard while the view changes under it.
     function focusView(): void {
-        if (root.view)
+        if (root.view && !(root.win && root.win.viewOptionsShown === true))
             root.view.focusView();
     }
 
@@ -232,8 +233,75 @@ FocusScope {
         const recents = root.app.isRecents(target);
         const sort = Nav.sortFor(stored, recents ? root.app.recentsSortKey : root.app.sortKey, recents ? root.app.defaultDescending(root.app.recentsSortKey) : root.app.sortDescending, key => root.app.defaultDescending(key));
         root.setArrangement(sort.key, sort.descending);
-        root.groupBy = stored.groupBy !== undefined ? stored.groupBy : 0;
-        root.listColumns = Nav.listColumnsFor(stored, recents);
+        root.groupBy = Nav.groupFor(stored, recents, root.app.defaultView);
+        root.listColumns = Nav.listColumnsFor(stored, recents, root.app.defaultView);
+        root.iconSize = Nav.iconSizeFor(stored, root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize);
+        root.applyGroups();
+    }
+
+    // The icon view's size (files.md F3): the shown folder's own, kept for it (F-3).
+    property int iconSize: Tokens.filesIconSize
+    readonly property bool iconsShown: viewLoader.kind === "icons"
+    onIconSizeChanged: root.applyIconSize()
+    onIconsShownChanged: root.applyIconSize()
+
+    function applyIconSize(): void {
+        if (root.folder)
+            root.applyPrefs(root.folder);
+    }
+
+    function setIconSize(size: int): void {
+        if (size === root.iconSize)
+            return;
+        if (root.view && root.view.resize)
+            root.view.resize(() => root.iconSize = size);
+        else
+            root.iconSize = size;
+        root.app.setFolderView(root.url, {iconSize: size});
+    }
+
+    // The icons `steps` sizes larger (smaller below 0): a notch of the wheel with Ctrl, Ctrl++ and Ctrl+-.
+    function zoomIcons(steps: int): void {
+        if (root.iconsShown)
+            root.setIconSize(Nav.nextIconSize(Tokens.filesIconSizes, root.iconSize, steps));
+    }
+
+    // Ctrl+0: the size a folder without its own has.
+    function resetIconSize(): void {
+        if (root.iconsShown)
+            root.setIconSize(Nav.iconSizeFor(null, root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize));
+    }
+
+    readonly property bool canEnlargeIcons: root.iconsShown && root.iconSize < Tokens.filesIconSizes[Tokens.filesIconSizes.length - 1]
+    readonly property bool canReduceIcons: root.iconsShown && root.iconSize > Tokens.filesIconSizes[0]
+
+    // View Options (ViewOptions.qml). A list that is not a folder (a search, Recents, Applications) opens in a way of its own: it is no
+    // model for the folders.
+    readonly property bool canBeDefault: root.folder !== null && !root.folder.isSearch && !root.folder.isApplications && !root.app.isRecents(root.url)
+
+    // It looks as the folders without options of their own already do.
+    readonly property bool isDefault: {
+        const usual = root.app.defaultView;
+        return root.viewMode === root.app.viewMode && root.sortKey === root.app.sortKey && root.sortDescending === root.app.sortDescending
+            && root.groupBy === Nav.groupFor(null, false, usual) && root.iconSize === Nav.iconSizeFor(null, usual, Tokens.filesIconSizes, Tokens.filesIconSize)
+            && Nav.sameColumns(root.listColumns, Nav.listColumnsFor(null, false, usual));
+    }
+
+    // The folders without options of their own open as this one from now on (FP-86).
+    function useAsDefault(): void {
+        root.app.setDefaultView({mode: root.viewMode, sortKey: root.sortKey, sortDescending: root.sortDescending, groupBy: root.groupBy,
+                                 iconSize: root.iconSize, columns: root.listColumns});
+    }
+
+    // This folder has no options of its own any more: it shows the default ones.
+    function followDefault(): void {
+        root.app.forgetFolderView(root.url);
+        root.viewMode = Nav.normalizeViewMode(root.app.viewMode);
+        const recents = root.app.isRecents(root.url);
+        root.setArrangement(recents ? root.app.recentsSortKey : root.app.sortKey, recents ? root.app.defaultDescending(root.app.recentsSortKey) : root.app.sortDescending);
+        root.groupBy = Nav.groupFor(null, recents, root.app.defaultView);
+        root.listColumns = Nav.listColumnsFor(null, recents, root.app.defaultView);
+        root.iconSize = Nav.iconSizeFor(null, root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize);
         root.applyGroups();
     }
 
@@ -255,7 +323,7 @@ FocusScope {
     }
 
     function resetListColumns(): void {
-        root.setListColumns(Nav.defaultListColumns(root.app.isRecents(root.url)));
+        root.setListColumns(Nav.listColumnsFor(null, root.app.isRecents(root.url), root.app.defaultView));
     }
 
     function hasListColumn(id: string): bool {
@@ -352,7 +420,8 @@ FocusScope {
         if (leavingColumns) {
             const sort = Nav.sortFor(root.app.folderView(root.url), root.app.sortKey, root.app.sortDescending, key => root.app.defaultDescending(key));
             root.setArrangement(sort.key, sort.descending);
-            root.listColumns = Nav.listColumnsFor(root.app.folderView(root.url), root.app.isRecents(root.url));
+            root.listColumns = Nav.listColumnsFor(root.app.folderView(root.url), root.app.isRecents(root.url), root.app.defaultView);
+            root.iconSize = Nav.iconSizeFor(root.app.folderView(root.url), root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize);
         }
         Qt.callLater(root.focusView);
     }
@@ -1276,6 +1345,8 @@ FocusScope {
             items.push({id: "listColumns", text: qsTr("List Columns"), submenu: root.listColumnItems()});
         items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+Shift+."), checked: root.app.showHidden});
         items.push({id: "preview", text: root.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview"), shortcut: qsTr("Ctrl+Shift+P")});
+        items.push({separator: true});
+        items.push({id: "viewOptions", text: qsTr("View Options"), shortcut: qsTr("Ctrl+J")});
         return items;
     }
 
@@ -1522,6 +1593,9 @@ FocusScope {
             break;
         case "preview":
             root.togglePreview();
+            break;
+        case "viewOptions":
+            root.win.toggleViewOptions(root.menuByKeyboard ? Qt.ShortcutFocusReason : Qt.PopupFocusReason);
             break;
         case "sortDescending":
             root.setSortDescending(!root.sortDescending);

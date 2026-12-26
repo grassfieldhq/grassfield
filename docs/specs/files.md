@@ -84,7 +84,23 @@ selection").
    without one in the view the tab already shows (a new tab: the default `view/mode`), and column view sticks while
    browsing; its own sort key and order, else the default `view/sortKey`/`view/sortDescending`. Keep Folders on Top,
    Show Hidden Files and the preview pane of each view stay global (QSettings `Grassfield/Files`); each folder keeps its
-   view, sort and grouping (F-3). Tag search results (F16) in the column mode show as a list.
+   view, sort, grouping, icon size and columns (F-3). Tag search results (F16) in the column mode show as a list.
+   **The icons' size** (R-6.13.10): seven sizes from 32 to 256 px (`files.iconSizes`; the usual one, 64, is `files.iconSize`), kept for
+   the folder. Ctrl and the wheel over the icon view give the next size for each notch, Ctrl++ (Ctrl+= too) and Ctrl+- the same
+   from the keyboard, Ctrl+0 goes back to the default size; also in View (Larger Icons, Smaller Icons, Default Icon Size) and in View
+   Options. The view changes size round one item (`IconView.resize`): the one under the pointer for the wheel, else the current one,
+   else the first in view; at the top of the folder it stays at the top. A cell keeps the same room round its icon and is never
+   narrower than the usual one, so a name reads as well under a small icon. Thumbnails are made again for the new size; the ones
+   there are stay until then, and fewer large ones are kept than small ones (32 MiB, at least 128: `ThumbnailLru::capacityFor`).
+   **View Options** (Ctrl+J, View > Show View Options, the item in the background and Action menus; FP-47, FP-86): one popover under
+   the view switcher, not modal, about the folder and the view shown, which it follows: Sort By and Descending, Group By (icons and
+   list), Icon Size (a slider with a stop for each size, icons), Columns (list). A change applies at once and is the folder's. "Use as
+   Default" makes what the folder shows (view, order, groups, icon size, columns with their widths) what every folder without options of
+   its own opens with; the button is dimmed when that is already so, and in a search, Recents and Applications, which open in a way of
+   their own. "Follow the Default" drops what the folder had of its own. A line under the folder's name says which of the two it is.
+   The keyboard starts on the first control and stays there while the view changes; Esc or Ctrl+J gives it back to the files, a press
+   outside closes the panel and does what it does anyway. In a short window its rows scroll. The Open and Save panels follow the
+   defaults and have no View Options.
    **The list's columns** (R-6.13.10): Name first, always, then any of Date Modified, Size, Kind, Date Created, Date Last Opened, Tags
    and Application, in the order and with the widths chosen for the folder (`columns` in `files-views.json`: `[{id, width}]`, a width
    left out is the column's own; none: Name alone). A folder without columns of its own shows Date Modified, Size and Kind; Recents
@@ -317,6 +333,7 @@ selection").
 | F15 gallery on a stand-in listing: first item shown, Left/Right/Home/End along the strip, Up/Down still, Space and Return reach the tab, large previews asked for on the way, preview pane preference, the pane's Tags field; Recents refuses a drag, a strip drag is bracketed by the tab's dragStarted/dragFinished | `tests/unit/tst_filesgallery.qml` (8 cases) | L0 |
 | The selection says what it weighs (R-6.13.8): files added up, folders named as left out, nothing written when no size is known (folders alone, applications); a selected file that grows is measured again, once for many changed rows; the status bar | `tests/unit/files/tst_folderchooser.cpp` (`SelectionSize`), `tests/unit/tst_filesbrowser.qml` (`test_statusBarGivesTheSelectionsSize`) | L0 |
 | The card of several items (F9, R-6.13.8): one window for twelve items; count, total with measured folders, an unreadable folder, first and last dates, shared and mixed permissions and tags, a change to every item and to nothing inside a folder, items of others and links refused, remote items | `tests/unit/files/tst_sharedlogic.cpp`, `tst_folderchooser.cpp` (`SharedInfo.*`), `tst_fileops.cpp` (`SeveralItemsAreReadAndChangedTogether`), `tests/unit/tst_filesinfoapp.qml`, `tst_filesbrowser.qml` (`test_severalItemsHaveOneCard`) | L0 |
+| The icons' size (R-6.13.10): the cells, the wheel round the item under the pointer and a trackpad's parts of a notch, the current item kept in view with and without groups, the top of a folder, new thumbnails asked for; View Options: the keyboard, what the shown folder and view have, Use as Default, Follow the Default, a press outside, the tail on the view switcher, a short window | `tests/unit/tst_filesiconsize.qml` (6 cases), `tst_filesbrowser.qml` (`test_iconSizeKeys`, `test_viewOptions`, `test_viewOptionsPress`), `tst_filesnav.qml`, `tests/unit/files/tst_folderviews.cpp`, `tst_previewqueue.cpp` | L0 |
 | Drag: the number of items on the drag's picture (none for one item, afresh at each press), the edge zones, scrolling under a resting pointer to the last row and back, another window's drag ignored, sideways, Reduce Motion by pages | `tests/unit/tst_filesdrag.qml` (11 cases) | L0 |
 | Grouped icon view on a stand-in listing: a view made before its size makes the cells it shows, only the sections near the view are made (600 groups), Show All and reveal | `tests/unit/tst_filesgrouped.qml` (3 cases) | L0 |
 | Unmount: never forced, the encrypted container locked after it without a question, what udisks2 answers | `tests/unit/files/tst_volumeactions.cpp` (gtest, 3 tests, a stand-in for udisks2 on a private bus) | L0 |
@@ -364,8 +381,8 @@ selection").
 - `grassfield.json` version 1 (read only): `appearance`, `accessibility.reduceMotion`; location like the shell
   (`GRASSFIELD_CONFIG_HOME` → `$XDG_CONFIG_HOME/grassfield` → `~/.config/grassfield`).
 - `files-views.json` in the Grassfield state directory (`GRASSFIELD_STATE_HOME`, else `$XDG_STATE_HOME/grassfield`), 0600,
-  written atomically: `{"version":1,"folders":[{"url":…,"mode":…,"sortKey":0-7,"descending":bool,"groupBy":0-8}, …]}`
-  (`FileLogic::SortKey` and `FileLogic::GroupBy`; an out-of-range value reads as unset), the folders in the
+  written atomically: `{"version":1,"folders":[{"url":…,"mode":…,"sortKey":0-7,"descending":bool,"groupBy":0-8,"iconSize":16-512,
+  "columns":[…]}, …]}` (`FileLogic::SortKey` and `FileLogic::GroupBy`; an out-of-range value reads as unset), the folders in the
   order they were last set (at most 2000; the first goes when full); a missing version reads as 1. It is read like
   `grassfield.json` by the shell's store: never opened unless the path leads to a regular file (a FIFO, a device, a
   directory is refused without blocking), at most 2 MiB + 1 bytes read and used only when the read returned the file's
@@ -380,7 +397,8 @@ selection").
 - QSettings `~/.config/Grassfield/Files.conf`: `view/tabBar` (Show Tab Bar), `window/width` and `window/height` (the
   last browser window's normal size, 200-16384, ADR-0026 part 1), `view/mode` (the default view: icons|list|columns|gallery, anything else reads as icons),
   `view/sortKey` (0 name, 1 kind, 2 date modified, 3 size, 4 date created, 5 date last opened, 6 tags, 7 application),
-  `view/sortDescending`, `view/foldersFirst`, `view/showHidden`, `view/galleryInfo` (default true), `view/preview` (the
+  `view/sortDescending`, `view/defaults` (the default grouping, icon size and list columns once View Options set them: one JSON
+  object with the fields of `files-views.json`), `view/foldersFirst`, `view/showHidden`, `view/galleryInfo` (default true), `view/preview` (the
   preview pane beside the icon and list views, default false), `view/columnPreview` (default true), `view/pathBar` and
   `view/statusBar` (default false), `view/sidebar` (default true), `tags/known` (the sidebar's tags, stored names in display order, at most 64),
   `tags/hidden` (tags removed from the sidebar, at most 256), `sidebar/favorites` (the folders the user added to Favorites,
@@ -460,7 +478,7 @@ installed (not built here).
   (`QSG_RENDER_TIMING`). Not measured on the reference hardware (L2).
 - Thumbnails are requested by created delegates and cancelled when the delegate is destroyed (a request not yet
   started is dropped); the newest request is served first (LIFO, `previewqueue.h`), jobs hold at most 32 items,
-  and at most 512 thumbnails are kept (oldest evicted, re-requested when shown again). Measured with 2000 PDFs:
+  and at most 512 thumbnails are kept, fewer when the icons are large (F4) (oldest evicted, re-requested when shown again). Measured with 2000 PDFs:
   the visible page after End is thumbnailed in ~0.3 s; paging through the whole folder generated ~140 thumbnails.
 - The lister uses delayed MIME types: the Kind sort uses the extension/name guess (memoized) until an item's type is
   known, and rows a view displays refine their type from content once (never the whole folder on the GUI thread).
@@ -590,10 +608,8 @@ installed (not built here).
 - Window position: a Wayland client cannot place its window, so a new window (New Window, a dragged-out tab) opens
   where the compositor puts it, today exactly over the previous one (centred); the size is remembered. Position memory and
   cascading belong to the compositor's placement rules (ADR-0026 part 2, not done: it needs the nested session).
-- View Options (Cmd+J) do not exist yet, so the defaults cannot be changed: the view and sort of folders without their own
-  are `view/mode`, `view/sortKey`, `view/sortDescending` as written before PR 1 (else icons by name), and a choice made
-  in a folder is that folder's only (F-3). "Use as Defaults" comes with View Options, which PR 2 moved to later (FP-47,
-  FP-86, open).
+- View Options have no text size, grid spacing, label position nor "calculate all sizes"; a pinch on a trackpad does not change
+  the icons' size (Ctrl and two fingers does). Not verified on a real trackpad.
 - A tab dragged out and dropped while the pointer is outside every Files window becomes a window, also when the drag was
   cancelled there with Esc (the platform reports a cancel and a drop nobody took the same way).
 - Reopen Closed Tab remembers the tabs closed in this session only (not across launches), at most 10.
@@ -655,7 +671,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-11 | Reopen the last closed tab | done (PR 1, this session's tabs) | none (no Finder item; Safari's ⇧⌘T) | in-app stack | ⇧⌘T is Finder's Show Tab Bar, so File > Reopen Closed Tab takes ⌥⇧⌘T (decision F-2) | 1 |
 | FP-12 | ⌘-double-click a folder opens it in a new tab; Open in New Tab in the menu | done (PR 1) | none | — | — | 1 |
 | FP-13 | The window remembers its size and position; new windows cascade | partial (PR 1: the size; position and cascade wait for ADR-0026 part 2) | none | size: Files (QSettings); position and cascade: compositor `placement.lua` (ADR-0026) | a Wayland client cannot place its own window | 1 (size), compositor lane (position) |
-| FP-14 | Each folder remembers its view settings (view, sort, grouping, icon size; View Options "Always open in…", "Use as Defaults") | partial (PR 1: view and sort per folder; PR 2: grouping; View Options later, FP-47; the defaults cannot be changed until then: FP-86) | none | per-user store keyed by URL (decision F-3) | macOS keeps them in `.DS_Store` inside the folder; Files writes nothing into folders | 1 (view, sort), 2 (grouping), later (View Options) |
+| FP-14 | Each folder remembers its view settings (view, sort, grouping, icon size; View Options "Always open in…", "Use as Defaults") | done: view, sort, grouping, icon size and columns per folder, View Options and Use as Default (E2.2); "Always open in" is the view chosen in the folder | none | per-user store keyed by URL (decision F-3) | macOS keeps them in `.DS_Store` inside the folder; Files writes nothing into folders | 1 (view, sort), 2 (grouping), E2.2 (icon size, View Options) |
 | FP-15 | Window menu: Minimize ⌘M, Zoom, Fill, Center, Move & Resize, Full Screen, Cycle Through Windows ⌘\`, Bring All to Front, window list | partial: the shell's T0 Window menu (menubar.md); the tab items in View (PR 1) | Finder-Menu | compositor | the window list and tab items of Finder's Window menu need the app's own Window menu: Move Tab to New Window and Merge All Windows go into the exported View menu until then (decision F-10) | 1 |
 | FP-16 | Windows and tabs restored at the next launch | missing | none | QSettings | — | later |
 
@@ -696,8 +712,8 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-44 | Type-to-select | done | — | — | — | — |
 | FP-45 | Quick Look: Space, ⌘Y, ⌥Space full screen, arrows walk the selection | partial: Space and ⌘Y (PR 2) start Glance (Preview) | Finder-Quick-Look, Finder-Quick-Look-Markup | `grassfield-preview --glance` | — | 2 (⌘Y), Preview spec (the rest) |
 | FP-46 | Recents (Go ⇧⌘F, sidebar) | done (PR 2) | Finder-Home, Go-Menu | `$XDG_DATA_HOME/recently-used.xbel` (decision F-5) | KIO's `recentlyused:/` needs the activity manager daemon, absent on Omarchy | 2 |
-| FP-47 | View Options ⌘J (always open in, browse in, group/sort, icon size, grid spacing, text size, label position, show item info, show icon preview, calculate all sizes, list columns, Use as Defaults) | missing (PR 2 moved it: no reference capture of the panel, and most of its options need FP-34's columns) | none | per-folder store (F-3) | — | later |
-| FP-86 | View Options "Use as Defaults": the shown folder's view and arrangement become those of every folder without its own | missing, **open since PR 1**: since a view or sort chosen in a folder is that folder's (F-3), nothing changes the defaults (`view/mode`, `view/sortKey`, `view/sortDescending` keep the values written before PR 1, else icons by name); the Finder sets them only with this button, so no menu item stands in for it (opus review of PR #5) | none | QSettings `view/*` | — | later (with FP-47) |
+| FP-47 | View Options ⌘J (always open in, browse in, group/sort, icon size, grid spacing, text size, label position, show item info, show icon preview, calculate all sizes, list columns, Use as Defaults) | done in Grassfield's own form (E2.2): a popover with the order, the groups, the icons' size, the list's columns and the defaults; not grid spacing, text size, label position, item info nor "calculate all sizes" | none | per-folder store (F-3) | — | E2.2 |
+| FP-86 | View Options "Use as Defaults": the shown folder's view and arrangement become those of every folder without its own | done (E2.2): "Use as Default" in View Options, "Follow the Default" to go back to it | none | QSettings `view/*` | — | E2.2 |
 | FP-48 | Icon view free arrangement, Clean Up, Clean Up By, Snap to Grid | missing: always a sorted grid | none | — | free positions need a per-folder position store; not planned | later |
 
 ### File operations
@@ -762,7 +778,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   10, newest first).
 - **F-3 Per-folder view settings**: a per-user store (`$XDG_STATE_HOME/grassfield/files-views.json`, 0600, at most 2000
   folders, least recently used dropped), keyed by the cleaned URL, holding the view, sort key and order, grouping and
-  View Options; a folder without an entry uses the defaults (View Options "Use as Defaults"). Files never writes into the
+  View Options (icon size, list columns); a folder without an entry uses the defaults (View Options, "Use as Default"). Files never writes into the
   folder (macOS's `.DS_Store`, KDE's `.directory`): it works on read-only, remote and Trash locations alike, and other
   applications never see stray files. A tag search or saved search keeps its own entry. The file joins ADR-0020's table
   of Grassfield's files with the code that writes it (PR 1, #5).

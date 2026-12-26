@@ -6,6 +6,9 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: the icons have the size you want, from 32 to 256 pixels: Ctrl and the wheel, Ctrl++ and Ctrl+-, or the slider of the new
+  View Options (Ctrl+J). Each folder keeps its size, with its view, its order, its groups and its columns; "Use as Default" gives them
+  to every folder that has none of its own, "Follow the Default" takes them back.
 - Changed, Files: a large folder opens several times faster, in every view (50,000 files in the list: under one second in our test
   bench, close to five before). Sorting it again takes two to five times less, and Files less memory.
 - New, Files: in the list, a folder shows what it holds without leaving the one you are in: click the chevron before it, or press Right;

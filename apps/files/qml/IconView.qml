@@ -20,7 +20,13 @@ FocusScope {
     required property var tab
     required property var model
 
-    readonly property int columns: Math.max(1, Math.floor(grid.width / Tokens.filesIconCellWidth))
+    // The icons' size (BrowserTab.iconSize; the usual one for a host without it). A cell keeps the same room around its icon and for
+    // its name, and is never narrower than the usual one: a name reads as well under a small icon.
+    readonly property int iconSize: root.tab.iconSize ?? Tokens.filesIconSize
+    readonly property int cellWidthLeast: Math.max(Tokens.filesIconCellWidth, root.iconSize + Tokens.filesIconCellWidth - Tokens.filesIconSize)
+    readonly property int cellHeight: root.iconSize + Tokens.filesIconCellHeight - Tokens.filesIconSize
+
+    readonly property int columns: Math.max(1, Math.floor(grid.width / root.cellWidthLeast))
     readonly property real cellWidth: Math.floor(grid.width / root.columns)
     readonly property int pageRows: Math.max(1, Math.floor(grid.height / grid.cellHeight))
     readonly property bool grouped: root.model !== null && (root.model.groupBy > 0 || root.model.grouped === true)
@@ -32,7 +38,7 @@ FocusScope {
     // The groups as Nav.groupedIconMove sees them: a collapsed group is one line of all its items.
     readonly property var navGroups: root.groups.map(g => ({first: g.first, count: g.count, columns: root.expanded[g.title] === true ? root.columns : g.count}))
     // The top of each group in the grouped layout, then its whole height.
-    readonly property var groupTops: Nav.groupedIconTops(root.navGroups, Tokens.filesIconGroupHeight, Tokens.filesIconCellHeight)
+    readonly property var groupTops: Nav.groupedIconTops(root.navGroups, Tokens.filesIconGroupHeight, root.cellHeight)
     // The flickable that holds the items now.
     readonly property Flickable flick: root.grouped ? groupedView : grid
     // The content has moved up under the toolbar (the window draws the toolbar's hairline then).
@@ -56,7 +62,7 @@ FocusScope {
 
     // Where `row` sits in the grouped layout (Nav.groupedIconCell), null for none.
     function groupedCell(row: int): var {
-        return Nav.groupedIconCell(row, root.cellWidth, Tokens.filesIconCellHeight, Tokens.filesIconGroupHeight, root.navGroups);
+        return Nav.groupedIconCell(row, root.cellWidth, root.cellHeight, Tokens.filesIconGroupHeight, root.navGroups);
     }
 
     // Scrolls `row` into view, as little as it takes (in the grouped layout: down the page, then along its group's line;
@@ -70,7 +76,7 @@ FocusScope {
         if (cell === null)
             return;
         const top = cell.line === 0 ? cell.y - Tokens.filesIconGroupHeight : cell.y;
-        const bottom = cell.y + Tokens.filesIconCellHeight;
+        const bottom = cell.y + root.cellHeight;
         const y = Math.min(top, Math.max(groupedView.contentY, bottom - groupedView.height));
         groupedView.contentY = Math.max(0, Math.min(y, groupedView.contentHeight - groupedView.height));
         const section = sections.itemAt(cell.group);
@@ -119,11 +125,80 @@ FocusScope {
                 return root.mapToItem(null, Tokens.spacingLg, Tokens.spacingLg);
             const section = sections.itemAt(cell.group);
             const scroll = section && !section.full ? section.scroll : 0;
-            return groupedView.contentItem.mapToItem(null, cell.x - scroll + root.cellWidth / 2, cell.y + Tokens.filesIconSize);
+            return groupedView.contentItem.mapToItem(null, cell.x - scroll + root.cellWidth / 2, cell.y + root.iconSize);
         }
         const col = row % root.columns;
         const r = Math.floor(row / root.columns);
-        return grid.mapToItem(null, (col + 0.5) * grid.cellWidth, r * grid.cellHeight - grid.contentY + grid.originY + Tokens.filesIconSize);
+        return grid.mapToItem(null, (col + 0.5) * grid.cellWidth, r * grid.cellHeight - grid.contentY + grid.originY + root.iconSize);
+    }
+
+    // Where the row's cell starts, and its middle.
+    function rowTop(row: int): real {
+        if (root.grouped) {
+            const cell = root.groupedCell(row);
+            return cell === null ? 0 : cell.y;
+        }
+        return Math.floor(row / root.columns) * root.cellHeight;
+    }
+
+    function rowMiddle(row: int): real {
+        return root.rowTop(row) + root.cellHeight / 2;
+    }
+
+    function rowAt(x: real, y: real): int {
+        if (root.grouped) {
+            const rows = Nav.groupedIconCells(x, y + groupedView.contentY, x, y + groupedView.contentY, root.cellWidth, root.cellHeight, Tokens.filesIconGroupHeight, root.bandGroups());
+            return rows.length > 0 ? rows[0] : -1;
+        }
+        const row = Math.floor((y + grid.contentY - grid.originY) / root.cellHeight) * root.columns + Math.min(root.columns - 1, Math.floor(x / root.cellWidth));
+        return row >= 0 && row < grid.count ? row : -1;
+    }
+
+    // Runs `change`, which gives the icons another size (BrowserTab.setIconSize), round one item, so what one was looking at stays in
+    // view: the one under the pointer (the wheel), else the current one while it is in view, else the first one in view. A view at its
+    // top stays there (the wheel aside) while the item still fits in it.
+    property int pointed: -1
+
+    function resize(change: var): void {
+        const top = root.flick.contentY - root.flick.originY;
+        const current = root.model ? root.model.currentRow : -1;
+        const seen = current >= 0 && root.rowMiddle(current) > top && root.rowMiddle(current) < top + root.flick.height;
+        const row = root.pointed >= 0 ? root.pointed : seen ? current : root.rowAt(0, root.grouped ? Tokens.filesIconGroupHeight : 0);
+        const place = r => root.pointed >= 0 || seen ? root.rowMiddle(r) : root.rowTop(r);
+        const kept = row < 0 ? 0 : place(row) - top;
+        change();
+        if (!root.grouped)
+            grid.forceLayout();
+        if (row < 0)
+            return;
+        const last = Math.max(0, root.flick.contentHeight - root.flick.height);
+        const stays = root.pointed < 0 && top <= 0 && root.rowTop(row) + root.cellHeight <= root.flick.height;
+        root.flick.contentY = root.flick.originY + (stays ? 0 : Math.max(0, Math.min(last, place(row) - kept)));
+    }
+
+    // Ctrl and the wheel: one size for each notch. Over the items, whose view would scroll; any other wheel goes through.
+    Item {
+        z: 1
+        anchors.fill: parent
+
+        WheelHandler {
+            id: zoomWheel
+            acceptedModifiers: Qt.ControlModifier
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            target: null
+            property real turned: 0
+            onWheel: event => {
+                zoomWheel.turned += event.angleDelta.y;
+                // A notch is 120 eighths of a degree (Qt); a trackpad sends parts of one.
+                const steps = Math.trunc(zoomWheel.turned / 120);
+                if (steps === 0)
+                    return;
+                zoomWheel.turned -= steps * 120;
+                root.pointed = root.rowAt(event.x - root.flick.x, event.y - root.flick.y);
+                root.tab.zoomIcons(steps);
+                root.pointed = -1;
+            }
+        }
     }
 
     Connections {
@@ -212,7 +287,7 @@ FocusScope {
             band.width = Math.abs(x - origin.x);
             band.contentTop = Math.min(y, origin.y);
             band.height = Math.abs(y - origin.y);
-            const rows = root.grouped ? Nav.groupedIconCells(origin.x, origin.y, x, y, root.cellWidth, Tokens.filesIconCellHeight, Tokens.filesIconGroupHeight, root.bandGroups())
+            const rows = root.grouped ? Nav.groupedIconCells(origin.x, origin.y, x, y, root.cellWidth, root.cellHeight, Tokens.filesIconGroupHeight, root.bandGroups())
                                       : Nav.cellsInRect(origin.x, origin.y, x, y, grid.cellWidth, grid.cellHeight, root.columns, grid.count);
             const cells = rows.join(",");
             if (cells !== bandCells) {
@@ -239,7 +314,7 @@ FocusScope {
         // The overlay scroll bar floats over the icons, no lane of its own (UI audit 2026-11-05 U32).
         visible: !root.grouped
         cellWidth: root.cellWidth
-        cellHeight: Tokens.filesIconCellHeight
+        cellHeight: root.cellHeight
         model: root.grouped ? null : root.model
         clip: true
         focus: !root.grouped
@@ -248,7 +323,7 @@ FocusScope {
         // Mouse drags select and drag files instead of flicking; the wheel still scrolls.
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
-        cacheBuffer: Tokens.filesIconCellHeight * 2
+        cacheBuffer: root.cellHeight * 2
         // Cells scrolled out are kept in a pool and given the rows scrolled in (IconCell's pooled/reused protocol): a fast
         // scroll through a large folder makes no new cell once the pool holds a page.
         reuseItems: true
@@ -308,7 +383,7 @@ FocusScope {
 
                 y: root.groupTops[section.index] ?? 0
                 width: groupedView.width
-                height: Tokens.filesIconGroupHeight + (section.full ? Math.ceil(section.itemCount / root.columns) : 1) * Tokens.filesIconCellHeight
+                height: Tokens.filesIconGroupHeight + (section.full ? Math.ceil(section.itemCount / root.columns) : 1) * root.cellHeight
                 Accessible.role: Accessible.Grouping
                 Accessible.name: section.title
 
@@ -460,7 +535,7 @@ FocusScope {
                             id: sectionRow
                             y: Tokens.filesIconGroupHeight
                             width: parent.width
-                            height: Tokens.filesIconCellHeight
+                            height: root.cellHeight
                             visible: !section.full
                             orientation: ListView.Horizontal
                             model: !section.full && section.near ? range : null
@@ -498,7 +573,7 @@ FocusScope {
                             height: sectionGrid.shownBottom - sectionGrid.shownTop
                             visible: section.full
                             cellWidth: root.cellWidth
-                            cellHeight: Tokens.filesIconCellHeight
+                            cellHeight: root.cellHeight
                             model: section.full && section.near ? range : null
                             interactive: false
                             acceptedButtons: Qt.NoButton
@@ -573,7 +648,7 @@ FocusScope {
         readonly property real dotsRoom: dots.visible ? dots.width + Tokens.spacingXs : 0
 
         width: root.cellWidth
-        height: Tokens.filesIconCellHeight
+        height: root.cellHeight
         opacity: cell.dimmed ? Tokens.materialDisabledOpacity : cell.hidden || cell.cut ? Tokens.filesHiddenOpacity : 1
         Accessible.role: Accessible.ListItem
         Accessible.name: DisplayName.text(cell.name)
@@ -609,7 +684,7 @@ FocusScope {
             id: backdrop
             anchors.horizontalCenter: icon.horizontalCenter
             anchors.verticalCenter: icon.verticalCenter
-            width: Tokens.filesIconSize + 2 * Tokens.filesIconBackdropPadding
+            width: root.iconSize + 2 * Tokens.filesIconBackdropPadding
             height: width
             radius: Tokens.radiusControl
             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
@@ -641,7 +716,8 @@ FocusScope {
             id: icon
             anchors.horizontalCenter: parent.horizontalCenter
             y: Tokens.spacingSm
-            size: Tokens.filesIconSize
+            size: root.iconSize
+            file: String(cell.url)
             iconName: cell.iconName
             isDir: cell.isDir
             folderColor: cell.folderColor

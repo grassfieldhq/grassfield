@@ -77,3 +77,17 @@ TEST(ThumbnailLru, ReAddRefreshesAndRemoveFrees)
     EXPECT_EQ(lru.size(), 1);
     EXPECT_TRUE(lru.add(u(3)).isEmpty());
 }
+
+// The thumbnails kept take about as much memory whatever the icons' size, and always cover what a window shows.
+TEST(ThumbnailLru, FewerLargeThumbnailsAreKept)
+{
+    EXPECT_EQ(ThumbnailLru::capacityFor(64), 512);
+    EXPECT_EQ(ThumbnailLru::capacityFor(128), 512);
+    EXPECT_EQ(ThumbnailLru::capacityFor(192), 227);
+    EXPECT_EQ(ThumbnailLru::capacityFor(512), 128);
+    ThumbnailLru lru(4);
+    for (int i = 0; i < 4; ++i)
+        lru.add(u(i));
+    lru.setCapacity(2);
+    EXPECT_EQ(lru.add(u(4)), (QList<QUrl>{u(0), u(1), u(2)}));
+}

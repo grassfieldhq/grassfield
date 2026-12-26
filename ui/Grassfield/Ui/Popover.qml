@@ -22,6 +22,10 @@ Item {
     // Where the tail's tip is along its edge (x for top and bottom, y for left and right), in the popover's coordinates.
     property real tailAt: (root.tailEdge === "left" || root.tailEdge === "right" ? root.height : root.width) / 2
 
+    // Inside an app's window, where the compositor blurs nothing between it and what it covers: the Mist over the window's paper, so
+    // the text under it never shows through (AlertFrame's `paper`, section 12.10).
+    property bool paper: false
+
     // The body's corner, for the host's blur region.
     readonly property real radius: Tokens.radiusPopover
     // The body (a Material), the tail's box and the one shape, for the host's blur region and for tests.
@@ -29,6 +33,8 @@ Item {
     readonly property alias tail: tail
     readonly property alias outline: outline
     readonly property bool hasTail: root.tailEdge === "top" || root.tailEdge === "bottom" || root.tailAcross
+    // The body and the tail are drawn as one shape (`outline`).
+    readonly property bool drawsShape: root.hasTail || root.paper
     // The tip clamped clear of the corners on both sides.
     readonly property bool tailAcross: root.tailEdge === "left" || root.tailEdge === "right"
     readonly property real edgeLength: root.tailAcross ? root.height : root.width
@@ -91,10 +97,10 @@ Item {
         mistClass: "panel"
         elevation: "menu"
         radius: root.radius
-        // With a tail the one shape fills and edges the body (and rims it when the tail is on top).
-        fillEnabled: !root.hasTail
-        borderEnabled: !root.hasTail
-        highlightEnabled: root.tailEdge !== "top"
+        // With a tail or over paper the one shape fills and edges the body (and rims it when the tail is on top).
+        fillEnabled: !root.drawsShape
+        borderEnabled: !root.drawsShape
+        highlightEnabled: root.tailEdge !== "top" && !root.paper
     }
 
     // The tail's box: where the tail stands outside the body (and the one device pixel of the body under its base), on the device
@@ -110,13 +116,31 @@ Item {
         height: root.tailAcross ? root.tailWidth : tail.depth
     }
 
+    // The window's paper under the Mist (`paper`), in the same shape.
+    Shape {
+        objectName: "popoverPaper"
+        anchors.fill: parent
+        visible: root.paper && body.surfaceVisible
+        preferredRendererType: Shape.CurveRenderer
+        Accessible.ignored: true
+
+        ShapePath {
+            strokeWidth: -1
+            strokeColor: "transparent"
+            fillColor: Appearance.colors.windowBackground
+            PathSvg {
+                path: root.paper ? root.outlinePath(0, false) : ""
+            }
+        }
+    }
+
     // The body and the tail in one shape: one fill, one matt edge (one device pixel inside the outline), and the dew rim round the
     // top when the tail is there.
     Shape {
         id: outline
         objectName: "popoverOutline"
         anchors.fill: parent
-        visible: root.hasTail && body.surfaceVisible
+        visible: root.drawsShape && body.surfaceVisible
         preferredRendererType: Shape.CurveRenderer
         Accessible.ignored: true
 
@@ -127,7 +151,7 @@ Item {
             strokeColor: "transparent"
             fillColor: body.fillColor
             PathSvg {
-                path: root.hasTail ? root.outlinePath(0, false) : ""
+                path: root.drawsShape ? root.outlinePath(0, false) : ""
             }
         }
 
@@ -139,20 +163,20 @@ Item {
             fillColor: "transparent"
             joinStyle: ShapePath.MiterJoin
             PathSvg {
-                path: root.hasTail ? root.outlinePath(root.seam / 2, false) : ""
+                path: root.drawsShape ? root.outlinePath(root.seam / 2, false) : ""
             }
         }
 
         ShapePath {
             id: rimPath
             objectName: "popoverRim"
-            strokeWidth: root.tailEdge === "top" ? root.seam : -1
+            strokeWidth: root.tailEdge === "top" || root.paper ? root.seam : -1
             strokeColor: Appearance.withAlpha(Appearance.colors.materialHighlight, body.mistRimOpacity)
             fillColor: "transparent"
             joinStyle: ShapePath.MiterJoin
             capStyle: ShapePath.FlatCap
             PathSvg {
-                path: root.tailEdge === "top" ? root.outlinePath(root.seam / 2, true) : ""
+                path: root.tailEdge === "top" || root.paper ? root.outlinePath(root.seam / 2, true) : ""
             }
         }
     }

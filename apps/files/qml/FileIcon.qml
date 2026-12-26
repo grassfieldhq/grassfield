@@ -22,6 +22,11 @@ Item {
     property bool isDir: false
     property string folderColor: ""
     property string folderGlyph: ""
+    // The file shown, where the size can change (the icon view): its picture stays until the one of the new size is there. A cell
+    // reused for another file starts from that file's own icon.
+    property string file: ""
+    onFileChanged: if (thumb.status === Image.Ready)
+        thumb.pictureOf = root.file
     // Drawn over the accent fill of a selected, focused row (the plate and ink are then the opposite of the fill).
     property bool overAccent: false
 
@@ -34,7 +39,7 @@ Item {
     // A folder icon follows the folder colour and shows its symbol; any other file the plain icon.
     Loader {
         anchors.fill: parent
-        visible: thumb.status !== Image.Ready
+        visible: !thumb.shown
         sourceComponent: root.isDir ? folderIcon : fileIcon
     }
 
@@ -66,20 +71,37 @@ Item {
 
     Image {
         id: thumb
+        // The file whose picture was drawn last.
+        property string pictureOf: ""
+        readonly property bool shown: thumb.status === Image.Ready || (thumb.status === Image.Loading && root.file !== "" && thumb.pictureOf === root.file)
+        // The picture's own size, read once it is there: while another one loads the item keeps its size.
+        property size natural: Qt.size(0, 0)
+        function read(): void {
+            if (thumb.status !== Image.Ready)
+                return;
+            thumb.pictureOf = root.file;
+            thumb.natural = Qt.size(thumb.implicitWidth, thumb.implicitHeight);
+        }
+        onStatusChanged: thumb.read()
+        onImplicitWidthChanged: thumb.read()
+        onImplicitHeightChanged: thumb.read()
+
         anchors.centerIn: parent
-        width: Math.min(root.size, implicitWidth)
-        height: Math.min(root.size, implicitHeight)
+        // Never larger than it is: a small picture stays small in its box.
+        width: Math.min(root.size, thumb.natural.width)
+        height: Math.min(root.size, thumb.natural.height)
         source: root.thumbnail
         sourceSize: Qt.size(root.size * Tokens.filesThumbnailOversample, root.size * Tokens.filesThumbnailOversample)
         fillMode: Image.PreserveAspectFit
+        retainWhileLoading: root.file !== ""
         asynchronous: true
         smooth: true
         mipmap: true
-        visible: status === Image.Ready
+        visible: thumb.shown
 
         // Thin frame so light thumbnails stay distinct from the window background (made once a thumbnail shows).
         Loader {
-            active: thumb.status === Image.Ready
+            active: thumb.shown
             anchors.centerIn: parent
             sourceComponent: Rectangle {
                 width: thumb.paintedWidth + 2 * root.hairline

@@ -122,9 +122,45 @@ function defaultListColumns(isRecents) {
     return [{id: isRecents ? "opened" : "modified"}, {id: "size"}, {id: "kind"}];
 }
 
-// A folder's columns: its own ones when they were chosen for it (`stored`: folderView's {columns: [{id, width}]}), else the defaults.
-function listColumnsFor(stored, isRecents) {
-    return stored && stored.columns !== undefined ? stored.columns : defaultListColumns(isRecents);
+// A folder's columns: its own ones when they were chosen for it (`stored`: folderView's {columns: [{id, width}]}), else the person's
+// default ones (`chosen`: FilesApp.defaultView, but in Recents, which has its own), else the first ones.
+function listColumnsFor(stored, isRecents, chosen) {
+    if (stored && stored.columns !== undefined)
+        return stored.columns;
+    return !isRecents && chosen && chosen.columns !== undefined ? chosen.columns : defaultListColumns(isRecents);
+}
+
+// The same columns, in the same order, as wide (a width that was never chosen counts as 0).
+function sameColumns(a, b) {
+    return a.length === b.length && a.every((c, i) => c.id === b[i].id && (c.width || 0) === (b[i].width || 0));
+}
+
+// A folder's grouping, the same way (Recents opens without groups).
+function groupFor(stored, isRecents, chosen) {
+    if (stored && stored.groupBy !== undefined)
+        return stored.groupBy;
+    return !isRecents && chosen && chosen.groupBy !== undefined ? chosen.groupBy : 0;
+}
+
+// The icon view's size, the same way: one of `sizes` (Tokens.filesIconSizes), the nearest to what was kept.
+function iconSizeFor(stored, chosen, sizes, usual) {
+    const kept = stored && stored.iconSize !== undefined ? stored.iconSize : chosen && chosen.iconSize !== undefined ? chosen.iconSize : usual;
+    return sizes[iconStep(sizes, kept)];
+}
+
+// The place in `sizes` of the size nearest to `size`.
+function iconStep(sizes, size) {
+    let best = 0;
+    for (let i = 1; i < sizes.length; i++) {
+        if (Math.abs(sizes[i] - size) < Math.abs(sizes[best] - size))
+            best = i;
+    }
+    return best;
+}
+
+// The size `steps` places larger (or smaller, below 0), within `sizes`.
+function nextIconSize(sizes, size, steps) {
+    return sizes[Math.max(0, Math.min(sizes.length - 1, iconStep(sizes, size) + steps))];
 }
 
 // The columns with `id` taken away, or added at the end.

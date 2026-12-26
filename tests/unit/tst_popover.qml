@@ -174,6 +174,28 @@ TestCase {
     // The zoomed check of P11, read back in device pixels: down the tail's centre column, from three logical pixels inside the body
     // to two below its base, every device row is the body's own colour (the shadow and the grain off, so only the tint and the
     // edge draw). A tail laid over the body tinted the row under its base twice and kept the body's edge across it.
+    // Inside an app's window nothing is blurred behind it: over the window's paper what it covers never shows (Files' View Options).
+    function test_paperHidesWhatItCovers() {
+        for (const edge of ["bottom", "none"]) {
+            zoomPop.tailEdge = edge;
+            zoomPop.paper = false;
+            waitForRendering(ground);
+            const y = zoomPop.y + zoomPop.height / 2, x = zoomPop.x + zoomPop.width / 2;
+            const over = c => {
+                ground.color = c;
+                waitForRendering(ground);
+                return String(grabImage(ground).pixel(x, y));
+            };
+            verify(over("#336699") !== over("#ffffff"), "Mist lets the ground through");
+            zoomPop.paper = true;
+            const dark = over("#336699");
+            compare(over("#ffffff"), dark, edge);
+        }
+        ground.color = "#336699";
+        zoomPop.paper = false;
+        zoomPop.tailEdge = "bottom";
+    }
+
     function test_noRowIsTintedTwice() {
         zoomPop.body.shadowEnabled = false;
         zoomPop.body.grainHeld = true;

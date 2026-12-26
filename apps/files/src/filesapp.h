@@ -106,6 +106,8 @@ class FilesApp : public QObject
     Q_PROPERTY(QVariantList jobs READ jobs NOTIFY jobsChanged)
     // Persisted preferences (QSettings "Grassfield/Files").
     Q_PROPERTY(QString viewMode READ viewMode WRITE setViewMode NOTIFY prefsChanged)
+    // The default grouping, icon size and list columns, each only once View Options set it: {groupBy, iconSize, columns}.
+    Q_PROPERTY(QVariantMap defaultView READ defaultView NOTIFY prefsChanged)
     Q_PROPERTY(int sortKey READ sortKey WRITE setSortKey NOTIFY prefsChanged)
     Q_PROPERTY(bool sortDescending READ sortDescending WRITE setSortDescending NOTIFY prefsChanged)
     Q_PROPERTY(bool foldersFirst READ foldersFirst WRITE setFoldersFirst NOTIFY prefsChanged)
@@ -211,6 +213,7 @@ public:
     Q_INVOKABLE void alwaysOpenWith(const QString &storageId, const QList<QUrl> &urls);
 
     QString viewMode() const;
+    QVariantMap defaultView() const;
     void setViewMode(const QString &mode);
     int sortKey() const;
     void setSortKey(int key);
@@ -248,6 +251,10 @@ public:
     // Per-folder view settings (FolderViews, docs/specs/files.md F-3): {mode, sortKey, sortDescending} with only the
     // fields set for `url`; an empty map when the folder uses the defaults.
     Q_INVOKABLE QVariantMap folderView(const QUrl &url) const;
+    // The folder has no settings of its own any more: it follows the defaults.
+    Q_INVOKABLE void forgetFolderView(const QUrl &url);
+    // View Options > Use as Default (FP-86): `view`, as folderView gives it, is what a folder without settings of its own gets.
+    Q_INVOKABLE void setDefaultView(const QVariantMap &view);
     // Sets the given fields (mode, sortKey, sortDescending) for `url`; other fields stay as stored.
     Q_INVOKABLE void setFolderView(const QUrl &url, const QVariantMap &fields);
 
@@ -559,6 +566,8 @@ signals:
     void undoChanged();
     void clipboardChanged();
     void prefsChanged();
+    // A folder's own settings changed here (setFolderView, forgetFolderView).
+    void folderViewChanged();
     void windowSizeChanged();
     void focusWindowChanged();
     void activityChanged();
@@ -683,6 +692,7 @@ private:
     void publishKnownTags();
     // After a FolderViews write: Busy schedules another try (growing pause), Refused is logged.
     void folderViewsWritten(FolderViews::WriteResult result, const QString &error);
+    void writeFolderViewsSoon();
 
     QList<QUrl> m_initialUrls;
     bool m_selectInitial = false;
