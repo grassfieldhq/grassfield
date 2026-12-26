@@ -528,6 +528,7 @@
  {"path": "tests/shell/script_discovery/shell.qml", "layer": "headless"},
  {"path": "tests/shell/search_locale/shell.qml", "layer": "headless"},
  {"path": "tests/shell/search_why.sh", "layer": "headless"},
+ {"path": "tests/shell/search_explain.sh", "layer": "headless"},
  {"path": "tests/shell/search_clipboard/shell.qml", "layer": "headless"},
  {"path": "tests/shell/update_notice/shell.qml", "layer": "headless"},
  {"path": "tests/shell/settings_roundtrip/shell.qml", "layer": "headless"},

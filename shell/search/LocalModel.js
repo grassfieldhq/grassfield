@@ -208,9 +208,10 @@ function askCommand(base) {
         "--data-binary", "@-", base + "/api/generate"];
 }
 
-// The whole of what is sent: the model's name and the text, nothing added to it.
-function askBody(model, text) {
-    return JSON.stringify({model: model, prompt: text, stream: true});
+// The whole of what is sent: the model's name and the text, nothing added to it. `quick`: a model that reasons first is told not to (one
+// that never does takes the option too).
+function askBody(model, text, quick) {
+    return JSON.stringify(Object.assign({model: model, prompt: text, stream: true}, quick === true ? {think: false} : {}));
 }
 
 // One line of the answer: {text, done, error, bad}. `error` is Ollama's own sentence, `bad` a line that is not Ollama's. A model's
@@ -413,7 +414,7 @@ function create(deps) {
                 end("absent");
                 return;
             }
-            stopStream = d.startStream(askCommand(from.base), askBody(request.model, text), line => {
+            stopStream = d.startStream(askCommand(from.base), askBody(request.model, text, request.quick), line => {
                 if (over)
                     return;
                 beat();

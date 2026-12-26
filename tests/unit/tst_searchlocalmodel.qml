@@ -436,6 +436,14 @@ TestCase {
         verify(logs.every(l => l.indexOf("lake") < 0), "nothing of it in the journal");
     }
 
+    // Explain: a model that reasons first is told not to, and that is all that is added.
+    function test_askQuick() {
+        const d = detector();
+        detectNow(d);
+        d.ask({model: "llama3.2:3b", text: "hot", quick: true}, {piece: () => {}, end: () => {}});
+        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: "hot", stream: true, think: false});
+    }
+
     function test_askChecksTheListenerAgain() {
         const reads = () => identityReads;
         let a = asked("llama3.2:3b", "hi", () => identity = {tcp: head + row(v4Loop, "0A", 1001), tcp6: head, passwd: passwd, uid: 1000});

@@ -9,6 +9,9 @@ import "Why.js" as Logic
 // "Why is it slow?" (ADR-0094 D-11; docs/specs/diagnosis.md): the command, the measure, and the findings in words. No
 // model and no network: why-measure.sh reads this computer for a moment, Why.js decides, and the text says each measure with the
 // limit it passed. It changes nothing; a button opens the app or the page that goes further. Search shows the level.
+//
+// With a local model, Explain has the findings said in plain words by it, above the measures and told apart from them. Only when the
+// person asks: a model at work is no help to a slow computer.
 Scope {
     id: root
 
@@ -17,6 +20,10 @@ Scope {
     signal changed(patch: var)
     // A button left Search for an app or a page.
     signal left
+    // Explain: `text` goes to the model of this computer, whose answer comes back through `wording` and `worded`.
+    signal asked(text: string)
+    // The model's name, "" when there is none.
+    property string model: ""
 
     readonly property string levelId: "why"
     readonly property int seconds: Math.round(Tokens.searchWhyMeasureMs / 1000)
@@ -68,6 +75,9 @@ Scope {
         case "again":
             root.start();
             return;
+        case "explain":
+            root.explain();
+            return;
         case "activity":
             root.left();
             Apps.launch(Apps.lookup("org.grassfield.Activity"));
@@ -87,6 +97,7 @@ Scope {
     function finished(text: string): void {
         const sample = Logic.parse(text, seconds);
         const again = {id: "again", text: qsTr("Measure Again")};
+        root.list = [];
         if (sample === null) {
             root.changed({state: "failed", message: qsTr("This computer could not be measured"), actions: [again]});
             return;
@@ -94,8 +105,47 @@ Scope {
         const list = Logic.findings(sample, root.context());
         const further = Logic.command(list);
         const names = {activity: qsTr("Open Activity"), storage: qsTr("Open Storage"), power: Battery.present ? qsTr("Open Battery") : qsTr("Open Energy"), network: qsTr("Open Network"), wifi: qsTr("Open Wi-Fi")};
-        root.changed({state: "done", message: "", text: root.report(list, sample),
-            actions: (further !== "" ? [{id: further, text: names[further]}] : []).concat([again, {id: "copy", text: qsTr("Copy")}])});
+        root.list = list;
+        root.measured = root.report(list, sample);
+        root.further = further !== "" ? [{id: further, text: names[further]}] : [];
+        root.changed({state: "done", message: "", text: root.measured,
+            actions: root.further.concat([root.model !== "" && Logic.explains(list) ? {id: "explain", text: qsTr("Explain")} : again, {id: "copy", text: qsTr("Copy")}])});
+    }
+
+    // ---- in plain words ---------------------------------------------------------------------------------------------------------
+
+    // What the last measure found, its text, and the button that goes further.
+    property var list: []
+    property string measured: ""
+    property var further: []
+
+    function explain(): void {
+        if (root.model === "" || !Logic.explains(root.list))
+            return;
+        // No cause and no measure but these: the model has nothing else to go by.
+        const request = Logic.request(root.list.map(f => root.sentence(f)));
+        root.changed({state: "waiting", text: root.measured, message: qsTr("%1 is reading the measures…", "a model's name").arg(root.model), actions: [{id: "stop", text: qsTr("Stop")}]});
+        root.asked(request);
+    }
+
+    // The words first, then what was measured: a model can be wrong about a cause, a measure is not invented.
+    function withWords(text: string): string {
+        return qsTr("In plain words, by %1 (a model can be wrong)", "a model's name").arg(root.model) + "\n" + text + "\n\n" + root.measured;
+    }
+
+    function wording(text: string): void {
+        root.changed({text: root.withWords(text), message: ""});
+    }
+
+    // The words ended: `how` as LocalModel.js says it, `told` in a sentence.
+    function worded(how: string, text: string, told: string): void {
+        const complete = how === "done" && text !== "";
+        root.changed({
+            state: complete || how === "stopped" || how === "long" ? "done" : "failed",
+            text: text !== "" ? root.withWords(text) : root.measured,
+            message: told,
+            actions: root.further.concat([complete ? {id: "again", text: qsTr("Measure Again")} : {id: "explain", text: qsTr("Try Again")}, {id: "copy", text: qsTr("Copy")}])
+        });
     }
 
     // ---- the words --------------------------------------------------------------------------------------------------------------

@@ -139,4 +139,19 @@ TestCase {
         const s = Why.parse(text({procs2: ["7 8 0 1 0 a", "8 7 0 1 0 b"]}), 2);
         compare(Why.owner(7, s.now, []).name, "a");
     }
+
+    // ---- in plain words ----
+
+    function test_explainsOnlyWhatIsFoundAndNeverShortOfMemory() {
+        verify(!Why.explains([]));
+        verify(Why.explains([{kind: "cpu"}, {kind: "crashed"}]));
+        verify(!Why.explains([{kind: "cpu"}, {kind: "memoryWait"}]));
+        verify(!Why.explains([{kind: "memoryFull"}]));
+    }
+
+    function test_requestHoldsTheFindingsOnly() {
+        const text = Why.request(["The disk is almost full.", "x is not responding."]);
+        compare(text.split("\n").filter(l => l.startsWith("- ")), ["- The disk is almost full.", "- x is not responding."]);
+        verify(text.indexOf("Use only what was measured") > 0);
+    }
 }

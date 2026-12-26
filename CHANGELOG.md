@@ -30,7 +30,8 @@ Format: one section per version, newest first.
 
 - New: ask Search "why is it slow?". It measures the computer for two seconds and says what slows it down, with each measure and
   its limit: the processor, the memory, the disk, the free space, heat, an app that does not respond, Low Power Mode, the
-  network, recent crashes, and the program that takes the most. It works without any AI model and changes nothing.
+  network, recent crashes, and the program that takes the most. It works without any AI model and changes nothing. With a model on your computer (Ollama),
+  Explain says it in plain words, above the measures; nothing leaves the computer.
 
 - New: Settings › Users (owner decision Q-59, ADR-0077). See the people who can log in to this computer, add an account
   (standard or administrator), remove one (keeping or erasing its home folder), change an account's full name, picture and

@@ -20502,6 +20502,28 @@
         <translation>Copier</translation>
     </message>
     <message>
+        <source>Explain</source>
+        <translation>Expliquer</translation>
+    </message>
+    <message>
+        <source>%1 is reading the measures…</source>
+        <comment>a model&apos;s name</comment>
+        <translation>%1 lit les mesures…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>In plain words, by %1 (a model can be wrong)</source>
+        <comment>a model&apos;s name</comment>
+        <translation>En clair, par %1 (un modèle peut se tromper)</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
         <source>%1%</source>
         <comment>a measure, for example 87%</comment>
         <translation>%1&#xa0;%</translation>

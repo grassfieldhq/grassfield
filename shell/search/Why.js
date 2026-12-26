@@ -214,3 +214,20 @@ const COMMANDS = {notResponding: "activity", memoryWait: "activity", memoryFull:
 function command(list) {
     return list.map(f => COMMANDS[f.kind]).find(c => c !== undefined) ?? "";
 }
+
+// ---- in plain words, by a model of this computer ----
+
+// Whether a model may be asked to say `list` in plain words: there is something to say, and memory is not what lacks. A model takes
+// gigabytes of it, which would make that very computer slower.
+function explains(list) {
+    return list.length > 0 && !list.some(f => f.kind === "memoryWait" || f.kind === "memoryFull");
+}
+
+// The whole text the model gets: the findings, one sentence each, and what to do with them. A program's name is in them, and a name
+// can say anything: the answer is only ever read, never run.
+function request(sentences) {
+    return "Someone finds their computer slow. This was just measured on it:\n" + sentences.map(s => "- " + s).join("\n")
+        + "\n\nTell them in plain words what slows it down and which program does it, then the one thing to try first. If that is to close a program,"
+        + " tell them to save their work in it before. Use only what was measured: no other cause and no other number."
+        + " Three short sentences at most, without a title or a list, in the language of the measures.";
+}
