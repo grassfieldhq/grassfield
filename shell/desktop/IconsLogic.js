@@ -606,6 +606,16 @@ function parseUriList(text) {
     return out;
 }
 
+// The same list under a name of our own, in the drags of Files and of the desktop (FilesApp::dragData).
+const FILES_LIST = "application/x-grassfield-uri-list";
+
+// The paths of a drag or a drop: our own format first. For text/uri-list Qt asks the documents portal, and gives the portal's key in
+// place of the list when it answers late: the file was then let go without a word (A4-48).
+function draggedPaths(event) {
+    const own = event.formats !== undefined && Array.from(event.formats).indexOf(FILES_LIST) >= 0;
+    return parseUriList(event.getDataAsString(own ? FILES_LIST : "text/uri-list"));
+}
+
 // The desktop's clipboard probe (DesktopFiles.qml) prints "cut=1" or "cut=0" on its first line, then the text/uri-list
 // body; "image" or "text" alone for a clipboard that holds a picture or a text and no files (`content`: what Paste makes a file
 // of); an output without such a line holds nothing to paste. `uriText` is the list exactly as

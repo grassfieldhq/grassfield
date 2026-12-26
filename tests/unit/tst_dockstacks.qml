@@ -357,7 +357,7 @@ TestCase {
         xhr.send();
         const src = xhr.responseText;
         verify(src.indexOf("tile.isFolder ? folderDropComponent") >= 0, "the folder tile has a drop area");
-        verify(src.indexOf("folderCopies.copy(target, Icons.parseUriList(drop.getDataAsString(\"text/uri-list\")))") >= 0, "the drop copies");
+        verify(src.indexOf("const dropped = Icons.draggedPaths(drop);") >= 0 && src.indexOf("folderCopies.copy(target, dropped)") >= 0, "the drop copies");
         verify(src.indexOf("execDetached(argv)") < 0, "nothing is copied without an answer (S1-03)");
         verify(src.indexOf("Stacks.dropHome(Apps.devSession, Apps.appsHome") >= 0, "with the isolated home in a development session");
         verify(src.indexOf("interval: Tokens.dropSpringDelay") >= 0, "the spring delay");
