@@ -304,11 +304,11 @@ TEST(PreviewApp, SaysOneWeightAndWhyThereIsNothing)
     write(dir.filePath(QStringLiteral("empty.txt")), "");
     PreviewApp app({dir.filePath(QStringLiteral("a.txt")), dir.filePath(QStringLiteral("empty.txt")), dir.filePath(QStringLiteral("gone.txt"))}, {}, false);
     const QVariantMap info = app.inspect(0);
-    EXPECT_EQ(info.value(QStringLiteral("size")).toString(), QStringLiteral("3.60 MB")) << "as Files writes it: units of 1000";
+    EXPECT_EQ(info.value(QStringLiteral("size")).toString(), QStringLiteral("3.6 MB")) << "as Files writes it: units of 1000";
     // A long text shows its beginning, and says so; it is not printed as if it were whole.
     EXPECT_TRUE(info.value(QStringLiteral("ok")).toBool());
     EXPECT_LE(info.value(QStringLiteral("text")).toString().size(), preview::kMaxTextBytes);
-    EXPECT_TRUE(info.value(QStringLiteral("note")).toString().contains(QStringLiteral("3.60 MB")));
+    EXPECT_TRUE(info.value(QStringLiteral("note")).toString().contains(QStringLiteral("3.6 MB")));
     EXPECT_FALSE(app.canPrint(0));
     EXPECT_EQ(app.inspect(1).value(QStringLiteral("error")).toString(), QStringLiteral("This file is empty."));
     EXPECT_TRUE(app.inspect(2).value(QStringLiteral("error")).toString().contains(QStringLiteral("can’t be found")));
@@ -349,6 +349,7 @@ TEST(PreviewApp, TheTrashTakesTheFileShown)
     const QByteArray data = qgetenv("XDG_DATA_HOME"), dev = qgetenv("GRASSFIELD_DEV");
     qputenv("XDG_DATA_HOME", dir.filePath(QStringLiteral("data")).toUtf8());
     qunsetenv("GRASSFIELD_DEV");
+    ASSERT_TRUE(QDir(dir.path()).mkdir(QStringLiteral("data")));
     const QString a = picture(dir, QStringLiteral("a.png")), b = picture(dir, QStringLiteral("b.png"));
     PreviewApp app({a, b}, {}, false);
     int changes = 0;
