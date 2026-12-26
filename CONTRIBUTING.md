@@ -13,13 +13,14 @@ a public issue.
   decision record (ADR) in `docs/decisions/` before code; the existing ADRs show the format.
 - **Look for the answer already written.** `docs/specs/` holds one specification per module and `docs/decisions/` the reasons for
   the choices. If a spec and your idea disagree, change the spec in the same pull request and say why.
-- **Versions.** Hyprland 0.56.x (its config is Lua, `hl.*`; never write hyprlang `.conf`), Quickshell 0.3.x, Qt 6, Omarchy 4.x.
+- **Versions.** Hyprland 0.56.x and 0.57.x (its config is Lua, `hl.*`; never write hyprlang `.conf`), Quickshell 0.3.x, Qt 6,
+  Omarchy 4.6 (`docs/compat.md`).
   Verify an option or an API against the version you have installed, not from memory. The Quickshell API is in
   `/usr/lib/qt6/qml/Quickshell/**/*.qmltypes`, the Hyprland plugin headers in `/usr/include/hyprland`.
 
 ## Build and run
 
-Needs an Arch Linux system with Omarchy 4 (see the README), plus `cmake ninja just qt6-tools` and the packages named in
+Needs an Arch Linux system with Omarchy 4.6 (see the README), plus `cmake ninja just qt6-tools` and the packages named in
 `packaging/arch/PKGBUILD`.
 
 ```bash
@@ -55,9 +56,26 @@ one place.
 
 ### Installing from your tree
 
-`cd packaging/arch && makepkg -si` builds and installs the packages. Take a snapshot first and read
-`docs/owner-setup/real-session.md`. The desktop runs as your user; only two small helpers run as root, through polkit
-(pkexec): Software Update's and the update channel's (see SECURITY.md). Packages never pin an exact Hyprland version.
+`cd packaging/arch && makepkg -si` builds and installs the packages. Take a snapshot first, and keep "If something goes wrong" of
+[`docs/install.md`](docs/install.md) at hand. The desktop runs as your user. What runs as root: greetd's start script, for the login
+screen, and small helpers called through polkit, for the updates, the update channel, the hold on untested updates, the Store and the
+way to the login screen from the lock (the list is in [`SECURITY.md`](SECURITY.md)). Packages never pin an exact Hyprland version.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `config/hypr/` | The Hyprland session (Lua): `session.lua` (real session), `dev.lua` (nested session) |
+| `shell/` | The shell: menu bar, Dock, Overview, Search, Quick Settings, the Feed. `shell/security/` is a second process: the lock, idle, the password sheets |
+| `ui/` | `Grassfield.Ui`: tokens, material, components |
+| `apps/` | Settings, Files, Viewer (`preview`), Capture (`screenshot`), Memos, Activity, the Store, and the small programs that help them |
+| `bridges/` | The global menu (DBusMenu, appmenu) and the system's password prompts |
+| `compositor/` | The optional Hyprland plugin: title bars, the fold, tiling, Plateaus |
+| `packaging/` | Arch packages, the install script, the login and boot screens, systemd user units, root helpers |
+| `branding/` | Icons, cursors, sounds, the brand kit |
+
+The shell talks to the plugin over a small versioned protocol and works without it. The lock is a Wayland session lock that the
+compositor holds: ending the shell never unlocks the screen.
 
 ## Checks to run before you open a pull request
 
