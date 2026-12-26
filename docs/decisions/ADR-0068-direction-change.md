@@ -240,7 +240,7 @@ tested as well, and its result goes to the legal review (D1c).
 tree, as before.
 
 ### D-9. Release rule
-The public 1.0 ships only with lots 0 to 7 and 13 merged (lot 13 added by owner decision Q-79, ADR-0094), D1a, D1b and D1c passed, and every existing gate still passing. Release
+The public 1.0 ships only with lots 0 to 7 and 13 merged (lot 13 added by owner decision Q-79, ADR-0094; a slice of it that misses its threshold or its review is left out, Q-82), D1a, D1b and D1c passed, and every existing gate still passing. Release
 candidates continue on the beta channel meanwhile (rc10 onward).
 
 ## Lots (one pull request each, `just check`, `just test`, `just shot`, reviewed as the tree's practice)

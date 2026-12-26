@@ -196,10 +196,12 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 
 ### 2.7 Local AI (owner decision D-net: local model only, opt-in by its presence)
 
-**Amended by ADR-0094 (2026-12-26, owner decisions Q-77 to Q-79; nothing of it is built yet).** The rows below stay the plan
+**Amended by ADR-0094 (2026-12-26, owner decisions Q-77 to Q-82; nothing of it is built yet).** The rows below stay the plan
 for Ollama. Remote providers (Claude Code, then Codex) join the same row through `grassfield-ask`, off by default, with the
 destination written on the row. An agent acting on the system is not part of Search: ADR-0094 D-4. The visible name is **Ask**
-(« Demander »); "Ask Local Model" in the rows below reads Ask, with "On this computer" as its destination.
+(« Demander »); "Ask Local Model" in the rows below reads Ask, with "On this computer" as its destination. **Say** (« Dire »,
+D-10) is a second row: a local model picks actions in a closed list, Search shows them and Return runs them. Row X6 stays true:
+the model returns names, it runs nothing.
 
 | # | Feature [source] | Raycast | macOS 27 | Grassfield today | Proposal | Effort | Security note | Slices |
 |---|---|---|---|---|---|---|---|---|

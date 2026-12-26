@@ -4,7 +4,7 @@ For everyone who builds Grassfield: maintainers, contributors and agents. Read i
 purpose. Copy it as `AGENTS.md` for tools that read that name.
 
 Grassfield is a desktop session for Omarchy 4: Hyprland 0.56.x/0.57.x with a Lua config, one Quickshell 0.3.x shell, Qt 6
-Quick apps, an optional compositor plugin. Version 1.0.0-rc14 (the direction change, lots 0 to 7, the UI audit remediation and the December finish campaign merged); the public 1.0 waits for lot 13 (Ask and Act, ADR-0094) and gates D1b and D1c.
+Quick apps, an optional compositor plugin. Version 1.0.0-rc14 (the direction change, lots 0 to 7, the UI audit remediation and the December finish campaign merged); the public 1.0 waits for lot 13 (Ask, Say and Act, ADR-0094) and gates D1b and D1c.
 
 ## 1. What decides
 
@@ -92,7 +92,8 @@ Grassfield's own.
 | C1, Q1, Q3 | soak, zero lint warnings, coverage ≥ 70 % | `docs/testing/gates.md` |
 | R12 | security review | `shell/security/` and the other flagged paths |
 
-The public 1.0 ships only with lots 0 to 7 and 13 merged and D1a, D1b, D1c and every existing gate passing.
+The public 1.0 ships only with lots 0 to 7 and 13 merged and D1a, D1b, D1c and every existing gate passing. A slice of lot 13
+that misses its threshold or its security review is left out instead of holding the release (Q-82, ADR-0094).
 
 ## 7. Definition of done
 
