@@ -9,7 +9,7 @@
 namespace activity {
 
 QString dash();
-// "0 bytes", "999 bytes", "12 KB", "1.23 MB", "12.3 GB", "123 TB" (decimal, three significant digits, as Files).
+// "0 bytes", "999 bytes", "12 kB", "1.23 MB", "12.3 GB", "123 TB" (decimal, three significant digits, as Files).
 QString formatBytes(double bytes, const QLocale &locale = QLocale());
 // AM21: hours, minutes, seconds and hundredths ("0:01:23.45"; the locale's decimal point).
 QString formatCpuTime(double seconds, const QLocale &locale = QLocale());

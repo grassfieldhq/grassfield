@@ -310,7 +310,7 @@ TestCase {
         const said = text => test.findItem(view, i => i.text === text && i.visible) !== null;
         verify(said("Kind") && said("Plain text document"));
         fakeTab.sortKey = 7;
-        verify(said("Application") && !said("Kind"));
+        verify(said("App") && !said("Kind"));
         verify(said("7 of 1"), "each row's application");
         const header = test.findItem(view, i => i.active === true && i.modelData !== undefined);
         verify(header !== null && header.modelData.key === 7, "the header in force");

@@ -586,7 +586,7 @@ QString rollbackNote(const BatchOps::Steps &stayed)
     QString list = names.join(QStringLiteral(", "));
     if (stayed.size() > names.size())
         list += FilesApp::tr(" and %n more", "", int(stayed.size() - names.size()));
-    return FilesApp::tr("These stayed changed: %1. Undo puts them back.").arg(list);
+    return FilesApp::tr("These kept the change: %1. Choose “Undo” to put them back.").arg(list);
 }
 } // namespace
 
@@ -1056,7 +1056,7 @@ QVariantList FilesApp::pathSegments(const QUrl &url) const
 {
     QVariantList out;
     if (ApplicationsLogic::isLocationUrl(url)) {
-        out.append(QVariantMap{{QStringLiteral("label"), tr("Applications")}, {QStringLiteral("url"), ApplicationsLogic::locationUrl()}});
+        out.append(QVariantMap{{QStringLiteral("label"), tr("Apps")}, {QStringLiteral("url"), ApplicationsLogic::locationUrl()}});
         return out;
     }
     if (Recents::isRecentsUrl(url)) {
@@ -1970,13 +1970,13 @@ void FilesApp::openWithChecked(const QString &storageId, const QList<QUrl> &urls
     }
     for (const QUrl &u : urls) {
         if (u.scheme() == QLatin1String("grassfield-app") || ApplicationsLogic::isLocationUrl(u)) {
-            emit operationFailed(tr("An application is not a file: it cannot be opened with another application."));
+            emit operationFailed(tr("An app is not a file: it cannot be opened with another app."));
             return;
         }
     }
     const KService::Ptr service = KService::serviceByStorageId(storageId);
     if (!service) {
-        emit operationFailed(tr("The application is no longer installed."));
+        emit operationFailed(tr("The app is no longer installed."));
         return;
     }
     if (launchingBlocked()) {
@@ -2096,7 +2096,7 @@ void FilesApp::chooseApplication(const QList<QUrl> &urls)
         return;
     for (const QUrl &u : urls) {
         if (u.scheme() == QLatin1String("grassfield-app") || ApplicationsLogic::isLocationUrl(u)) {
-            emit operationFailed(tr("An application is not a file: it cannot be opened with another application."));
+            emit operationFailed(tr("An app is not a file: it cannot be opened with another app."));
             return;
         }
     }
@@ -2140,7 +2140,7 @@ void FilesApp::launchApplication(const QUrl &url)
     if (!service)
         service = KService::serviceByDesktopName(id);
     if (!service) {
-        emit operationFailed(tr("The application is no longer installed."));
+        emit operationFailed(tr("The app is no longer installed."));
         return;
     }
     if (launchingBlocked()) {
@@ -2242,7 +2242,7 @@ void FilesApp::uninstallApplication(const QString &id)
     static const QRegularExpression valid(QStringLiteral(R"(\A[A-Za-z0-9][A-Za-z0-9._+@-]{0,200}\z)"));
     const QString program = storeProgram();
     if (!valid.match(id).hasMatch() || program.isEmpty() || launchingBlocked()) {
-        emit operationFailed(tr("The Store can’t uninstall this application."));
+        emit operationFailed(tr("The Store can’t uninstall this app."));
         return;
     }
     if (!grassfield::apps::startApplication(program, {QStringLiteral("--page"), QStringLiteral("uninstall:") + id + QStringLiteral(".desktop")}))
@@ -2971,7 +2971,7 @@ QStringList FilesApp::renamePreview(const QList<QUrl> &urls, const QVariantMap &
 QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder)
 {
     if (refuseApplicationItems(urls))
-        return tr("Applications can’t be renamed here.");
+        return tr("Apps can’t be renamed here.");
     QStringList names;
     QStringList folders;
     for (const QUrl &url : urls) {
@@ -3599,7 +3599,7 @@ void FilesApp::alwaysOpenWith(const QString &storageId, const QList<QUrl> &urls)
 {
     const KService::Ptr service = KService::serviceByStorageId(storageId);
     if (!service) {
-        emit operationFailed(tr("The application is no longer installed."));
+        emit operationFailed(tr("The app is no longer installed."));
         return;
     }
     QSet<QString> types;
@@ -3609,7 +3609,7 @@ void FilesApp::alwaysOpenWith(const QString &storageId, const QList<QUrl> &urls)
         if (!types.contains(type) && service->hasMimeType(type)) {
             types.insert(type);
             if (!setDefaultApplication(type, storageId))
-                emit operationFailed(tr("The default application couldn’t be changed."));
+                emit operationFailed(tr("The default app couldn’t be changed."));
         }
     }
     openWith(storageId, urls);
@@ -4436,7 +4436,7 @@ QVariantList FilesApp::searchOperators(const QString &attribute) const
         case Op::EndsWith:
             return tr("ends with");
         case Op::WithinLast:
-            return tr("is within last");
+            return tr("is within the last");
         case Op::Exactly:
             return tr("is exactly");
         case Op::Before:
@@ -4498,7 +4498,7 @@ QVariantList FilesApp::searchUnits(const QString &attribute) const
     case SearchLogic::Attribute::Created:
         return {unit("days", tr("days")), unit("weeks", tr("weeks")), unit("months", tr("months")), unit("years", tr("years"))};
     case SearchLogic::Attribute::Size:
-        return {unit("KB", tr("KB")), unit("MB", tr("MB")), unit("GB", tr("GB"))};
+        return {unit("KB", tr("kB")), unit("MB", tr("MB")), unit("GB", tr("GB"))};
     default:
         return {};
     }
@@ -4510,12 +4510,12 @@ QVariantList FilesApp::searchKinds() const
     // The Finder's Kind pop-up, in its order (Linux types: Executable and Text are Application and Document here).
     const QList<QPair<QString, QString>> kinds = {
         {QStringLiteral("any"), tr("Any")},
-        {SearchLogic::kindKey(KindCategory::Application), tr("Application")},
+        {SearchLogic::kindKey(KindCategory::Application), tr("App")},
         {SearchLogic::kindKey(KindCategory::Archive), tr("Archive")},
         {SearchLogic::kindKey(KindCategory::Document), tr("Document")},
         {SearchLogic::kindKey(KindCategory::Folder), tr("Folder")},
         {SearchLogic::kindKey(KindCategory::Image), tr("Image")},
-        {SearchLogic::kindKey(KindCategory::Movie), tr("Movie")},
+        {SearchLogic::kindKey(KindCategory::Movie), tr("Video")},
         {SearchLogic::kindKey(KindCategory::Music), tr("Music")},
         {SearchLogic::kindKey(KindCategory::Pdf), tr("PDF")},
         {SearchLogic::kindKey(KindCategory::Presentation), tr("Presentation")},

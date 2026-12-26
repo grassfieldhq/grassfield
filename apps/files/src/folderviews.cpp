@@ -299,7 +299,7 @@ FolderViews::WriteResult FolderViews::flush(QString *error, int waitMs)
             return WriteResult::Busy;
         }
         if (error)
-            *error = QCoreApplication::translate("FolderViews", "the view settings lock file can't be created");
+            *error = QCoreApplication::translate("FolderViews", "the view settings lock file can’t be created");
         return WriteResult::Refused;
     }
     // Under the lock, the file on disk is the truth: another process's latest entries are merged, never dropped. It is
@@ -307,7 +307,7 @@ FolderViews::WriteResult FolderViews::flush(QString *error, int waitMs)
     refresh();
     if (m_readOnly) {
         if (error)
-            *error = QCoreApplication::translate("FolderViews", "the view settings file can't be read, so it is left as it is");
+            *error = QCoreApplication::translate("FolderViews", "the view settings file can’t be read, so it is left as it is");
         return WriteResult::Refused;
     }
     for (const QString &key : std::as_const(m_pendingOrder)) {

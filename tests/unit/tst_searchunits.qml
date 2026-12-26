@@ -122,7 +122,7 @@ TestCase {
     function test_answersWithFrenchUnits() {
         const g = fr.groupSeparator;
         compare(Units.answer("5 Go en Mo", fr).text, "5" + g + "000 Mo");
-        compare(Units.answer("100 octets en ko", fr).text, "0,1 Ko");
+        compare(Units.answer("100 octets en ko", fr).text, "0,1 ko");
         compare(Units.answer("1 To en Go", fr).text, "1" + g + "000 Go");
         compare(Units.answer("2000 Go en To", fr).text, "2 To");
         compare(Units.answer("5 Go to Mo", fr).text, "5" + g + "000 Mo", "“to” between two units is still the English word");

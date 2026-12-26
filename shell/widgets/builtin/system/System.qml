@@ -30,7 +30,7 @@ WidgetBase {
         const n = Qt.locale().toString(p.value, "f", p.digits);
         return p.unit === "G" ? qsTr("%1 GB/s").arg(n) : p.unit === "M" ? qsTr("%1 MB/s").arg(n) : qsTr("%1 kB/s").arg(n);
     }
-    // "↓ 1.2 MB/s  ↑ 40 KB/s"; the arrows are said in words to assistive technologies.
+    // "↓ 1.2 MB/s  ↑ 40 kB/s"; the arrows are said in words to assistive technologies.
     readonly property string networkText: qsTr("Network: ↓ %1, ↑ %2", "received, sent").arg(rateText(SystemSampler.netDown)).arg(rateText(SystemSampler.netUp))
     readonly property string networkSpoken: qsTr("network: %1 received, %2 sent").arg(rateText(SystemSampler.netDown)).arg(rateText(SystemSampler.netUp))
 

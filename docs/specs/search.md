@@ -43,7 +43,7 @@ apostrophes of Switzerland, "1’234", everywhere), the answer is
 written with the language's decimal point and grouping ("19 560", "15,5343 mi"), conversions round by one rule (4 decimals
 from 1 up, the integer part never rounded, 4 significant digits below 1; exponent form beyond 1e15 and under 1e-6), the
 connectors are in, to, as, -> everywhere and also en, vers in French, and French unit names (kilomètres, pouces, pieds, livres,
-onces, grammes, octets, Ko, Mo, Go, To, Kio…) are understood; in French the answer's unit is French too (`Units.label`: "5 000 Mo",
+onces, grammes, octets, ko, Mo, Go, To, Kio…) are understood; in French the answer's unit is French too (`Units.label`: "5 000 Mo",
 "21 jours", "6,5617 pieds"; the international symbols stay, and a temperature always has its degree sign, "68 °F"). A calculation
 is read as people write it: a final "=", an "x" between two numbers, "**", "√", no sign before a parenthesis ("2(3+4)"). A command and a Settings page of the same title are one row (the
 command); in French the Settings page reads "Écran verrouillé" and the command "Verrouiller l’écran". Tests: `tst_searchunits`,

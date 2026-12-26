@@ -220,11 +220,11 @@ QString kindCategoryTitle(KindCategory category)
     case KindCategory::Image:
         return tr("Images");
     case KindCategory::Movie:
-        return tr("Movies");
+        return tr("Videos");
     case KindCategory::Music:
         return tr("Music");
     case KindCategory::Application:
-        return tr("Applications");
+        return tr("Apps");
     case KindCategory::Archive:
         return tr("Archives");
     case KindCategory::Document:
@@ -268,9 +268,9 @@ Group sizeGroup(const SortEntry &e)
     if (e.size >= 1000LL * 1000)
         return {2, tr("1 MB to 100 MB")};
     if (e.size >= 100LL * 1000)
-        return {3, tr("100 KB to 1 MB")};
+        return {3, tr("100 kB to 1 MB")};
     if (e.size > 0)
-        return {4, tr("Less than 100 KB")};
+        return {4, tr("Less than 100 kB")};
     return {5, tr("Zero bytes")};
 }
 } // namespace
@@ -305,7 +305,9 @@ Group groupOf(const SortEntry &e, GroupBy by, const QDateTime &now, const QLocal
     case GroupBy::Tags:
         if (e.tags.isEmpty())
             return {20, tr("No Tags")};
-        return {tagRank(e.tags.first()), QCoreApplication::translate("Tags", e.tags.first().toUtf8().constData())};
+        // The stored key "Gray" is shown as "Grey" (TagLogic::displayName, which this file does not link).
+        return {tagRank(e.tags.first()),
+                QCoreApplication::translate("Tags", e.tags.first() == QLatin1String("Gray") ? "Grey" : e.tags.first().toUtf8().constData())};
     }
     return {};
 }
@@ -328,7 +330,7 @@ QString formatSize(qint64 bytes, const QLocale &locale)
     if (bytes < 1000)
         return tr("%n bytes", "", int(bytes)); // under 1000: no digit grouping to write
 
-    static const char *const units[] = {QT_TRANSLATE_NOOP("FileLogic", "%1 KB"), QT_TRANSLATE_NOOP("FileLogic", "%1 MB"),
+    static const char *const units[] = {QT_TRANSLATE_NOOP("FileLogic", "%1 kB"), QT_TRANSLATE_NOOP("FileLogic", "%1 MB"),
                                         QT_TRANSLATE_NOOP("FileLogic", "%1 GB"), QT_TRANSLATE_NOOP("FileLogic", "%1 TB"),
                                         QT_TRANSLATE_NOOP("FileLogic", "%1 PB")};
     constexpr int unitCount = 5;

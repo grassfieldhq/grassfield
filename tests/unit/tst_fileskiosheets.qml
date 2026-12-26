@@ -539,8 +539,8 @@ TestCase {
             kind: "noApplication",
             name: "a.gfnone"
         });
-        compare(s.title, "There is no application set to open the document “a.gfnone”.");
-        compare(s.confirmText, "Choose Application…");
+        compare(s.title, "There is no app set to open the document “a.gfnone”.");
+        compare(s.confirmText, "Choose an App…");
         compare([s.confirmId, s.cancelId], ["choose", "cancel"]);
         compare([s.destructive, s.returnCancels, s.showCancel], [false, false, true]);
         const sheets = test.make();
@@ -568,7 +568,7 @@ TestCase {
         compare(fakePrompts.replies[2].button, "cancel");
         // With Grassfield Store there (step 4): Search the Store, Finder's App Store button, answers "store".
         const withStore = KioSheetsLogic.sheet({id: 67, kind: "noApplication", name: "a.gfnone", store: true});
-        compare(withStore.message, "Search Grassfield Store for an app that opens it, or choose an application on this computer.");
+        compare(withStore.message, "Search Grassfield Store for an app that opens it, or choose an app on this computer.");
         compare(withStore.extras, [{id: "store", text: "Search the Store"}]);
         compare(withStore.confirmId, "choose", "Choose Application… stays the default");
         compare(s.extras, [], "without the Store, no such button");

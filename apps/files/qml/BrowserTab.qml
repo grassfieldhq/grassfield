@@ -1194,7 +1194,7 @@ FocusScope {
         if (count === 1 && model.isDirAt(first)) {
             items.push({id: "newTab", text: qsTr("Open in New Tab")});
             // The Finder's Services item, first-class here (owner report 2026-11-22): dimmed for a folder not on this computer.
-            items.push({id: "terminal", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
+            items.push({id: "terminal", text: qsTr("Open Terminal Here"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
         }
         if (count === 1 && root.app.isPicture(model.selectedUrls()[0]))
             items.push({id: "wallpaper", text: qsTr("Use as Wallpaper")});
@@ -1232,7 +1232,7 @@ FocusScope {
         // Copy as Pathname is Copy's Option alternate, as in the Finder: shown while Alt is held (Edit > Copy as Pathname and
         // Ctrl+Alt+C stay), so that its long label never widens the menu.
         items.push({id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C"),
-                    alternate: {id: "copyPath", text: count === 1 ? qsTr("Copy “%1” as Pathname") : qsTr("Copy %n Items as Pathnames", "", count), name: count === 1 ? name : "",
+                    alternate: {id: "copyPath", text: count === 1 ? qsTr("Copy the Path of “%1”") : qsTr("Copy the Paths of %n Items", "", count), name: count === 1 ? name : "",
                                 shortcut: qsTr("Ctrl+Alt+C")}});
         // Share…, after Copy (ADR-0045 OC-13): it opens the toolbar Share button's
         // menu where this menu was; none when there is nothing to share with (LocalSend not installed).
@@ -1259,7 +1259,7 @@ FocusScope {
         } else {
             items.push({id: "newFolder", text: qsTr("New Folder"), shortcut: qsTr("Ctrl+Shift+N"), enabled: model.writable});
             // A terminal in the folder shown (owner report 2026-11-22), dimmed where the folder is not on this computer.
-            items.push({id: "terminalHere", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
+            items.push({id: "terminalHere", text: qsTr("Open Terminal Here"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
             items.push({separator: true});
         }
         items.push({id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")});
@@ -1301,7 +1301,7 @@ FocusScope {
             {separator: true},
             {id: "group:1", text: qsTr("Name"), checked: g === 1},
             {id: "group:2", text: qsTr("Kind"), checked: g === 2},
-            {id: "group:3", text: qsTr("Application"), checked: g === 3},
+            {id: "group:3", text: qsTr("App"), checked: g === 3},
             {id: "group:4", text: qsTr("Date Last Opened"), checked: g === 4},
             {id: "group:5", text: qsTr("Date Modified"), checked: g === 5},
             {id: "group:6", text: qsTr("Date Created"), checked: g === 6},
@@ -1315,7 +1315,7 @@ FocusScope {
         return {id: "sortBy", text: qsTr("Sort By"), submenu: [
             {id: "sort:0", text: qsTr("Name"), checked: k === 0},
             {id: "sort:1", text: root.isTrash ? qsTr("Original Location") : qsTr("Kind"), checked: k === 1},
-            {id: "sort:7", text: qsTr("Application"), checked: k === 7},
+            {id: "sort:7", text: qsTr("App"), checked: k === 7},
             {id: "sort:5", text: qsTr("Date Last Opened"), checked: k === 5},
             {id: "sort:2", text: root.isTrash ? qsTr("Deleted") : qsTr("Date Modified"), checked: k === 2},
             {id: "sort:4", text: qsTr("Date Created"), checked: k === 4},

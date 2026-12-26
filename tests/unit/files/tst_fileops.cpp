@@ -535,7 +535,7 @@ TEST_F(FileOps, ARollbackThatFailedToSaysWhatStayedChangedAndKeepsItUndoable)
     const QString why = app.renameItems({url(d("a.txt")), url(d("b.txt")), url(d("c.txt"))}, add, nullptr);
     BatchOps::setStepHook({});
     ::chmod(QFile::encodeName(m_dir.path()).constData(), 0700);
-    EXPECT_TRUE(why.contains(QStringLiteral("These stayed changed"))) << why.toStdString();
+    EXPECT_TRUE(why.contains(QStringLiteral("These kept the change"))) << why.toStdString();
     EXPECT_TRUE(why.contains(QStringLiteral("a-x.txt"))) << "it names the item";
     EXPECT_FALSE(why.contains(QStringLiteral("Nothing was changed")));
     EXPECT_EQ(read(d("a-x.txt")), QByteArray("a"));

@@ -63,7 +63,7 @@ QString sizeText(quint64 bytes)
         const char *text;
     };
     // The units of every other size in Files (FileLogic::formatSize), in its translations: "16 Go" in French, not "16 GB".
-    static const Unit units[] = {{1e12, "%1 TB"}, {1e9, "%1 GB"}, {1e6, "%1 MB"}, {1e3, "%1 KB"}};
+    static const Unit units[] = {{1e12, "%1 TB"}, {1e9, "%1 GB"}, {1e6, "%1 MB"}, {1e3, "%1 kB"}};
     for (const Unit &u : units) {
         if (double(bytes) < u.base && u.base != 1e3)
             continue;

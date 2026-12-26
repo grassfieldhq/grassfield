@@ -641,7 +641,7 @@ TestCase {
         verify(!background.some(i => i.id === "services"), "no Services submenu");
         const bgItem = background.find(i => i.id === "terminalHere");
         verify(bgItem !== undefined, "the background menu has New Terminal at Folder");
-        compare(bgItem.text, "New Terminal at Folder");
+        compare(bgItem.text, "Open Terminal Here");
         compare(bgItem.shortcut, "Ctrl+Alt+T");
         verify(bgItem.enabled);
         tab.runAction("terminalHere", folder);
@@ -1041,8 +1041,8 @@ TestCase {
         compare(entry.over, browser);
         verify(panel.transientParent === browser, "over the browser window");
         compare(panel.modality, Qt.WindowModal);
-        compare(panel.title, "Choose Application");
-        compare(panel.message, "Choose an application to open the document “notes.txt”.");
+        compare(panel.title, "Choose an App");
+        compare(panel.message, "Choose an app to open the document “notes.txt”.");
         tryVerify(() => panel.visible, 1000);
         verify(waitForRendering(panel.contentItem, 2000));
         wait(100);
@@ -1064,8 +1064,8 @@ TestCase {
         test.giveKeys(browser);
         tryCompare(files, "lastActiveWindow", over, 2000, "the panel has the keyboard again");
         browser.bannerText = "";
-        fakeApp.operationFailed("The application is no longer installed.", "");
-        compare(browser.bannerText, "The application is no longer installed.");
+        fakeApp.operationFailed("The app is no longer installed.", "");
+        compare(browser.bannerText, "The app is no longer installed.");
         // The same with another application's window in front: the browser window is no longer active (while the panel
         // was, Qt counted it active as the panel's transient parent), and the panel stays the window worked in.
         const elsewhere = createTemporaryQmlObject("import QtQuick; Window { width: 120; height: 80; visible: true }", test);
@@ -1098,7 +1098,7 @@ TestCase {
             filename: "",
             count: 3
         }));
-        compare(files.applicationPanels[8].panel.message, "Choose an application to open the 3 selected documents.");
+        compare(files.applicationPanels[8].panel.message, "Choose an app to open the 3 selected documents.");
         fakeChooser.closed(8);
         compare(files.applicationPanels[8], undefined, "its request ended: the panel went");
         compare(fakeChooser.answers.length, 1);

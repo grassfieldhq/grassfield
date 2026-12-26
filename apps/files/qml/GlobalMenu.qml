@@ -103,12 +103,12 @@ Platform.MenuBar {
     readonly property var sortMenu: sortByMenu
     readonly property var groupMenu: groupByMenu
     readonly property var sortKeys: [
-        {key: 0, text: qsTr("Name")}, {key: 1, text: qsTr("Kind")}, {key: 7, text: qsTr("Application")},
+        {key: 0, text: qsTr("Name")}, {key: 1, text: qsTr("Kind")}, {key: 7, text: qsTr("App")},
         {key: 5, text: qsTr("Date Last Opened")}, {key: 2, text: qsTr("Date Modified")}, {key: 4, text: qsTr("Date Created")},
         {key: 3, text: qsTr("Size")}, {key: 6, text: qsTr("Tags")}
     ]
     readonly property var groupKeys: [
-        {key: 0, text: qsTr("None")}, {key: 1, text: qsTr("Name")}, {key: 2, text: qsTr("Kind")}, {key: 3, text: qsTr("Application")},
+        {key: 0, text: qsTr("None")}, {key: 1, text: qsTr("Name")}, {key: 2, text: qsTr("Kind")}, {key: 3, text: qsTr("App")},
         {key: 4, text: qsTr("Date Last Opened")}, {key: 5, text: qsTr("Date Modified")}, {key: 6, text: qsTr("Date Created")},
         {key: 7, text: qsTr("Size")}, {key: 8, text: qsTr("Tags")}
     ]
@@ -142,7 +142,7 @@ Platform.MenuBar {
         }
         // A smart folder: an empty search in a new window, its rules added with + (ADR-0027).
         Platform.MenuItem {
-            text: qsTr("New Smart Folder")
+            text: qsTr("New Saved Search")
             shortcut: "Ctrl+Alt+N"
             enabled: bar.keysHere
             onTriggered: bar.win.newSmartFolder()
@@ -162,7 +162,7 @@ Platform.MenuBar {
         // The Finder's Services > New Terminal at Folder, first-class (owner report 2026-11-22): the folder selected, else the
         // folder shown, in the default terminal; dimmed where that is no folder on this computer (BrowserTab.terminalTarget).
         Platform.MenuItem {
-            text: qsTr("New Terminal at Folder")
+            text: qsTr("Open Terminal Here")
             shortcut: "Ctrl+Alt+T"
             enabled: {
                 const f = bar.folder;
@@ -381,7 +381,7 @@ Platform.MenuBar {
         }
         // Finder's Copy as Pathname (⌥⌘C; the Finder shows it while ⌥ is held): the paths as text.
         Platform.MenuItem {
-            text: bar.count > 1 ? qsTr("Copy %n Items as Pathnames", "", bar.count) : qsTr("Copy as Pathname")
+            text: bar.count > 1 ? qsTr("Copy the Paths of %n Items", "", bar.count) : qsTr("Copy Path")
             shortcut: "Ctrl+Alt+C"
             enabled: bar.selectionKeysHere && bar.count > 0
             onTriggered: bar.app.copyPaths(bar.tab.selection())

@@ -36,7 +36,7 @@ FocusScope {
 
     // The last column says the kind or, when the list is sorted by something that has no column of its own, that: the order in force can
     // always be read on the list.
-    readonly property var lastTitles: ({1: qsTr("Kind"), 4: qsTr("Created"), 5: qsTr("Last Opened"), 6: qsTr("Tags"), 7: qsTr("Application")})
+    readonly property var lastTitles: ({1: qsTr("Kind"), 4: qsTr("Created"), 5: qsTr("Last Opened"), 6: qsTr("Tags"), 7: qsTr("App")})
     readonly property int lastKey: root.tab.sortKey > 1 && root.lastTitles[root.tab.sortKey] !== undefined ? root.tab.sortKey : 1
 
     function bandPress(item: Item, x: real, y: real, modifiers: int): void {

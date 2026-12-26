@@ -1132,8 +1132,8 @@ TestCase {
         const panel = test.openPanel(test.appRequest({}));
         const tab = test.findTab(panel.contentItem);
         tryVerify(() => tab.isApplications, 2000, "it lists the applications");
-        compare(panel.title, "Choose Application");
-        compare(panel.message, "Choose an application to open the document “notes.txt”.");
+        compare(panel.title, "Choose an App");
+        compare(panel.message, "Choose an app to open the document “notes.txt”.");
         compare(panel.filterIndex, 0, "the recommended ones");
         compare(panel.formatEntries.length, 0, "no Enable pop-up");
         compare(test.find(panel.contentItem, it => it.accessibleName === "Enable"), null);
@@ -1208,13 +1208,13 @@ TestCase {
         const m = tab.folder;
         tryVerify(() => test.rowOf(m, "org.example.Other") >= 0 && !m.get(test.rowOf(m, "org.example.Other")).dimmed, 2000, "the new candidate");
         compare(test.rowOf(m, "org.gnome.TextEditor"), -1, "no longer recommended: not listed");
-        compare(panel.message, "Choose an application to open the document “notes.txt”.");
+        compare(panel.message, "Choose an app to open the document “notes.txt”.");
     }
 
     // Cancel answers AppChooser with response 1; a link (no document name) is named by its address.
     function test_choose_application_cancel_and_a_link(): void {
         const panel = test.openPanel(test.appRequest({filename: "", uri: "magnet:?xt=1"}));
-        compare(panel.message, "Choose an application to open “magnet:?xt=1”.");
+        compare(panel.message, "Choose an app to open “magnet:?xt=1”.");
         panel.cancel();
         compare(fakeAppHost.answers.length, 1);
         compare(fakeAppHost.answers[0].response, 1);
@@ -1242,15 +1242,15 @@ TestCase {
     function test_the_message_keeps_the_names_end(): void {
         const long = "a-very-long-document-name-that-goes-on-and-on-".repeat(6) + "end.txt";
         const panel = test.openPanel(test.appRequest({filename: long}));
-        compare(panel.message, "Choose an application to open the document “" + long + "”.", "the whole sentence (its accessible name)");
+        compare(panel.message, "Choose an app to open the document “" + long + "”.", "the whole sentence (its accessible name)");
         verify(panel.shownMessage.endsWith("end.txt”."), panel.shownMessage);
-        verify(panel.shownMessage.startsWith("Choose an application to open the document “a-very"), panel.shownMessage);
+        verify(panel.shownMessage.startsWith("Choose an app to open the document “a-very"), panel.shownMessage);
         verify(panel.shownMessage.indexOf("…") > 0, "cut in the middle");
         verify(panel.shownMessage.length < panel.message.length);
         const uri = test.openPanel(test.appRequest({filename: "", uri: "https://example.org/My%20Notes/a%E2%80%AEb.txt"}));
-        compare(uri.message, "Choose an application to open “https://example.org/My Notes/a<U+202E>b.txt”.", "decoded, and a bidi control written out");
+        compare(uri.message, "Choose an app to open “https://example.org/My Notes/a<U+202E>b.txt”.", "decoded, and a bidi control written out");
         const malformed = test.openPanel(test.appRequest({filename: "", uri: "https://example.org/100%"}));
-        compare(malformed.message, "Choose an application to open “https://example.org/100%”.", "a malformed escape stays as it is");
+        compare(malformed.message, "Choose an app to open “https://example.org/100%”.", "a malformed escape stays as it is");
     }
 
     // Choose Application is one list whatever Files' own view (UI audit 2026-12-09 10.4): the list view, the last choice selected in
