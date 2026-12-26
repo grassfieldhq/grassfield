@@ -544,7 +544,13 @@ RemovePlan checkSetupRemove(const QStringList &packages, const SetupCheck &setup
         plan.detail = differs;
         return plan;
     }
-    return checkRemove(packages, deny, tools, ownOperation);
+    RemovePlan plan = checkRemove(packages, deny, tools, ownOperation);
+    if (plan.refusal == Refusal::None && plan.asked != packages) {
+        // The recipe drops its own packages and no other: a translation the person added keeps them.
+        plan.refusal = Refusal::Dependency;
+        plan.dependents = plan.asked.mid(packages.size());
+    }
+    return plan;
 }
 
 InstallPlan checkAurInstall(const QString &name, const SetupCheck &setup, const std::function<AurAnswer(const QStringList &)> &info,
