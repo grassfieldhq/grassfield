@@ -326,6 +326,13 @@ ShellRoot {
         value: Settings.validRead
     }
 
+    // The keyboard on the screen (Settings > Accessibility > Keyboard): the same.
+    Binding {
+        target: OnScreenKeyboard
+        property: "ready"
+        value: Settings.validRead
+    }
+
     // The screen reader (Settings > Accessibility > Screen Reader): its service follows the setting once the settings are read.
     Binding {
         target: ScreenReader

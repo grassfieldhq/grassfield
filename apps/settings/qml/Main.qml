@@ -294,7 +294,10 @@ Window {
         case "accessibility-alerts":
             return {file: "AccessibilityAlertsPage.qml", given: {store: cfg}};
         case "accessibility-keyboard":
-            return {file: "AccessibilityKeyboardPage.qml", given: {backend: root.backend}, on: openPane};
+            return {file: "AccessibilityKeyboardPage.qml", given: settings, on: {
+                open: pane => root.select(pane),
+                setupRequested: setup => terminalSetup.made().openFor(setup)
+            }};
         case "desktop":
             return {file: "DesktopPage.qml", given: settings, on: {screenCornersRequested: () => screenCornersSheet.made().open()}};
         case "windows":

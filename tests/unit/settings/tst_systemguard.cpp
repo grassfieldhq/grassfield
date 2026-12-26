@@ -266,6 +266,9 @@ TEST(SystemGuard, FirmwareAndSnapshots)
     // Storage > Backup: that app and that page, nothing else of the Store.
     EXPECT_TRUE(isLaunch({QStringLiteral("deja-dup")}));
     EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=app:org.gnome.DejaDup")}));
+    EXPECT_TRUE(isLaunch({QStringLiteral("simple-scan")}));
+    EXPECT_TRUE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=app:net.thunderbird.Thunderbird")}));
+    EXPECT_FALSE(isLaunch({QStringLiteral("remmina"), QStringLiteral("-c")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("deja-dup"), QStringLiteral("--backup")}));
     EXPECT_FALSE(isLaunch({QStringLiteral("grassfield-store"), QStringLiteral("--page=uninstall:foot")}));
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot boot 12")}));

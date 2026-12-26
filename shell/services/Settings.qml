@@ -37,6 +37,7 @@ Singleton {
     readonly property bool autoRotate: store.autoRotate
     readonly property bool rotationLocked: store.rotationLocked
     readonly property bool reopenApps: store.reopenApps
+    readonly property bool onScreenKeyboard: store.onScreenKeyboard
     readonly property bool visualAlert: store.visualAlert
     readonly property bool screenReader: store.screenReader
     readonly property var dockPinned: store.dockPinned
@@ -310,6 +311,10 @@ Singleton {
 
     function setZoom(value: bool): void {
         store.setZoom(value);
+    }
+
+    function setOnScreenKeyboard(value: bool): void {
+        store.setOnScreenKeyboard(value);
     }
 
     function setRotationLocked(value: bool): void {

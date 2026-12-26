@@ -85,6 +85,15 @@ SettingsPage {
         onLeftHandedPicked: on => root.change("left_handed", on)
     }
 
+    // A pen tablet has no page (audit 2, A11-41): what works, and what is not there.
+    SettingsGroup {
+        SettingsRow {
+            place: "pen"
+            title: qsTr("Pen tablets")
+            subtitle: qsTr("A pen tablet works as soon as it is plugged in, with the pressure of the pen, over all the displays. Its buttons and the part of the screen it covers have no setting yet.")
+        }
+    }
+
     // The push button under the group, right-aligned (Advanced…, Set Up Bluetooth Mouse… and ?).
     Item {
         width: parent ? parent.width : implicitWidth

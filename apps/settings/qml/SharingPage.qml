@@ -141,6 +141,27 @@ SettingsPage {
         what: qsTr("The connection could not be shared")
     }
 
+    // What is not there yet, said where one looks for it (audit 2, A11-41), with what one can do meanwhile.
+    SettingsGroup {
+        caption: qsTr("Not Available Yet")
+
+        HelperAppRow {
+            place: "remote-desktop"
+            backend: root.backend
+            system: root.system
+            app: "remote"
+            appName: "Remmina"
+            title: qsTr("This computer’s screen from another one")
+            installedText: missingText
+            missingText: qsTr("Nobody can see or use this screen from elsewhere yet. The other way round, Remmina, a free app, shows the screen of a Windows computer or of a server here.")
+        }
+        SettingsRow {
+            place: "phone"
+            title: qsTr("Your phone’s messages and notices")
+            subtitle: qsTr("Grassfield does not show them yet. For files, LocalSend sends them between a phone and this computer.")
+        }
+    }
+
     DevNote {
         system: root.system
     }

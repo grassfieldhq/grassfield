@@ -4,6 +4,7 @@ singleton SystemInfo 1.0 SystemInfo.qml
 singleton ScreenReader 1.0 ScreenReader.qml
 singleton Popups 1.0 Popups.qml
 singleton Power 1.0 Power.qml
+singleton OnScreenKeyboard 1.0 OnScreenKeyboard.qml
 singleton ReopenApps 1.0 ReopenApps.qml
 singleton DayPhase 1.0 DayPhase.qml
 singleton Ground 1.0 Ground.qml

@@ -648,8 +648,13 @@ bool isLaunch(const QStringList &argv)
     // Accessibility > Screen Reader > Orca Settings…: Orca's own preferences window.
     if (argv == QStringList{QStringLiteral("orca"), QStringLiteral("--setup")})
         return true;
-    // Storage > Backup: the app that copies the documents, or its page in the Store. Neither copies anything by being opened.
-    if (argv == QStringList{QStringLiteral("deja-dup")} || argv == QStringList{QStringLiteral("grassfield-store"), QStringLiteral("--page=app:org.gnome.DejaDup")})
+    // The apps Settings leads to where Grassfield has none of its own (General.js HELPER_APPS: backup, scan, mail and calendars, another
+    // computer's screen): opened without an argument, or their page in the Store.
+    static const QList<QPair<QString, QString>> helpers{{QStringLiteral("deja-dup"), QStringLiteral("org.gnome.DejaDup")}, {QStringLiteral("simple-scan"), QStringLiteral("org.gnome.SimpleScan")},
+                                                        {QStringLiteral("thunderbird"), QStringLiteral("net.thunderbird.Thunderbird")}, {QStringLiteral("remmina"), QStringLiteral("org.remmina.Remmina")}};
+    if (std::any_of(helpers.cbegin(), helpers.cend(), [&](const QPair<QString, QString> &app) {
+            return argv == QStringList{app.first} || argv == QStringList{QStringLiteral("grassfield-store"), QStringLiteral("--page=app:") + app.second};
+        }))
         return true;
     static const QString sessionEnd = QStringLiteral("/usr/lib/grassfield/grassfield-session-end");
     // The Omarchy commands Settings opens in Omarchy's floating terminal, each alone after the launcher (ADR-0033 U11, U28;
@@ -679,6 +684,8 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-snapshot create"), // i18n-ignore: a command
                                         QStringLiteral("omarchy-snapshot list"), // i18n-ignore: a command
                                         QStringLiteral("omarchy-snapshot restore"), // i18n-ignore: a command
+                                        // Accessibility > Keyboard > On-screen keyboard.
+                                        QStringLiteral("omarchy-pkg-add squeekboard"), // i18n-ignore: a command
                                         // Displays > Turn the picture with the computer: what reads the sensor.
                                         QStringLiteral("omarchy-pkg-add iio-sensor-proxy"), // i18n-ignore: a command
                                         // Sharing > Share the Connection: what gives the devices their addresses and names, then the way through ufw.

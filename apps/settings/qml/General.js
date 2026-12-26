@@ -593,9 +593,20 @@ function openFolderArgv(category) {
     return ["/usr/bin/grassfield-files", "--", category.id === "trash" ? "trash:/" : category.path];
 }
 
-// Storage > Backup: the app made for it, and its page in the Store (both of systemguard.cpp's isLaunch).
-const BACKUP_ARGV = ["deja-dup"];
-const BACKUP_STORE_ARGV = ["grassfield-store", "--page=app:org.gnome.DejaDup"];
+// The apps Settings leads to, for what Grassfield has no app of its own (audit 2, A11-41; Storage > Backup, Printers > Scan, Users, Sharing):
+// the program, and its id in the Store (each pair is in systemguard.cpp's isLaunch).
+const HELPER_APPS = {
+    backup: {program: "deja-dup", id: "org.gnome.DejaDup"},
+    scan: {program: "simple-scan", id: "org.gnome.SimpleScan"},
+    mail: {program: "thunderbird", id: "net.thunderbird.Thunderbird"},
+    remote: {program: "remmina", id: "org.remmina.Remmina"}
+};
+
+// The command that opens the app when it is there, else its page in the Store.
+function helperArgv(name, installed) {
+    const app = HELPER_APPS[name];
+    return !app ? null : installed ? [app.program] : ["grassfield-store", "--page=app:" + app.id];
+}
 
 // Storage > Trash > Empty… (after its sheet): GLib's own command, on every trash folder of the person's.
 var EMPTY_TRASH_ARGV = ["gio", "trash", "--empty"];

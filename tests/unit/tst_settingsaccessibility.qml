@@ -153,7 +153,7 @@ TestCase {
 
     // Accessibility > Keyboard leads to what helps typing; what the compositor cannot do is one line, not a switch.
     function test_keyboardPageLeadsSomewhere() {
-        const page = createTemporaryObject(keyboardComponent, testCase, {backend: testCase.made(keyboardBackend, {})});
+        const page = createTemporaryObject(keyboardComponent, testCase, {backend: testCase.made(keyboardBackend, {}), store: createTemporaryObject(storeComponent, testCase)});
         const opened = [];
         page.open.connect(id => opened.push(id));
         for (const t of ["Key repeat and delay", "Zoom from the keyboard"])
@@ -165,11 +165,11 @@ TestCase {
     // A8-18 (ADR-0083): Sticky Keys is a switch where its xkb option is installed; it writes keyboard.lua and keeps what the Keyboard
     // pane chose there.
     function test_stickyKeys() {
-        const bare = createTemporaryObject(keyboardComponent, testCase, {backend: testCase.made(keyboardBackend, {})});
+        const bare = createTemporaryObject(keyboardComponent, testCase, {backend: testCase.made(keyboardBackend, {}), store: createTemporaryObject(storeComponent, testCase)});
         verify(!find(bare.contentItem, i => i.title === "Sticky Keys").visible, "no switch that would do nothing");
         const files = {"/usr/share/xkeyboard-config.d/grassfield/compat/grassfield": "x", "/cfg/keyboard.lua": Keyboard.serialize({rate: 25})};
         const backend = testCase.made(keyboardBackend, {files: files});
-        const page = createTemporaryObject(keyboardComponent, testCase, {backend: backend});
+        const page = createTemporaryObject(keyboardComponent, testCase, {backend: backend, store: createTemporaryObject(storeComponent, testCase)});
         const toggle = find(page.contentItem, i => i.objectName === "stickyKeys");
         verify(toggle.visible && !toggle.checked);
         // The Keyboard pane wrote the file since.
@@ -192,6 +192,10 @@ TestCase {
             property string configFile: "/cfg/grassfield.json"
             property var files: ({})
             property string failure: ""
+            property var commands: []
+            function hasCommand(name: string): bool {
+                return commands.indexOf(name) >= 0;
+            }
             function readText(path: string): var {
                 return files[path] !== undefined ? {ok: true, text: files[path]} : {ok: false, text: ""};
             }
@@ -245,6 +249,23 @@ TestCase {
         verify(named(t.page.contentItem, "Pointer size"));
         verify(named(t.page.contentItem, "Pointer outline colour"));
         verify(named(t.page.contentItem, "Pointer fill colour"));
+    }
+
+    // The keyboard on the screen (audit 2, A11-41): installed first, then a switch.
+    function test_onScreenKeyboard() {
+        const store = createTemporaryObject(storeComponent, testCase);
+        const backend = createTemporaryObject(keyboardBackend, testCase);
+        const page = createTemporaryObject(keyboardComponent, testCase, {backend: backend, store: store});
+        const asked = [];
+        page.setupRequested.connect(id => asked.push(id));
+        const toggle = find(page.contentItem, i => i.objectName === "onScreenKeyboard");
+        verify(!toggle.visible, "no switch that would do nothing");
+        find(page.contentItem, i => i.text === "Install…" && i.visible).clicked();
+        compare(asked, ["osk-setup"]);
+        page.hasScreenKeyboard = true;
+        verify(toggle.visible);
+        toggle.toggled(true);
+        compare(last(store), {"accessibility.onScreenKeyboard": true});
     }
 
     // Colour filters (audit 2, A11-41): the switch, the filter and its strength; the two choices rest while the filter is off.

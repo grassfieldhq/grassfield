@@ -37,6 +37,7 @@ var PANES = {
                               "accessibility.colorFilterKind", "accessibility.colorFilterStrength", "pointer.size", "pointer.outlineColor",
                               "pointer.fillColor"],
     "accessibility-zoom": ["accessibility.zoom", "accessibility.zoomLevel"],
+    "accessibility-keyboard": ["accessibility.onScreenKeyboard"],
     "accessibility-motion": ["accessibility.reduceMotion"],
     "accessibility-alerts": ["accessibility.visualAlert"]
 };

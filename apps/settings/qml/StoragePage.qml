@@ -304,30 +304,20 @@ SettingsPage {
         tag: "storage.act"
     }
 
-    // A backup of one's documents (audit 2, A11-41): Grassfield has none of its own and says so, with the way to an app made for it. Back
-    // to the page with the app installed, the button opens it.
+    // A backup of one's documents (audit 2, A11-41): Grassfield has none of its own and says so, with the way to an app made for it.
     SettingsGroup {
-        id: backup
-        property bool installed: root.backend?.hasCommand("deja-dup") ?? false
         caption: qsTr("Backup")
 
-        SettingsRow {
+        HelperAppRow {
             place: "backup"
+            backend: root.backend
+            system: root.system
+            app: "backup"
+            appName: "Déjà Dup"
             title: qsTr("A copy of your documents")
-            subtitle: backup.installed ? qsTr("Déjà Dup keeps it: open it to see when the last copy was made, or to get a file back.")
-                : qsTr("Nothing copies your documents elsewhere by itself: system snapshots keep the system only. Déjà Dup, a free app, can do it each day or each week, onto a disk you plug in or another computer.")
-
-            Button {
-                push: true
-                text: backup.installed ? qsTr("Open") : qsTr("See in the Store")
-                Accessible.name: backup.installed ? qsTr("Open Déjà Dup") : qsTr("See Déjà Dup in the Store")
-                onClicked: root.system.launch("open the backup app", backup.installed ? General.BACKUP_ARGV : General.BACKUP_STORE_ARGV)
-            }
+            installedText: qsTr("Déjà Dup keeps it: open it to see when the last copy was made, or to get a file back.")
+            missingText: qsTr("Nothing copies your documents elsewhere by itself: system snapshots keep the system only. Déjà Dup, a free app, can do it each day or each week, onto a disk you plug in or another computer.")
         }
-    }
-
-    ActiveAgain {
-        onReturned: backup.installed = root.backend.hasCommand("deja-dup")
     }
 
     DevNote {

@@ -64,6 +64,7 @@ SettingsPage {
         SettingsRow {
             navigation: true
             title: qsTr("Keyboard")
+            subtitle: qsTr("Sticky keys, on-screen keyboard")
             symbol: "keyboard"
             onClicked: root.open("accessibility-keyboard")
         }
@@ -73,12 +74,9 @@ SettingsPage {
         caption: qsTr("Not Available Yet")
 
         SettingsRow {
-            title: qsTr("On-screen keyboard")
-            subtitle: qsTr("Typing with the pointer or by touch alone is not possible yet.")
-        }
-        SettingsRow {
+            place: "captions"
             title: qsTr("Live captions")
-            subtitle: qsTr("Grassfield does not write down what is said. A video’s own captions work in its app.")
+            subtitle: qsTr("Nothing here writes down what is said, as it is said. A video’s own captions work in its app.")
         }
     }
 }

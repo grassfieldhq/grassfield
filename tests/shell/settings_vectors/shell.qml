@@ -38,6 +38,7 @@ ShellRoot {
             "displays.autoRotate": "autoRotate",
             "displays.rotationLocked": "rotationLocked",
             "session.reopenApps": "reopenApps",
+            "accessibility.onScreenKeyboard": "onScreenKeyboard",
             "accessibility.visualAlert": "visualAlert",
             "accessibility.screenReader": "screenReader",
             "dock.size": "dockSize",

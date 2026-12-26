@@ -125,6 +125,11 @@
           "description": "Strength of the colour filter, in tenths.",
           "default": 1
         },
+        "onScreenKeyboard": {
+          "type": "boolean",
+          "description": "Show squeekboard, a keyboard typed on with the pointer or a finger, at the foot of the screen (Settings and Quick Settings). Without it installed nothing happens.",
+          "default": false
+        },
         "visualAlert": {
           "type": "boolean",
           "description": "Flash the screen edge on an alert sound: every alert bell also lights the active display's edge in Highland Mist (cahier des charges section 13, Q-27).",

@@ -34,6 +34,8 @@ var TERMINAL = {
     "hotspot-firewall": "sudo ufw allow in proto udp to any port 67 && sudo ufw allow in from 10.42.0.0/16 to any port 53 && sudo ufw route allow from 10.42.0.0/16",
     // Displays > Turn the picture with the computer: what reads the sensor.
     "rotation-setup": "omarchy-pkg-add iio-sensor-proxy",
+    // Accessibility > Keyboard > On-screen keyboard.
+    "osk-setup": "omarchy-pkg-add squeekboard",
     // Updates > Firmware and System Snapshots (audit 2, A11-41).
     "firmware": "omarchy-update-firmware",
     "snapshot-create": "omarchy-snapshot create",

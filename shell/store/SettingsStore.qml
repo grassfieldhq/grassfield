@@ -358,6 +358,8 @@ Scope {
     readonly property bool rotationLocked: read("displays.rotationLocked")
     // The apps of last time start again at login (Settings > General > Login Items).
     readonly property bool reopenApps: read("session.reopenApps")
+    // The keyboard on the screen (Settings > Accessibility > Keyboard; services/OnScreenKeyboard.qml).
+    readonly property bool onScreenKeyboard: read("accessibility.onScreenKeyboard")
     // Flash the screen edge on an alert sound (Settings > Accessibility > Hearing; cahier des charges section 13, Q-27).
     readonly property bool visualAlert: read("accessibility.visualAlert")
     // Orca reads the screen aloud (Settings > Accessibility > Screen Reader; services/ScreenReader.qml).
@@ -654,6 +656,10 @@ Scope {
 
     function setZoom(value: bool): void {
         change("accessibility.zoom", value);
+    }
+
+    function setOnScreenKeyboard(value: bool): void {
+        change("accessibility.onScreenKeyboard", value);
     }
 
     function setRotationLocked(value: bool): void {

@@ -17,6 +17,7 @@
     "colorFilter": false,
     "colorFilterKind": "green-red",
     "colorFilterStrength": 1,
+    "onScreenKeyboard": false,
     "visualAlert": false,
     "screenReader": false
   },
