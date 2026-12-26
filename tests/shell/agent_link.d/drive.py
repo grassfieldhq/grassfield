@@ -117,10 +117,10 @@ for tool in ("run", "open"):
         words.append(e.why)
 check("a tool that is not in the list is refused, and the channel stays", words == ["unknown", "unknown"], words)
 
-more = [mcp.Channel(str(i)) for i in range(3)]
-check("four at once, a fifth is told so", why() == "busy" and len(status()["channels"]) == 4, status())
+more = [mcp.Channel(str(i)) for i in range(7)]
+check("eight at once, a ninth is told so", why() == "busy" and len(status()["channels"]) == 8, status())
 more.pop().close()
-check("its place is free once one ends", until(lambda: len(status()["channels"]) == 3) and why() == "accepted")
+check("its place is free once one ends", until(lambda: len(status()["channels"]) == 7) and why() == "accepted")
 for c in more:
     c.close()
 until(lambda: len(status()["channels"]) == 1)

@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.lib
+import qs.services
 import "AgentLink.js" as Logic
 
 // The channel of Act (ADR-0094 D-6; docs/specs/act.md): the person's own agent runs packaging/bin/grassfield-mcp, which asks here with

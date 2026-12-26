@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../../shell/services/AgentLink.js" as Link
+import "../../shell/agent/AgentLink.js" as Link
 
 // AgentLink.js (ADR-0094 D-6, docs/specs/act.md): what the shell accepts on the channel of Act.
 TestCase {

@@ -13,6 +13,7 @@ import Quickshell
 import Quickshell.Io
 import Grassfield.I18n
 import Grassfield.Ui
+import qs.agent
 import qs.capture
 import qs.desktop
 import qs.dock

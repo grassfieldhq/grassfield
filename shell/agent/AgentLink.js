@@ -12,8 +12,8 @@ const TOOL = /^[a-z_]{1,40}$/;
 // The longest line either side writes, in characters: a request is a name and a few short values.
 const MAX_LINE = 8192;
 const MAX_NAME = 64; // UTF-16 units
-// The channels open at once: one for each agent at work.
-const MAX_CHANNELS = 4;
+// The channels open at once: one for each agent at work (a person can have several, each in its terminal).
+const MAX_CHANNELS = 8;
 
 // A request the shell takes: a 128-bit hex id, and a socket the program made in this user's runtime directory
 // ($XDG_RUNTIME_DIR/grassfield/agent/<128-bit hex>.sock). The shell connects to nothing else.

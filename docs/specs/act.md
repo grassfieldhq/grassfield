@@ -7,12 +7,12 @@ What it does not protect against is in ADR-0094 D-7: an agent with a shell of it
 give any name.
 
 ## 1. The channel (slice 7.1, built)
-`shell/services/AgentLink.qml`, `AgentLink.js`; the class `Channel` of `grassfield-mcp`.
+`shell/agent/AgentLink.qml`, `AgentLink.js`; the class `Channel` of `grassfield-mcp`.
 
 1. The program makes a one-time socket, `$XDG_RUNTIME_DIR/grassfield/agent/<random>.sock` (0600, in a 0700 folder), and calls `agent open <id> <socket>`
    through `qs ipc`.
 2. The shell answers at once: `off` (first of all: a session without agents says nothing else), `locked`, `refused` (not the program's form), `busy`
-   (four channels are open) or `accepted`.
+   (eight channels are open) or `accepted`.
 3. Accepted, it connects. The program removes the socket's file, writes who it is, and the shell says that it is ready:
 
 ```
