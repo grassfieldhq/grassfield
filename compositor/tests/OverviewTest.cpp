@@ -303,6 +303,16 @@ TEST(OverviewFullscreen, OnlyAWorkspaceWithNothingFullScreenIsTransformed) {
     EXPECT_FALSE(transformsWorkspace(WorkspaceFullscreen::Fullscreen));
 }
 
+// Audit of 2026-12-25, A3-27: a window maximized by its application's own request (GTK, Chrome, Firefox) on one display of two.
+TEST(OverviewWorkspace, ADesktopWithAMaximizedWindowIsNeverHalfShown) {
+    EXPECT_EQ(refusal(3, 3, false), Reason::None);
+    EXPECT_EQ(refusal(3, 2, false), Reason::None) << "a window that closed meanwhile is left out";
+    EXPECT_EQ(refusal(3, 0, false), Reason::NoWindows);
+    EXPECT_EQ(refusal(0, 0, false), Reason::None) << "an empty desktop";
+    EXPECT_EQ(refusal(3, 0, true), Reason::Fullscreen) << "one display";
+    EXPECT_EQ(refusal(5, 2, true), Reason::Fullscreen) << "the other display's two could be, this one's would be empty places";
+}
+
 // R13 review: closing the active window while open must retarget, not end the overview.
 TEST(OverviewFocus, OnlyAChosenWindowEndsTheOverview) {
     EXPECT_TRUE(focusEndsOverview(FocusCause::UserOrOther));

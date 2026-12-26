@@ -299,7 +299,8 @@ Answers:
   on the active, non-special workspace of its monitor (minimized windows on `special:minimized` are excluded) and not
   full screen, on a workspace that presents no window maximized or full screen (`FSMODE_MAXIMIZED` or `FSMODE_FULLSCREEN`:
   Hyprland then draws only that window there, its floating windows skipped, so the others would be transformed into empty
-  places; the request ends with reason `no-windows` and the shell shows that workspace with thumbnails;
+  places; the whole request ends with reason `fullscreen` (core `refusal`), also when another display's windows could be transformed, and the
+  shell shows every desktop with thumbnails (audit of 2026-12-25, A3-27);
   `ov::transformsWorkspace`, `compositor/tests/OverviewTest.cpp`), and if its rect lies inside that monitor. A window that
   closes, moves to another workspace, becomes maximized, full screen or pinned while the overview is shown goes back to
   normal rendering at once. Popups are not transformed (Hyprland: "transformers for now only affect the main pass").

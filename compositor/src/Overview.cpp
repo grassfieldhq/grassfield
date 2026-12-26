@@ -130,6 +130,14 @@ namespace {
         return fullscreen && fullscreen->getFullscreenModes(w).internal != Fullscreen::FSMODE_FULLSCREEN && !showsFullscreen(ws);
     }
 
+    // A window the request may ask for, on a workspace that shows another one (or itself) maximized or full screen: Hyprland does not draw it.
+    bool behindPresented(const PHLWINDOW& w) {
+        const auto& fullscreen = Fullscreen::controller();
+        const auto  mon        = w ? w->m_monitor.lock() : nullptr;
+        return fullscreen && mon && gf::compat::mapped(w) && !w->isHidden() && w->m_workspace && mon->m_activeWorkspace == w->m_workspace &&
+            fullscreen->getFullscreenModes(w).internal != Fullscreen::FSMODE_FULLSCREEN && showsFullscreen(w->m_workspace);
+    }
+
     bool isChrome(const PHLLS& ls) {
         return ls && ls->m_namespace == OVERVIEW_LAYER_NAMESPACE;
     }
@@ -597,12 +605,14 @@ namespace gf::overviewer {
         }
 
         std::vector<SEntry> next;
-        const double        now = nowMs();
+        bool                presented = false;
+        const double        now       = nowMs();
         for (auto& old : s.entries)
             old.kept = false;
         for (const auto& target : r.windows) {
             const auto w = windowByAddress(target.address);
             if (!eligible(w)) {
+                presented = presented || behindPresented(w);
                 gf::logRequest(Log::INFO, "overview: window {:x} skipped (unknown, unmapped, hidden, pinned, full screen or not on its monitor's workspace)",
                                target.address);
                 continue;
@@ -638,9 +648,10 @@ namespace gf::overviewer {
             }
             next.push_back(e);
         }
-        if (!r.windows.empty() && next.empty()) {
-            gf::logRequest(Log::WARN, "overview: rejected: none of the {} listed window(s) can be transformed", r.windows.size());
-            refuse(ov::Reason::NoWindows);
+        if (const auto why = ov::refusal(r.windows.size(), next.size(), presented); why != ov::Reason::None) {
+            gf::logRequest(Log::WARN, "overview: rejected: {} of the {} listed window(s) can be transformed{}", next.size(), r.windows.size(),
+                           presented ? ", a desktop shows a window maximized or full screen" : "");
+            refuse(why);
             return;
         }
         // Input safety does not depend on the shell's good behaviour: windows are drawn away from their real places only
