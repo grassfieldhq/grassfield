@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
 import "SysInfo.js" as SysInfo
+import "Displays.js" as Displays
 import "General.js" as General
 
 // General > About, the brand first (cahier des charges R-0.4, R-5.3.2; UI audit of 2026-12-09, 5.10, which retired the picture
@@ -137,7 +138,8 @@ SettingsPage {
         root.info = root.collect();
         for (const pkg of root.packages)
             root.backend.readOnlyQuery(["pacman", "-Q", pkg], "about.pacman." + pkg, Tokens.settingsAboutQueryTimeout, true);
-        root.screens = root.backend.screens();
+        const displays = root.backend.readText(root.backend.displaysStateFile);
+        root.screens = Displays.withModes(root.backend.screens(), displays.ok ? Displays.parseState(displays.text) : null);
         root.volume = General.startupVolume(root.backend.volumes());
         root.system.queryBus("host.state", "host.state");
     }

@@ -45,6 +45,15 @@ function parseState(text) {
     return {monitors: monitors, backlight: light, trial: trial};
 }
 
+// The screens Qt lists (Backend.screens) with the pixels they really have: Qt gives an app a whole scale (2 for 1.5), so its size times its
+// scale is not the mode. Those the shell does not know keep Qt's.
+function withModes(screens, state) {
+    return screens.map(s => {
+        const m = (state ? state.monitors : []).find(o => o.name === s.name);
+        return m && m.width > 0 && m.height > 0 ? Object.assign({}, s, {pixelWidth: m.width, pixelHeight: m.height}) : s;
+    });
+}
+
 // A laptop's own panel (eDP, LVDS, DSI), named "Built-in Display".
 function isBuiltIn(m) {
     return /^(eDP|LVDS|DSI)-/.test(String(m.name));
