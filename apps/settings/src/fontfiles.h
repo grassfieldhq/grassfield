@@ -91,7 +91,9 @@ inline QString remove(const QString &path, const QString &folder)
 {
     if (!isOwn(path, folder))
         return QCoreApplication::translate("Fonts", "it is not one of your own fonts");
-    return QFile::moveToTrash(path) ? QString() : QCoreApplication::translate("Fonts", "the Trash did not take it");
+    if (!QFile::moveToTrash(path))
+        return QCoreApplication::translate("Fonts", "the Trash did not take it");
+    return QString();
 }
 
 } // namespace grassfield::settings::fontfiles
