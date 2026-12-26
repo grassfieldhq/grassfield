@@ -64,7 +64,7 @@ check "the plugin marks a window without an app id of a marked client (core csdC
 grep -q "$csd_tag" "$root/docs/specs/compositor.md"
 check "the spec (plugin work item P9c) uses the same mark" $?
 # Firefox keeps the maximize exemption (its own zoom control, when it draws its own frame), outside the tag list.
-ff_inner='firefox|org\\.mozilla\\.firefox' # as written in the Lua source (escaped dots)
+ff_inner='firefox|firefox_firefox|org\\.mozilla\\.firefox' # as written in the Lua source (escaped dots)
 # Every Grassfield app that draws its own chrome (its main.cpp makes a ChromeTagger, apps/windowchrome.h) is in the rule,
 # under each app id it gives itself; Glance alone has its own rule, which tags it client chrome (no plugin titlebar) while it
 # keeps its decorations (integrator, PR #47: Activity Monitor showed two sets of lights; UI audit of 2026-12-12, O3: no more
