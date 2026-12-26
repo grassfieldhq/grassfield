@@ -58,7 +58,7 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
 - What Qwen misses: "put files on the left" (nothing), "remets le son" (the volume at 60 %), "réduis spotify" and "réduis firefox" (the volume, since
   "réduire" says both). Each is on the screen before Return, and Undo All takes it back.
 - **How far to trust 96.** A first run gave 89, 89 and 82, and its misses had been read when the request was rewritten, though the examples it
-  gained are other sentences. So 40 more were written afterwards, by someone who had seen neither the request nor the sentences
+  gained are other sentences. So 40 more were written afterwards, by an agent that had seen neither the request nor the sentences
   (`tests/fixtures/say/fresh.json`), and run once: 39.
 - **To do before the release:** the same measure on a real computer with the model of Ollama's own library, `qwen3.5:4b`. The file measured here is the
   same model at the same precision (Q4_K_M) from another source, since that library could not be reached. The time counts too: 9 s on a processor
