@@ -676,7 +676,7 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   GnuPG's or SSH's own words, never in the title's place, and nothing in the sheet vouches for it.
 - SC4 (built in step 9b: `shell/security/secret/SecretAgent.qml`, decisions 9-19, 9-22) security rules of the polkit sheet: nothing over the lock (a request that arrives while locked waits and is shown after
   the unlock without the keyboard until a click 500 ms after it appears); the field is cleared after each answer and on close;
-  `ImhSensitiveData`: the input method is told neither its text nor the caret's place, and uses the layout of the keyboard alone (security.md, "Password fields"); Esc and Cancel answer "no"; the shell never logs any field. The surface's layer namespace
+  `ImhSensitiveData`, and no input method in this process (security.md, "Password fields"); Esc and Cancel answer "no"; the shell never logs any field. The surface's layer namespace
   `grassfield-secret` is hidden from screen sharing by a session layer rule (`no_screen_share`, accepted for layers by Hyprland
   0.56.2, `src/desktop/rule/layerRule/LayerRuleEffectContainer.cpp:23`).
 - SC5 socket protocol (bridge ↔ shell): one JSON object per line, versioned (`prompter/1`); the bridge accepts only the shell

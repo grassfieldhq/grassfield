@@ -2508,14 +2508,19 @@ Decisions:
   `QEvent::InputMethodQuery` that every program of Grassfield with a window installs before its first field (each `main()`, and the
   native part of `Grassfield.I18n` for the shell, the security process and the login screen). It answers in the field's place when the
   field's own hints say hidden or sensitive, which Qt says of every field that does not show what is typed (Qt Quick's `echoMode`,
-  `QLineEdit`): an empty text, position 0, a caret rectangle that does not move (it told the length), and the hints hidden, sensitive,
+  `QLineEdit`): an empty text, position 0, a caret rectangle that does not move (its place would tell the length), and the hints hidden, sensitive,
   no prediction, no capitals. "Hidden" is what makes fcitx5 use the layout of the keyboard alone, whatever engine is on (Japanese,
   Chinese); Qt Quick leaves it out for a field with dots, so a hint in QML does not reach it. The field stays open to the input method on
   purpose: in this session dead keys and Compose are its work, so "é" and "ê" are typed in a password as everywhere, and a field that
-  refused it would lose them each time Hyprland 0.57 keeps the input method of a program that is gone (A12-12). The security process keeps
-  the session's module for the same reason. What remains, as for every key of the session: the input method sees the keys as they are typed
-  (it holds the keyboard and gives the letters back), one at a time; and through fcitx5's own Qt plugin alone (a module a person chose,
-  a window under XWayland) the place of the caret still goes, asked of the field without an event.
+  refused it would lose them while Hyprland 0.57 keeps the input method of a program that is gone (A12-12).
+  **The security process has no input method at all** (`QT_IM_MODULES=compose` in `grassfield-security.service`; the lock and every sheet
+  it shows): Qt composes the accents itself from the keys the compositor gives to a surface of that process, also in that state (seen on
+  Omarchy 4.6.3 just after Sanaga was gone, with a password that holds "ê" and "ï", on the lock and on the authorization sheet). Its own
+  ordinary field (the name asked for a server) is therefore typed with the keyboard's layout alone. The login screen has no input method
+  running beside it.
+  What remains in the other processes, as for every key of the session: the input method sees the keys as they are typed (it holds the
+  keyboard and gives the letters back), one at a time; and through fcitx5's own Qt plugin alone (a module a person chose, a window under
+  XWayland) the place of the caret still goes, asked of the field without an event.
   A secret is typed in `PasswordField.qml` (the lock, the authorization, secret, Vault and server sheets, the Wi-Fi list, the login screen),
   in the shared `Sheet.qml` and in the fields of Settings' sheets (accounts, disks, networks, VPN); each sets `ImhSensitiveData |
   ImhNoPredictiveText`, also while the text is shown (Show Password), which is how the filter knows it then.
