@@ -14,4 +14,6 @@ stty -echo -icanon min 0 time 0 2>/dev/null || exit 1
 # Home, erase the screen and what scrolled off it, hide the cursor. To the terminal itself: the callers' output goes elsewhere.
 printf '\033[H\033[2J\033[3J\033[?25l' >&0 2>/dev/null
 timeout 2 cat >/dev/null 2>&1
+# A program that reads this terminal later waits for a key again, instead of finding an end.
+stty min 1 2>/dev/null
 exit 0

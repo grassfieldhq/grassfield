@@ -34,9 +34,11 @@ def main(script):
     screen = read(lead)
     if b"\x1b[2J" not in screen or b"early" in screen:
         problems.append("the screen is not erased: %r" % screen)
-    flags = termios.tcgetattr(term)[3]
-    if flags & (termios.ECHO | termios.ICANON):
+    state = termios.tcgetattr(term)
+    if state[3] & (termios.ECHO | termios.ICANON):
         problems.append("the terminal still echoes or waits for whole lines")
+    if state[6][termios.VMIN] not in (1, b"\x01"):
+        problems.append("a later read of the terminal does not wait for a key (min %r)" % state[6][termios.VMIN])
     os.write(lead, b"later\r")
     if read(lead):
         problems.append("what is typed after it is written back")
