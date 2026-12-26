@@ -1,77 +1,25 @@
 #pragma once
 
 #include "activityapp.h"
+#include "../../shownwatch.h"
 
-#include <QEvent>
-#include <QObject>
-#include <QTimer>
 #include <QWindow>
 
 #include <functional>
 
 namespace activity {
 
-// AM8, AD35: the window is on screen when it is visible, exposed and not minimized; the backend samples only then. Hidden
-// comes from what the compositor sends: Hyprland suspends every window whose workspace is not shown (xdg_toplevel's
-// `suspended` state; Grassfield's minimize moves the window to special:minimized), and Qt's Wayland client then reports
-// the window not exposed. Qt's Minimized state is for the platforms that keep it: on Wayland Qt reverts it at once.
-// Qt also reports a window not exposed when one frame comes more than 100 ms late (its frame callback timeout), as happens for
-// each frame on an overloaded computer, the very moment Activity is looked at: a window is off screen only once it has been
-// so for kAwayMs without a break. A window hidden or minimized is off screen at once.
-// An Inspect window follows the same rule (AM57): `shown` is called with the window's state at each change.
-constexpr int kAwayMs = 3000;
-
-class ShownWatch : public QObject
+// AM8, AD35: the backend samples only while the window is on screen (apps/shownwatch.h). An Inspect window follows the same rule
+// (AM57).
+using grassfield::apps::kAwayMs;
+class ShownWatch : public grassfield::apps::ShownWatch
 {
 public:
-    ShownWatch(QWindow *window, std::function<void(bool)> shown, int awayMs = kAwayMs)
-        : QObject(window)
-        , m_window(window)
-        , m_shown(std::move(shown))
-    {
-        m_away.setSingleShot(true);
-        m_away.setInterval(awayMs);
-        connect(&m_away, &QTimer::timeout, this, [this] { say(false); });
-        window->installEventFilter(this);
-        connect(window, &QWindow::visibilityChanged, this, [this] { update(); });
-        update();
-    }
+    using grassfield::apps::ShownWatch::ShownWatch;
     ShownWatch(QWindow *window, ActivityApp *backend)
-        : ShownWatch(window, [backend](bool shown) { backend->setWindowShown(shown); })
+        : grassfield::apps::ShownWatch(window, [backend](bool shown) { backend->setWindowShown(shown); })
     {
     }
-
-    bool eventFilter(QObject *watched, QEvent *event) override
-    {
-        if (watched == m_window && (event->type() == QEvent::Expose || event->type() == QEvent::Show || event->type() == QEvent::Hide))
-            QMetaObject::invokeMethod(this, [this] { update(); }, Qt::QueuedConnection);
-        return false;
-    }
-
-private:
-    void update()
-    {
-        if (!m_window->isVisible() || m_window->visibility() == QWindow::Minimized) {
-            say(false);
-        } else if (m_window->isExposed()) {
-            say(true);
-        } else if (!m_said) { // not seen yet: it is not on screen
-            say(false);
-        } else if (!m_away.isActive()) {
-            m_away.start();
-        }
-    }
-    void say(bool shown)
-    {
-        m_away.stop();
-        m_said = shown;
-        m_shown(shown);
-    }
-
-    QWindow *m_window;
-    std::function<void(bool)> m_shown;
-    QTimer m_away;
-    bool m_said = false;
 };
 
 // AM1, AD34: a second launch's activation. Qt's next activation request takes the token (xdg-activation-v1) and the window
