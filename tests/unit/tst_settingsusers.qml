@@ -358,7 +358,17 @@ TestCase {
         t.backend.pendingActions = {"accounts.act": "add account"};
         compare(sheet.errorText, "");
         verify(working.visible);
+        // What is typed meanwhile (for the administrator's prompt, before it is there) lands in no field; refused, the first
+        // emptied field has the keyboard again.
+        wait(0);
+        keyClick(Qt.Key_M);
+        compare(form.verifyField.text + form.passwordField.text, "");
         t.backend.pendingActions = {};
+        t.backend.finished("accounts.act", false, "");
+        wait(0);
+        verify(form.passwordField.activeFocus);
+        keyClick(Qt.Key_M);
+        compare(form.passwordField.text, "m");
         const made = [];
         sheet.created.connect(name => made.push(name));
         t.backend.finished("accounts.act", true, "");

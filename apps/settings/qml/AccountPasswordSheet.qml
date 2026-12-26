@@ -35,6 +35,10 @@ Sheet {
     confirmEnabled: !root.busy && root.form !== null && root.account !== null && Users.passwordsReady(root.form.passwordField.text, root.form.verifyField.text)
         && (!root.own || root.form.currentField.text !== "")
     holdInput: root.busy
+    // The fields take nothing while the answer is awaited: what is typed then (for the administrator's prompt, before it is there)
+    // never lands in one of them. The keyboard waits in the sheet.
+    keepsKeyboard: root.busy
+    onBusyChanged: Qt.callLater(root.reclaimKeyboard)
     confirmHandler: () => {
         const form = root.form;
         if (form === null || root.account === null)
@@ -206,6 +210,8 @@ Sheet {
     }
 
     bodyComponent: Component {
-        Form {}
+        Form {
+            enabled: !root.busy
+        }
     }
 }
