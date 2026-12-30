@@ -1,7 +1,8 @@
 # Connect spec · platform-engineer, shell-engineer, apps-engineer · ADR-0103
 
 **Lots C1 to C7 are built**, in `main` since the owner's request of 2026-12-26 (Q-132, to be confirmed), off by default. Each change
-updates this file. Rules: cahier § 6.16 (R-6.16.1 to R-6.16.8), decisions Q-131 to Q-139.
+updates this file. Rules: cahier § 6.16 (R-6.16.1 to R-6.16.8), decisions Q-131 to Q-139. An Android app of Grassfield's own is decided and not built (R-6.16.12, ADR-0113): until then
+the app on the phone is KDE Connect's.
 
 Naming: the feature is **Connect** (fr « Connect »), "Grassfield Connect" where the name stands alone. Internal: `bridges/connect/`,
 `grassfield-connect`, `org.grassfield.Connect1`. A visible string names no protocol, and one engine only, KDE Connect: it is the app to install

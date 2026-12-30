@@ -474,7 +474,7 @@ After the security review of the whole. The details are in `docs/specs/connect.m
 
 The pane said to install KDE Connect and left the rest to the person. Owner decision Q-139: a guide in three drawn steps, whose first one is a QR code (CN-24, R-6.16.8).
 
-- **An app of ours was weighed and is not decided.** It would show Grassfield's name on the phone and could pair by its own code, for one more program to write, sign, publish in two stores and keep safe, and an iPhone would let it do no more. Real phones are tried first.
+- **An app of ours was weighed and is not decided** (decided since, for Android: Q-174, ADR-0113). It would show Grassfield's name on the phone and could pair by its own code, for one more program to write, sign, publish in two stores and keep safe, and an iPhone would let it do no more. Real phones are tried first.
 - **The code opens a store's page, and cannot pair.** KDE Connect registers no address for that (its sources, read on 2026-12-26). The code says nothing of this computer.
 - **The codes are written down, not made.** `qrencode` is Omarchy's and may not be there; three addresses that never change do not need it, nor a library. A test reads them back with a reader of its own, so a wrong module cannot ship.
 - **Three stores, side by side.** An Android phone has Google Play or not, and an iPhone only the App Store; the computer cannot know which phone is in front of it. The makers' names are written, their badges are not used (Q-136, R-4.8.6).

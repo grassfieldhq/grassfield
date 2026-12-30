@@ -1,8 +1,9 @@
 # ADR-0113: An Android app of Grassfield's own, made from KDE Connect's
 
-Status: Proposed · Date: 2026-12-30 · Decider: owner · Would amend: ADR-0103 (D1, the app on the phone; "A phone is added from a guide", where an app of ours was "weighed and
-not decided"), Q-139 · Keeps: Q-131 (no network protocol of our own) · Related: ADR-0110, ADR-0111, ADR-0109, cahier des charges § 6.16, Q-155, Q-163, Q-172 · Spec, once
-accepted: `docs/specs/connect.md`
+Status: Accepted (owner, 2026-12-30, Q-174: an app of ours, before the 1.0, in Grassfield's colours); its upkeep and its publication are still open, nothing is built · Date: 2026-12-30 ·
+Decider: owner (the app, when, the colours); the lead, by delegation, for the way · Amends: ADR-0103 (D1, the app on the phone; "A phone is added from a guide", where an app of ours was "weighed and
+not decided"), Q-139 · Keeps: Q-131 (no network protocol of our own) · Related: ADR-0110, ADR-0111, ADR-0109, cahier des charges § 6.16, Q-155, Q-163, Q-172, R-6.16.12 · Spec, as each step
+is built: `docs/specs/connect.md`
 
 **Security-sensitive (R12).** The app reads a phone's notifications, messages, contacts and files. Each step below needs the dedicated security review before it ships.
 
@@ -27,8 +28,9 @@ Read in KDE's repositories: Android 1.37.8 (`68aa8b7c`), the desktop 26.12.0, iO
 | Every file of the general interface is rewritten in place | the same | 75 | 40 |
 | Only the name and the colours, in KDE's own files | the same | 37 | 2 |
 | **Ours in files of our own** (an Android build variant), and one block in `build.gradle.kts` | 1.35.1 to 1.37.8 (10.5 months) | **0** | 0 |
+| The same, with the three edits of point 3 in KDE's files | the same | 2 (`ThemeUtil.kt`, `SharePlugin`) | 2 |
 
-  This counts what git cannot merge, no more. A merge without a conflict can still fail to build or behave otherwise.
+  The last two were also tried from 1.35.13, 1.37.0 and 1.37.3: none, then one or two files. This counts what git cannot merge, no more. A merge without a conflict can still fail to build or behave otherwise.
 
 - **What a late fork risks.** KDE announced CVE-2025-66270 on 2025-11-28, rated critical: another device could pass for a paired one. Zorin Connect is made from the same app. On F-Droid its version 1.33.4, whose
   number is in the vulnerable range, was followed by 1.35.13 on 2026-08-27, nine months later. That its numbers follow KDE's is deduced; its other channels were not looked at.
@@ -53,26 +55,26 @@ Read in KDE's repositories: Android 1.37.8 (`68aa8b7c`), the desktop 26.12.0, iO
 | A small app of ours beside KDE's | Two apps to install and two to allow, for one use |
 | An app written from nothing | The network, the encryption, SMS and files again, all to be reviewed, before the first gain |
 | A fork that renames and rewrites in place | 75 to 94 files in conflict after 4.5 months: it would fall behind, and with it its security |
-| **A fork whose own part is a build variant** | KDE's files stay as they are; what is ours is added beside them |
+| **A fork whose own part is a build variant** | KDE's files stay as they are but for a few lines; what is ours is added beside them. **Chosen** |
 | A fork of the iPhone's app | KDE's has eight functions, none for notifications, calls or messages, which Connect is made to receive over Bluetooth without an app (ADR-0103 C5, C7). Little more than our name would be gained |
 | A fork of the computer's engine | Nothing would be seen of it. Its defects are worked around, and KDE has begun to mend them: `fusermount3` and the buttons of notifications are in its main branch |
 
-## Decision (proposed)
+## Decision
 
 1. **One app, for Android, "Grassfield Connect"**, made from KDE Connect's and compatible with it both ways: it speaks the same protocol, works with any computer that has KDE Connect, and a phone with KDE's app keeps
    working with Grassfield. No protocol of ours (Q-131), no account, no server (R-6.16.1).
 2. **A repository of its own**, under the GPL as KDE's code is. This one stays MIT: nothing of the app is copied or linked here. KDE's authors, licence and history are kept, and the app's About says what it is made from. KDE's name
    and logo are not the app's.
 3. **What is ours stays in our files**: the variant's name, icon, colours, texts, screens and plugins. KDE's internal package name is kept. A change to one of KDE's files is an exception, listed in the repository with its reason; the list is read at each
-   update. A continuous build merges each new version of KDE, builds it and runs KDE's tests and ours.
-4. **What is replaced, and what is kept.** Home, pairing, permissions and settings are ours. The network, the encryption, notifications, SMS and files stay KDE's. The screens of single functions (trackpad, media) follow later or are hidden. Permissions
+   update. Three are known: `KdeTheme.kt` and `ThemeUtil.kt`, which take the phone's colours (point 4), and `SharePlugin.kt` (point 6). A continuous build merges each new version of KDE, builds it and runs KDE's tests and ours.
+4. **What is replaced, and what is kept.** The colours are Grassfield's on every screen, KDE's included, in light and in dark: never those that Android takes from the wallpaper (owner). Home, pairing, permissions and settings are ours. The network, the encryption, notifications, SMS and files stay KDE's. The screens of single functions (trackpad, media) follow later or are hidden. Permissions
    that no function kept needs are taken out of the variant: KDE's manifest asks for 38, among them the microphone, the location in the background and the list of installed apps.
 5. **Pairing keeps its two confirmations.** The QR code of Add Phone… can carry the computer's address and the fingerprint of its key: the phone finds it and knows that it is the right one. The computer still cannot tell this phone from another that asks at
    the same moment: before pairing, KDE's engine hears nothing but the pairing request and says nothing of what else is in it. So the code is still compared (ADR-0103 D3). Leaving it out needs a proof that comes from the QR code and an engine that hands it on: a decision of its own.
 6. **Our functions use the way that exists.** Two Grassfield computers already speak by `grassfield-connect:` addresses inside the engine's "share a link" (ADR-0103 C4), without a second port or a change of the engine. The phone can send them as it is; to
-   receive them without showing them as a page, `SharePlugin.kt` needs one small edit, the first exception of point 3. The app says that it is Grassfield's by a word of its own, not the computers', which opens functions a phone does not have. The way's limits stay: only while the
+   receive them without showing them as a page, `SharePlugin.kt` needs one small edit. The app says that it is Grassfield's by a word of its own, not the computers', which opens functions a phone does not have. The way's limits stay: only while the
    session is unlocked and files are allowed.
-7. **Its upkeep is a promise, or there is no app.** A version of KDE's that mends a security defect is published here within three days, any other within two weeks. If that is missed twice, or nobody can hold it any more, the app says so and leads back to KDE Connect, which works with Grassfield unchanged.
+7. **Its upkeep is a promise, or there is no app** (proposed; the owner has still to say who holds it). A version of KDE's that mends a security defect is published here within three days, any other within two weeks. If that is missed twice, or nobody can hold it any more, the app says so and leads back to KDE Connect, which works with Grassfield unchanged.
 8. **No fork of the iPhone's app.** To be looked at again if Apple's Accessory Notifications (ADR-0103 C7) is offered outside of the European Union, and to more than one accessory at a time.
 
 ## Steps
@@ -88,7 +90,8 @@ Each is accepted, built and reviewed alone; each is useful if the next one never
 | 4 | Published | see "Publishing" |
 | 5 | Our functions, one at a time, Calm first | each with its rule in the cahier and its line in `docs/specs/connect.md` |
 
-**When.** Step 0 is part of the proof of the 1.0. The rest is a new function: after the public 1.0, unless the owner makes an exception to Q-163.
+**When.** Before the public 1.0: the owner made an exception to Q-163, the seventh. Step 0 is already part of the proof of the 1.0. **Applied, to be confirmed**: the app does not hold the 1.0 back. If it is not ready, or its security
+review or Google keeps it waiting, the 1.0 ships with KDE's app and Add Phone… as it is today, as Q-82 does for lot 13.
 
 ## Publishing
 
@@ -100,24 +103,22 @@ Each is accepted, built and reviewed alone; each is useful if the next one never
 
 ## Consequences
 
-If accepted:
-
+- Exception to Q-163, asked by the owner (Q-174). Work on it is work not done on the proofs of the 1.0 (`docs/release/1.0-plan.md`).
 - A second product to keep, with Kotlin and Android's tools, its own builds, tests, captures and phones to try it on. None of it enters this repository.
 - `PRIVACY.md` and `PRIVACY.fr.md` get a part for the phone; `THIRD_PARTY.md` and `TRADEMARKS.md` name the app and what it is made from; the design's values are exported for the phone from `tokens.json`, not typed again.
 - What we mend in KDE's files can seldom be given back as it is: KDE refuses contributions made mostly by an AI and asks that a person understand and defend each one. A defect is reported to KDE by a person.
 - Found on the way: a phone's file server uses the phone's own key (`SimpleSftpServer.kt`), whose certificate the computer has since the pairing. So the check that `sshfs` lacks (ADR-0103 C6, "for the review") is the computer's to make, and does not wait for this app.
+- Until step 4, nothing changes here: Connect and its guide go on with KDE's app.
 
-If refused: nothing changes. Connect works with KDE's app as today, and this page says what was looked at.
+## The owner's answers (2026-12-30)
 
-## For the owner to decide
-
-1. An app of ours, or KDE's app for good.
-2. After the 1.0, or an exception to Q-163.
-3. Who holds the promise of point 7, and whether three days and two weeks are the right limits.
-4. The colours: Grassfield's own (proposed), or those Android takes from the person's wallpaper, as KDE's app does.
-5. Google Play, F-Droid, or both, and under whose name the account is opened (Q-152: Grassfield belongs to a person, who gives no postal address; what Google shows of a developer was not checked).
-
-The answers go to the cahier, section 13, with their numbers.
+| Question | Answer |
+|---|---|
+| An app of ours, or KDE's for good | **An app of ours** |
+| After the 1.0, or before | **Before**: an exception to Q-163 |
+| The colours | **Grassfield's** |
+| Who holds the promise of point 7, and whether three days and two weeks are the right limits | open; to be answered before step 4 |
+| Google Play, F-Droid or both, and under whose name the account is opened (Q-152: Grassfield belongs to a person, who gives no postal address; what Google shows of a developer was not checked) | open; to be answered before step 4. Google Play's closed test alone takes 14 days |
 
 ## Not verified
 
