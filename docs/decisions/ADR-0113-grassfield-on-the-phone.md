@@ -1,6 +1,6 @@
 # ADR-0113: An Android app of Grassfield's own, made from KDE Connect's
 
-Status: Accepted (owner, 2026-12-30, Q-174: an app of ours, before the 1.0, in Grassfield's colours); its upkeep and its publication are still open, nothing is built · Date: 2026-12-30 ·
+Status: Accepted (owner, 2026-12-30, Q-174: an app of ours, before the 1.0, in Grassfield's colours); its upkeep and its publication are still open; step 1 is built, not yet tried on a phone · Date: 2026-12-30 ·
 Decider: owner (the app, when, the colours); the lead, by delegation, for the way · Amends: ADR-0103 (D1, the app on the phone; "A phone is added from a guide", where an app of ours was "weighed and
 not decided"), Q-139 · Keeps: Q-131 (no network protocol of our own) · Related: ADR-0110, ADR-0111, ADR-0109, cahier des charges § 6.16, Q-155, Q-163, Q-172, R-6.16.12 · Spec, as each step
 is built: `docs/specs/connect.md`
@@ -15,7 +15,7 @@ Q-139 left that question open until real phones have been tried. They have not b
 
 ### What was measured (2026-12-30)
 
-Read in KDE's repositories: Android 1.37.8 (`68aa8b7c`), the desktop 26.12.0, iOS 0.6.1. **Nothing was built and no phone was used.**
+Read in KDE's repositories: Android 1.37.8 (`68aa8b7c`), the desktop 26.12.0, iOS 0.6.1. No phone was used. The app was built after the decision ("Step 1", below).
 
 - **Size.** 37,514 lines of Kotlin and Java, 3,265 of them tests: 18,134 in the plugins (notifications, SMS, files, media…), 6,365 in the general interface, 2,784 for the network and
   Bluetooth, 3,969 of helpers. The interface is half moved to Compose: 25 files use it, 33 XML layouts remain.
@@ -28,9 +28,9 @@ Read in KDE's repositories: Android 1.37.8 (`68aa8b7c`), the desktop 26.12.0, iO
 | Every file of the general interface is rewritten in place | the same | 75 | 40 |
 | Only the name and the colours, in KDE's own files | the same | 37 | 2 |
 | **Ours in files of our own** (an Android build variant), and one block in `build.gradle.kts` | 1.35.1 to 1.37.8 (10.5 months) | **0** | 0 |
-| The same, with the three edits of point 3 in KDE's files | the same | 2 (`ThemeUtil.kt`, `SharePlugin`) | 2 |
+| The same, with the five edits of point 3 in KDE's files | the same | 4 (`ThemeUtil.kt`, `SharePlugin`, `CompositeReceiveFileJob`, `NotificationsPlugin`) | 4 |
 
-  The last two were also tried from 1.35.13, 1.37.0 and 1.37.3: none, then one or two files. This counts what git cannot merge, no more. A merge without a conflict can still fail to build or behave otherwise.
+  The last two were also tried from 1.35.13, 1.37.0 and 1.37.3: none without the edits; with them three files, then one (`ThemeUtil.kt`) for the last two. KDE had rewritten the others from Java to Kotlin in between. This counts what git cannot merge, no more. A merge without a conflict can still fail to build or behave otherwise.
 
 - **What a late fork risks.** KDE announced CVE-2025-66270 on 2025-11-28, rated critical: another device could pass for a paired one. Zorin Connect is made from the same app. On F-Droid its version 1.33.4, whose
   number is in the vulnerable range, was followed by 1.35.13 on 2026-08-27, nine months later. That its numbers follow KDE's is deduced; its other channels were not looked at.
@@ -66,7 +66,7 @@ Read in KDE's repositories: Android 1.37.8 (`68aa8b7c`), the desktop 26.12.0, iO
 2. **A repository of its own**, under the GPL as KDE's code is. This one stays MIT: nothing of the app is copied or linked here. KDE's authors, licence and history are kept, and the app's About says what it is made from. KDE's name
    and logo are not the app's.
 3. **What is ours stays in our files**: the variant's name, icon, colours, texts, screens and plugins. KDE's internal package name is kept. A change to one of KDE's files is an exception, listed in the repository with its reason; the list is read at each
-   update. Three are known: `KdeTheme.kt` and `ThemeUtil.kt`, which take the phone's colours (point 4), and `SharePlugin.kt` (point 6). A continuous build merges each new version of KDE, builds it and runs KDE's tests and ours.
+   update. Five are known, besides the variant's block in `build.gradle.kts`: `KdeTheme.kt` and `ThemeUtil.kt`, which take the phone's colours (point 4), `SharePlugin.kt` (point 6), and two where KDE's identifier is written in the code: `CompositeReceiveFileJob.kt` (under ours, opening a received file would stop the app) and `NotificationsPlugin.kt` (the app would send its own notifications to the computer). A continuous build merges each new version of KDE, builds it and runs KDE's tests and ours.
 4. **What is replaced, and what is kept.** The colours are Grassfield's on every screen, KDE's included, in light and in dark: never those that Android takes from the wallpaper (owner). Home, pairing, permissions and settings are ours. The network, the encryption, notifications, SMS and files stay KDE's. The screens of single functions (trackpad, media) follow later or are hidden. Permissions
    that no function kept needs are taken out of the variant: KDE's manifest asks for 38, among them the microphone, the location in the background and the list of installed apps.
 5. **Pairing keeps its two confirmations.** The QR code of Add Phone… can carry the computer's address and the fingerprint of its key: the phone finds it and knows that it is the right one. The computer still cannot tell this phone from another that asks at
@@ -89,6 +89,10 @@ Each is accepted, built and reviewed alone; each is useful if the next one never
 | 3 | The QR code finds the computer; Add Phone… leads to our app, and to KDE's as well | a person who knows neither name pairs a phone without help (R-6.16.8) |
 | 4 | Published | see "Publishing" |
 | 5 | Our functions, one at a time, Calm first | each with its rule in the cahier and its line in `docs/specs/connect.md` |
+
+**Step 1, on 2026-12-30.** Built in a container from KDE's 1.37.6, then 1.37.8 merged: no conflict. The identifier is `org.grassfield.connect`, as the desktop's `org.grassfield.*`; it cannot change once the app is published. KDE's own app was
+built beside it, as a witness: the same screens, services and permissions, and KDE's 143 tests pass on both. The name is ours in every language: KDE's translations each carry their own, so a script writes ours from KDE's strings and fails on a new sentence nobody has
+sorted. A plugin placed in our files was found by KDE's list (tried, then removed). **Still missing**: its repository (GitHub refused its creation from the agent's session), the build made there, and a phone.
 
 **When.** Before the public 1.0: the owner made an exception to Q-163, the seventh. Step 0 is already part of the proof of the 1.0. **Applied, to be confirmed**: the app does not hold the 1.0 back. If it is not ready, or its security
 review or Google keeps it waiting, the 1.0 ships with KDE's app and Add Phone… as it is today, as Q-82 does for lot 13.
@@ -122,7 +126,7 @@ review or Google keeps it waiting, the 1.0 ships with KDE's app and Add Phone…
 
 ## Not verified
 
-- **The build**: the app was not compiled, neither KDE's nor a variant. That a plugin placed in the variant's files is found by KDE's own list of plugins is read in the code, not tried.
+- **The app at work**: it was built and tested, never opened. No release build was made (KDE shrinks its code there), and a debug build is signed with the test key that KDE publishes: for our own trials only.
 - A phone of any kind; what the shared address does with the app in the background.
 - What Google would answer, and what F-Droid would accept.
 - The licence question was read, not put to counsel, as the others (Q-155).
