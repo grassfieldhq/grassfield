@@ -302,6 +302,20 @@ TEST(Protocol, DragLayoutsComeWithCustomLayouts) {
     EXPECT_EQ(with(false, true).find("tiling-drag-layouts"), std::string::npos);
 }
 
+// TL42: tiling-follow (tiles_follow) comes last, only with window-tiling and tiling-arrange.
+TEST(Protocol, TilingFollowComesWithTilingArrange) {
+    EXPECT_EQ(kFeatureTilingFollow, "tiling-follow");
+    EXPECT_EQ(luaDispatchRequest(kLuaTilesFollow), "hl.plugin.grassfield.tiles_follow()");
+    const auto with = [](bool windowTiling, bool arrange, bool follow) {
+        return capabilitiesJson(features(false, true, false, false, false, false, false, false, false, false, windowTiling, false, false, false, false, false, arrange,
+                                         false, false, false, false, false, false, false, false, false, false, false, false, false, follow));
+    };
+    EXPECT_TRUE(with(true, true, true).ends_with(R"("tiling-arrange","tiling-layouts","tiling-follow"]})")) << with(true, true, true);
+    EXPECT_EQ(with(true, true, false).find("tiling-follow"), std::string::npos);
+    EXPECT_EQ(with(true, false, true).find("tiling-follow"), std::string::npos);
+    EXPECT_EQ(with(false, true, true).find("tiling-follow"), std::string::npos);
+}
+
 // ADR-0036 step 4b: tiling-groups (group_front) comes last, only with window-tiling and tiling-arrange.
 TEST(Protocol, TilingGroupsComeWithTilingArrange) {
     EXPECT_EQ(kFeatureTilingGroups, "tiling-groups");

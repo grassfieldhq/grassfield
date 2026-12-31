@@ -34,6 +34,16 @@ TestCase {
         verify(!LayerWait.waitsMore(LayerWait.track(open, "closelayer", overlay), overlay, 1), "gone: at once");
     }
 
+    // A surface asked for a moment ago, which a late compositor has not said yet: it is waited for as if it were there, not for ever.
+    // Without it, "not mapped" is read as "gone" (a click on the Dock did nothing on a very slow machine, 2026-12-31).
+    function test_waitsForOneThatIsStillToCome() {
+        const none = Object.create(null);
+        verify(!LayerWait.waitsMore(none, overlay, 1), "nobody asked for it: at once");
+        for (let round = 1; round < LayerWait.ROUNDS; round++)
+            verify(LayerWait.waitsMore(none, overlay, round, true), String(round));
+        verify(!LayerWait.waitsMore(none, overlay, LayerWait.ROUNDS, true));
+    }
+
     // Every place that waits uses it.
     function test_wiring() {
         const read = path => {
@@ -44,7 +54,9 @@ TestCase {
         };
         const compositor = read("platform/Compositor.qml");
         verify(/openLayers = LayerWait\.track\(root\.openLayers, event\.name, event\.data\)/.test(compositor));
-        verify(/if \(root\.waitsForLayer\(root\.pendingActivation \? root\.pendingActivation\.namespace : "", \+\+layerWaitTimer\.round\)\)/.test(compositor));
+        verify(/if \(root\.waitsForLayer\(p \? p\.namespace : "", \+\+layerWaitTimer\.round, p !== null && p\.expected === true\)\)/.test(compositor));
+        verify(/run: run, expected: expected\};/.test(compositor));
+        verify(/LayerWait\.waitsMore\(root\.openLayers, namespace, round, expected\)/.test(compositor));
         verify(/if \(Compositor\.waitsForLayer\(root\.surfaceNamespace, \+\+layerWait\.round\)\)/.test(read("switcher/Switcher.qml")));
         verify(/Compositor\.runAfterLayer\("grassfield-overlay", run\)/.test(read("services/Media.qml")));
         verify(read("services/Media.qml").indexOf("dockMenuLayerWait") < 0, "no wait of its own");

@@ -1,0 +1,3 @@
+Filled windows follow the Dock: they stop above it, or take its room back.
+The same for tiled windows, a moved or larger Dock, and the menu bar.
+A click in the Dock always brings the window, even on a busy computer.

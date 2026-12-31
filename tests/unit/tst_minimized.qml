@@ -573,6 +573,11 @@ TestCase {
             compare(Minimized.keepCall(address, request), "", address + " " + request);
     }
 
+    // TL42: the person changed the Dock's or the menu bar's place.
+    function test_tilesFollowCallHasNoArgument() {
+        compare(Minimized.tilesFollowCall(), "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.tiles_follow then p.tiles_follow() end end");
+    }
+
     function test_zoneCallsAreBuiltFromValidatedPieces() {
         const guard = "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.arrange then p.arrange(";
         compare(Minimized.zoneCall("0x55AB", "thirds", 2), guard + "\"{\\\"layout\\\":\\\"thirds\\\",\\\"windows\\\":[\\\"0x55ab\\\"],\\\"zone\\\":2}\") end end");
