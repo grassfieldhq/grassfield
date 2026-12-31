@@ -958,14 +958,16 @@ Singleton {
         }
     }
 
-    onTitlebarDoubleClickChanged: pushPluginConfig()
-    onMinimizeEffectChanged: pushPluginConfig()
-    onDropNeckChanged: pushPluginConfig()
-    onDropPlainChanged: pushPluginConfig()
-    onTilingConfigChanged: pushPluginConfig()
-    onChromeAppearanceChanged: pushPluginConfig()
-    onControlsSideChanged: pushPluginConfig()
-    onAccentColorsChanged: pushPluginConfig()
+    // Once, when everything that depends on a change is settled: each request has a socket of its own, and two values sent one after the
+    // other may reach a busy compositor the other way round. (A plugin that came got "fold", then "drop", and kept the fold.)
+    onTitlebarDoubleClickChanged: Qt.callLater(root.pushPluginConfig)
+    onMinimizeEffectChanged: Qt.callLater(root.pushPluginConfig)
+    onDropNeckChanged: Qt.callLater(root.pushPluginConfig)
+    onDropPlainChanged: Qt.callLater(root.pushPluginConfig)
+    onTilingConfigChanged: Qt.callLater(root.pushPluginConfig)
+    onChromeAppearanceChanged: Qt.callLater(root.pushPluginConfig)
+    onControlsSideChanged: Qt.callLater(root.pushPluginConfig)
+    onAccentColorsChanged: Qt.callLater(root.pushPluginConfig)
     onOwnLayoutsChanged: pushLayouts()
     onStagesFlagChanged: pushStagesFlag()
     onStagesAvailableChanged: pushStagesFlag()
@@ -1506,12 +1508,12 @@ Singleton {
         target: Capabilities
 
         function onFeaturesChanged(): void {
-            root.pushPluginConfig();
+            Qt.callLater(root.pushPluginConfig);
             root.sendHomesAgain();
         }
 
         function onPluginPresentChanged(): void {
-            root.pushPluginConfig();
+            Qt.callLater(root.pushPluginConfig);
             root.sendHomesAgain();
             if (!Capabilities.pluginPresent)
                 root.titlebarReveals = []; // a plugin gone (unloaded, Hyprland restarted) reveals nothing any more

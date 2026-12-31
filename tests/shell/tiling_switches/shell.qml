@@ -21,6 +21,7 @@ import "platform/WindowTiling.js" as WindowTiling
 //  - the place of the Dock and of the menu bar (TL42): a change of one of their settings asks the tiles to follow, once, with
 //    tiling-follow only; the values read at the start, another setting and the same values again do not.
 // Each switch changed in the file reaches the plugin: a push follows, holding its new value.
+// A plugin that comes back is sent the drop at once, never the fold first (two requests may arrive the other way round).
 // The file that was there before is put back at the end. Prints "tiling-switches: PASS (n checks)" or the failures.
 // It refuses to run anywhere but scripts/dev/test.sh's scratch config, before touching anything (integrator re-review of
 // eb99ef8): run by hand, `qs -p` would point Settings at ~/.config/grassfield, which the live shell applies at once, and the
@@ -29,7 +30,7 @@ ShellRoot {
     id: root
 
     readonly property string file: Settings.configDir + "/grassfield.json"
-    readonly property var features: ["config", "window-tiling", "tile-hover", "tiling-layouts", "tiling-groups"]
+    readonly property var features: ["config", "window-tiling", "tile-hover", "tiling-layouts", "tiling-groups", "minimize-effect", "drop"]
     readonly property var allOn: [["tilingEdges", "true"], ["tilingMenuBar", "true"], ["tilingOptionDrag", "true"], ["tilingMargins", "true"], ["tilingLayouts", "true"], ["tilingSuggestions", "true"]]
     property var failures: []
     property int checks: 0
@@ -41,6 +42,17 @@ ShellRoot {
     // The plugin pushes so far when a step acted (Compositor.tilingSendCount).
     property int sendsBefore: 0
     property int turnsShown: 0
+    // The effect that each push to a plugin that knows it held.
+    property var effects: []
+
+    Connections {
+        target: Compositor
+
+        function onTilingSendCountChanged(): void {
+            if (Capabilities.has("minimize-effect"))
+                root.effects.push(Compositor.minimizeEffect);
+        }
+    }
 
     function check(name: string, ok: bool): void {
         checks++;
@@ -232,10 +244,12 @@ ShellRoot {
                 name: "place, before",
                 act: () => {
                     root.check("place: nothing is asked for the values read at the start, nor without tiling-follow", Compositor.reservedPlaceSends === 0);
-                    Capabilities.pluginPresent = true;
+                    root.effects = [];
                     Capabilities.features = root.features.concat(["tiling-arrange", "tiling-follow"]);
+                    Capabilities.pluginPresent = true;
                 },
-                until: () => true
+                until: () => root.effects.length > 0,
+                check: () => root.check("a plugin that comes back is sent the drop alone (" + root.effects + ")", root.effects.every(effect => effect === "drop"))
             },
             root.place("place: the Dock hides", {dock: {autohide: true}}, () => Settings.dockAutohide, 1),
             root.place("place: another setting", {dock: {autohide: true}, windows: {tilingMargins: false}}, () => !Settings.windowsTilingMargins, 0),

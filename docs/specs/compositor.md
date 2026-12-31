@@ -1728,6 +1728,8 @@ unchanged: 0.57's `__hyprland_api_get_client_hash` builds the same string with `
 - Funnel unavailable (Vulkan renderer, shader failure, a GL error, custom elements not drawn, transformed monitor, tile
   behind the window): that animation uses the shrink effect, a running one included (FR44, FR46). A plugin without
   `minimize-effect` (older build): the shell sends no `minimizeEffect` and the plugin keeps its own animation.
+  The shell sends its choices once per change, when everything that depends on it is settled: each request has a socket of its own, so
+  two values sent one after the other may arrive the other way round (`tests/shell/tiling_switches`).
 - Minimize without a Dock (no shell, or no target rectangle): the shell sends an empty rectangle and the
   plugin minimizes/restores without animation; with no shell at all, the minimize button only posts
   `minimize-request` and nothing happens (there would be no way to restore the window).
