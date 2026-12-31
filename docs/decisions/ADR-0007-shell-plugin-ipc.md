@@ -306,7 +306,7 @@ event frames-recording: ms recording
 event presented: monitors
 event error:
 reply grassfield-stages: gen on reason monitors monitor workspace active hidden overlap front address app stages id slot windows x y w h
-reply grassfield-tiling: gen outputs name area x y w h class grid windows address state place layout zone sides group splits workspace home waiting unfit fixed unfitZones places parents parent modal suggestion output zones
+reply grassfield-tiling: gen outputs name area x y w h class grid windows address state place layout zone joined band sides group splits workspace home waiting unfit fixed unfitZones places parents parent modal suggestion output zones
 enum overview.state: opening open closing closed
 enum overview.reason: invalid no-windows no-chrome unavailable interrupted fullscreen
 enum overview-focus.outcome: pending focused fallback timeout refused superseded unavailable invalid
@@ -317,11 +317,11 @@ enum tiling.reason: placed moved resized suspended restored forgotten relaid inv
 enum tile-hover.state: enter leave open
 enum layout-strip.state: open closed
 feature decorations minimize config appmenu overview desktop-focus desktop-focus-v2 stages-available stages
-feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
+feature cursor-refresh overview-focus minimize-effect drop window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
 feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule tiling-custom-layouts tiling-drag-layouts
-feature keep-on-top pointer-clicks pointer-shake sprout tiling-follow
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange layouts active_layouts layout_strip tile_popover move_to group_front split unsplit keep window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing capture_pointer sprout tiles_follow
+feature keep-on-top pointer-clicks pointer-shake sprout tiling-follow tiling-join
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange layouts active_layouts layout_strip tile_popover move_to group_front split unsplit keep window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing capture_pointer sprout tiles_follow homes group_move group_form group_join
 
 ```
 
@@ -498,7 +498,33 @@ Hyprland's own `cursorpos`, which is also how the key and Search find it without
 ## Amendment 2026-12-31: tiles follow the Dock and the menu bar (additive)
 ADR-0036 D79 (docs/specs/tiling.md TL42). Feature `tiling-follow`, last in the list, only with `window-tiling` and `tiling-arrange`.
 - Verb `tiles_follow()`, without an argument: the person has just changed a setting of the Dock or of the menu bar that can change an
-  output's reserved area. For 5 s, and 5 s more after each change, the tiled windows of an output whose area changes follow it. Nothing is returned; the event `tiling`
+  output's reserved area. For 15 s, and 15 s more after each change, the tiled windows of an output whose area changes follow it. Nothing is returned; the event `tiling`
   (reason `relaid`) follows when a window moved. Sent again, it only awaits longer. It names no window and no size: the plugin reads the area
   itself.
 - The shell sends it with the change, never for the values it reads at its start.
+
+## Amendment 2026-12-31: the drop (additive)
+
+ADR-0126, for 1.0.0-rc24. Feature `drop`, right after `minimize-effect` and always with it.
+- `config("minimizeEffect", "drop")` is accepted. A shell sends that value only to a plugin with the feature, and `fold` to an older one.
+- `config("dropNeck", "true" | "false")`: `false` in Low Power Mode. `config("dropPlain", "true" | "false")`: `true` under Reduce
+  Transparency. The next frame takes them.
+- Verb `homes(text)`: where each window goes when it closes, the icon of its app in the Dock: `address x y w h`, whole layout coordinates,
+  separated by `;`, 200 at most. It replaces the list; an empty text empties it. A malformed entry is left out. The shell names only the
+  windows whose icon stays without them, sends it once per change while the effect is `drop`, and again when the plugin announces itself.
+  Places and addresses only: no title, no app name. Nothing is returned, and no event follows a window that closed so.
+
+## Amendment 2026-12-31: joined windows (additive)
+
+ADR-0036 D80, for 1.0.0-rc24 (docs/specs/tiling.md TL43, TL44). Feature `tiling-join`, last in the list, only with `window-tiling` and
+`tiling-arrange`.
+- `config("tilingJoin", "true" | "false")`: whether a drag joins the windows it brings side by side. On by default. Off, the groups already
+  made stay.
+- Verb `group_move(address)`: the person has pressed the grip of the group of that window. The group follows the pointer until the button is
+  released; the event `tiling` says its end, moved or not. Nothing moves when no button is held, or when the window is in no joined group.
+- Verb `group_form(address, form)`: `columns`, `main` or `grid`. The group of that window is set out so in the box it takes now.
+- Verb `group_join(text)`: the windows of a mise en place joined again, `address x y w h` by window, the boxes of their surfaces in whole
+  layout coordinates, separated by `;`; from 2 to 9 windows, each once, 640 bytes at most. One malformed entry and nothing is done. The
+  windows are on one desktop.
+- Each window of the `grassfield-tiling` reply that is joined has `joined` (true, absent otherwise) and `band`, the height of its titlebar
+  above its box. The event `tiling` follows each change, as for the other tiles. The three verbs are refused while the session is locked.

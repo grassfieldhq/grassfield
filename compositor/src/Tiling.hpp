@@ -10,6 +10,7 @@
 // Every change posts the bounded `tiling` notice (gfc/1). Compositor thread only, nothing blocks.
 
 #include "core/DragLayouts.hpp"
+#include "core/Join.hpp"
 #include "core/Tiling.hpp"
 
 #include <hyprland/src/desktop/DesktopTypes.hpp>
@@ -47,6 +48,7 @@ namespace gf::tiler {
         tiling::Placement where; // a place, or zones of a layout (Shift, the Layout Strip)
         CBox              frame;
         PHLMONITORREF     monitor;
+        std::optional<tiling::Join> join = std::nullopt; // beside another window (TL43): `frame` is the bridge between the two then
         bool              suggest = false; // chosen on the Layout Strip: the release offers the rest of its layout (TL28, TL40)
     };
 
@@ -91,6 +93,9 @@ namespace gf::tiler {
 
     // The place shown for a drag of `w` (its decoration draws the preview; a release tiles it); nullopt when none.
     std::optional<Snap> previewOf(const PHLWINDOW& w);
+
+    // What a release of the drag of `w` now takes: the place shown, or the join the Mist already holds (TL43: not one it only reaches for).
+    std::optional<Snap> landingOf(const PHLWINDOW& w);
 
     // From the plugin's key listener: Alt or Shift may have changed; the drag's place is read again once Hyprland applied the
     // key. True for the Esc that sends the Layout Strip back up, and for its release: the drag goes on and nothing else sees them.
@@ -185,6 +190,15 @@ namespace gf::tiler {
     // windows. Refused while locked (reason "locked") and for an unknown window (reason "invalid"); the tile records do not
     // change (no notice otherwise).
     void groupFrontRequest(std::string_view address);
+
+    // A joined group (TL44). hl.plugin.grassfield.group_move(address): it follows the pointer until the button that is down now goes up,
+    // inside its work area. hl.plugin.grassfield.group_form(address, form): "columns", "main" (that window the large one) or "grid", in the
+    // box the group takes. Both refused for a window in no joined group, and while the session is locked.
+    void groupMoveRequest(std::string_view address);
+    void groupFormRequest(std::string_view address, std::string_view form);
+    // hl.plugin.grassfield.group_join(text): a kept group opened again (core parseJoinPlaces): its windows, all on one Desktop that is shown,
+    // each at its frame and in one joined group.
+    void groupJoinRequest(std::string_view text);
 
     // hl.plugin.grassfield.split(address, side) (tiling.md TL33, ADR-0036 D41-D43): Full Screen › Left or Right of Screen. A new
     // Desktop with the next free id on the window's output, shown; the window, its first member, in that half of the whole

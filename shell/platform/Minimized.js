@@ -7,7 +7,8 @@
 
 // Verbs of the compositor plugin (hl.plugin.grassfield.<verb>); anything else is never put in Lua.
 var pluginVerbs = ["hello", "minimize", "restore", "config", "appmenu", "overview", "cursor_refresh", "overview_focus", "tile", "stages", "arrange", "layouts", "active_layouts",
-    "layout_strip", "tile_popover", "move_to", "group_front", "split", "unsplit", "keep", "capture_pointer", "sprout", "tiles_follow"];
+    "layout_strip", "tile_popover", "move_to", "group_front", "split", "unsplit", "keep", "capture_pointer", "sprout", "tiles_follow", "homes",
+    "group_move", "group_form", "group_join"];
 
 function isPluginVerb(verb) {
     return typeof verb === "string" && pluginVerbs.indexOf(verb) >= 0;
@@ -57,6 +58,28 @@ function sproutCall(entryId, startupClass, rect) {
     if (ids.length === 0 || !r || r.w <= 0 || r.h <= 0)
         return "";
     return guardedPluginCall("sprout", ["\"" + ids.join(" ") + "\""].concat([r.x, r.y, r.w, r.h].map(n => String(Math.round(n)))));
+}
+
+// hl.plugin.grassfield.homes(text) (capability "drop", ADR-0126): where each window goes when it closes, its app's icon in the Dock.
+// `homes`: [{address, rect}] in layout coordinates; what has no valid address or no finite rectangle is left out, and what is past the
+// plugin's own bound too. An empty text empties the plugin's list.
+var maxHomes = 200;
+
+function homesText(homes) {
+    const out = [];
+    for (const h of homes || []) {
+        const hex = normalizeAddress(h ? h.address : "");
+        const r = finiteRect(h ? h.rect : null);
+        if (hex !== "" && r && r.w > 0 && r.h > 0 && out.length < maxHomes)
+            out.push("0x" + hex + " " + [r.x, r.y, r.w, r.h].map(n => String(Math.round(n))).join(" "));
+    }
+    return out.join(";");
+}
+
+// `texts`: homesText of each Dock.
+function homesCall(texts) {
+    const text = (texts || []).filter(t => typeof t === "string" && t !== "").join(";").split(";").slice(0, maxHomes).join(";");
+    return /^[0-9a-fx; -]*$/.test(text) ? guardedPluginCall("homes", ["\"" + text + "\""]) : "";
 }
 
 // hl.plugin.grassfield.tile(address, place) (capability "window-tiling", compositor FR49): Window > Move & Resize and
@@ -169,6 +192,31 @@ function layoutStripCall(json) {
 function groupFrontCall(address) {
     const hex = normalizeAddress(address);
     return hex === "" ? "" : guardedPluginCall("group_front", ["\"0x" + hex + "\""]);
+}
+
+// The joined group of a window (capability "tiling-join", docs/specs/tiling.md TL44), "" when an argument is not what the plugin takes.
+// group_move(address): it follows the pointer until the button goes up.
+function groupMoveCall(address) {
+    const hex = normalizeAddress(address);
+    return hex === "" ? "" : guardedPluginCall("group_move", ["\"0x" + hex + "\""]);
+}
+
+// group_form(address, form): set out as "columns", "main" (that window the large one) or "grid".
+var joinForms = ["columns", "main", "grid"];
+function groupFormCall(address, form) {
+    const hex = normalizeAddress(address);
+    return hex === "" || joinForms.indexOf(form) < 0 ? "" : guardedPluginCall("group_form", ["\"0x" + hex + "\"", "\"" + form + "\""]);
+}
+
+// group_join(text): `windows` ([{address, frame: {x, y, w, h}}], the boxes of their surfaces in layout coordinates) there, in one group.
+var maxJoined = 9;
+function groupJoinCall(windows) {
+    const parts = (Array.isArray(windows) ? windows : []).map(w => {
+        const hex = normalizeAddress(w.address);
+        const box = w.frame ? [w.frame.x, w.frame.y, w.frame.w, w.frame.h].map(Math.round) : [];
+        return hex !== "" && box.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0 ? hex + " " + box.join(" ") : "";
+    });
+    return parts.length < 2 || parts.length > maxJoined || parts.indexOf("") >= 0 ? "" : guardedPluginCall("group_join", ["\"" + parts.join(";") + "\""]);
 }
 
 // hl.plugin.grassfield.split(address, side) (capability "tiling-split", docs/specs/tiling.md TL33): Full Screen › Left or Right
@@ -439,8 +487,10 @@ function shadowCall(colour, active, inactive) {
 }
 
 // Settings the plugin accepts through hl.plugin.grassfield.config(key, value): key -> allowed values.
-// minimizeEffect: Settings dock.minimizeEffect (fold | shrink; the fold of cahier des charges R-4.3.1), or "fade" while Reduce Motion is on (feature
+// minimizeEffect: Settings windows.dockEffect (drop | fold | shrink; cahier des charges R-4.3.1, windowEffect below), or "fade" while Reduce Motion is on (feature
 // "minimize-effect"; older plugins reject the key, so the shell sends it only when the feature is advertised).
+// dropNeck, dropPlain: the drop without its neck in Low Power Mode, and with nothing showing through under Reduce Transparency (feature
+// "drop", ADR-0126).
 // The tiling keys: tilingSwitches below (docs/specs/tiling.md TL32). titlebarDoubleClick "fill": doubleClickAction.
 // appearance: the appearance the shell shows (feature "appearance"): the compositor-drawn titlebars follow it (audit UX-06).
 // stagesEnabled: Settings windows.stages (feature "stages-available"; ADR-0013, owner decision D-4).
@@ -452,10 +502,13 @@ function shadowCall(colour, active, inactive) {
 // user's). A key's rule is its list of values, or a pattern.
 var pluginConfig = {
     titlebarDoubleClick: ["zoom", "minimize", "fill", "none"],
-    minimizeEffect: ["fold", "shrink", "fade"],
+    minimizeEffect: ["drop", "fold", "shrink", "fade"],
+    dropNeck: ["true", "false"],
+    dropPlain: ["true", "false"],
     tilingEdges: ["true", "false"],
     tilingMenuBar: ["true", "false"],
     tilingOptionDrag: ["true", "false"],
+    tilingJoin: ["true", "false"],
     tilingShiftDrag: ["true", "false"],
     tilingStrip: ["true", "false"],
     tilingMargins: ["true", "false"],
@@ -468,6 +521,13 @@ var pluginConfig = {
     pointerShake: ["true", "false"],
     accentColors: /^#[0-9a-f]{6},#[0-9a-f]{6},#[0-9a-f]{6}$/
 };
+
+// The minimizeEffect the plugin is sent: a fade under Reduce Motion; the drop only to a plugin that draws it, the fold to an older one.
+function windowEffect(chosen, reduceMotion, drops) {
+    if (reduceMotion)
+        return "fade";
+    return chosen === "drop" && !drops ? "fold" : chosen;
+}
 
 // The accentColors value for a palette ({accent, accentText, accentLine}: Appearance.colors), "" when one is not a colour.
 function accentColors(colors) {
@@ -510,6 +570,7 @@ var tilingSwitches = [
     {key: "tilingEdges", feature: "window-tiling", setting: "windowsTilingEdges"},
     {key: "tilingMenuBar", feature: "window-tiling", setting: "windowsTilingMenuBar"},
     {key: "tilingOptionDrag", feature: "window-tiling", setting: "windowsTilingOptionDrag"},
+    {key: "tilingJoin", feature: "tiling-join", setting: "windowsTilingJoin"},
     {key: "tilingShiftDrag", feature: "tiling-drag-layouts", setting: "windowsTilingShiftDrag"},
     {key: "tilingStrip", feature: "tiling-drag-layouts", setting: "windowsTilingStrip"},
     {key: "tilingMargins", feature: "window-tiling", setting: "windowsTilingMargins"},

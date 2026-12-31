@@ -200,6 +200,8 @@ class CGrassfieldTitlebar : public gf::compat::CDecorationBase {
     } m_title;
 
     // The zones of the active layout under a drag of this window with Shift (tiling.md TL39): drawn in place of the preview.
+    // The Mist between the window a drag holds and the one it would join (tiling.md TL43).
+    void                 drawBridge(const PHLMONITOR& monitor, const gf::tiling::Join& join);
     void                 drawZones(const PHLMONITOR& monitor, float alpha, const gf::tiler::ZonesShown& zones);
     SP<Render::ITexture> zoneNumber(size_t zone, bool lit, float scale);
 

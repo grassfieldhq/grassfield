@@ -50,13 +50,14 @@ reports, once per frame (`shell/platform/PointerFollow.qml`): a surface that mov
 A named set of apps, each with its place, opened again at will (ADR-0079 section 4). It is not a session restore: nothing opens at login.
 
 - **WT20. What it keeps.** For each window: its app (the desktop entry id), its display (its identity, ADR-0044), its desktop's number on
-  that display, its frame in thousandths of the display below the menu bar, and its tile when it had one place or one zone. **Never** a
-  title, a document, an address or a command line. At most 16 sets of 24 windows, in `grassfield.json` (`windows.sets`), written by the
+  that display, its frame in thousandths of the display below the menu bar, and its tile when it had one place or one zone, or a number shared by the windows that were joined
+  (`docs/specs/tiling.md` TL43). **Never** a title, a document, an address or a command line. At most 16 sets of 24 windows, in `grassfield.json` (`windows.sets`), written by the
   shell only.
 - **WT21. Saving.** **Save Mise en Place…** in Search, or **Save Windows…** in the sheet: a name (one that is taken gets the next free
   number, here and in Rename) and the list of the windows on the
   desktops, those of the desktops shown checked, the others not. Left out of the list: a window in the Dock or of a hidden app, a Split
-  View, a dialog of another window, an app that has no desktop entry (it could not be started again).
+  View, a dialog of another window, an app that has no desktop entry (it could not be started again). From the tab of joined windows
+  (tiling.md TL44), theirs alone are checked.
 - **WT22. Opening.** From Search, **Mise en Place: *name***; from Search (**Mise en Place…**) or the Overview (the round button beside
   **Add Desktop**), the sheet that lists them. It opens, renames (F2) and removes (Delete, asked first) them.
 - **WT23. The windows.** Those already open are used first: one on the place's desktop, then one on its display, then any, those in the Dock
@@ -66,7 +67,7 @@ A named set of apps, each with its place, opened again at will (ADR-0079 section
   new desktops, at the end. Each display shows the desktop of its front window. A zone keeps its layout and its tile group
   (`docs/specs/tiling.md` TL29); on a desktop that is not shown, where the plugin places nothing (TL9), the window has the zone's frame
   and takes the tile when the desktop shows, unless the person took it to another desktop meanwhile. A layout that is gone, or no
-  plugin: the frame. The Layout Editor's Save takes a removed layout out of the sets too, since a later one may get its id.
+  plugin: the frame. Joined windows are joined again once all those that come are in place. The Layout Editor's Save takes a removed layout out of the sets too, since a later one may get its id.
 - **WT25. What does not come.** An app that brings no window in `windowSet.appWait` (30 s), or that is not installed any more, is left aside and
   named in the Feed.
 - **WT26.** An opening ends when the session locks: what is there stays where it is.

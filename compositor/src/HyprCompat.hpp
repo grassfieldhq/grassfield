@@ -791,6 +791,13 @@ namespace gf::compat {
     void draw(RenderContext& ctx, const Data& data, const CRegion& damage = {}) {
         g_pHyprRenderer->draw(ctx, data, damage);
     }
+    inline Mat3x3 projectBoxToTarget(RenderContext& ctx, const CBox& box, std::optional<eTransform> transform = std::nullopt) {
+        return g_pHyprRenderer->projectBoxToTarget(ctx, box, transform);
+    }
+    inline void scissor(RenderContext& ctx, const pixman_box32_t* rect) {
+        Render::GL::g_pHyprOpenGL->scissor(ctx, rect);
+    }
+    inline constexpr bool kSnapshotsUpsideDown = false; // markFramebufferTexture
 #else
     struct RenderContext {};
     inline RenderContext& rendererContext() {
@@ -810,7 +817,30 @@ namespace gf::compat {
     void draw(RenderContext& /*ctx*/, const Data& data, const CRegion& damage = {}) {
         g_pHyprRenderer->draw(data, damage);
     }
+    inline Mat3x3 projectBoxToTarget(RenderContext& /*ctx*/, const CBox& box, std::optional<eTransform> transform = std::nullopt) {
+        return g_pHyprRenderer->projectBoxToTarget(box, transform);
+    }
+    inline void scissor(RenderContext& /*ctx*/, const pixman_box32_t* rect) {
+        Render::GL::g_pHyprOpenGL->scissor(rect);
+    }
+    inline constexpr bool kSnapshotsUpsideDown = true; // markFramebufferTexture
 #endif
+
+    // Removes the plugin's queued pass elements of one kind (passName) from the render passes (an unload).
+    inline void removeQueuedPassElements(const std::string& passName) {
+        if (!g_pHyprRenderer)
+            return;
+#if GF_HYPRLAND_057
+        auto& ctx = g_pHyprRenderer->context();
+        ctx.m_pass.removeAllOfType(passName);
+        if (ctx.m_currentPass && ctx.m_currentPass != &ctx.m_pass)
+            ctx.m_currentPass->removeAllOfType(passName);
+#else
+        g_pHyprRenderer->m_renderPass.removeAllOfType(passName);
+        if (auto& current = g_pHyprRenderer->currentPass(); &current != &g_pHyprRenderer->m_renderPass)
+            current.removeAllOfType(passName);
+#endif
+    }
 
     // The context of the draw in progress: set by the adapters below (a decoration's or a pass element's draw, a
     // transformer, a render stage listener) for everything they call, so that the plugin's drawing helpers need no context

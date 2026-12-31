@@ -113,7 +113,9 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   box and starts at its edge, which with the drop drew a flat 24 px band under every window; the plugin insets the box by
   16/60 of the blur, runs the falloff over 84/60 of it and draws it at 75 % of the opacity, which at render_power 2 follows the
   section's Gaussian within 5 % of that opacity, still in one draw. The box is laid out as Hyprland's drop shadow's (the frame
-  with the titlebar grown by the falloff's reach, moved by the drop, scaled and rounded as `CBox::round`), the corner Hyprland's (rounding plus border, its diagonal taken
+  with the titlebar grown by the falloff's reach, moved by the drop, scaled and rounded as `CBox::round`), and the room it declares
+  to Hyprland, which is what is drawn again when the window moves, counts the titlebar above the surface: without it, a thread of shadow
+  stayed above a window that had moved, the corner Hyprland's (rounding plus border, its diagonal taken
   back under a power of 2), the opacity and colour Hyprland's `color` and `color_inactive` as the shell pushes them. A change
   of key window is a crossfade of `motion.reducedMax` (100 ms), its own Reduce Motion form. Hyprland's own drop shadow is
   turned off on each window with `no_shadow` at the set-prop priority, which no rule re-evaluation resets; a window's own
@@ -238,11 +240,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   registered; with it, `tiling-arrange` when `arrange`, `hyprctl grassfield-tiling` and the tiling listeners registered and
   `tile-hover` when `tile_popover` and `move_to` registered (`docs/specs/tiling.md` TL6, TL22-TL26), and with
   `tiling-arrange` `tiling-layouts`, `tiling-groups` (when `group_front` registered), `tiling-shared-edge` and
-  `tiling-split` (when `split` and `unsplit` registered; TL27-TL33), and `tiling-custom-layouts` (when `layouts` registered; TL36), then `tiling-drag-layouts` (when `active_layouts` and `layout_strip` registered too; TL39, TL40), and `tiling-follow` (when `tiles_follow` registered; TL42), last in the list; `appearance` (FR53) with `config`; `client-chrome` (ADR-0015 P2) when the per-window toplevel listeners
+  `tiling-split` (when `split` and `unsplit` registered; TL27-TL33), and `tiling-custom-layouts` (when `layouts` registered; TL36), then `tiling-drag-layouts` (when `active_layouts` and `layout_strip` registered too; TL39, TL40), and `tiling-follow` (when `tiles_follow` registered; TL42), then `tiling-join` (when `group_move`, `group_form` and `group_join` registered; TL43, TL44), last in the list; `appearance` (FR53) with `config`; `client-chrome` (ADR-0015 P2) when the per-window toplevel listeners
   registered; `frame-times` (FR54) when the presentation listeners and `hyprctl grassfield-frames` registered;
   `keyboard-focus` (FR20) with `appmenu`; `monitor-reapply` (FR60) when `monitors_reapply` registered; `monitor-presented`
   (FR62) when its monitor listeners and `hyprctl grassfield-presented` registered; `pointer-clicks` (FR64) and `pointer-shake` (FR65), together, with `config`; `stages` only while its flag is on
-  (FR33) (`["decorations","minimize","config","appmenu","overview","desktop-focus","desktop-focus-v2","stages-available","cursor-refresh","overview-focus","minimize-effect","window-tiling","layer-pointer","appearance","client-chrome","frame-times","keyboard-focus"]`
+  (FR33) (`["decorations","minimize","config","appmenu","overview","desktop-focus","desktop-focus-v2","stages-available","cursor-refresh","overview-focus","minimize-effect","drop","window-tiling","layer-pointer","appearance","client-chrome","frame-times","keyboard-focus"]`
   when everything works and the flag is off).
 - **FR10** `hyprctl grassfield` returns the capabilities JSON plus one field, `"version"` (the product version of the plugin, from the VERSION file; GF-013), as its last member. The `capabilities` event is unchanged (no `version`): its wire format is fixed by the unit tests.
 - **FR54** Presented-frame times (ADR-0006 gate P3): every output's presented frames (Hyprland's
@@ -327,7 +329,7 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   during a minimize animation (or a minimize during a restore) completes the running one first; a Scale minimize
   interrupting a restore starts from the restore's current box, a funnel one (either way) from the shape on screen.
 - **FR16** `hl.plugin.grassfield.config(key, value)`: allowlist `titlebarDoubleClick` = `zoom` | `minimize` |
-  `fill` | `none` (`fill`: tiling.md TL32), `appearance` = `dark` | `light` (FR53), `stagesEnabled` (FR33), `minimizeEffect` = `funnel` | `shrink` | `fade`
+  `fill` | `none` (`fill`: tiling.md TL32), `appearance` = `dark` | `light` (FR53), `stagesEnabled` (FR33), `minimizeEffect` = `drop` | `fold` | `shrink` | `fade`
   (FR45) and the tiling keys (FR50) (exact strings); anything
   else is rejected (logged, no change); returns `hl.dsp.no_op()`. The shell pushes the settings after each
   capabilities event and whenever Settings change.
@@ -696,21 +698,26 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   records, the refusal gate) and `DeferredFocus.*` (Hyprland's refusal checks, keyboard holder, cursor on an Exclusive layer,
   press context, reason mapping, coalesced event-loop attempt); Stages uses them unchanged (same conditions, order and doLater
   semantics; `gf::stages` keeps aliases).
-- **FR44** The fold (setting value `fold`, the default; cahier des charges R-4.3.1, ADR-0068 lot 2, replacing the Genie
+- **FR44** The fold (setting value `fold`; the default until the drop, FR67, and still what runs where the drop cannot be drawn; ADR-0068 lot 2, replacing the Genie
   "funnel" and its GL mesh): the window folds into a band around its middle in `motion.foldDuration` (220 ms), keeping its
   x and width, the band as tall as the Dock tile; then the band travels to the tile in `motion.foldTravel` (330 ms) and
   fades out over the last fifth of the travel. A restore plays it backwards in `motion.restoreDuration` (450 ms) on the
   enter curve (`motion.curveEnter`, exported to the plugin with `motion.curveExit`; docs/design-system.md section 8). Drawn as
   the shrink is (the snapshot into the frame's box): no custom GL, no output restriction. An animation interrupted by the
   opposite one continues from the state on screen (`core/Minimize.*`).
-- **FR45** Effect setting (`dock.minimizeEffect`, Settings > Desktop & Dock > "Minimized window animation": "Fold" | "Shrink";
-  fr « Repli » | « Rétrécissement »): `hl.plugin.grassfield.config("minimizeEffect", "fold" | "shrink" | "fade")`, accepted
-  only while `minimize` is available; the feature `minimize-effect` tells the shell the key exists. The retired `funnel`
-  is still taken as the fold from an older shell for one release; a stored `funnel` setting reads as the default, `fold`.
+- **FR45** Effect setting (`windows.dockEffect`, Settings > Desktop & Dock > "Minimized window animation": "Drop" | "Fold" | "Shrink";
+  fr « Goutte » | « Repli » | « Rétrécissement »): `hl.plugin.grassfield.config("minimizeEffect", "drop" | "fold" | "shrink" | "fade")`, accepted
+  only while `minimize` is available; the feature `minimize-effect` tells the shell the key exists, and `drop` that it takes that
+  value (an older plugin is sent `fold`, `Minimized.windowEffect`). The retired `funnel`
+  is still taken as the fold from an older shell for one release; a stored `funnel` setting reads as the default, `drop`.
   The shell sends `fade` while `accessibility.reduceMotion` is on: the snapshot fades out (minimize) or in (restore) at
-  the window's own place in 100 ms (`motion.reducedMax`), linearly. Default before any push: `fold`. A change applies to
+  the window's own place in 100 ms (`motion.reducedMax`), linearly. Default before any push: `drop`. A change applies to
   the next animation. Shift held on any keyboard when an animation starts plays it 10 times slower, for every effect.
 - **FR46** Retired with the Genie (ADR-0068 lot 2): the fold needs no custom pass element.
+- **FR67** The drop (setting value `drop`, the default; cahier des charges R-4.3.1, ADR-0126; see "The drop"): a window goes to its Dock tile
+  as a drop of Mist in `motion.dropIn` (300 ms) and comes out of it in `motion.dropOut` (350 ms), at a restore and when its launch was
+  announced from a tile (`sprout`). One path is walked both ways, so an animation interrupted by the opposite one continues from the
+  shape on screen. Two frames in a row of 50 ms or more end it at once. The fold runs where the drop cannot be drawn.
 - **FR47** Window tiling by dragging (macOS 15+, owner request 2026-10-22): during a titlebar drag (the plugin's own
   move, FR6/FR8) the pointer within `kEdge` (4 px) of a FREE left or right edge of an output tiles the window into that
   half of the output's free area (`logicalBoxMinusReserved`: the menu bar and the Dock left out); also within
@@ -997,7 +1004,7 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | shell → plugin | Lua function `hl.plugin.grassfield.hello()` via `Hyprland.dispatch("hl.plugin.grassfield.hello()")` | re-posts capabilities |
 | shell → plugin | `hl.plugin.grassfield.minimize("0x<hex>", x, y, w, h)` / `restore(...)` (Dock tile, layout px, integers) | FR14 / FR15 |
 | shell → plugin | `hl.plugin.grassfield.config("titlebarDoubleClick", "zoom"\|"minimize"\|"fill"\|"none")` | FR16 |
-| shell → plugin | `hl.plugin.grassfield.config("minimizeEffect", "fold"\|"shrink"\|"fade")` (only with feature `minimize-effect`) | FR45 |
+| shell → plugin | `hl.plugin.grassfield.config("minimizeEffect", "drop"\|"fold"\|"shrink"\|"fade")` (only with feature `minimize-effect`; `drop` only with feature `drop`) | FR45 |
 | shell → plugin | `hl.plugin.grassfield.config("controlsSide", "left"\|"right")`, `config("accentColors", "#rrggbb,#rrggbb,#rrggbb")` (only with feature `capsule`) | FR4, FR4b, FR4c |
 | plugin → shell | socket2 event `grassfield` (appmenu registration of a mapped window changed, window mapped with one, window focused, re-emit) | `{"v":"gfc/1","type":"appmenu","address":"<hex>","service":"<bus name>","path":"<object path>","pid":N}`; `"service":"","path":""` = no `set_address` menu, with the window's Wayland client pid (0: X11/XWayland or a clear) (FR20–FR22) |
 | plugin → shell | socket2 event `grassfield` (the seat's keyboard focus entered a mapped window; feature `keyboard-focus`) | `{"v":"gfc/1","type":"keyboard-focus","address":"<hex>"}` (FR20) |
@@ -1434,7 +1441,30 @@ Chosen in Hyprland 0.56.2 after reading its headers and the v0.56.2 sources of `
 - **The fold (ADR-0068 lot 2, R-4.3.1): drawn as the shrink is, one `CTexPassElement` per frame.** Each tick computes
   the frame in `core/` (`foldFrameAt`: the band, then the travel and its fade) and the glue draws the snapshot into that box
   through the same textured element as the Scale effect. No custom pass element, no GLES program of its own (the Genie's
-  `IPassElement` draw, its mesh and its shader were removed with it; `libGLESv2` is no longer linked).
+  `IPassElement` draw, its mesh and its shader were removed with it).
+
+### The drop (ADR-0126, FR67)
+
+- **Shape** (`src/core/Drop.hpp`, `compositor/tests/DropTest.cpp`, pure C++): `shapeAt(window, radius, tile, place)` gives the whole picture at
+  a place between 0 (behind the icon) and 1 (the window alone): the window's body and its corners, the Mist around it, the body left at
+  the tile, the neck that joins the two or its two ends once it has broken, and how much of the window's own picture shows.
+  `placeAt(way, elapsed)` walks it on the way out or in, `elapsedFor` is its inverse (a takeover), `pathBounds` holds every shape of the way
+  (what is repainted), `pictureBox` keeps the window's picture unbent: cut, never squeezed.
+- **Drawing** (`src/DropProgram.cpp`): one quad and one fragment shader, a smooth union of rounded boxes and necks, filled with the Dock's
+  Mist (the tint, saturation, edge, grain and shadow of `ThemeTokens.hpp`, light or dark as the titlebars) and the window's picture. No
+  refraction, no lensing, no rim of light.
+- **Backdrop**: what is under the way is copied once, small and softened, when the drop starts; the blur is not computed again.
+- **Glue** (`src/DropDraw.cpp`): a pass element for a minimize and a restore, from the snapshot of `src/Minimize.cpp`; from inside the window's
+  own transformer for a window that opens (`src/Sprout.cpp`), so it is live and takes input from its first frame. Hyprland's fade is
+  settled for that window: the drop brings the picture in itself. A window hidden from captures stays hidden (SEC-01, `mayDrawContent`).
+- **Closing** (`closeToDock`): the shell says beforehand where each window goes (`homes`, ADR-0007), for the windows whose icon stays: an
+  app kept in the Dock, Files, or an app with another window. At `window.close` the plugin takes its own snapshot, makes the window
+  transparent so that Hyprland's closing fade shows nothing, and runs the way in. Not for a dialog, a minimized or full-screen window, one the
+  Overview moves, or one still coming out of its tile: those close as before.
+- **Low Power Mode** draws no neck (`dropNeck`), **Reduce Transparency** lets nothing show through (`dropPlain`, and no backdrop is taken),
+  **Reduce Motion** is the fade (FR45).
+- **Where it cannot be drawn** (`usableOn`: a colour-managed display, a refused shader, an OpenGL error, another renderer) the fold and the
+  sprout of before run, for the rest of the session after an error.
 
 Crash safety: arguments are copied out of Lua with non-raising calls before any C++ work (Lua errors
 longjmp); every hook runs in `gf::guarded`; windows are looked up by comparing addresses, held as weak
@@ -1482,7 +1512,8 @@ take no origin, so the plugin draws it:
 - **Glue** (`src/Sprout.cpp`): on `window.open`, a window whose class takes a pending launch (not full screen, not in a Stages
   strip) gets a window transformer (`src/WindowTransform.hpp` `drawFitted`) that draws its surface box at `boxAt(surface,
   origin, scaleAt(t))` for `motion.sproutDuration`; each frame damages the old and new boxes, and the transformer leaves when
-  the time is up or the window closes. Hyprland's popin is settled for that window (its fade runs). Feature `sprout` while
+  the time is up or the window closes. Hyprland's popin is settled for that window (its fade runs). With the effect setting at `drop`,
+  the same launch comes out as a drop instead ("The drop"). Feature `sprout` while
   the verb is registered and the listeners are up (`tests/ci/gfc_parity.py` holds both sides).
 
 A window that does not come from a tile (a keyboard launch, a second window, a dialog), and an app whose window class is none
@@ -1763,7 +1794,7 @@ pass 31458f5 (recents, dividers) had made the computed tile drift), `tests/compo
 `tests/compositor/minimize.sh` (the minimize and restore through the Dock, Shift slow motion) and
 `tests/compositor/minimize_fallback.sh [X Y]` (gate C2: the shell's fallback without the plugin, run by `abi_mismatch.sh`).
 Unit tests `Fold*` and `MinimizeEffect.*` cover the fold's band, frames, timing, restore on the enter curve, takeovers and
-the effect allowlist ("fold", "shrink", "fade"; the retired "funnel" reads as "fold").
+the effect allowlist ("drop", "fold", "shrink", "fade"; the retired "funnel" reads as "fold").
 Unit tests also cover the desktop focus policy (`DesktopFocus*`: decision table, layer classification, pending grant,
 press target source), Stages (`Stages*`: model, request validation, thumbnail geometry, events, flag) and the cursor
 refresh (`CursorRefresh.*`: verb and feature names as the shell sends them, advertised list, decision table, log names,

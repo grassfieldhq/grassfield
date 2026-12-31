@@ -9,6 +9,8 @@
 
 #include "core/Minimize.hpp"
 
+#include <hyprland/src/desktop/DesktopTypes.hpp>
+
 #include <span>
 #include <string_view>
 
@@ -23,6 +25,9 @@ namespace gf::sprouter {
 
     // start() succeeded and stop() has not run.
     bool ready();
+
+    // `w` is coming out of its tile now.
+    bool growing(const PHLWINDOW& w);
 
     // A launch from the tile `tile` (layout coordinates) of the app whose windows may have one of `appIds` as their class.
     // False when nothing was recorded (no valid id, or the tile is on no monitor).

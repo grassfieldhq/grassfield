@@ -314,7 +314,7 @@ namespace {
 
     void finish(const SEnd& e) {
         const auto w    = e.window.lock();
-        const auto snap = e.outcome == td::Outcome::Drop && w ? gf::tiler::previewOf(w) : std::nullopt;
+        const auto snap = e.outcome == td::Outcome::Drop && w ? gf::tiler::landingOf(w) : std::nullopt;
         if (e.fed)
             gf::tiler::dragDone();
         if (!w)

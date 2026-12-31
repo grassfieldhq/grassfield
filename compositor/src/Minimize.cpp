@@ -2,9 +2,14 @@
 
 #include "CapturePrivacy.hpp"
 #include "ClientChrome.hpp"
+#include "DropDraw.hpp"
 #include "Ipc.hpp"
 #include "Outputs.hpp"
+#include "Overview.hpp"
 #include "Plugin.hpp"
+#include "Sprout.hpp"
+#include "Stages.hpp"
+#include "core/Drop.hpp"
 #include "core/Protocol.hpp"
 #include "core/RunMode.hpp"
 #include "core/Theme.hpp"
@@ -83,6 +88,16 @@ namespace {
         uintptr_t                monitorKey = 0; // the snapshot's monitor (timing only: compared, never dereferenced)
         STiming                  timing;
         bool                     noScreenShare = false; // hidden from captures when it started (SEC-01): its snapshot too
+        // Drop (core/Drop.hpp):
+        mz::Box                    tile;
+        double                     radius = 0; // the window's corners
+        gf::drop::Shape            shape;      // this frame's
+        SP<gf::dropper::CBackdrop> backdrop;
+        gf::drop::LateFrames       late;
+        bool                       hurry = false; // two frames in a row were late: at its end from the next one
+        // The window closed: it goes to its icon alone (only as a drop). No window to look for, no state to tell.
+        bool closing = false;
+        bool faded   = false; // its window is shown again, for the day it maps once more (an app hidden to the tray)
     };
 
     // Where a window minimized by the plugin was (owner decision D-1): its display and frame, given back by restore().
@@ -95,10 +110,11 @@ namespace {
         bool                             ready = false;
         std::vector<SWindowPlace>        places; // one per minimized window; dropped at its restore, close or move elsewhere
         std::vector<SAnimation>          animations;
+        std::vector<gf::drop::Home>      homes; // where the windows go when they close (setHomes)
         std::vector<CHyprSignalListener> listeners;
         SP<CEventLoopTimer>              watchdog;
-        // Settings dock.minimizeEffect (fade while Reduce Motion is on), pushed by the shell. The fold is the default (R-4.3.1).
-        mz::Effect effect       = mz::Effect::Fold;
+        // Settings windows.dockEffect (fade while Reduce Motion is on), pushed by the shell. The drop is the default (R-4.3.1).
+        mz::Effect effect       = mz::Effect::Drop;
         uintptr_t  renderingKey = 0; // monitor of the latest render.preChecks (frame timing; compared, never dereferenced)
         // The Dock rectangle line of each minimize has a budget of its own (20 at once, then 2 per second; spec FR24):
         // tests read it, and the shared request budget is often spent by titlebar and Stages lines during a soak.
@@ -162,7 +178,7 @@ namespace {
     // Removes and returns the window's running animation (at most one per window).
     std::optional<SAnimation> takeAnimation(const PHLWINDOW& w) {
         auto&      all = st().animations;
-        const auto it  = std::ranges::find_if(all, [&w](const SAnimation& a) { return a.window.lock() == w; });
+        const auto it  = std::ranges::find_if(all, [&w](const SAnimation& a) { return !a.closing && a.window.lock() == w; });
         if (it == all.end())
             return std::nullopt;
         SAnimation a = std::move(*it);
@@ -192,6 +208,7 @@ namespace {
 
     const char* effectName(mz::Effect effect) {
         switch (effect) {
+            case mz::Effect::Drop: return "drop";
             case mz::Effect::Fold: return "fold";
             case mz::Effect::Scale: return "shrink";
             case mz::Effect::Fade: return "fade";
@@ -201,6 +218,8 @@ namespace {
 
     // Where the animation is drawn this frame (layout): the full box mapped as the visible box is onto the frame's box.
     mz::Box visualBox(const SAnimation& a) {
+        if (a.effect == mz::Effect::Drop)
+            return a.shape.bounds;
         return mz::mapBox(a.full, a.geometry.visible, a.frame.box);
     }
 
@@ -210,6 +229,9 @@ namespace {
         if (a.damaged.w > 0 && a.damaged.h > 0) // the previous frame's box
             g_pHyprRenderer->damageBox(toCBox(a.damaged));
         a.damaged = visualBox(a); // what complete() and cancelFor() repaint
+        // Until the drop has its backdrop, its whole way is repainted: the copy is of a finished picture.
+        if (a.effect == mz::Effect::Drop && a.backdrop && !a.backdrop->taken)
+            a.damaged = gf::drop::pathBounds(a.geometry.visible, a.tile, a.full);
         g_pHyprRenderer->damageBox(toCBox(a.damaged));
     }
 
@@ -220,6 +242,15 @@ namespace {
             fadeIn->setValueAndWarp(1.F);
         if (g_pHyprRenderer)
             g_pHyprRenderer->damageWindow(w);
+    }
+
+    // The alpha that keeps Hyprland's closing fade out of sight, given back once that fade has started.
+    void unfade(SAnimation& a) {
+        if (!a.closing || std::exchange(a.faded, true))
+            return;
+        if (const auto w = a.window.lock(); w)
+            if (auto& alpha = gf::compat::alpha(w, Desktop::View::WINDOW_ALPHA_MOVE_FROM_WORKSPACE); alpha)
+                alpha->setValueAndWarp(1.F);
     }
 
     // One line per finished animation with its frame timing (tests and the soak read it; a log budget of its own).
@@ -234,7 +265,7 @@ namespace {
         // duration: a normal animation that stalled lasts as long as a slow one).
         gf::log(Log::INFO,
                 "minimize {:x}: {} {} in {:.0f} ms, {} frames, frame interval avg {:.1f} max {:.1f} ms, frame cpu avg {:.2f} max {:.2f} ms, speed {}{}",
-                a.address, effectName(a.effect), a.kind == mz::Kind::Minimize ? "minimize" : "restore", elapsedMs, t.frames,
+                a.address, effectName(a.effect), a.closing ? "close" : a.kind == mz::Kind::Minimize ? "minimize" : "restore", elapsedMs, t.frames,
                 t.frames > 1 ? t.sumInterval / (t.frames - 1) : 0.0, t.maxInterval, t.rendered > 0 ? t.sumRender / t.rendered : 0.0, t.maxRender,
                 a.timeScale > 1.0 ? "slow" : "normal", *held > 0 ? std::format(" ({} similar line(s) held back)", *held) : std::string{});
     }
@@ -248,8 +279,9 @@ namespace {
         const auto w = a.window.lock();
         if (a.kind == mz::Kind::Restore && w)
             showWindow(w);
+        unfade(a);
         releaseSnapshot(a.snapshot);
-        if (postEvent && w)
+        if (postEvent && w && !a.closing)
             postState(a.kind, a.address);
     }
 
@@ -264,7 +296,7 @@ namespace {
         auto& all = st().animations;
         for (auto it = all.begin(); it != all.end();) {
             const auto aw = it->window.lock();
-            if (!aw || aw == w) {
+            if (!it->closing && (!aw || aw == w)) {
                 if (g_pHyprRenderer && it->damaged.w > 0)
                     g_pHyprRenderer->damageBox(toCBox(it->damaged));
                 // A restore left it transparent (complete() never runs): the same window mapped again later (an app hidden
@@ -278,35 +310,55 @@ namespace {
         }
     }
 
+    gf::drop::Way dropWay(mz::Kind kind) {
+        return kind == mz::Kind::Minimize ? gf::drop::Way::In : gf::drop::Way::Out;
+    }
+
     // What an animation interrupted by the opposite one (WM-06) hands over: its state on screen, for the new animation to
     // continue from (core foldElapsedFor, continueFrom, fadeElapsedFor) instead of starting over from the Dock tile or the
     // window, transparent again, for a whole duration.
     struct STakeover {
         mz::Effect effect   = mz::Effect::Scale;
-        double     progress = 0; // Fold: its place on the minimize's timeline (0 window .. 1 tile); Scale: its eased progress toward its end
+        mz::Kind   kind     = mz::Kind::Minimize;
+        double     progress = 0; // Drop and Fold: its place on the minimize's timeline (0 window .. 1 tile); Scale: its eased progress toward its end
         mz::Box    box;          // Scale: the box on screen
         float      alpha = 1.F;  // Fade: the alpha on screen
     };
 
     STakeover takeoverOf(const SAnimation& a) {
         const double elapsed = std::chrono::duration<double, std::milli>(Time::steadyNow() - a.start).count() / a.timeScale;
+        const auto   place   = [&] {
+            switch (a.effect) {
+                case mz::Effect::Drop: return 1 - gf::drop::placeAt(dropWay(a.kind), elapsed);
+                case mz::Effect::Fold: return mz::foldProgress(a.kind, elapsed);
+                case mz::Effect::Scale:
+                case mz::Effect::Fade: return mz::easedProgress(a.kind, elapsed);
+            }
+            return 0.0;
+        };
         return STakeover{.effect   = a.effect,
-                         .progress = a.effect == mz::Effect::Fold ? mz::foldProgress(a.kind, elapsed) : mz::easedProgress(a.kind, elapsed),
+                         .kind     = a.kind,
+                         .progress = place(),
                          .box      = a.frame.box,
                          .alpha    = a.frame.alpha};
     }
 
     // The new animation `a` (the opposite kind) continues from `from`; returns where it starts in its own timing.
     double continueAfter(SAnimation& a, const STakeover& from) {
+        const bool timeline = from.effect == mz::Effect::Drop || from.effect == mz::Effect::Fold; // `progress` is 0 at the window, 1 at the tile
         switch (a.effect) {
+            case mz::Effect::Drop:
+                if (from.effect == mz::Effect::Fade)
+                    return 0.0;
+                return gf::drop::elapsedFor(dropWay(a.kind), timeline || from.kind == mz::Kind::Minimize ? 1 - from.progress : from.progress);
             case mz::Effect::Fold:
                 // The fold played back from its place on the timeline (R-4.3.1: the restore is the minimize backwards); a
                 // shrink in flight hands over its share of the way; a fade, nothing (a fresh start).
-                if (from.effect == mz::Effect::Fold)
+                if (timeline)
                     return mz::foldElapsedFor(a.kind, from.progress);
                 return from.effect == mz::Effect::Scale ? mz::foldElapsedAfterShrink(a.kind, from.progress) : 0.0;
             case mz::Effect::Scale: {
-                if (from.effect == mz::Effect::Fold) // the fold's place as a share of the shrink's way
+                if (timeline) // the place as a share of the shrink's way
                     return mz::shrinkElapsedAfterFold(a.kind, from.progress);
                 if (from.effect == mz::Effect::Fade)
                     return 0.0;
@@ -323,6 +375,13 @@ namespace {
     // The frame of `a` after elapsedMs, for its effect. The fold and the shrink give the box the snapshot is drawn into.
     void step(SAnimation& a, double elapsedMs) {
         switch (a.effect) {
+            case mz::Effect::Drop: {
+                const auto way = dropWay(a.kind);
+                a.shape        = gf::drop::shapeAt(a.geometry.visible, a.radius, a.tile, gf::drop::placeAt(way, elapsedMs), gf::dropper::style().neck,
+                                                   a.full);
+                a.frame        = mz::Frame{.box = a.shape.window.box, .alpha = 1.F, .done = a.hurry || !(elapsedMs < gf::drop::durationMs(way))};
+                return;
+            }
             case mz::Effect::Fold: a.frame = mz::foldFrameAt(a.kind, a.from, a.to, elapsedMs); return;
             case mz::Effect::Fade: a.frame = mz::fadeFrameAt(a.kind, a.geometry.visible, elapsedMs); return;
             case mz::Effect::Scale: a.frame = mz::frameAt(a.kind, a.from, a.to, elapsedMs); return;
@@ -342,6 +401,8 @@ namespace {
                 const double interval = std::chrono::duration<double, std::milli>(now - *t.lastFrame).count();
                 t.sumInterval += interval;
                 t.maxInterval = std::max(t.maxInterval, interval);
+                // Not in slow motion, which is there to be looked at.
+                a.hurry = a.hurry || (a.effect == mz::Effect::Drop && a.timeScale <= 1.0 && a.late.late(interval));
             }
             t.lastFrame  = now;
             t.frameStart = now;
@@ -397,7 +458,8 @@ namespace {
                 continue;
             }
             const auto w = it->window.lock();
-            if (!w || !gf::compat::mapped(w)) {
+            unfade(*it);
+            if (!it->closing && (!w || !gf::compat::mapped(w))) {
                 if (g_pHyprRenderer && it->damaged.w > 0)
                     g_pHyprRenderer->damageBox(toCBox(it->damaged));
                 if (it->kind == mz::Kind::Restore && w)
@@ -480,6 +542,18 @@ namespace {
             const mz::Box visual = visualBox(a);
             if (!mz::intersects(visual, monBox))
                 continue;
+            if (a.effect == mz::Effect::Drop) {
+                const auto& g = a.geometry;
+                gf::dropper::add(gf::dropper::SDrop{.shape         = a.shape,
+                                                    .window        = g.visible,
+                                                    .picture       = a.snapshot,
+                                                    .pictureBox    = mz::Box{g.monitorX, g.monitorY, g.texW / g.monitorScale, g.texH / g.monitorScale},
+                                                    .snapshot      = true,
+                                                    .noScreenShare = a.noScreenShare,
+                                                    .path          = gf::drop::pathBounds(g.visible, a.tile, a.full),
+                                                    .backdrop      = a.backdrop});
+                continue;
+            }
             // The fold and the shrink alike: the whole snapshot drawn so that the window's visible box lands on the frame's
             // box (the fold's band squeezes it vertically), clipped to the window's mapped box.
             const mz::Box texBox = mz::textureBox(a.geometry, a.frame.box, mon->m_position.x, mon->m_position.y, mon->m_scale);
@@ -532,9 +606,13 @@ namespace {
                                      .texH         = mon->m_transformedSize.y};
     }
 
-    // The effect an animation runs: the configured one (the fold, the shrink and the fade draw on any output).
-    mz::Effect effectFor() {
-        return st().effect;
+    // The effect an animation runs: the configured one (the fold, the shrink and the fade draw on any output). The drop needs the
+    // plugin's own drawing on the window's display and on the tile's: the fold where it cannot be had.
+    mz::Effect effectFor(const PHLMONITOR& mon, const mz::Box& tile) {
+        if (st().effect != mz::Effect::Drop)
+            return st().effect;
+        const auto dock = gf::outputs::at(Vector2D{tile.x + (tile.w / 2.0), tile.y + (tile.h / 2.0)});
+        return gf::dropper::usableOn(mon) && gf::dropper::usableOn(dock) ? mz::Effect::Drop : mz::Effect::Fold;
     }
 
     // ---- D-1: the display and frame a window is restored to ----
@@ -629,7 +707,12 @@ namespace {
         a.snapshot = std::move(snapshot);
         a.geometry = geometry;
         a.full     = full;
-        a.effect   = effectFor();
+        a.effect   = effectFor(mon, tile);
+        if (a.effect == mz::Effect::Drop) {
+            a.tile     = tile;
+            a.radius   = gf::compat::rounding(w);
+            a.backdrop = makeShared<gf::dropper::CBackdrop>();
+        }
         // The fold runs between the window and the Dock tile (its band as tall as the tile, R-4.3.1), the shrink between the
         // window and its miniature in the tile (fitInside: never distorted).
         const mz::Box end = a.effect == mz::Effect::Fold ? tile : mz::fitInside(geometry.visible, tile);
@@ -638,6 +721,38 @@ namespace {
         a.monitorKey      = reinterpret_cast<uintptr_t>(mon.get());
         a.noScreenShare   = gf::capturePrivacy::protectedWindow(w);
         return a;
+    }
+
+    bool fullscreen(const PHLWINDOW& w) {
+        const auto& fs = Fullscreen::controller();
+        return fs && fs->getFullscreenModes(w).internal == Fullscreen::FSMODE_FULLSCREEN;
+    }
+
+    // `w` closes: into its icon, when the shell gave one and the drop is the effect. Hyprland says so before it takes the picture its own
+    // closing fade shows, from the window's opacity at that moment: made transparent now, that fade shows nothing.
+    void closeToDock(const PHLWINDOW& w) {
+        auto& s = st();
+        if (!w || s.homes.empty())
+            return;
+        const auto address = reinterpret_cast<uintptr_t>(w.get());
+        const auto home    = std::ranges::find(s.homes, address, &gf::drop::Home::address);
+        if (home == s.homes.end())
+            return;
+        const auto tile = gf::minimizer::validTarget(home->tile);
+        s.homes.erase(home);
+        const auto mon = w->m_monitor.lock();
+        // On its display as it is: not minimized, not another's dialog, not full screen, not moved by the Overview, by its own opening or in a stage strip.
+        if (!tile || !mon || !gf::compat::mapped(w) || onMinimizedWorkspace(w) || gf::compat::parentOf(w) || fullscreen(w) || gf::overviewer::transforms(w) ||
+            gf::sprouter::growing(w) || gf::stager::inStripStage(w) || effectFor(mon, *tile) != mz::Effect::Drop)
+            return;
+        auto snapshot = takeSnapshot(w); // none when Hyprland does not show it now
+        if (!snapshot)
+            return;
+        auto a    = makeAnimation(mz::Kind::Minimize, w, address, std::move(snapshot), snapshotGeometry(w, mon), fullBox(w), *tile, mon);
+        a.closing = true;
+        if (auto& alpha = gf::compat::alpha(w, Desktop::View::WINDOW_ALPHA_MOVE_FROM_WORKSPACE); alpha)
+            alpha->setValueAndWarp(0.F);
+        startAnimation(std::move(a));
     }
 } // namespace
 
@@ -665,6 +780,7 @@ namespace gf::minimizer {
         l.push_back(ev.window.close.listen([](const PHLWINDOW& w) {
             gf::guarded("minimize window.close", [&] {
                 cancelFor(w);
+                closeToDock(w);
                 forgetPlace(w);
             });
         }));
@@ -772,6 +888,10 @@ namespace gf::minimizer {
         auto         a       = makeAnimation(mz::Kind::Minimize, w, address, std::move(snapshot), geometry, full, *target, mon);
         const double elapsed = takeover ? continueAfter(a, *takeover) : 0.0;
         startAnimation(std::move(a), elapsed);
+    }
+
+    void setHomes(std::vector<gf::drop::Home> homes) {
+        st().homes = std::move(homes);
     }
 
     std::vector<uint64_t> minimizedFrom(std::string_view monitor) {

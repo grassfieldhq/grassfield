@@ -4,7 +4,7 @@
 # and build/compile_commands.json (for clang-tidy, gate Q1).
 # Usage: compositor/build-direct.sh [plugin|tests|tests-asan|compdb|all|tidy|sources]   (default: all = plugin + tests + compdb)
 #   tests-asan: the unit tests (ParserFuzzTest included) built again with -fsanitize=address,undefined into
-#   build/grassfield-compositor-tests-asan (ADR-0041 step 5); `tests` and `tests-asan` need gtest only, not Hyprland's headers.
+#   build/grassfield-compositor-tests-asan (ADR-0041 step 5); `tests` and `tests-asan` need gtest, EGL and OpenGL ES only, not Hyprland's headers.
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p build
@@ -14,14 +14,14 @@ core_srcs=(src/core/Protocol.cpp src/core/TitlebarLayout.cpp src/core/PointerGes
   src/core/EventThrottle.cpp src/core/Overview.cpp src/core/DesktopFocus.cpp src/core/Json.cpp src/core/Stages.cpp src/core/CursorRefresh.cpp src/core/KeepOnTop.cpp
   src/core/DeferredFocus.cpp src/core/OverviewFocus.cpp src/core/Tiling.cpp src/core/DragLayouts.cpp src/core/LayerPointer.cpp src/core/ClientChrome.cpp src/core/FrameLog.cpp src/core/Quiet.cpp
   src/core/Notices.cpp src/core/RunMode.cpp src/core/TopClamp.cpp src/core/WindowRim.cpp src/core/ToplevelDrag.cpp src/core/CapturePrivacy.cpp src/core/CapturePointer.cpp src/core/FileProbe.cpp
-  src/core/MonitorReapply.cpp src/core/Instances.cpp src/core/MonitorPresented.cpp src/core/WindowShadow.cpp src/core/Sprout.cpp src/core/Typing.cpp src/core/StickyKeys.cpp src/core/PointerClicks.cpp src/core/PointerShake.cpp src/core/AreaFollow.cpp)
-glue_srcs=(src/main.cpp src/DragIcon.cpp src/StickyKeys.cpp src/Titlebar.cpp src/Ipc.cpp src/Minimize.cpp src/AppmenuServer.cpp src/Overview.cpp src/DesktopFocus.cpp src/Surfaces.cpp src/WindowTransform.cpp src/Stages.cpp src/CursorRefresh.cpp src/KeepOnTop.cpp src/DeferredFocus.cpp src/OverviewFocus.cpp src/Tiling.cpp src/LayerPointer.cpp src/ClientChrome.cpp src/FrameProbe.cpp src/TopClamp.cpp src/WindowRim.cpp src/WindowShadow.cpp src/ToplevelDrag.cpp src/CapturePrivacy.cpp src/MonitorReapply.cpp src/MonitorPresented.cpp src/CapturePointer.cpp src/Sprout.cpp src/PresentationPointer.cpp)
+  src/core/MonitorReapply.cpp src/core/Instances.cpp src/core/MonitorPresented.cpp src/core/WindowShadow.cpp src/core/Sprout.cpp src/core/Typing.cpp src/core/StickyKeys.cpp src/core/PointerClicks.cpp src/core/PointerShake.cpp src/core/AreaFollow.cpp src/core/Drop.cpp src/core/Join.cpp)
+glue_srcs=(src/main.cpp src/DragIcon.cpp src/StickyKeys.cpp src/Titlebar.cpp src/Ipc.cpp src/Minimize.cpp src/AppmenuServer.cpp src/Overview.cpp src/DesktopFocus.cpp src/Surfaces.cpp src/WindowTransform.cpp src/Stages.cpp src/CursorRefresh.cpp src/KeepOnTop.cpp src/DeferredFocus.cpp src/OverviewFocus.cpp src/Tiling.cpp src/LayerPointer.cpp src/ClientChrome.cpp src/FrameProbe.cpp src/TopClamp.cpp src/WindowRim.cpp src/WindowShadow.cpp src/ToplevelDrag.cpp src/CapturePrivacy.cpp src/MonitorReapply.cpp src/MonitorPresented.cpp src/CapturePointer.cpp src/Sprout.cpp src/DropProgram.cpp src/DropDraw.cpp src/PresentationPointer.cpp)
 plugin_srcs=("${glue_srcs[@]}" "${core_srcs[@]}")
 test_srcs=(tests/ProtocolTest.cpp tests/TitlebarLayoutTest.cpp tests/PointerGestureTest.cpp tests/MinimizeTest.cpp tests/AppmenuTest.cpp
   tests/EventThrottleTest.cpp tests/OverviewTest.cpp tests/DesktopFocusTest.cpp tests/StagesTest.cpp tests/CursorRefreshTest.cpp tests/CapturePointerTest.cpp tests/KeepOnTopTest.cpp
   tests/DeferredFocusTest.cpp tests/OverviewFocusTest.cpp tests/FoldTest.cpp tests/TilingTest.cpp tests/DragLayoutsTest.cpp tests/LayerPointerTest.cpp tests/ClientChromeTest.cpp tests/FrameLogTest.cpp tests/QuietTest.cpp
   tests/NoticesTest.cpp tests/RunModeTest.cpp tests/TopClampTest.cpp tests/WindowRimTest.cpp tests/ToplevelDragTest.cpp tests/CapturePrivacyTest.cpp tests/ParserFuzzTest.cpp tests/FileProbeTest.cpp
-  tests/MonitorReapplyTest.cpp tests/InstancesTest.cpp tests/MonitorPresentedTest.cpp tests/WindowShadowTest.cpp tests/SproutTest.cpp tests/TypingTest.cpp tests/DragIconTest.cpp tests/StickyKeysTest.cpp tests/PointerClicksTest.cpp tests/PointerShakeTest.cpp tests/AreaFollowTest.cpp)
+  tests/MonitorReapplyTest.cpp tests/InstancesTest.cpp tests/MonitorPresentedTest.cpp tests/WindowShadowTest.cpp tests/SproutTest.cpp tests/TypingTest.cpp tests/DragIconTest.cpp tests/StickyKeysTest.cpp tests/PointerClicksTest.cpp tests/PointerShakeTest.cpp tests/AreaFollowTest.cpp tests/DropTest.cpp tests/JoinTest.cpp tests/DropProgramTest.cpp)
 
 # Every source file is in one of the lists above, which also feed the compile database and so clang-tidy
 # (scripts/dev/tidy.sh): a file left out was neither built here nor linted (core/Notices.cpp and its test were, until
@@ -86,15 +86,15 @@ if [[ $what == plugin || $what == all || $what == compdb || $what == tidy ]]; th
   # shellcheck disable=SC2207
   plugin_flags=("-DGRASSFIELD_VERSION=\"$(tr -d "[:space:]" <../VERSION)\"" "-DGF_TOPLEVEL_DRAG_PROTOCOL=$toplevel_drag" -std=c++23 -O2 -g -DNDEBUG -fPIC -Wall -Wextra "-I$PWD/build" $(pkg-config --cflags hyprland pixman-1 libdrm) $(pkg-config --cflags lua))
   # shellcheck disable=SC2207
-  plugin_libs=($(pkg-config --libs hyprland pixman-1 libdrm))
+  plugin_libs=($(pkg-config --libs hyprland pixman-1 libdrm glesv2))
 fi
-# Pure logic only (src/core): no Hyprland headers, no compositor needed.
+# Pure logic (src/core) and the drop's drawing (src/DropProgram.cpp): no Hyprland headers, no compositor needed.
 # shellcheck disable=SC2207
 # GF_PLUGIN_SOURCE_DIR: QuietTest reads the plugin's sources (every key listener opens the quiet scope), as CMakeLists.txt.
 # GF_RUN_MODE_VECTORS: RunModeTest reads the run-mode vectors shared with the shell and the apps (ADR-0019).
 test_flags=(-std=c++23 -O0 -g -Wall -Wextra "-I$PWD/src" "-DGF_PLUGIN_SOURCE_DIR=\"$PWD/src\"" "-DGF_RUN_MODE_VECTORS=\"$PWD/../tests/fixtures/run-mode-vectors.json\"" $(pkg-config --cflags gtest_main))
 # shellcheck disable=SC2207
-test_libs=($(pkg-config --libs gtest_main))
+test_libs=($(pkg-config --libs gtest_main egl glesv2))
 
 if [[ $what == plugin || $what == all ]]; then
   protocols
@@ -109,14 +109,14 @@ if [[ $what == plugin || $what == all ]]; then
 fi
 
 if [[ $what == tests || $what == all ]]; then
-  g++ "${test_flags[@]}" "${test_srcs[@]}" "${core_srcs[@]}" "${test_libs[@]}" -o build/grassfield-compositor-tests
+  g++ "${test_flags[@]}" "${test_srcs[@]}" src/DropProgram.cpp "${core_srcs[@]}" "${test_libs[@]}" -o build/grassfield-compositor-tests
 fi
 
 # The same tests under AddressSanitizer and UndefinedBehaviorSanitizer (ADR-0041 step 5: the fuzzed parsers run inside the
 # compositor, so a memory error there is a session lost). Not part of `all`: it doubles the build time; scripts/dev/test.sh
 # runs the binary when it exists, `just release-check` builds it.
 if [[ $what == tests-asan ]]; then
-  g++ "${test_flags[@]}" -fsanitize=address,undefined -fno-omit-frame-pointer "${test_srcs[@]}" "${core_srcs[@]}" "${test_libs[@]}" -o build/grassfield-compositor-tests-asan
+  g++ "${test_flags[@]}" -fsanitize=address,undefined -fno-omit-frame-pointer "${test_srcs[@]}" src/DropProgram.cpp "${core_srcs[@]}" "${test_libs[@]}" -o build/grassfield-compositor-tests-asan
 fi
 
 # One compile command per translation unit, with the exact flags used above. Absolute paths, for the source and the include

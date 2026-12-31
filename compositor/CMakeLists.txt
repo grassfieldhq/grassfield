@@ -36,7 +36,7 @@ add_library(gfcore STATIC src/core/Protocol.cpp src/core/TitlebarLayout.cpp src/
   src/core/EventThrottle.cpp src/core/Overview.cpp src/core/DesktopFocus.cpp src/core/Json.cpp src/core/Stages.cpp src/core/CursorRefresh.cpp src/core/KeepOnTop.cpp
   src/core/DeferredFocus.cpp src/core/OverviewFocus.cpp src/core/Tiling.cpp src/core/DragLayouts.cpp src/core/LayerPointer.cpp src/core/ClientChrome.cpp src/core/FrameLog.cpp src/core/Quiet.cpp
   src/core/Notices.cpp src/core/RunMode.cpp src/core/TopClamp.cpp src/core/WindowRim.cpp src/core/ToplevelDrag.cpp src/core/CapturePrivacy.cpp src/core/CapturePointer.cpp src/core/FileProbe.cpp
-  src/core/MonitorReapply.cpp src/core/Instances.cpp src/core/MonitorPresented.cpp src/core/WindowShadow.cpp src/core/Sprout.cpp src/core/Typing.cpp src/core/StickyKeys.cpp src/core/PointerClicks.cpp src/core/PointerShake.cpp src/core/AreaFollow.cpp)
+  src/core/MonitorReapply.cpp src/core/Instances.cpp src/core/MonitorPresented.cpp src/core/WindowShadow.cpp src/core/Sprout.cpp src/core/Typing.cpp src/core/StickyKeys.cpp src/core/PointerClicks.cpp src/core/PointerShake.cpp src/core/AreaFollow.cpp src/core/Drop.cpp src/core/Join.cpp)
 target_include_directories(gfcore PUBLIC src)
 set_target_properties(gfcore PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(gfcore PRIVATE -Wall -Wextra)
@@ -71,8 +71,10 @@ add_library(gfprotocols OBJECT ${GF_PROTO_SRCS})
 target_link_libraries(gfprotocols PRIVATE PkgConfig::HYPRLAND)
 set_target_properties(gfprotocols PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
 
-add_library(grassfield-compositor SHARED src/main.cpp src/Titlebar.cpp src/Ipc.cpp src/Minimize.cpp src/AppmenuServer.cpp src/Overview.cpp src/DesktopFocus.cpp src/Surfaces.cpp src/WindowTransform.cpp src/Stages.cpp src/CursorRefresh.cpp src/DragIcon.cpp src/KeepOnTop.cpp src/DeferredFocus.cpp src/OverviewFocus.cpp src/Tiling.cpp src/LayerPointer.cpp src/ClientChrome.cpp src/FrameProbe.cpp src/TopClamp.cpp src/WindowRim.cpp src/WindowShadow.cpp src/ToplevelDrag.cpp src/CapturePrivacy.cpp src/MonitorReapply.cpp src/MonitorPresented.cpp src/StickyKeys.cpp src/CapturePointer.cpp src/Sprout.cpp src/PresentationPointer.cpp $<TARGET_OBJECTS:gfprotocols>)
-target_link_libraries(grassfield-compositor PRIVATE gfcore PkgConfig::HYPRLAND)
+add_library(grassfield-compositor SHARED src/main.cpp src/Titlebar.cpp src/Ipc.cpp src/Minimize.cpp src/AppmenuServer.cpp src/Overview.cpp src/DesktopFocus.cpp src/Surfaces.cpp src/WindowTransform.cpp src/Stages.cpp src/CursorRefresh.cpp src/DragIcon.cpp src/KeepOnTop.cpp src/DeferredFocus.cpp src/OverviewFocus.cpp src/Tiling.cpp src/LayerPointer.cpp src/ClientChrome.cpp src/FrameProbe.cpp src/TopClamp.cpp src/WindowRim.cpp src/WindowShadow.cpp src/ToplevelDrag.cpp src/CapturePrivacy.cpp src/MonitorReapply.cpp src/MonitorPresented.cpp src/StickyKeys.cpp src/CapturePointer.cpp src/Sprout.cpp src/DropProgram.cpp src/DropDraw.cpp src/PresentationPointer.cpp $<TARGET_OBJECTS:gfprotocols>)
+# The drop draws with OpenGL ES (src/DropProgram.cpp): named here, whatever the running Hyprland itself links.
+pkg_check_modules(GLES REQUIRED IMPORTED_TARGET glesv2)
+target_link_libraries(grassfield-compositor PRIVATE gfcore PkgConfig::HYPRLAND PkgConfig::GLES)
 target_include_directories(grassfield-compositor PRIVATE ${LUA_INCLUDE_DIRS} ${CMAKE_CURRENT_BINARY_DIR})
 target_compile_options(grassfield-compositor PRIVATE -Wall -Wextra)
 target_compile_definitions(grassfield-compositor PRIVATE GF_TOPLEVEL_DRAG_PROTOCOL=${GF_TOPLEVEL_DRAG_PROTOCOL})
@@ -117,8 +119,11 @@ if(GRASSFIELD_BUILD_TESTS)
     tests/EventThrottleTest.cpp tests/OverviewTest.cpp tests/DesktopFocusTest.cpp tests/StagesTest.cpp tests/CursorRefreshTest.cpp tests/CapturePointerTest.cpp tests/KeepOnTopTest.cpp
     tests/DeferredFocusTest.cpp tests/OverviewFocusTest.cpp tests/FoldTest.cpp tests/TilingTest.cpp tests/DragLayoutsTest.cpp tests/LayerPointerTest.cpp tests/ClientChromeTest.cpp tests/FrameLogTest.cpp tests/QuietTest.cpp
     tests/NoticesTest.cpp tests/RunModeTest.cpp tests/TopClampTest.cpp tests/WindowRimTest.cpp tests/ToplevelDragTest.cpp tests/CapturePrivacyTest.cpp tests/ParserFuzzTest.cpp tests/FileProbeTest.cpp
-  tests/MonitorReapplyTest.cpp tests/InstancesTest.cpp tests/MonitorPresentedTest.cpp tests/WindowShadowTest.cpp tests/SproutTest.cpp tests/TypingTest.cpp tests/DragIconTest.cpp tests/StickyKeysTest.cpp tests/PointerClicksTest.cpp tests/PointerShakeTest.cpp tests/AreaFollowTest.cpp)
-  target_link_libraries(grassfield-compositor-tests PRIVATE gfcore GTest::gtest_main)
+  tests/MonitorReapplyTest.cpp tests/InstancesTest.cpp tests/MonitorPresentedTest.cpp tests/WindowShadowTest.cpp tests/SproutTest.cpp tests/TypingTest.cpp tests/DragIconTest.cpp tests/StickyKeysTest.cpp tests/PointerClicksTest.cpp tests/PointerShakeTest.cpp tests/AreaFollowTest.cpp tests/DropTest.cpp tests/JoinTest.cpp tests/DropProgramTest.cpp)
+  # DropProgramTest draws with the drop's own program on a surfaceless display (skipped where there is none).
+  pkg_check_modules(GF_GL REQUIRED IMPORTED_TARGET egl glesv2)
+  target_sources(grassfield-compositor-tests PRIVATE src/DropProgram.cpp)
+  target_link_libraries(grassfield-compositor-tests PRIVATE gfcore GTest::gtest_main PkgConfig::GF_GL)
   # QuietTest reads the plugin's sources (every key listener opens the quiet scope).
   # RunModeTest reads the run-mode vectors shared with the shell and the apps (ADR-0019).
   target_compile_definitions(grassfield-compositor-tests PRIVATE GF_PLUGIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src"

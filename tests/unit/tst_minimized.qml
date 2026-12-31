@@ -266,7 +266,7 @@ TestCase {
     function test_configCallTiling() {
         compare(Minimized.configCall("titlebarDoubleClick", "fill"),
                 "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"titlebarDoubleClick\", \"fill\") end end");
-        for (const key of ["tilingEdges", "tilingMenuBar", "tilingOptionDrag", "tilingShiftDrag", "tilingStrip", "tilingMargins", "tilingLayouts", "tilingSuggestions"]) {
+        for (const key of ["tilingEdges", "tilingMenuBar", "tilingOptionDrag", "tilingJoin", "tilingShiftDrag", "tilingStrip", "tilingMargins", "tilingLayouts", "tilingSuggestions"]) {
             compare(Minimized.configCall(key, "false"),
                     "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"" + key + "\", \"false\") end end", key);
             verify(Minimized.configCall(key, "true") !== "", key);
@@ -281,16 +281,17 @@ TestCase {
     // What the shell pushes (integrator review of 1c08d6b, S5-S7): each switch once the plugin advertises its feature, with
     // the value of its own Settings property; Fill only with the plugin's arrangements (ADR-0036 D36).
     function test_tilingConfigPairs() {
-        const settings = {windowsTilingEdges: true, windowsTilingMenuBar: false, windowsTilingOptionDrag: false, windowsTilingShiftDrag: true, windowsTilingStrip: false, windowsTilingMargins: true,
+        const settings = {windowsTilingEdges: true, windowsTilingMenuBar: false, windowsTilingOptionDrag: false, windowsTilingJoin: true, windowsTilingShiftDrag: true, windowsTilingStrip: false, windowsTilingMargins: true,
             windowsTilingLayouts: false, windowsTilingSuggestions: true, windowsTilingGroups: false};
         const all = () => true;
         compare(Minimized.tilingConfigPairs(settings, all), [["tilingEdges", "true"], ["tilingMenuBar", "false"], ["tilingOptionDrag", "false"],
-            ["tilingShiftDrag", "true"], ["tilingStrip", "false"], ["tilingMargins", "true"], ["tilingLayouts", "false"], ["tilingSuggestions", "true"]]);
+            ["tilingJoin", "true"], ["tilingShiftDrag", "true"], ["tilingStrip", "false"], ["tilingMargins", "true"], ["tilingLayouts", "false"], ["tilingSuggestions", "true"]]);
         const only = list => feature => list.indexOf(feature) >= 0;
         compare(Minimized.tilingConfigPairs(settings, only([])), []);
         compare(Minimized.tilingConfigPairs(settings, only(["window-tiling"])).map(p => p[0]), ["tilingEdges", "tilingMenuBar", "tilingOptionDrag", "tilingMargins"]);
         compare(Minimized.tilingConfigPairs(settings, only(["tile-hover"])), [["tilingLayouts", "false"]]);
         compare(Minimized.tilingConfigPairs(settings, only(["tiling-drag-layouts"])), [["tilingShiftDrag", "true"], ["tilingStrip", "false"]]);
+        compare(Minimized.tilingConfigPairs(settings, only(["tiling-join"])), [["tilingJoin", "true"]]);
         compare(Minimized.tilingConfigPairs(settings, only(["tiling-layouts"])), [["tilingSuggestions", "true"]]);
         compare(Minimized.tilingConfigPairs(settings, only(["tiling-groups", "tiling-arrange", "tiling-shared-edge"])), [], "no key rides on these");
         // Each value is its own switch's: every one flipped alone changes only its pair.
@@ -301,7 +302,7 @@ TestCase {
             for (const [key, value] of pairs)
                 compare(value, (key === sw.key ? !settings[sw.setting] : settings[Minimized.tilingSwitches.find(s => s.key === key).setting]) ? "true" : "false", sw.key + " flipped: " + key);
         }
-        compare(Minimized.tilingConfigPairs({}, all).map(p => p[1]), ["false", "false", "false", "false", "false", "false", "false", "false"], "a missing property is off, never true");
+        compare(Minimized.tilingConfigPairs({}, all).map(p => p[1]), Minimized.tilingSwitches.map(() => "false"), "a missing property is off, never true");
         for (const [key, value] of Minimized.tilingConfigPairs(settings, all))
             verify(Minimized.configCall(key, value) !== "", key + " is in the allowlist");
     }
@@ -363,11 +364,12 @@ TestCase {
         compare(Minimized.configCall("appearance", true), "");
     }
 
-    // Settings dock.minimizeEffect, or "fade" under Reduce Motion (plugin feature "minimize-effect").
+    // Settings windows.dockEffect, or "fade" under Reduce Motion (plugin feature "minimize-effect").
     function test_configCallMinimizeEffect() {
         compare(Minimized.configCall("minimizeEffect", "fold"),
                 "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"minimizeEffect\", \"fold\") end end");
         compare(Minimized.configCall("minimizeEffect", "funnel"), "", "the Genie is retired (R-4.3.1)");
+        verify(Minimized.configCall("minimizeEffect", "drop") !== "");
         verify(Minimized.configCall("minimizeEffect", "shrink") !== "");
         verify(Minimized.configCall("minimizeEffect", "fade") !== "");
         compare(Minimized.configCall("minimizeEffect", "genie"), "");
@@ -376,6 +378,40 @@ TestCase {
         compare(Minimized.configCall("minimizeEffect", "zoom"), "");
         compare(Minimized.configCall("minimizeEffect", "fold\") os.exit() --"), "");
         compare(Minimized.configCall("minimizeEffect", null), "");
+    }
+
+    // Where the windows go when they close (ADR-0126): plain addresses and whole numbers only, nothing else reaches Lua.
+    function test_homes() {
+        const rect = {x: 620.4, y: 706, w: 48, h: 48};
+        compare(Minimized.homesText([{address: "55d0c1a2b3c0", rect: rect}, {address: "0x1", rect: {x: -1366, y: 300, w: 56, h: 56}}]),
+                "0x55d0c1a2b3c0 620 706 48 48;0x1 -1366 300 56 56");
+        compare(Minimized.homesText([{address: "x\"", rect: rect}, {address: "0x2", rect: null}, {address: "0x3", rect: {x: NaN, y: 0, w: 1, h: 1}},
+            {address: "0x4", rect: {x: 0, y: 0, w: 0, h: 48}}, null, {}]), "");
+        compare(Minimized.homesText(null), "");
+        const many = [];
+        for (let i = 1; i <= Minimized.maxHomes + 5; i++)
+            many.push({address: "0x" + i.toString(16), rect: rect});
+        compare(Minimized.homesText(many).split(";").length, Minimized.maxHomes);
+        verify(Minimized.homesCall([Minimized.homesText(many)]).length < 12288, "what the plugin takes (core/Drop.hpp kMaxHomesBytes)");
+        verify(Minimized.homesCall(["", "0x1 1 2 3 4", "0x2 1 2 3 4"]).indexOf("p.homes(\"0x1 1 2 3 4;0x2 1 2 3 4\")") > 0);
+        verify(Minimized.homesCall([]).indexOf("p.homes(\"\")") > 0, "nothing: the plugin's list is emptied");
+        compare(Minimized.homesCall(["0x1 1 2 3 4\") os.exit() --"]), "");
+    }
+
+    // The drop (R-4.3.1, ADR-0126) goes only to a plugin that draws it; Reduce Motion wins over every choice.
+    function test_windowEffect() {
+        compare(Minimized.windowEffect("drop", false, true), "drop");
+        compare(Minimized.windowEffect("drop", false, false), "fold", "an older plugin");
+        compare(Minimized.windowEffect("fold", false, true), "fold");
+        for (const key of ["dropNeck", "dropPlain"]) {
+            verify(Minimized.configCall(key, "true") !== "", key);
+            verify(Minimized.configCall(key, "false") !== "", key);
+            compare(Minimized.configCall(key, true), "", key);
+            compare(Minimized.configCall(key, "1"), "", key);
+        }
+        compare(Minimized.windowEffect("shrink", false, false), "shrink");
+        for (const chosen of ["drop", "fold", "shrink"])
+            compare(Minimized.windowEffect(chosen, true, true), "fade", chosen);
     }
 
     // ---- overview verb (docs/specs/overview.md "Shell contract" 3) ----
@@ -529,6 +565,23 @@ TestCase {
     }
 
     // TL29 (step 4b): the tile group of a window comes forward.
+    // The joined group's requests (tiling.md TL44): every part of them validated.
+    function test_theJoinedGroupsCalls() {
+        const call = (verb, args) => "function() local p = hl.plugin and hl.plugin.grassfield; if p and p." + verb + " then p." + verb + "(" + args + ") end end";
+        compare(Minimized.groupMoveCall("0x55AB"), call("group_move", "\"0x55ab\""));
+        compare(Minimized.groupMoveCall("no"), "");
+        compare(Minimized.groupFormCall("55ab", "main"), call("group_form", "\"0x55ab\", \"main\""));
+        for (const bad of [["55ab", "wide"], ["", "main"], ["55ab", undefined], ["55ab\")", "grid"]])
+            compare(Minimized.groupFormCall(bad[0], bad[1]), "");
+        const at = (address, x) => ({address: address, frame: {x: x, y: 60.4, w: 600, h: 500}});
+        compare(Minimized.groupJoinCall([at("0x1a", 8), at("2b", 616)]), call("group_join", "\"1a 8 60 600 500;2b 616 60 600 500\""));
+        compare(Minimized.groupJoinCall([at("1a", 8)]), "", "one alone is no group");
+        compare(Minimized.groupJoinCall([at("1a", 8), at("zz", 616)]), "", "all of them or none");
+        compare(Minimized.groupJoinCall([at("1a", 8), at("2b", NaN)]), "");
+        compare(Minimized.groupJoinCall(Array.from({length: 10}, (_, i) => at(String(i + 1), i * 100))), "");
+        compare(Minimized.groupJoinCall(null), "");
+    }
+
     function test_groupFrontCallIsBuiltFromAValidatedAddress() {
         verify(Minimized.isPluginVerb("group_front"));
         compare(Minimized.groupFrontCall("0x55AB"), "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.group_front then p.group_front(\"0x55ab\") end end");

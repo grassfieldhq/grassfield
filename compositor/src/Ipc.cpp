@@ -5,6 +5,7 @@
 #include "CapturePointer.hpp"
 #include "CursorRefresh.hpp"
 #include "DesktopFocus.hpp"
+#include "DropDraw.hpp"
 #include "FrameProbe.hpp"
 #include "LayerPointer.hpp"
 #include "Minimize.hpp"
@@ -22,6 +23,7 @@
 #include "Titlebar.hpp"
 #include "ToplevelDrag.hpp"
 #include "WindowRim.hpp"
+#include "core/Drop.hpp"
 #include "core/Minimize.hpp"
 #include "core/Overview.hpp"
 #include "core/OverviewFocus.hpp"
@@ -236,7 +238,8 @@ namespace gf::ipc {
                                                 appmenuAvailable(), tilingArrangeAvailable(), tileHoverAvailable(), tilingGroupsAvailable(),
                                                 sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable(),
                                                 monitorPresentedAvailable(), state().luaConfigRegistered, customLayoutsAvailable(), dragLayoutsAvailable(), keepOnTopAvailable(),
-                                                state().luaConfigRegistered, sproutAvailable(), state().luaTilesFollowRegistered);
+                                                state().luaConfigRegistered, sproutAvailable(), state().luaTilesFollowRegistered,
+                                                state().luaGroupMoveRegistered && state().luaGroupFormRegistered && state().luaGroupJoinRegistered);
             return gfc::capabilitiesJson(features);
         }
     } // namespace
@@ -348,11 +351,22 @@ namespace gf::ipc {
                 if (key.ok && value.ok && key.view() == minimize::kConfigMinimizeEffect) {
                     const auto effect = minimize::parseEffect(key.view(), value.view());
                     if (!effect || !minimizeEffectAvailable()) {
-                        logRequest(Log::WARN, "config: rejected ({} = fold|shrink|fade, and only while minimize is available)", minimize::kConfigMinimizeEffect);
+                        logRequest(Log::WARN, "config: rejected ({} = drop|fold|shrink|fade, and only while minimize is available)", minimize::kConfigMinimizeEffect);
                         return;
                     }
                     minimizer::setEffect(*effect);
                     logRequest(Log::INFO, "config: {} = {}", minimize::kConfigMinimizeEffect, value.view());
+                    return;
+                }
+                // The drop's two switches (core/Drop.hpp, ADR-0126): the next drop takes them.
+                if (key.ok && value.ok && (key.view() == drop::kConfigNeck || key.view() == drop::kConfigPlain)) {
+                    const auto style = drop::styleWith(dropper::style(), key.view(), value.view());
+                    if (!style || !minimizeEffectAvailable()) {
+                        logRequest(Log::WARN, "config: rejected ({} = true|false, and only while minimize is available)", key.view());
+                        return;
+                    }
+                    dropper::setStyle(*style);
+                    logRequest(Log::INFO, "config: {} = {}", key.view(), value.view());
                     return;
                 }
                 // The appearance the chrome follows (audit UX-06): every titlebar is drawn again in its palette, every rim comes
@@ -412,6 +426,7 @@ namespace gf::ipc {
                         case tiling::Switch::Edges: state().tilingDrag.edges = *on; break;
                         case tiling::Switch::MenuBar: state().tilingDrag.menuBar = *on; break;
                         case tiling::Switch::AltDrag: state().tilingDrag.altDrag = *on; break;
+                        case tiling::Switch::Join: state().tilingDrag.join = *on; break;
                         case tiling::Switch::ShiftDrag: state().tilingDrag.shiftDrag = *on; break;
                         case tiling::Switch::Strip: state().tilingDrag.strip = *on; break;
                         case tiling::Switch::Margins:
@@ -638,6 +653,22 @@ namespace gf::ipc {
                 if (!ok || !sprouter::announce(std::span{ids.data(), count}, minimize::Box{call.rect[0], call.rect[1], call.rect[2], call.rect[3]}))
                     logRequest(Log::WARN, "sprout: rejected (up to {} app ids separated by one space, and a tile on a monitor)", gfc::kSproutMaxIds);
             });
+        }
+
+        void homesNoThrow(const SLuaString<drop::kMaxHomesBytes>& text) noexcept {
+            guarded("hl.plugin.grassfield.homes", [&] {
+                if (!text.ok) {
+                    logRequest(Log::WARN, "homes: rejected: not a text, or too long");
+                    return;
+                }
+                minimizer::setHomes(drop::parseHomes(text.view()));
+            });
+        }
+
+        // hl.plugin.grassfield.homes(text): where the windows go when they close (ADR-0126).
+        int luaHomes(lua_State* L) {
+            homesNoThrow(readString<drop::kMaxHomesBytes>(L, 1));
+            return pushNoOpDispatcher(L);
         }
 
         int luaSprout(lua_State* L) {
@@ -964,6 +995,33 @@ namespace gf::ipc {
             return pushNoOpDispatcher(L);
         }
 
+        // hl.plugin.grassfield.group_move(address): the joined group of that window follows the pointer until the button goes up (TL44).
+        // Untrusted: the address is compared with the live windows.
+        int luaGroupMove(lua_State* L) {
+            const auto address = readString<24>(L, 1);
+            guarded("hl.plugin.grassfield.group_move", [&] { tiler::groupMoveRequest(address.ok ? address.view() : std::string_view{}); });
+            return pushNoOpDispatcher(L);
+        }
+
+        // hl.plugin.grassfield.group_form(address, form): that group set out as columns, main or grid (TL44). Untrusted: as above, the form
+        // one of three words.
+        int luaGroupForm(lua_State* L) {
+            const auto address = readString<24>(L, 1);
+            const auto form    = readString<12>(L, 2);
+            guarded("hl.plugin.grassfield.group_form", [&] {
+                tiler::groupFormRequest(address.ok ? address.view() : std::string_view{}, form.ok ? form.view() : std::string_view{});
+            });
+            return pushNoOpDispatcher(L);
+        }
+
+        // hl.plugin.grassfield.group_join(text): windows at their frames, in one joined group (TL44: a kept one opened again). Untrusted:
+        // read whole or refused (core parseJoinPlaces), the addresses compared with the live windows.
+        int luaGroupJoin(lua_State* L) {
+            const auto text = readString<tiling::kMaxJoinBytes + 1>(L, 1);
+            guarded("hl.plugin.grassfield.group_join", [&] { tiler::groupJoinRequest(text.ok ? text.view() : std::string_view{}); });
+            return pushNoOpDispatcher(L);
+        }
+
         // hl.plugin.grassfield.keep(address, request): Keep on Top, "on", "off", "toggle", or "state" (the set is said again, the
         // address unread). Untrusted: the address is compared with the live windows.
         int luaKeep(lua_State* L) {
@@ -1159,6 +1217,9 @@ namespace gf::ipc {
         s.luaTilePopoverRegistered   = addLua(gfc::kLuaTilePopover, luaTilePopover);
         s.luaMoveToRegistered        = addLua(gfc::kLuaMoveTo, luaMoveTo);
         s.luaGroupFrontRegistered    = tiler::ready() && addLua(gfc::kLuaGroupFront, luaGroupFront); // only with the tile records
+        s.luaGroupMoveRegistered     = tiler::ready() && addLua(gfc::kLuaGroupMove, luaGroupMove);
+        s.luaGroupFormRegistered     = tiler::ready() && addLua(gfc::kLuaGroupForm, luaGroupForm);
+        s.luaGroupJoinRegistered     = tiler::ready() && addLua(gfc::kLuaGroupJoin, luaGroupJoin);
         s.luaSplitRegistered         = tiler::ready() && addLua(gfc::kLuaSplit, luaSplit);           // only with the tile records
         s.luaUnsplitRegistered       = tiler::ready() && addLua(gfc::kLuaUnsplit, luaUnsplit);
         s.luaWindowSizeRegistered    = addLua(gfc::kLuaWindowSize, luaWindowSize); // without it bindings.lua uses Hyprland's own
@@ -1172,6 +1233,7 @@ namespace gf::ipc {
         // Without it the shell recovers a black output with Hyprland's own commands (dpms off and on, a reload).
         s.luaMonitorsReapplyRegistered = monitorReapply::ready() && addLua(gfc::kLuaMonitorsReapply, luaMonitorsReapply);
         s.luaCapturePointerRegistered  = capturePointer::ready() && addLua(gfc::kLuaCapturePointer, luaCapturePointer); // only with its listener
+        s.luaHomesRegistered           = minimizer::ready() && addLua(gfc::kLuaHomes, luaHomes);
         s.luaSproutRegistered          = sprouter::ready() && addLua(gfc::kLuaSprout, luaSprout); // only with its listeners
         bool ok                = s.luaHelloRegistered && s.luaMinimizeRegistered && s.luaRestoreRegistered && s.luaConfigRegistered;
 
@@ -1235,6 +1297,9 @@ namespace gf::ipc {
         removeLua(s.luaTilePopoverRegistered, gfc::kLuaTilePopover);
         removeLua(s.luaMoveToRegistered, gfc::kLuaMoveTo);
         removeLua(s.luaGroupFrontRegistered, gfc::kLuaGroupFront);
+        removeLua(s.luaGroupMoveRegistered, gfc::kLuaGroupMove);
+        removeLua(s.luaGroupFormRegistered, gfc::kLuaGroupForm);
+        removeLua(s.luaGroupJoinRegistered, gfc::kLuaGroupJoin);
         removeLua(s.luaSplitRegistered, gfc::kLuaSplit);
         removeLua(s.luaUnsplitRegistered, gfc::kLuaUnsplit);
         removeLua(s.luaWindowSizeRegistered, gfc::kLuaWindowSize);
@@ -1246,6 +1311,7 @@ namespace gf::ipc {
         removeLua(s.luaSettleRegistered, gfc::kLuaSettle);
         removeLua(s.luaMonitorsReapplyRegistered, gfc::kLuaMonitorsReapply);
         removeLua(s.luaCapturePointerRegistered, gfc::kLuaCapturePointer);
+        removeLua(s.luaHomesRegistered, gfc::kLuaHomes);
         removeLua(s.luaSproutRegistered, gfc::kLuaSprout);
         if (s.hyprctlCommand) {
             HyprlandAPI::unregisterHyprCtlCommand(s.handle, s.hyprctlCommand);

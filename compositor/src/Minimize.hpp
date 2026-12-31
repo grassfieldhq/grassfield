@@ -15,11 +15,12 @@
 //   minimized window), animate window box -> tile. Restore: move back to the focused monitor's workspace,
 //   focus, snapshot, keep the window transparent (WINDOW_ALPHA_MOVE_FROM_WORKSPACE, the alpha Hyprland uses
 //   to fade windows in on arrival) while the snapshot grows tile -> window box, then show it.
-// - Effects (Settings dock.minimizeEffect, hl.plugin.grassfield.config("minimizeEffect", ...)): Fold (the default,
-//   cahier des charges R-4.3.1) draws the snapshot into a band around the window's middle that then travels to the tile
+// - Effects (Settings windows.dockEffect, hl.plugin.grassfield.config("minimizeEffect", ...)): Drop (the default, cahier des
+//   charges R-4.3.1, ADR-0126) draws the snapshot into a drop of Mist (core/Drop.hpp, src/DropDraw.hpp); Fold draws the snapshot into a band around the window's middle that then travels to the tile
 //   (core foldFrameAt); Scale ("shrink") shrinks it uniformly (core frameAt); both with a CTexPassElement into the
 //   frame's box. Fade (Reduce Motion) fades it in place.
 
+#include "core/Drop.hpp"
 #include "core/Minimize.hpp"
 
 #include <cstdint>
@@ -39,7 +40,7 @@ namespace gf::minimizer {
     // start() succeeded and stop() has not run.
     bool ready();
 
-    // The effect of the next animations (a running one keeps its own). Fold until the shell says otherwise.
+    // The effect of the next animations (a running one keeps its own). Drop until the shell says otherwise.
     void                   setEffect(gf::minimize::Effect effect);
     gf::minimize::Effect   effect();
 
@@ -51,6 +52,10 @@ namespace gf::minimizer {
     // ignored (logged).
     void minimize(uint64_t address, std::optional<gf::minimize::Box> target);
     void restore(uint64_t address, std::optional<gf::minimize::Box> target);
+
+    // Where each window goes when it closes (core/Drop.hpp Home; hl.plugin.grassfield.homes): with the effect Drop, a window that is on
+    // screen and is not another's goes into its icon as a drop, in the place of Hyprland's own closing fade. Replaces the list.
+    void setHomes(std::vector<gf::drop::Home> homes);
 
     // The windows the plugin minimized from display `monitor` (their recorded place) that still wait on special:minimized,
     // the latest first: what the tiling suggestions offer besides the windows on screen (tiling.md TL28). Read only.

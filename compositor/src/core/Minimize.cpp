@@ -233,6 +233,8 @@ namespace gf::minimize {
     std::optional<Effect> parseEffect(std::string_view key, std::string_view value) {
         if (key != kConfigMinimizeEffect)
             return std::nullopt;
+        if (value == "drop")
+            return Effect::Drop;
         if (value == "fold" || value == "funnel") // "funnel": the retired default an older shell still sends (one release)
             return Effect::Fold;
         if (value == "shrink")

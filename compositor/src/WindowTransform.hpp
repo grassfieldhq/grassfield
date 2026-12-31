@@ -14,6 +14,7 @@
 #include <hyprland/src/render/Framebuffer.hpp>
 
 #include <cstdint>
+#include <functional>
 
 namespace gf::transform {
 
@@ -54,6 +55,10 @@ namespace gf::transform {
     // when the window, the renderer or the monitor being rendered is missing. A window hidden from captures has its fitted
     // surface under a black plate while that monitor is captured (SEC-01, core/CapturePrivacy.hpp).
     Output drawFitted(const PHLWINDOW& w, const Box& rect, const Input& in, bool& warnedNoBuffer, uint64_t address);
+
+    // A buffer of the monitor being rendered, transparent, with what `draw` puts in the layout box `box` (its pixels outside it are not
+    // composited): for a window that is drawn with more than its own picture (the drop, src/DropDraw.cpp). As nothing without a buffer.
+    Output drawCustom(const Box& box, const Input& in, bool& warnedNoBuffer, uint64_t address, const std::function<void(gf::compat::RenderContext&)>& draw);
 
     // The window is drawn as nothing on the monitor being rendered: a transparent buffer is returned (one of the transforms'
     // own, cleared where it last held something: usually nothing to clear), else `in` cleared whole (0.56) or no buffer
