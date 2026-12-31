@@ -401,9 +401,14 @@ QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret)
     // like it. (A Vault that has a password now changes nothing any more, but still has what it made before.)
     if (here.known && !here.old && (!here.moved || pair.itemChanged == Pair::kRenamed)) {
         QByteArray out = secret;
-        bool found = false;
-        for (const kdbx::Node *entry : std::as_const(entries)) {
+        bool found = false, earlier = false; // (what a password that the entry has under another date may have become)
+        // (one in the recycle bin says it as well: what changed here since comes out of there)
+        QList<const kdbx::Node *> all(entries.cbegin(), entries.cend());
+        if (const kdbx::Node *binned = own == m_logins.constEnd() ? m_places.value(pair.uuid).entry : nullptr)
+            all.prepend(binned);
+        for (const kdbx::Node *entry : std::as_const(all)) {
             for (const kdbx::Node *version : versionsOf(*entry)) {
+                earlier = earlier || isMadeOf(kdbx::field(*version, kdbx::kPassword));
                 const QByteArray password = kdbx::changedAt(*version) == pair.entryChanged && !here.altered ? kdbx::field(*version, kdbx::kPassword) : QByteArray();
                 found = found || (!password.isEmpty() && password == secret);
                 here.altered = here.altered || (!password.isEmpty() && isMadeOf(password));
@@ -411,12 +416,13 @@ QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret)
                     out = password;
             }
         }
-        here.lost = !here.altered && !found && (pair.unfit || (m_plain && secret.isEmpty())) && grassfield::apps::keptByText(secret);
+        here.lost = !here.altered && !found && (pair.unfit || (m_plain && secret.isEmpty())) && (earlier || grassfield::apps::keptByText(secret));
         // What the file has now is as good as anything then. And a new name alone does not bring an older password back.
         here.behind = here.moved && own != m_logins.constEnd() && own->changed > pair.entryChanged && kdbx::field(*own->entry, kdbx::kPassword) != out;
         if (!entries.isEmpty() && (here.lost || here.behind)) {
             kdbx::Node &entry = *entries.constFirst();
-            if (here.lost && !secret.isEmpty() && !kdbx::holds(entry, secret))
+            // (nor is it lost when the file never had it: the state of rc22 calls one a new name that a browser had saved meanwhile)
+            if (!here.altered && !found && !secret.isEmpty() && !kdbx::holds(entry, secret))
                 remember(here, entry, secret, pair.entryChanged);
             here.said = pair.entryChanged;
             here.altered = here.altered || here.lost;

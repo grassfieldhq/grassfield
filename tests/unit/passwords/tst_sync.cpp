@@ -405,6 +405,36 @@ TEST_F(SyncTest, ANewNameBringsNoOlderPasswordBack)
     }
 }
 
+// The state of rc22 says "another name" of one that a browser saved while a run wrote it, too. The other device saved a later one: what is here is in the history.
+TEST_F(SyncTest, WhatTheStateOfBeforeCallsANewName)
+{
+    const auto one = device("one"), two = device("two");
+    const QString a = two->login("https://a.example", "ana", "a1");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    two->login("https://a.example", "ana", "mine");
+    const QString path = dir.filePath(s("state-two/sync.json"));
+    QJsonObject state = QJsonDocument::fromJson(bytes(path)).object();
+    QJsonArray pairs = state.value(s("pairs")).toArray(), pair = pairs.at(0).toArray();
+    ASSERT_EQ(pair.at(1).toString(), a);
+    pair.replace(2, 0);
+    pairs.replace(0, pair);
+    state.insert(s("pairs"), pairs);
+    state.remove(s("altered"));
+    state.remove(s("unfit"));
+    write(path, QJsonDocument(state).toJson());
+    const auto again = device("two");
+    again->vault.kept = two->vault.kept;
+    one->tick();
+    one->login("https://a.example", "ana", "theirs");
+    one->go();
+    again->go();
+    elsewhere(file, [](kdbx::File &in) { EXPECT_TRUE(isAnywhere(in, "mine") && isAnywhere(in, "theirs")); });
+    one->go();
+    EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana"), s("theirs")}}));
+    EXPECT_EQ(again->logins(), one->logins());
+}
+
 // What the Vault made of one is in the history (an earlier version of Grassfield put it there), and is still not the password.
 TEST_F(SyncTest, WhatSuchAVaultMadeIsInTheHistory)
 {
@@ -692,6 +722,48 @@ TEST_F(SyncTest, AnEarlierVaultWithoutAPassword)
     one->go();
     EXPECT_EQ(one->logins(), all);
     EXPECT_EQ(two->logins(), all);
+}
+
+// Another program put it in the recycle bin, and it got another name here meanwhile, after the Vault had made nothing of its password: the bin still says what it was.
+TEST_F(SyncTest, WhatTheBinSaysToAVaultWithoutAPassword)
+{
+    const auto one = device("one"), two = device("two");
+    two->vault.text = true;
+    const QString a = two->login("https://a.example", "ana", R"(a\q1)");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    elsewhere(file, [](kdbx::File &in) {
+        const kdbx::Place place = kdbx::places(in).constFirst();
+        kdbx::setField(*place.entry, kdbx::kNotes, "a note");
+        kdbx::removeEntry(in, place, g_clock + 1);
+        EXPECT_TRUE(kdbx::places(in).constFirst().binned);
+    });
+    ASSERT_TRUE(two->vault.nextSession());
+    two->tick();
+    two->rename(a, "ana.b");
+    two->go();
+    one->go();
+    EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana.b"), s(R"(a\q1)")}}));
+}
+
+// It changes one with several "\" more than once. Renamed here, and the file is the one from before that: the entry still has the password that it was made from.
+TEST_F(SyncTest, OnTheWayInAVaultWithoutAPassword)
+{
+    const auto one = device("one"), two = device("two");
+    two->vault.text = true;
+    const QString a = two->login("https://a.example", "ana", R"(a\\\\s1)");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    const QByteArray before = bytes(file);
+    const QString b = two->rename(a, "ana.b");
+    two->go();
+    write(file, before);
+    two->rename(b, "ana.c");
+    ASSERT_TRUE(two->vault.nextSession());
+    ASSERT_EQ(two->logins().value(s("https://a.example ana.c")), s(R"(a\\s1)"));
+    two->go();
+    one->go();
+    EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana.c"), s(R"(a\\\\s1)")}}));
 }
 
 // Deleted here where this Vault had only the password from before: the later one stays in the file, and the login does not count as one that is missing.

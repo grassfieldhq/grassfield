@@ -474,6 +474,22 @@ private:
         const bool saved = std::any_of(m_saves.cbegin(), m_saves.cend(), [&](const QList<Save> &all) { return std::any_of(all.cbegin(), all.cend(), [&](const Save &one) { return one.password == password; }); });
         return saved || std::any_of(m_lost.cbegin(), m_lost.cend(), [&](const QSet<QByteArray> &all) { return isLeftOf(all, password); });
     }
+    // What such a Vault made of one from one session to the next, on the way to the last.
+    bool isNobodys(const QByteArray &password) const
+    {
+        const bool saved = std::any_of(m_saves.cbegin(), m_saves.cend(), [&](const QList<Save> &all) { return std::any_of(all.cbegin(), all.cend(), [&](const Save &one) { return one.password == password; }); });
+        return !saved && isSomebodys(password);
+    }
+    // (where logins get another name, those of a site are one)
+    QSet<QByteArray> lostOf(const QString &name) const
+    {
+        QSet<QByteArray> out = m_lost.value(name);
+        for (auto it = m_lost.cbegin(); kind.renames && it != m_lost.cend(); ++it) {
+            if (it.key().section(QLatin1Char(' '), 0, 0) == name.section(QLatin1Char(' '), 0, 0))
+                out.unite(*it);
+        }
+        return out;
+    }
     static bool isLeftOf(const QSet<QByteArray> &lost, const QByteArray &password)
     {
         return std::any_of(lost.cbegin(), lost.cend(), [&](const QByteArray &one) { return one == password || madeOf(one).contains(password); });
@@ -608,7 +624,7 @@ private:
             for (const QString &name : cloud.entryList(QDir::Files))
                 kept.unite(said(bytesOf(cloud.filePath(name))).kept);
             for (auto it = there.cbegin(); it != there.cend(); ++it) {
-                if (!kind.brief && !kept.contains(it.key()) && !wasDeleted(it.key())) {
+                if (!kind.brief && !kept.contains(it.key()) && !wasDeleted(it.key()) && !isNobodys(it.key())) {
                     tell(QStringLiteral("%1 is nowhere").arg(QString::fromLatin1(it.key())));
                     wrong.append(QStringLiteral("vanished: %1 of %2").arg(QString::fromLatin1(it.key()), it.value()));
                 }
@@ -951,7 +967,7 @@ private:
             QStringList what, names = end.keys() + has.keys();
             names.removeDuplicates();
             for (const QString &name : std::as_const(names)) {
-                if (one->vault.text && (!grassfield::apps::keptByText(end.value(name)) || (!end.contains(name) && (earlier.contains(has.value(name)) || (kind.brief && unfit.contains(name.section(QLatin1Char(' '), 0, 0))) || isLeftOf(m_lost.value(name), has.value(name))))))
+                if (one->vault.text && (!grassfield::apps::keptByText(end.value(name)) || (!end.contains(name) && (earlier.contains(has.value(name)) || (kind.brief && unfit.contains(name.section(QLatin1Char(' '), 0, 0))) || isLeftOf(lostOf(name), has.value(name))))))
                     continue; // (such a Vault has it as a browser saved it there, or an earlier one, or none)
                 // (a run that ended had to take this item away, and it got another name before the next one: a login that nobody knows, with what the Vault made of it)
                 if (one->vault.text && kind.ends && kind.renames && madeOf(has.value(name)).contains(end.value(name)))
