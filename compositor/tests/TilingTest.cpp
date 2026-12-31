@@ -130,9 +130,9 @@ TEST(Tiling, CarriedFrames) {
     const Area hidden{.box = {0, 32, 1920, 1048}, .margin = 8, .grid = {}};
     const Area shown{.box = {0, 32, 1920, 972}, .margin = 8, .grid = {}};
     const auto at        = [](Place place) { return Placement{.place = place, .layout = {}}; };
-    const auto butBottom = static_cast<uint8_t>(kAllSides & ~kSideBottom);
-    const auto butTop    = static_cast<uint8_t>(kAllSides & ~kSideTop);
-    const auto butRight  = static_cast<uint8_t>(kAllSides & ~kSideRight);
+    const auto butBottom = static_cast<uint8_t>(0U | kSideLeft | kSideRight | kSideTop);
+    const auto butTop    = static_cast<uint8_t>(0U | kSideLeft | kSideRight | kSideBottom);
+    const auto butRight  = static_cast<uint8_t>(0U | kSideLeft | kSideTop | kSideBottom);
     // Every place goes where a tile made with the new area would be, both ways (one grid step of rounding on an inner side).
     for (const auto place : {Place::Fill, Place::Left, Place::Right, Place::Top, Place::Bottom, Place::TopLeft, Place::BottomRight, Place::MiddleThird}) {
         const auto zone = zoneOf(place).value_or(Zone{});
