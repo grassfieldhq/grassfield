@@ -8,6 +8,7 @@
 #  4 a locked Vault says so and gives nothing; no prompt is asked for
 #  5 without a Secret Service the answer is "absent"
 #  7 a Vault without a password (Omarchy's own) is a text file: the app knows it, and what is written in one line without a "\\" is the same after a restart
+#    and so when only one of its keyrings is such a file
 # Needs gnome-keyring-daemon, secret-tool, dbus-run-session, gdbus and the gtest headers; SKIPs without them.
 #
 #   tests/integration/passwords_vault.sh
@@ -89,7 +90,7 @@ ok "a Vault without a password is known for one" gtest OneWithoutAPasswordIsATex
 one='MIGHAgEA_-x.eyJzaXRlIjoiYSJ9'
 printf '%s' "$one" | secret-tool store --label one -- kind one
 printf 'a\\nb' | secret-tool store --label escaped -- kind escaped
-after=('ordinary' 'end ' ' one' '  two' 'a\sb' 'a\\b' 'a\\\\b' 'a\qb' 'a\')
+after=('ordinary' 'end ' ' one' '  two' 'a\sb' 'a\\b' 'a\\\\b' 'a\qb' 'a\' '\sone' '\tone' $'\tone' $' \rone' $'end\n' $'end\r' $'end\r\n')
 for was in "${after[@]}"; do printf '%s' "$was" | secret-tool store --label after -- kind after was "$(printf '%s' "$was" | od -An -v -tx1 | tr -d ' \n')"; done
 restart
 ok "what holds none of its signs is the same after a restart" found "$one" kind one
@@ -99,6 +100,18 @@ ok "what it makes of each is what the synchronisation expects" gtest WhatATextFi
 printf x | secret-tool store --label more -- kind more
 restart
 ok "and one login later a \"\\n\" has taken every other secret with it" bash -c '[[ -z $(timeout 10 secret-tool lookup -- kind one 2>/dev/null) ]]'
+# A keyring with a password takes the new secrets, and the logins are still in the one without: what is changed there is changed in that file.
+leaves
+rm -f "$rings"/*
+printf '[keyring]\ndisplay-name=Default keyring\nctime=0\nmtime=0\nlock-on-idle=false\nlock-after=false\n' >"$rings/Default_keyring.keyring"
+printf 'Default_keyring' >"$rings/default"
+restart
+sanaga "" https://example.com ana older
+leaves
+printf 'login' >"$rings/default"
+printf 'a test password' | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1 &
+answers
+ok "one of two keyrings without a password is known too" gtest OneOfItsKeyringsHasNoPassword
 exit "$failed"
 INSIDE
 cat >"$scratch/bus.conf" <<'CONF'

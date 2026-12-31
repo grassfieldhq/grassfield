@@ -56,6 +56,19 @@ struct Device
         tick();
         return vault.keep(loginAttributes(s(site), s(user)), secret);
     }
+    // As the app does: another item with the password that the Vault gives by then, or a new one, and the synchronisation hears of it.
+    QString rename(const QString &id, const char *user, const char *password = nullptr)
+    {
+        Entry before, made;
+        const FakeVault::Kept old = vault.kept.value(id);
+        entryOf(old.item, &before);
+        tick();
+        const QString now = vault.keep(loginAttributes(before.site, s(user)), password ? QByteArray(password) : old.secret);
+        vault.kept.remove(id);
+        entryOf(vault.kept.value(now).item, &made);
+        sync.moved(before, made, password != nullptr);
+        return now;
+    }
     Problem create(const QString &path)
     {
         std::optional<Problem> out;
@@ -95,6 +108,13 @@ struct Device
     FakeVault vault;
     Sync sync;
 };
+
+// In a file: as a password, or in a history.
+bool isAnywhere(const kdbx::File &in, const char *password)
+{
+    const QList<kdbx::Place> all = kdbx::places(in);
+    return std::any_of(all.cbegin(), all.cend(), [&](const kdbx::Place &place) { return kdbx::holds(*place.entry, password); });
+}
 
 } // namespace
 
@@ -291,13 +311,11 @@ TEST_F(SyncTest, WhatSuchAVaultMadeOfAPasswordIsNoChange)
     two->tick();
     ASSERT_EQ(two->join(file), Problem::None);
     one->go();
-    EXPECT_EQ(one->logins(), all);
-
-    // What the person saves there is theirs, even when it looks like it.
-    two->login("https://b.example", "ana", "b1");
-    EXPECT_EQ(two->go().sent, 1);
-    one->go();
-    EXPECT_EQ(one->logins().value(s("https://b.example ana")), s("b1"));
+    // (nothing tells a space that the Vault took away from one that a person left out: the later one is the password, and the other one is in the history)
+    QMap<QString, QString> then = all;
+    then.insert(s("https://b.example ana"), s("b1"));
+    EXPECT_EQ(one->logins(), then);
+    elsewhere(file, [](kdbx::File &in) { EXPECT_TRUE(isAnywhere(in, " b1")); });
 
     // The Vault gets a password: what it had changed is right again.
     two->vault.text = false;
@@ -344,28 +362,267 @@ TEST_F(SyncTest, ANewNameInAVaultWithoutAPassword)
     two->vault.text = true;
     ASSERT_EQ(one->create(file), Problem::None);
     ASSERT_EQ(two->join(file), Problem::None);
-    const auto rename = [&](const QString &id, const char *user, const char *password = nullptr) {
-        Entry before, made;
-        const FakeVault::Kept old = two->vault.kept.value(id);
-        entryOf(old.item, &before);
-        two->tick();
-        const QString now = two->vault.keep(loginAttributes(before.site, s(user)), password ? QByteArray(password) : old.secret);
-        two->vault.kept.remove(id);
-        entryOf(two->vault.kept.value(now).item, &made);
-        two->sync.moved(before, made, password != nullptr);
-        return now;
-    };
     const QString a = two->login("https://a.example", "ana", R"(a\sb)"), b = two->login("https://b.example", "ana", R"(b\sb)"), c = two->login("https://c.example", "ana", " c1"), d = two->login("https://d.example", "ana", " d1");
     two->go();
     ASSERT_TRUE(two->vault.nextSession());
-    rename(rename(a, "a.b"), "ana.b"); // twice before the next run
+    two->rename(two->rename(a, "a.b"), "ana.b"); // twice before the next run
     two->login("https://b.example", "ana", "b2"); // saved, then renamed
-    rename(b, "ana.b");
-    rename(c, "ana.b", "c1"); // both at once, and it looks like what the Vault made of it
-    rename(d, "ana.b");
+    two->rename(b, "ana.b");
+    two->rename(c, "ana.b", "c1"); // both at once, and it looks like what the Vault made of it
+    two->rename(d, "ana.b");
     two->go();
     one->go();
     EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana.b"), s(R"(a\sb)")}, {s("https://b.example ana.b"), s("b2")}, {s("https://c.example ana.b"), s("c1")}, {s("https://d.example ana.b"), s(" d1")}}));
+}
+
+// Whichever Vault it is, a new name alone does not bring an older password back.
+TEST_F(SyncTest, ANewNameBringsNoOlderPasswordBack)
+{
+    for (const bool plain : {false, true}) {
+        const QString path = dir.filePath(s("cloud/")) + QString::number(plain) + s(".kdbx");
+        const auto one = device(plain ? "one-p" : "one"), two = device(plain ? "two-p" : "two");
+        two->vault.text = plain;
+        const QString a = two->login("https://a.example", "ana", "older"), b = two->login("https://b.example", "ana", "older");
+        ASSERT_EQ(two->create(path), Problem::None);
+        ASSERT_EQ(one->join(path), Problem::None);
+        one->login("https://a.example", "ana", R"(later\1)");
+        one->login("https://b.example", "ana", "later");
+        one->go();
+        if (plain) { // it stays in the file
+            two->go();
+            EXPECT_EQ(two->logins().value(s("https://a.example ana")), s("older"));
+        }
+        two->rename(a, "ana.b");
+        if (!plain)
+            two->rename(b, "ana.b");
+        two->go();
+        one->go();
+        EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana.b"), s(R"(later\1)")}, {plain ? s("https://b.example ana") : s("https://b.example ana.b"), s("later")}}));
+        EXPECT_EQ(two->logins().value(s("https://a.example ana.b")), plain ? s("older") : s(R"(later\1)"));
+        two->vault.text = false;
+        two->go();
+        EXPECT_EQ(two->logins(), one->logins());
+    }
+}
+
+// What the Vault made of one is in the history (an earlier version of Grassfield put it there), and is still not the password.
+TEST_F(SyncTest, WhatSuchAVaultMadeIsInTheHistory)
+{
+    const auto one = device("one"), two = device("two");
+    two->vault.text = true;
+    const QString a = two->login("https://a.example", "ana", R"(a\sb)"), b = two->login("https://b.example", "ana", R"(\tb)");
+    two->login("https://c.example", "ana", R"(c\sb)");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    const auto leave = [](kdbx::File &in) {
+        for (const kdbx::Place &place : kdbx::places(in)) {
+            auto older = kdbx::version(*place.entry);
+            const QByteArray password = kdbx::field(*place.entry, kdbx::kPassword);
+            kdbx::setField(*older, kdbx::kPassword, password == R"(a\sb)" ? "a b" : password == R"(c\sb)" ? "c b" : "b", true);
+            ASSERT_TRUE(kdbx::remember(in, *place.entry, std::move(older)));
+        }
+    };
+    elsewhere(file, leave);
+    ASSERT_TRUE(two->vault.nextSession());
+    ASSERT_TRUE(two->vault.nextSession());
+    ASSERT_EQ(two->logins().value(s("https://b.example ana")), s("b"));
+    two->go();
+    two->rename(a, "ana.b");
+    two->rename(b, "ana.b");
+    two->go();
+    // and off, then on again
+    two->sync.turnOff([](Problem) {});
+    ASSERT_TRUE(until([&] { return !two->sync.on() && !two->sync.running(); }));
+    two->tick();
+    for (FakeVault::Kept &kept : two->vault.kept)
+        kept.item.changed = g_clock;
+    ASSERT_EQ(two->join(file), Problem::None);
+    one->go();
+    EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana.b"), s(R"(a\sb)")}, {s("https://b.example ana.b"), s(R"(\tb)")}, {s("https://c.example ana"), s(R"(c\sb)")}}));
+}
+
+// The file has a password with a space at its start, which such a Vault never got. The person types the right one here: it is the later one, and nothing takes its
+// place later without a trace.
+TEST_F(SyncTest, WhatAPersonSavesInSuchAVaultIsTheirs)
+{
+    const auto one = device("one"), two = device("two");
+    two->vault.text = true;
+    for (const char *site : {"https://a.example", "https://b.example", "https://c.example"})
+        one->login(site, "ana", site == s("https://c.example") ? R"(a\\b)" : " hunter2");
+    ASSERT_EQ(one->create(file), Problem::None);
+    one->login("https://b.example", "ana", "second");
+    one->login("https://c.example", "ana", "second");
+    one->go();
+    ASSERT_EQ(two->join(file), Problem::None);
+    EXPECT_EQ(two->logins(), (QMap<QString, QString>{{s("https://b.example ana"), s("second")}, {s("https://c.example ana"), s("second")}}));
+    two->login("https://a.example", "ana", "hunter2");
+    two->login("https://b.example", "ana", "hunter2");
+    two->login("https://c.example", "ana", R"(a\b)");
+    two->go();
+    one->go();
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("hunter2")}, {s("https://b.example ana"), s("hunter2")}, {s("https://c.example ana"), s(R"(a\b)")}};
+    EXPECT_EQ(one->logins(), all);
+    two->vault.text = false;
+    two->go();
+    EXPECT_EQ(two->logins(), all);
+}
+
+// What looks like what such a Vault makes is nothing of the kind where every Vault has a password: an older file, or a clock that is put right, changes nothing in that.
+TEST_F(SyncTest, AVaultWithAPasswordMadeNothingOfAPassword)
+{
+    const auto one = device("one"), two = device("two");
+    one->login("https://a.example", "ana", " hunter2");
+    one->login("https://b.example", "ana", R"(a\\b)");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QByteArray before = bytes(file);
+    one->login("https://a.example", "ana", "hunter2");
+    one->login("https://b.example", "ana", R"(a\b)");
+    EXPECT_EQ(one->go().sent, 2);
+    EXPECT_EQ(two->go().received, 2);
+    write(file, before);
+    one->go();
+    two->go();
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("hunter2")}, {s("https://b.example ana"), s(R"(a\b)")}};
+    EXPECT_EQ(one->logins(), all);
+    EXPECT_EQ(two->logins(), all);
+
+    // Saved by a clock that was two hours ahead, then put right.
+    const QString id = one->login("https://c.example", "ana", R"(with\one)");
+    one->vault.kept[id].item.changed += 7200;
+    one->go();
+    one->tick();
+    one->vault.kept[id].secret = "brand-new";
+    one->vault.kept[id].item.changed = g_clock;
+    one->go();
+    EXPECT_EQ(one->logins().value(s("https://c.example ana")), s("brand-new"));
+    two->go();
+    EXPECT_EQ(two->logins().value(s("https://c.example ana")), s("brand-new"));
+}
+
+// Two people have an account of one site, and the Vault made nothing at all of both passwords: neither gets the other's.
+TEST_F(SyncTest, NobodyGetsThePasswordOfAnotherAccount)
+{
+    const auto one = device("one"), two = device("two");
+    two->vault.text = true;
+    two->login("https://a.example", "ana", "first");
+    two->login("https://a.example", "bob", R"(bob\pass)");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    const QByteArray before = bytes(file);
+    two->login("https://a.example", "ana", R"(ana\pass)");
+    two->go();
+    const QByteArray after = bytes(file);
+    ASSERT_TRUE(two->vault.nextSession());
+    ASSERT_EQ(two->logins().value(s("https://a.example ana")), QString());
+    // The file of then: nothing tells what the password was, and the one that is there is as good as anything.
+    write(file, before);
+    two->go();
+    one->go();
+    EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana"), s("first")}, {s("https://a.example bob"), s(R"(bob\pass)")}}));
+    // and when the later one is there again
+    write(file, after);
+    two->go();
+    one->go();
+    EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana"), s(R"(ana\pass)")}, {s("https://a.example bob"), s(R"(bob\pass)")}}));
+}
+
+// Deleted on another device with many others, and the person wants them back: so is the one of which only what the Vault made is left.
+TEST_F(SyncTest, BroughtBackFromAVaultWithoutAPassword)
+{
+    const auto one = device("one"), two = device("two");
+    two->vault.text = true;
+    ASSERT_EQ(two->create(file), Problem::None);
+    for (int i = 0; i < 8; ++i)
+        two->login(qPrintable(s("https://s%1.example").arg(i)), "ana", i == 0 ? " spaced" : "p");
+    two->go();
+    ASSERT_EQ(one->join(file), Problem::None);
+    ASSERT_EQ(one->logins().size(), 8);
+    ASSERT_TRUE(two->vault.nextSession());
+    one->vault.kept.removeIf([](const auto &one) { return one->item.attributes.value(s("site")).startsWith(s("https://s")); });
+    one->login("https://z.example", "ana", "z");
+    EXPECT_EQ(one->go().problem, Problem::GoneFromVault);
+    one->go(SyncPlan::Gone::Delete);
+    EXPECT_EQ(two->go().problem, Problem::GoneFromFile);
+    EXPECT_EQ(two->sync.gone(), 8);
+    two->go(SyncPlan::Gone::Restore);
+    one->go();
+    two->login("https://y.example", "ana", "y");
+    two->go();
+    one->go();
+    EXPECT_EQ(one->logins().size(), 10);
+    EXPECT_EQ(two->logins(), one->logins());
+    EXPECT_EQ(one->logins().value(s("https://s0.example ana")), s("spaced"));
+}
+
+// Typed again after the Vault had changed it, and the session ends before a run; or the Vault gets a password first.
+TEST_F(SyncTest, SavedAgainInAVaultWithoutAPassword)
+{
+    const auto one = device("one"), two = device("two");
+    two->vault.text = true;
+    two->login("https://a.example", "ana", R"(a\sb)");
+    const QString b = two->login("https://b.example", "ana", R"(b\sb)");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    ASSERT_TRUE(two->vault.nextSession());
+    two->go();
+    two->login("https://a.example", "ana", R"(a\sb)");
+    ASSERT_TRUE(two->vault.nextSession());
+    two->go();
+    one->go();
+    EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana"), s(R"(a\sb)")}, {s("https://b.example ana"), s(R"(b\sb)")}}));
+    two->rename(b, "ana.b");
+    two->vault.text = false;
+    two->go();
+    one->go();
+    EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana"), s(R"(a\sb)")}, {s("https://b.example ana.b"), s(R"(b\sb)")}}));
+    EXPECT_EQ(two->logins(), one->logins());
+}
+
+// It settles: nothing is read or written when nothing changed, one session after the other; and an earlier version of Grassfield can read what is kept of it.
+TEST_F(SyncTest, AVaultWithoutAPasswordIsQuiet)
+{
+    const auto one = device("one"), two = device("two");
+    two->vault.text = true;
+    two->login("https://a.example", "ana", "older");
+    two->login("https://b.example", "ana", R"(b\sb)");
+    two->login("https://c.example", "ana", R"(c\qc)");
+    one->login("https://a.example", "ana", R"(a\sa)");
+    one->login("https://d.example", "ana", " d");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    one->go();
+    for (int session = 0; session < 3; ++session) {
+        ASSERT_TRUE(two->vault.nextSession());
+        const QByteArray before = bytes(file);
+        two->vault.log.clear();
+        two->go();
+        EXPECT_TRUE(two->vault.log.isEmpty()) << qPrintable(two->vault.log.join(QLatin1Char(' ')));
+        EXPECT_EQ(bytes(file), before);
+        elsewhere(file, [](kdbx::File &) {});
+        const QByteArray theirs = bytes(file);
+        const auto report = two->go();
+        EXPECT_EQ(report.sent + report.received + report.removed, 0);
+        EXPECT_EQ(bytes(file), theirs);
+        two->vault.log.clear();
+        two->go();
+        EXPECT_TRUE(two->vault.log.isEmpty());
+    }
+    const QJsonObject state = QJsonDocument::fromJson(bytes(dir.filePath(s("state-two/sync.json")))).object();
+    const QJsonArray pairs = state.value(s("pairs")).toArray();
+    EXPECT_EQ(pairs.size(), 3);
+    EXPECT_TRUE(std::all_of(pairs.cbegin(), pairs.cend(), [](const QJsonValue &pair) { return pair.toArray().size() == 8; }));
+    EXPECT_EQ(state.value(s("altered")).toArray().size(), 2);
+    EXPECT_EQ(state.value(s("unfit")).toInt(), 4);
+    two->vault.text = false;
+    one->go();
+    two->go();
+    EXPECT_EQ(two->logins(), one->logins());
+    EXPECT_EQ(one->logins().value(s("https://c.example ana")), s(R"(c\qc)"));
+    two->vault.log.clear();
+    two->go();
+    EXPECT_TRUE(two->vault.log.isEmpty());
+    EXPECT_EQ(QJsonDocument::fromJson(bytes(dir.filePath(s("state-two/sync.json")))).object().value(s("altered")).toArray().size(), 0);
 }
 
 // The Vault made another password of one, and then a file from before that one comes back: what the Vault has is nobody's password. It is only kept.
@@ -400,6 +657,41 @@ TEST_F(SyncTest, WhatSuchAVaultMadeOfOneThatTheFileLost)
     one->go();
     two->go();
     EXPECT_EQ(two->logins().value(s("https://b.example ana")), s("b3"));
+}
+
+// The keyring of an earlier day, where the login was another item, with what that Vault made of its password since; and one of which it left nothing at all.
+TEST_F(SyncTest, AnEarlierVaultWithoutAPassword)
+{
+    const auto one = device("one"), two = device("two");
+    two->vault.text = true;
+    const QString a = two->login("https://a.example", "ana", R"(a\q1)"), b = two->login("https://b.example", "ana", R"(b\s1)");
+    two->login("https://c.example", "ana", "c1");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    const auto earlier = two->vault.kept;
+    two->vault.kept.remove(a);
+    two->vault.kept.remove(b);
+    two->login("https://a.example", "ana", "a2");
+    two->login("https://b.example", "ana", "b2");
+    two->go();
+    one->go();
+    two->vault.kept = earlier;
+    ASSERT_TRUE(two->vault.nextSession());
+    ASSERT_EQ(two->logins(), (QMap<QString, QString>{{s("https://a.example ana"), QString()}, {s("https://b.example ana"), s("b 1")}, {s("https://c.example ana"), s("c1")}}));
+    two->go();
+    one->go();
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("a2")}, {s("https://b.example ana"), s("b2")}, {s("https://c.example ana"), s("c1")}};
+    EXPECT_EQ(one->logins(), all);
+    EXPECT_EQ(two->logins(), all);
+
+    // A browser saves it, and the session ends before a run: nobody can tell what it was, and the one that the file has is better than none.
+    two->login("https://c.example", "ana", R"(c\q2)");
+    ASSERT_TRUE(two->vault.nextSession());
+    ASSERT_EQ(two->logins().value(s("https://c.example ana")), QString());
+    EXPECT_EQ(two->go().sent, 0);
+    one->go();
+    EXPECT_EQ(one->logins(), all);
+    EXPECT_EQ(two->logins(), all);
 }
 
 // Deleted here where this Vault had only the password from before: the later one stays in the file, and the login does not count as one that is missing.

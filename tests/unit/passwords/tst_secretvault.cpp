@@ -237,6 +237,12 @@ TEST(VaultText, ItsFilesSayWhetherTheVaultHasAPassword)
     EXPECT_TRUE(vaultIsText());
     write("default", "../keyrings/login");
     EXPECT_FALSE(vaultIsText());
+    // An item says which one it is in.
+    EXPECT_EQ(keyringOf(s("/org/freedesktop/secrets/collection/Default_5fkeyring/12")), s("Default_keyring"));
+    EXPECT_EQ(keyringOf(s("/org/freedesktop/secrets/collection/_c3_a9t_c3_a9/1")), s("été"));
+    EXPECT_EQ(keyringOf(s("/org/kde/wallet/1")), QString());
+    EXPECT_TRUE(keyringIsText(s("Default_keyring")) && keyringIsText(s("login")));
+    EXPECT_FALSE(keyringIsText(s("other")) || keyringIsText(s("../keyrings/login")) || keyringIsText(QString()));
     before.isNull() ? qunsetenv("XDG_DATA_HOME") : qputenv("XDG_DATA_HOME", before);
 }
 
@@ -269,8 +275,22 @@ TEST_F(RealVault, WhatATextFileMakesOfASecret)
         EXPECT_TRUE(now == before || grassfield::apps::madeByText(before, now)) << before.constData();
         changed += now != before, ++seen;
     }
-    EXPECT_EQ(seen, 9);
-    EXPECT_EQ(changed, 7);
+    EXPECT_EQ(seen, 16);
+    EXPECT_EQ(changed, 14);
+}
+
+TEST_F(RealVault, OneOfItsKeyringsHasNoPassword)
+{
+    EXPECT_FALSE(grassfield::apps::vaultIsText());
+    bool done = false;
+    qsizetype items = 0;
+    vault.list(searches(), [&](Result, const Vault::Contents &contents) {
+        items = contents.items.size();
+        done = true;
+    });
+    wait(done);
+    EXPECT_EQ(items, 1);
+    EXPECT_TRUE(vault.plain());
 }
 
 TEST_F(RealVault, ALockedVaultGivesNothing)

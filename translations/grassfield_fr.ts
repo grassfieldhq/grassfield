@@ -11298,14 +11298,14 @@
         </translation>
     </message>
     <message>
-        <source>1 password holds “%1” or starts with a space. The Vault of this computer has no password of its own and would change it, so it stays in the file: here it is missing, or may be an older one.</source>
-        <translation>1 mot de passe contient «&#xa0;%1&#xa0;» ou commence par une espace. Le Coffre de cet ordinateur n’a pas de mot de passe à lui et le changerait&#xa0;: il reste donc dans le fichier. Ici, il manque, ou c’est peut-être un plus ancien.</translation>
+        <source>1 password holds “%1” or starts with a space. The Vault of this computer has no password of its own and would change it, so it stays in the file: what is here may be missing, older or changed.</source>
+        <translation>1 mot de passe contient «&#xa0;%1&#xa0;» ou commence par une espace. Le Coffre de cet ordinateur n’a pas de mot de passe à lui et le changerait&#xa0;: il reste donc dans le fichier. Ici, il peut manquer, être plus ancien ou avoir changé.</translation>
     </message>
     <message numerus="yes">
-        <source>%n passwords hold “%1” or start with a space. The Vault of this computer has no password of its own and would change them, so they stay in the file: here they are missing, or may be older ones.</source>
+        <source>%n passwords hold “%1” or start with a space. The Vault of this computer has no password of its own and would change them, so they stay in the file: what is here may be missing, older or changed.</source>
         <translation>
-            <numerusform>%n mot de passe contient «&#xa0;%1&#xa0;» ou commence par une espace. Le Coffre de cet ordinateur n’a pas de mot de passe à lui et le changerait&#xa0;: il reste donc dans le fichier. Ici, il manque, ou c’est peut-être un plus ancien.</numerusform>
-            <numerusform>%n mots de passe contiennent «&#xa0;%1&#xa0;» ou commencent par une espace. Le Coffre de cet ordinateur n’a pas de mot de passe à lui et les changerait&#xa0;: ils restent donc dans le fichier. Ici, ils manquent, ou ce sont peut-être de plus anciens.</numerusform>
+            <numerusform>%n mot de passe contient «&#xa0;%1&#xa0;» ou commence par une espace. Le Coffre de cet ordinateur n’a pas de mot de passe à lui et le changerait&#xa0;: il reste donc dans le fichier. Ici, il peut manquer, être plus ancien ou avoir changé.</numerusform>
+            <numerusform>%n mots de passe contiennent «&#xa0;%1&#xa0;» ou commencent par une espace. Le Coffre de cet ordinateur n’a pas de mot de passe à lui et les changerait&#xa0;: ils restent donc dans le fichier. Ici, ils peuvent manquer, être plus anciens ou avoir changé.</numerusform>
         </translation>
     </message>
     <message>

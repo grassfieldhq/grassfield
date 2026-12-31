@@ -25,7 +25,7 @@ struct Pair
     qint64 entryPlaced = 0; // a deletion from before is no news
     bool asked = false; // it is gone from one side with others, and the person has not answered yet
     bool named = false; // it is one of those that the question counts: an answer to delete is for these alone
-    bool unfit = false; // its password is one that a Vault without a password changes from one session to the next
+    bool unfit = false; // the Vault has no password, and changes the one that is there from one session to the next
 
     static constexpr qint64 kRenamed = 0; // the app gave it another name, with the password that is known
     static constexpr qint64 kSaved = 1; // it may have another password too
@@ -117,9 +117,11 @@ private:
         bool deleted = false; // the entry of the pair was, up to what is known of it
         bool elsewhere = false; // the entry of the pair has another name now
         bool needsFile = false;
+        bool back = false; // the entry of the pair was deleted, and the person wants it back
         bool altered = false; // the Vault made another password of the one that it had
-        qint64 said = 0; // the date of what is here, for the file
         bool lost = false; // so it did, and the file does not have that one: what is here is nobody's password
+        bool behind = false; // the entry of the pair has a later password: only the name is news here
+        qint64 said = 0; // the date of what is here, for the file
         Fate fate = Compare;
     };
 
@@ -127,13 +129,13 @@ private:
     bool isThere(const QString &uuid) const;
     QString accountOf(const FileLogin &login) const;
     static bool isLater(const FileLogin &a, const FileLogin &b);
-    QByteArray asInFile(Here &here, const QByteArray &secret) const;
+    QByteArray asInFile(Here &here, const QByteArray &secret);
     void meet(Here &here, const QByteArray &secret);
     void edit(kdbx::Node &entry, const Entry &item, const QByteArray &secret, qint64 when);
     void remember(Here &here, kdbx::Node &entry, const QByteArray &secret, qint64 when);
     void leaveFile();
     void fold();
-    void follow(const QHash<QString, QByteArray> &secrets);
+    void follow(const QHash<QString, QByteArray> &secrets, const QHash<QString, QByteArray> &given);
 
     kdbx::File &m_file;
     qint64 m_now;

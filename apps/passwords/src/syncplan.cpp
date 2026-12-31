@@ -246,6 +246,7 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         goneFromFile += waits;
         here.pair.asked = here.pair.named = waits;
         here.deleted = gone != Gone::Restore;
+        here.back = !here.deleted;
         here.fate = waits ? Here::Wait : here.deleted ? Here::Go : Here::Compare;
     }
     // The Vault does not say what was deleted in it: a login is there or it is not, and one that is made again, or comes from an earlier day, lacks some too.
@@ -352,33 +353,25 @@ QStringList SyncPlan::needed() const
 void SyncPlan::run(const QHash<QString, QByteArray> &given)
 {
     QHash<QString, QByteArray> secrets = given;
+    QStringList others; // those that are not what the Vault gave
     for (auto here = m_here.begin(); here != m_here.end(); ++here) {
         if (here->fate != Here::Compare)
             continue;
         const auto secret = secrets.find(here.key());
-        if (secret != secrets.end())
+        if (secret != secrets.end()) {
             *secret = asInFile(*here, *secret);
-        if (here->lost) {
-            // What the file has now is as good as anything: the Vault gets it, and tells the file nothing but a new name. (What it had is in the history, for whoever can
-            // tell the password from it.)
-            const QString newest = m_newest.value(keyOf(here->item)), own = m_logins.contains(here->pair.uuid) ? here->pair.uuid : newest;
-            if (own.isEmpty()) {
-                here->fate = Here::Keep;
-                continue;
-            }
-            kdbx::Node &entry = *m_logins.value(own).entry;
-            if (!secret->isEmpty())
-                remember(*here, entry, *secret, here->pair.entryChanged);
-            here->said = here->pair.entryChanged;
-            *secret = kdbx::field(entry, kdbx::kPassword);
-            here->altered = true;
-            if (!here->moved)
-                continue;
+            if (here->altered || here->behind)
+                others.append(here.key());
+        }
+        // (nobody can tell the password from what the Vault made of it: an entry that is only missing stays so, another device may have it)
+        if (here->lost && !here->altered && !here->back) {
+            here->fate = Here::Keep;
+            continue;
         }
         // (it went away while the passwords were read; or no browser would fill it from the file: an empty password, one on two lines)
         if (secret == secrets.constEnd() || secret->isEmpty() || !kdbx::writable(QString::fromUtf8(*secret)))
             here->fate = Here::Leave;
-        else
+        else if (!here->lost || here->back || here->moved)
             meet(*here, *secret);
     }
     leaveFile();
@@ -386,41 +379,69 @@ void SyncPlan::run(const QHash<QString, QByteArray> &given)
     if (m_older && fileChanged)
         kdbx::touch(m_file, m_now);
     fold();
-    follow(secrets);
+    follow(secrets, given);
+    for (const QString &item : std::as_const(others))
+        wipe(secrets[item]);
 }
 
-// What the Vault had, when it made another password of it (keptByText()): the version of the entry that this one comes from. Not one that a person saved here since
-// the last time, which is theirs whatever it looks like. (A Vault that has a password now changes nothing any more, but still has what it made before.)
-QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret) const
+// What the Vault had, when it made another password of it (keptByText()), and what is news in it. Nothing goes away for that: what a person may have typed is in
+// the history of the entry before anything takes its place.
+QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret)
 {
-    // (a new name without a new password, Sync::moved(), is one that the person did not save)
-    if (here.known ? here.moved && (here.pair.itemChanged != Pair::kRenamed || !m_plain) : !m_plain)
-        return secret;
-    QStringList entries{m_newest.value(keyOf(here.item))};
-    if (here.known)
-        entries.prepend(here.pair.uuid);
-    // (its entry may have become one with another, or the name of its item is another one since)
-    if (here.known && here.pair.unfit) {
-        for (auto login = m_logins.cbegin(); login != m_logins.cend(); ++login) {
-            if (login->site == siteOf(here.item.site) && login->profile == here.item.profile)
-                entries.append(login.key());
+    const Pair &pair = here.pair;
+    const auto own = here.known ? m_logins.constFind(pair.uuid) : m_logins.constEnd(), newest = m_logins.constFind(m_newest.value(keyOf(here.item)));
+    QList<kdbx::Node *> entries;
+    for (const auto &login : {own, newest}) {
+        if (login != m_logins.constEnd() && !entries.contains(login->entry))
+            entries.append(login->entry);
+    }
+    const auto isMadeOf = [&](const QByteArray &password) { return !grassfield::apps::keptByText(password) && grassfield::apps::madeByText(password, secret); };
+
+    // An item that did not change since the last time, or its name alone, has what the file said then: the version of that very date, and no other one that looks
+    // like it. (A Vault that has a password now changes nothing any more, but still has what it made before.)
+    if (here.known && !here.old && (!here.moved || pair.itemChanged == Pair::kRenamed)) {
+        QByteArray out = secret;
+        bool found = false;
+        for (const kdbx::Node *entry : std::as_const(entries)) {
+            for (const kdbx::Node *version : versionsOf(*entry)) {
+                const QByteArray password = kdbx::changedAt(*version) == pair.entryChanged && !here.altered ? kdbx::field(*version, kdbx::kPassword) : QByteArray();
+                found = found || (!password.isEmpty() && password == secret);
+                here.altered = here.altered || (!password.isEmpty() && isMadeOf(password));
+                if (here.altered && !password.isEmpty())
+                    out = password;
+            }
+        }
+        here.lost = !here.altered && !found && (pair.unfit || (m_plain && secret.isEmpty())) && grassfield::apps::keptByText(secret);
+        // What the file has now is as good as anything then. And a new name alone does not bring an older password back.
+        here.behind = here.moved && own != m_logins.constEnd() && own->changed > pair.entryChanged && kdbx::field(*own->entry, kdbx::kPassword) != out;
+        if (!entries.isEmpty() && (here.lost || here.behind)) {
+            kdbx::Node &entry = *entries.constFirst();
+            if (here.lost && !secret.isEmpty() && !kdbx::holds(entry, secret))
+                remember(here, entry, secret, pair.entryChanged);
+            here.said = pair.entryChanged;
+            here.altered = here.altered || here.lost;
+            out = kdbx::field(entry, kdbx::kPassword);
+        }
+        return out;
+    }
+
+    // One that was saved since, or that is of an earlier day. It is the one of the file only when this Vault would make it of what the entry says now, or said in
+    // the days of that Vault. (A person who leaves out the space at the start of a password meant to.)
+    const bool old = here.old || here.later > 0;
+    for (kdbx::Node *entry : m_plain ? entries : QList<kdbx::Node *>()) {
+        for (const kdbx::Node *version : versionsOf(*entry)) {
+            const QByteArray password = version == entry || old ? kdbx::field(*version, kdbx::kPassword) : QByteArray();
+            if (!(old || password.contains('\\')) || !isMadeOf(password))
+                continue;
+            if (!secret.isEmpty() && !kdbx::holds(*entry, secret))
+                remember(here, *entry, secret, kdbx::changedAt(*entry) - 1);
+            here.altered = true;
+            return password;
         }
     }
-    for (const QString &uuid : std::as_const(entries)) {
-        const auto login = m_logins.constFind(uuid);
-        if (login == m_logins.constEnd())
-            continue;
-        if (!secret.isEmpty() && kdbx::holds(*login->entry, secret))
-            return secret;
-        for (const kdbx::Node *version : versionsOf(*login->entry)) {
-            const QByteArray password = kdbx::field(*version, kdbx::kPassword);
-            here.altered = !grassfield::apps::keptByText(password) && grassfield::apps::madeByText(password, secret);
-            if (here.altered)
-                return password;
-        }
-    }
-    here.lost = here.known && here.pair.unfit && grassfield::apps::keptByText(secret);
-    return secret;
+    // (no password at all is what such a Vault leaves of one, and nobody's)
+    here.altered = m_plain && secret.isEmpty() && !entries.isEmpty();
+    return here.altered ? kdbx::field(*entries.constFirst(), kdbx::kPassword) : secret;
 }
 
 // What the Vault says of a login, in the file: as the entry when it is the later one, else in its history.
@@ -487,7 +508,7 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     // (nor is the date of its item the one of its password: a run may have written it, when an earlier one of these Vaults was here)
     const bool written = !here.known && here.later > 0 && holds;
     const qint64 when = written ? std::min(changed, here.later - 1) : !here.known ? changed : before ? std::max(std::min(changed, pair.entryChanged - 1), atLeast) : here.moved || here.old ? std::max(changed, pair.entryChanged + 1) : pair.entryChanged;
-    here.said = when;
+    here.said = here.behind ? pair.entryChanged : when;
     if (!login) {
         // (a deletion that another copy still tells of covers what was there before its date)
         const qint64 went = m_gone.value(pair.uuid), placed = went > std::max(when, pair.entryPlaced) ? went : pair.entryPlaced;
@@ -636,13 +657,20 @@ void SyncPlan::fold()
 }
 
 // The file says what the Vault has.
-void SyncPlan::follow(const QHash<QString, QByteArray> &secrets)
+void SyncPlan::follow(const QHash<QString, QByteArray> &secrets, const QHash<QString, QByteArray> &given)
 {
     QHash<QString, QString> itemOf; // entry -> the item it had
     for (auto here = m_here.cbegin(); here != m_here.cend(); ++here) {
         if (here->known && here->fate == Here::Compare)
             itemOf.insert(here->pair.uuid, here.key());
     }
+    // One whose password stays in the file alone, with what is here instead: they are one login all the same, up to the version that is here. Deleted there, it
+    // goes from here, and deleted here, the later one stays there.
+    const auto tie = [&](const FileLogin &login, const QString &item) {
+        const Here &here = m_here[item];
+        const bool changes = here.altered || !grassfield::apps::keptByText(given.value(item));
+        (m_written.contains(login.uuid) || here.needsFile ? waiting : settled).append({login.uuid, item, here.item.changed, std::min(here.said, login.changed - 1), here.item.made, login.placed, false, false, changes});
+    };
     QSet<QString> done;
     for (auto name = m_newest.cbegin(); name != m_newest.cend(); ++name) {
         const FileLogin login = m_logins.value(name.value());
@@ -656,15 +684,13 @@ void SyncPlan::follow(const QHash<QString, QByteArray> &secrets)
             if (here.fate != Here::Compare && here.fate != Here::Quiet)
                 continue;
             done.insert(item);
-            if (here.fate == Here::Quiet || (secrets.value(item) == password && !(here.altered && fits))) {
-                (m_written.contains(login.uuid) ? waiting : settled).append({login.uuid, item, here.item.changed, login.changed, here.item.made, login.placed, false, false, !grassfield::apps::keptByText(password)});
+            if (here.fate == Here::Quiet || (secrets.value(item) == password && !here.behind && !(here.altered && fits))) {
+                (m_written.contains(login.uuid) || here.needsFile ? waiting : settled).append({login.uuid, item, here.item.changed, login.changed, here.item.made, login.placed, false, false, !fits});
             } else if (fits) {
                 writes.append({login.uuid, item, here.item.changed, {}, password, here.needsFile, login.changed, login.placed});
                 ++received;
             } else {
-                // They are one login all the same, up to the version that is here: deleted there, it goes from here, and deleted here, the later one stays there.
-                const bool own = !grassfield::apps::keptByText(secrets.value(item));
-                (m_written.contains(login.uuid) || here.needsFile ? waiting : settled).append({login.uuid, item, here.item.changed, std::min(here.said, login.changed - 1), here.item.made, login.placed, false, false, own});
+                tie(login, item);
             }
             continue;
         }
@@ -674,9 +700,11 @@ void SyncPlan::follow(const QHash<QString, QByteArray> &secrets)
         bool needsFile = false;
         item = itemOf.value(login.uuid);
         if (!fits) {
-            // (not here, nor was it deleted here: without this the login would count as one that is missing for ever)
+            // (under the name that it has here; and one that is not here, nor was deleted here, would count as one that is missing for ever)
             if (item.isEmpty())
                 letGo.insert(login.uuid);
+            else if (!done.contains(item))
+                tie(login, item);
             done.insert(item);
             continue;
         }

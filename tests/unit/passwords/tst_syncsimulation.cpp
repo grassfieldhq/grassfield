@@ -204,6 +204,7 @@ private:
         QByteArray password;
         qint64 time = 0;
         bool phone = false;
+        bool renamed = false; // no new password, only a new name
     };
     struct Deletion
     {
@@ -253,15 +254,22 @@ private:
         Entry entry;
         return entryOf(one.item, &entry) && entry.kind == QLatin1String("login");
     }
-    // What a Vault without a password made of one is that one.
-    QByteArray meant(const QByteArray &password) const { return m_made.value(password, password); }
-    QMap<QString, QByteArray> logins(const Device &one) const
+    // What a Vault without a password made of one is that one. `there`: only those that can be read there.
+    static QMap<QString, QByteArray> logins(const Device &one, bool there = false)
     {
         QMap<QString, QByteArray> out;
         for (const FakeVault::Kept &kept : one.vault.kept) {
-            if (isLogin(kept))
-                out.insert(nameOf(kept.item.attributes), meant(kept.secret));
+            if (isLogin(kept) && (!there || kept.secret == kept.was))
+                out.insert(nameOf(kept.item.attributes), kept.was);
         }
+        return out;
+    }
+    // Everything that such a Vault makes of one, from one session to the next.
+    static QList<QByteArray> madeOf(QByteArray password)
+    {
+        QList<QByteArray> out;
+        for (QByteArray then = grassfield::apps::readByText(password); then != password; password = then, then = grassfield::apps::readByText(password))
+            out.append(then);
         return out;
     }
     void saw(Device &one)
@@ -275,22 +283,36 @@ private:
         const QByteArray name = "p" + QByteArray::number(++m_passwords);
         if (!kind.plain || m_random.bounded(2) == 0)
             return name;
-        // (each of them is another one after a session, and none is what became of another; a "\n" would end the Vault where a browser saved it)
-        const QByteArray out = m_random.bounded(2) == 0 ? "  " + name : name + "\\s1";
-        for (QByteArray now = out, then = grassfield::apps::readByText(now); then != now; now = then, then = grassfield::apps::readByText(now))
-            m_made.insert(then, out);
-        return out;
+        // (each of them is another one after a session; the last one becomes "", as all of its kind do. A "\n" would end the Vault where a browser saved it.)
+        return QList<QByteArray>{"  " + name, name + "\\s1", name + "\\\\\\\\s1", name + "\\q1"}.at(m_random.bounded(4));
     }
-    // Somebody logs out and in again. (What the Vault changes before a run has read it, nobody knows any more: the runs of the session come first.)
+    // Somebody logs out and in again. What the Vault changes before a run has read it nobody knows any more: what it made of it is the password then, or there is
+    // none at all, and the runs of the session come first.
     void session(Device &one)
     {
-        const QSet<QByteArray> kept = said(bytesOf(main(one))).kept;
+        const QDir cloud(one.folder + QStringLiteral("/cloud"));
+        QSet<QByteArray> kept;
+        for (const QString &name : cloud.entryList(QDir::Files))
+            kept.unite(said(bytesOf(cloud.filePath(name))).kept);
+        const auto isNews = [&](const FakeVault::Kept &login) { return !grassfield::apps::keptByText(login.secret) && login.secret == login.was && !kept.contains(login.was); };
+        const bool all = m_random.bounded(2) == 0;
         for (const FakeVault::Kept &login : std::as_const(one.vault.kept)) {
-            if (!grassfield::apps::keptByText(login.secret) && !kept.contains(meant(login.secret)))
+            if (isNews(login) && (!all || grassfield::apps::readByText(login.secret).isEmpty()))
                 return;
+        }
+        for (FakeVault::Kept &login : one.vault.kept) {
+            if (!isNews(login) || !isLogin(login))
+                continue;
+            const QString name = nameOf(login.item.attributes);
+            const QByteArray now = grassfield::apps::readByText(login.secret);
+            m_lost[name].insert(login.was);
+            m_over[login.was].insert(now);
+            m_saves[name].append({now, login.item.changed});
+            login.was = now;
         }
         if (!one.vault.nextSession())
             wrong.append(QStringLiteral("the Vault is gone"));
+        saw(one);
         start(one);
         tell(QStringLiteral("%1 has another session").arg(numberOf(one)));
     }
@@ -305,8 +327,10 @@ private:
     void saveNow(Device &one, const QString &site)
     {
         const Attributes attributes = loginAttributes(site, QStringLiteral("ana"));
-        const QByteArray password = next();
         const QByteArray before = logins(one).value(nameOf(attributes));
+        // (somebody may leave out what such a Vault would, on any device a space at the start)
+        const QByteArray without = kind.plain && !grassfield::apps::keptByText(before) && (before.startsWith(' ') || !one.vault.text) ? grassfield::apps::readByText(before) : QByteArray();
+        const QByteArray password = !without.isEmpty() && m_random.bounded(4) == 0 ? without : next();
         if (!before.isEmpty())
             m_over[before].insert(password);
         const QString id = one.vault.keep(attributes, password);
@@ -350,10 +374,10 @@ private:
         const FakeVault::Kept old = one.vault.kept.value(id);
         const QString user = QStringLiteral("bob%1").arg(m_random.bounded(2));
         const Attributes attributes = loginAttributes(old.item.attributes.value(QStringLiteral("site")), user);
-        const QByteArray password = meant(old.secret);
         if (logins(one).contains(nameOf(attributes)))
             return;
         const QString now = one.vault.keep(attributes, old.secret);
+        one.vault.kept[now].was = old.was;
         one.vault.kept.remove(id);
         Entry entry, before;
         entryOf(old.item, &before);
@@ -362,7 +386,7 @@ private:
         // (for whoever has the old name, it is gone; the new one has its password)
         const QString was = nameOf(old.item.attributes);
         m_deletions[was].append({m_time + one.late, one.seen.value(was)});
-        m_saves[nameOf(attributes)].append({password, one.vault.kept.value(now).item.changed});
+        m_saves[nameOf(attributes)].append({old.was, one.vault.kept.value(now).item.changed, false, true});
         saw(one);
         tell(QStringLiteral("%1 renames %2 to %3").arg(numberOf(one)).arg(nameOf(old.item.attributes), user));
     }
@@ -444,12 +468,22 @@ private:
         }
         return false;
     }
+    // Somebody saved it, or it is all that is left of one.
+    bool isSomebodys(const QByteArray &password) const
+    {
+        const bool saved = std::any_of(m_saves.cbegin(), m_saves.cend(), [&](const QList<Save> &all) { return std::any_of(all.cbegin(), all.cend(), [&](const Save &one) { return one.password == password; }); });
+        return saved || std::any_of(m_lost.cbegin(), m_lost.cend(), [&](const QSet<QByteArray> &all) { return isLeftOf(all, password); });
+    }
+    static bool isLeftOf(const QSet<QByteArray> &lost, const QByteArray &password)
+    {
+        return std::any_of(lost.cbegin(), lost.cend(), [&](const QByteArray &one) { return one == password || madeOf(one).contains(password); });
+    }
     // What a file says: the logins, and every password that is in it or was.
     struct Said
     {
         QMap<QByteArray, QString> has;
         QSet<QByteArray> kept;
-        QStringList altered; // an entry had the right one, and says what a Vault made of it
+        QList<QPair<QString, QByteArray>> altered; // an entry had the right one, and says what a Vault makes of it
     };
     const Said &said(const QByteArray &bytes)
     {
@@ -459,15 +493,17 @@ private:
         Said out;
         if (const auto file = opened(bytes)) {
             for (const kdbx::Place &place : kdbx::places(*file)) {
-                out.kept.insert(meant(kdbx::field(*place.entry, kdbx::kPassword)));
-                if (const auto made = m_made.constFind(kdbx::field(*place.entry, kdbx::kPassword)); made != m_made.constEnd() && kdbx::holds(*place.entry, *made))
-                    out.altered.append(nameOf(*place.entry));
+                const QByteArray password = kdbx::field(*place.entry, kdbx::kPassword);
+                out.kept.insert(password);
                 if (place.usable)
-                    out.has.insert(meant(kdbx::field(*place.entry, kdbx::kPassword)), nameOf(*place.entry));
+                    out.has.insert(password, nameOf(*place.entry));
                 if (const kdbx::Node *history = place.entry->child(L("History"))) {
                     for (const auto &version : history->children) {
-                        out.kept.insert(meant(kdbx::field(*version, kdbx::kPassword)));
-                        m_over[kdbx::field(*version, kdbx::kPassword)].insert(kdbx::field(*place.entry, kdbx::kPassword));
+                        const QByteArray before = kdbx::field(*version, kdbx::kPassword);
+                        out.kept.insert(before);
+                        m_over[before].insert(password);
+                        if (madeOf(before).contains(password))
+                            out.altered.append({nameOf(*place.entry), password});
                     }
                 }
             }
@@ -552,13 +588,13 @@ private:
         const QDir cloud(one.folder + QStringLiteral("/cloud"));
         // (what the Vault made of one, when a file from before took the place of the one that had it: no program can tell that password any more)
         for (const FakeVault::Kept &kept : std::as_const(one.vault.kept)) {
-            if (const auto made = m_made.constFind(kept.secret); made != m_made.constEnd() && !isThere(one, *made))
-                m_lost[nameOf(kept.item.attributes)].insert(*made);
+            if (kept.secret != kept.was && !isThere(one, kept.was))
+                m_lost[nameOf(kept.item.attributes)].insert(kept.was);
         }
         QMap<QByteArray, QString> there; // password -> login, wherever it is
         const auto takeStock = [&] {
             there.clear();
-            const QMap<QString, QByteArray> had = logins(one);
+            const QMap<QString, QByteArray> had = logins(one, true);
             for (auto it = had.cbegin(); it != had.cend(); ++it)
                 there.insert(it.value(), it.key());
             for (const QString &name : cloud.entryList(QDir::Files))
@@ -566,7 +602,7 @@ private:
         };
         takeStock();
         const auto nothingVanished = [&] {
-            const QMap<QString, QByteArray> has = logins(one);
+            const QMap<QString, QByteArray> has = logins(one, true);
             QSet<QByteArray> kept(has.cbegin(), has.cend());
             // (a copy that is still there still has what it says)
             for (const QString &name : cloud.entryList(QDir::Files))
@@ -661,8 +697,10 @@ private:
         ++runs;
 
         nothingVanished();
-        for (const QString &name : said(bytesOf(main(one))).altered)
-            wrong.append(QStringLiteral("altered: %1").arg(name));
+        for (const auto &[name, password] : said(bytesOf(main(one))).altered) {
+            if (!isSomebodys(password))
+                wrong.append(QStringLiteral("altered: %1 is %2").arg(name, QString::fromLatin1(password)));
+        }
         one.before.append(bytesOf(main(one)));
         // (what a process that ended had just written, nobody knows of)
         if (!ended)
@@ -913,8 +951,11 @@ private:
             QStringList what, names = end.keys() + has.keys();
             names.removeDuplicates();
             for (const QString &name : std::as_const(names)) {
-                if (one->vault.text && (!grassfield::apps::keptByText(end.value(name)) || (!end.contains(name) && (earlier.contains(has.value(name)) || (kind.brief && unfit.contains(name.section(QLatin1Char(' '), 0, 0))) || m_lost.value(name).contains(has.value(name))))))
+                if (one->vault.text && (!grassfield::apps::keptByText(end.value(name)) || (!end.contains(name) && (earlier.contains(has.value(name)) || (kind.brief && unfit.contains(name.section(QLatin1Char(' '), 0, 0))) || isLeftOf(m_lost.value(name), has.value(name))))))
                     continue; // (such a Vault has it as a browser saved it there, or an earlier one, or none)
+                // (a run that ended had to take this item away, and it got another name before the next one: a login that nobody knows, with what the Vault made of it)
+                if (one->vault.text && kind.ends && kind.renames && madeOf(has.value(name)).contains(end.value(name)))
+                    continue;
                 if (areTwins(name, has.value(name), end.value(name)))
                     twins += has.value(name) != end.value(name);
                 else if (has.value(name) != end.value(name))
@@ -940,37 +981,70 @@ private:
             filed.insert(it.key(), areTwins(it.key(), it->first(), end.value(it.key())) ? end.value(it.key()) : it->first());
         if (wrong.isEmpty() && std::all_of(there.cbegin(), there.cend(), [](const QByteArrayList &one) { return one.size() == 1; }) && filed != end)
             wrong.append(QStringLiteral("differs: the file"));
+        // A new name is no new password: the newest one that was saved for a site is still the password of one of its logins.
+        if (kind.renames && !kind.clocks && !kind.restores && !kind.accounts && !kind.older && !kind.ends && !kind.brief) {
+            QMap<QString, QList<Save>> bySite;
+            const auto siteOf = [](const QString &name) { return name.section(QLatin1Char(' '), 0, 0); };
+            for (auto it = m_saves.cbegin(); it != m_saves.cend(); ++it) {
+                for (const Save &save : *it) {
+                    if (!save.renamed && !m_lost.value(it.key()).contains(save.password))
+                        bySite[siteOf(it.key())].append(save);
+                }
+            }
+            for (auto it = bySite.cbegin(); it != bySite.cend(); ++it) {
+                const qint64 newest = std::max_element(it->cbegin(), it->cend(), [](const Save &a, const Save &b) { return a.time < b.time; })->time;
+                bool there = false;
+                QByteArray last;
+                for (const Save &save : *it) {
+                    if (save.time < newest - (kind.ties ? 3 : 0))
+                        continue;
+                    last = save.password;
+                    there = there || wasDeleted(save.password);
+                    for (auto one = end.cbegin(); one != end.cend(); ++one)
+                        there = there || (siteOf(one.key()) == it.key() && *one == save.password);
+                }
+                if (!there)
+                    wrong.append(QStringLiteral("a new name: %1 of %2 is not a password any more").arg(QString::fromLatin1(last), it.key()));
+            }
+        }
         // With clocks that differ the newest is what the dates say, a new name is another login, the second account of a site takes the place of the first one,
         // and a keyring from before has not what was saved since and has what was deleted: that they are the same everywhere, and that no run loses anything, is all.
         if (kind.clocks || kind.renames || kind.restores || kind.accounts)
             return;
         for (auto it = m_saves.cbegin(); it != m_saves.cend(); ++it) {
             const QByteArray left = end.value(it.key());
-            if (m_lost.contains(it.key()))
-                continue;
             if (m_untold.value(it.key()).contains(left)) {
                 ++untold;
                 continue;
             }
-            qint64 newest = 0, inVault = 0;
-            for (const Save &save : *it) {
-                newest = std::max(newest, save.time);
-                const bool seen = std::any_of(m_all.cbegin(), m_all.cend(), [&](const auto &one) { return one->seen.value(it.key()).contains(save.password); });
-                inVault = seen ? std::max(inVault, save.time) : inVault;
-            }
-            QSet<QByteArray> best;
-            for (const Save &save : *it) {
-                // (two of one second: the one or the other, and the date of the one that stays is a second later)
-                if (save.time >= newest - (kind.ties ? 3 : 0) || (kind.phone && kind.older && save.time == inVault))
-                    best.insert(save.password);
-            }
-            bool deleted = false, known = false;
-            for (const Deletion &one : m_deletions.value(it.key())) {
-                const bool all = one.phone && one.time >= newest;
-                deleted = deleted || all || one.seen.intersects(best);
-                known = known || (one.seen.intersects(best) && one.seen.contains(left));
-            }
-            if (left.isEmpty() ? !deleted : !best.contains(left) && (!deleted || (known && !kind.older)))
+            // (without: what a Vault without a password changed, and no file on that device had any more)
+            const QSet<QByteArray> lost = m_lost.value(it.key());
+            bool deleted = false;
+            const auto isRight = [&](const QSet<QByteArray> &without) {
+                qint64 newest = 0, inVault = 0;
+                for (const Save &save : *it) {
+                    if (isLeftOf(without, save.password))
+                        continue;
+                    newest = std::max(newest, save.time);
+                    const bool seen = std::any_of(m_all.cbegin(), m_all.cend(), [&](const auto &one) { return one->seen.value(it.key()).contains(save.password); });
+                    inVault = seen ? std::max(inVault, save.time) : inVault;
+                }
+                QSet<QByteArray> best;
+                for (const Save &save : *it) {
+                    // (two of one second: the one or the other, and the date of the one that stays is a second later)
+                    if (!isLeftOf(without, save.password) && (save.time >= newest - (kind.ties ? 3 : 0) || (kind.phone && kind.older && save.time == inVault)))
+                        best.insert(save.password);
+                }
+                bool known = false;
+                deleted = false;
+                for (const Deletion &one : m_deletions.value(it.key())) {
+                    const bool all = one.phone && one.time >= newest;
+                    deleted = deleted || all || one.seen.intersects(best);
+                    known = known || (one.seen.intersects(best) && one.seen.contains(left));
+                }
+                return left.isEmpty() ? deleted : best.contains(left) || (deleted && (!known || kind.older));
+            };
+            if (!(!lost.isEmpty() && (isLeftOf(lost, left) || isRight(lost))) && !isRight({}))
                 wrong.append(QStringLiteral("not the newest: %1 is %2").arg(it.key(), left.isEmpty() ? QStringLiteral("gone") : QString::fromLatin1(left)));
             back += deleted && !left.isEmpty();
         }
@@ -984,7 +1058,6 @@ private:
     int m_passwords = 0, m_copies = 0;
     bool m_settling = false;
     QHash<QByteArray, Said> m_said;
-    QHash<QByteArray, QByteArray> m_made; // what a Vault without a password makes of a password -> that password
     QHash<QByteArray, QSet<QByteArray>> m_over; // password -> those that took its place: in a Vault, or in an entry that has it in its history
     std::vector<std::unique_ptr<Device>> m_all;
     QMap<QString, QList<Save>> m_saves;

@@ -20,12 +20,16 @@ inline bool keptByText(QByteArrayView secret)
     return !secret.startsWith(' ') && std::none_of(secret.cbegin(), secret.cend(), [](char c) { return c == '\\' || static_cast<unsigned char>(c) < 0x20; });
 }
 
-// What it gives back from one session to the next, as GLib's key files read a value: spaces at the start go, "\" is an escape, and one that is none of theirs
-// leaves nothing. (A "\n" is a line break then, and the file that is written next is refused whole.)
+// What it gives back from one session to the next, as GLib's key files read a value: spaces and their like at the start go, and so does a line break at the end;
+// "\" is an escape, and one that is none of theirs leaves nothing. (A "\n" is a line break then, and the file that is written next is refused whole.)
 inline QByteArray readByText(QByteArrayView secret)
 {
-    while (secret.startsWith(' '))
+    while (!secret.isEmpty() && QByteArrayView(" \t\n\r\f\v").contains(secret.front()))
         secret = secret.sliced(1);
+    while (secret.endsWith('\n'))
+        secret.chop(1);
+    if (secret.endsWith('\r'))
+        secret.chop(1);
     QByteArray out;
     out.reserve(secret.size());
     for (qsizetype i = 0; i < secret.size(); ++i) {
@@ -60,22 +64,41 @@ inline bool madeByText(QByteArrayView secret, QByteArrayView now)
     }
 }
 
-// Whether the Vault, where new secrets go, has no password. gnome-keyring has no word for it on the bus: its files say it (a text one starts with the name of a group,
-// one with a password with "GnomeKeyring").
-inline bool vaultIsText()
+inline QString keyringFolder()
 {
-    const QString folder = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/keyrings/");
-    QFile named(folder + QStringLiteral("default"));
-    QString name = named.open(QIODevice::ReadOnly) ? QString::fromUtf8(named.read(256)).trimmed() : QString();
-    if (name.isEmpty())
-        name = QStringLiteral("login");
-    QFile file(folder + name + QStringLiteral(".keyring"));
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/keyrings/");
+}
+
+// Whether this keyring has no password. gnome-keyring has no word for it on the bus: its files say it (a text one starts with the name of a group, one with a
+// password with "GnomeKeyring").
+inline bool keyringIsText(const QString &name)
+{
+    QFile file(keyringFolder() + name + QStringLiteral(".keyring"));
     if (name.contains(QLatin1Char('/')) || !file.open(QIODevice::ReadOnly))
         return false;
     for (QByteArray line = file.readLine(4096); !line.isEmpty(); line = file.readLine(4096))
         if (const QByteArray text = line.trimmed(); !text.isEmpty() && !text.startsWith('#'))
             return text == "[keyring]";
     return false;
+}
+
+// Whether the Vault, where new secrets go, is such a one.
+inline bool vaultIsText()
+{
+    QFile named(keyringFolder() + QStringLiteral("default"));
+    QString name = named.open(QIODevice::ReadOnly) ? QString::fromUtf8(named.read(256)).trimmed() : QString();
+    if (name.isEmpty())
+        name = QStringLiteral("login");
+    return keyringIsText(name);
+}
+
+// The keyring that an item of the Secret Service is in: its path has the name, where any other sign than a letter or a digit is "_" and its code.
+inline QString keyringOf(const QString &item)
+{
+    const QString folder = QStringLiteral("/org/freedesktop/secrets/collection/");
+    if (!item.startsWith(folder))
+        return {};
+    return QString::fromUtf8(QByteArray::fromPercentEncoding(item.sliced(folder.size()).section(QLatin1Char('/'), 0, 0).toLatin1(), '_'));
 }
 
 // For what only Grassfield reads: a secret that a text file would change is written in base64url, after a mark.

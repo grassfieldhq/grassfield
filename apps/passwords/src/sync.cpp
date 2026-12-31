@@ -277,13 +277,17 @@ void Sync::load()
             const QJsonArray pair = one.toArray();
             // (without the date of its item it could be another one's: the two sides meet by their names again. One that does not say whether a question named it,
             // from before that was kept, was not named.)
-            if (pair.size() >= 7 && pair.size() <= 9)
+            if (pair.size() == 7 || pair.size() == 8)
                 out.append({pair.at(0).toString(), pair.at(1).toString(), pair.at(2).toInteger(), pair.at(3).toInteger(), pair.at(4).toInteger(), pair.at(5).toInteger(), pair.at(6).toBool(),
-                            pair.at(7).toBool(), pair.at(8).toBool()});
+                            pair.at(7).toBool()});
         }
         return out;
     };
     state.pairs = pairsOf(QStringLiteral("pairs"));
+    // (beside the pairs, and not in them: an earlier version forgets a pair that says more than it knows)
+    const QJsonArray altered = o.value(QStringLiteral("altered")).toArray();
+    for (Pair &pair : state.pairs)
+        pair.unfit = altered.contains(pair.uuid);
     state.begun = pairsOf(QStringLiteral("begun"));
     if (QDir::isAbsolutePath(state.file))
         m_state = state;
@@ -293,14 +297,15 @@ bool Sync::save() const
 {
     const auto arrayOf = [](const QList<Pair> &all) {
         QJsonArray out;
-        for (const Pair &pair : all) {
-            QJsonArray one{pair.uuid, pair.item, pair.itemChanged, pair.entryChanged, pair.itemMade, pair.entryPlaced, pair.asked, pair.named};
-            if (pair.unfit)
-                one.append(true);
-            out.append(one);
-        }
+        for (const Pair &pair : all)
+            out.append(QJsonArray{pair.uuid, pair.item, pair.itemChanged, pair.entryChanged, pair.itemMade, pair.entryPlaced, pair.asked, pair.named});
         return out;
     };
+    QJsonArray altered;
+    for (const Pair &pair : std::as_const(m_state.pairs)) {
+        if (pair.unfit)
+            altered.append(pair.uuid);
+    }
     QJsonObject tried;
     for (auto it = m_state.tried.cbegin(); it != m_state.tried.cend(); ++it)
         tried.insert(it.key(), it.value());
@@ -312,6 +317,7 @@ bool Sync::save() const
                         {QStringLiteral("problem"), QString::fromLatin1(QMetaEnum::fromType<Problem>().valueToKey(int(m_state.problem)))},
                         {QStringLiteral("gone"), m_state.gone},
                         {QStringLiteral("unfit"), m_state.unfit},
+                        {QStringLiteral("altered"), altered},
                         {QStringLiteral("merged"), QJsonArray::fromStringList(m_state.merged)},
                         {QStringLiteral("tried"), tried},
                         {QStringLiteral("newest"), m_state.newest},
@@ -1092,7 +1098,7 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
                                                     : names.value(one.attributes.value(QStringLiteral("profile")) + QLatin1Char('\n') + one.attributes.value(QStringLiteral("site")) + QLatin1Char('\n')
                                                                   + one.attributes.value(QStringLiteral("user")));
         if (items.contains(id)) {
-            pairs.append({one.uuid, id, run->overtaken.contains(at) ? Pair::kSaved : items.value(id).changed, one.entryChanged, items.value(id).made, one.entryPlaced, false, false, !grassfield::apps::keptByText(one.secret)});
+            pairs.append({one.uuid, id, run->overtaken.contains(at) ? Pair::kSaved : items.value(id).changed, one.entryChanged, items.value(id).made, one.entryPlaced});
             ours.insert(id, items.value(id).changed);
         }
     }
