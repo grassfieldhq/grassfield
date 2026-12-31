@@ -952,6 +952,33 @@ Singleton {
             dispatchRequest(Minimized.keepCall("", "state"));
     }
 
+    // Filled and tiled windows follow the place the person gives the Dock and the menu bar (docs/specs/tiling.md TL42). Every setting
+    // that changes what the two reserve, for all displays and for each; the first values, read at the start, move nothing.
+    readonly property string reservedPlace: JSON.stringify([Settings.dockAutohide, Settings.dockPosition, Settings.dockSize, Settings.dockForm, Settings.dockAllDisplays, Settings.dockOutputs, Settings.menubarAutoHide, Settings.menubarOutputs])
+    property string reservedPlaceKnown: ""
+    property int reservedPlaceSends: 0 // the tiling-switches harness reads it
+
+    function followReservedPlace(): void {
+        if (!Settings.loaded || root.reservedPlace === root.reservedPlaceKnown)
+            return;
+        const first = root.reservedPlaceKnown === "";
+        root.reservedPlaceKnown = root.reservedPlace;
+        if (first || !Capabilities.has("tiling-follow"))
+            return;
+        root.reservedPlaceSends++;
+        dispatchRequest(Minimized.tilesFollowCall());
+    }
+
+    onReservedPlaceChanged: Qt.callLater(root.followReservedPlace) // several settings in one write: once
+
+    Connections {
+        target: Settings
+
+        function onLoadedChanged(): void {
+            root.followReservedPlace();
+        }
+    }
+
     // The person's own layouts (docs/specs/tiling.md TL36): the plugin takes the whole set, ids and zones only, after each of its
     // capabilities events and after each change; the same set again changes nothing there. An older plugin (without the feature)
     // gets none, and the shell then shows the built-in layouts only (services/Layouts).
@@ -1384,6 +1411,7 @@ Singleton {
 
     // The handshake may have completed before this singleton was first used.
     Component.onCompleted: {
+        followReservedPlace();
         pushPluginConfig();
         pushStagesFlag();
         // Always, whatever the value: Hyprland outlives the shell, so a restarted shell (or one that finds the setting off

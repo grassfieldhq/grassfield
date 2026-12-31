@@ -125,6 +125,81 @@ TEST(TilingNames, PlacesAndOptionsParseStrictly) {
     EXPECT_FALSE(parseBool("True").has_value());
 }
 
+// TL42: the work area changes because the person moved, hid or resized the Dock (or the menu bar): each side keeps its part.
+TEST(Tiling, CarriedFrames) {
+    const Area hidden{.box = {0, 32, 1920, 1048}, .margin = 8, .grid = {}};
+    const Area shown{.box = {0, 32, 1920, 972}, .margin = 8, .grid = {}};
+    const auto at        = [](Place place) { return Placement{.place = place, .layout = {}}; };
+    const auto butBottom = static_cast<uint8_t>(kAllSides & ~kSideBottom);
+    const auto butTop    = static_cast<uint8_t>(kAllSides & ~kSideTop);
+    const auto butRight  = static_cast<uint8_t>(kAllSides & ~kSideRight);
+    // Every place goes where a tile made with the new area would be, both ways (one grid step of rounding on an inner side).
+    for (const auto place : {Place::Fill, Place::Left, Place::Right, Place::Top, Place::Bottom, Place::TopLeft, Place::BottomRight, Place::MiddleThird}) {
+        const auto zone = zoneOf(place).value_or(Zone{});
+        for (const auto& [from, to] : {std::pair{hidden, shown}, std::pair{shown, hidden}}) {
+            const auto got  = carriedFrame(zoneFrame(zone, from), from, to, outerSides(at(place)), true);
+            const auto want = zoneFrame(zone, to);
+            EXPECT_NEAR(got.x, want.x, 1.0);
+            EXPECT_NEAR(got.y, want.y, 1.0);
+            EXPECT_NEAR(got.x + got.w, want.x + want.w, 1.0);
+            EXPECT_NEAR(got.y + got.h, want.y + want.h, 1.0);
+        }
+    }
+    // The owner's report: filled while the Dock hides, the Dock comes back.
+    EXPECT_EQ(carriedFrame(zoneFrame(Zone{}, hidden), hidden, shown, kAllSides, true), zoneFrame(Zone{}, shown));
+    EXPECT_EQ(carriedFrame(zoneFrame(Zone{}, shown), shown, hidden, kAllSides, true), zoneFrame(Zone{}, hidden));
+
+    // A shared edge moved by hand (TL30) keeps its proportion, and the gap its width.
+    const Rect upper{8, 40, 1904, 700}, lower{8, 748, 1904, 324};
+    const auto up  = carriedFrame(upper, hidden, shown, butBottom, true);
+    const auto low = carriedFrame(lower, hidden, shown, butTop, true);
+    EXPECT_DOUBLE_EQ(low.y - (up.y + up.h), 8.0);
+    EXPECT_EQ(up.y, 40.0);
+    EXPECT_EQ(low.y + low.h, shown.box.y + shown.box.h - 8);
+    EXPECT_NEAR((up.y + up.h + 4 - 40) / (956 - 0.0), (744.0 - 40) / 1032, 0.005);
+
+    // A side Dock: the left halves start beside it; nothing moves vertically.
+    const Area side{.box = {76, 32, 1844, 1048}, .margin = 8, .grid = {}};
+    const auto left = carriedFrame(zoneFrame(zoneOf(Place::Left).value_or(Zone{}), hidden), hidden, side, butRight, true);
+    EXPECT_EQ(left.x, 84.0);
+    EXPECT_EQ(left.y, 40.0);
+    EXPECT_EQ(left.h, 1032.0);
+
+    // Extended sides (TL20): the side the person left alone stays, the extended one follows, and nothing goes under the Dock.
+    const Rect tall{500, 40, 600, 1032};
+    EXPECT_EQ(carriedFrame(tall, hidden, shown, kSideTop | kSideBottom, false), (Rect{500, 40, 600, 956}));
+    const Rect high{500, 40, 600, 300};
+    EXPECT_EQ(carriedFrame(high, hidden, shown, kSideTop, false), high);
+    const Rect deep{500, 900, 600, 100}; // its bottom at 1000, below the new outer edge (996)
+    EXPECT_EQ(carriedFrame(deep, hidden, shown, 0, false).y + carriedFrame(deep, hidden, shown, 0, false).h, 996.0);
+
+    // Already where the new area wants it: it stays. The same area: nothing.
+    EXPECT_EQ(carriedFrame(zoneFrame(Zone{}, shown), hidden, shown, kAllSides, true), zoneFrame(Zone{}, shown));
+    EXPECT_EQ(carriedFrame(upper, hidden, hidden, butBottom, true), upper);
+
+    // On a coarse grid (133 %: 3 px) the inner sides move by whole steps.
+    const Area coarse{.box = {0, 32, 1440, 778}, .margin = 8, .grid = {.originX = 0, .originY = 0, .step = 3}};
+    const Area lessen{.box = {0, 32, 1440, 702}, .margin = 8, .grid = {.originX = 0, .originY = 0, .step = 3}};
+    const auto top    = zoneFrame(zoneOf(Place::Top).value_or(Zone{}), coarse);
+    const auto carried = carriedFrame(top, coarse, lessen, butBottom, true);
+    EXPECT_EQ(std::fmod(carried.y + carried.h, 3.0), 0.0);
+    EXPECT_LT(carried.h, top.h);
+
+    // A Dock that goes from the bottom to the left in two steps: a tile carried half way, whose sides are on neither edge, still ends
+    // where a tile made with the last area would be, on its outer sides.
+    const Area onLeft{.box = {76, 32, 1844, 1048}, .margin = 8, .grid = {}};
+    const Rect halfWay{30, 40, 1860, 990};
+    EXPECT_EQ(carriedFrame(halfWay, shown, onLeft, kAllSides, true), zoneFrame(Zone{}, onLeft));
+
+    // The outer sides of a tile come from its place, its layout's zone or the sides it was extended by, never from its frame.
+    EXPECT_EQ(outerSides(at(Place::Fill)), kAllSides);
+    EXPECT_EQ(outerSides(at(Place::TopLeft)), kSideTop | kSideLeft);
+    EXPECT_EQ(outerSides(at(Place::MiddleThird)), kSideTop | kSideBottom);
+    EXPECT_EQ(outerSides(at(Place::Center)), 0);
+    EXPECT_EQ(outerSides(Placement{.place = std::nullopt, .layout = {}, .sides = kSideTop | kSideBottom}), kSideTop | kSideBottom);
+    EXPECT_EQ(outerSides(Placement{.place = std::nullopt, .layout = "gone", .zone = 0}), 0);
+}
+
 // TL32: the six switches the plugin takes; tile groups forward together stays in the shell (ADR-0036 D38).
 TEST(Tiling, SwitchKeys) {
     EXPECT_EQ(switchOf("tilingEdges"), Switch::Edges);

@@ -53,6 +53,8 @@ namespace gf::gfc {
     inline constexpr std::string_view kLuaLayoutStrip   = "layout_strip";
     // hl.plugin.grassfield.keep(address, "on" | "off" | "toggle" | "state"): Keep on Top (core/KeepOnTop.hpp)
     inline constexpr std::string_view kLuaKeep = "keep";
+    // hl.plugin.grassfield.tiles_follow(): the person changed the Dock's or the menu bar's place, the tiled windows follow (tiling.md TL42)
+    inline constexpr std::string_view kLuaTilesFollow = "tiles_follow";
     // hl.plugin.grassfield.tile_popover(address): the tiling popover with the keyboard (a tile-hover "open" event, tiling.md TL26)
     inline constexpr std::string_view kLuaTilePopover = "tile_popover";
     // hl.plugin.grassfield.move_to(address, output): the window onto another output (Move to <display>, tiling.md TL23, TL26)
@@ -211,6 +213,8 @@ namespace gf::gfc {
     // A window launched from its Dock tile grows from it (verb sprout, ADR-0078): advertised while the verb is registered and the
     // plugin's open listener and frame hook are up.
     inline constexpr std::string_view kFeatureSprout = "sprout";
+    // Tiled windows follow the work area when the person changes the Dock's or the menu bar's place (hl.plugin.grassfield.tiles_follow, TL42).
+    inline constexpr std::string_view kFeatureTilingFollow = "tiling-follow";
     // config("pointerClicks", "true" | "false") is accepted: while on, a `pointer-click` event (pointerClickJson) says where the
     // pointer was at each press, for the shell's Show Clicks (ADR-0066 slice D1, ADR-0079 section 5; core/PointerClicks.hpp).
     // Places only, never a key, nothing while locked. Advertised with config.
@@ -234,7 +238,8 @@ namespace gf::gfc {
                                            bool frameTimes = false, bool keyboardFocus = false, bool tilingArrange = false, bool tileHover = false,
                                            bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false,
                                            bool monitorReapply = false, bool monitorPresented = false, bool capsule = false, bool customLayouts = false,
-                                           bool dragLayouts = false, bool keepOnTop = false, bool pointerReports = false, bool sprout = false);
+                                           bool dragLayouts = false, bool keepOnTop = false, bool pointerReports = false, bool sprout = false,
+                                           bool tilingFollow = false);
 
     // Settings the shell pushes with hl.plugin.grassfield.config(key, value). Allowlist: this key, appearance (below),
     // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp), the tiling keys (core/Tiling.hpp), pointerClicks
