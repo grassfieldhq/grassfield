@@ -205,7 +205,7 @@ toolkit() {
   for line in "${COMPAT[@]}"; do
     read -r name ver sum url members <<<"$line"
     f=$dir/${url##*/}
-    curl -fsSL --retry 3 -o "$f" "$url" || { echo "ci.sh toolkit: cannot download $url" >&2; return 1; }
+    curl -fsSL --retry 3 --retry-all-errors -o "$f" "$url" || { echo "ci.sh toolkit: cannot download $url" >&2; return 1; }
     [[ $(sha256sum "$f" | cut -d' ' -f1) == "$sum" ]] || { echo "ci.sh toolkit: $name $ver: sha256 differs from the pin: refused" >&2; return 1; }
     local -a patterns
     read -r -a patterns <<<"$members" # one pattern per word, never expanded by this shell
@@ -216,7 +216,7 @@ toolkit() {
   for line in "${PINS[@]}"; do
     read -r name ver sum url <<<"$line"
     f=$dir/${url##*/}
-    curl -fsSL --retry 3 -o "$f" "$url" || { echo "ci.sh toolkit: cannot download $url" >&2; return 1; }
+    curl -fsSL --retry 3 --retry-all-errors -o "$f" "$url" || { echo "ci.sh toolkit: cannot download $url" >&2; return 1; }
     [[ $(sha256sum "$f" | cut -d' ' -f1) == "$sum" ]] || { echo "ci.sh toolkit: $name $ver: sha256 differs from the pin: refused" >&2; return 1; }
     names+=("$name")
     [[ $name == quickshell ]] || files+=("$f")
