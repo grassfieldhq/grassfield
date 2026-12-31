@@ -1,32 +1,37 @@
 // The Vault through libsecret, against the gnome-keyring of tests/integration/passwords_vault.sh: a throwaway one on a private bus, in which that script put,
 // with secret-tool as Sanaga does, two logins and secrets that are not to be listed. Skipped anywhere else: never a person's own Vault.
+#include "fakevault.h"
 #include "secretvault.h"
+#include "sync.h"
 #include "vaulttext.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QHash>
 #include <QTemporaryDir>
 
+#include <functional>
 #include <gtest/gtest.h>
+#include <optional>
 
 using namespace passwords;
 using Result = Vault::Result;
 
 namespace {
-QString s(const char *text)
-{
-    return QString::fromUtf8(text);
-}
-void wait(const bool &done)
+void waitFor(const std::function<bool()> &done)
 {
     QElapsedTimer clock;
     clock.start();
-    while (!done && clock.elapsed() < 10000)
+    while (!done() && clock.elapsed() < 10000)
         QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-    ASSERT_TRUE(done);
+    ASSERT_TRUE(done());
+}
+void wait(const bool &done)
+{
+    waitFor([&done] { return done; });
 }
 } // namespace
 
@@ -186,6 +191,16 @@ TEST_F(RealVault, ACodeIsAnItemOfItsOwn)
     EXPECT_EQ(logins(), before);
 }
 
+// After several sessions too, and never of one that it keeps.
+TEST(VaultText, WhatItMakesOfASecret)
+{
+    using namespace grassfield::apps;
+    const auto makes = [](const char *secret, const char *now) { return madeByText(QByteArray(secret), QByteArray(now)); };
+    EXPECT_TRUE(makes(R"(a\\sb)", R"(a\sb)") && makes(R"(a\\sb)", R"(a\sb)") && makes(R"(a\\sb)", "a b"));
+    EXPECT_TRUE(makes("  two", "two") && makes(R"(a\nb)", "a\nb") && makes(R"(a\qb)", "") && makes(R"(a\)", "") && makes("  ", ""));
+    EXPECT_FALSE(makes("same", "same") || makes("same", "") || makes(" a", " a") || makes(R"(a\sb)", "ab") || makes("", ""));
+}
+
 // What the other apps write there (apps/vaulttext.h): the signs that a Vault without a password would read as something else are not in it.
 TEST(VaultText, NothingInItIsReadAsAnythingElse)
 {
@@ -227,6 +242,12 @@ TEST(VaultText, ItsFilesSayWhetherTheVaultHasAPassword)
     EXPECT_TRUE(vaultIsText());
     write("default", "../keyrings/login");
     EXPECT_FALSE(vaultIsText());
+    // An item says which one it is in.
+    EXPECT_EQ(keyringOf(s("/org/freedesktop/secrets/collection/Default_5fkeyring/12")), s("Default_keyring"));
+    EXPECT_EQ(keyringOf(s("/org/freedesktop/secrets/collection/_c3_a9t_c3_a9/1")), s("été"));
+    EXPECT_EQ(keyringOf(s("/org/kde/wallet/1")), QString());
+    EXPECT_TRUE(keyringIsText(s("Default_keyring")) && keyringIsText(s("login")));
+    EXPECT_FALSE(keyringIsText(s("other")) || keyringIsText(s("../keyrings/login")) || keyringIsText(QString()));
     before.isNull() ? qunsetenv("XDG_DATA_HOME") : qputenv("XDG_DATA_HOME", before);
 }
 
@@ -238,6 +259,62 @@ TEST_F(RealVault, OneWithAPasswordIsNoTextFile)
 TEST_F(RealVault, OneWithoutAPasswordIsATextFile)
 {
     EXPECT_TRUE(vault.plain());
+}
+
+// What the tests of the synchronisation take for the next session (fakevault.h) is what gnome-keyring does. Each item says in an attribute what it was.
+TEST_F(RealVault, WhatATextFileMakesOfASecret)
+{
+    int changed = 0, seen = 0;
+    bool done = false;
+    QList<Item> items;
+    vault.list({{{s("kind"), s("after")}}}, [&](Result result, const Vault::Contents &contents) {
+        EXPECT_EQ(result, Result::Ok);
+        items = contents.items;
+        done = true;
+    });
+    wait(done);
+    for (const Item &item : std::as_const(items)) {
+        const QByteArray before = QByteArray::fromHex(item.attributes.value(s("was")).toLatin1()), now = secret(item.id);
+        EXPECT_EQ(now, grassfield::apps::readByText(before)) << before.constData();
+        EXPECT_EQ(now == before, grassfield::apps::keptByText(before)) << before.constData();
+        EXPECT_TRUE(now == before || grassfield::apps::madeByText(before, now)) << before.constData();
+        changed += now != before, ++seen;
+    }
+    EXPECT_EQ(seen, 16);
+    EXPECT_EQ(changed, 14);
+}
+
+TEST_F(RealVault, OneOfItsKeyringsHasNoPassword)
+{
+    EXPECT_FALSE(grassfield::apps::vaultIsText());
+    bool done = false;
+    qsizetype items = 0;
+    vault.list(searches(), [&](Result, const Vault::Contents &contents) {
+        items = contents.items.size();
+        done = true;
+    });
+    wait(done);
+    EXPECT_EQ(items, 1);
+    EXPECT_TRUE(vault.plain());
+
+    // A synchronisation, which asks for the password of its file, in the other keyring, before it looks at the logins: what that file would change stays out of it.
+    QTemporaryDir folder;
+    FakeVault other;
+    other.last = int(QDateTime::currentSecsSinceEpoch()) - 1;
+    other.keep(loginAttributes(s("https://example.com"), s("ana")), R"(C:\new)");
+    Sync there(&other, folder.filePath(s("there"))), here(&vault, folder.filePath(s("here")));
+    there.kdf.memory = 16 * 1024, there.kdf.passes = 1, there.kdf.lanes = 1;
+    std::optional<Sync::Problem> made, joined;
+    done = false;
+    vault.unlock([&](Result) { done = true; }); // (it has no password: nothing is asked)
+    wait(done);
+    there.create(folder.filePath(s("Passwords.kdbx")), "a phrase", [&](Sync::Problem problem) { made = problem; });
+    waitFor([&] { return made.has_value() && !there.running(); });
+    here.join(folder.filePath(s("Passwords.kdbx")), "a phrase", [&](Sync::Problem problem) { joined = problem; });
+    waitFor([&] { return joined.has_value() && !here.running(); });
+    ASSERT_EQ(joined, Sync::Problem::None);
+    EXPECT_EQ(here.unfit(), 1);
+    EXPECT_EQ(secret(find("https://example.com", "ana").id), "older");
 }
 
 TEST_F(RealVault, ALockedVaultGivesNothing)

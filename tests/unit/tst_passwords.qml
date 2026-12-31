@@ -60,6 +60,9 @@ TestCase {
             property string siteProblem: ""
             property string appearanceMode: "light"
             property string accent: "green"
+            // (without them a line of text is 0 px high)
+            property real textScale: 1
+            property string density: "comfort"
             property bool canMinimize: true
             property string titlebarDoubleClick: "fill"
             signal failed(string message)
@@ -182,6 +185,7 @@ TestCase {
             property url url: "file:///home/ana/Nextcloud/Passwords.kdbx"
             property string goneFrom: ""
             property int gone: 0
+            property int unfit: 0
             property string shown: ""
             property var asked: []
             signal turnedOn
@@ -1137,6 +1141,15 @@ TestCase {
         verify(testCase.find("devicesEasy").Accessible.name.includes("easy to guess"));
         verify(testCase.find("devicesEasy").y + testCase.find("devicesEasy").height <= testCase.find("devicesOff").parent.y);
         devices.easy = false;
+        // What this Vault would change stays in the file, and that is said.
+        compare(testCase.find("devicesUnfit").visible, false);
+        devices.unfit = 1;
+        compare(testCase.find("devicesUnfit").visible, true);
+        verify(testCase.find("devicesUnfit").text.startsWith("1 password holds “\\” or starts"), testCase.find("devicesUnfit").text);
+        devices.unfit = 3;
+        verify(testCase.find("devicesUnfit").text.startsWith("3 passwords hold “\\” or start"), testCase.find("devicesUnfit").text);
+        verify(testCase.find("devicesUnfit").y + testCase.find("devicesUnfit").height <= testCase.find("devicesOff").parent.y);
+        devices.unfit = 0;
         devices.asked = [];
 
         // Off asks, and says that the file stays.

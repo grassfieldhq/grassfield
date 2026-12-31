@@ -4,6 +4,7 @@
 
 #include <QStringList>
 
+#include <algorithm>
 #include <cstdio>
 
 #undef signals
@@ -17,6 +18,9 @@ struct SecretVault::Private
 {
     // What the last list found locked: the paths unlock() asks for.
     QStringList locked;
+    // The keyrings that a list found an item in, since the start: the one where new secrets go is not always the only one, and a list of something else says nothing
+    // of these.
+    QStringList keyrings;
 };
 
 namespace {
@@ -124,7 +128,12 @@ void listNext(const std::shared_ptr<SecretVault::Private> &owner, SecretService 
                                             listing->locked.append(QString::fromUtf8(g_dbus_proxy_get_object_path(G_DBUS_PROXY(vault))));
                                         g_clear_object(&vault);
                                         listing->contents.locked = !listing->locked.isEmpty();
-                                        weak.lock()->locked = listing->locked;
+                                        const std::shared_ptr<SecretVault::Private> d = weak.lock();
+                                        d->locked = listing->locked;
+                                        for (const Item &item : std::as_const(listing->contents.items)) {
+                                            if (const QString keyring = grassfield::apps::keyringOf(item.id); !keyring.isEmpty() && !d->keyrings.contains(keyring))
+                                                d->keyrings.append(keyring);
+                                        }
                                         listing->done(Result::Ok, listing->contents);
                                     }));
         return;
@@ -230,7 +239,7 @@ void SecretVault::secret(const QString &id, std::function<void(Result, QByteArra
 
 bool SecretVault::plain() const
 {
-    return grassfield::apps::vaultIsText();
+    return grassfield::apps::vaultIsText() || std::any_of(d->keyrings.cbegin(), d->keyrings.cend(), grassfield::apps::keyringIsText);
 }
 
 void SecretVault::add(const QString &label, const Attributes &attributes, const QByteArray &secret, Done done)
