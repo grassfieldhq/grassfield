@@ -1178,6 +1178,7 @@
  {"path": "compositor/tests/FileProbeTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/MonitorReapplyTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/InstancesTest.cpp", "layer": "logic"},
+ {"path": "compositor/tests/AreaFollowTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/MonitorPresentedTest.cpp", "layer": "logic"},
  {"path": "tests/shell/placement_settle.sh", "layer": "logic"},
  {"path": "tests/shell/placement_windows.sh", "layer": "logic"},

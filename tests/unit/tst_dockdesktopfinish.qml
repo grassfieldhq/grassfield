@@ -87,6 +87,7 @@ TestCase {
             at = next;
         }
         compare(late.split("activateItem(").length - 1, 1, "and only then");
+        verify(late.indexOf("root.activateItem(clicked, true)), true);") > 0, "a menu the compositor has not shown yet is waited for too");
     }
 
     function test_theBarButtonsOneRing() {

@@ -325,8 +325,10 @@ Singleton {
     }
 
     // The same for anything that opens a window or a panel (a notice of the shell clicked in the Feed).
-    function runAfterLayer(namespace: string, run: var): void {
-        pendingActivation = {toplevel: null, namespace: namespace, members: null, run: run};
+    // `expected`: the shell has just asked for that surface, so it may be mapped after this call: its `closelayer` is waited for, even
+    // when its `openlayer` has not come (a late compositor said both long after dock.menuLayerWait, and the window was refused).
+    function runAfterLayer(namespace: string, run: var, expected = false): void {
+        pendingActivation = {toplevel: null, namespace: namespace, members: null, run: run, expected: expected};
         layerWaitTimer.restart();
     }
 
@@ -360,8 +362,8 @@ Singleton {
     // The surfaces mapped now, by namespace (openlayer and closelayer events). Whether something that waits for one of them to go
     // waits once more when its timer fires for the `round`th time (LayerWait.js).
     property var openLayers: Object.create(null)
-    function waitsForLayer(namespace: string, round: int): bool {
-        return LayerWait.waitsMore(root.openLayers, namespace, round);
+    function waitsForLayer(namespace: string, round: int, expected = false): bool {
+        return LayerWait.waitsMore(root.openLayers, namespace, round, expected);
     }
 
     Timer {
@@ -369,7 +371,8 @@ Singleton {
         property int round: 0
         interval: Tokens.dockMenuLayerWait
         onTriggered: {
-            if (root.waitsForLayer(root.pendingActivation ? root.pendingActivation.namespace : "", ++layerWaitTimer.round))
+            const p = root.pendingActivation;
+            if (root.waitsForLayer(p ? p.namespace : "", ++layerWaitTimer.round, p !== null && p.expected === true))
                 layerWaitTimer.start();
             else
                 root.runPendingActivation();
@@ -949,6 +952,33 @@ Singleton {
             dispatchRequest(Minimized.keepCall("", "state"));
     }
 
+    // Filled and tiled windows follow the place the person gives the Dock and the menu bar (docs/specs/tiling.md TL42). Every setting
+    // that changes what the two reserve, for all displays and for each; the first values, read at the start, move nothing.
+    readonly property string reservedPlace: JSON.stringify([Settings.dockAutohide, Settings.dockPosition, Settings.dockSize, Settings.dockForm, Settings.dockAllDisplays, Settings.dockOutputs, Settings.menubarAutoHide, Settings.menubarOutputs])
+    property string reservedPlaceKnown: ""
+    property int reservedPlaceSends: 0 // the tiling-switches harness reads it
+
+    function followReservedPlace(): void {
+        if (!Settings.loaded || root.reservedPlace === root.reservedPlaceKnown)
+            return;
+        const first = root.reservedPlaceKnown === "";
+        root.reservedPlaceKnown = root.reservedPlace;
+        if (first || !Capabilities.has("tiling-follow"))
+            return;
+        root.reservedPlaceSends++;
+        dispatchRequest(Minimized.tilesFollowCall());
+    }
+
+    onReservedPlaceChanged: Qt.callLater(root.followReservedPlace) // several settings in one write: once
+
+    Connections {
+        target: Settings
+
+        function onLoadedChanged(): void {
+            root.followReservedPlace();
+        }
+    }
+
     // The person's own layouts (docs/specs/tiling.md TL36): the plugin takes the whole set, ids and zones only, after each of its
     // capabilities events and after each change; the same set again changes nothing there. An older plugin (without the feature)
     // gets none, and the shell then shows the built-in layouts only (services/Layouts).
@@ -1381,6 +1411,7 @@ Singleton {
 
     // The handshake may have completed before this singleton was first used.
     Component.onCompleted: {
+        followReservedPlace();
         pushPluginConfig();
         pushStagesFlag();
         // Always, whatever the value: Hyprland outlives the shell, so a restarted shell (or one that finds the setting off

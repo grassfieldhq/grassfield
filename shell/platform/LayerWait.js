@@ -26,7 +26,8 @@ function mapped(open, namespace) {
     return (open[namespace] ?? 0) > 0;
 }
 
-// Whether to wait once more when the timer fires for the `round`th time (1, 2, ...).
-function waitsMore(open, namespace, round) {
-    return mapped(open, namespace) && round < ROUNDS;
+// Whether to wait once more when the timer fires for the `round`th time (1, 2, ...). `expected`: the surface was asked for a moment ago
+// and the compositor, late, has not said that it is mapped; "not mapped" means nothing yet, and what waits would be refused.
+function waitsMore(open, namespace, round, expected) {
+    return (expected === true || mapped(open, namespace)) && round < ROUNDS;
 }

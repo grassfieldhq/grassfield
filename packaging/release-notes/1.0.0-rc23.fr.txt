@@ -1,0 +1,3 @@
+Les fenêtres agrandies suivent le Dock : au-dessus de lui, ou à sa place.
+De même pour les fenêtres rangées, un Dock déplacé ou agrandi, et la barre.
+Un clic dans le Dock amène toujours la fenêtre, même si l’ordinateur peine.

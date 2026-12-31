@@ -335,6 +335,16 @@ namespace gf::tiling {
     // border): the corner of the quadrant the press is in.
     uint8_t sidesAt(double x, double y, const Rect& surface);
 
+    // The sides of `where` on the work area's edge, whatever its frame is now (TL42): those of its zone, or those an edge double-click
+    // extended. None for the centre or a layout that is gone.
+    uint8_t outerSides(const Placement& where);
+
+    // TL42: the frame of a tiled window once the work area went from `from` to `to` (the person changed where the Dock or the menu
+    // bar is). A side in `outer`, or on the old outer edge, goes to the new one. Any other side keeps its share of the span when
+    // `share` (a zone, a place: the two sides of a gap move by the same whole grid steps, so a shared edge moved by hand keeps its
+    // proportion), and its place otherwise (extended sides, TL20). Never outside `to`'s outer edges.
+    Rect carriedFrame(const Rect& frame, const Area& from, const Area& to, uint8_t outer, bool share);
+
     // The sides a double-click on `sides` extends: with Alt, the opposite side of each too (a corner then gives all four:
     // the window fills the work area).
     uint8_t extendedSides(uint8_t sides, bool alt);

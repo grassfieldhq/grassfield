@@ -236,7 +236,7 @@ namespace gf::ipc {
                                                 appmenuAvailable(), tilingArrangeAvailable(), tileHoverAvailable(), tilingGroupsAvailable(),
                                                 sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable(),
                                                 monitorPresentedAvailable(), state().luaConfigRegistered, customLayoutsAvailable(), dragLayoutsAvailable(), keepOnTopAvailable(),
-                                                state().luaConfigRegistered, sproutAvailable());
+                                                state().luaConfigRegistered, sproutAvailable(), state().luaTilesFollowRegistered);
             return gfc::capabilitiesJson(features);
         }
     } // namespace
@@ -979,6 +979,12 @@ namespace gf::ipc {
             return pushNoOpDispatcher(L);
         }
 
+        // hl.plugin.grassfield.tiles_follow(): the tiled windows follow the work area the person is changing (tiling.md TL42).
+        int luaTilesFollow(lua_State* L) {
+            guarded("hl.plugin.grassfield.tiles_follow", [] { tiler::followArea(); });
+            return pushNoOpDispatcher(L);
+        }
+
         // hl.plugin.grassfield.split(address, side): Full Screen › Left or Right of Screen, a Split View Desktop (tiling.md TL33).
         // Untrusted: the address is compared with the live windows, the side with "left" and "right".
         int luaSplit(lua_State* L) {
@@ -1149,6 +1155,7 @@ namespace gf::ipc {
         s.luaActiveLayoutsRegistered = tiler::ready() && addLua(gfc::kLuaActiveLayouts, luaActiveLayouts);
         s.luaLayoutStripRegistered   = tiler::ready() && addLua(gfc::kLuaLayoutStrip, luaLayoutStrip);
         s.luaKeepRegistered          = keepOnTop::ready() && addLua(gfc::kLuaKeep, luaKeep); // only with the frames
+        s.luaTilesFollowRegistered   = tiler::ready() && addLua(gfc::kLuaTilesFollow, luaTilesFollow); // only with the tile records
         s.luaTilePopoverRegistered   = addLua(gfc::kLuaTilePopover, luaTilePopover);
         s.luaMoveToRegistered        = addLua(gfc::kLuaMoveTo, luaMoveTo);
         s.luaGroupFrontRegistered    = tiler::ready() && addLua(gfc::kLuaGroupFront, luaGroupFront); // only with the tile records
@@ -1224,6 +1231,7 @@ namespace gf::ipc {
         removeLua(s.luaActiveLayoutsRegistered, gfc::kLuaActiveLayouts);
         removeLua(s.luaLayoutStripRegistered, gfc::kLuaLayoutStrip);
         removeLua(s.luaKeepRegistered, gfc::kLuaKeep);
+        removeLua(s.luaTilesFollowRegistered, gfc::kLuaTilesFollow);
         removeLua(s.luaTilePopoverRegistered, gfc::kLuaTilePopover);
         removeLua(s.luaMoveToRegistered, gfc::kLuaMoveTo);
         removeLua(s.luaGroupFrontRegistered, gfc::kLuaGroupFront);

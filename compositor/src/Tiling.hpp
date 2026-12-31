@@ -259,6 +259,10 @@ namespace gf::tiler {
     // The margins setting changed: every tiled window is placed again from its zone (TL2).
     void marginsChanged();
 
+    // hl.plugin.grassfield.tiles_follow(): the person changed where the Dock or the menu bar is (the shell says so with the change).
+    // The tiled windows follow the work area that comes with it, on each output where it changes (TL42).
+    void followArea();
+
     // "Suggest windows to fill the rest of a layout" turned off (TL32): the suggestion pending in the state reply ends; it
     // never comes back when the switch turns on again (integrator review of 1c08d6b).
     void suggestionsOff();
