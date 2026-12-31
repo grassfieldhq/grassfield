@@ -60,6 +60,9 @@ TestCase {
             property string siteProblem: ""
             property string appearanceMode: "light"
             property string accent: "green"
+            // (without them a line of text is 0 px high)
+            property real textScale: 1
+            property string density: "comfort"
             property bool canMinimize: true
             property string titlebarDoubleClick: "fill"
             signal failed(string message)
