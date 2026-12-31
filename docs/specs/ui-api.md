@@ -140,6 +140,8 @@ add TerminalJobs
 add ProfileRules
 add WorkGroupRules
 add QrCode
+add DropPath
+add DropMist
 ```
 
 ## Property changes of public types
@@ -493,3 +495,5 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
   symbols, which profile holds, what it changes and gives back; the group of an app, the desktop of a group. Tests: `tests/unit/tst_profiles.qml`, `tests/unit/tst_workgroups.qml`.
 - 2026-12-30 `add QrCode` (ADR-0119, docs/specs/phone-camera.md): a QR code on its card, from Settings, for the shell too. `code` is `{size, rows}`, `room` the width there is, `accessibleName` what it opens; `QrRuns.js`
   joins the modules of a row and stays inside the module.
+- 2026-12-31 `add DropPath` and `add DropMist` (ADR-0126, docs/specs/ui.md): the drop of the "In progress" capsule. `DropPath` (JS) is its pure geometry: `shapeAt()` gives the body, the foot and the necks at a place of its way,
+  `between()` the capsule on its way from one size to another; `DropMist` draws that shape in one tint of Highland Mist. Test: `tests/unit/tst_droppath.qml`.

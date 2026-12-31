@@ -61,11 +61,12 @@ function bezierPoint(p, t) {
     return {x: 3 * u * u * t * p[0] + 3 * u * t * t * p[2] + t * t * t, y: 3 * u * u * t * p[1] + 3 * u * t * t * p[3] + t * t * t};
 }
 
-// The scale at a share `time` (0 to 1) of motion.sproutDuration: the sprout's curve from motion.sproutFrom to 1 (the compositor
-// samples the same curve; the shell's animation runs it as an Easing.BezierSpline).
-function scaleAt(time, tokens) {
-    const p = tokens.motionCurveSprout;
-    const t = Math.max(0, Math.min(1, time));
+// The curve p at the time t (0 to 1), as an Easing.BezierSpline runs it.
+function easeAt(p, t) {
+    if (t <= 0)
+        return 0;
+    if (t >= 1)
+        return 1;
     // The bezier's x grows with its parameter (x1, x2 in [0, 1]): bisect for the parameter whose x is `t`.
     let lo = 0, hi = 1;
     for (let i = 0; i < 40; i++) {
@@ -75,7 +76,12 @@ function scaleAt(time, tokens) {
         else
             hi = mid;
     }
-    const y = bezierPoint(p, (lo + hi) / 2).y;
+    return bezierPoint(p, (lo + hi) / 2).y;
+}
+
+// The scale at a share `time` (0 to 1) of motion.sproutDuration: the sprout's curve from motion.sproutFrom to 1 (the compositor
+// samples the same curve; the shell's animation runs it as an Easing.BezierSpline).
+function scaleAt(time, tokens) {
     const from = tokens.motionSproutFrom;
-    return from + (1 - from) * y;
+    return from + (1 - from) * easeAt(tokens.motionCurveSprout, time);
 }

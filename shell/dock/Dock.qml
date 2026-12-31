@@ -1804,6 +1804,23 @@ Scope {
                 return globalTileRect(mon, Geometry.centreOf(win.restingCentres(), at));
             }
 
+            // Where each window goes when it closes (ADR-0126, DockModel.homeWindows): the icon of its app here, or with a Dock on every
+            // display, in the one of its own. Nothing while the Dock's size is being dragged.
+            readonly property var homes: {
+                const mon = Compositor.wantsHomes && hasDock && !resizing && screenName !== "" ? Compositor.monitorByName(screenName) : null;
+                const list = [];
+                if (!mon)
+                    return list;
+                const centres = win.restingCentres();
+                for (const home of DockModel.homeWindows(root.items, win.leftOut)) {
+                    const top = Compositor.hyprlandToplevel(home.window);
+                    if (top && (!Settings.dockAllDisplays || Compositor.windowScreenName(top) === screenName))
+                        list.push({address: top.address, rect: globalTileRect(mon, Geometry.centreOf(centres, home.index))});
+                }
+                return list;
+            }
+            onHomesChanged: Compositor.setHomes(screenName, homes)
+
             // The icon of the tile whose centre is `mainCenter` along the Dock, in global layout coordinates (the monitor `mon`).
             function globalTileRect(mon: var, mainCenter: real): var {
                 const sw = screen.width;
@@ -1833,6 +1850,7 @@ Scope {
                 hideMachine = AutoHide.initial(autohide);
             }
             Component.onDestruction: {
+                Compositor.setHomes(win.screenName, []);
                 // A separator resize that ends with this window (its output went): the live size is shared by every Dock
                 // window and would hide the stored size until the next resize.
                 if (win.resizing)
