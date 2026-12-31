@@ -69,8 +69,9 @@ partent, et lesquels sont laissés, avant l'envoi.
 - **Réglages sans conflit** : chaque ordinateur n'écrit que son fichier et lit ceux des autres. La fusion se fait clé par clé, avec un compteur et non l'heure. Ce qui arrive passe par la
   porte du shell (`settings apply`, ADR-0020), donc par ses règles. Le dernier état se remet en un bouton.
 - **Mots de passe** : `grassfield-cloud` transporte le fichier, comme Nextcloud ou Syncthing aujourd'hui. Si deux ordinateurs l'ont changé, il laisse une copie à côté, que l'app sait
-  déjà fusionner (`docs/specs/passwords.md`). Il ne connaît pas le code.
+  déjà fusionner (`docs/specs/passwords.md`). Il ne peut pas l'ouvrir.
 - **Un seul code** pour les réglages et pour un fichier KeePass créé ici, fait par le générateur de l'ADR-0120 (vingt caractères). Un fichier qui existait garde son mot de passe.
+  `grassfield-cloud` reçoit seulement une clé tirée du code, qui ouvre les réglages et rien d'autre ; le code n'est demandé qu'au moment de brancher un ordinateur.
 - **Documents dans les deux sens** : les deux versions d'un conflit sont gardées (ADR-0093). Une suppression va à la corbeille du service, ou à celle de l'ordinateur ; plus de cinq à la fois se
   demandent. Un document reçu est traité comme un téléchargement, jamais lancé.
 
