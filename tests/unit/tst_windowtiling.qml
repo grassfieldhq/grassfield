@@ -8,6 +8,49 @@ import "../../shell/platform/Minimized.js" as Minimized
 TestCase {
     name: "WindowTiling"
 
+    // The joined groups of the reply and what their tab needs (tiling.md TL43, TL44).
+    function test_joinedGroups() {
+        const area = {x: 0, y: 40, w: 1600, h: 860};
+        const reply = windows => JSON.stringify({v: "gfc/1", type: "tiling", outputs: [{name: "DP-1", area: area, windows: windows}]});
+        const joined = (address, box, more) => Object.assign({address: address, state: "tiled", place: "", layout: "", zone: -1, joined: true, band: 32, sides: "", group: 4, x: box[0], y: box[1], w: box[2], h: box[3]}, more);
+        const two = [joined("0xA1", [100, 232, 400, 368]), joined("a2", [508, 232, 500, 368])];
+        const groups = WindowTiling.parseJoined(reply(two.concat([joined("a3", [0, 0, 9, 9], {joined: undefined}), joined("a4", [0, 0, 9, 9], {group: 5})])));
+        compare(groups.length, 1);
+        compare(groups[0].output, "DP-1");
+        compare(groups[0].area, area);
+        compare(groups[0].members[0], {address: "a1", state: "tiled", box: {x: 100, y: 232, w: 400, h: 368}, band: 32});
+        compare(WindowTiling.joinedOf(groups, "0xA2"), groups[0]);
+        compare(WindowTiling.joinedOf(groups, "a3"), null);
+        compare(WindowTiling.joinedOf(groups, ""), null);
+        compare(WindowTiling.joinedBox(groups[0]), {x: 100, y: 200, w: 908, h: 400});
+        compare(WindowTiling.joinedForm(groups[0]), "columns");
+        const away = WindowTiling.parseJoined(reply([two[0], Object.assign({}, two[1], {state: "suspended"})]));
+        compare(away[0].members.length, 2, "a minimized one is still in it");
+        compare(WindowTiling.joinedBox(away[0]), null);
+        for (const bad of ["{", "{}", JSON.stringify({v: "gfc/1", type: "tiling"})])
+            compare(WindowTiling.parseJoined(bad), null);
+        compare(WindowTiling.parseJoined(reply([joined("a1", [0, 0, 9, "9"]), joined("a2", [0, 0, 9, 9])])), []);
+        const main = WindowTiling.parseJoined(reply([joined("a1", [100, 232, 500, 368]), joined("a2", [608, 232, 300, 164]), joined("a3", [608, 436, 300, 164])]));
+        compare(WindowTiling.joinedForm(main[0]), "main");
+        const grid = WindowTiling.parseJoined(reply([joined("a1", [100, 232, 400, 164]), joined("a2", [508, 232, 400, 164]), joined("a3", [100, 436, 808, 164])]));
+        compare(WindowTiling.joinedForm(grid[0]), "grid");
+    }
+
+    function test_theTabOfAJoinedGroup() {
+        const area = {x: 0, y: 40, w: 1600, h: 860}, size = {w: 160, h: 32};
+        compare(WindowTiling.tabPlace({x: 100, y: 200, w: 908, h: 400}, size, area, 4), {x: 474, y: 164, side: "above"});
+        compare(WindowTiling.tabPlace({x: 100, y: 60, w: 908, h: 400}, size, area, 4), {x: 474, y: 464, side: "below"});
+        compare(WindowTiling.tabPlace({x: 8, y: 48, w: 1584, h: 844}, size, area, 4), {x: 720, y: 48, side: "over"});
+        compare(WindowTiling.tabPlace({x: -400, y: 200, w: 420, h: 400}, size, area, 4).x, 4, "never off the display");
+        for (const form of ["columns", "main", "grid"]) {
+            for (const n of [2, 3, 4, 5]) {
+                const zones = WindowTiling.formZones(form, n);
+                compare(zones.length, n);
+                fuzzyCompare(zones.reduce((sum, z) => sum + z[2] * z[3], 0), 144, 0.01, form + " of " + n + " fills the miniature");
+            }
+        }
+    }
+
     // One parser per plugin event (stability audit of 2026-12-30, ST-C10): Compositor reads the message's type once
     // (Minimized.eventType) and runs the parser of that type alone. That is the same as running all seven only if each parser
     // takes its own type and no other: every sample is taken by exactly the parser its type names.

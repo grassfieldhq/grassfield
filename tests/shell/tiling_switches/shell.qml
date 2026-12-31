@@ -40,6 +40,7 @@ ShellRoot {
     property real featuresAt: 0
     // The plugin pushes so far when a step acted (Compositor.tilingSendCount).
     property int sendsBefore: 0
+    property int turnsShown: 0
 
     function check(name: string, ok: bool): void {
         checks++;
@@ -71,9 +72,15 @@ ShellRoot {
             name: name,
             act: () => {
                 root.sendsBefore = Compositor.reservedPlaceSends;
+                root.turnsShown = 0;
                 root.writeDocument(Object.assign({version: 1}, document));
             },
-            until: () => !sh.running && shown(),
+            // Compositor asks once the change is complete (Qt.callLater), so the count is read two turns after the setting shows: at once,
+            // on a busy machine, it was read before.
+            until: () => {
+                root.turnsShown = !sh.running && shown() ? root.turnsShown + 1 : 0;
+                return root.turnsShown > 2;
+            },
             check: () => root.check(name + ": the tiles are asked to follow " + sends + " time(s) (" + (Compositor.reservedPlaceSends - root.sendsBefore) + ")", Compositor.reservedPlaceSends - root.sendsBefore === sends)
         };
     }
@@ -213,6 +220,8 @@ ShellRoot {
                     root.check("features: tilingLayouts goes with tile-hover", JSON.stringify(Compositor.tilingPushes()) === JSON.stringify([["tilingLayouts", "true"]]));
                     Capabilities.features = ["config", "tiling-layouts"];
                     root.check("features: tilingSuggestions goes with tiling-layouts", JSON.stringify(Compositor.tilingPushes()) === JSON.stringify([["tilingSuggestions", "true"]]));
+                    Capabilities.features = ["config", "tiling-join"];
+                    root.check("features: tilingJoin goes with tiling-join", JSON.stringify(Compositor.tilingPushes()) === JSON.stringify([["tilingJoin", "true"]]));
                     Capabilities.features = ["config", "tiling-drag-layouts"];
                     root.check("features: the keys of the layouts during a drag go with tiling-drag-layouts",
                         JSON.stringify(Compositor.tilingPushes()) === JSON.stringify([["tilingShiftDrag", "true"], ["tilingStrip", "true"]]));

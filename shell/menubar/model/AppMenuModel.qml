@@ -225,6 +225,20 @@ QtObject {
             .concat(layouts.canEdit ? [{id: "editLayouts", layout: layouts.active, text: qsTr("Edit Layouts…"), iconName: "pen", enabled: true}] : []);
     }
 
+    // The joined group of the window (tiling.md TL44): what its tab does, for the keyboard. `joined` null: none.
+    function joinedRows(joined: var, enabled: bool): var {
+        if (!joined)
+            return [];
+        const now = WindowTiling.joinedForm(joined), count = joined.members.length;
+        const names = {columns: qsTr("Columns"), main: qsTr("Main Window and Column"), grid: qsTr("Grid")};
+        const form = id => ({id: "joinedForm", form: id, text: names[id], glyph: {zones: WindowTiling.formZones(id, count), own: -1}, checked: id === now, enabled: enabled});
+        return [{id: "joinedMenu", text: qsTr("Joined Windows"), glyph: {zones: WindowTiling.formZones(now || "columns", count), own: -1}, enabled: enabled, submenu: [
+                    ...WindowTiling.joinForms(count).map(form),
+                    {separator: true},
+                    {id: "joinedSave", text: qsTr("Save Mise en Place…"), enabled: enabled}
+                ]}];
+    }
+
     // ADR-0036 D69: a place the window fits (Fill and Center always), and an arrangement whose first zone (the window's own) it
     // fits; `fit` {zones, places} from the plugin (WindowTiling.fitOf, parseHover), null when not known.
     function placeFits(fit: var, place: string): bool {
@@ -473,7 +487,7 @@ QtObject {
                     {separator: true},
                     root.tileItem("previous", canTile)
                 ])}
-        ].concat(root.layoutRows(ctx.canLayouts === true ? ctx.layouts : null, canTile, ctx.canArrange === true), root.moveToOutputItems(ctx.outputs, canTile), [{separator: true}]) : [];
+        ].concat(root.layoutRows(ctx.canLayouts === true ? ctx.layouts : null, canTile, ctx.canArrange === true), root.joinedRows(ctx.joined, canTile), root.moveToOutputItems(ctx.outputs, canTile), [{separator: true}]) : [];
 
         // Full Screen (TL33): on a Split View Desktop Exit Full Screen sends the window back (Compositor.unsplit); else Enter or Exit
         // Full Screen, then with the plugin's tiling-split Full Screen Tile › Left of Screen, Right of Screen (M29), greyed with

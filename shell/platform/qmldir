@@ -28,3 +28,4 @@ HyprQuery 1.0 HyprQuery.qml
 EventStreamCheck 1.0 EventStreamCheck.qml
 SessionKeys 1.0 SessionKeys.qml
 PointerFollow 1.0 PointerFollow.qml
+StepQueue 1.0 StepQueue.qml
