@@ -682,10 +682,11 @@ void PasswordsApp::save(const QString &user, const QString &password)
     Attributes attributes = before.attributes;
     attributes.insert(QStringLiteral("user"), user);
     // Each is there under the new name before anything goes under the old one.
-    const auto store = [this, attributes, before, code, finish, renewed = !password.isEmpty()](const QByteArray &secret, const QByteArray &key) {
-        const auto leave = [this, attributes, before, code, finish, renewed] {
+    const auto now = std::make_shared<Entry>(before); // as it is when its password is read
+    const auto store = [this, attributes, before, now, code, finish, renewed = !password.isEmpty()](const QByteArray &secret, const QByteArray &key) {
+        const auto leave = [this, attributes, before, now, code, finish, renewed] {
             m_wanted = attributes;
-            m_renamed = before;
+            m_renamed = *now;
             m_renewed = renewed;
             m_vault->remove(before.id, [this, code, finish](Result result) {
                 if (result == Result::Ok && !code.id.isEmpty())
@@ -730,12 +731,19 @@ void PasswordsApp::save(const QString &user, const QString &password)
         withKey(password.toUtf8());
         return;
     }
-    m_vault->secret(before.id, [withKey, finish](Result result, QByteArray secret) {
-        if (result == Result::Ok)
-            withKey(secret);
-        else
-            finish(result);
-        wipe(secret);
+    // (a browser may have saved another one since the list was read, which the synchronisation is not to take for the one that it knows)
+    loginsNow(m_vault, before.profile, before.site, before.user, [this, id = before.id, now, withKey, finish](Result, const QList<Entry> &found) {
+        for (const Entry &one : found) {
+            if (one.id == id)
+                *now = one;
+        }
+        m_vault->secret(id, [withKey, finish](Result result, QByteArray secret) {
+            if (result == Result::Ok)
+                withKey(secret);
+            else
+                finish(result);
+            wipe(secret);
+        });
     });
 }
 

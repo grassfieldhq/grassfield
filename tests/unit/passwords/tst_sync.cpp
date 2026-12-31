@@ -57,8 +57,9 @@ struct Device
         tick();
         return vault.keep(loginAttributes(s(site), s(user)), secret);
     }
-    // As the app does: another item with the password that the Vault gives by then, or a new one, and the synchronisation hears of it.
-    QString rename(const QString &id, const char *user, const char *password = nullptr)
+    // As the app does: another item with the password that the Vault gives by then, or a new one, and the synchronisation hears of it. `listed`: what the app knows of
+    // the first one, when that is of before its last change.
+    QString rename(const QString &id, const char *user, const char *password = nullptr, const Entry *listed = nullptr)
     {
         Entry before, made;
         const FakeVault::Kept old = vault.kept.value(id);
@@ -67,7 +68,7 @@ struct Device
         const QString now = vault.keep(loginAttributes(before.site, s(user)), password ? QByteArray(password) : old.secret);
         vault.kept.remove(id);
         entryOf(vault.kept.value(now).item, &made);
-        sync.moved(before, made, password != nullptr);
+        sync.moved(listed ? *listed : before, made, password != nullptr);
         return now;
     }
     Problem create(const QString &path)
@@ -493,6 +494,38 @@ TEST_F(SyncTest, AnotherLoginUnderTheNameOfBeforeAndTheFirstInTheBin)
     elsewhere(file, [](kdbx::File &in) { EXPECT_TRUE(isAnywhere(in, "changed there")); });
 }
 
+// A browser saves a password that the app has not seen when it gives the login another name, or in the very second in which it does. Another device had saved an
+// earlier one, which does not take its place.
+TEST_F(SyncTest, SavedWhenTheAppGivesANewName)
+{
+    for (const bool plain : {false, true}) {
+        for (const bool same : {false, true}) {
+            const QString name = s("%1%2").arg(plain).arg(same), path = dir.filePath(s("cloud/")) + name + s(".kdbx");
+            const auto one = device(qPrintable(s("one-") + name)), two = device(qPrintable(s("two-") + name));
+            two->vault.text = plain;
+            const QString a = two->login("https://a.example", "ana", "first");
+            ASSERT_EQ(two->create(path), Problem::None);
+            ASSERT_EQ(one->join(path), Problem::None);
+            one->login("https://a.example", "ana", "elsewhere");
+            one->go();
+            Entry listed;
+            entryOf(two->vault.kept.value(a).item, &listed);
+            if (!same)
+                two->login("https://a.example", "ana", "typed");
+            const QString b = two->rename(a, "bob", nullptr, &listed);
+            if (same)
+                two->vault.kept[b].secret = two->vault.kept[b].was = "typed";
+            for (int i = 0; i < 2; ++i) {
+                two->go();
+                one->go();
+                EXPECT_EQ(two->logins(), (QMap<QString, QString>{{s("https://a.example bob"), s("typed")}})) << qPrintable(name);
+                EXPECT_EQ(one->logins(), two->logins()) << qPrintable(name);
+            }
+            elsewhere(path, [](kdbx::File &in) { EXPECT_TRUE(isAnywhere(in, "elsewhere")); });
+        }
+    }
+}
+
 // Another device gives a login a new name, with a password that this Vault would change: here it keeps the name and the password of before.
 TEST_F(SyncTest, AnotherNameElsewhereForAVaultWithoutAPassword)
 {
@@ -525,6 +558,30 @@ TEST_F(SyncTest, AnotherNameElsewhereForAVaultWithoutAPassword)
         two->vault.text = false;
         two->go();
         EXPECT_EQ(two->logins(), one->logins());
+    }
+
+    // The new one has the very password that is here. Deleted there, it goes from here: it is that login, and not the one that has another name by now.
+    {
+        const QString path = dir.filePath(s("cloud/same.kdbx"));
+        const auto one = device("one-s"), two = device("two-s");
+        two->vault.text = true;
+        two->login("https://a.example", "zed", "older");
+        ASSERT_EQ(two->create(path), Problem::None);
+        ASSERT_EQ(one->join(path), Problem::None);
+        const QString a = one->login("https://a.example", "zed", R"(right\one)");
+        one->go();
+        two->go();
+        one->rename(a, "ana");
+        one->go();
+        const QString z = one->login("https://a.example", "zed", "older");
+        one->go();
+        two->go();
+        one->vault.kept.remove(z);
+        one->tick();
+        one->go();
+        two->go();
+        EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana"), s(R"(right\one)")}}));
+        EXPECT_EQ(two->logins(), (QMap<QString, QString>()));
     }
 
     // One that is saved again under the old name and gets another one in the app before a run is such a new login too.
