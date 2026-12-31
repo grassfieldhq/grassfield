@@ -464,6 +464,13 @@ TestCase {
         verify((size + 1) * 20 + 112 > 800);
     }
 
+    // The room is the display's: the same whatever shape the Dock's window has at that moment, so an edge that changes gives one size.
+    function test_fitRoomIsTheDisplays() {
+        compare(Geometry.fitRoom("bottom", 1280, 800, 6, 24), 1268);
+        compare(Geometry.fitRoom("left", 1280, 800, 6, 24), 740);
+        compare(Geometry.fitRoom("right", 1280, 800, 6, 24), 740);
+    }
+
     function test_fitSizeNeverGoesBelowTheFloorOrAboveTheRequest() {
         compare(Geometry.fitSize(48, 200, 1, 12, 4, 10, 800, 16), 16);
         // a requested size under the floor is kept (the user asked for it)

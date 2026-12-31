@@ -9,7 +9,8 @@ Format: one section per version, newest first.
 Repairs only: what the owner found while using rc22.
 
 - **Filled windows follow the Dock.** A window filled while the Dock hides no longer stays under it when you turn hiding off: it stops above the Dock at once, and takes the room back when you turn hiding on again. The same goes for tiled
-  windows, and for a Dock that you move, resize or show on all displays, and for the menu bar's own hiding. A separation between two windows that you moved keeps its proportion. Before, you had to move the window and fill it again
+  windows, and for a Dock that you move, resize or show on all displays, and for the menu bar's own hiding. A separation between two windows that you moved keeps its proportion. The Dock also takes its
+  place in one step when you change its edge: it passed by its smallest size, and on a very busy computer the windows could stop there. Before, you had to move the window and fill it again
   (Q-189, ADR-0036 D79, `docs/specs/tiling.md` TL42).
 - **A click in the Dock is not lost on a busy computer.** With a menu of the Dock just left, the click could bring nothing when the compositor was late: the window now comes, however late the menu is
   (`docs/specs/dock.md`).

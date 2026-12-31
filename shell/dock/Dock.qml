@@ -1070,8 +1070,9 @@ Scope {
                 const separators = shown.filter(it => it.kind === "separator").length;
                 return PixelGrid.snapDown(Geometry.fitSize(win.sizeNow, shown.length - separators, separators, separatorWidth, win.dockSpacing, win.dockPadding, win.fitRoom, Tokens.dockFitMin), win.pixelRatio);
             }
-            // The room along the Dock: a Dock on the side stays clear of the menu bar at both ends (it is centred on the screen).
-            readonly property real fitRoom: mainTotal - 2 * (Tokens.dockFitMargin + (win.vertical ? Tokens.menubarHeight : 0))
+            // The room along the Dock (Geometry.fitRoom): the display's, so the Dock has its size, and takes its place, in one step as
+            // its edge changes. A display that has just gone has none: the window's then.
+            readonly property real fitRoom: Geometry.fitRoom(win.edge, win.modelData ? win.modelData.width : win.width, win.modelData ? win.modelData.height : win.height, Tokens.dockFitMargin, Tokens.menubarHeight)
             // The tiles that do not fit even at the smallest size (Geometry.leftOut, A4-34): the recent apps first; Apps, Search and the
             // switcher still have them.
             readonly property var leftOut: Geometry.leftOut(root.items, win.fitRoom, Math.min(win.sizeNow, Tokens.dockFitMin), separatorWidth, win.dockSpacing, win.dockPadding)

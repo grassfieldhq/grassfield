@@ -19,7 +19,8 @@ import qs.services
 //   - a tile carries its own kind's items only (one icon per tile, no capture outside a minimized tile);
 //   - Remove from Dock (docs/design-system.md section 8): the icon dissolves into Mist where it was let go, in motion.normal, the
 //     removal sound with it; it neither moves nor grows; under Reduce Motion a fade within motion.reducedMax, no veil; then it
-//     is gone.
+//     is gone;
+//   - another edge (dock.position, live): the Dock takes its size and its place in one step (requirement 26).
 // Prints "dock-forms: PASS" or the failures.
 ShellRoot {
     id: root
@@ -374,7 +375,7 @@ ShellRoot {
                 reducedSettle.start();
             } else {
                 Appearance.reduceMotion = false;
-                root.finish();
+                root.edge("left");
             }
         }
     }
@@ -382,5 +383,39 @@ ShellRoot {
         id: reducedSettle
         interval: 200
         onTriggered: root.dissolveStage(true)
+    }
+
+    // ---- another edge: the size and the place in one step ----
+    // The window takes its new shape after the edge has changed; measured in the window, the Dock shrank to its smallest size
+    // first, and the windows that follow its place could stop there (tiling.md TL42).
+    property var zones: []
+    property string edgeAsked: ""
+    function edge(name: string): void {
+        root.edgeAsked = name;
+        root.zones = [];
+        Settings.setDockPosition(name);
+        edgeSettle.start();
+    }
+    Connections {
+        target: root.win
+
+        function onExclusiveZoneChanged(): void {
+            root.zones.push(root.win.exclusiveZone);
+        }
+    }
+    Timer {
+        id: edgeSettle
+        interval: 800
+        onTriggered: {
+            const w = root.win, name = root.edgeAsked;
+            root.check("on the " + name + " edge", w.edge === name);
+            // The stand-in's window keeps its first shape: the size is the display's, whatever the window has.
+            root.check("its size on the " + name + " (" + w.iconSize + ")", w.iconSize === Settings.dockSize);
+            root.check("its place in one step at most on the " + name + " (" + root.zones.join(", ") + ")", root.zones.length <= 1);
+            if (name === "left")
+                root.edge("bottom");
+            else
+                root.finish();
+        }
     }
 }

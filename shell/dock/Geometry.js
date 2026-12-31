@@ -155,6 +155,14 @@ function crossSize(edge, w, h) {
     return isVertical(edge) ? w : h;
 }
 
+// The room along the Dock (requirement 26): the display's size (screenW x screenH) along `edge` less `margin` at each end, and less the
+// menu bar's height (`bar`) too on the side, where the Dock is centred on the screen. Of the display, not of the Dock's own window: the
+// window takes its new shape a moment after the edge has changed, and measured in it the Dock shrank to its smallest size, took that place,
+// then took its real one; the windows that follow its place could stop at the first (tiling.md TL42).
+function fitRoom(edge, screenW, screenH, margin, bar) {
+    return mainSize(edge, screenW, screenH) - 2 * (margin + (isVertical(edge) ? bar : 0));
+}
+
 // Coordinate along the main axis of a point (x, y) of the window.
 function mainOf(edge, x, y) {
     return isVertical(edge) ? y : x;
