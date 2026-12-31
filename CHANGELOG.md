@@ -4,6 +4,20 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## 1.0.0-rc24 (release candidate, 2026-12-31)
+
+The drop, asked for by the owner (Q-190, Q-191: an exception to "no new feature before the 1.0").
+
+- **A window leaves the Dock and goes back to it as a drop.** An app started from the Dock comes out of its icon as a drop of Mist that opens into its window. Minimized or closed, the window gathers into a drop and joins the icon; brought
+  back, it leaves by a thread that lets go. It says where the window comes from and where it goes. Settings › Desktop & Dock keeps the former fold as a choice: choose it again if you
+  preferred it. With Reduce Motion it is a short fade; in Low Power Mode the thread is
+  left out. Menus, panels and windows opened from elsewhere keep the motion they had (ADR-0126, `docs/specs/compositor.md`).
+- **The “In progress” capsule opens where it is.** A click makes it fall from the menu bar and show the whole of what goes on, with its commands: a timer to pause, music, a call and its voice, a copy to stop, the next meeting to join. Charge,
+  headphones and the volume pass through it for a moment. Files dropped on the menu bar wait in it, to be taken back or sent to your phone; nothing is copied, and they are forgotten when the session ends (ADR-0074, `docs/specs/menubar.md`).
+- **Windows brought side by side join.** A bridge of Mist forms between them; let go, and they take the same height, move together by a small tab above them, go to the Dock together and come back together. Pull one away and it is
+  free again. The tab and the Window menu also set them out in columns, around a main window or in a grid, and keep them in a mise en place. Settings › Desktop & Dock turns it off (ADR-0036 D80, `docs/specs/tiling.md` TL43, TL44).
+- **A window that moves leaves nothing behind.** A thread of its shadow could stay above the place it had left (`docs/specs/compositor.md`).
+
 ## 1.0.0-rc23 (release candidate, 2026-12-31)
 
 Repairs only: what the owner found while using rc22.
