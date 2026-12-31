@@ -6,6 +6,8 @@
 #include "synconce.h"
 
 #include <QClipboard>
+#include <QDateTime>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>
@@ -287,6 +289,71 @@ TEST_F(DevicesTest, AChangeInTheAppGoesByItself)
     for (const FakeVault::Kept &one : std::as_const(theirs.kept))
         names += one.item.attributes.value(s("user")) == s("cid.new") && one.secret == "c1";
     EXPECT_EQ(names, 1);
+}
+
+// A browser saves a password while the window is in front, which is told nothing, and the window gives the login another name then. Another device had saved an
+// earlier one: it does not take the place of the last that was typed.
+TEST_F(DevicesTest, SavedByABrowserJustBeforeANewName)
+{
+    for (const bool plain : {false, true}) {
+        const QString site = s("https://a.example"), name = QString::number(plain);
+        vault = FakeVault();
+        vault.text = plain;
+        const auto now = int(QDateTime::currentSecsSinceEpoch());
+        vault.last = now - 1000;
+        const QString login = vault.keep(loginAttributes(site, s("ana")), plain ? R"(first\one)" : "first"); // (which a Vault without a password would change)
+        dir.remove();
+        ASSERT_TRUE(QDir().mkpath(dir.path()));
+        open();
+        devices->create(file, phrase);
+        ASSERT_TRUE(until([&] { return devices->on(); }));
+        ASSERT_TRUE(idle());
+        FakeVault theirs;
+        theirs.last = now - 900;
+        Sync other(&theirs, dir.filePath(s("other-") + name));
+        const auto run = [&](Sync &sync) {
+            ASSERT_TRUE(until([&] { return !sync.running(); }));
+            bool done = false;
+            const auto connection = QObject::connect(&sync, &Sync::finished, [&](const Sync::Report &report) { done = report.problem == Sync::Problem::None; });
+            sync.run();
+            EXPECT_TRUE(until([&] { return done && !sync.running(); }));
+            QObject::disconnect(connection);
+        };
+        std::optional<Sync::Problem> joined;
+        other.join(file.toLocalFile(), phrase.toUtf8(), [&](Sync::Problem problem) { joined = problem; });
+        ASSERT_TRUE(until([&] { return joined.has_value() && !other.running(); }));
+        run(other);
+        theirs.last = now - 600;
+        theirs.keep(loginAttributes(site, s("ana")), "elsewhere");
+        run(other);
+        devices->soonMs = 600000; // (from here on this device runs when it is told to)
+        app->refresh();
+        until([] { return false; }, 50);
+        app->setCurrent(login);
+        vault.last = now - 300;
+        ASSERT_EQ(vault.keep(loginAttributes(site, s("ana")), "typed"), login);
+        bool editable = false, kept = false;
+        const auto one = QObject::connect(app.get(), &PasswordsApp::editable, [&] { editable = true; }), two = QObject::connect(app.get(), &PasswordsApp::kept, [&] { kept = true; });
+        app->edit();
+        ASSERT_TRUE(until([&] { return editable; }));
+        vault.last = now - 200;
+        app->save(s("bob"), QString());
+        ASSERT_TRUE(until([&] { return kept; }));
+        until([] { return false; }, 50);
+        run(*devices->sync());
+        run(other);
+        for (const FakeVault *there : {&vault, &theirs}) {
+            QStringList has;
+            for (const FakeVault::Kept &item : std::as_const(there->kept)) {
+                if (item.item.attributes.value(s("site")) == site)
+                    has.append(item.item.attributes.value(s("user")) + QLatin1Char('=') + QString::fromUtf8(item.secret));
+            }
+            EXPECT_EQ(has, QStringList{s("bob=typed")}) << plain << (there == &vault ? " here" : " there");
+        }
+        QObject::disconnect(one);
+        QObject::disconnect(two);
+        app.reset();
+    }
 }
 
 // `--sync`: off, it ends before anything is asked of anybody; without an answer of logind it reads nothing.

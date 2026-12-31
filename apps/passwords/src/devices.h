@@ -32,6 +32,8 @@ class Devices : public QObject
     // Most logins are gone at once from the "file" or from the "vault" ("" when not): how many, and answer() says what to do.
     Q_PROPERTY(QString goneFrom READ goneFrom NOTIFY changed)
     Q_PROPERTY(int gone READ gone NOTIFY changed)
+    // How many passwords of the file the Vault of this computer would change (it has no password): they are right in the file alone.
+    Q_PROPERTY(int unfit READ unfit NOTIFY changed)
     // The file's password while it is shown.
     Q_PROPERTY(QString shown READ shown NOTIFY changed)
 
@@ -51,6 +53,7 @@ public:
     bool easy() const { return m_easy && on(); }
     QString goneFrom() const;
     int gone() const { return goneFrom().isEmpty() ? 0 : m_sync.gone(); }
+    int unfit() const { return on() ? m_sync.unfit() : 0; }
     QString shown() const { return m_shown; }
 
     // How hard the file's password is to guess: "easy" (refused for a new file), "good" or "strong"; "" for none.
