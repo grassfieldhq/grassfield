@@ -19,6 +19,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
@@ -51,6 +52,11 @@ namespace {
     bool rootOwnsSystemFiles() {
         struct stat st{};
         return ::stat("/usr/bin/sleep", &st) == 0 && st.st_uid == 0 && ::stat("/usr/bin", &st) == 0 && st.st_uid == 0;
+    }
+
+    // /usr/bin/sleep as the kernel names it in /proc/<pid>/exe and in the mappings: another file where it is a link (Ubuntu's uutils).
+    QString sleepPath() {
+        return QFileInfo(QStringLiteral("/usr/bin/sleep")).canonicalFilePath();
     }
 
 #define BACKSLASH "\\"
@@ -1851,27 +1857,27 @@ TEST(PrompterIdentity, AKnownCallerInNamespacesOfItsOwnIsUnidentifiedSaveTheDisk
     const int pidfd = pidfdOpen(child);
     ASSERT_GE(pidfd, 0);
     ExeFacts facts;
-    for (int i = 0; i < 300 && facts.path != QLatin1String("/usr/bin/sleep"); ++i) {
+    for (int i = 0; i < 300 && facts.path != sleepPath(); ++i) {
         facts = exeFactsOfPidfd(pidfd);
         ::usleep(10000);
     }
     ::close(pidfd);
     ::kill(child, SIGKILL);
     ::waitpid(child, nullptr, 0);
-    ASSERT_EQ(facts.path, QStringLiteral("/usr/bin/sleep"));
+    ASSERT_EQ(facts.path, sleepPath());
     EXPECT_TRUE(facts.alive);
     EXPECT_FALSE(facts.sameNamespaces);
     facts.sameUser = true;
     facts.traced   = false; // whatever the child's status said: only the namespaces differ
     Where w;
     w.applications = QStringLiteral("/nonexistent");
-    w.known        = {{QStringLiteral("/usr/bin/sleep"), QStringLiteral("keyring")}};
+    w.known        = {{sleepPath(), QStringLiteral("keyring")}};
     const RequesterView r = requesterFor(facts, w);
     EXPECT_EQ(r.role, QStringLiteral("unidentified"));
-    EXPECT_EQ(r.path, QStringLiteral("/usr/bin/sleep"));
+    EXPECT_EQ(r.path, sleepPath());
     // The disk helper is named there all the same (decision 9-26, amended: udiskie's unit runs it in namespaces of its own).
     Where disk = w;
-    disk.known = {{QStringLiteral("/usr/bin/sleep"), QStringLiteral("disk")}};
+    disk.known = {{sleepPath(), QStringLiteral("disk")}};
     const RequesterView d = requesterFor(facts, disk);
     EXPECT_EQ(d.role, QStringLiteral("disk"));
     EXPECT_TRUE(d.identified);
@@ -1896,11 +1902,11 @@ TEST(PrompterIdentity, AProcessThatEndsBeforeTheRecheckIsForgotten) {
         GTEST_SKIP() << "no pidfd_open on this kernel";
     }
     ExeFacts before;
-    for (int i = 0; i < 300 && before.path != QLatin1String("/usr/bin/sleep"); ++i) {
+    for (int i = 0; i < 300 && before.path != sleepPath(); ++i) {
         before = exeFactsOfPidfd(pidfd);
         ::usleep(10000);
     }
-    ASSERT_EQ(before.path, QStringLiteral("/usr/bin/sleep"));
+    ASSERT_EQ(before.path, sleepPath());
     ASSERT_TRUE(before.alive);
     bool           ended = false;
     const ExeFacts after = exeFactsOfPidfd(pidfd, true, [&] {
@@ -1920,7 +1926,7 @@ TEST(PrompterIdentity, AProcessThatEndsBeforeTheRecheckIsForgotten) {
     ExeFacts asKnown = after;
     asKnown.sameUser = true;
     Where w;
-    w.known = {{QStringLiteral("/usr/bin/sleep"), QStringLiteral("gnupg")}};
+    w.known = {{sleepPath(), QStringLiteral("gnupg")}};
     EXPECT_EQ(requesterFor(asKnown, w).role, QStringLiteral("unidentified"));
 }
 
@@ -1948,13 +1954,13 @@ TEST(PrompterIdentity, ProcessesThroughTheirPidfd) {
     ASSERT_GE(pidfd, 0);
     // Until the child's exec has finished: the kernel names the new program before it maps it, and the old address space
     // goes in between (slow for a parent built with ASan), so the name alone does not mean the mappings are there yet.
-    const CodeMapping sleepFile = fileMapping(QStringLiteral("/usr/bin/sleep"), selfMountDevices());
+    const CodeMapping sleepFile = fileMapping(sleepPath(), selfMountDevices());
     ExeFacts          running;
-    for (int i = 0; i < 300 && !(running.path == QLatin1String("/usr/bin/sleep") && running.code.contains(sleepFile) && running.code.size() >= 2); ++i) {
+    for (int i = 0; i < 300 && !(running.path == sleepPath() && running.code.contains(sleepFile) && running.code.size() >= 2); ++i) {
         running = exeFactsOfPidfd(pidfd);
         ::usleep(10000);
     }
-    EXPECT_EQ(running.path, QStringLiteral("/usr/bin/sleep"));
+    EXPECT_EQ(running.path, sleepPath());
     EXPECT_TRUE(running.alive);
     EXPECT_FALSE(running.traced);
     EXPECT_TRUE(running.codeKnown);
@@ -1966,7 +1972,7 @@ TEST(PrompterIdentity, ProcessesThroughTheirPidfd) {
         Where w;
         w.applications = QStringLiteral("/nonexistent");
         EXPECT_EQ(requesterFor(running, w).role, QStringLiteral("unidentified")); // trusted, but no entry runs it
-        w.known = {{QStringLiteral("/usr/bin/sleep"), QStringLiteral("gnupg")}};
+        w.known = {{sleepPath(), QStringLiteral("gnupg")}};
         EXPECT_EQ(requesterFor(running, w).role, QStringLiteral("gnupg"));
     }
     ::kill(child, SIGKILL);
@@ -2002,7 +2008,7 @@ TEST(PrompterIdentity, ProcessesThroughTheirPidfd) {
     ExeFacts asKnown = underTrace;
     asKnown.sameUser = true;
     Where w;
-    w.known = {{QStringLiteral("/usr/bin/sleep"), QStringLiteral("gnupg")}};
+    w.known = {{sleepPath(), QStringLiteral("gnupg")}};
     EXPECT_EQ(requesterFor(asKnown, w).role, QStringLiteral("unidentified"));
     ::kill(traced, SIGKILL);
     ::waitpid(traced, nullptr, 0);
