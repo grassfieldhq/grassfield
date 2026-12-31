@@ -494,6 +494,34 @@ TEST_F(SyncTest, AnotherLoginUnderTheNameOfBeforeAndTheFirstInTheBin)
     elsewhere(file, [](kdbx::File &in) { EXPECT_TRUE(isAnywhere(in, "changed there")); });
 }
 
+// Another device saved later passwords, and the file keeps too few versions to say the one that is here: a new name given here does not bring that one back.
+TEST_F(SyncTest, ANewNameWhereTheFileKeepsFewVersions)
+{
+    for (const bool plain : {false, true}) {
+        for (const int most : {0, 1}) {
+            const QString name = s("%1%2").arg(plain).arg(most), path = dir.filePath(s("cloud/")) + name + s(".kdbx");
+            const auto one = device(qPrintable(s("one-") + name)), two = device(qPrintable(s("two-") + name));
+            two->vault.text = plain;
+            const QString a = two->login("https://a.example", "ana", "first");
+            ASSERT_EQ(two->create(path), Problem::None);
+            ASSERT_EQ(one->join(path), Problem::None);
+            elsewhere(path, [&](kdbx::File &in) { in.root->child(QLatin1String("Meta"))->set(QLatin1String("HistoryMaxItems"), QString::number(most)); });
+            for (const char *password : {"later", "the last"}) {
+                one->login("https://a.example", "ana", password);
+                one->go();
+            }
+            elsewhere(path, [](kdbx::File &in) { EXPECT_FALSE(isAnywhere(in, "first")); });
+            two->rename(a, "bob");
+            for (int i = 0; i < 2; ++i) {
+                two->go();
+                one->go();
+                EXPECT_EQ(two->logins(), (QMap<QString, QString>{{s("https://a.example bob"), s("the last")}})) << qPrintable(name);
+                EXPECT_EQ(one->logins(), two->logins()) << qPrintable(name);
+            }
+        }
+    }
+}
+
 // A browser saves a password that the app has not seen when it gives the login another name, or in the very second in which it does. Another device had saved an
 // earlier one, which does not take its place.
 TEST_F(SyncTest, SavedWhenTheAppGivesANewName)
