@@ -85,15 +85,16 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
 ## Functional requirements (numbered, testable)
 
 ### Engine and placement (step 1: `compositor/` and `ui/tokens/` only)
-- **TL1** Work area, per output, read at the moment a placement is computed and never followed afterwards: the output's
+- **TL1** Work area, per output, read at the moment a placement is computed and followed afterwards only when the person changes it (TL42): the output's
   box minus Hyprland's reserved area at that moment (`logicalBoxMinusReserved`), minus, whenever Stages is on for that
   output's Desktop, the strip column (from the output's left edge to the right edge of the strip's tiles plus the strip's
   drop margin `kStripDropMargin`, 16 logical px, core/Stages.hpp, as last sent with `op:on`), whether the strip is shown or
   hidden. The strip hides when a window overlaps it
   (stages.md ST12-ST13): following its visibility would let tiles grow over it, which hides it again, and so on. Tiled
-  windows are re-placed only when the margins setting changes (TL2) and when their output goes away (TL11). Nothing else
-  moves them: a later change of the Dock (size, position, auto-hide, shrink to fit, the Dock moving to another output), of
-  the menu bar or of the strip leaves tiles where they are, and the next placement uses the new area. (Hyprland emits no
+  windows are re-placed only when the margins setting changes (TL2), when their output goes away (TL11) and when the person
+  changes a setting of the Dock or of the menu bar that changes the area (TL42). Nothing else
+  moves them: a Dock that shrinks to fit or goes to another output with the pointer, the shell away for a moment and
+  the strip leave tiles where they are, and the next placement uses the new area. (Hyprland emits no
   event when the reserved area changes: `arrangeLayersForMonitor` calls `invalidateMonitorGeometries`, and
   `monitor.layoutChanged` comes only from output arrangement, mode and rule changes, MonitorLayoutController.cpp:70,
   Monitor.cpp:1399, MonitorRuleManager.cpp:204.) Tiles never extend outside the work area they were placed in.
@@ -593,7 +594,20 @@ Each requirement says what is built. The payloads and the token values are fixed
   neighbour). When the only display goes away, a Desktop has none: its tiles wait as they are, and its other windows are gathered
   (D67) only once it has one again. `tiling.sh` case `return` (the same connector, on a headless output). Not verified yet: a real display unplugged and
   plugged again, another connector, the only display unplugged, the lock in between.
-- **Tests.** `TilingTest.cpp` (validation, 8 zones at every scale of TL3, spans, records on a changed or removed layout, a display that
+- **TL42** The person changes the place of the Dock or of the menu bar (owner report of 2026-12-31, Q-189; amends TL1). A window filled
+  while the Dock hides was left under it once the Dock stayed, and one filled above the Dock kept the empty strip once it hid. The
+  settings that count: hide automatically, position, size, form, all displays, the values of each display, and the menu bar's hiding.
+  The shell says `tiles_follow()` with the change (feature `tiling-follow`; never for the values read at its start), which awaits a new
+  work area for 5 s, and 5 s more after each change of it (a Dock that takes its place in steps, on a busy computer, is followed to the last one). The plugin compares, at each frame of an output, the area with the one of the frame before (Hyprland says nothing,
+  TL1); once it has been still for 120 ms (core `AreaFollow`), the tiles of that output follow it, both ways. A side that its place, its zone or its
+  extension puts on the area's edge goes to the new edge, wherever it is (a Dock that goes from the bottom to a side leaves one edge, then takes
+  the other); a side between two tiles keeps its share of the span, by whole grid steps and the gap unchanged, so that a shared edge the
+  person moved (TL30) keeps its proportion; the side an edge double-click left alone (TL20) keeps its place (core `outerSides`, `carriedFrame`). A
+  window that cannot follow like that (centred, or its limits do not allow it) is placed again from its zone with its group, an inactive
+  stage and a locked session wait as after a margins change (TL2), and a full-screen or minimized window takes its zone in the new area when it
+  comes back. A Split View has the whole output and does not move; a Free window is not touched. Without the plugin nothing follows.
+  An output whose mode, scale or place changes at the same time is not concerned.
+- **Tests.** `AreaFollowTest.cpp` (TL42: when), `TilingTest.cpp` (validation, 8 zones at every scale of TL3, spans, records on a changed or removed layout, a display that
   returns), `ParserFuzzTest.cpp` (the `layouts` verb), a unit suite for the editor's split and merge, `tests/compositor/tiling.sh` (drag
   with Shift, the strip, unplug and replug, unload with the strip shown), `lock_surfaces.sh`, the soak. The shared edge's gate (ADR-0036
   D34 final) is measured with 8 windows.
