@@ -279,7 +279,9 @@ ShellRoot {
             {
                 const day = editorComponent.createObject(stage, {edit: {kind: "day", subject: Agenda.today}});
                 root.check("some events were left out: the day says so", root.named(day, "taskNote").visible && root.named(day, "taskNote").text === "Some events could not be read.");
-                root.check("and so does Your Day, once", Day.summary.split("Some events could not be read.").length === 2 && Day.summary.indexOf("Nothing") < 0);
+                // (in the evening it says tomorrow too: on the last day of a month that is another month, of which nothing was left out)
+                const other = Day.evening && Agenda.tomorrow.slice(0, 7) !== Agenda.today.slice(0, 7);
+                root.check("and so does Your Day, once", Day.summary.split("Some events could not be read.").length === 2 && Day.summary.split("Nothing").length === (other ? 2 : 1) && (!other || Day.summary.indexOf("Nothing in the agenda tomorrow.") > 0));
                 day.destroy();
             }
             root.same("a task added on a day has that day, before the tasks' file was read too", Tasks.on(Agenda.today).filter(t => t.done === 0).map(t => t.text), ["Bring the badge"]);
