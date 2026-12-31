@@ -17,7 +17,7 @@ var PANES = {
     desktop: ["dock.form", "dock.size", "dock.position", "dock.autohide", "dock.outputs", "dock.minimizeIntoApp", "dock.allDisplays", "dock.clickMinimizes",
               "dock.animateOpening", "dock.showIndicators", "dock.currentDesktopOnly", "dock.showRecents", "dock.endTask", "desktop.showIcons", "hotCorners.topLeft",
               "hotCorners.topRight", "hotCorners.bottomLeft", "hotCorners.bottomRight", "hotCorners.outputs"],
-    windows: ["dock.minimizeEffect", "windows.titlebarDoubleClick", "windows.controlsSide", "windows.tilingEdges", "windows.tilingMenuBar", "windows.tilingOptionDrag",
+    windows: ["windows.dockEffect", "windows.titlebarDoubleClick", "windows.controlsSide", "windows.tilingEdges", "windows.tilingMenuBar", "windows.tilingOptionDrag",
               "windows.tilingMargins", "windows.tilingLayouts", "windows.tilingSuggestions", "windows.tilingGroups", "windows.stages", "windows.rebuildExtension", "windows.groups.auto", "windows.groups.apps"],
     menubar: ["menubar.showBackground", "menubar.autoHide", "menubar.showNowPlaying", "menubar.showSearch", "menubar.showWifi", "menubar.showSound", "menubar.showBattery",
               "menubar.showBatteryPercentage", "menubar.showCalm", "menubar.showScreenCapture", "menubar.showAgentUsage", "menubar.showSystemStats", "menubar.showWorldClock", "menubar.showJose", "menubar.showDesktop", "menubar.showTrayItems", "menubar.recentItems",

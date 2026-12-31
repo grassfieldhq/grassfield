@@ -8,7 +8,9 @@ type and no default, so a file written before it was retired still validates, an
 rule: a reader ignores it, a write of it is refused as an unknown setting). A retired key renamed by a later decision carries
 `movedTo` (`x-grassfield: {retired: true, movedTo: "calm.on"}`, notifications.dnd, Q-42): the contract's MOVED table maps the
 new key to it, and a reader of the new key that finds it absent reads the retired one in its place (a file written before
-the rename loads into the new key; the first write of the new key wins from then on). A retired field of a per-display list is
+the rename loads into the new key; the first write of the new key wins from then on). With `formerDefault` too (dock.minimizeEffect,
+Q-191), that value of the retired key is not read: a file holds every default of the day it was written, and a default is no choice, so
+the new key's own default applies (the contract's FORMER_DEFAULTS). A retired field of a per-display list is
 `{"type": "retired"}` in its scope (DisplayScope.js reads an entry without it and refuses a write that has it).
 Written files:
   config/defaults/grassfield.json        the defaults, nested, in schema order
@@ -69,6 +71,21 @@ def moved(node, path, errors, out=None):
             out[target] = where
         elif is_group(child):
             moved(child, where, errors, out)
+    return out
+
+
+def former_defaults(node, path, errors, out=None):
+    """{retired dotted path: the default it had} of the retired keys that carry `formerDefault` beside `movedTo`."""
+    out = {} if out is None else out
+    for key, child in node["properties"].items():
+        where = f"{path}.{key}" if path else key
+        meta = child.get("x-grassfield", {})
+        if meta.get("retired") is True and "formerDefault" in meta:
+            if "movedTo" not in meta or not isinstance(meta["formerDefault"], (str, bool, int, float)):
+                errors.append(f"{where}: formerDefault is a text, a number or a boolean, beside movedTo")
+            out[where] = meta["formerDefault"]
+        elif is_group(child):
+            former_defaults(child, where, errors, out)
     return out
 
 
@@ -289,12 +306,14 @@ function rawAt(data, path) {
 }
 
 // The stored value a reader takes for `path`: its own, else (absent) that of the retired key it was renamed from (MOVED),
-// else undefined. `rawOf(path)` gives a stored value (the shell's store passes its own, so that its readers depend on both).
+// except the default that one had (FORMER_DEFAULTS), else undefined. `rawOf(path)` gives a stored value (the shell's store passes its
+// own, so that its readers depend on both).
 function storedVia(rawOf, path) {
     const own = rawOf(path);
     if (own !== undefined || MOVED[path] === undefined)
         return own;
-    return rawOf(MOVED[path]);
+    const former = rawOf(MOVED[path]);
+    return former === FORMER_DEFAULTS[MOVED[path]] ? undefined : former;
 }
 
 // The normalised value of a dotted path in parsed data; the default when absent or invalid. A key renamed by a decision
@@ -334,6 +353,10 @@ def render_contract(schema, errors):
     out += ["};", "", "// Keys renamed by a decision: {new key: the retired key a file written before the rename holds} (x-grassfield movedTo).",
             "const MOVED = {"]
     out += [",\n".join(f"    {json.dumps(new)}: {json.dumps(old)}" for new, old in moved(schema, "", errors).items())] if moved(schema, "", []) else []
+    former = former_defaults(schema, "", errors)
+    out += ["};", "", "// The default a renamed key had, where the new one has another: read as absent, not as a choice (x-grassfield formerDefault).",
+            "const FORMER_DEFAULTS = {"]
+    out += [",\n".join(f"    {json.dumps(p)}: {json.dumps(value, ensure_ascii=False)}" for p, value in former.items())] if former else []
     out += ["};", "", "// Rule of every settable key.", "const RULES = {"]
     out.append(",\n".join(f"    {json.dumps(p)}: {json.dumps(rule_of(p, leaf, errors), ensure_ascii=False)}" for p, leaf in settable))
     out += ["};", "", "// The fields of each per-display override list and their rules (the keys' own: DisplayScope.js has no copy of a bound);",
@@ -394,6 +417,13 @@ def selftest():
     contract = outputs(renamed, errors)[1][1]
     if errors or '"group.n": "group.old"' not in contract.split("const MOVED = {")[1].split("};")[0]:
         failures.append("a retired key with movedTo did not reach MOVED")
+    renamed["properties"]["group"]["properties"]["old"]["x-grassfield"]["formerDefault"] = 3
+    contract = outputs(renamed, errors)[1][1]
+    if errors or '"group.old": 3' not in contract.split("const FORMER_DEFAULTS = {")[1].split("};")[0]:
+        failures.append("a retired key's formerDefault did not reach FORMER_DEFAULTS")
+    del renamed["properties"]["group"]["properties"]["old"]["x-grassfield"]["movedTo"]
+    if not stale(renamed):
+        failures.append("a formerDefault without movedTo was accepted")
     still = json.loads(json.dumps(retired))
     still["properties"]["group"]["properties"]["old"]["default"] = 1
     if not stale(still):

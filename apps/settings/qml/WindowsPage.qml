@@ -121,10 +121,10 @@ SettingsPage {
             ComboBox {
                 inline: true
                 accessibleName: qsTr("Minimized window animation")
-                // The fold (cahier des charges R-4.3.1), or a plain shrink; a stored "funnel" (the retired Genie) reads as the fold.
-                model: [{id: "fold", text: qsTr("Fold")}, {id: "shrink", text: qsTr("Shrink")}]
-                value: root.store.value("dock.minimizeEffect")
-                onPicked: id => root.store.set("dock.minimizeEffect", id)
+                // The drop (cahier des charges R-4.3.1, ADR-0126), the fold it took the place of, or a plain shrink.
+                model: [{id: "drop", text: qsTr("Drop")}, {id: "fold", text: qsTr("Fold")}, {id: "shrink", text: qsTr("Shrink")}]
+                value: root.store.value("windows.dockEffect")
+                onPicked: id => root.store.set("windows.dockEffect", id)
             }
         }
 
@@ -186,6 +186,18 @@ SettingsPage {
                 accessibleName: optionDragRow.title
                 checked: root.store.value("windows.tilingOptionDrag")
                 onToggled: c => root.store.set("windows.tilingOptionDrag", c)
+            }
+        }
+
+        // Two windows brought side by side become a group (docs/specs/tiling.md TL43).
+        SettingsRow {
+            id: joinRow
+            title: qsTr("Join windows brought side by side")
+            subtitle: qsTr("They keep the same height, move together by the tab above them and go to the Dock together.")
+            Toggle {
+                accessibleName: joinRow.title
+                checked: root.store.value("windows.tilingJoin")
+                onToggled: c => root.store.set("windows.tilingJoin", c)
             }
         }
 
