@@ -68,6 +68,8 @@ ShellRoot {
             redacted: false
         }, fields));
     }
+    property int popupHeight: 0
+
     function state(): var {
         return root.win.capsuleState();
     }
@@ -138,6 +140,7 @@ ShellRoot {
                 root.check("the horizon line full", s.line.kind === "fill" && s.line.value === 1);
                 root.check("ongoing.capsuleGap under the bar (" + s.y + ")", s.y === Tokens.menubarHeight + Tokens.ongoingCapsuleGap);
                 root.check("ongoing.capsuleHeight tall", s.h === Tokens.ongoingCapsuleHeight);
+                root.popupHeight = s.popupHeight;
                 root.check("at most ongoing.capsuleMaxWidth, at least its item (" + s.w + ")", s.w <= Tokens.ongoingCapsuleMaxWidth && s.w >= s.itemW);
                 root.check("within the screen", s.x >= Tokens.menubarInsetLeft - 1 && s.x + s.w <= root.win.width - Tokens.menubarInsetRight + 1);
                 root.check("its leading edge under the item's, shifted only to stay on screen (" + s.x + " / " + s.itemX + ")", s.x === s.itemX || s.x + s.w >= root.win.width - Tokens.menubarInsetRight - 1);
@@ -255,6 +258,7 @@ ShellRoot {
                 const s = root.state();
                 root.check("a click opens the large capsule (" + JSON.stringify(s.drawn) + ")", s.visible && s.drawn !== null && s.drawn.id === root.keyB && s.drawn.large);
                 root.check("as wide as its details, taller than the small one (" + s.w + " × " + s.h + ")", s.w === Tokens.ongoingPopoverWidth && s.h > Tokens.ongoingCapsuleHeight);
+                root.check("in the popup that the small one had: it never grows while it is drawn (" + root.popupHeight + ", " + s.popupHeight + ")", root.popupHeight > 0 && s.popupHeight === root.popupHeight);
                 root.check("the other one is a small drop beside it (" + s.beside + ", " + s.aside + ")", s.beside === root.keyC && s.aside === 1);
                 root.check("within the screen", s.x >= Tokens.menubarInsetLeft - 1 && s.x + s.w <= root.win.width - Tokens.menubarInsetRight + 1);
                 root.win.toggleCapsule(root.keyB);
@@ -284,6 +288,7 @@ ShellRoot {
             case 16: {
                 if (!root.later(Tokens.motionDropOut + 300))
                     return;
+                root.check("in the same popup too (" + root.state().popupHeight + ")", root.state().popupHeight === root.popupHeight);
                 root.check("their capsule is the large one", root.state().drawn !== null && root.state().drawn.id === HeldFiles.entry && root.state().drawn.large);
                 // Dragged out of it: the capsule they are dragged from stays, and takes nothing.
                 HeldFiles.dragging = true;

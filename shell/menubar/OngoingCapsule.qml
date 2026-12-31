@@ -150,11 +150,11 @@ PopupWindow {
         const left = x - Tokens.spacingSm - w;
         return {x: left >= Tokens.menubarInsetLeft ? left : x + w0 + Tokens.spacingSm, y: root.capsuleTop, w: w, h: Tokens.ongoingCapsuleHeight, r: Tokens.ongoingCapsuleRadius};
     }
-    // The popup holds all of them on their way, and their shadow. It has room for the large capsule from the start: a popup that moves
-    // while it is drawn would show for a frame at two places.
+    // The popup holds all of them on their way, and their shadow. It has room for the large capsule from the start, as tall as it is
+    // wide: a popup that moves or grows while it is drawn shows for a frame at two places, or stretched over the bar.
     readonly property var frame: {
         const wide = PixelGrid.snap(OngoingLogic.capsuleX(root.anchorX, Tokens.ongoingPopoverWidth, root.bar.width, Tokens.menubarInsetLeft, Tokens.menubarInsetRight), root.ratio);
-        const room = {x: wide, w: Tokens.ongoingPopoverWidth, h: 0};
+        const room = {x: wide, w: Tokens.ongoingPopoverWidth, h: Tokens.ongoingPopoverWidth};
         const all = [root.rest, room].concat(root.from ? [root.from] : [], root.otherDrawn || root.second ? [root.otherRest, root.besideBox(room.x, room.w)] : []);
         const x = Math.min(...all.map(b => b.x));
         return OngoingLogic.frame(x, Math.max(...all.map(b => b.x + b.w)) - x, root.capsuleTop, Math.max(...all.map(b => b.h)) + DropPath.FALL, root.bar.width, material.shadowMargin, root.ratio);

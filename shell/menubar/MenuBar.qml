@@ -745,6 +745,7 @@ Scope {
                     waiting: root.moments.queue.length,
                     wanted: win.capsuleWanted,
                     visible: capsule.visible,
+                    popupHeight: capsule.implicitHeight,
                     folding: capsule.folding,
                     drawn: capsule.drawn ? {id: capsule.drawn.id, outcome: capsule.drawn.outcome, large: capsule.large} : null,
                     beside: capsule.otherDrawn ? capsule.otherDrawn.id : "",

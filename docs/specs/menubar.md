@@ -240,7 +240,7 @@ on, but an incoming call from an app Calm lets through (its allowed apps, by nam
 still shows. **Where**: moments on the active display's bar only (Q-22, `Compositor.activeScreenName`, the display the banners
 and the OSD use); hover on the bar the pointer is on.
 
-**Surface.** One popup for every size, with room for the large one from the start (a popup that changes size shows a stale frame); its input region is what is drawn. A
+**Surface.** One popup for every size, with room for the large one from the start, `ongoing.popoverWidth` wide and as tall (a popup that changes size shows a stale frame, stretched over the bar); its input region is what is drawn. A
 popup of the bar's own surface (`PopupWindow` anchored to the bar, no grab: never the keyboard), not a second layer
 surface under the bar. It reaches from the bar's top so the menu shadow round the capsule is never cut along the bar (UI audit of
 2026-12-12, O10), the shadow's reach (`shadow.menuBlur` + `shadow.menuOffsetY`) round it within the screen, its left edge on a
