@@ -93,7 +93,7 @@ charges, Q-152 to Q-160). What follows is kept for the day a reviewer is consult
   program. A letter to each company asks for a written answer.
 
 ## Status
-The release candidate is 1.0.0-rc22: rc10 (lots 0 to 7, PR #56, with the independent R12 security review), rc11
+The release candidate is 1.0.0-rc23: rc10 (lots 0 to 7, PR #56, with the independent R12 security review), rc11
 (Grassfield's own login screen on greetd for Omarchy 4.6, ADR-0071, PR #59, R12 reviewed), rc12 (window controls for
 Chromium and Google Chrome on Omarchy 4.6, PR #61, and a Software Update that never spins without end, PR #62, R12
 reviewed), rc13 (the UI audit remediation with the owner's decisions Q-20 to Q-42, PR #64, R12 reviewed), rc14 (the owner's rc13
@@ -101,11 +101,11 @@ fixes, PR #66, and the December finish campaign, PR #92, decisions Q-43 to Q-58,
 audit of 24 December, decisions Q-61 to Q-65 and Q-83, R12 reviewed; Sanaga and Notes no longer draw three coloured dots nor a look of their own; never
 published), rc16 (the audit of 25 December, decisions Q-84 to Q-127; the Files, Terminal, Connect, Backups and layouts work; Search's Ask and the
 two rows above; the mark "Horizon", decision Q-141, whose trademark search is still open), rc17 (a computer in Low Power Mode, decision Q-164: nothing drawn or sent differently), rc18 (repairs only: nothing drawn or sent differently), rc19 (repairs only: no new icon, picture or sending; both privacy texts name more fully what a paired device receives), rc20 (a page sent to the phone, decision Q-167, and a call placed with it, decision Q-168: both leave only when asked, to a paired device, and both privacy texts say so; one new drawing, a handset, made here), rc21 (what a closed lid does, decision Q-170, the app Phone, decision Q-171, and the charging power, decision Q-173: nothing new is sent or kept; one new icon, Phone's, made here; and what decision Q-174 brought, whose
-sendings both privacy texts describe), and rc22 (José, the system's AI, decisions Q-178 to Q-187, ADR-0123: a question goes to a model of this computer, or to the person's own account at a service once they turned it on, and a
-service gets a text of theirs only after it was shown whole; the one-time codes of Passwords, decision Q-175, ADR-0125: nothing is sent; both privacy texts say so). The release
+sendings both privacy texts describe), rc22 (José, the system's AI, decisions Q-178 to Q-187, ADR-0123: a question goes to a model of this computer, or to the person's own account at a service once they turned it on, and a
+service gets a text of theirs only after it was shown whole; the one-time codes of Passwords, decision Q-175, ADR-0125: nothing is sent; both privacy texts say so), and rc23 (repairs only: nothing drawn or sent differently). The release
 candidates go to the beta channel unannounced (owner decision, 2026-12-08); this review still gates the public 1.0 and any
-announcement. Their notes are the `1.0.0-rc10` to `1.0.0-rc22` sections of `CHANGELOG.md`;
-`docs/release/1.0.0-rc22-notes.md` lists the steps. Owner decision Q-20 (2026-12-10) keeps the MacTahoe icon theme as the
+announcement. Their notes are the `1.0.0-rc10` to `1.0.0-rc23` sections of `CHANGELOG.md`;
+`docs/release/1.0.0-rc23-notes.md` lists the steps. Owner decision Q-20 (2026-12-10) keeps the MacTahoe icon theme as the
 default layer for third-party apps and carries its risk to this review: `grassfield-icons` composes it as ADR-0017's
 amendment of 2026-10-23 describes (the Apple-logo files replaced, `packaging/arch/icons-apple-logos.txt`), and
 `docs/legal/licenses-audit.md` lists its licence. Owner decision Q-55 (2026-12-12) adds the empty-state illustrations, small

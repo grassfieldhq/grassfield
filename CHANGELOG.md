@@ -4,6 +4,17 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## 1.0.0-rc23 (release candidate, 2026-12-31)
+
+Repairs only: what the owner found while using rc22.
+
+- **Filled windows follow the Dock.** A window filled while the Dock hides no longer stays under it when you turn hiding off: it stops above the Dock at once, and takes the room back when you turn hiding on again. The same goes for tiled
+  windows, and for a Dock that you move, resize or show on all displays, and for the menu bar's own hiding. A separation between two windows that you moved keeps its proportion. Before, you had to move the window and fill it again
+  (Q-189, ADR-0036 D79, `docs/specs/tiling.md` TL42).
+- **A click in the Dock is not lost on a busy computer.** With a menu of the Dock just left, the click could bring nothing when the compositor was late: the window now comes, however late the menu is
+  (`docs/specs/dock.md`).
+- The plan of an effect asked for by the owner, for later: nothing of it is in this version (Q-190, `docs/release/goutte-plan.md`).
+
 ## 1.0.0-rc22 (release candidate, 2026-12-31)
 
 What the owner asked for the 1.0, exceptions to "no new feature" (Q-163): José (Q-178 to Q-187), the one-time codes (Q-175), Grassfield's own typeface and symbols (Q-176, Q-177), and a question before an app with
