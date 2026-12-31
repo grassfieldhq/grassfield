@@ -20,7 +20,7 @@ The drop, asked for by the owner (Q-190, Q-191: an exception to "no new feature 
 
 ## 1.0.0-rc23 (release candidate, 2026-12-31)
 
-Repairs only: what the owner found while using rc22.
+Repairs only: what the owner found while using rc22, and the passwords shared between devices when the Vault has no password.
 
 - **Filled windows follow the Dock.** A window filled while the Dock hides no longer stays under it when you turn hiding off: it stops above the Dock at once, and takes the room back when you turn hiding on again. The same goes for tiled
   windows, and for a Dock that you move, resize or show on all displays, and for the menu bar's own hiding. A separation between two windows that you moved keeps its proportion. The Dock also takes its
