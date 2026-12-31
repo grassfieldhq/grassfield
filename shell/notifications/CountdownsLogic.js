@@ -4,7 +4,8 @@
 // file; Countdowns.qml keeps the state and calls these. The words are read in English and in French whatever the session's language,
 // as Search reads its commands.
 //
-// Item: {id, kind: "timer" | "reminder", label, started, ends} (ms since the epoch). State: {items}, the next one first.
+// Item: {id, kind: "timer" | "reminder", label, started, ends} (ms since the epoch). State: {items}, the next one first. A timer that is
+// paused also has `left`, what it had left (ms): `ends` waits with it, and moves when the timer goes on.
 
 const SECOND = 1000;
 const MINUTE = 60000;
@@ -257,13 +258,30 @@ function restore(text, nowMs) {
             break;
         if (i && typeof i === "object" && (i.kind === "timer" || i.kind === "reminder") && goodTime(i.id) && goodTime(i.ends) && goodTime(i.started) && i.ends - nowMs <= REMINDER_MAX
             && typeof i.label === "string" && !out.items.some(x => x.id === i.id))
-            out.items.push({id: i.id, kind: i.kind, label: plain(i.label).slice(0, LABEL_MAX), started: i.started, ends: i.ends});
+            out.items.push(Object.assign({id: i.id, kind: i.kind, label: plain(i.label).slice(0, LABEL_MAX), started: i.started, ends: i.ends}, i.kind === "timer" && goodTime(i.left) && i.left <= i.ends - i.started ? {left: i.left} : {}));
     }
     return out;
 }
 
+// The paused ones, which wait for the person, last.
 function sorted(items) {
-    return items.slice().sort((a, b) => a.ends - b.ends || a.id - b.id);
+    return items.slice().sort((a, b) => (isPaused(a) ? 1 : 0) - (isPaused(b) ? 1 : 0) || a.ends - b.ends || a.id - b.id);
+}
+
+function isPaused(item) {
+    return item.left !== undefined;
+}
+
+// The timer `id` stopped where it is, or going on from there; the state as it is for anything else.
+function paused(state, id, nowMs) {
+    return changed(state, id, i => i.kind === "timer" && !isPaused(i) && i.ends > nowMs, i => Object.assign({}, i, {left: i.ends - nowMs}));
+}
+function resumed(state, id, nowMs) {
+    return changed(state, id, isPaused, i => ({id: i.id, kind: i.kind, label: i.label, started: nowMs + i.left - (i.ends - i.started), ends: nowMs + i.left}));
+}
+function changed(state, id, may, change) {
+    const known = state.items.find(i => i.id === id);
+    return known && may(known) ? {items: sorted(state.items.map(i => i.id === id ? change(i) : i))} : state;
 }
 
 // Adds what `parse` read; the state as it is when the list is full.
@@ -281,7 +299,7 @@ function removed(state, id) {
 
 // The ones whose hour has come, the oldest first.
 function due(state, nowMs) {
-    return state.items.filter(i => i.ends <= nowMs);
+    return state.items.filter(i => !isPaused(i) && i.ends <= nowMs);
 }
 
 function late(item, nowMs) {
@@ -296,7 +314,7 @@ function inBar(item, nowMs) {
 // The wait until the next thing to do (an hour that comes, a reminder that joins the menu bar), at most `capMs` (a QML timer holds 24 days); 0 when there is nothing.
 function nextWait(state, nowMs, capMs) {
     let at = Infinity;
-    for (const i of state.items)
+    for (const i of state.items.filter(x => !isPaused(x)))
         at = Math.min(at, inBar(i, nowMs) ? i.ends : i.ends - BAR_MS);
     return at === Infinity ? 0 : Math.max(1, Math.min(capMs, at - nowMs));
 }

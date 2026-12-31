@@ -1,6 +1,6 @@
 # ADR-0074: The In Progress capsule (amends ADR-0052 D6)
 
-Status: **Accepted** (owner decision Q-51, 2026-12-12: every question answered with its recommended option, (a); a phone's call that rings has two buttons, Q-138 of 2026-12-26, ADR-0103); built on
+Status: **Accepted** (owner decision Q-51, 2026-12-12: every question answered with its recommended option, (a); a phone's call that rings has two buttons, Q-138 of 2026-12-26, ADR-0103; amended on 2026-12-31, below: the drop, the large capsule, music, messages, the next event, held files); built on
 2026-12-12 (`shell/menubar/OngoingCapsule.qml`, `shell/platform/Ongoing.js`; the built behaviour in `docs/specs/menubar.md`) · Date: 2026-12-12 ·
 Decider: owner · Related: ADR-0052 (ongoing activities: the bus service, the identity, the lock, the menu bar items and the
 popover), ADR-0068 (the direction change), ADR-0073 (the pixel grid), cahier des charges § 6.1 (menu bar), R-4.1.8, R-7.3,
@@ -135,3 +135,25 @@ Answered on 2026-12-12: 1 (a), 2 (a), 3 (a), 4 (a), 5 (a) (cahier des charges §
 5. **Name**: (a) keep « En cours » / "In Progress" (built, translated; recommended); (b) a word of the lexicon of its own (to
    propose with the owner, § 13 of the design system); the Now Playing item stays « En cours de lecture », which (a) keeps
    close.
+
+## Amendment of 2026-12-31: one capsule for everything short (owner decisions Q-190 and Q-191)
+
+The owner asked for a capsule that does more and belongs more to the system. What stays from the decision above: its place under its item, never centred, never black,
+the menus' corner, one at a time, the lock, full screen, Calm. What changes:
+
+1. **It comes as a drop** (ADR-0126), in place of P3's Sprout: from under its item, on a neck of Mist, and back the same way. Menus, popovers and the rest keep their
+   motion (Q-191).
+2. **It has a large size.** A click on the item or on the small capsule opens it in place: the details that the popover had, with their buttons. The popover stays for the
+   keyboard and while a menu tracks the pointer (a capsule never takes the keyboard). This amends P1's third state.
+3. **Another activity stands beside it** as a small drop that leaves the large one's side; a click on it changes places. One only: the last one that started.
+4. **Music is one of them**: at rest or on a click, its cover, title, time and commands. It makes no moment: a song that changes is not news.
+5. **The short messages of the system use it** in place of the OSD's card on the display where a bar can show it: volume, brightness, keyboard light, microphone, the mains
+   plugged in, headphones that come. They hold nothing up and wait for nothing: a moment or an open capsule keeps the card. Under Calm those that nobody asked for (mains,
+   headphones) are not said.
+6. **The next event of the day** has an item from the minutes of its reminder to its start, or while one can still join it.
+7. **Files can be put down on the bar** and carried: their places are kept in memory, nothing is copied, moved or written, and the shell's end forgets them. They go to a
+   paired phone or computer (`connect/1`, `send-files`), are taken back by a drag, or are put down.
+8. **A timer can be paused** from its capsule.
+
+Consequences: `connect/1` gains one line from the shell, bounded like the others (64 absolute paths, whole or refused; the helper checks each again as it does for the
+chooser's). No new service, process or dependency. Nothing new is sent or kept without a click, so `PRIVACY.md` does not change.

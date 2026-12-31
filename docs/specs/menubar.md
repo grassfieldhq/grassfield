@@ -150,10 +150,10 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      (`docs/specs/notifications.md`, "Timers and reminders"), are the same items, without a bridge (`MenuBridge.setOwnOngoing`; glyph
      `clock` for both: the bar's bell says that a notification came unseen; ids no application can have): their time is in whole minutes ("12 min", "1 h 05"), a timer's in seconds in its last
      minute and in the capsule and the popover, so the bar wakes once a minute for them (`Ongoing.nextTick`). Optional for crowding, as Now Playing. At a moment, or after the pointer rests on
-     it, an item grows into its In Progress capsule (below, ADR-0074). The agreement an agent was given (`docs/specs/act.md` section 4;
+     it, an item lets its In Progress capsule fall (below, ADR-0074); a click opens the capsule's large size, and the popover from the keyboard or while a menu tracks the pointer. The agreement an agent was given (`docs/specs/act.md` section 4;
      `MenuBridge.showOwn`) is an entry of the shell's own too: the kind's glyph, no bar and no time, always among the items shown (it never gives
      way), and a Stop that the shell answers itself. So is a wireless display (`docs/specs/wireless-display.md` WD7; glyph `display`), with Disconnect, and so
-     is the phone that is this computer's camera or scanner (glyph `camera`, `docs/specs/phone-camera.md` PC8). Model: `shell/platform/Ongoing.js`
+     is the phone that is this computer's camera or scanner (glyph `camera`, `docs/specs/phone-camera.md` PC8). So are the day's next event and the files held (below). Model: `shell/platform/Ongoing.js`
      (`tests/unit/tst_ongoing.qml`). Rendering is NOT VERIFIED in the container that built it (no Quickshell runtime).
    - 6b. **Microphone and camera in use** (audit of 2026-12-25, A10-14; the principle of the screen-sharing item, docs/specs/system-dialogs.md SP8: it never gives way): while a program records from a microphone or reads a camera, a microphone, a camera or both stand beside the screen-sharing item, and stay in view over a full-screen window as it does. The accessible name and the tooltip name the programs ("Microphone in use: Firefox"); a click opens a menu that lists them, each once (popup kind `inputuse`, `InputUseMenu.qml`); stopping belongs to the program. `services/InputUse.qml` reads PipeWire's links (event-driven): a device's sound source linked to a program's stream, a picture source other than a shared screen; not a visualizer that hears an output, a noise filter's own stream or a level meter (`InputUse.js`, `tst_inputuse.qml`). The name is the application's (its sandbox id, the window of its process, its binary), else the one the program gives itself.
    - Text Size: the glyphs grow with the words beside them, as far as the item's plate has room (`glyphSize`), each centred on its row; the bar keeps its height.
@@ -163,8 +163,8 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
 
 ### The In Progress capsule (ADR-0074; owner decision Q-51, answered 1a to 5a on 2026-12-12)
 
-An ongoing activity has three states, all from its own place in the bar: the item (above), the **capsule**, and the popover
-(above) on a click on either. The capsule is one row of Highland Mist of the menu class (`mistClass: "menu"`, the menu
+An ongoing activity has its item (above), its **capsule**, small or **large**, and the popover (above) for the keyboard, all from its own place in the bar. The small
+capsule is one row of Highland Mist of the menu class (`mistClass: "menu"`, the menu
 elevation's shadow, the dew rim and the matt edge; opaque under Reduce Transparency, the edge doubled under Increase Contrast)
 at the menus' corner `ongoing.capsuleRadius` (`radius.menu`, 12; never a pill, never black, never shaped round anything),
 `ongoing.capsuleHeight` (36: `menubar.height` plus `spacing.md`) tall, hanging `ongoing.capsuleGap` (4) under the bar, its
@@ -180,12 +180,32 @@ colour). Along its lower edge, on the straight run between its corners, the **ho
 (the Dock's line weight), its length the progress (a timer with a start and an end: the share of its time gone; done: full), in
 `accentLine` where it holds `control.focusRingMinContrast` on the Mist, else the text colour (`Accent.focusRing`, as every line
 and ring on the Mist); an activity that tells no amount draws it pale and pulsing as the Dock's launching line, still under
-Reduce Motion; a call draws none. No button in the capsule: a click opens the activity's popover (an ended activity's capsule
+Reduce Motion; a call draws none. No button in the small capsule: a click opens the large one (an ended activity's capsule
 folds instead: nothing is left to open). **One exception**, a phone's call that rings (`docs/specs/connect.md` CN-12, ADR-0103 lot C3): Decline then Answer end the row, in the
 place of the time, the capsule is at most `ongoing.callCapsuleMaxWidth` (416) wide, and it stays as long as the phone rings, not `ongoing.momentMs`; a menu, the lock or a
 full-screen window cuts it as any other, and it comes back after them while the phone still rings. Once the call is answered or given up its buttons no longer act, and
 the capsule folds as it was drawn, without another word. Drawn by `shell/menubar/OngoingCapsule.qml`; the line is drawn there with the tokens
 (Grassfield.Ui's shared horizon progress can take its place when it lands).
+
+**Large** (ADR-0074, amendment of 2026-12-31). `ongoing.popoverWidth` wide, as tall as what it says, at the same place and corner: `OngoingDetails.qml` (`shell/overlay/ongoing`, which the bar and the panels share), the popover's own
+column (icon, title, subtitle, time or bar, a call's controls, the app's buttons). A second click on the item, a click elsewhere in the bar, Esc in the bar's keyboard
+mode or a button that ends the activity folds it; so does the pointer once it has been away for `ongoing.momentMs`. **Beside it**, the other activity that started last
+stands as a small drop (its symbol and its time or percent), which leaves the large one's side once that one is in place; a click on it changes places. Permanent notices
+(an agent's agreement, a wireless display, the phone as a camera) keep their item and never stand there (`Ongoing.js` `besideOf`).
+
+**What it says besides activities.**
+- **Music**: the Now Playing item's capsule. Small at rest: the title and the time; large on a click (`NowPlayingDetails.qml`): the cover (`ongoing.artSize`), title,
+  artist, where the track stands, previous, play or pause, next. `Media.watch` reads the position each `ongoing.tickMs` only while one of them shows.
+- **Messages** (`docs/specs/osd.md` O14): the volume, the brightness and the rest, in a small capsule at most `ongoing.messageWidth` wide at its least, from the item it
+  is about (the sound, the battery), else Quick Settings'.
+- **The next event** (`shell/notifications/Day.qml`, `DayLogic.near`): an item with the minutes left, from the minutes chosen for the reminder (`day.meetings`; 0: never) to
+  its start; one that has an address to join it stays `agenda.joinMs` more. Join, or Your Day. No moment: the reminder's notification said it.
+- **Files held** (`shell/services/HeldFiles.qml`): files dragged over the bar or its capsule are told "Drop Here to Keep" by a capsule that wears the drop ring (`DropRing`); dropped, they are an item with their number,
+  whose large capsule shows them (`HeldFilesRow.qml`, `ongoing.fileSize`), sends them to the first device there that takes files, or puts them down. A drag from one
+  of them takes them all, to a folder or an app, and they are held no more; the capsule stays while it lasts, and let go on the bar they are held as before. A click,
+  or Return on it from the keyboard, opens a file. The capsule stays while they are being sent, and says why when they do not leave. 64 at most; what cannot be held
+  (nothing of this computer, more than 64) is refused with a message. Only their paths are kept, in memory:
+  nothing is copied, moved or written.
 
 **When.** At a **moment**, for `ongoing.momentMs` (4 s), then it folds back into its item (owner decision Q-51.1, moments only):
 - done: an `ongoing-end` after a progress at 1 in some update (`reached`), or a timer at its `ends` (the bar's one-second clock
@@ -220,7 +240,8 @@ on, but an incoming call from an app Calm lets through (its allowed apps, by nam
 still shows. **Where**: moments on the active display's bar only (Q-22, `Compositor.activeScreenName`, the display the banners
 and the OSD use); hover on the bar the pointer is on.
 
-**Surface.** A popup of the bar's own surface (`PopupWindow` anchored to the bar, no grab: never the keyboard), not a second layer
+**Surface.** One popup for every size, with room for the large one from the start (a popup that changes size shows a stale frame); its input region is what is drawn. A
+popup of the bar's own surface (`PopupWindow` anchored to the bar, no grab: never the keyboard), not a second layer
 surface under the bar. It reaches from the bar's top so the menu shadow round the capsule is never cut along the bar (UI audit of
 2026-12-12, O10), the shadow's reach (`shadow.menuBlur` + `shadow.menuOffsetY`) round it within the screen, its left edge on a
 whole number of device pixels (`Ongoing.js` `frame`, `gridStep`: 4 logical px at 1.25), the capsule's edges and line on the
@@ -228,14 +249,13 @@ device grid (ADR-0073, with the bar's own ratio: a popup knows its own only once
 inset undrawn at 1.25); its input region is the capsule and the gap above it, so the bar's items and the windows under the shadow
 keep every click. The bar's popups blur by the layer rule `gf-menubar-popup-blur`, which leaves
 their shadow out (it lies over the bar's icons), and its own `BackgroundEffect` region, which
-follows the capsule's scale (`scaledRect`; a region that follows an item ignores its scale, UI audit O6) and is asked for from
+follows the capsule as it is drawn and is asked for from
 half its fade, in and out (`Appearance.blurShown`, Q-47).
 
-**Motion** (docs/design-system.md section 8; Q-54): it comes by the Sprout gesture from its item, from `motion.sproutFrom` (85 %)
-about the bar's lower edge under the item's centre, on `motion.curveSprout` over `motion.sproutDuration` (350 ms; it passes its
-size by `motion.sproutOvershoot` and settles), its tint in `motion.fast` on the enter curve; it folds back into the item in
-`motion.normal` (220 ms) on `motion.curveExit`, and another activity's capsule comes after the fold. Reduce Motion: a fade in place
-within `motion.reducedMax` (100 ms), no scale (R-7.3). Nothing moves under the pointer during a click: a menu that opens cuts it.
+**Motion** (docs/design-system.md section 8, Drop; ADR-0126; `Grassfield.Ui` `DropPath.js` and `DropMist`): it falls from under the bar where its item is, a little past
+its place, on a neck of Mist that thins and lets go, and spreads into the capsule, in `motion.dropOut` on `motion.curveDropRise` and `motion.curveDropGrow`; it gathers
+and goes back up in `motion.dropIn` on `motion.curveDropIn`. From small to large, and from one activity to another, it flows without going back under the bar. In Low
+Power Mode no neck is drawn. Reduce Motion: a fade in place within `motion.reducedMax` (100 ms), nothing moves (R-7.3). A menu that opens cuts it.
 
 **Accessibility** (ADR-0074 P5): a moment is announced once, politely, from its item ("<App>: <title>, done", "…, stopped",
 "…, incoming call": `Accessible.announce`), never again while the capsule stays; the capsule is named with the same words and
@@ -247,7 +267,7 @@ Strings: "In Progress", "Stopped", "%1, done", "%1, stopped", "%1, incoming call
 « %1, arrêté », « %1, appel entrant »; Q-51.5 keeps the name). Model: `shell/platform/Ongoing.js` (`tests/unit/tst_ongoing.qml`:
 the moments from the lines, the timers, the calls, the gates and Calm, the queue, the lingering item, what the capsule shows, its
 place, its popup on the device grid at 1, 1.25 and 2). The real bar offscreen: `tests/shell/menubar_capsule.sh` (a moment, its
-place, its fold, the lock, a menu that cuts it, hover, Reduce Motion). Visual: `tests/visual/scenarios/ongoing-capsule.sh` (a
+place, its fold, the lock, a menu that cuts it, hover, Reduce Motion, the large size and the drop beside it, held files, the volume). The shape: `tests/unit/tst_droppath.qml`. Visual: `tests/visual/scenarios/ongoing-capsule.sh` (a
 done moment over the desktop; also capture 4 of D1b, `docs/testing/d1-protocol.md`). Test hooks (dev session only):
 `menubar ongoingTest <kind> <title> <value>`, `menubar ongoingTestEnd`, `menubar capsuleState <output>`. **Not verified** in the
 container that built it (no Quickshell runtime, no Hyprland): the rendering, the popup's place and input region, the blur, the

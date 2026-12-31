@@ -26,6 +26,7 @@ namespace gf::connect {
                                                 {QStringLiteral("copied"), Kind::Copied},        {QStringLiteral("ring"), Kind::Ring},
                                                 {QStringLiteral("send-clipboard"), Kind::SendClipboard},
                                                 {QStringLiteral("choose-files"), Kind::ChooseFiles},     {QStringLiteral("ongoing-action"), Kind::Action},
+                                                {QStringLiteral("send-files"), Kind::SendFiles},
                                                 {QStringLiteral("continue"), Kind::Continue},            {QStringLiteral("page"), Kind::Page},
                                                 {QStringLiteral("ask-session"), Kind::AskSession},
                                                 {QStringLiteral("take"), Kind::Take},                    {QStringLiteral("windows"), Kind::Windows},
@@ -93,6 +94,17 @@ namespace gf::connect {
                     request.window = openWindow(object.value(QStringLiteral("window")).toObject());
                 if (request.kind == Kind::Page)
                     request.url = pageAddress(object.value(QStringLiteral("url")).toString());
+                // Whole or not at all: a file left out would go unseen. The sender checks each path again.
+                if (request.kind == Kind::SendFiles) {
+                    const QJsonArray paths = object.value(QStringLiteral("paths")).toArray();
+                    if (paths.isEmpty() || paths.size() > ShellLink::kMaxFiles)
+                        return std::nullopt;
+                    for (const QJsonValue& path : paths) {
+                        if (!path.toString().startsWith(QLatin1Char('/')))
+                            return std::nullopt;
+                        request.paths.append(path.toString());
+                    }
+                }
                 if (request.kind != Kind::Take)
                     break;
                 request.id = object.value(QStringLiteral("id")).toString();

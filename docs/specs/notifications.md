@@ -121,9 +121,11 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   the Feed on that field. A timer lasts a second to 24 hours, a reminder is at most a year away, 24 wait at most. An hour that has passed
   today is tomorrow's; "at 3" where hours are said twice a day is read in the daytime. A day without an hour is the morning
   (`notification.calmTomorrowHour`).
-- **Seen**: a timer is an activity in progress of the menu bar (`menubar.md`, 6c: glyph, time, capsule, popover with Stop); it counts
+- **Seen**: a timer is an activity in progress of the menu bar (`menubar.md`, 6c: glyph, time, capsule, details with Pause and Stop); it counts
   whole minutes, the seconds in the last one, and always the seconds where the capsule or the popover shows it. A reminder joins the bar
   in its last hour; before, it is in the Feed's card, which lists everything that waits, each with an x.
+- **Paused**: a timer keeps what is left of it (`left` in the state, instead of an hour that comes), says "Paused", rings nothing and stands after the others; Resume gives
+  it a new hour. It stays paused over a restart. A reminder has an hour of its own: it cannot be.
 - **At the hour**: a notice that shows under Calm and stays, "Stop" on it, and the chosen alert sound (at half volume at least, even where
   the alerts are at 0; the output's volume and mute rule), again every `notification.ringEveryMs`, `notification.ringCount` times. One
   step ends it: Stop, a click, the x, Clear All. The edge of the screen flashes where the visual alert is on. Under the lock the sound plays and

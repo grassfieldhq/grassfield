@@ -63,6 +63,10 @@ Singleton {
     function chooseFiles(id: string): void {
         root.ask(id, "files", seq => Logic.deviceLine("choose-files", id, seq));
     }
+    // Sends these files; `done(error)`: "" once they left, else why not.
+    function sendFiles(id: string, paths: var, done: var): void {
+        root.askFor("send-files", id, "files", {paths: paths}, done);
+    }
     // The app that shows a phone's messages or its files, on that phone (docs/specs/messages.md, files.md FP-20b).
     function openMessages(id: string): void {
         if (root.can(id, "messages"))

@@ -35,6 +35,22 @@ Singleton {
     property string artShown: ""
     readonly property int artDebounceMs: 300
     readonly property bool playing: available && player.isPlaying
+    // How long the track is and where it stands, in seconds (0: a radio, or a player that does not say). A player tells where it stands
+    // only when asked: it is asked while someone looks (watch).
+    readonly property real length: available && player.lengthSupported && player.length > 0 ? player.length : 0
+    readonly property real position: available && player.positionSupported && root.length > 0 ? Math.max(0, Math.min(root.length, player.position)) : 0
+    property int watchers: 0
+    function watch(on: bool): void {
+        root.watchers = Math.max(0, root.watchers + (on ? 1 : -1));
+        if (on && root.available)
+            root.player.positionChanged();
+    }
+    Timer {
+        interval: Tokens.ongoingTickMs
+        repeat: true
+        running: root.watchers > 0 && root.playing && root.length > 0
+        onTriggered: root.player.positionChanged()
+    }
 
     // A GRASSFIELD_DEV session runs on the owner's machine: the transport never drives the real player there. On the
     // private bus only a test player can answer, so the transport is live there.

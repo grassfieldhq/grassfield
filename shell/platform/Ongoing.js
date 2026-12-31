@@ -33,8 +33,18 @@ var symbols = {
     // A display connected without wires (shell/services/WirelessDisplay.qml).
     display: "display",
     // The phone as a camera (shell/services/PhoneCamera.qml), never an application's either.
-    camera: "camera"
+    camera: "camera",
+    // The next event of the day (shell/notifications/Day.qml) and the files held for a moment (shell/services/HeldFiles.qml).
+    event: "clock",
+    files: "download",
+    // The track that plays, in the capsule alone (musicItem).
+    music: "now-playing"
 };
+
+// The symbol of an item in the capsule: its own when it has one (messageItem, an event), else its kind's.
+function glyphOf(item) {
+    return !item ? "" : item.symbol ? item.symbol : symbolOf(item.kind);
+}
 
 function symbolOf(kind) {
     return symbols[kind] !== undefined ? symbols[kind] : symbols.progress;
@@ -57,17 +67,21 @@ function ownId(n) {
     return "fffffffffffe" + (n & 0xffff).toString(16).padStart(4, "0");
 }
 
-// {n, kind: "timer" | "reminder", title, subtitle, started, ends, actions: [{id, label}]}
+// {n, kind: "timer" | "reminder", title, subtitle, started, ends, left, actions: [{id, label}]}. A paused timer (`left`, what it has left)
+// tells no time that runs: nothing ticks for it, and it has no end to ring at.
 function ownItem(o) {
-    return {id: ownId(o.n), app: "", kind: o.kind, title: o.title, subtitle: o.subtitle, progress: null, started: o.kind === "timer" ? o.started : null,
-        ends: o.ends, actions: o.actions, redacted: false, own: true};
+    const held = o.kind === "timer" && typeof o.left === "number";
+    return {id: ownId(o.n), app: "", kind: o.kind, title: o.title, subtitle: o.subtitle, progress: held ? Math.max(0, Math.min(1, 1 - o.left / Math.max(1, o.ends - o.started))) : null,
+        started: o.kind === "timer" && !held ? o.started : null, ends: held ? null : o.ends, left: held ? o.left : null, actions: o.actions, redacted: false, own: true};
 }
 
 // {n, title, subtitle, actions, kind}: an agent that may change this desktop (shell/agent/Agreement.qml), a display connected without wires
 // (kind "display"), or the phone as a camera (kind "camera", shell/services/PhoneCamera.qml). It has a Stop that must stay at hand.
 function agreementItem(o) {
-    return {id: "fffffffffffd" + (o.n & 0xffff).toString(16).padStart(4, "0"), app: "", kind: ["display", "camera"].includes(o.kind) ? o.kind : "progress", title: Bridge.plainText(o.title, limits.title),
-        subtitle: Bridge.plainText(o.subtitle, limits.subtitle), progress: null, started: null, ends: null, actions: o.actions, redacted: false, own: true, stays: true};
+    return {id: "fffffffffffd" + (o.n & 0xffff).toString(16).padStart(4, "0"), app: "", kind: ["display", "camera", "event", "files"].includes(o.kind) ? o.kind : "progress",
+        symbol: o.symbol, text: o.text, title: Bridge.plainText(o.title, limits.title),
+        subtitle: Bridge.plainText(o.subtitle, limits.subtitle), progress: null, started: null, ends: o.ends !== undefined ? o.ends : null, actions: o.actions, redacted: false, own: true, stays: true,
+        still: o.kind === "files"}; // they wait: nothing goes on
 }
 
 function agreementNumber(id) {
@@ -278,6 +292,8 @@ function duration(seconds) {
 // {kind: "time", text} (the countdown's remaining or the elapsed time), {kind: "percent", value} (0..100, whole), or
 // {kind: "none"} (indeterminate). A countdown rounds up, as a kitchen timer shows 0:01 until the end.
 function compact(item, nowMs) {
+    if (typeof item.left === "number")
+        return {kind: "time", text: duration(Math.ceil(item.left / 1000))};
     // A reminder says its hour in words, not a countdown.
     if (item.own === true && item.kind !== "timer")
         return {kind: "none"};
@@ -293,9 +309,14 @@ function compact(item, nowMs) {
 // The text of a menu bar item: `compact`, but the shell's own activities count in whole minutes until the last one ({kind: "minutes",
 // value}), so that a timer nobody looks at does not wake the computer every second. The capsule and the popover say the seconds.
 function barText(item, nowMs) {
+    if (typeof item.text === "string")
+        return item.text !== "" ? {kind: "time", text: item.text} : {kind: "none"};
     if (item.own !== true || item.ends === null)
         return compact(item, nowMs);
     const left = item.ends - nowMs;
+    // An event that has begun: its hours say the rest.
+    if (item.kind === "event" && left <= 0)
+        return {kind: "none"};
     if (item.kind === "timer" && left <= MINUTE)
         return compact(item, nowMs);
     return {kind: "minutes", value: Math.max(1, Math.ceil(left / MINUTE))};
@@ -499,13 +520,49 @@ function withLingering(state, moments) {
     return items === null ? state : {items: items, seq: state.seq};
 }
 
-// The capsule a bar shows: {id, outcome} (outcome null when no moment of that activity is shown), or null. The item the pointer
-// rests on (or the keyboard's ring is on) wins over a moment of another activity: the person looks at it; on the moment's own
-// item the moment stays with its word. `momentShown` is the shown moment when this bar is on the active display, else null.
-function capsuleOf(momentShown, restingId) {
+// ---- what is no activity but shows in the capsule (ADR-0074 amendment 3, owner decision Q-191) ----
+
+var MUSIC = "music";
+var messageMark = "message-";
+function isMessage(id) {
+    return typeof id === "string" && id.indexOf(messageMark) === 0;
+}
+
+// The track that plays or is paused: {title, artist, app, playing, position, length} (seconds; a length of 0: a radio, no line).
+function musicItem(o) {
+    const known = o.length > 0 && o.position >= 0;
+    return {id: MUSIC, app: o.app, kind: "music", title: Bridge.plainText(o.title, limits.title), subtitle: Bridge.plainText(o.artist, limits.subtitle), progress: known ? Math.min(1, o.position / o.length) : null,
+        started: null, ends: null, actions: [], redacted: false, own: true, still: !known, text: known ? duration(o.position) : ""};
+}
+
+// What was just changed, by a key or a cable: {kind, symbol, title, level (0 to 1, or -1: none), text}. It says itself, and goes.
+function messageItem(o) {
+    return {id: messageMark + o.kind, app: "", kind: o.kind, symbol: o.symbol, title: Bridge.plainText(o.title, limits.title), subtitle: "", progress: o.level >= 0 ? Math.min(1, o.level) : null, started: null, ends: null, actions: [],
+        redacted: false, own: true, still: true, text: o.text};
+}
+
+// The capsule a bar shows: {id, outcome, large} (outcome null when no moment of that activity is shown), or null. A phone that rings comes
+// before all. Then the one a click opened (`open`), whole; then what was just changed (`message`, its id or ""); then the item the
+// pointer rests on (or the keyboard's ring is on), before a moment of another activity: the person looks at it; on the moment's own item
+// the moment stays with its word. `momentShown` is the shown moment when this bar is on the active display, else null.
+function capsuleOf(momentShown, restingId, open, message) {
+    const of = (id, large) => ({id: id, outcome: momentShown && momentShown.id === id ? momentShown.outcome : null, large: large});
+    if (momentShown && rings(momentShown.item))
+        return of(momentShown.id, false);
+    if (open)
+        return of(open, true);
+    if (message)
+        return of(message, false);
     if (restingId)
-        return {id: restingId, outcome: momentShown && momentShown.id === restingId ? momentShown.outcome : null};
-    return momentShown ? {id: momentShown.id, outcome: momentShown.outcome} : null;
+        return of(restingId, false);
+    return momentShown ? of(momentShown.id, false) : null;
+}
+
+// The small drop beside the open capsule: the other activity of `items` that started last, or null. A permanent notice (what was allowed to
+// an agent, a wireless display, the phone as a camera) has its Stop in its own item, and says nothing here.
+function besideOf(items, id) {
+    const others = items.filter(i => i.id !== id && !isMessage(i.id) && i.ended !== true && (i.stays !== true || i.kind === "event" || i.kind === "files"));
+    return others.length > 0 ? others[others.length - 1] : null;
 }
 
 // What follows the title: {kind: "check"} (done: a check symbol), {kind: "word", word: "stopped"}, else the item's own compact
@@ -515,7 +572,9 @@ function trailingOf(item, outcome, nowMs) {
         return {kind: "check"};
     if (outcome === "stopped")
         return {kind: "word", word: "stopped"};
-    return compact(item, nowMs);
+    if (typeof item.text === "string")
+        return item.text !== "" ? {kind: "time", text: item.text} : {kind: "none"};
+    return item.kind === "event" ? barText(item, nowMs) : compact(item, nowMs);
 }
 
 // The horizon line along the capsule's lower edge: {kind: "fill", value} (its length the progress, 0..1), {kind: "pulse"} (an
@@ -529,7 +588,7 @@ function lineOf(item, outcome, nowMs) {
         return {kind: "fill", value: clamp(item.progress)};
     if (item.ends !== null && item.started !== null && item.ends > item.started)
         return {kind: "fill", value: clamp((nowMs - item.started) / (item.ends - item.started))};
-    if (item.ends === null && item.started === null && outcome !== "stopped" && item.kind !== "call")
+    if (item.ends === null && item.started === null && outcome !== "stopped" && item.kind !== "call" && item.still !== true)
         return {kind: "pulse"};
     return {kind: "none"};
 }

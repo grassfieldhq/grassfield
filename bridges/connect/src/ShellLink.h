@@ -18,13 +18,13 @@
 namespace gf::connect {
 
     struct ShellRequest {
-        enum class Kind { Hello, Lock, Changed, Copied, Ring, SendClipboard, ChooseFiles, Action, Continue, Page, AskSession, Take, Windows, People, Call };
+        enum class Kind { Hello, Lock, Changed, Copied, Ring, SendClipboard, ChooseFiles, SendFiles, Action, Continue, Page, AskSession, Take, Windows, People, Call };
         Kind        kind   = Kind::Hello;
         int         seq    = 0;     // answered with the same number; 0: no answer wanted
         bool        locked = true;  // Lock
         bool        authorizing = false; // Lock: a password is asked for
         qint64      pid    = 0;     // Copied: the process the copy came from, 0 unknown
-        QString     device;         // Ring, SendClipboard, ChooseFiles, Continue, Page, AskSession, Take
+        QString     device;         // Ring, SendClipboard, ChooseFiles, SendFiles, Continue, Page, AskSession, Take
         QString     id;             // Action: the activity; Take: the session; Windows: the question
         QString     action;         // Action: its button
         OpenWindow         window;   // Continue
@@ -33,6 +33,7 @@ namespace gf::connect {
         QString            words;    // People: what was typed; Call: the number
         QList<OpenDesktop> desktops; // Windows
         QList<int>         items;    // Take
+        QStringList        paths;    // SendFiles
     };
     // One line of the shell; nullopt when it is not one of these, whole.
     std::optional<ShellRequest> shellRequest(const QByteArray& line);
@@ -52,6 +53,8 @@ namespace gf::connect {
         // The windows of a whole session, with their titles.
         static constexpr int kMaxLine     = 256 * 1024;
         static constexpr int kMaxBadLines = 32;
+        // The files the menu bar's capsule holds (shell/services/HeldFiles.qml).
+        static constexpr int kMaxFiles = 64;
 
       signals:
         void requested(const gf::connect::ShellRequest& request);

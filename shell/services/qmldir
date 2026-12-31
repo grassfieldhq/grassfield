@@ -49,6 +49,7 @@ singleton Backdrop 1.0 Backdrop.qml
 singleton WallpaperState 1.0 WallpaperState.qml
 singleton WallpaperOnline 1.0 WallpaperOnline.qml
 singleton RecentItems 1.0 RecentItems.qml
+singleton HeldFiles 1.0 HeldFiles.qml
 singleton ThemeIcons 1.0 ThemeIcons.qml
 WallClock 1.0 WallClock.qml
 singleton WallTicker 1.0 WallTicker.qml
