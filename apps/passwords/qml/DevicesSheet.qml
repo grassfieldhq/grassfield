@@ -173,8 +173,8 @@ Sheet {
         }
         Notice {
             objectName: "devicesUnfit"
-            text: root.devices.unfit === 0 ? "" : root.devices.unfit === 1 ? qsTr("1 password of the file holds “\\” or starts with a space. The Vault of this computer has no password of its own and would change it: it may be missing or wrong here, and is right in the file.")
-                : qsTr("%n passwords of the file hold “\\” or start with a space. The Vault of this computer has no password of its own and would change them: they may be missing or wrong here, and are right in the file.", "", root.devices.unfit)
+            text: root.devices.unfit === 0 ? "" : root.devices.unfit === 1 ? qsTr("1 password holds “%1” or starts with a space. The Vault of this computer has no password of its own and would change it, so it stays in the file: here it is missing, or may be an older one.").arg("\\")
+                : qsTr("%n passwords hold “%1” or start with a space. The Vault of this computer has no password of its own and would change them, so they stay in the file: here they are missing, or may be older ones.", "", root.devices.unfit).arg("\\")
         }
         Notice {
             objectName: "devicesEasy"

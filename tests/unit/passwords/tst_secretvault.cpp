@@ -186,6 +186,16 @@ TEST_F(RealVault, ACodeIsAnItemOfItsOwn)
     EXPECT_EQ(logins(), before);
 }
 
+// After several sessions too, and never of one that it keeps.
+TEST(VaultText, WhatItMakesOfASecret)
+{
+    using namespace grassfield::apps;
+    const auto makes = [](const char *secret, const char *now) { return madeByText(QByteArray(secret), QByteArray(now)); };
+    EXPECT_TRUE(makes(R"(a\\sb)", R"(a\sb)") && makes(R"(a\\sb)", R"(a\sb)") && makes(R"(a\\sb)", "a b"));
+    EXPECT_TRUE(makes("  two", "two") && makes(R"(a\nb)", "a\nb") && makes(R"(a\qb)", "") && makes(R"(a\)", "") && makes("  ", ""));
+    EXPECT_FALSE(makes("same", "same") || makes("same", "") || makes(" a", " a") || makes(R"(a\sb)", "ab") || makes("", ""));
+}
+
 // What the other apps write there (apps/vaulttext.h): the signs that a Vault without a password would read as something else are not in it.
 TEST(VaultText, NothingInItIsReadAsAnythingElse)
 {
@@ -238,6 +248,29 @@ TEST_F(RealVault, OneWithAPasswordIsNoTextFile)
 TEST_F(RealVault, OneWithoutAPasswordIsATextFile)
 {
     EXPECT_TRUE(vault.plain());
+}
+
+// What the tests of the synchronisation take for the next session (fakevault.h) is what gnome-keyring does. Each item says in an attribute what it was.
+TEST_F(RealVault, WhatATextFileMakesOfASecret)
+{
+    int changed = 0, seen = 0;
+    bool done = false;
+    QList<Item> items;
+    vault.list({{{s("kind"), s("after")}}}, [&](Result result, const Vault::Contents &contents) {
+        EXPECT_EQ(result, Result::Ok);
+        items = contents.items;
+        done = true;
+    });
+    wait(done);
+    for (const Item &item : std::as_const(items)) {
+        const QByteArray before = QByteArray::fromHex(item.attributes.value(s("was")).toLatin1()), now = secret(item.id);
+        EXPECT_EQ(now, grassfield::apps::readByText(before)) << before.constData();
+        EXPECT_EQ(now == before, grassfield::apps::keptByText(before)) << before.constData();
+        EXPECT_TRUE(now == before || grassfield::apps::madeByText(before, now)) << before.constData();
+        changed += now != before, ++seen;
+    }
+    EXPECT_EQ(seen, 9);
+    EXPECT_EQ(changed, 7);
 }
 
 TEST_F(RealVault, ALockedVaultGivesNothing)

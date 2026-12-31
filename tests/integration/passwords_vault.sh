@@ -89,9 +89,16 @@ ok "a Vault without a password is known for one" gtest OneWithoutAPasswordIsATex
 one='MIGHAgEA_-x.eyJzaXRlIjoiYSJ9'
 printf '%s' "$one" | secret-tool store --label one -- kind one
 printf 'a\\nb' | secret-tool store --label escaped -- kind escaped
+after=('ordinary' 'end ' ' one' '  two' 'a\sb' 'a\\b' 'a\\\\b' 'a\qb' 'a\')
+for was in "${after[@]}"; do printf '%s' "$was" | secret-tool store --label after -- kind after was "$(printf '%s' "$was" | od -An -v -tx1 | tr -d ' \n')"; done
 restart
 ok "what holds none of its signs is the same after a restart" found "$one" kind one
 ok "a backslash is not (why the app refuses one here)" bash -c '[[ $(secret-tool lookup -- kind escaped) != "a\\nb" ]]'
+ok "what it makes of each is what the synchronisation expects" gtest WhatATextFileMakesOfASecret
+# (why nothing of ours may write a "\n" there: it is a line break by now, and the file that is written next is refused whole)
+printf x | secret-tool store --label more -- kind more
+restart
+ok "and one login later a \"\\n\" has taken every other secret with it" bash -c '[[ -z $(timeout 10 secret-tool lookup -- kind one 2>/dev/null) ]]'
 exit "$failed"
 INSIDE
 cat >"$scratch/bus.conf" <<'CONF'

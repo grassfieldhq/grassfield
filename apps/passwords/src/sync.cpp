@@ -277,9 +277,9 @@ void Sync::load()
             const QJsonArray pair = one.toArray();
             // (without the date of its item it could be another one's: the two sides meet by their names again. One that does not say whether a question named it,
             // from before that was kept, was not named.)
-            if (pair.size() == 7 || pair.size() == 8)
+            if (pair.size() >= 7 && pair.size() <= 9)
                 out.append({pair.at(0).toString(), pair.at(1).toString(), pair.at(2).toInteger(), pair.at(3).toInteger(), pair.at(4).toInteger(), pair.at(5).toInteger(), pair.at(6).toBool(),
-                            pair.at(7).toBool()});
+                            pair.at(7).toBool(), pair.at(8).toBool()});
         }
         return out;
     };
@@ -293,8 +293,12 @@ bool Sync::save() const
 {
     const auto arrayOf = [](const QList<Pair> &all) {
         QJsonArray out;
-        for (const Pair &pair : all)
-            out.append(QJsonArray{pair.uuid, pair.item, pair.itemChanged, pair.entryChanged, pair.itemMade, pair.entryPlaced, pair.asked, pair.named});
+        for (const Pair &pair : all) {
+            QJsonArray one{pair.uuid, pair.item, pair.itemChanged, pair.entryChanged, pair.itemMade, pair.entryPlaced, pair.asked, pair.named};
+            if (pair.unfit)
+                one.append(true);
+            out.append(one);
+        }
         return out;
     };
     QJsonObject tried;
@@ -400,7 +404,7 @@ Sync::Problem Sync::replace(const QString &path, const QByteArray &bytes, Stamp 
     return Problem::None;
 }
 
-void Sync::moved(const QString &from, const Entry &to)
+void Sync::moved(const Entry &from, const Entry &to, bool password)
 {
     if (!on())
         return;
@@ -408,11 +412,12 @@ void Sync::moved(const QString &from, const Entry &to)
     if (!m_running)
         load();
     for (Pair &pair : m_state.pairs) {
-        if (pair.item == from && !pair.asked) {
+        if (pair.item == from.id && !pair.asked) {
             pair.item = to.id;
             pair.itemMade = to.made;
             // (its name changed: it goes to the file)
-            pair.itemChanged = 0;
+            const bool saved = from.changed != (pair.itemChanged == Pair::kRenamed ? from.made : pair.itemChanged);
+            pair.itemChanged = password || saved ? Pair::kSaved : Pair::kRenamed;
             save();
         }
     }
@@ -1087,7 +1092,7 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
                                                     : names.value(one.attributes.value(QStringLiteral("profile")) + QLatin1Char('\n') + one.attributes.value(QStringLiteral("site")) + QLatin1Char('\n')
                                                                   + one.attributes.value(QStringLiteral("user")));
         if (items.contains(id)) {
-            pairs.append({one.uuid, id, run->overtaken.contains(at) ? 0 : items.value(id).changed, one.entryChanged, items.value(id).made, one.entryPlaced});
+            pairs.append({one.uuid, id, run->overtaken.contains(at) ? Pair::kSaved : items.value(id).changed, one.entryChanged, items.value(id).made, one.entryPlaced, false, false, !grassfield::apps::keptByText(one.secret)});
             ours.insert(id, items.value(id).changed);
         }
     }

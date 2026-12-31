@@ -7,6 +7,7 @@
 //  - of each login the newest password is the one there is, unless whoever deleted it had seen it, or a run that ended had written an older one that no entry has
 //    any more by the next run: nothing tells it from a password that was saved here then ("A run that ends too early");
 //  - no run made a password vanish: it is in the Vault, in the file or in its history, or the login was deleted;
+//  - a device whose Vault has no password lacks those that it would change, or has them as they were, and what it made of one is in no entry that had the right one;
 //  - and it is quiet: a run changes nothing any more.
 // The seeds are fixed, and what is said at the end names them. On a machine that is slow (or with ASan) it stops after half a minute, and says how many
 // rounds were played. GF_SYNC_ROUNDS asks for a number of rounds, however long they take, and GF_SYNC_SEED for the first seed; one round alone tells what
@@ -83,6 +84,7 @@ struct Kind
     bool ends = false; // a run is stopped, or its process ends, between two writes in the Vault
     bool brief = false; // the file keeps two versions of an entry
     bool late = false; // many logins are deleted at once, and the keyring or the file of an earlier day is put back between the question and its answer
+    bool plain = false; // the last device's Vault has no password, some passwords are ones that it would change, and the sessions there end
     bool trash = true; // a copy that was brought in goes to the Trash; else it stays where it is
 };
 
@@ -90,7 +92,7 @@ struct Kind
 class World
 {
 public:
-    World(quint32 seed, const QString &folder, bool told, bool restores)
+    World(quint32 seed, const QString &folder, bool told, bool restores, bool plain)
         : m_random(seed)
         , m_folder(folder)
         , m_told(told)
@@ -113,12 +115,14 @@ public:
         kind.many = kind.late = restores;
         kind.restores = kind.restores || restores;
         kind.logins = kind.many ? 10 + m_random.bounded(30) : kind.logins;
+        kind.plain = plain;
         for (int i = 0; i < kind.devices + kind.phone; ++i) {
             auto one = std::make_unique<Device>();
             one->folder = QStringLiteral("%1/%2").arg(folder).arg(i);
             one->late = kind.clocks ? m_random.bounded(-500, 500) : 0;
             QDir().mkpath(one->folder + QStringLiteral("/cloud"));
             one->phone = i == kind.devices;
+            one->vault.text = kind.plain && i == kind.devices - 1;
             m_all.push_back(std::move(one));
             if (!m_all.back()->phone)
                 start(*m_all.back());
@@ -249,12 +253,14 @@ private:
         Entry entry;
         return entryOf(one.item, &entry) && entry.kind == QLatin1String("login");
     }
-    static QMap<QString, QByteArray> logins(const Device &one)
+    // What a Vault without a password made of one is that one.
+    QByteArray meant(const QByteArray &password) const { return m_made.value(password, password); }
+    QMap<QString, QByteArray> logins(const Device &one) const
     {
         QMap<QString, QByteArray> out;
         for (const FakeVault::Kept &kept : one.vault.kept) {
             if (isLogin(kept))
-                out.insert(nameOf(kept.item.attributes), kept.secret);
+                out.insert(nameOf(kept.item.attributes), meant(kept.secret));
         }
         return out;
     }
@@ -264,7 +270,30 @@ private:
         for (auto it = all.cbegin(); it != all.cend(); ++it)
             one.seen[it.key()].insert(it.value());
     }
-    QByteArray next() { return "p" + QByteArray::number(++m_passwords); }
+    QByteArray next()
+    {
+        const QByteArray name = "p" + QByteArray::number(++m_passwords);
+        if (!kind.plain || m_random.bounded(2) == 0)
+            return name;
+        // (each of them is another one after a session, and none is what became of another; a "\n" would end the Vault where a browser saved it)
+        const QByteArray out = m_random.bounded(2) == 0 ? "  " + name : name + "\\s1";
+        for (QByteArray now = out, then = grassfield::apps::readByText(now); then != now; now = then, then = grassfield::apps::readByText(now))
+            m_made.insert(then, out);
+        return out;
+    }
+    // Somebody logs out and in again. (What the Vault changes before a run has read it, nobody knows any more: the runs of the session come first.)
+    void session(Device &one)
+    {
+        const QSet<QByteArray> kept = said(bytesOf(main(one))).kept;
+        for (const FakeVault::Kept &login : std::as_const(one.vault.kept)) {
+            if (!grassfield::apps::keptByText(login.secret) && !kept.contains(meant(login.secret)))
+                return;
+        }
+        if (!one.vault.nextSession())
+            wrong.append(QStringLiteral("the Vault is gone"));
+        start(one);
+        tell(QStringLiteral("%1 has another session").arg(numberOf(one)));
+    }
 
     // What people do -------------------------------------------------------------------------
 
@@ -321,17 +350,19 @@ private:
         const FakeVault::Kept old = one.vault.kept.value(id);
         const QString user = QStringLiteral("bob%1").arg(m_random.bounded(2));
         const Attributes attributes = loginAttributes(old.item.attributes.value(QStringLiteral("site")), user);
+        const QByteArray password = meant(old.secret);
         if (logins(one).contains(nameOf(attributes)))
             return;
         const QString now = one.vault.keep(attributes, old.secret);
         one.vault.kept.remove(id);
-        Entry entry;
+        Entry entry, before;
+        entryOf(old.item, &before);
         entryOf(one.vault.kept.value(now).item, &entry);
-        one.sync->moved(id, entry);
+        one.sync->moved(before, entry);
         // (for whoever has the old name, it is gone; the new one has its password)
         const QString was = nameOf(old.item.attributes);
         m_deletions[was].append({m_time + one.late, one.seen.value(was)});
-        m_saves[nameOf(attributes)].append({old.secret, one.vault.kept.value(now).item.changed});
+        m_saves[nameOf(attributes)].append({password, one.vault.kept.value(now).item.changed});
         saw(one);
         tell(QStringLiteral("%1 renames %2 to %3").arg(numberOf(one)).arg(nameOf(old.item.attributes), user));
     }
@@ -418,6 +449,7 @@ private:
     {
         QMap<QByteArray, QString> has;
         QSet<QByteArray> kept;
+        QStringList altered; // an entry had the right one, and says what a Vault made of it
     };
     const Said &said(const QByteArray &bytes)
     {
@@ -427,12 +459,14 @@ private:
         Said out;
         if (const auto file = opened(bytes)) {
             for (const kdbx::Place &place : kdbx::places(*file)) {
-                out.kept.insert(kdbx::field(*place.entry, kdbx::kPassword));
+                out.kept.insert(meant(kdbx::field(*place.entry, kdbx::kPassword)));
+                if (const auto made = m_made.constFind(kdbx::field(*place.entry, kdbx::kPassword)); made != m_made.constEnd() && kdbx::holds(*place.entry, *made))
+                    out.altered.append(nameOf(*place.entry));
                 if (place.usable)
                     out.has.insert(kdbx::field(*place.entry, kdbx::kPassword), nameOf(*place.entry));
                 if (const kdbx::Node *history = place.entry->child(L("History"))) {
                     for (const auto &version : history->children) {
-                        out.kept.insert(kdbx::field(*version, kdbx::kPassword));
+                        out.kept.insert(meant(kdbx::field(*version, kdbx::kPassword)));
                         m_over[kdbx::field(*version, kdbx::kPassword)].insert(kdbx::field(*place.entry, kdbx::kPassword));
                     }
                 }
@@ -511,9 +545,16 @@ private:
         if (one.phone)
             return;
         tick(one);
-        if (m_random.bounded(8) == 0)
+        if (one.vault.text && m_random.bounded(3) == 0)
+            session(one);
+        else if (m_random.bounded(8) == 0)
             start(one); // another process
         const QDir cloud(one.folder + QStringLiteral("/cloud"));
+        // (what the Vault made of one, when a file from before took the place of the one that had it: no program can tell that password any more)
+        for (const FakeVault::Kept &kept : std::as_const(one.vault.kept)) {
+            if (const auto made = m_made.constFind(kept.secret); made != m_made.constEnd() && !isThere(one, *made))
+                m_lost[nameOf(kept.item.attributes)].insert(*made);
+        }
         QMap<QByteArray, QString> there; // password -> login, wherever it is
         const auto takeStock = [&] {
             there.clear();
@@ -620,6 +661,8 @@ private:
         ++runs;
 
         nothingVanished();
+        for (const QString &name : said(bytesOf(main(one))).altered)
+            wrong.append(QStringLiteral("altered: %1").arg(name));
         one.before.append(bytesOf(main(one)));
         // (what a process that ended had just written, nobody knows of)
         if (!ended)
@@ -850,6 +893,14 @@ private:
     void judge()
     {
         const QMap<QString, QByteArray> end = logins(*m_all[0]);
+        const auto file = opened(bytesOf(main(*m_all[0])));
+        // What an entry said before it had a password that a Vault without one would change: such a Vault still says it, under the name of then.
+        QSet<QByteArray> earlier;
+        for (const kdbx::Place &place : kdbx::places(*file)) {
+            const kdbx::Node *history = place.usable && !grassfield::apps::keptByText(kdbx::field(*place.entry, kdbx::kPassword)) ? place.entry->child(L("History")) : nullptr;
+            for (size_t i = 0; history && i < history->children.size(); ++i)
+                earlier.insert(kdbx::field(*history->children[i], kdbx::kPassword));
+        }
         for (const auto &one : m_all) {
             const QMap<QString, QByteArray> has = one->phone ? end : logins(*one);
             if (has == end)
@@ -857,6 +908,8 @@ private:
             QStringList what, names = end.keys() + has.keys();
             names.removeDuplicates();
             for (const QString &name : std::as_const(names)) {
+                if (one->vault.text && (!grassfield::apps::keptByText(end.value(name)) || (!end.contains(name) && (earlier.contains(has.value(name)) || m_lost.value(name).contains(has.value(name))))))
+                    continue; // (such a Vault has it as a browser saved it there, or an earlier one, or none)
                 if (areTwins(name, has.value(name), end.value(name)))
                     twins += has.value(name) != end.value(name);
                 else if (has.value(name) != end.value(name))
@@ -865,7 +918,6 @@ private:
             if (!what.isEmpty())
                 wrong.append(QStringLiteral("differs: device %1: %2").arg(numberOf(*one)).arg(what.join(QLatin1String(", "))));
         }
-        const auto file = opened(bytesOf(main(*m_all[0])));
         QMap<QString, QByteArrayList> there;
         QMap<QString, int> own; // with a note, or an address that is more than the site: somebody made it
         for (const kdbx::Place &place : kdbx::places(*file)) {
@@ -889,6 +941,8 @@ private:
             return;
         for (auto it = m_saves.cbegin(); it != m_saves.cend(); ++it) {
             const QByteArray left = end.value(it.key());
+            if (m_lost.contains(it.key()))
+                continue;
             if (m_untold.value(it.key()).contains(left)) {
                 ++untold;
                 continue;
@@ -925,20 +979,23 @@ private:
     int m_passwords = 0, m_copies = 0;
     bool m_settling = false;
     QHash<QByteArray, Said> m_said;
+    QHash<QByteArray, QByteArray> m_made; // what a Vault without a password makes of a password -> that password
     QHash<QByteArray, QSet<QByteArray>> m_over; // password -> those that took its place: in a Vault, or in an entry that has it in its history
     std::vector<std::unique_ptr<Device>> m_all;
     QMap<QString, QList<Save>> m_saves;
     QMap<QString, QList<Deletion>> m_deletions;
+    QMap<QString, QSet<QByteArray>> m_lost; // login -> what a Vault without a password changed, and no file on that device has
     QMap<QString, QSet<QByteArray>> m_untold; // login -> what a run wrote that nothing tells from a password that was saved
 };
 
 // Rounds where one rule of the synchronisation is needed that few others ask for.
-constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788, 310095};
+constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788, 310095}, kFoundPlain[] = {20261668, 20261697, 500514, 900327, 901121};
 constexpr int kRounds = 150, kRestores = 40, kFewest = 25;
 constexpr qint64 kLong = 30'000; // ms
 
 // `restores`: with tens of logins, and the keyring of an earlier day time and again.
-void simulate(const QList<quint32> &found, int usual, bool restores)
+// `plain`: with a Vault that has no password.
+void simulate(const QList<quint32> &found, int usual, bool restores, bool plain = false)
 {
     // (in memory where that can be: each run writes and flushes three files)
     const QString shared = QStringLiteral("/dev/shm");
@@ -969,7 +1026,7 @@ void simulate(const QList<quint32> &found, int usual, bool restores)
         const QString folder = dir.filePath(QString::number(i));
         QDir().mkpath(dir.filePath(QStringLiteral("data")));
         {
-            World world(seed, folder, rounds == 1, restores);
+            World world(seed, folder, rounds == 1, restores, plain);
             world.play();
             runs += world.runs, conflicts += world.conflicts, back += world.back, ends += world.ends, questions += world.questions, late += world.late, again += world.again, untold += world.untold, twins += world.twins;
             restored += world.restored;
@@ -1014,4 +1071,9 @@ TEST(SyncSimulation, TheSameEverywhere)
 TEST(SyncSimulation, TheKeyringOfAnEarlierDay)
 {
     simulate(QList<quint32>(std::begin(kFoundEarlier), std::end(kFoundEarlier)), kRestores, true);
+}
+
+TEST(SyncSimulation, AVaultWithoutAPassword)
+{
+    simulate(QList<quint32>(std::begin(kFoundPlain), std::end(kFoundPlain)), kRestores, false, true);
 }

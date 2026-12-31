@@ -80,8 +80,8 @@ public:
     void stop();
     // The run without a window has no more time: what is known is kept.
     void giveUp();
-    // The app made another item of a login (a user name changed): the same login.
-    void moved(const QString &from, const Entry &to);
+    // The app made another item of a login (a user name changed): the same login. `password`: with a new password too.
+    void moved(const Entry &from, const Entry &to, bool password = false);
 
     // Tests only.
     std::function<qint64()> now;

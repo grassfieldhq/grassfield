@@ -11298,6 +11298,17 @@
         </translation>
     </message>
     <message>
+        <source>1 password holds “%1” or starts with a space. The Vault of this computer has no password of its own and would change it, so it stays in the file: here it is missing, or may be an older one.</source>
+        <translation>1 mot de passe contient «&#xa0;%1&#xa0;» ou commence par une espace. Le Coffre de cet ordinateur n’a pas de mot de passe à lui et le changerait&#xa0;: il reste donc dans le fichier. Ici, il manque, ou c’est peut-être un plus ancien.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passwords hold “%1” or start with a space. The Vault of this computer has no password of its own and would change them, so they stay in the file: here they are missing, or may be older ones.</source>
+        <translation>
+            <numerusform>%n mot de passe contient «&#xa0;%1&#xa0;» ou commence par une espace. Le Coffre de cet ordinateur n’a pas de mot de passe à lui et le changerait&#xa0;: il reste donc dans le fichier. Ici, il manque, ou c’est peut-être un plus ancien.</numerusform>
+            <numerusform>%n mots de passe contiennent «&#xa0;%1&#xa0;» ou commencent par une espace. Le Coffre de cet ordinateur n’a pas de mot de passe à lui et les changerait&#xa0;: ils restent donc dans le fichier. Ici, ils manquent, ou ce sont peut-être de plus anciens.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>The password of this file is easy to guess, and whoever has the file can try for as long as they like. Give the file a longer one in the app that made it, then type it here.</source>
         <translation>Le mot de passe de ce fichier est facile à deviner, et qui a le fichier peut essayer aussi longtemps qu’il veut. Donnez-en un plus long au fichier dans l’app qui l’a créé, puis tapez-le ici.</translation>
     </message>

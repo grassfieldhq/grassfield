@@ -254,7 +254,8 @@ private:
     Attributes m_wanted;
     Attributes m_wantedCode;
     // The item it was before its user name changed.
-    QString m_renamed;
+    Entry m_renamed;
+    bool m_renewed = false; // with a new password
     bool m_front = false;
     bool m_waiting = false;
     bool m_working = false;

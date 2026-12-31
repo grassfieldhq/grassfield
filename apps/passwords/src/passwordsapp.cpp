@@ -212,8 +212,8 @@ void PasswordsApp::take(const Vault::Contents &contents)
         m_current = made->id;
         m_wanted.clear();
         concealAll();
-        if (!m_renamed.isEmpty())
-            m_devices.sync()->moved(std::exchange(m_renamed, QString()), *made);
+        if (!m_renamed.id.isEmpty())
+            m_devices.sync()->moved(std::exchange(m_renamed, Entry()), *made, m_renewed);
     } else if (!find(m_current)) {
         m_current.clear();
         concealAll();
@@ -682,10 +682,11 @@ void PasswordsApp::save(const QString &user, const QString &password)
     Attributes attributes = before.attributes;
     attributes.insert(QStringLiteral("user"), user);
     // Each is there under the new name before anything goes under the old one.
-    const auto store = [this, attributes, before, code, finish](const QByteArray &secret, const QByteArray &key) {
-        const auto leave = [this, attributes, before, code, finish] {
+    const auto store = [this, attributes, before, code, finish, renewed = !password.isEmpty()](const QByteArray &secret, const QByteArray &key) {
+        const auto leave = [this, attributes, before, code, finish, renewed] {
             m_wanted = attributes;
-            m_renamed = before.id;
+            m_renamed = before;
+            m_renewed = renewed;
             m_vault->remove(before.id, [this, code, finish](Result result) {
                 if (result == Result::Ok && !code.id.isEmpty())
                     m_vault->remove(code.id, finish);

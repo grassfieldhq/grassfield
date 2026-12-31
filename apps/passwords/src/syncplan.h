@@ -19,12 +19,16 @@ struct Pair
 {
     QString uuid; // the entry of the file
     QString item; // the item of the Vault: a number, which a Vault that is made again gives to another login
-    qint64 itemChanged = 0;
+    qint64 itemChanged = 0; // kRenamed, kSaved: later than was known, whatever the date
     qint64 entryChanged = 0;
     qint64 itemMade = 0; // which tells the item from another one with its number
     qint64 entryPlaced = 0; // a deletion from before is no news
     bool asked = false; // it is gone from one side with others, and the person has not answered yet
     bool named = false; // it is one of those that the question counts: an answer to delete is for these alone
+    bool unfit = false; // its password is one that a Vault without a password changes from one session to the next
+
+    static constexpr qint64 kRenamed = 0; // the app gave it another name, with the password that is known
+    static constexpr qint64 kSaved = 1; // it may have another password too
 };
 
 // An entry of the file that a browser could fill: a website's address, a password, and nothing that only the program that wrote it understands.
@@ -114,6 +118,7 @@ private:
         bool elsewhere = false; // the entry of the pair has another name now
         bool needsFile = false;
         bool altered = false; // the Vault made another password of the one that it had
+        bool lost = false; // so it did, and the file does not have that one: what is here is nobody's password
         Fate fate = Compare;
     };
 
@@ -124,6 +129,7 @@ private:
     QByteArray asInFile(Here &here, const QByteArray &secret) const;
     void meet(Here &here, const QByteArray &secret);
     void edit(kdbx::Node &entry, const Entry &item, const QByteArray &secret, qint64 when);
+    void remember(Here &here, kdbx::Node &entry, const QByteArray &secret, qint64 when);
     void leaveFile();
     void fold();
     void follow(const QHash<QString, QByteArray> &secrets);

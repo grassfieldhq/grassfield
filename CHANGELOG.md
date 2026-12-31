@@ -4,6 +4,12 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+- **Passwords between your devices, when the Vault has no password** (as Omarchy makes it). Such a Vault changes a password that holds `\` or starts with a space at the next login, and a `\n` in one makes gnome-keyring refuse the whole Vault at the login
+  after that: every password in it is out of reach until its file is repaired by hand. Grassfield wrote the passwords of the shared file there as they were. It leaves these in the file now, and "Between Devices…" says how many
+  there are. What the Vault had made of one is no longer sent to your other devices as if you had changed it, and is put right once the Vault has a password. A password that a browser saves in such a Vault itself still has the defect.
+
 ## 1.0.0-rc22 (release candidate, 2026-12-31)
 
 What the owner asked for the 1.0, exceptions to "no new feature" (Q-163): José (Q-178 to Q-187), the one-time codes (Q-175), Grassfield's own typeface and symbols (Q-176, Q-177), and a question before an app with
