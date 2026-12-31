@@ -6,8 +6,8 @@ cahier des charges § 6.15, the order of work in `docs/release/jose-plan.md`. Wh
 **Needs the dedicated security review (R12)** before it is merged: the path to a model, the earlier questions, the text that goes with one.
 
 Files: `shell/jose/` (`Jose.qml` what she knows, `Jose.js` pure, `JosePanel.qml` what is drawn), `shell/search/` (`Models.qml` and `Models.js` where a text may go, `Asking.qml` one question
-at a time, `StepWords.qml` the words of an action), `shell/menubar/MenuBar.qml` (`joseButton`), `shell/overlay/Overlay.qml` (`josePanel`), `ui/Grassfield/Ui/JosePortrait.qml` (her portrait, written by
-`branding/jose/build.py`), `apps/settings/qml/JosePage.qml` (Settings > José).
+at a time, `StepWords.qml` the words of an action), `shell/menubar/MenuBar.qml` (`joseButton`), `shell/overlay/Overlay.qml` (`josePanel`), `ui/Grassfield/Ui/JosePortrait.qml` (her portrait, its layers written by
+`branding/jose/build.py`, its gestures in `JoseGestures.js`), `apps/settings/qml/JosePage.qml` (Settings > José).
 
 ## 1. Her face in the menu bar
 - Her symbol, `jose`, a status item named "José", on by default (`menubar.showJose`; Settings > José, or Menu Bar). A click opens the panel under it, another one folds it. Without the item the key still works (section 6), and
@@ -21,7 +21,8 @@ at a time, `StepWords.qml` the words of an action), `shell/menubar/MenuBar.qml` 
 A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a click outside folds it, and it is never over the lock. `jose.panelWidth` wide, as tall as what it holds up to
 `jose.panelMaxHeight` and to the room of the display; past that the conversation scrolls and the last question comes to the top. Highland Mist, the form of every popover of the bar
 (`docs/design-system.md` 12.5). From the top:
-- **Her portrait and her name**, with the name of the model under it when only one can answer.
+- **Her portrait and her name**, with the name of the model under it when only one can answer. She looks up when the panel opens, leans her head while the microphone is open, looks to one side and to the other while an answer is awaited, nods when a whole
+  answer is there. A failure, a refusal and a stop move nothing. The line and the words say all of it without her; under Reduce Motion she is still (Q-192; `docs/design-system.md` 12.30).
 - **Who answers**, beside the name when there is a choice: the model of this computer, then Claude and Codex when they are turned on and signed in (`Models.destinations`). The choice is the person's, for the session.
   **It never goes from this computer to a service without a press on that service** (its name here, or its row in Search), in this session. Without a model of this computer, nobody answers until then, even when one service alone is turned on:
   the panel shows its name and says that nothing goes there before it is chosen. When the chosen service is gone, the model of this computer answers in its place, the panel says so, and that service does not come back by itself.

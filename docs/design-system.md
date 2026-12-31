@@ -1067,13 +1067,25 @@ What Discover is entered by (Q-143, ADR-0107; `apps/store/qml/CategoryMosaic.qml
 - **The cards of facts** and the Updates page's card are quiet groups (`groupFill`); Increase Contrast outlines them, as a group of Settings.
 
 ### 12.30 José
-The system's AI has a name and a face (owner decisions Q-179, Q-181 and Q-191; ADR-0123, ADR-0126; `docs/specs/jose.md`): a woman with a pink headscarf, its knot on the side, and gold hoops. One person, two drawings.
+The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-191 and Q-192; ADR-0123, ADR-0126; `docs/specs/jose.md`): a woman with a pink headscarf, its knot on the side, and gold hoops. One person, two drawings.
 
-- **The portrait** (`JosePortrait`, `branding/jose/build.py`): from the front, on the app icons' tile, on sage in the light appearance and on the brand's green in the dark one. `jose.portraitSize` 44 at the head of her panel, `jose.portraitLargeSize` 88 beside
-  the heading of her pane in Settings and at the head of her page in Help, never under `jose.portraitMinSize` 32. Always whole: never cropped to the face, tinted, dimmed, turned, drawn on another ground or used as a button.
+- **The portrait** (`JosePortrait`, `branding/jose/build.py`): from the front, on one of two grounds that its size chooses. **On ndop**, the indigo cloth of the Grassfields, on the app icons' tile and the same in light and dark: among controls,
+  `jose.portraitSize` 44 at the head of her panel, never under `jose.portraitMinSize` 32. **With nothing behind her**, from `jose.portraitLargeSize` 104 on: beside the heading of her pane in Settings and at the head of her page in Help. Always whole: never
+  cropped to the face, tinted, dimmed, drawn on another ground or used as a button.
+- **She moves when something happens**, and at no other time (`JoseGestures.js`; the head and what hangs from it in `motion.panel`, the rest in `motion.normal`):
+
+  | When | What she does | For how long |
+  |---|---|---|
+  | She comes into view | Once the panel is there, she looks up and smiles | `jose.gestureMs` |
+  | The microphone is open | Her head leans by `jose.listenAngle` 4°, her eyebrows rise | as long as it is |
+  | An answer is awaited | She looks to one side, then to the other, then rests | `jose.lookMs` each, `jose.lookRestMs` between two |
+  | A whole answer is there | A nod and a smile | `jose.gestureMs` |
+  | At rest, a failure, a refusal, a stop | Nothing | |
+
+  The hoops and the ends of the scarf follow with a swing. Under Reduce Motion she is still, without a fade: the word and the horizon line say it already. Nothing runs between two poses.
 - **The symbol** (`jose`, Grassfield Glyphs): her silhouette, in the colour of the text around it. It stands for José wherever a symbol does: the menu bar, Search, Help, the sidebar of Settings, the rows that ask her something. It is the one solid among the
   line symbols (ADR-0122); at 16 px it has a drawing of its own.
-- **A face, not a character.** She never speaks in the first person, and the portrait has one expression and does not move. Her state is the horizon line and a word. No orb, no gradient, no sparkle, no picture beside each answer.
+- **A face, not a character.** She never speaks in the first person and has no mood. Her state is the horizon line and a word; her gesture only goes with them. No orb, no gradient, no sparkle, no picture beside each answer.
 - **Her panel** is the one Popover form (12.10), `jose.panelWidth` 520 wide so that an answer reads at 65 to 75 letters a line, at most `jose.panelMaxHeight` 600 tall, `jose.padding` 14 inside. At its head the portrait, "José" in the Title role and, under it,
   the model that answers in Callout, or beside it the choice between them; the tools at the end. It hangs under her symbol and grows downwards, so the question stays in place while the answer comes; the field, its line and the buttons of the last answer
   never scroll away. Notification banners stand `jose.bannerGap` 6 under it.

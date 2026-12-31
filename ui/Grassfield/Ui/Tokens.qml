@@ -4180,10 +4180,18 @@ QtObject {
     readonly property int josePadding: quicksettingsPadding
     // José's portrait at the head of her panel, px: as tall as her name and the line under it, and large enough for the eyes and the hoops to stay apart (Q-191) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0126]
     readonly property int josePortraitSize: 44
-    // José's portrait beside the heading of her pane in Settings, px: twice the one of her panel, the place where the drawing is seen whole (Q-191) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0126]
-    readonly property int josePortraitLargeSize: 88
+    // José's portrait without a ground, at the head of her pane in Settings and of her page in Help, px tall: more than twice the one of her panel, the place where the drawing is seen whole; from this size on nothing is behind her (Q-191, Q-192) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0126]
+    readonly property int josePortraitLargeSize: 104
     // the smallest José's portrait is drawn, px: under it the features close up, and the symbol takes its place (Q-191) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0126]
     readonly property int josePortraitMinSize: 32
+    // how long José keeps a nod or a greeting before she goes back to rest, ms: motion.slow to get there and as long again to be seen (Q-192) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0126]
+    readonly property int joseGestureMs: 900
+    // how long José looks to one side while an answer is awaited, ms: a thought, not a search (Q-192) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0126]
+    readonly property int joseLookMs: 1300
+    // between two looks while an answer is awaited, ms: she is still for longer than she moves, and nothing is drawn meanwhile (Q-192) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0126]
+    readonly property int joseLookRestMs: 4000
+    // how far José's head leans while she listens, degrees: seen at jose.portraitSize, and the headscarf stays on the tile (Q-192) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0126]
+    readonly property int joseListenAngle: 4
     // José's field at its tallest, px: five lines of text, then it scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
     readonly property int joseFieldMaxHeight: 120
     // José's key held for that long starts the dictation tool, ms: longer than a tap, shorter than a wait (Q-182) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]

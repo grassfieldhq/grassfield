@@ -16,6 +16,7 @@ de nouveau commence par un ADR et finit par une relecture de sécurité (R12). L
 | Q-181 | José vit dans la barre de menus, et son panneau s'ouvre dessous. |
 | Q-187 | Trois parties sont allumées sans avoir atteint 95 sur 100 (31 décembre) : Dire avec Claude ou Codex, agir dans les apps, les menus des autres apps. La relecture R12 a été faite le 31 décembre par des agents autres que l'auteur, pas par une personne (#304). |
 | Q-191 | José a un visage et se dit « elle » (31 décembre) : un symbole dans la barre, un portrait dans son panneau, sa page dans Réglages (ADR-0126). Un visage, pas un personnage. |
+| Q-192 | Deux fonds selon le cas (31 décembre) : du ndop là où elle est petite, rien là où elle est grande. Elle bouge quand il se passe quelque chose, jamais au repos (ADR-0126). |
 
 **Ce qui ne change pas** : pas d'écoute permanente, donc pas de mot d'appel ; pas de lecture continue de l'écran ; la destination est écrite et le texte visible avant
 l'envoi ; jamais de suppression, d'envoi de message, de changement de réseau ni d'extinction ; rien ne tourne au repos (P1).
@@ -46,7 +47,7 @@ José reçoit donc un endroit à elle (Q-181), dessiné dans le canevas « José
 **Pourquoi pas au-dessus du Dock**, la première idée : le Dock peut se masquer ou passer sur un côté, la réponse aurait poussé la question vers le haut, et le
 panneau réduit aurait gardé une place à l'écran.
 
-Ni orbe, ni dégradé, ni étincelle, et un visage qui ne bouge pas (Q-191). Mouvement réduit, contraste renforcé, clavier seul et lecteur d'écran sont dessinés en même temps.
+Ni orbe, ni dégradé, ni étincelle, et un visage qui ne bouge que s'il se passe quelque chose (Q-192). Mouvement réduit, contraste renforcé, clavier seul et lecteur d'écran sont dessinés en même temps.
 
 **Ce que cela modifie** : l'ADR-0094 D-1 (« no chat application »), D-9 (une ligne dans la Recherche) et A4 (la question de suite). L'ADR-0123 le dit. Le cahier § 6.15 dit déjà où vit José.
 

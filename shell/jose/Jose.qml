@@ -74,6 +74,8 @@ Singleton {
     // An answer came while the panel was folded.
     property bool unseen: false
     readonly property string phase: Logic.phase(root.waiting, root.unseen)
+    // A whole answer is there: not one that was stopped or failed, whose exchange can read "done" too.
+    signal answered
     // "Copied" stands on the copy button for a moment.
     property bool copied: false
     property string copiedBy: ""
@@ -595,6 +597,8 @@ Singleton {
             told: why === "moved" ? root.at : "",
             quotesTitle: cited.title, quotes: cited.quotes});
         // The screen reader says the answer already. As it came: with the marks of its code, which is not said.
+        if (whole)
+            root.answered();
         if (whole && root.readsAloud)
             aloud.read(answer, root.last.tongue || Texts.written(text) || Texts.own(Qt.locale().name));
     }

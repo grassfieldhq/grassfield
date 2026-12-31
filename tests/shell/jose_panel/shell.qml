@@ -78,6 +78,7 @@ ShellRoot {
         }, look: () => {
             root.check("one model: its name, and no choice", root.visibleText("joseName") === "llama3.2:3b" && !root.named("joseWho", null).visible);
             root.check("where a question goes is under the field: " + root.visibleText("joseWhere"), root.visibleText("joseWhere") === "On this computer, with llama3.2:3b");
+            root.check("her face is at the head, and nothing goes on", root.named("josePortrait", null).ready && root.named("josePortrait", null).cloth && root.named("josePortrait", null).doing === "");
             root.check("the field has the keyboard", root.named("joseField", null).editor.activeFocus);
             root.check("Ask waits for a question", !root.named("joseAsk", null).enabled);
             Jose.draft = "a";
@@ -117,6 +118,7 @@ ShellRoot {
         }, look: () => {
             root.check("the horizon line, never alone", root.named("joseLine", null).visible && root.visibleText("joseMessage") === "Waiting for an answer…");
             root.check("Stop", root.named("joseButton0", null).text === "Stop");
+            root.check("she looks for it", root.named("josePortrait", null).doing === "waiting");
             root.check("the place cannot change meanwhile", !root.named("joseWho", null).enabled);
         }},
         {name: "answer", set: () => {
@@ -125,6 +127,10 @@ ShellRoot {
         }, look: () => {
             root.check("both are there", said().height > 0 && root.visibleText("joseAsked") === "And why is it blue?");
             root.check("the line is gone", !root.named("joseLine", null).visible);
+            const face = root.named("josePortrait", null);
+            root.check("nothing goes on any more", face.doing === "" && face.gesture !== "nodding");
+            Jose.answered();
+            root.check("a whole answer: she nods", face.gesture === "nodding");
             root.check("what goes along is said: " + root.visibleText("joseWhere"), root.visibleText("joseWhere") === "On this computer, with llama3.2:3b. 2 earlier questions and their answers go with this one");
             root.check("a new conversation can start", root.named("joseNew", null).visible);
         }},

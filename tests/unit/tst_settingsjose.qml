@@ -97,7 +97,7 @@ TestCase {
             Appearance.dark = dark;
             tryVerify(() => face.ready, 3000, dark ? "dark" : "light");
         }
-        verify(Math.abs(face.width - Tokens.josePortraitLargeSize) < 1, face.width);
+        verify(Math.abs(face.height - Tokens.josePortraitLargeSize) < 1, face.height);
         compare(face.accessibleName, "");
         const heading = find(t.page.contentItem, i => i.objectName === "paneHeading");
         compare(heading.text, "José");

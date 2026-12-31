@@ -172,9 +172,11 @@ ShellRoot {
         check("the microphone waits for a long press", Jose.voice.phase === "");
         when("the microphone", () => Jose.voice.phase !== "", () => {
             check("listening, in words, with the line: " + named("joseVoice").text, Jose.voice.phase === "listening" && named("joseVoiceLine").visible && named("joseVoice").text.startsWith("Listening."));
+            check("she listens", named("josePortrait").doing === "listening");
             // Before the tool has started.
             Jose.release();
             check("let go, it writes", Jose.voice.phase === "writing" && named("joseVoice").text === "Writing what was said…" && Jose.open);
+            check("and listens no more", named("josePortrait").doing === "");
             after(500, () => {
                 const field = named("joseField");
                 field.editor.insert(0, "What is a lake");

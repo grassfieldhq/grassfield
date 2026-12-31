@@ -102,13 +102,30 @@ ShellRoot {
         return Jose.last.actions.map(a => a.id).join(" ");
     }
 
+    // The whole answers, for which she nods (Q-192).
+    property int whole: 0
+
+    Connections {
+        target: Jose
+        function onAnswered() {
+            root.whole++;
+        }
+    }
+
     Component.onCompleted: when("the settings", () => Settings.loaded, () => {
         Jose.toggle();
         when("the model", () => Jose.able && root.panel !== null, () => {
             ask("aloud, off");
             when("the answer", () => Jose.last !== null && Jose.last.state === "done", () => {
                 check("nothing is read as shipped", !Jose.speaking && buttons() === "copy");
-                set('{"version": 1, "jose": {"readAloud": true}}', () => Settings.joseReadAloud, on);
+                check("a whole answer: she nods", root.whole === 1 && named("josePortrait").gesture === "nodding");
+                ask("aloud, off");
+                check("she looks while it is awaited", named("josePortrait").doing === "waiting");
+                Jose.stop();
+                when("the stop", () => !Jose.waiting, () => {
+                    check("one that was stopped is not a whole answer", root.whole === 1 && named("josePortrait").doing === "");
+                    set('{"version": 1, "jose": {"readAloud": true}}', () => Settings.joseReadAloud, on);
+                });
             });
         });
     })

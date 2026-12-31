@@ -57,8 +57,8 @@ Drawings beside the code, all Grassfield's own (drawn by Claude for the owner) a
 | `../ui/Grassfield/Ui/icons-bar/`, with `16/` and `20/` | the same symbols at the bold weight, for the menu bar (Grassfield Glyphs) |
 | `../apps/screenshot/qml/icons/`, with `16/` and `20/` | the tools of Capture's editor |
 | `../apps/preview/qml/icons/`, with `16/` and `20/` | the tools of the Viewer |
-| `jose/build.py` | writes the two files of José's portrait (the program is MIT, like the code; `--check` compares them) |
-| `../ui/Grassfield/Ui/jose/*.svg` | José's portrait, on sage and on green (2026-12-31, ADR-0126) |
+| `jose/build.py` | writes the layers of José's portrait (the program is MIT, like the code; `--check` compares them) |
+| `../ui/Grassfield/Ui/jose/*.svg` | José's portrait in layers, on ndop and without a ground (2026-12-31, ADR-0126). The signs of the cloth are drawn for Grassfield, copied from no piece |
 | `../ui/Grassfield/Ui/samples/icon-sample.svg` | the sample of the control gallery |
 | `../ui/Grassfield/Ui/textures/mist-grain.png` | the grain of Highland Mist, made of generated noise |
 

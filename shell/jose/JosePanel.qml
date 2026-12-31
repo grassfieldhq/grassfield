@@ -142,7 +142,16 @@ FocusScope {
         JosePortrait {
             id: face
             objectName: "josePortrait"
+            // What the line under the conversation says in words (Q-192).
+            doing: Jose.voice.phase === "listening" ? "listening" : Jose.waiting ? "waiting" : ""
             anchors.verticalCenter: parent.verticalCenter
+
+            Connections {
+                target: Jose
+                function onAnswered() {
+                    face.nod();
+                }
+            }
         }
 
         Column {
