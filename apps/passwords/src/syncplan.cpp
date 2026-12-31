@@ -162,6 +162,10 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
             if (here == m_here.end() || here->known || met.contains(pair.uuid))
                 continue;
             met.insert(pair.uuid);
+            // (kept under the name of before while its entry got another one, and saved under it since: that is another login, and what is known is of the entry)
+            const auto own = m_logins.constFind(pair.uuid);
+            if (pair.apart && pair.itemChanged > Pair::kSaved && here->item.changed > pair.itemChanged && own != m_logins.constEnd() && keyOf(*own) != keyOf(here->item))
+                continue;
             here->known = true;
             here->old = here->item.changed < pair.itemChanged;
             here->moved = here->item.changed > pair.itemChanged;
@@ -399,7 +403,7 @@ QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret)
 
     // An item that did not change since the last time, or its name alone, has what the file said then: the version of that very date, and no other one that looks
     // like it. (A Vault that has a password now changes nothing any more, but still has what it made before.)
-    if (here.known && !here.old && (!here.moved || pair.itemChanged == Pair::kRenamed)) {
+    if (here.known && !here.old && (!here.moved || pair.isRenamed(here.item))) {
         QByteArray out = secret;
         bool found = false, earlier = false; // (what a password that the entry has under another date may have become)
         // (one in the recycle bin says it as well: what changed here since comes out of there)
@@ -417,11 +421,14 @@ QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret)
             }
         }
         here.lost = !here.altered && !found && (pair.unfit || (m_plain && secret.isEmpty())) && (earlier || grassfield::apps::keptByText(secret));
+        // (the state of rc22 says another name of one that a person saved too, and then nothing in the file explains it)
+        if (here.moved && pair.itemChanged == Pair::kRenamed && !here.altered && !found && !here.lost)
+            return secret;
         // What the file has now is as good as anything then. And a new name alone does not bring an older password back.
         here.behind = here.moved && own != m_logins.constEnd() && own->changed > pair.entryChanged && kdbx::field(*own->entry, kdbx::kPassword) != out;
         if (!entries.isEmpty() && (here.lost || here.behind)) {
             kdbx::Node &entry = *entries.constFirst();
-            // (nor is it lost when the file never had it: the state of rc22 calls one a new name that a browser had saved meanwhile)
+            // (nor is it lost when the file does not say it any more)
             if (!here.altered && !found && !secret.isEmpty() && !kdbx::holds(entry, secret))
                 remember(here, entry, secret, pair.entryChanged);
             here.said = pair.entryChanged;
@@ -674,17 +681,20 @@ void SyncPlan::follow(const QHash<QString, QByteArray> &secrets, const QHash<QSt
     // goes from here, and deleted here, the later one stays there.
     const auto tie = [&](const FileLogin &login, const QString &item) {
         const Here &here = m_here[item];
-        const bool changes = here.altered || !grassfield::apps::keptByText(given.value(item));
-        (m_written.contains(login.uuid) || here.needsFile ? waiting : settled).append({login.uuid, item, here.item.changed, std::min(here.said, login.changed - 1), here.item.made, login.placed, false, false, changes});
+        const bool changes = here.altered || !grassfield::apps::keptByText(given.value(item)), apart = keyOf(login) != keyOf(here.item);
+        (m_written.contains(login.uuid) || here.needsFile ? waiting : settled).append({login.uuid, item, here.item.changed, std::min(here.said, login.changed - 1), here.item.made, login.placed, false, false, changes, apart});
     };
+    // (first the names that an item has here: none of these goes to a login that has another name by now)
+    QStringList names = m_newest.keys();
+    std::stable_partition(names.begin(), names.end(), [this](const QString &name) { return m_items.contains(name); });
     QSet<QString> done;
-    for (auto name = m_newest.cbegin(); name != m_newest.cend(); ++name) {
-        const FileLogin login = m_logins.value(name.value());
+    for (const QString &name : std::as_const(names)) {
+        const FileLogin login = m_logins.value(m_newest.value(name));
         const QByteArray password = kdbx::field(*login.entry, kdbx::kPassword);
         // (one that stays in the file alone: what is here stays as it is, under the name that it has, and so does what is known of it)
         const bool fits = !m_plain || grassfield::apps::keptByText(password);
         unfit += !fits;
-        QString item = m_items.value(name.key());
+        QString item = m_items.value(name);
         if (!item.isEmpty()) {
             const Here &here = m_here[item];
             if (here.fate != Here::Compare && here.fate != Here::Quiet)
@@ -700,7 +710,7 @@ void SyncPlan::follow(const QHash<QString, QByteArray> &secrets, const QHash<QSt
             }
             continue;
         }
-        if (m_held.contains(name.key()))
+        if (m_held.contains(name))
             continue;
         Attributes attributes = loginAttributes(login.site, login.user);
         bool needsFile = false;

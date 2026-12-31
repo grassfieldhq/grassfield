@@ -6,8 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
-- **Passwords between your devices, when the Vault has no password** (as Omarchy makes it). Such a Vault changes a password that holds `\` or starts with a space at the next login, and a `\n` in one makes gnome-keyring refuse the whole Vault at the login
-  after that: every password in it is out of reach until its file is repaired by hand. Grassfield wrote the passwords of the shared file there as they were. It leaves these in the file now, and "Between Devices…" says how many
+- **Passwords between your devices, when the Vault has no password** (as Omarchy makes it). Such a Vault changes a password that holds `\` or starts with a space at the next login or before, and with a `\n` in one, two more
+  passwords saved are enough for gnome-keyring to refuse the whole Vault at a login: every password in it is out of reach until its file is repaired by hand. Grassfield wrote the passwords of the shared file there as they were. It leaves these in the file now, and "Between Devices…" says how many
   there are. What the Vault made of one is no longer sent to your other devices as if you had changed it, and is put right once the Vault has a password. Two things stay: what rc22 or an earlier version had already written in
   such a Vault, and what a browser saves there itself. A Vault with a password has neither defect.
 

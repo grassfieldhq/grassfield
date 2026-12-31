@@ -19,16 +19,21 @@ struct Pair
 {
     QString uuid; // the entry of the file
     QString item; // the item of the Vault: a number, which a Vault that is made again gives to another login
-    qint64 itemChanged = 0; // kRenamed, kSaved: later than was known, whatever the date
+    qint64 itemChanged = 0; // kSaved, or below it: later than was known, whatever the date
     qint64 entryChanged = 0;
     qint64 itemMade = 0; // which tells the item from another one with its number
     qint64 entryPlaced = 0; // a deletion from before is no news
     bool asked = false; // it is gone from one side with others, and the person has not answered yet
     bool named = false; // it is one of those that the question counts: an answer to delete is for these alone
     bool unfit = false; // the Vault has no password, and changes the one that is there from one session to the next
+    bool apart = false; // so the item stays under the name that it has, and the entry has another one by now
 
-    static constexpr qint64 kRenamed = 0; // the app gave it another name, with the password that is known
-    static constexpr qint64 kSaved = 1; // it may have another password too
+    static constexpr qint64 kSaved = 1; // it may have another password than the one that is known
+    static constexpr qint64 kRenamed = 0; // the app gave it another name; before 1.0.0-rc23, with that password or not
+    // The app gave it another name, with the password that is known, and the date of its item was this one then.
+    static qint64 renamedAt(qint64 changed) { return -changed; }
+    // Nothing but that happened to it.
+    bool isRenamed(const Entry &one) const { return itemChanged <= kRenamed && one.changed == (itemChanged == kRenamed ? one.made : -itemChanged); }
 };
 
 // An entry of the file that a browser could fill: a website's address, a password, and nothing that only the program that wrote it understands.

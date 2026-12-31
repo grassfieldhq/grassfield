@@ -51,7 +51,8 @@ public:
         kept.insert(id, {{id, attributes, s(label), last, false, last}, secret, secret});
         return id;
     }
-    // The next session: what a Vault without a password makes of its secrets (tests/integration/passwords_vault.sh has the real one do it). False: one of them
+    // The next session: what a Vault without a password makes of its secrets (tests/integration/passwords_vault.sh has the real one do it, in the same session too,
+    // where it reads its file again once another secret was saved). False: one of them
     // was on two lines when its file was written, and the whole file is refused.
     bool nextSession()
     {

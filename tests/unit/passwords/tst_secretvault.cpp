@@ -1,32 +1,37 @@
 // The Vault through libsecret, against the gnome-keyring of tests/integration/passwords_vault.sh: a throwaway one on a private bus, in which that script put,
 // with secret-tool as Sanaga does, two logins and secrets that are not to be listed. Skipped anywhere else: never a person's own Vault.
+#include "fakevault.h"
 #include "secretvault.h"
+#include "sync.h"
 #include "vaulttext.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QHash>
 #include <QTemporaryDir>
 
+#include <functional>
 #include <gtest/gtest.h>
+#include <optional>
 
 using namespace passwords;
 using Result = Vault::Result;
 
 namespace {
-QString s(const char *text)
-{
-    return QString::fromUtf8(text);
-}
-void wait(const bool &done)
+void waitFor(const std::function<bool()> &done)
 {
     QElapsedTimer clock;
     clock.start();
-    while (!done && clock.elapsed() < 10000)
+    while (!done() && clock.elapsed() < 10000)
         QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-    ASSERT_TRUE(done);
+    ASSERT_TRUE(done());
+}
+void wait(const bool &done)
+{
+    waitFor([&done] { return done; });
 }
 } // namespace
 
@@ -291,6 +296,25 @@ TEST_F(RealVault, OneOfItsKeyringsHasNoPassword)
     wait(done);
     EXPECT_EQ(items, 1);
     EXPECT_TRUE(vault.plain());
+
+    // A synchronisation, which asks for the password of its file, in the other keyring, before it looks at the logins: what that file would change stays out of it.
+    QTemporaryDir folder;
+    FakeVault other;
+    other.last = int(QDateTime::currentSecsSinceEpoch()) - 1;
+    other.keep(loginAttributes(s("https://example.com"), s("ana")), R"(C:\new)");
+    Sync there(&other, folder.filePath(s("there"))), here(&vault, folder.filePath(s("here")));
+    there.kdf.memory = 16 * 1024, there.kdf.passes = 1, there.kdf.lanes = 1;
+    std::optional<Sync::Problem> made, joined;
+    done = false;
+    vault.unlock([&](Result) { done = true; }); // (it has no password: nothing is asked)
+    wait(done);
+    there.create(folder.filePath(s("Passwords.kdbx")), "a phrase", [&](Sync::Problem problem) { made = problem; });
+    waitFor([&] { return made.has_value() && !there.running(); });
+    here.join(folder.filePath(s("Passwords.kdbx")), "a phrase", [&](Sync::Problem problem) { joined = problem; });
+    waitFor([&] { return joined.has_value() && !here.running(); });
+    ASSERT_EQ(joined, Sync::Problem::None);
+    EXPECT_EQ(here.unfit(), 1);
+    EXPECT_EQ(secret(find("https://example.com", "ana").id), "older");
 }
 
 TEST_F(RealVault, ALockedVaultGivesNothing)

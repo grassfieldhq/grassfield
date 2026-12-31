@@ -36,7 +36,8 @@ bool until(const std::function<bool()> &done, int ms = 20000)
 }
 
 // One clock for the pretend Vaults and what the synchronisation reads.
-qint64 g_clock = 1767090000;
+constexpr qint64 kStart = 1767090000;
+qint64 g_clock = kStart;
 
 struct Device
 {
@@ -403,6 +404,86 @@ TEST_F(SyncTest, ANewNameBringsNoOlderPasswordBack)
         two->go();
         EXPECT_EQ(two->logins(), one->logins());
     }
+}
+
+// A new name, then a password that a browser saves under it, before the run that would have told either: it is a password that was typed, in any Vault, and the later
+// one of the two devices.
+TEST_F(SyncTest, SavedAfterANewName)
+{
+    for (const bool plain : {false, true}) {
+        const QString path = dir.filePath(s("cloud/")) + QString::number(plain) + s(".kdbx");
+        const auto one = device(plain ? "one-p" : "one"), two = device(plain ? "two-p" : "two");
+        two->vault.text = plain;
+        const QString a = two->login("https://a.example", "ana", "first"), b = two->login("https://b.example", "ana", R"(b\sb)"), c = two->login("https://c.example", "ana", "  c1");
+        ASSERT_EQ(two->create(path), Problem::None);
+        ASSERT_EQ(one->join(path), Problem::None);
+        ASSERT_TRUE(two->vault.nextSession());
+        for (const QString &id : {a, b, c})
+            two->rename(id, "bob");
+        one->login("https://a.example", "ana", "second");
+        one->go();
+        two->login("https://a.example", "bob", "third");
+        two->login("https://b.example", "bob", "typed later");
+        two->login("https://c.example", "bob", "c1"); // (somebody leaves out the spaces)
+        two->go();
+        one->go();
+        const QMap<QString, QString> all{{s("https://a.example bob"), s("third")}, {s("https://b.example bob"), s("typed later")}, {s("https://c.example bob"), s("c1")}};
+        EXPECT_EQ(one->logins(), all);
+        EXPECT_EQ(two->logins(), all);
+        elsewhere(path, [](kdbx::File &in) { EXPECT_TRUE(isAnywhere(in, "second")); });
+    }
+}
+
+// Another device gives a login a new name, with a password that this Vault would change: here it keeps the name and the password of before.
+TEST_F(SyncTest, AnotherNameElsewhereForAVaultWithoutAPassword)
+{
+    // Then a new login takes the old name, there or here: two logins, and neither takes the place of the other.
+    for (const bool here : {false, true}) {
+        const QString path = dir.filePath(s("cloud/")) + QString::number(here) + s(".kdbx");
+        const auto one = device(here ? "one-h" : "one"), two = device(here ? "two-h" : "two");
+        two->vault.text = true;
+        two->login("https://a.example", "zed", "older");
+        ASSERT_EQ(two->create(path), Problem::None);
+        ASSERT_EQ(one->join(path), Problem::None);
+        const QString a = one->login("https://a.example", "zed", R"(right\one)");
+        one->go();
+        two->go();
+        one->rename(a, "ana"); // (which comes before the old one, and has no item here)
+        one->go();
+        if (here) {
+            two->go();
+            EXPECT_EQ(two->logins(), (QMap<QString, QString>{{s("https://a.example zed"), s("older")}}));
+        }
+        (here ? two : one)->login("https://a.example", "zed", "new");
+        for (int i = 0; i < 3; ++i) {
+            one->go();
+            two->go();
+        }
+        EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana"), s(R"(right\one)")}, {s("https://a.example zed"), s("new")}}));
+        EXPECT_EQ(two->logins(), (QMap<QString, QString>{{s("https://a.example zed"), s("new")}}));
+
+        // Its Vault has a password now: both are there.
+        two->vault.text = false;
+        two->go();
+        EXPECT_EQ(two->logins(), one->logins());
+    }
+
+    // One that is saved again under the old name and gets another one in the app before a run is such a new login too.
+    const auto one = device("one-m"), two = device("two-m");
+    two->vault.text = true;
+    two->login("https://a.example", "ana", "older");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    const QString a = one->login("https://a.example", "ana", R"(right\one)");
+    one->go();
+    two->go();
+    one->rename(a, "bob");
+    one->go();
+    two->go();
+    two->rename(two->login("https://a.example", "ana", "new"), "carl");
+    two->go();
+    one->go();
+    EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example bob"), s(R"(right\one)")}, {s("https://a.example carl"), s("new")}}));
 }
 
 // The state of rc22 says "another name" of one that a browser saved while a run wrote it, too. The other device saved a later one: what is here is in the history.
@@ -795,6 +876,127 @@ TEST_F(SyncTest, OneThatIsDeletedInAVaultWithoutAPassword)
     EXPECT_EQ(one->go().problem, Problem::None);
     EXPECT_EQ(two->go().problem, Problem::None);
     EXPECT_EQ(two->logins(), (QMap<QString, QString>{{s("https://d.example ana"), s("d1")}}));
+}
+
+// The same acts in two worlds: in one of them some Vaults have no password, and their sessions end. No login may lack in its file that the other one has, nor have
+// an earlier password, and once every Vault has a password each has what its file says. (There may be more, or a later one: what this Vault never had is a new login
+// when a browser saves it, and not another password of the one that has a new name by then.) GF_SYNC_SEED and GF_SYNC_ROUNDS, as for the simulation; GF_SYNC_TOLD tells the acts.
+TEST_F(SyncTest, WithAndWithoutAPassword)
+{
+    const int first = qEnvironmentVariableIsSet("GF_SYNC_SEED") ? qEnvironmentVariableIntValue("GF_SYNC_SEED") : 20261231, asked = qEnvironmentVariableIntValue("GF_SYNC_ROUNDS");
+    const bool tells = qEnvironmentVariableIsSet("GF_SYNC_TOLD");
+    const QString site = s("https://s%1.example ");
+    // (first those where a login was gone, or another one, before this was looked at)
+    QList<int> seeds = qEnvironmentVariableIsSet("GF_SYNC_SEED") ? QList<int>() : QList<int>{3385, 3445, 3550, 3564, 3611};
+    for (int i = 0; i < (asked > 0 ? asked : 60); ++i)
+        seeds.append(first + i);
+    QStringList bad;
+    for (const int seed : std::as_const(seeds)) {
+        QRandomGenerator random{quint32(seed)};
+        const int devices = 2 + random.bounded(2), without = devices == 3 ? 1 + random.bounded(2) : 1;
+        qint64 now = kStart;
+        QHash<QString, qint64> savedAt;
+        QTemporaryDir at(s("/dev/shm/gf-sync-XXXXXX"));
+        const QDir folder(at.isValid() ? at.path() : dir.filePath(QString::number(seed)));
+        std::vector<std::unique_ptr<Device>> worlds[2];
+        QString files[2];
+        // Each act at the same second in both.
+        const auto act = [&](int device, const QString &what, const std::function<void(int, Device &)> &how) {
+            now += 100;
+            for (int world : {0, 1}) {
+                g_clock = now;
+                worlds[world][size_t(device)]->vault.last = int(now);
+                how(world, *worlds[world][size_t(device)]);
+            }
+            if (tells)
+                std::fprintf(stderr, "  %lld %d %s\n", static_cast<long long>(now - kStart), device, qPrintable(what));
+        };
+        const auto saysOf = [&](int world) {
+            QMap<QString, QString> out;
+            elsewhere(files[world], [&](kdbx::File &in) {
+                for (const kdbx::Place &place : kdbx::places(in)) {
+                    if (!place.binned)
+                        out.insert(s(kdbx::field(*place.entry, kdbx::kUrl).constData()) + QLatin1Char(' ') + s(kdbx::field(*place.entry, kdbx::kUser).constData()), s(kdbx::field(*place.entry, kdbx::kPassword).constData()));
+                }
+            });
+            return out;
+        };
+        const auto run = [&](int device) {
+            act(device, s("runs"), [](int, Device &one) {
+                if (const Problem problem = one.go().problem; problem == Problem::GoneFromFile || problem == Problem::GoneFromVault)
+                    one.go(SyncPlan::Gone::Delete);
+            });
+        };
+        const auto itemOf = [](const Device &one, const QString &name) {
+            return std::find_if(one.vault.kept.cbegin(), one.vault.kept.cend(), [&](const FakeVault::Kept &kept) { return kept.item.attributes.value(s("site")) + QLatin1Char(' ') + kept.item.attributes.value(s("user")) == name; }).key();
+        };
+        for (int world : {0, 1}) {
+            folder.mkpath(QString::number(world));
+            files[world] = folder.filePath(s("%1/Passwords.kdbx").arg(world));
+            for (int i = 0; i < devices; ++i) {
+                worlds[world].push_back(std::make_unique<Device>(folder.filePath(s("%1/state%2").arg(world).arg(i))));
+                worlds[world].back()->vault.text = world == 0 && i >= devices - without;
+            }
+        }
+        for (int i = 0; i < devices; ++i)
+            act(i, s("joins"), [&](int world, Device &one) { ASSERT_EQ(i == 0 ? one.create(files[world]) : one.join(files[world]), Problem::None); });
+        for (int step = 5 + random.bounded(25); step > 0; --step) {
+            const int i = random.bounded(devices), what = random.bounded(100);
+            Device &one = *worlds[0][size_t(i)], &other = *worlds[1][size_t(i)];
+            const QByteArray password = "p" + QByteArray::number(step), odd = QList<QByteArray>{"  " + password, password + "\\s1", password + "\\\\\\\\s1", password + "\\q1"}.at(random.bounded(4));
+            if (what < 45) {
+                run(i);
+            } else if (what < 75) {
+                const QString name = site.arg(random.bounded(2)) + s("mia");
+                const QByteArray saved = what < 60 ? password : odd;
+                savedAt.insert(s(saved.constData()), now);
+                act(i, s("saves ") + name + QLatin1Char(' ') + s(saved.constData()), [&](int, Device &there) { there.vault.keep(loginAttributes(name.section(QLatin1Char(' '), 0, 0), s("mia")), saved); });
+            } else if (what < 82) {
+                run(i); // (nobody knows what a password was that no run has read)
+                ASSERT_TRUE(one.vault.nextSession());
+            } else {
+                QStringList names = one.logins().keys();
+                names.removeIf([&](const QString &name) { return !other.logins().contains(name); });
+                const QString name = names.isEmpty() ? QString() : names.at(random.bounded(int(names.size()))), user = QList<QString>{s("mia"), s("ana"), s("zed")}.at(random.bounded(3));
+                const QString then = name.section(QLatin1Char(' '), 0, 0) + QLatin1Char(' ') + user;
+                if (name.isEmpty() || one.logins().contains(then) || other.logins().contains(then))
+                    continue;
+                if (what < 88) {
+                    // (who deletes one knows the password that it has, in both)
+                    if (one.vault.kept.value(itemOf(one, name)).was == other.vault.kept.value(itemOf(other, name)).was)
+                        act(i, s("deletes ") + name, [&](int, Device &there) { there.vault.kept.remove(itemOf(there, name)); });
+                    continue;
+                }
+                if (what < 92)
+                    savedAt.insert(s(password.constData()), now);
+                act(i, s("renames ") + name + QLatin1Char(' ') + user + (what < 92 ? s(" and saves ") + s(password.constData()) : QString()), [&](int, Device &there) {
+                    const QByteArray was = there.vault.kept.value(itemOf(there, name)).was;
+                    const QString item = there.rename(itemOf(there, name), qPrintable(user), what < 92 ? password.constData() : nullptr);
+                    if (what >= 92)
+                        there.vault.kept[item].was = was;
+                });
+                run(i);
+            }
+        }
+        QString wrong;
+        for (const bool later : {false, true}) {
+            for (int turn = 0; turn < 3 * devices; ++turn)
+                run(turn % devices);
+            const QMap<QString, QString> has = saysOf(0), wants = saysOf(1);
+            for (auto it = wants.cbegin(); it != wants.cend(); ++it) {
+                if (!has.contains(it.key()) || savedAt.value(has.value(it.key())) < savedAt.value(*it))
+                    wrong += s(" %1 is %2, not %3;").arg(it.key(), has.value(it.key(), s("nothing")), *it);
+            }
+            for (const auto &one : worlds[0]) {
+                if (later && one->logins() != has)
+                    wrong += s(" a Vault is not as the file;");
+                one->vault.text = false; // from now on
+            }
+        }
+        if (!wrong.isEmpty())
+            bad.append(s("seed %1:%2").arg(seed).arg(wrong));
+    }
+    EXPECT_TRUE(bad.isEmpty()) << bad.size() << " rounds\n" << qPrintable(bad.mid(0, 12).join(QLatin1Char('\n')));
 }
 
 TEST_F(SyncTest, WhatItKeepsHasNoNameAndNoPassword)

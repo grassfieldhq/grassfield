@@ -285,9 +285,9 @@ void Sync::load()
     };
     state.pairs = pairsOf(QStringLiteral("pairs"));
     // (beside the pairs, and not in them: an earlier version forgets a pair that says more than it knows)
-    const QJsonArray altered = o.value(QStringLiteral("altered")).toArray();
+    const QJsonArray altered = o.value(QStringLiteral("altered")).toArray(), apart = o.value(QStringLiteral("apart")).toArray();
     for (Pair &pair : state.pairs)
-        pair.unfit = altered.contains(pair.uuid);
+        pair.unfit = altered.contains(pair.uuid), pair.apart = apart.contains(pair.uuid);
     state.begun = pairsOf(QStringLiteral("begun"));
     if (QDir::isAbsolutePath(state.file))
         m_state = state;
@@ -301,10 +301,12 @@ bool Sync::save() const
             out.append(QJsonArray{pair.uuid, pair.item, pair.itemChanged, pair.entryChanged, pair.itemMade, pair.entryPlaced, pair.asked, pair.named});
         return out;
     };
-    QJsonArray altered;
+    QJsonArray altered, apart;
     for (const Pair &pair : std::as_const(m_state.pairs)) {
         if (pair.unfit)
             altered.append(pair.uuid);
+        if (pair.apart)
+            apart.append(pair.uuid);
     }
     QJsonObject tried;
     for (auto it = m_state.tried.cbegin(); it != m_state.tried.cend(); ++it)
@@ -318,6 +320,7 @@ bool Sync::save() const
                         {QStringLiteral("gone"), m_state.gone},
                         {QStringLiteral("unfit"), m_state.unfit},
                         {QStringLiteral("altered"), altered},
+                        {QStringLiteral("apart"), apart},
                         {QStringLiteral("merged"), QJsonArray::fromStringList(m_state.merged)},
                         {QStringLiteral("tried"), tried},
                         {QStringLiteral("newest"), m_state.newest},
@@ -417,13 +420,16 @@ void Sync::moved(const Entry &from, const Entry &to, bool password)
     // What the other process kept since.
     if (!m_running)
         load();
+    // (one that was saved under a name that its entry had left is another login: nothing is known of it, as in SyncPlan)
+    if (m_state.pairs.removeIf([&](const Pair &pair) { return pair.item == from.id && !pair.asked && pair.apart && pair.itemChanged > Pair::kSaved && pair.itemChanged != from.changed; }) > 0)
+        save();
     for (Pair &pair : m_state.pairs) {
         if (pair.item == from.id && !pair.asked) {
+            const bool saved = pair.itemChanged > Pair::kRenamed ? from.changed != pair.itemChanged : !pair.isRenamed(from);
             pair.item = to.id;
             pair.itemMade = to.made;
             // (its name changed: it goes to the file)
-            const bool saved = from.changed != (pair.itemChanged == Pair::kRenamed ? from.made : pair.itemChanged);
-            pair.itemChanged = password || saved ? Pair::kSaved : Pair::kRenamed;
+            pair.itemChanged = password || saved ? Pair::kSaved : Pair::renamedAt(to.changed);
             save();
         }
     }
@@ -912,7 +918,7 @@ bool Sync::note(const std::shared_ptr<Run> &run)
     QHash<QString, qint64> made;
     for (const Entry &item : std::as_const(run->items))
         made.insert(item.id, item.made);
-    const auto dated = [](const Pair &pair) { return QStringLiteral("%1 %2 %3 %4 %5 %6").arg(pair.uuid, pair.item).arg(pair.itemMade).arg(pair.itemChanged).arg(pair.entryChanged).arg(pair.entryPlaced); };
+    const auto dated = [](const Pair &pair) { return QStringLiteral("%1 %2 %3 %4 %5 %6 %7%8").arg(pair.uuid, pair.item).arg(pair.itemMade).arg(pair.itemChanged).arg(pair.entryChanged).arg(pair.entryPlaced).arg(pair.unfit).arg(pair.apart); };
     // (beside what an earlier one had begun, which is not in the state yet either)
     const auto nameOf = [](const Pair &pair) { return QStringLiteral("%1 %2 %3 %4").arg(pair.uuid, pair.item).arg(pair.itemMade).arg(pair.entryChanged); };
     QSet<QString> known;

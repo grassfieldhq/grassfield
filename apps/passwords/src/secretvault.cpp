@@ -18,7 +18,8 @@ struct SecretVault::Private
 {
     // What the last list found locked: the paths unlock() asks for.
     QStringList locked;
-    // The keyrings that its items are in: the one where new secrets go is not always the only one.
+    // The keyrings that a list found an item in, since the start: the one where new secrets go is not always the only one, and a list of something else says nothing
+    // of these.
     QStringList keyrings;
 };
 
@@ -129,7 +130,6 @@ void listNext(const std::shared_ptr<SecretVault::Private> &owner, SecretService 
                                         listing->contents.locked = !listing->locked.isEmpty();
                                         const std::shared_ptr<SecretVault::Private> d = weak.lock();
                                         d->locked = listing->locked;
-                                        d->keyrings.clear();
                                         for (const Item &item : std::as_const(listing->contents.items)) {
                                             if (const QString keyring = grassfield::apps::keyringOf(item.id); !keyring.isEmpty() && !d->keyrings.contains(keyring))
                                                 d->keyrings.append(keyring);

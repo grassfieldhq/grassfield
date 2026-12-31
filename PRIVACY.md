@@ -93,7 +93,7 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   here, and the app offers to move it to Trash once the code is added; a picture you paste stays in the clipboard, and in its history if that is on, until you delete it there. If you turn on "Between Devices" (off at first), a KeePass file in the folder you choose holds the passwords of
   your websites too, encrypted with a password you choose. Grassfield sends it nowhere: the program that carries that folder does, and whoever gets the file can
   open it with its password only. Its password stays in the Vault. The app remembers where the file and the copies beside it are, when things changed and which
-  entries have a password with a "\" or a space at its start in a Vault without a password, which changes those, without a user name, a site or a password, and keeps the encrypted file as it was before its last change. Turned off, those go, and the file stays until you delete it.
+  entries have a password with a "\" or a space at its start in a Vault without a password, which changes those, or another user name there than in the file, without a user name, a site or a password, and keeps the encrypted file as it was before its last change. Turned off, those go, and the file stays until you delete it.
 - **Terminal**: the folders and the tab names of its open windows, to bring them back; a window you close leaves nothing. The text of the
   panes, only once you turn on "Bring back the text too" in Terminal's settings (off at first).
 - **Profiles and work groups**: what each profile changes, and the name of the Wi-Fi network that starts one when you chose it; the kind of work you gave

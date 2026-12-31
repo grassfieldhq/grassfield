@@ -81,30 +81,46 @@ ok "and so does one that was never opened" gtest ALockedVaultGivesNothing
 
 # 7
 leaves
-rings=$XDG_DATA_HOME/keyrings; rm -f "$rings"/*
-printf '[keyring]\ndisplay-name=Default keyring\nctime=0\nmtime=0\nlock-on-idle=false\nlock-after=false\n' >"$rings/Default_keyring.keyring"
-printf 'Default_keyring' >"$rings/default"
+rings=$XDG_DATA_HOME/keyrings
+plain() { rm -f "$rings"/*; printf '[keyring]\ndisplay-name=Default keyring\nctime=0\nmtime=0\nlock-on-idle=false\nlock-after=false\n\n' >"$rings/Default_keyring.keyring"; printf 'Default_keyring' >"$rings/default"; }
+plain
 restart() { leaves; gnome-keyring-daemon --foreground --components=secrets >/dev/null 2>&1 & answers; }
 restart
 ok "a Vault without a password is known for one" gtest OneWithoutAPasswordIsATextFile
 one='MIGHAgEA_-x.eyJzaXRlIjoiYSJ9'
 printf '%s' "$one" | secret-tool store --label one -- kind one
 printf 'a\\nb' | secret-tool store --label escaped -- kind escaped
-after=('ordinary' 'end ' ' one' '  two' 'a\sb' 'a\\b' 'a\\\\b' 'a\qb' 'a\' '\sone' '\tone' $'\tone' $' \rone' $'end\n' $'end\r' $'end\r\n')
-for was in "${after[@]}"; do printf '%s' "$was" | secret-tool store --label after -- kind after was "$(printf '%s' "$was" | od -An -v -tx1 | tr -d ' \n')"; done
+ok "a secret is written as it is" grep -qxF 'secret=a\nb' "$rings/Default_keyring.keyring"
 restart
 ok "what holds none of its signs is the same after a restart" found "$one" kind one
 ok "a backslash is not (why the app refuses one here)" bash -c '[[ $(secret-tool lookup -- kind escaped) != "a\\nb" ]]'
-ok "what it makes of each is what the synchronisation expects" gtest WhatATextFileMakesOfASecret
-# (why nothing of ours may write a "\n" there: it is a line break by now, and the file that is written next is refused whole)
-printf x | secret-tool store --label more -- kind more
+# Why nothing of ours may write a "\n" there. The keyring reads its file again once it wrote it at another second than the one that it knew: no login is needed.
+leaves
+plain
 restart
-ok "and one login later a \"\\n\" has taken every other secret with it" bash -c '[[ -z $(timeout 10 secret-tool lookup -- kind one 2>/dev/null) ]]'
+printf '%s' "$one" | secret-tool store --label one -- kind one
+printf 'a\\nb' | secret-tool store --label escaped -- kind escaped
+sleep 1.2
+printf x | secret-tool store --label more -- kind more
+ok "another secret is saved, and a \"\\n\" is a line break in the same session" found $'a\nb' kind escaped
+sleep 1.2
+printf x | secret-tool store --label another -- kind another
+restart
+ok "one more, and at the next login it has taken every other secret with it" bash -c '[[ -z $(timeout 10 secret-tool lookup -- kind one 2>/dev/null) ]]'
+# What it makes of each, once. (Written here, as it would: saved one after the other, some would be read more than once.)
+leaves
+plain
+after=('ordinary' 'end ' ' one' '  two' 'a\sb' 'a\\b' 'a\\\\b' 'a\qb' 'a\' '\sone' '\tone' $'\tone' $' \rone' $'end\n' $'end\r' $'end\r\n')
+for i in "${!after[@]}"; do
+  printf '[%d]\nitem-type=0\ndisplay-name=after\nsecret=%s\nmtime=1\nctime=1\n\n[%d:attribute0]\nname=kind\ntype=string\nvalue=after\n\n[%d:attribute1]\nname=was\ntype=string\nvalue=%s\n\n' \
+    $((i + 1)) "${after[i]}" $((i + 1)) $((i + 1)) "$(printf '%s' "${after[i]}" | od -An -v -tx1 | tr -d ' \n')"
+done >>"$rings/Default_keyring.keyring"
+restart
+secret-tool lookup -- kind after >/dev/null # (which opens it: it has no password)
+ok "what it makes of each is what the synchronisation expects" gtest WhatATextFileMakesOfASecret
 # A keyring with a password takes the new secrets, and the logins are still in the one without: what is changed there is changed in that file.
 leaves
-rm -f "$rings"/*
-printf '[keyring]\ndisplay-name=Default keyring\nctime=0\nmtime=0\nlock-on-idle=false\nlock-after=false\n' >"$rings/Default_keyring.keyring"
-printf 'Default_keyring' >"$rings/default"
+plain
 restart
 sanaga "" https://example.com ana older
 leaves
