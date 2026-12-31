@@ -8,6 +8,7 @@
 #include <QString>
 
 #include <algorithm>
+#include <utility>
 
 namespace grassfield::apps {
 
@@ -17,6 +18,46 @@ inline constexpr QByteArrayView kVaultMark("base64url:");
 inline bool keptByText(QByteArrayView secret)
 {
     return !secret.startsWith(' ') && std::none_of(secret.cbegin(), secret.cend(), [](char c) { return c == '\\' || static_cast<unsigned char>(c) < 0x20; });
+}
+
+// What it gives back from one session to the next, as GLib's key files read a value: spaces at the start go, "\" is an escape, and one that is none of theirs
+// leaves nothing. (A "\n" is a line break then, and the file that is written next is refused whole.)
+inline QByteArray readByText(QByteArrayView secret)
+{
+    while (secret.startsWith(' '))
+        secret = secret.sliced(1);
+    QByteArray out;
+    out.reserve(secret.size());
+    for (qsizetype i = 0; i < secret.size(); ++i) {
+        if (secret.at(i) != '\\') {
+            out.append(secret.at(i));
+            continue;
+        }
+        constexpr QByteArrayView names("sntr\\"), what(" \n\t\r\\");
+        const qsizetype at = ++i < secret.size() ? names.indexOf(secret.at(i)) : -1;
+        if (at < 0) {
+            out.fill(0);
+            return {};
+        }
+        out.append(what.at(at));
+    }
+    return out;
+}
+
+// Whether it makes `now` of `secret`, after one session or several.
+inline bool madeByText(QByteArrayView secret, QByteArrayView now)
+{
+    QByteArray last = secret.toByteArray();
+    for (;;) {
+        QByteArray next = readByText(last);
+        const bool same = next == last, found = !same && next == now;
+        last.fill(0);
+        last = std::exchange(next, {});
+        if (same || found) {
+            last.fill(0);
+            return found;
+        }
+    }
 }
 
 // Whether the Vault, where new secrets go, has no password. gnome-keyring has no word for it on the bus: its files say it (a text one starts with the name of a group,

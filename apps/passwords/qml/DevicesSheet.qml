@@ -172,6 +172,11 @@ Sheet {
                 : root.devices.trouble
         }
         Notice {
+            objectName: "devicesUnfit"
+            text: root.devices.unfit === 0 ? "" : root.devices.unfit === 1 ? qsTr("1 password of the file holds “\\” or starts with a space. The Vault of this computer has no password of its own and would change it: it may be missing or wrong here, and is right in the file.")
+                : qsTr("%n passwords of the file hold “\\” or start with a space. The Vault of this computer has no password of its own and would change them: they may be missing or wrong here, and are right in the file.", "", root.devices.unfit)
+        }
+        Notice {
             objectName: "devicesEasy"
             text: root.devices.easy ? qsTr("The password of this file is easy to guess, and whoever has the file can try for as long as they like. Give the file a longer one in the app that made it, then type it here.") : ""
         }

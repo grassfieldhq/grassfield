@@ -2,6 +2,7 @@
 #pragma once
 
 #include "vault.h"
+#include "vaulttext.h"
 
 #include <QCoreApplication>
 
@@ -48,6 +49,20 @@ public:
         const QString id = QStringLiteral("/item/%1").arg(++last);
         kept.insert(id, {{id, attributes, s(label), last, false, last}, secret});
         return id;
+    }
+    // The next session: what a Vault without a password makes of its secrets (tests/integration/passwords_vault.sh has the real one do it). False: one of them
+    // was on two lines when its file was written, and the whole file is refused.
+    bool nextSession()
+    {
+        if (!text)
+            return true;
+        if (std::any_of(kept.cbegin(), kept.cend(), [](const Kept &one) { return one.secret.contains('\n'); })) {
+            kept.clear();
+            return false;
+        }
+        for (Kept &one : kept)
+            one.secret = grassfield::apps::readByText(one.secret);
+        return true;
     }
     // A keyring that was made again gives the numbers of the one before to others.
     void renumber(const QStringList &ids)

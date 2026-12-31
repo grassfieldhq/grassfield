@@ -66,7 +66,9 @@ public:
     // `older`: the file is one from before the last that was seen. What it says was deleted may be there again since.
     // `begun`: what a run that did not end was about to write in the Vault: the entry, up to which date of it, and the item (none: a new one); without an
     // entry, an item that was to go.
-    SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone = Gone::Ask, bool older = false, const QList<Pair> &begun = {});
+    // `plain`: the Vault has no password (Vault::plain()). A password that it would change from one session to the next is never written there: it stays in the
+    // file alone, and what the Vault made of one is still that one.
+    SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone = Gone::Ask, bool older = false, const QList<Pair> &begun = {}, bool plain = false);
     ~SyncPlan();
     SyncPlan(const SyncPlan &) = delete;
 
@@ -82,11 +84,13 @@ public:
     int sent = 0; // to the file
     int received = 0; // to the Vault
     int removed = 0; // from one side
+    int unfit = 0; // the logins of the file whose password this Vault would change: they stay there alone
     // How many are gone at once from the file, or from the Vault (one is enough there when nothing that was known is left): nothing of these was done,
     // and the person is asked.
     int goneFromFile = 0;
     int goneFromVault = 0;
-    QSet<QString> letGo; // the entries that are on neither side and that nobody deleted, says the answer: nothing is known of them any more
+    // The entries of which nothing is known any more: on neither side, and nobody deleted them, says the answer; or not here, where this Vault would change them.
+    QSet<QString> letGo;
 
 private:
     // A login of the Vault, and what is known of it from the last time.
@@ -109,6 +113,7 @@ private:
         bool deleted = false; // the entry of the pair was, up to what is known of it
         bool elsewhere = false; // the entry of the pair has another name now
         bool needsFile = false;
+        bool altered = false; // the Vault made another password of the one that it had
         Fate fate = Compare;
     };
 
@@ -116,6 +121,7 @@ private:
     bool isThere(const QString &uuid) const;
     QString accountOf(const FileLogin &login) const;
     static bool isLater(const FileLogin &a, const FileLogin &b);
+    QByteArray asInFile(Here &here, const QByteArray &secret) const;
     void meet(Here &here, const QByteArray &secret);
     void edit(kdbx::Node &entry, const Entry &item, const QByteArray &secret, qint64 when);
     void leaveFile();
@@ -125,6 +131,7 @@ private:
     kdbx::File &m_file;
     qint64 m_now;
     bool m_older;
+    bool m_plain;
     QMap<QString, Here> m_here; // by item
     QHash<QString, QString> m_items; // name -> the item that has it
     QMultiHash<QString, QString> m_same; // item -> older ones of the same name

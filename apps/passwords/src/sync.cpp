@@ -260,6 +260,7 @@ void Sync::load()
     state.items = o.value(QStringLiteral("items")).toString();
     state.last = o.value(QStringLiteral("last")).toInteger();
     state.gone = o.value(QStringLiteral("gone")).toInt();
+    state.unfit = o.value(QStringLiteral("unfit")).toInt();
     bool ok = false;
     const int problem = QMetaEnum::fromType<Problem>().keyToValue(o.value(QStringLiteral("problem")).toString().toLatin1().constData(), &ok);
     state.problem = ok ? Problem(problem) : Problem::None;
@@ -306,6 +307,7 @@ bool Sync::save() const
                         {QStringLiteral("last"), m_state.last},
                         {QStringLiteral("problem"), QString::fromLatin1(QMetaEnum::fromType<Problem>().valueToKey(int(m_state.problem)))},
                         {QStringLiteral("gone"), m_state.gone},
+                        {QStringLiteral("unfit"), m_state.unfit},
                         {QStringLiteral("merged"), QJsonArray::fromStringList(m_state.merged)},
                         {QStringLiteral("tried"), tried},
                         {QStringLiteral("newest"), m_state.newest},
@@ -325,9 +327,10 @@ Sync::Stamp Sync::stampOf(const QString &path)
     return {qint64(s.st_size), qint64(s.st_mtim.tv_sec) * 1000000000 + s.st_mtim.tv_nsec, qint64(s.st_ino)};
 }
 
-QString Sync::digestOf(const QList<Entry> &items)
+QString Sync::digestOf(const QList<Entry> &items) const
 {
-    QByteArrayList lines;
+    // (a Vault that has a password now, or has none any more, keeps other ones)
+    QByteArrayList lines{m_vault->plain() ? "plain" : ""};
     for (const Entry &item : items) {
         if (item.kind == QLatin1String("login"))
             lines.append(item.id.toUtf8() + ' ' + QByteArray::number(item.changed));
@@ -812,7 +815,7 @@ void Sync::opened(const std::shared_ptr<Run> &run)
     QList<Pair> pairs = m_state.pairs;
     for (Pair &pair : pairs)
         pair.named = pair.named && run->named.contains(pair.uuid);
-    run->plan = std::make_unique<SyncPlan>(*run->file, run->items, pairs, now(), run->gone, run->older, m_state.begun);
+    run->plan = std::make_unique<SyncPlan>(*run->file, run->items, pairs, now(), run->gone, run->older, m_state.begun, m_vault->plain());
     run->needed = run->plan->needed();
     readNext(run, 0);
 }
@@ -1118,6 +1121,7 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
     m_state.begun.removeIf([&](const Pair &pair) { return whole || pair.uuid.isEmpty() || known.contains(pair.uuid); });
     // (the number that is shown is that of the logins that an answer is for)
     m_state.gone = int(std::count_if(pairs.cbegin(), pairs.cend(), [](const Pair &pair) { return pair.named; }));
+    m_state.unfit = run->plan->unfit;
     if (run->problem == Problem::None) {
         // The copies whose changes are in the file now go to the Trash; one that cannot go is not brought in again.
         for (const Copy &copy : std::as_const(run->brought)) {

@@ -63,6 +63,8 @@ public:
     qint64 last() const { return m_state.last; } // when it last went well, in seconds since 1970
     Problem problem() const { return m_state.problem; }
     int gone() const { return m_state.gone; }
+    // How many passwords of the file this Vault would change: they stay there alone.
+    int unfit() const { return m_state.unfit; }
     bool running() const { return m_running; }
 
     // A new file, or one that exists: its password is tried, kept in the Vault, and the first run follows. The same file again keeps what was known
@@ -116,6 +118,7 @@ private:
         qint64 last = 0;
         Problem problem = Problem::None;
         int gone = 0;
+        int unfit = 0;
     };
     struct Copy
     {
@@ -126,7 +129,7 @@ private:
     struct Gate;
 
     static Stamp stampOf(const QString &path);
-    static QString digestOf(const QList<Entry> &items);
+    QString digestOf(const QList<Entry> &items) const;
     static QList<Copy> copiesOf(const QString &path);
     static Problem replace(const QString &path, const QByteArray &bytes, Stamp *stamp, const std::function<void()> &before, bool *kept);
     void load();
