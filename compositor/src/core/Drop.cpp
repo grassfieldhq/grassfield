@@ -36,9 +36,18 @@ namespace gf::drop {
             return Box{c.x - (w / 2), c.y - (h / 2), w, h};
         }
 
-        // The point of `box` brought in by `inset` that is nearest to `to`.
-        Point nearest(const Box& box, const Point& to, double inset) {
-            const double ix = std::min(inset, box.w / 2), iy = std::min(inset, box.h / 2);
+        double outside(double low, double size, double at) {
+            return std::max({low - at, at - (low + size), 0.0});
+        }
+
+        // Where the neck's foot of radius `r` stands in `box`: the point nearest to `to`, close to the edge the neck leaves by. Along that edge
+        // it is far enough from the ends for the melt not to swell the sides past the Mist's `margin`; past a corner, the more so as the neck
+        // leaves by the other edge. A drop over `to` has no such edge.
+        Point footIn(const Box& box, const Point& to, double r, double margin) {
+            const double near = r * 0.6, far = r + kMelt - margin;
+            const double x = outside(box.x, box.w, to.x), y = outside(box.y, box.h, to.y), sum = x + y;
+            const double held = sum > 0 ? ramp(0, std::max(r, 1.0), sum) / sum : 0.0;
+            const double ix = std::min(mix(near, far, held * y), box.w / 2), iy = std::min(mix(near, far, held * x), box.h / 2);
             return Point{std::clamp(to.x, box.x + ix, box.x + box.w - ix), std::clamp(to.y, box.y + iy, box.y + box.h - iy)};
         }
 
@@ -132,7 +141,7 @@ namespace gf::drop {
         const double cut   = ramp(kLetGo, kNeckGone, p);
         const double ra    = mix(half * 0.78, half * 0.42, thin);
         const double rb    = std::min(mix(foot, foot * 0.5, thin), std::min(w, h) / 2);
-        const Point  b     = nearest(box, from, rb * 0.6);
+        const Point  b     = footIn(box, from, rb, s.margin);
         const double reach = std::hypot(b.x - from.x, b.y - from.y);
         if (neck && reach > 1 && swell > 0 && cut < 1) {
             if (cut <= 0) {

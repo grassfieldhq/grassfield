@@ -21,14 +21,16 @@ namespace {
         Box         tile;
         Box         window;
     };
-    // The Dock at the bottom, on the left and on the right, a small window, a wide one, one that covers its tile, and one smaller than it.
-    constexpr std::array<Place, 7> PLACES{{{"bottom", {620, 706, 48, 48}, WINDOW},
+    // The Dock at the bottom, on the left and on the right, a small window, a wide one, one that covers its tile, one smaller than it, and
+    // a tile under the window's corner.
+    constexpr std::array<Place, 8> PLACES{{{"bottom", {620, 706, 48, 48}, WINDOW},
                                            {"left", {8, 300, 48, 48}, WINDOW},
                                            {"right", {1310, 500, 48, 48}, WINDOW},
                                            {"small", {900, 706, 48, 48}, {200, 200, 240, 120}},
                                            {"filled", {620, 706, 48, 48}, {0, 24, 1366, 670}},
                                            {"over its tile", {620, 706, 48, 48}, {300, 300, 760, 460}},
-                                           {"tiny", {620, 706, 64, 64}, {400, 300, 20, 12}}}};
+                                           {"tiny", {620, 706, 64, 64}, {400, 300, 20, 12}},
+                                           {"corner", {1040, 706, 48, 48}, WINDOW}}};
     constexpr int                  STEPS = 700; // half a millisecond apart on the way out
 
     double right(const Box& b) {
@@ -148,6 +150,41 @@ TEST(Drop, HoldsTheIconThenLetsGoOnce) {
     EXPECT_TRUE(held);
     EXPECT_TRUE(broke);
     EXPECT_TRUE(gone);
+}
+
+TEST(Drop, KeepsTheFootOfItsNeckWithinTheWindowsSides) {
+    // A tile under the window's corner: the foot stands far enough from the side for the melt not to swell it. The side stays straight.
+    std::size_t looked = 0, corners = 0;
+    for (const auto& place : PLACES) {
+        const Point c{place.tile.x + (place.tile.w / 2), place.tile.y + (place.tile.h / 2)};
+        for (int i = 1; i < STEPS; ++i) {
+            const auto s = shapeAt(place.window, RADIUS, place.tile, static_cast<double>(i) / STEPS);
+            if (s.neckCount == 0)
+                continue;
+            const Point  foot  = s.neckCount == 1 ? s.necks[0].b : s.necks[1].a;
+            const double r     = s.neckCount == 1 ? s.necks[0].rb : s.necks[1].ra;
+            const double reach = r + kMelt;
+            const Box&   box   = s.window.box;
+            const double x = std::max(box.x - c.x, c.x - right(box)), y = std::max(box.y - c.y, c.y - bottom(box));
+            if (x <= 0 && y > 2 * r && box.w > 2 * reach) { // above or below the tile
+                ++looked;
+                ASSERT_GE(foot.x - reach, box.x - s.margin - 0.001) << place.name << " " << i;
+                ASSERT_LE(foot.x + reach, right(box) + s.margin + 0.001) << place.name << " " << i;
+            }
+            if (x > 0 && y > 4 * x && y > 2 * r && box.w > 2 * reach) { // past its corner, and mostly above or below it
+                ++corners;
+                ASSERT_GE(foot.x - r, box.x) << place.name << " " << i;
+                ASSERT_LE(foot.x + r, right(box)) << place.name << " " << i;
+            }
+            if (y <= 0 && x > 2 * r && box.h > 2 * reach) { // beside it
+                ++looked;
+                ASSERT_GE(foot.y - reach, box.y - s.margin - 0.001) << place.name << " " << i;
+                ASSERT_LE(foot.y + reach, bottom(box) + s.margin + 0.001) << place.name << " " << i;
+            }
+        }
+    }
+    EXPECT_GT(looked, 300U);
+    EXPECT_GT(corners, 20U);
 }
 
 TEST(Drop, HasNoNeckOnceTheDropCoversItsTile) {

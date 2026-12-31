@@ -1448,6 +1448,8 @@ Chosen in Hyprland 0.56.2 after reading its headers and the v0.56.2 sources of `
 - **Shape** (`src/core/Drop.hpp`, `compositor/tests/DropTest.cpp`, pure C++): `shapeAt(window, radius, tile, place)` gives the whole picture at
   a place between 0 (behind the icon) and 1 (the window alone): the window's body and its corners, the Mist around it, the body left at
   the tile, the neck that joins the two or its two ends once it has broken, and how much of the window's own picture shows.
+  The neck's foot stands near the edge that it leaves by, and far enough from that edge's ends for the sides of the window to stay straight:
+  a tile under a corner swells nothing.
   `placeAt(way, elapsed)` walks it on the way out or in, `elapsedFor` is its inverse (a takeover), `pathBounds` holds every shape of the way
   (what is repainted), `pictureBox` keeps the window's picture unbent: cut, never squeezed.
 - **Drawing** (`src/DropProgram.cpp`): one quad and one fragment shader, a smooth union of rounded boxes and necks, filled with the Dock's
