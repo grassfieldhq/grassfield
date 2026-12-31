@@ -178,6 +178,19 @@ TEST(WindowShadow, TheDecorationReportsAndDamagesWhereEitherShadowReaches) {
     }
 }
 
+// Hyprland repaints a window that moves from its surface and the declared extents: they reach the top of the shadow over the titlebar.
+TEST(WindowShadow, TheDeclaredExtentsHoldTheShadowAboveTheTitlebar) {
+    constexpr double kBar = 32;
+    const Box        surface{.x = 200, .y = 180, .w = 300, .h = 220};
+    const Box        frame{.x = surface.x, .y = surface.y - kBar, .w = surface.w, .h = surface.h + kBar};
+    const auto       e = shadow::surfaceExtents(kBar);
+    const Box        declared{.x = surface.x - e.left, .y = surface.y - e.top, .w = surface.w + e.left + e.right, .h = surface.h + e.top + e.bottom};
+    EXPECT_TRUE(inside(shadow::damageBox(frame), declared));
+    // A window without a titlebar: at least its own shadow.
+    EXPECT_TRUE(inside(shadow::damageBox(surface), declared));
+    EXPECT_DOUBLE_EQ(shadow::surfaceExtents(-1).top, shadow::extents().top);
+}
+
 TEST(WindowShadow, NoShadowWhereHyprlandDrawsNoEdgeOrTheWindowsOwnRulesAskNone) {
     EXPECT_TRUE(shadow::draws({}));
     EXPECT_FALSE(shadow::draws({.enabled = false}));

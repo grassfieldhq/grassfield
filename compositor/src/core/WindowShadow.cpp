@@ -94,6 +94,12 @@ namespace gf::shadow {
                        .bottom = std::max(ar + a.offsetY, ir + i.offsetY) + kSlack};
     }
 
+    Extents surfaceExtents(double titlebarHeight) {
+        Extents e = extents();
+        e.top += std::max(0.0, titlebarHeight);
+        return e;
+    }
+
     Box damageBox(const Box& frame) {
         const Extents e = extents();
         return Box{.x = frame.x - e.left, .y = frame.y - e.top, .w = frame.w + e.left + e.right, .h = frame.h + e.top + e.bottom};
