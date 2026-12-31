@@ -122,7 +122,7 @@ Platform.MenuBar {
         return !!f && f.selectedCount === 1 && String(bar.app.linkTarget(f.selectedUrls()[0])) !== "";
     }
 
-    // Ask José… (BrowserTab.joseTarget): the one file selected that he can read, else ""; read again on every selection.
+    // Ask José… (BrowserTab.joseTarget): the one file selected that she can read, else ""; read again on every selection.
     readonly property var joseTarget: {
         const f = bar.folder;
         return f && f.selectedCount === 1 && !bar.inTrash && !bar.inApplications && bar.tab && bar.tab.joseTarget ? bar.tab.joseTarget(f) : "";

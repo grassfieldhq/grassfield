@@ -245,7 +245,7 @@ public:
     // File > Open With…: the session's application panel, through the portal. File > Show in Files: selected in its folder.
     Q_INVOKABLE void openWith(int index);
     Q_INVOKABLE void showInFiles(int index);
-    // Edit > Ask José… (apps/shellcall.h): about `selected`, else about the file, when he can read it.
+    // Edit > Ask José… (apps/shellcall.h): about `selected`, else about the file, when she can read it.
     Q_INVOKABLE bool joseReads(int index) const;
     Q_INVOKABLE void askJose(int index, const QString &selected);
     // File > Send with LocalSend…: as Files' Share, there while LocalSend is installed.

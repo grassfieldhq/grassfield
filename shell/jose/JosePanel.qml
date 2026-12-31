@@ -6,7 +6,7 @@ import QtQuick
 import QtQuick.Window
 import Grassfield.Ui
 
-// José's panel (ADR-0123 D-1; docs/specs/jose.md), under his name in the menu bar: who answers, what was said, the text that goes with the question, the field. It draws
+// José's panel (ADR-0123 D-1, ADR-0126; docs/specs/jose.md), under her symbol in the menu bar: her portrait and her name, who answers, what was said, the text that goes with the question, the field. It draws
 // Jose.qml and decides nothing, so closing it folds it: an answer goes on without it. It grows downwards; past its tallest it scrolls, and the question that was just asked
 // is at the top.
 FocusScope {
@@ -136,31 +136,58 @@ FocusScope {
         x: root.pad
         y: root.pad
         width: root.width - 2 * root.pad
-        height: Math.max(who.height, tools.height)
+        height: Math.max(face.height, who.height, tools.height)
+
+        // Her face, and her name beside it (Q-191): José, whatever model answers, which the line under the name says.
+        JosePortrait {
+            id: face
+            objectName: "josePortrait"
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Column {
+            id: named
+            x: face.width + Tokens.spacingMd
+            anchors.verticalCenter: parent.verticalCenter
+            width: who.visible ? title.implicitWidth : tools.x - Tokens.spacingSm - x
+
+            Words {
+                id: title
+                objectName: "joseTitle"
+                text: qsTr("José", "the name of the system's AI")
+                size: Tokens.typographyTitleSize
+                lineHeight: Tokens.typographyTitleLineHeight
+                font.weight: Tokens.typographyTitleWeight
+                wrapMode: Text.NoWrap
+                Accessible.role: Accessible.Heading
+            }
+
+            Words {
+                objectName: "joseName"
+                visible: !who.visible && text !== ""
+                width: parent.width
+                text: Jose.able ? Jose.choices[0].name : ""
+                size: Tokens.typographyCalloutSize
+                lineHeight: Tokens.typographyCalloutLineHeight
+                color: Appearance.colors.textSecondary
+                elide: Text.ElideRight
+                wrapMode: Text.NoWrap
+            }
+        }
 
         SegmentedControl {
             id: who
             objectName: "joseWho"
+            x: named.x + named.width + Tokens.spacingLg
             anchors.verticalCenter: parent.verticalCenter
             // One service alone is a choice too, until it is made.
             visible: Jose.choices.length > 1 || Jose.unchosen
             enabled: !Jose.waiting
-            width: Math.min(implicitWidth, tools.x - Tokens.spacingSm)
+            width: Math.min(implicitWidth, tools.x - Tokens.spacingSm - x)
             model: Jose.choices.map(c => ({id: c.id, text: c.name}))
             value: Jose.to
             accessibleName: qsTr("Who answers")
             onPicked: id => Jose.choose(id)
-        }
-
-        Words {
-            objectName: "joseName"
-            anchors.verticalCenter: parent.verticalCenter
-            visible: !who.visible
-            width: tools.x - Tokens.spacingSm
-            text: Jose.able ? Jose.choices[0].name : qsTr("José", "the name of the system's AI")
-            font.weight: Tokens.typographyTitleWeight
-            elide: Text.ElideRight
-            wrapMode: Text.NoWrap
         }
 
         Row {
@@ -480,7 +507,7 @@ FocusScope {
                     text: qsTr("Open Settings…")
                     onClicked: {
                         Popups.close();
-                        SettingsApp.openSection("search");
+                        SettingsApp.openSection("jose");
                     }
                 }
 

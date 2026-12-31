@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# "Look Through My Things", end to end (ADR-0123 D-11, docs/specs/jose.md section 9): the real Jose, his panel, Affairs, affairs.py, LocalModel and the real curl, offscreen, against stand-ins for
+# "Look Through My Things", end to end (ADR-0123 D-11, docs/specs/jose.md section 9): the real Jose, her panel, Affairs, affairs.py, LocalModel and the real curl, offscreen, against stand-ins for
 # busctl (grassfield-connect behind it) and Ollama: nothing as shipped, the memos of a file, the messages of two phones, the notifications of the Feed, what goes with a question, what never
 # does. Then what each was asked is read. The network as in search_file.sh. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail

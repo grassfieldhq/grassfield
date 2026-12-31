@@ -125,11 +125,13 @@ Flickable {
         x: column.x
         y: Tokens.settingsContentTop
         width: column.width
-        spacing: Tokens.spacingXs
+        // A mark taller than the heading (José's portrait) sets the line's height: the heading stands at its middle, and both keep their distance.
+        readonly property bool tall: headingMark.visible && headingMark.height > paneHeading.implicitHeight
+        spacing: headingBlock.tall ? Tokens.spacingMd : Tokens.spacingXs
 
         Item {
             width: parent.width
-            height: paneHeading.height
+            height: headingBlock.tall ? headingMark.height : paneHeading.height
 
             Loader {
                 id: headingMark
@@ -143,7 +145,8 @@ Flickable {
             Heading {
                 id: paneHeading
                 objectName: "paneHeading"
-                x: headingMark.visible ? headingMark.width + Tokens.spacingSm : 0
+                x: headingMark.visible ? headingMark.width + (headingBlock.tall ? Tokens.spacingLg : Tokens.spacingSm) : 0
+                anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x
                 role: "page"
                 text: root.heading

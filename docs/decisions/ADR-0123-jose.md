@@ -1,6 +1,6 @@
 # ADR-0123: José, one place and one path
 
-Status: Accepted (Q-178 to Q-187) · Date: 2026-12-30, D-8 amended on 2026-12-31 · Decider: owner (the place, the key, what may leave); the lead, by delegation, for the way ·
+Status: Accepted (Q-178 to Q-187) · Date: 2026-12-30, D-8 amended on 2026-12-31 · Amended by: ADR-0126 (D-1: her symbol in the bar in the place of her name; her own pane in Settings; Q-191) · Decider: owner (the place, the key, what may leave); the lead, by delegation, for the way ·
 Amends: ADR-0094 (D-1, D-3, D-9, D-13, "Out of the 1.0") · Related: ADR-0067, ADR-0045 (OC-5), ADR-0052, ADR-0097 ·
 **Needs the dedicated security review (R12)** for D-2, D-3, D-5, D-6, D-8 and D-9 before it is merged
 
@@ -12,12 +12,12 @@ Grassfield before the 1.0 (Q-180), in the menu bar (Q-181).
 
 ## Decision
 
-### D-1. A panel under his name in the menu bar
+### D-1. A panel under her name in the menu bar
 José is a popup of the menu bar (`Popups`, kind `jose`), not an application and not a window: one popup at a time, closed by a click outside, never over the lock. That gives the cases
 of `docs/release/jose-plan.md` section 2 by themselves: another menu opens, and the panel folds.
 
 - **What José knows lives outside the panel** (`shell/jose/Jose.qml`): the question, the answer, the wait. The panel only draws it, so folding it stops nothing.
-- Folded, his name in the bar says the state: the horizon line under it while an answer is awaited, "José: answer ready" once it is there. No banner, no sound.
+- Folded, her name in the bar says the state: the horizon line under it while an answer is awaited, "José: answer ready" once it is there. No banner, no sound.
 - Search keeps its two rows. They open the panel with the sentence.
 - Rejected: a layer of its own that leaves the pointer to the windows. It would need its own focus, blur, lock and full-screen rules, for a scroll under the panel.
 
@@ -70,7 +70,7 @@ nothing runs before the list is shown (Q-81).
 Files, Preview, Terminal and Memos have **Ask José…** in their menus. The app gives the shell the path of a file, or nothing: the selection is read as in D-6. It gets no answer back and cannot ask by itself: the
 IPC function opens the panel and sends nothing. The passages of a file are chosen on the computer and shown (ADR-0094 D-13).
 
-José never runs a command in a terminal. A command he wrote is pasted without its last line break, so that Return stays the person's.
+José never runs a command in a terminal. A command she wrote is pasted without its last line break, so that Return stays the person's.
 
 ### D-8. Acting in the apps
 New actions join the closed list with a measure of their own: 95 sentences in 100, for each model, in `tests/fixtures/say/`. Until a model passes, they are not offered (`Say.js`, as for the menus).

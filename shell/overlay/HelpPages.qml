@@ -31,14 +31,15 @@ QtObject {
         },
         {
             id: "jose",
-            icon: "lightbulb",
+            icon: "jose",
             title: qsTr("José"),
             text: [
-                qsTr("José answers questions and does what you ask, with a model of this computer, Claude or Codex. Click his name in the bar, or press his key."),
-                qsTr("Select a text first, and he gets it with your question. Hold his key to speak."),
-                qsTr("He shows what he is about to do, and does nothing before you say so.")
+                qsTr("José answers questions and does what you ask, with a model of this computer, Claude or Codex. Click her face in the bar, or press her key."),
+                qsTr("Select a text first, and she gets it with your question. Hold her key to speak."),
+                qsTr("She shows what she is about to do, and does nothing before you say so.")
             ],
             keys: ["José"],
+            action: "jose",
             words: qsTr("José, AI, assistant, ask, model, Claude, Codex, voice")
         },
         {

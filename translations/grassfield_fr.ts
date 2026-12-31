@@ -323,6 +323,12 @@
         <source>Built for Omarchy · based on %1</source>
         <translation>Conçu pour Omarchy · basé sur %1</translation>
     </message>
+    <message>
+        <source>José bears the name of a mother.
+Her face is drawn in her memory.</source>
+        <translation>José porte le nom d’une mère.
+Son visage est dessiné à sa mémoire.</translation>
+    </message>
 </context>
 <context>
     <name>AccessAlert</name>
@@ -20547,20 +20553,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>José</translation>
     </message>
     <message>
-        <source>José answers questions and does what you ask, with a model of this computer, Claude or Codex. Click his name in the bar, or press his key.</source>
-        <translation>José répond aux questions et fait ce que vous demandez, avec un modèle de cet ordinateur, Claude ou Codex. Cliquez sur son nom dans la barre, ou appuyez sur sa touche.</translation>
+        <source>José answers questions and does what you ask, with a model of this computer, Claude or Codex. Click her face in the bar, or press her key.</source>
+        <translation>José répond aux questions et fait ce que vous demandez, avec un modèle de cet ordinateur, Claude ou Codex. Cliquez sur son visage dans la barre, ou appuyez sur sa touche.</translation>
     </message>
     <message>
-        <source>Select a text first, and he gets it with your question. Hold his key to speak.</source>
-        <translation>Sélectionnez d’abord un texte, et il le reçoit avec votre question. Maintenez sa touche pour parler.</translation>
+        <source>Select a text first, and she gets it with your question. Hold her key to speak.</source>
+        <translation>Sélectionnez d’abord un texte, et elle le reçoit avec votre question. Maintenez sa touche pour parler.</translation>
     </message>
     <message>
-        <source>He shows what he is about to do, and does nothing before you say so.</source>
-        <translation>Il montre ce qu’il va faire, et ne fait rien avant votre accord.</translation>
+        <source>She shows what she is about to do, and does nothing before you say so.</source>
+        <translation>Elle montre ce qu’elle va faire, et ne fait rien avant votre accord.</translation>
     </message>
     <message>
         <source>José, AI, assistant, ask, model, Claude, Codex, voice</source>
-        <translation>José, IA, assistant, demander, modèle, Claude, Codex, voix</translation>
+        <translation>José, IA, assistante, assistant, demander, modèle, Claude, Codex, voix</translation>
     </message>
     <message>
         <source>Windows</source>
@@ -20748,6 +20754,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Help</source>
         <translation>Aide</translation>
+    </message>
+    <message>
+        <source>Ask José…</source>
+        <translation>Demander à José…</translation>
     </message>
     <message>
         <source>Open Settings</source>
@@ -22331,6 +22341,233 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>A phone did not say everything in time: some messages may be missing.</source>
         <translation>Un téléphone n’a pas tout donné à temps&#xa0;: des messages peuvent manquer.</translation>
+    </message>
+</context>
+<context>
+    <name>JosePage</name>
+    <message>
+        <source>Sends your question, and what goes with it, to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s name and version, the shell, the path of an empty folder and a number that identifies this computer.</source>
+        <translation>Envoie votre question, et ce qui part avec elle, à Anthropic, avec le Claude Code installé sur cet ordinateur et le compte que vous y utilisez. Claude Code ajoute la date, le nom et la version du système, le shell, le chemin d’un dossier vide et un numéro qui identifie cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Sends your question, and what goes with it, to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the time, the system’s name and version, its own version, a description of its tools and a number that identifies this computer.</source>
+        <translation>Envoie votre question, et ce qui part avec elle, à OpenAI, avec le Codex installé sur cet ordinateur et le compte que vous y utilisez. Codex ajoute l’heure, le nom et la version du système, sa propre version, une description de ses outils et un numéro qui identifie cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Signed in as %1</source>
+        <comment>%1: an account, as Claude Code says it</comment>
+        <translation>Connecté en tant que %1</translation>
+    </message>
+    <message>
+        <source>Signed in</source>
+        <translation>Connecté</translation>
+    </message>
+    <message>
+        <source>%1 isn’t installed on this computer. The row appears in Search once it is, and signed in.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 n’est pas installé sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il le sera et que vous y serez connecté.</translation>
+    </message>
+    <message>
+        <source>%1 was installed with mise or asdf, and Search can’t start it that way. Installed with its maker’s installer or as a package, it can be asked.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 a été installé avec mise ou asdf, et la Recherche ne peut pas le lancer ainsi. Installez-le avec le programme d’installation de son éditeur ou comme paquet pour pouvoir l’interroger.</translation>
+    </message>
+    <message>
+        <source>%1 is signed out. The row appears in Search once you sign in to it.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 est déconnecté. La ligne apparaîtra dans la Recherche dès que vous y serez connecté.</translation>
+    </message>
+    <message>
+        <source>This version of %1 can’t be limited to a question, so Search doesn’t use it.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>Cette version de %1 ne peut pas être limitée à une question&#xa0;: la Recherche ne l’utilise pas.</translation>
+    </message>
+    <message>
+        <source>%1 is set up to send elsewhere than to %2, so Search doesn’t use it.</source>
+        <comment>%1: a program&apos;s name; %2: a company&apos;s</comment>
+        <translation>%1 est réglé pour envoyer ailleurs que chez %2&#xa0;: la Recherche ne l’utilise pas.</translation>
+    </message>
+    <message>
+        <source>%1 doesn’t say how it is, so Search doesn’t use it.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 ne dit pas dans quel état il est&#xa0;: la Recherche ne l’utilise pas.</translation>
+    </message>
+    <message>
+        <source>Signed in with an API key</source>
+        <translation>Connecté avec une clé d’API</translation>
+    </message>
+    <message>
+        <source>Signed in with %1</source>
+        <comment>%1: a service&apos;s name, for example ChatGPT</comment>
+        <translation>Connecté avec %1</translation>
+    </message>
+    <message>
+        <source>José</source>
+        <comment>the name of the system&apos;s AI</comment>
+        <translation>José</translation>
+    </message>
+    <message>
+        <source>The assistant of this computer. Ask her a question, or say what to do: from her face in the menu bar, with her keyboard shortcut, or from Search.</source>
+        <translation>L’assistante de cet ordinateur. Posez-lui une question, ou dites-lui quoi faire&#xa0;: depuis son visage dans la barre des menus, avec son raccourci clavier, ou depuis la Recherche.</translation>
+    </message>
+    <message>
+        <source>With a Model of This Computer</source>
+        <translation>Avec un modèle de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>José answers with a model that Ollama runs. That model gets what you type, what was said before in the same conversation, and what you ask about: a selected text, a file, what Search shows you, or your own things if you allow it below. When you ask for something to be done, it also gets the list of what José can do, and the names in the menus of the app in front when that list is not enough. All of it stays on this computer, unless a program of yours takes it to another one: Search and José’s panel say where it goes.</source>
+        <translation>José répond avec un modèle qu’Ollama fait fonctionner. Ce modèle reçoit ce que vous tapez, ce qui a été dit avant dans la même conversation, et ce sur quoi vous l’interrogez&#xa0;: un texte sélectionné, un fichier, ce que la Recherche vous montre, ou vos propres affaires si vous le permettez ci-dessous. Quand vous demandez de faire quelque chose, il reçoit aussi la liste de ce que José sait faire, et les noms des menus de l’app au premier plan quand cette liste ne suffit pas. Tout cela reste sur cet ordinateur, sauf si l’un de vos programmes l’emmène vers un autre&#xa0;: la Recherche et le panneau de José disent où cela va.</translation>
+    </message>
+    <message>
+        <source>Ask José from Search</source>
+        <translation>Demander à José depuis la Recherche</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Modèle</translation>
+    </message>
+    <message>
+        <source>Your questions go through a program that can’t be named, and that may send them to another computer.</source>
+        <translation>Vos questions passent par un programme impossible à nommer, qui peut les envoyer à un autre ordinateur.</translation>
+    </message>
+    <message>
+        <source>Your questions go through %1, a program that may send them to another computer.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>Vos questions passent par %1, un programme qui peut les envoyer à un autre ordinateur.</translation>
+    </message>
+    <message>
+        <source>Takes at least %1 of memory while it answers and for a few minutes after.</source>
+        <translation>Occupe au moins %1 de mémoire pendant qu’il répond et quelques minutes après.</translation>
+    </message>
+    <message>
+        <source>Say what you want done</source>
+        <translation>Dire ce que vous voulez faire</translation>
+    </message>
+    <message>
+        <source>Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run. They can be the wrong ones: read them.</source>
+        <translation>Écrivez-le dans la Recherche, par exemple «&#xa0;mode sombre et Fichiers à gauche&#xa0;». Vous voyez d’abord les actions, et rien n’est exécuté avant que vous choisissiez Exécuter. Elles peuvent être fausses&#xa0;: lisez-les.</translation>
+    </message>
+    <message>
+        <source>Not with this model: it did not pass the test for this, or was not tested. %1 passed.</source>
+        <comment>%1: a model&apos;s name</comment>
+        <translation>Pas avec ce modèle&#xa0;: il n’a pas réussi le test prévu pour cela, ou n’a pas été testé. %1 l’a réussi.</translation>
+    </message>
+    <message>
+        <source>No model found</source>
+        <translation>Aucun modèle trouvé</translation>
+    </message>
+    <message>
+        <source>Ollama, a free program that runs models on this computer, isn’t installed. To install it, paste this line in a terminal: %1</source>
+        <translation>Ollama, un programme gratuit qui fait fonctionner des modèles sur cet ordinateur, n’est pas installé. Pour l’installer, collez cette ligne dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Ollama isn’t running. To start it, now and with the computer, paste this line in a terminal: %1</source>
+        <translation>Ollama ne fonctionne pas. Pour le démarrer, maintenant et avec l’ordinateur, collez cette ligne dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Ollama has no model that runs on this computer. To get one, of a few gigabytes, paste this line in a terminal: %1</source>
+        <translation>Ollama n’a aucun modèle qui fonctionne sur cet ordinateur. Pour en obtenir un, de quelques gigaoctets, collez cette ligne dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Another account of this computer, or a container, runs Ollama. Search asks only one that you run, or the system’s.</source>
+        <translation>Un autre compte de cet ordinateur, ou un conteneur, fait fonctionner Ollama. La Recherche n’interroge que le vôtre ou celui du système.</translation>
+    </message>
+    <message>
+        <source>The local models of Omarchy are running, but José can’t use them yet.</source>
+        <translation>Les modèles locaux d’Omarchy tournent, mais José ne peut pas encore les utiliser.</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copied the line for the terminal</source>
+        <translation>Ligne pour le terminal copiée</translation>
+    </message>
+    <message>
+        <source>Copy the line for the terminal</source>
+        <translation>Copier la ligne pour le terminal</translation>
+    </message>
+    <message>
+        <source>What José May Look Through</source>
+        <translation>Ce que José peut consulter</translation>
+    </message>
+    <message>
+        <source>Look Through My Memos</source>
+        <translation>Chercher dans mes mémos</translation>
+    </message>
+    <message>
+        <source>José reads them when you press Look Through My Things in her panel, and only then. What she finds goes to a model of this computer, never to a service on the internet.</source>
+        <translation>José les lit quand vous appuyez sur Chercher dans mes affaires dans son panneau, et seulement alors. Ce qu’elle trouve va à un modèle de cet ordinateur, jamais à un service sur internet.</translation>
+    </message>
+    <message>
+        <source>Look Through My Messages</source>
+        <translation>Chercher dans mes messages</translation>
+    </message>
+    <message>
+        <source>Those of a phone whose messages you allowed in Connect: the end of the latest conversations.</source>
+        <translation>Ceux d’un téléphone dont vous avez autorisé les messages dans Connect&#xa0;: la fin des dernières conversations.</translation>
+    </message>
+    <message>
+        <source>Look Through My Notifications</source>
+        <translation>Chercher dans mes notifications</translation>
+    </message>
+    <message>
+        <source>Those that are still in the Feed. An app that never shows its text there is left out.</source>
+        <translation>Celles qui sont encore dans Le Fil. Une app qui n’y montre jamais son texte est laissée de côté.</translation>
+    </message>
+    <message>
+        <source>José With a Service on the Internet</source>
+        <comment>above the services, such as Claude, that can answer in the place of a model of this computer</comment>
+        <translation>José avec un service sur Internet</translation>
+    </message>
+    <message>
+        <source>Nothing goes to a service before you choose it: by its row in Search, or by its name in José’s panel, where Return then sends what you type until you choose another. With your question go the earlier ones that went to it in the same conversation, with their answers; the text or the passages of a file you ask about, once José has shown them to you whole; and, when you ask for something to be done, the list of what José can do. José never goes from this computer to a service by herself.</source>
+        <translation>Rien ne part vers un service avant que vous l’ayez choisi&#xa0;: par sa ligne dans la Recherche, ou par son nom dans le panneau de José, où Retour envoie ensuite ce que vous tapez jusqu’à ce que vous en choisissiez un autre. Avec votre question partent celles d’avant qui lui sont allées dans la même conversation, avec leurs réponses&#xa0;; le texte ou les passages d’un fichier sur lequel vous l’interrogez, une fois que José vous les a montrés en entier&#xa0;; et, quand vous demandez de faire quelque chose, la liste de ce que José sait faire. José ne passe jamais d’elle-même de cet ordinateur à un service.</translation>
+    </message>
+    <message>
+        <source>%1 account</source>
+        <comment>%1: a service&apos;s name, for example Claude</comment>
+        <translation>Compte %1</translation>
+    </message>
+    <message>
+        <source>Ask %1 from Search</source>
+        <comment>%1: a service&apos;s name, for example Claude</comment>
+        <translation>Demander à %1 depuis la Recherche</translation>
+    </message>
+    <message>
+        <source>Read Answers Aloud</source>
+        <translation>Lire les réponses à voix haute</translation>
+    </message>
+    <message>
+        <source>This needs a voice, and none is installed. To install one, paste this line in a terminal: %1</source>
+        <translation>Il faut une voix, et aucune n’est installée. Pour en installer une, collez cette ligne dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Not while the screen reader is on: it reads them already.</source>
+        <translation>Pas tant que le lecteur d’écran est allumé&#xa0;: il les lit déjà.</translation>
+    </message>
+    <message>
+        <source>José reads each answer once it is whole, with a voice of this computer. Escape stops her.</source>
+        <translation>José lit chaque réponse une fois qu’elle est entière, avec une voix de cet ordinateur. Échap l’arrête.</translation>
+    </message>
+    <message>
+        <source>Show in Menu Bar</source>
+        <translation>Afficher dans la barre des menus</translation>
+    </message>
+    <message>
+        <source>Show José in the menu bar</source>
+        <translation>Afficher José dans la barre des menus</translation>
+    </message>
+    <message>
+        <source>José bears the name of a mother.
+Her face is drawn in her memory.</source>
+        <translation>José porte le nom d’une mère.
+Son visage est dessiné à sa mémoire.</translation>
     </message>
 </context>
 <context>
@@ -24453,6 +24690,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>sombre clair thème transparence matière animation apparence icônes teinte terminal développement</translation>
     </message>
     <message>
+        <source>ask question model on this computer codex ollama claude</source>
+        <translation>demander question modèle sur cet ordinateur codex ollama claude</translation>
+    </message>
+    <message>
         <source>the feed calm do not disturb previews banners</source>
         <translation>le fil calme ne pas déranger aperçus bannières</translation>
     </message>
@@ -26048,10 +26289,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>privacy agents model claude code codex mcp allow</source>
         <translation>confidentialité agents modèle claude code codex mcp autoriser</translation>
     </message>
-    <message>
-        <source>ask question model on this computer ollama claude codex</source>
-        <translation>demander question modèle sur cet ordinateur ollama claude codex</translation>
-    </message>
 </context>
 <context>
     <name>MediaView</name>
@@ -26291,11 +26528,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>José</translation>
     </message>
     <message>
-        <source>: answer ready</source>
-        <comment>in the menu bar, right after the name José, with the space the language wants before the colon</comment>
-        <translation>&#xa0;: réponse prête</translation>
-    </message>
-    <message>
         <source>Date and time: %1. Open the Feed</source>
         <translation>Date et heure&#xa0;: %1. Ouvrir le Fil</translation>
     </message>
@@ -26322,6 +26554,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Search</source>
         <translation>Recherche</translation>
+    </message>
+    <message>
+        <source>Answer ready</source>
+        <comment>in the menu bar, beside José&apos;s symbol</comment>
+        <translation>Réponse prête</translation>
     </message>
     <message>
         <source>Quick Settings</source>
@@ -33666,117 +33903,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Commandes système</translation>
     </message>
     <message>
-        <source>José answers with a model that Ollama runs. That model gets what you type, what was said before in the same conversation, and what you ask about: a selected text, a file, what Search shows you, or your own things if you allow it below. When you ask for something to be done, it also gets the list of what José can do, and the names in the menus of the app in front when that list is not enough. All of it stays on this computer, unless a program of yours takes it to another one: Search and José’s panel say where it goes.</source>
-        <translation>José répond avec un modèle qu’Ollama fait fonctionner. Ce modèle reçoit ce que vous tapez, ce qui a été dit avant dans la même conversation, et ce sur quoi vous l’interrogez&#xa0;: un texte sélectionné, un fichier, ce que la Recherche vous montre, ou vos propres affaires si vous le permettez ci-dessous. Quand vous demandez de faire quelque chose, il reçoit aussi la liste de ce que José sait faire, et les noms des menus de l’app au premier plan quand cette liste ne suffit pas. Tout cela reste sur cet ordinateur, sauf si l’un de vos programmes l’emmène vers un autre&#xa0;: la Recherche et le panneau de José disent où cela va.</translation>
-    </message>
-    <message>
-        <source>Your questions go through %1, a program that may send them to another computer.</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>Vos questions passent par %1, un programme qui peut les envoyer à un autre ordinateur.</translation>
-    </message>
-    <message>
-        <source>Your questions go through a program that can’t be named, and that may send them to another computer.</source>
-        <translation>Vos questions passent par un programme impossible à nommer, qui peut les envoyer à un autre ordinateur.</translation>
-    </message>
-    <message>
-        <source>Ollama, a free program that runs models on this computer, isn’t installed. To install it, paste this line in a terminal: %1</source>
-        <translation>Ollama, un programme gratuit qui fait fonctionner des modèles sur cet ordinateur, n’est pas installé. Pour l’installer, collez cette ligne dans un terminal&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>Ollama isn’t running. To start it, now and with the computer, paste this line in a terminal: %1</source>
-        <translation>Ollama ne fonctionne pas. Pour le démarrer, maintenant et avec l’ordinateur, collez cette ligne dans un terminal&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>Ollama has no model that runs on this computer. To get one, of a few gigabytes, paste this line in a terminal: %1</source>
-        <translation>Ollama n’a aucun modèle qui fonctionne sur cet ordinateur. Pour en obtenir un, de quelques gigaoctets, collez cette ligne dans un terminal&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>Another account of this computer, or a container, runs Ollama. Search asks only one that you run, or the system’s.</source>
-        <translation>Un autre compte de cet ordinateur, ou un conteneur, fait fonctionner Ollama. La Recherche n’interroge que le vôtre ou celui du système.</translation>
-    </message>
-    <message>
-        <source>Copied</source>
-        <translation>Copié</translation>
-    </message>
-    <message>
-        <source>José</source>
-        <comment>the name of the system&apos;s AI</comment>
-        <translation>José</translation>
-    </message>
-    <message>
-        <source>Ask José from Search</source>
-        <translation>Demander à José depuis la Recherche</translation>
-    </message>
-    <message>
-        <source>Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run. They can be the wrong ones: read them.</source>
-        <translation>Écrivez-le dans la Recherche, par exemple «&#xa0;mode sombre et Fichiers à gauche&#xa0;». Vous voyez d’abord les actions, et rien n’est exécuté avant que vous choisissiez Exécuter. Elles peuvent être fausses&#xa0;: lisez-les.</translation>
-    </message>
-    <message>
-        <source>Read Answers Aloud</source>
-        <translation>Lire les réponses à voix haute</translation>
-    </message>
-    <message>
-        <source>This needs a voice, and none is installed. To install one, paste this line in a terminal: %1</source>
-        <translation>Il faut une voix, et aucune n’est installée. Pour en installer une, collez cette ligne dans un terminal&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>Not while the screen reader is on: it reads them already.</source>
-        <translation>Pas tant que le lecteur d’écran est allumé&#xa0;: il les lit déjà.</translation>
-    </message>
-    <message>
-        <source>José reads each answer once it is whole, with a voice of this computer. Escape stops him.</source>
-        <translation>José lit chaque réponse une fois qu’elle est entière, avec une voix de cet ordinateur. Échap l’arrête.</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Copier</translation>
-    </message>
-    <message>
-        <source>Copied the line for the terminal</source>
-        <translation>Ligne pour le terminal copiée</translation>
-    </message>
-    <message>
-        <source>Copy the line for the terminal</source>
-        <translation>Copier la ligne pour le terminal</translation>
-    </message>
-    <message>
-        <source>Look Through My Memos</source>
-        <translation>Chercher dans mes mémos</translation>
-    </message>
-    <message>
-        <source>José reads them when you press Look Through My Things in his panel, and only then. What he finds goes to a model of this computer, never to a service on the internet.</source>
-        <translation>José les lit quand vous appuyez sur Chercher dans mes affaires dans son panneau, et seulement alors. Ce qu’il trouve va à un modèle de cet ordinateur, jamais à un service sur internet.</translation>
-    </message>
-    <message>
-        <source>Look Through My Messages</source>
-        <translation>Chercher dans mes messages</translation>
-    </message>
-    <message>
-        <source>Those of a phone whose messages you allowed in Connect: the end of the latest conversations.</source>
-        <translation>Ceux d’un téléphone dont vous avez autorisé les messages dans Connect&#xa0;: la fin des dernières conversations.</translation>
-    </message>
-    <message>
-        <source>Look Through My Notifications</source>
-        <translation>Chercher dans mes notifications</translation>
-    </message>
-    <message>
-        <source>Those that are still in the Feed. An app that never shows its text there is left out.</source>
-        <translation>Celles qui sont encore dans Le Fil. Une app qui n’y montre jamais son texte est laissée de côté.</translation>
-    </message>
-    <message>
-        <source>The local models of Omarchy are running, but José can’t use them yet.</source>
-        <translation>Les modèles locaux d’Omarchy tournent, mais José ne peut pas encore les utiliser.</translation>
-    </message>
-    <message>
-        <source>José With a Service on the Internet</source>
-        <comment>above the services, such as Claude, that can answer in the place of a model of this computer</comment>
-        <translation>José avec un service sur Internet</translation>
-    </message>
-    <message>
-        <source>Nothing goes to a service before you choose it: by its row in Search, or by its name in José’s panel, where Return then sends what you type until you choose another. With your question go the earlier ones that went to it in the same conversation, with their answers; the text or the passages of a file you ask about, once José has shown them to you whole; and, when you ask for something to be done, the list of what José can do. José never goes from this computer to a service by himself.</source>
-        <translation>Rien ne part vers un service avant que vous l’ayez choisi&#xa0;: par sa ligne dans la Recherche, ou par son nom dans le panneau de José, où Retour envoie ensuite ce que vous tapez jusqu’à ce que vous en choisissiez un autre. Avec votre question partent celles d’avant qui lui sont allées dans la même conversation, avec leurs réponses&#xa0;; le texte ou les passages d’un fichier sur lequel vous l’interrogez, une fois que José vous les a montrés en entier&#xa0;; et, quand vous demandez de faire quelque chose, la liste de ce que José sait faire. José ne passe jamais de lui-même de cet ordinateur à un service.</translation>
-    </message>
-    <message>
         <source>Results from Clipboard</source>
         <translation>Résultats du presse-papiers</translation>
     </message>
@@ -33885,95 +34011,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Depuis l’AUR (non vérifié)</translation>
     </message>
     <message>
-        <source>Model</source>
-        <translation>Modèle</translation>
-    </message>
-    <message>
-        <source>Takes at least %1 of memory while it answers and for a few minutes after.</source>
-        <translation>Occupe au moins %1 de mémoire pendant qu’il répond et quelques minutes après.</translation>
-    </message>
-    <message>
-        <source>Say what you want done</source>
-        <translation>Dire ce que vous voulez faire</translation>
-    </message>
-    <message>
-        <source>Not with this model: it did not pass the test for this, or was not tested. %1 passed.</source>
-        <comment>%1: a model&apos;s name</comment>
-        <translation>Pas avec ce modèle&#xa0;: il n’a pas réussi le test prévu pour cela, ou n’a pas été testé. %1 l’a réussi.</translation>
-    </message>
-    <message>
-        <source>No model found</source>
-        <translation>Aucun modèle trouvé</translation>
-    </message>
-    <message>
         <source>Clipboard</source>
         <translation>Presse-papiers</translation>
-    </message>
-    <message>
-        <source>Signed in as %1</source>
-        <comment>%1: an account, as Claude Code says it</comment>
-        <translation>Connecté en tant que %1</translation>
-    </message>
-    <message>
-        <source>Sends your question, and what goes with it, to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s name and version, the shell, the path of an empty folder and a number that identifies this computer.</source>
-        <translation>Envoie votre question, et ce qui part avec elle, à Anthropic, avec le Claude Code installé sur cet ordinateur et le compte que vous y utilisez. Claude Code ajoute la date, le nom et la version du système, le shell, le chemin d’un dossier vide et un numéro qui identifie cet ordinateur.</translation>
-    </message>
-    <message>
-        <source>Sends your question, and what goes with it, to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the time, the system’s name and version, its own version, a description of its tools and a number that identifies this computer.</source>
-        <translation>Envoie votre question, et ce qui part avec elle, à OpenAI, avec le Codex installé sur cet ordinateur et le compte que vous y utilisez. Codex ajoute l’heure, le nom et la version du système, sa propre version, une description de ses outils et un numéro qui identifie cet ordinateur.</translation>
-    </message>
-    <message>
-        <source>Signed in</source>
-        <translation>Connecté</translation>
-    </message>
-    <message>
-        <source>%1 isn’t installed on this computer. The row appears in Search once it is, and signed in.</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 n’est pas installé sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il le sera et que vous y serez connecté.</translation>
-    </message>
-    <message>
-        <source>%1 was installed with mise or asdf, and Search can’t start it that way. Installed with its maker’s installer or as a package, it can be asked.</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 a été installé avec mise ou asdf, et la Recherche ne peut pas le lancer ainsi. Installez-le avec le programme d’installation de son éditeur ou comme paquet pour pouvoir l’interroger.</translation>
-    </message>
-    <message>
-        <source>%1 is signed out. The row appears in Search once you sign in to it.</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 est déconnecté. La ligne apparaîtra dans la Recherche dès que vous y serez connecté.</translation>
-    </message>
-    <message>
-        <source>This version of %1 can’t be limited to a question, so Search doesn’t use it.</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>Cette version de %1 ne peut pas être limitée à une question&#xa0;: la Recherche ne l’utilise pas.</translation>
-    </message>
-    <message>
-        <source>%1 is set up to send elsewhere than to %2, so Search doesn’t use it.</source>
-        <comment>%1: a program&apos;s name; %2: a company&apos;s</comment>
-        <translation>%1 est réglé pour envoyer ailleurs que chez %2&#xa0;: la Recherche ne l’utilise pas.</translation>
-    </message>
-    <message>
-        <source>%1 doesn’t say how it is, so Search doesn’t use it.</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 ne dit pas dans quel état il est&#xa0;: la Recherche ne l’utilise pas.</translation>
-    </message>
-    <message>
-        <source>Signed in with an API key</source>
-        <translation>Connecté avec une clé d’API</translation>
-    </message>
-    <message>
-        <source>Signed in with %1</source>
-        <comment>%1: a service&apos;s name, for example ChatGPT</comment>
-        <translation>Connecté avec %1</translation>
-    </message>
-    <message>
-        <source>%1 account</source>
-        <comment>%1: a service&apos;s name, for example Claude</comment>
-        <translation>Compte %1</translation>
-    </message>
-    <message>
-        <source>Ask %1 from Search</source>
-        <comment>%1: a service&apos;s name, for example Claude</comment>
-        <translation>Demander à %1 depuis la Recherche</translation>
     </message>
 </context>
 <context>

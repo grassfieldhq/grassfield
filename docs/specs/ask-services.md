@@ -1,13 +1,13 @@
 # A question to a service on the internet
 
 ADR-0094 D-2, D-3 and D-8 (slices 8.1 and 8.2), ADR-0123 D-2 and D-3. José sends a question to a service the person chose, through the agent they
-already have and are signed in to, and shows the answer in his panel (`docs/specs/jose.md`). What may go to a service is the table of its section 3, and nothing else
+already have and are signed in to, and shows the answer in her panel (`docs/specs/jose.md`). What may go to a service is the table of its section 3, and nothing else
 of Grassfield is sent by this path. **Dedicated review R12 required.** Whether the terms of each service allow it is an open question of the legal
 review (`docs/legal/d1c-review-packet.md`); the owner decided on 2026-12-26 not to hold the merge back for its answer (Q-140, D-8). If the
 answer is no, a later change takes the row out.
 
 Files: `packaging/bin/grassfield-ask` (runs the agent), `shell/search/AskService.js` (what it says, read), `AskService.qml` (the helper's
-processes), `Models.qml` (which service is there, the words of an end), `Asking.qml` (one question at a time), `Search.qml` (`mkAsk`), `shell/jose/Jose.qml`, `apps/settings/qml/SearchPage.qml`.
+processes), `Models.qml` (which service is there, the words of an end), `Asking.qml` (one question at a time), `Search.qml` (`mkAsk`), `shell/jose/Jose.qml`, `apps/settings/qml/JosePage.qml`.
 
 ## 1. What the person sees
 - **Off until they turn it on** in Settings › Search, service by service. Off, the agent is never run; Settings only looks whether its file is
@@ -105,7 +105,7 @@ A development session asks no service: `AskService.qml` runs only the helper tha
   with a dummy key: what is really sent; nothing of the person's; nine texts that look like commands or files; for Codex, the tools its service could name
   all the same; settings of the person that name another service, in every file either agent reads them from. **To run at each new version of an agent**, which can change its options. Skipped without an agent or bubblewrap.
 - `tests/shell/search_ask_service.sh`: the real Search, José and helper with the stand-in agent, from the switch to the answer and to a question that follows it.
-- `tests/unit/tst_searchaskservice.qml`, `tests/unit/tst_models.qml`, `tests/unit/tst_settingssearch.qml`.
+- `tests/unit/tst_searchaskservice.qml`, `tests/unit/tst_models.qml`, `tests/unit/tst_settingsjose.qml`.
 
 **Not verified:** a real answer from either service (no test may ask it), and the unit under a real user manager, whose stand-in runs the same
 command without its limits. Both are on the list for the owner's machine.

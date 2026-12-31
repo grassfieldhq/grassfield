@@ -8,7 +8,7 @@ import qs.notifications
 import qs.search
 import qs.services
 
-// "Look Through My Things" on the REAL Jose, his panel, Affairs and curl, against stand-ins for Ollama and busctl (tests/shell/jose_affairs.sh). Prints
+// "Look Through My Things" on the REAL Jose, her panel, Affairs and curl, against stand-ins for Ollama and busctl (tests/shell/jose_affairs.sh). Prints
 // "jose-affairs: PASS" or the failures.
 ShellRoot {
     id: root

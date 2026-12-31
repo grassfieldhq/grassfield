@@ -150,7 +150,7 @@ first_decision("shell/overlay/ExitCover.qml", "cover", R, lines=1)
 # ADR-0045 OC-3: Emoji & Symbols (Ctrl+Super+Space) asks nothing and opens nothing while locked (a close comes before the
 # refusal: closing is always allowed), and the pointer's answer opens it only when the session is still unlocked.
 first_decision("shell/services/Emoji.qml", "toggle", R, lines=8)
-# ADR-0123 D-5: his key reads the selected text and opens the microphone; neither while locked, and a lock closes the microphone.
+# ADR-0123 D-5: her key reads the selected text and opens the microphone; neither while locked, and a lock closes the microphone.
 first_decision("shell/jose/Jose.qml", "press", R)
 first_decision("shell/jose/Jose.qml", "askSelected", R)
 first_decision("shell/jose/Jose.qml", "askAbout", R)

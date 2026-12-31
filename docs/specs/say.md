@@ -1,6 +1,6 @@
 # Say
 
-ADR-0094 D-10: a sentence told to José, in his panel or in Search ("work mode: dark, Calm, Files on the left"), becomes a list of actions from a closed list. José shows
+ADR-0094 D-10: a sentence told to José, in her panel or in Search ("work mode: dark, Calm, Files on the left"), becomes a list of actions from a closed list. José shows
 them, Return runs them, Undo All puts back what was there. This page says what a local model is asked, how its answer is read, and how a
 model is measured, then what the person sees. The actions and Undo All are section 3.9 of `docs/specs/command-palette.md`.
 
@@ -90,10 +90,10 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
   computer first looks in the menus of the app in front (section 5).
 - **It ends** with Stop, New Conversation, another sentence and the lock; a list that already runs goes on, and so does one that is awaited while the panel is folded. Nothing is kept,
   and no sentence is in the journal.
-- **Settings > Search > José** says whether the chosen model does this, and names one that passed when it does not.
+- **Settings > José** says whether the chosen model does this, and names one that passed when it does not.
 
 Tests: `tests/unit/tst_searchsay.qml`; `tests/shell/search_say.sh` (the real Search, José, curl and services against a stand-in for Ollama: the list, Run,
-Undo All, Keep, what is refused, and what was sent); `tests/unit/tst_settingssearch.qml`.
+Undo All, Keep, what is refused, and what was sent); `tests/unit/tst_settingsjose.qml`.
 
 ## 5. A command of the menus (ADR-0094 D-14)
 **On by the owner's decision (Q-187), below the threshold**: the model of this computer that passed section 3 got 67 of 100 here (`Say.MENUS_OFFERED`). About one sentence in eight showed another command than the one meant, so the
@@ -116,7 +116,7 @@ the end" are read as places of a window, and the application may do them inside 
   wrong reading of what is on), so the model is neither told nor asked: Grassfield says it from the menu's own state. Then Return, after the same time to read as a list.
   Nothing here can undo what an application does.
 - **The window of the sentence**: "this window", the menus and the model are those of the moment the sentence left. José's panel can fold and open over another window before the answer is read: the command is then
-  not looked for there, and he says that another window is in front (`Say.qml` `from`).
+  not looked for there, and she says that another window is in front (`Say.qml` `from`).
 - **What runs**: the command is looked for again by its place and label. When it went or was disabled, Search says so and nothing is chosen. Else Search closes and the
   menu bar's bridge sends the choice, as for a row of the menus.
 - **Never**: two commands, a command beside an action of the closed list, a command of another application, one that Keep saves (Search closes, so there is no Keep), or

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Say end to end (ADR-0094 D-10; docs/specs/say.md): the real Search and José, his models, the real curl and the real services, offscreen, in a session
+# Say end to end (ADR-0094 D-10; docs/specs/say.md): the real Search and José, her models, the real curl and the real services, offscreen, in a session
 # that is not a dev one, over files, apps and a mixer of the test's own, against a stand-in for Ollama (search_say.d/ollama.py) on the only port
 # the shell knows. search_say.d/probe.qml says sentences, reads the lists, runs one, undoes it and keeps another; then what Ollama got is read: the
 # very request of Say.js with the sentence in it, and nothing of this computer.

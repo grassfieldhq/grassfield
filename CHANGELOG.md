@@ -4,6 +4,12 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+- **José has a face.** The system's AI is a woman with a headscarf. Her symbol takes the place of the word in the menu bar, with "Answer ready" beside it when an answer waits, and it marks her everywhere: Search, Help, Settings. Her portrait is
+  at the head of her panel and of her page in Help. She has her own page in Settings, José, with all that concerned her in Search; your choices are kept. An answer read aloud asks for a woman's voice, when your computer has one. She bears the
+  name of a mother, and About Grassfield says so. Nothing new is read, kept or sent (Q-191, ADR-0126, `docs/specs/jose.md`).
+
 ## 1.0.0-rc23 (release candidate, 2026-12-31)
 
 Repairs only: what the owner found while using rc22.

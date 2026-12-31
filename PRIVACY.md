@@ -33,10 +33,10 @@ there keeps no log of its own.
 - **Search the web**: the words you typed, to your browser's search engine, or to DuckDuckGo when it names none.
 - **Ask José, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
   and your own account there. The earlier questions of the same conversation go with them, with their answers, when they went to that same
-  company: José's panel says how many. A text you give him with a question goes only after he showed it to you whole. When you
-  tell him to do something, your sentence goes with the list of what he can do, and nothing of your computer. That program adds facts
+  company: José's panel says how many. A text you give her with a question goes only after she showed it to you whole. When you
+  tell her to do something, your sentence goes with the list of what she can do, and nothing of your computer. That program adds facts
   about your system and a number that identifies your installation. Nothing goes there before you choose that service, by its row in Search or
-  by its name in José's panel: he never goes from your computer to a service by himself. Their own privacy rules apply.
+  by its name in José's panel: she never goes from your computer to a service by herself. Their own privacy rules apply.
 - **Ask José, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
   computer, the question goes through it: José then names that program before you ask.
 - **Agent Usage**: every fifteen minutes, Omarchy's own program asks each AI service you use what is left of your subscription. To do so it
@@ -63,16 +63,16 @@ there keeps no log of its own.
 Nothing in this list is sent to Grassfield. These files belong to your user account; Grassfield does not encrypt them itself.
 
 - **What you say to José**: never on the disk. The conversation stays in memory until you start a new one or your session ends.
-- **The text you selected**: read when you open José with his key, and at no other time, so that you can ask about it. It stays in memory, and José
+- **The text you selected**: read when you open José with her key, and at no other time, so that you can ask about it. It stays in memory, and José
   shows it before anything is asked. A text that a password manager marks as secret is not read, and nothing is read while a password manager
-  that Grassfield knows is in front. If one was in front since he last read a selection, the next text he finds may come from it: he does not take it by himself, and it goes only to a model of this computer.
-- **Ask José… in Files, Viewer, Terminal and Memos**: gives him the file or the text you selected. With nothing selected, he gets the whole memo in Memos, what the last command said in
-  Terminal, and the file that is open in Viewer. His panel says what he got, and nothing leaves before you ask. A file is read on this computer; its name and its place are given to no model.
-  A text he gets while Memos or Messages is in front goes only to a model of this computer, and that stays true when he sees the same text again over another app. **What he cannot know**: where
-  a text was selected. If you select one in Memos or Messages, then open him for the first time over another app, it is a text like any other: a service you chose can get it, once he showed it to you whole and you chose Send.
-- **The menus of the app in front**: when you tell José to do something he has no action for, the names in those menus, which can include your documents', go with your sentence to the model of this computer, and only to it.
+  that Grassfield knows is in front. If one was in front since she last read a selection, the next text she finds may come from it: she does not take it by herself, and it goes only to a model of this computer.
+- **Ask José… in Files, Viewer, Terminal and Memos**: gives her the file or the text you selected. With nothing selected, she gets the whole memo in Memos, what the last command said in
+  Terminal, and the file that is open in Viewer. Her panel says what she got, and nothing leaves before you ask. A file is read on this computer; its name and its place are given to no model.
+  A text she gets while Memos or Messages is in front goes only to a model of this computer, and that stays true when she sees the same text again over another app. **What she cannot know**: where
+  a text was selected. If you select one in Memos or Messages, then open her for the first time over another app, it is a text like any other: a service you chose can get it, once she showed it to you whole and you chose Send.
+- **The menus of the app in front**: when you tell José to do something she has no action for, the names in those menus, which can include your documents', go with your sentence to the model of this computer, and only to it.
   They never go to a service on the internet, nor through another program. Nothing of them is kept.
-- **A memo you ask José to write**: goes from him to Memos on this computer, and is kept there like any other.
+- **A memo you ask José to write**: goes from her to Memos on this computer, and is kept there like any other.
 - **A command you keep**: its name, what it does, and the time or the display it waits for when it runs by itself. No model is asked when it runs.
 - **Your memos, messages and notifications**: José looks through them only if you allow it, one switch for each, off at first, and only when you press Look Through My Things. They are read on this computer, at that moment. The passages that
   hold the words of your question are shown, and go with it to the model of this computer, never to a service on the internet. Nothing of them is written on the disk. The passages that went with a question stay in

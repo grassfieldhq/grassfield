@@ -15,6 +15,7 @@ de nouveau commence par un ADR et finit par une relecture de sécurité (R12). L
 | Q-180 | Tout ce plan passe avant la 1.0. Q-82 vaut toujours : une étape qui rate est laissée de côté, la 1.0 ne l'attend pas. |
 | Q-181 | José vit dans la barre de menus, et son panneau s'ouvre dessous. |
 | Q-187 | Trois parties sont allumées sans avoir atteint 95 sur 100 (31 décembre) : Dire avec Claude ou Codex, agir dans les apps, les menus des autres apps. La relecture R12 a été faite le 31 décembre par des agents autres que l'auteur, pas par une personne (#304). |
+| Q-191 | José a un visage et se dit « elle » (31 décembre) : un symbole dans la barre, un portrait dans son panneau, sa page dans Réglages (ADR-0126). Un visage, pas un personnage. |
 
 **Ce qui ne change pas** : pas d'écoute permanente, donc pas de mot d'appel ; pas de lecture continue de l'écran ; la destination est écrite et le texte visible avant
 l'envoi ; jamais de suppression, d'envoi de message, de changement de réseau ni d'extinction ; rien ne tourne au repos (P1).
@@ -22,15 +23,15 @@ l'envoi ; jamais de suppression, d'envoi de message, de changement de réseau ni
 ## 2. L'interface de José
 
 Avant ce lot, tout se passait dans la Recherche. La fermer arrêtait la réponse, il n'y avait pas de question de suite, et la voix n'avait nulle part où montrer ce qu'elle avait compris.
-José reçoit donc un endroit à lui (Q-181), dessiné dans le canevas « José, le panneau » :
+José reçoit donc un endroit à elle (Q-181), dessiné dans le canevas « José, le panneau » :
 
-- **Son nom dans la barre de menus**, à droite, avec les éléments d'état. Un mot, pas une icône. Un clic ouvre le panneau, un autre le ferme. Réglages permet de
+- **Son symbole dans la barre de menus**, à droite, avec les éléments d'état : sa silhouette, à la place du mot depuis Q-191. Un clic ouvre le panneau, un autre le ferme. Réglages permet de
   l'enlever de la barre ; la touche marche toujours.
-- **Un panneau, pas une app.** Il s'ouvre sous ce nom, en Brume, et grandit vers le bas : la question reste en place pendant que la réponse arrive.
+- **Un panneau, pas une app.** Il s'ouvre sous ce symbole, en Brume, son portrait en tête, et grandit vers le bas : la question reste en place pendant que la réponse arrive.
 - **La ligne d'horizon est son signe** (Q-53). Elle suit la voix pendant l'écoute, avance pendant l'attente et se remplit quand la réponse est là. Un mot dit toujours
   l'état, sans première personne : « Écoute », « En attente d'une réponse… », « Rien n'a encore changé ».
-- **Ce qu'il montre** : la question, la réponse ou la liste d'actions, qui répond et où part le texte, puis les boutons (Copier, Coller, Exécuter, Tout annuler).
-- **On peut travailler pendant qu'il répond.** Le panneau se réduit dans la barre : la ligne avance sous le nom, puis on lit « José : réponse prête ».
+- **Ce que le panneau montre** : la question, la réponse ou la liste d'actions, qui répond et où part le texte, puis les boutons (Copier, Coller, Exécuter, Tout annuler).
+- **On peut travailler pendant qu'elle répond.** Le panneau se réduit dans la barre : la ligne avance sous le symbole, puis on lit « Réponse prête » à côté.
 - **Une touche.** Un appui ouvre le panneau pour écrire ; la maintenir ouvre le micro, la relâcher le ferme. Rien ne part avant Entrée. C'est Super+Maj+Espace (Q-182).
 - **La Recherche reste.** Ses lignes « Demander à José » et « Dire à José » ouvrent ce panneau au lieu de la vue de détail.
 
@@ -38,14 +39,14 @@ José reçoit donc un endroit à lui (Q-181), dessiné dans le canevas « José,
 |---|---|
 | Une notification arrive, le panneau est ouvert | Les bannières se placent sous le panneau. Elles ne le couvrent jamais. |
 | Plein écran, ou barre masquée | La touche ouvre le panneau au même endroit, sans faire venir la barre. Une réponse prête attend dans la barre, sans bannière. |
-| Plusieurs écrans | Le panneau s'ouvre sur l'écran actif (R-4.2.7). Le nom et son état sont dans toutes les barres. |
-| Barre pleine | Le mot « réponse prête » tombe en premier ; le nom et sa ligne restent. |
+| Plusieurs écrans | Le panneau s'ouvre sur l'écran actif (R-4.2.7). Le symbole et son état sont dans toutes les barres. |
+| Barre pleine | Le mot « réponse prête » tombe en premier ; le symbole et sa ligne restent. |
 | Un autre menu de la barre s'ouvre | Le panneau se réduit et la réponse continue. |
 
 **Pourquoi pas au-dessus du Dock**, la première idée : le Dock peut se masquer ou passer sur un côté, la réponse aurait poussé la question vers le haut, et le
 panneau réduit aurait gardé une place à l'écran.
 
-Ni visage, ni orbe, ni dégradé, ni étincelle. Mouvement réduit, contraste renforcé, clavier seul et lecteur d'écran sont dessinés en même temps.
+Ni orbe, ni dégradé, ni étincelle, et un visage qui ne bouge pas (Q-191). Mouvement réduit, contraste renforcé, clavier seul et lecteur d'écran sont dessinés en même temps.
 
 **Ce que cela modifie** : l'ADR-0094 D-1 (« no chat application »), D-9 (une ligne dans la Recherche) et A4 (la question de suite). L'ADR-0123 le dit. Le cahier § 6.15 dit déjà où vit José.
 
@@ -89,7 +90,7 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 | # | Étape | Finie quand | État |
 |---|---|---|---|
 | 7 | **L'ADR et le socle** : ce que le § 2 modifie, puis le chemin commun entre les apps et le modèle, et chaque service qui s'éteint d'un seul endroit | un service éteint disparaît partout, et le reste marche | construit et essayé (`docs/specs/jose.md` § 3) ; reste la relecture R12 |
-| 8a | **José dans la barre de menus** : son nom, ses états, le réglage pour l'enlever | la barre tient à 1366 × 768 en français ; la ligne ne coûte rien au repos (P1) | construit ; reste à le voir sur un vrai écran |
+| 8a | **José dans la barre de menus** : son symbole, ses états, le réglage pour l'enlever | la barre tient à 1366 × 768 en français ; la ligne ne coûte rien au repos (P1) | construit ; reste à le voir sur un vrai écran |
 | 8b | **Le panneau**, au clavier, avec les huit états de la maquette | 95 % des ouvertures en 300 ms, comme la Recherche (Q-166) ; lecteur d'écran, contraste renforcé et mouvement réduit essayés | construit, dessiné dans ses neuf états en clair, en sombre et en français ; restent la vitesse, le lecteur d'écran et le contraste renforcé sur une vraie session |
 | 8c | **Réduire et reprendre** : la réponse continue, les bannières passent dessous, plein écran, plusieurs écrans | chaque cas du § 2 a son essai | construit ; plein écran et plusieurs écrans restent à voir sur une vraie session |
 | 8d | **La question de suite**, en mémoire seulement | un bouton l'efface, et la fin de la session aussi ; les questions d'avant partent avec la nouvelle, et c'est écrit | construit et essayé |

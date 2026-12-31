@@ -19,7 +19,7 @@ import "../search/Passages.js" as Passages
 import "../search/TextCommands.js" as Texts
 import "../services/ClipboardLogic.js" as ClipboardLogic
 
-// José, the system's AI (Q-179, ADR-0123; docs/specs/jose.md): a question, a request and their answers, whether his panel is open or folded in the menu bar. JosePanel.qml
+// José, the system's AI (Q-179, ADR-0123; docs/specs/jose.md): a question, a request and their answers, whether her panel is open or folded in the menu bar. JosePanel.qml
 // draws this, the menu bar says its `phase`. Everything is in memory: New Conversation and the end of the session erase it, and the lock stops the answer that is being
 // written. Nothing runs at rest: the models are looked for when the panel opens.
 Singleton {
@@ -150,7 +150,7 @@ Singleton {
 
     // ---- opening and folding -----------------------------------------------------------------------------------------------------------
 
-    // Under his name in the bar of the display in use, at the same place when that bar is hidden or shows no name.
+    // Under her symbol in the bar of the display in use, at the same place when that bar is hidden or does not show it.
     function show(): void {
         const screen = Compositor.focusedScreenName;
         const bar = Popups.bars[screen] ?? null;
@@ -221,7 +221,7 @@ Singleton {
         Clipboard.watchTarget(target ? target.address : "");
     }
 
-    // ---- his key (Super+Shift+Space), the voice, the selected text ----------------------------------------------------------------------
+    // ---- her key (Super+Shift+Space), the voice, the selected text ----------------------------------------------------------------------
 
     // A tap opens the panel, at once, or folds it when it was open. Held, it opens the microphone of the dictation tool; let go, it closes it.
     property bool wasOpen: false
@@ -303,7 +303,7 @@ Singleton {
         }
     }
 
-    // ---- the person's own affairs (ADR-0123 D-11): their memos, messages and notifications, those they let him look through. A model of this computer only, and only the passages
+    // ---- the person's own affairs (ADR-0123 D-11): their memos, messages and notifications, those they let her look through. A model of this computer only, and only the passages
     // that hold the words of the question, which the panel shows before anything is asked --------------------------------------------------------------------------------------
 
     readonly property alias places: affairs.places
@@ -599,7 +599,7 @@ Singleton {
             aloud.read(answer, root.last.tongue || Texts.written(text) || Texts.own(Qt.locale().name));
     }
 
-    // ---- an answer read aloud (Aloud.qml): his own words, once they are all there. Never what he was given, never a list of actions --------------------------------------
+    // ---- an answer read aloud (Aloud.qml): her own words, once they are all there. Never what she was given, never a list of actions --------------------------------------
 
     readonly property bool readsAloud: Settings.joseReadAloud && !Settings.screenReader
     onReadsAloudChanged: if (!root.readsAloud)

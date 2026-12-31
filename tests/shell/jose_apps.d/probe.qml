@@ -7,7 +7,7 @@ import qs.jose
 import qs.search
 import qs.services
 
-// "Ask José…" from an app, on the REAL Jose, his panel, FileText and curl, against stand-ins for Ollama, the confined reader, wl-paste and wl-copy (tests/shell/jose_apps.sh). Prints
+// "Ask José…" from an app, on the REAL Jose, her panel, FileText and curl, against stand-ins for Ollama, the confined reader, wl-paste and wl-copy (tests/shell/jose_apps.sh). Prints
 // "jose-apps: PASS" or the failures.
 ShellRoot {
     id: root

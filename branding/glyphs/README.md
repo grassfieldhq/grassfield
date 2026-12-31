@@ -7,6 +7,7 @@ units, which `build.py` turns into outlines with the stroke and the opening ends
 |---|---|
 | `drawings/symbols.txt` | every symbol, one per line; the notation is described at the top of `sym.py` |
 | `drawings/bold.txt` | the symbols that have fewer details in the bold weight |
+| `drawings/small.txt` | those that have fewer details at 16 px, in the regular weight |
 | `drawings/frame.txt` | how much a drawing grows and moves to look as large as the others |
 | `names.txt` | the files of the interface and the symbol each one shows |
 | `eng.py`, `sym.py`, `draw.py`, `letter.py` | the stroke, the notation, the outlines, the letters (taken from Grassfield Sans) |

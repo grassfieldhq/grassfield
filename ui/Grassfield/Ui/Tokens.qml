@@ -4178,6 +4178,12 @@ QtObject {
     readonly property int josePanelMaxHeight: 600
     // the inset of the content of José's panel: the menu bar's popovers read as one family [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
     readonly property int josePadding: quicksettingsPadding
+    // José's portrait at the head of her panel, px: as tall as her name and the line under it, and large enough for the eyes and the hoops to stay apart (Q-191) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0126]
+    readonly property int josePortraitSize: 44
+    // José's portrait beside the heading of her pane in Settings, px: twice the one of her panel, the place where the drawing is seen whole (Q-191) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0126]
+    readonly property int josePortraitLargeSize: 88
+    // the smallest José's portrait is drawn, px: under it the features close up, and the symbol takes its place (Q-191) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0126]
+    readonly property int josePortraitMinSize: 32
     // José's field at its tallest, px: five lines of text, then it scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
     readonly property int joseFieldMaxHeight: 120
     // José's key held for that long starts the dictation tool, ms: longer than a tap, shorter than a wait (Q-182) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]

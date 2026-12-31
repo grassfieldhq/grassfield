@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "../search/TextCommands.js" as Copied
 
-// The text selected in the app in front (ADR-0123 D-6; docs/specs/jose.md section 6), read once when José opens by his key and never otherwise. It stays in memory. A selection that was there
+// The text selected in the app in front (ADR-0123 D-6; docs/specs/jose.md section 6), read once when José opens by her key and never otherwise. It stays in memory. A selection that was there
 // the last time is not new: it is offered, and does not go along by itself.
 Scope {
     id: root

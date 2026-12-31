@@ -619,13 +619,13 @@ Scope {
     // The rows that ask (ADR-0094): what is sent, word for word, and where it goes. `service`: an AskService, null for the model of this computer.
     function mkAsk(text: string, service: var): var {
         const id = service?.service.id ?? "";
-        return {kind: "ask", key: id === "" ? "ask" : "ask:" + id, to: id, title: text.replace(/\s+/g, " "), text: text, subtitle: service ? Models.servicePlace(service.service) : localPlace, glyph: "lightbulb"};
+        return {kind: "ask", key: id === "" ? "ask" : "ask:" + id, to: id, title: text.replace(/\s+/g, " "), text: text, subtitle: service ? Models.servicePlace(service.service) : localPlace, glyph: "jose"};
     }
 
     // The rows that turn a sentence into actions, none when it is no request or nothing is offered for it (Say.js): the model of this computer, else each service the person turned on.
     function mkSay(sentence: string): var {
         const asked = SayJs.asked(sentence);
-        const row = (id, place) => ({kind: "say", key: id === "" ? "say" : "say:" + id, to: id, title: asked, subtitle: qsTr("%1. Shows the actions", "%1: On this computer, with a model's name; what the row does: nothing runs yet").arg(place), glyph: "list"});
+        const row = (id, place) => ({kind: "say", key: id === "" ? "say" : "say:" + id, to: id, title: asked, subtitle: qsTr("%1. Shows the actions", "%1: On this computer, with a model's name; what the row does: nothing runs yet").arg(place), glyph: "jose"});
         if (asked === "")
             return [];
         return SayJs.passed(localModel.model) ? [row("", localPlace)] : askServices.filter(s => s.ready && SayJs.serviceOffered(s.service.id)).map(s => row(s.service.id, Models.servicePlace(s.service)));
@@ -1163,7 +1163,7 @@ Scope {
 
     // ---- activation ----------------------------------------------------------------------
 
-    // The Ask and Say rows open José with their text (ADR-0123 D-1; shell.qml wires it: he is another feature). `to`: the service it goes to, "" for the model of this
+    // The Ask and Say rows open José with their text (ADR-0123 D-1; shell.qml wires it: she is another feature). `to`: the service it goes to, "" for the model of this
     // computer; `act`: the actions of the sentence are wanted. `by`: the way the row said; `whole`: it showed all of the text.
     signal jose(text: string, to: string, act: bool, by: string, whole: bool)
 

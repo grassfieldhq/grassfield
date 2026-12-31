@@ -214,7 +214,7 @@ TestCase {
     QtObject {
         id: fakeApp
         property var versions: fakeVersions
-        // Ask José: the files his panel was opened over.
+        // Ask José: the files her panel was opened over.
         property var askedJose: []
         property string joseCan: ""
         function joseReads(target: url): bool {
@@ -1868,7 +1868,7 @@ TestCase {
         fakeVersions.set = false;
     }
 
-    // Ask José… (docs/specs/jose.md section 7): one file that he can read, never a folder's worth, never from the Trash.
+    // Ask José… (docs/specs/jose.md section 7): one file that she can read, never a folder's worth, never from the Trash.
     function test_askJose() {
         const files = test.openFiles(false);
         const tab = files.windows[0].tab;
@@ -1886,7 +1886,7 @@ TestCase {
         tab.runAction("askJose", folder);
         compare(fakeApp.askedJose, [fakeApp.joseCan]);
         folder.selected = [other];
-        verify(!has(), "not what he cannot read");
+        verify(!has(), "not what she cannot read");
         folder.selected = [other, at];
         folder.selectedCount = 2;
         verify(!has(), "one file at a time");

@@ -7,7 +7,7 @@ import qs.jose
 import qs.search
 import qs.services
 
-// José's answers read aloud, on the REAL Jose, his panel and curl, against stand-ins for Ollama and the voice (tests/shell/jose_aloud.sh). Prints "jose-aloud: PASS" or the
+// José's answers read aloud, on the REAL Jose, her panel and curl, against stand-ins for Ollama and the voice (tests/shell/jose_aloud.sh). Prints "jose-aloud: PASS" or the
 // failures.
 ShellRoot {
     id: root

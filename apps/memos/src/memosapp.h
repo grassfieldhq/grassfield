@@ -72,7 +72,7 @@ public:
     Q_INVOKABLE QString tagFor(const QString &id) const;
     // The Edit menu's Emoji & Characters… (apps/shellcall.h).
     Q_INVOKABLE void openEmojiPanel();
-    // Ask José… (apps/shellcall.h). A memo goes to no company: his panel gives it to a model of this computer only (Q-184).
+    // Ask José… (apps/shellcall.h). A memo goes to no company: her panel gives it to a model of this computer only (Q-184).
     Q_INVOKABLE void askJose(const QString &selected) const;
     // Reads the window frames from Hyprland on the worker thread; framesRead() follows once they are applied (always, also
     // when the compositor does not answer). A collapse and a New Memo wait for it (the corner the memo has now).

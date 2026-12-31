@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# "Ask José…" in the menus of the apps, end to end (ADR-0123 D-7, docs/specs/jose.md section 7): the real Jose, his panel, FileText, copied-text.sh, LocalModel and the real curl, offscreen,
+# "Ask José…" in the menus of the apps, end to end (ADR-0123 D-7, docs/specs/jose.md section 7): the real Jose, her panel, FileText, copied-text.sh, LocalModel and the real curl, offscreen,
 # against stand-ins for the confined reader (search_file.d/reader), wl-paste, wl-copy and Ollama: a file and the passages that go with a question, a text command on a short one, what cannot be
 # read, a command written in a terminal, a memo. Then what each was asked is read. The network as in search_file.sh. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail

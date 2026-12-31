@@ -97,7 +97,7 @@ Window {
     // What is done with the file shown (File and Tools; audit of 2026-12-26, A5-46 and A11-48): the backend does it.
     readonly property bool canAct: viewerWin.fileCount > 0 && !viewerWin.slideshow && viewerWin.backend.listing !== true && typeof viewerWin.backend.trashFile === "function"
     readonly property bool canEdit: viewerWin.canAct && viewerWin.onImage && viewerWin.view?.canEdit === true
-    // What José is asked about: the text that is selected in the view, else the file when he can read it.
+    // What José is asked about: the text that is selected in the view, else the file when she can read it.
     readonly property bool textSelected: viewerWin.view?.canCopy === true && typeof viewerWin.view.selectedText === "function" && viewerWin.view.selectedText() !== ""
     readonly property bool canAskJose: viewerWin.canAct && (viewerWin.textSelected || viewerWin.backend.joseReads?.(viewerWin.current) === true)
 

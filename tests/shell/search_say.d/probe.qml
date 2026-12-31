@@ -7,7 +7,7 @@ import qs.platform
 import qs.search
 import qs.services
 
-// Say (ADR-0094 D-10; docs/specs/say.md) on the REAL Search, José, his models, curl and services, against search_say.d/ollama.py, over the test's
+// Say (ADR-0094 D-10; docs/specs/say.md) on the REAL Search, José, her models, curl and services, against search_say.d/ollama.py, over the test's
 // own files (tests/shell/search_say.sh). Prints "search-say: PASS" or the failures.
 ShellRoot {
     id: root

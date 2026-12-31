@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# José's key end to end (ADR-0123 D-5 and D-6, docs/specs/jose.md section 6): the real Jose, his panel, copied-text.sh, LocalModel and the real curl, offscreen, against
+# José's key end to end (ADR-0123 D-5 and D-6, docs/specs/jose.md section 6): the real Jose, her panel, copied-text.sh, LocalModel and the real curl, offscreen, against
 # stand-ins for wl-paste, the dictation tool (jose_key.d) and Ollama (search_ask.d/ollama.py): a tap, a long press, the selected text, the words that are said. Then what each was asked
 # is read. The network as in jose_key.sh. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# José's answers read aloud, end to end (ADR-0123 D-10, docs/specs/jose.md section 8): the real Jose, his panel, LocalModel and the real curl, offscreen, against stand-ins for the
+# José's answers read aloud, end to end (ADR-0123 D-10, docs/specs/jose.md section 8): the real Jose, her panel, LocalModel and the real curl, offscreen, against stand-ins for the
 # voice (jose_aloud.d/voice, asked as spd-say is) and Ollama (search_ask.d/ollama.py). Then what the voice was asked is read. No sound is made. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -59,8 +59,8 @@ grep -q "jose-aloud: PASS" "$tmp/out" || grep -v hyprland.ipc "$tmp/out" | tail 
 seen() { python3 -I - "$1" "$2"; }
 desc="2 the voice was asked as spd-say is, in the language of each answer, with no word of it in its arguments"
 check bash -c '[[ $(grep "^asked" "$1" | sort -u) == "asked -S
-asked -w -e -N grassfield-jose -l en
-asked -w -e -N grassfield-jose -l fr" ]]' - "$tmp/spoken"
+asked -w -e -N grassfield-jose -t female1 -l en
+asked -w -e -N grassfield-jose -t female1 -l fr" ]]' - "$tmp/spoken"
 desc="3 only the answers were said, sentence by sentence, and silence cut the rest: $(grep -v '^asked' "$tmp/spoken" | tr '\n' '|')"
 check bash -c '[[ $(grep -v "^asked" "$1" | tr "\n" "|") == "$2" ]]' - "$tmp/spoken" "$(cat tests/shell/jose_aloud.d/expected | tr '\n' '|')"
 desc="4 no answer is in the shell's log"

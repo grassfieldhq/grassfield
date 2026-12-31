@@ -6,7 +6,7 @@ import qs.search
 import qs.services
 import Grassfield.Ui
 
-// Ask on the REAL Search and José, his models and curl, against tests/shell/search_ask.d/ollama.py (tests/shell/search_ask.sh runs it and
+// Ask on the REAL Search and José, her models and curl, against tests/shell/search_ask.d/ollama.py (tests/shell/search_ask.sh runs it and
 // reads what the servers saw). Prints "search-ask: PASS" or the failures.
 ShellRoot {
     id: root
@@ -293,14 +293,14 @@ ShellRoot {
         });
     }
 
-    // Folded, José goes on, and the menu bar says when he is done.
+    // Folded, José goes on, and the menu bar says when she is done.
     function folding(): void {
         Popups.close();
         check("folding the panel does not end the question", root.last.state === "waiting" && Jose.phase === "waiting");
         Jose.stop();
-        check("the end of an answer nobody saw is said by his name", Jose.phase === "ready");
+        check("the end of an answer nobody saw is said by her name", Jose.phase === "ready");
         Jose.show();
-        check("and opening him sees it", Jose.phase === "");
+        check("and opening her sees it", Jose.phase === "");
         // Another question ends the one that goes on.
         Jose.clear();
         ask("slow two");

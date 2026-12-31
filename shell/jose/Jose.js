@@ -110,7 +110,7 @@ function path(text) {
     return typeof text === "string" && text.length <= 4096 && text.startsWith("/") && !/[\u0000-\u001f\u007f-\u009f]/.test(text) ? text : "";
 }
 
-// ---- a command he wrote ----------------------------------------------------------------------------------------------------------------
+// ---- a command she wrote ----------------------------------------------------------------------------------------------------------------
 
 // What an answer says to type: its only code block, or the only line that is nothing but code. "" when there is none or more than one. Without the sign of the prompt, without the line
 // break at its end, without what does not show. `read`: the answer as the person reads it; what is not in it word for word is no command to paste.

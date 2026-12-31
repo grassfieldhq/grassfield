@@ -1533,7 +1533,7 @@
         },
         "showJose": {
           "type": "boolean",
-          "description": "Show José's name in the menu bar: a click opens his panel, and while it is folded the name says that an answer is awaited or ready (Q-181, ADR-0123). His key and Search work without it. Default true.",
+          "description": "Show José's name in the menu bar: a click opens her panel, and while it is folded the name says that an answer is awaited or ready (Q-181, ADR-0123). Her key and Search work without it. Default true.",
           "default": true
         },
         "showWorldClock": {
@@ -2253,12 +2253,12 @@
         "readAloud": {
           "type": "boolean",
           "default": false,
-          "description": "José's answers are read aloud once they are whole, by the voices of this computer (speech-dispatcher; Settings > Search > José)."
+          "description": "José's answers are read aloud once they are whole, by the voices of this computer (speech-dispatcher; Settings > José)."
         },
         "looksIn": {
           "type": "object",
           "additionalProperties": false,
-          "description": "What José may look through when the person asks him to, for a model of this computer only (ADR-0123 D-11, docs/specs/jose.md section 9).",
+          "description": "What José may look through when the person asks her to, for a model of this computer only (ADR-0123 D-11, docs/specs/jose.md section 9).",
           "properties": {
             "memos": {
               "type": "boolean",

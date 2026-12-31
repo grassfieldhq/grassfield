@@ -79,7 +79,7 @@ TestCase {
             return "";
         }
         property var links: []
-        // The files José can read, and the ones he was asked about.
+        // The files José can read, and the ones she was asked about.
         property var readable: []
         property var askedAbout: []
         function askJose(target: url): void {
@@ -195,7 +195,7 @@ TestCase {
         compare(bar.customizeEnabled, false, "nothing again");
     }
 
-    // Ask José… follows it too, from one single item to the next: on for a file he can read, and about that one.
+    // Ask José… follows it too, from one single item to the next: on for a file she can read, and about that one.
     function test_askJoseFollowsTheSelection() {
         const bar = createTemporaryObject(menuComponent, test);
         verify(bar);
@@ -210,14 +210,14 @@ TestCase {
         };
         compare(ask.enabled, false, "nothing selected");
         pick([0]);
-        compare(ask.enabled, false, "a file he cannot read");
+        compare(ask.enabled, false, "a file she cannot read");
         pick([1]);
-        compare(ask.enabled, true, "one he can");
+        compare(ask.enabled, true, "one she can");
         pick([3]);
         ask.triggered();
         compare(fakeApp.askedAbout, ["file:///sandbox/item3"], "about the one that is selected now");
         pick([2]);
-        compare(ask.enabled, false, "from it to one he cannot read");
+        compare(ask.enabled, false, "from it to one she cannot read");
         pick([1, 3]);
         compare(ask.enabled, false, "two files");
         pick([]);

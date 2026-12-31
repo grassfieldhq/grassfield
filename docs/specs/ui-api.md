@@ -140,6 +140,7 @@ add TerminalJobs
 add ProfileRules
 add WorkGroupRules
 add QrCode
+add JosePortrait
 ```
 
 ## Property changes of public types
@@ -493,3 +494,5 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
   symbols, which profile holds, what it changes and gives back; the group of an app, the desktop of a group. Tests: `tests/unit/tst_profiles.qml`, `tests/unit/tst_workgroups.qml`.
 - 2026-12-30 `add QrCode` (ADR-0119, docs/specs/phone-camera.md): a QR code on its card, from Settings, for the shell too. `code` is `{size, rows}`, `room` the width there is, `accessibleName` what it opens; `QrRuns.js`
   joins the modules of a row and stays inside the module.
+- 2026-12-31 `add JosePortrait` (ADR-0126, docs/design-system.md section 12.30): the portrait of the system's AI, for the shell and Settings. `size` in px, `jose.portraitMinSize` at least; `accessibleName`, empty where her name stands beside it; `ready` once
+  it is drawn. Test: `tests/unit/tst_settingsjose.qml`.

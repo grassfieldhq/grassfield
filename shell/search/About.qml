@@ -209,7 +209,7 @@ Scope {
 
     // The one row of the results while it is there.
     function row(): var {
-        return {kind: "about", key: "about", title: root.typed !== "" ? root.typed : root.pictured ? root.words.pictureType : root.words.type, subtitle: root.here, glyph: "lightbulb"};
+        return {kind: "about", key: "about", title: root.typed !== "" ? root.typed : root.pictured ? root.words.pictureType : root.words.type, subtitle: root.here, glyph: "jose"};
     }
 
     // A button of the two views, or the row.

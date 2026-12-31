@@ -36,9 +36,9 @@ programme qui y répond ne tient aucun journal.
 - **Demander à José, avec Claude ou Codex** : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
   ordinateur et avec votre propre compte. Les questions d'avant de la même conversation partent avec eux, avec leurs réponses, quand elles
   étaient allées à cette même société : le panneau de José dit combien. Un texte que vous lui donnez avec une question ne part qu'après vous
-  avoir été montré en entier. Quand vous lui dites de faire quelque chose, votre phrase part avec la liste de ce qu'il sait faire, et rien de votre
+  avoir été montré en entier. Quand vous lui dites de faire quelque chose, votre phrase part avec la liste de ce qu'elle sait faire, et rien de votre
   ordinateur. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre installation. Rien n'y part avant que vous
-  ayez choisi ce service, par sa ligne dans la recherche ou par son nom dans le panneau de José : il ne passe jamais de lui-même de votre ordinateur
+  ayez choisi ce service, par sa ligne dans la recherche ou par son nom dans le panneau de José : elle ne passe jamais d'elle-même de votre ordinateur
   à un service. Leurs propres règles de confidentialité s'appliquent.
 - **Demander à José, avec Ollama** : cela reste sur votre ordinateur. Si un autre de vos programmes répond à la place d'Ollama, comme un tunnel
   SSH vers un autre ordinateur, la question passe par lui : José nomme alors ce programme avant que vous demandiez.
@@ -72,16 +72,16 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   session se termine.
 - **Le texte que vous avez sélectionné** : lu quand vous ouvrez José avec sa touche, et à aucun autre moment, pour que vous puissiez l'interroger.
   Il reste en mémoire, et José le montre avant toute question. Un texte qu'un gestionnaire de mots de passe marque comme secret n'est pas lu,
-  et rien n'est lu tant qu'un gestionnaire de mots de passe que Grassfield connaît est devant. Si l'un d'eux a été devant depuis sa dernière lecture, le texte suivant peut en venir : José ne le prend pas de lui-même,
+  et rien n'est lu tant qu'un gestionnaire de mots de passe que Grassfield connaît est devant. Si l'un d'eux a été devant depuis sa dernière lecture, le texte suivant peut en venir : José ne le prend pas d'elle-même,
   et il ne va qu'à un modèle de cet ordinateur.
 - **Demander à José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné. Sans rien de
-  sélectionné, il reçoit le mémo entier dans les Mémos, ce qu'a répondu la dernière commande dans le Terminal, et le fichier ouvert dans la Visionneuse. Son panneau dit ce qu'il a reçu, et rien ne part avant votre question.
-  Un fichier est lu sur cet ordinateur ; ni son nom ni son emplacement ne sont donnés à un modèle. Un texte qu'il reçoit quand les Mémos ou Messages sont devant ne va qu'à un modèle de cet ordinateur, et cela reste vrai
-  quand il revoit ce même texte au-dessus d'une autre app. **Ce qu'il ne peut pas savoir** : où un texte a été sélectionné. Si vous en sélectionnez un dans les Mémos ou dans Messages, puis ouvrez José pour la première
-  fois au-dessus d'une autre app, c'est un texte comme un autre : un service que vous avez choisi peut le recevoir, une fois qu'il vous l'a montré en entier et que vous avez choisi Envoyer.
-- **Les menus de l'app au premier plan** : quand vous dites à José de faire une chose qu'il n'a pas dans sa liste, les noms de ces menus, où peuvent se trouver ceux de vos documents, partent avec votre phrase vers le modèle
+  sélectionné, elle reçoit le mémo entier dans les Mémos, ce qu'a répondu la dernière commande dans le Terminal, et le fichier ouvert dans la Visionneuse. Son panneau dit ce qu'elle a reçu, et rien ne part avant votre question.
+  Un fichier est lu sur cet ordinateur ; ni son nom ni son emplacement ne sont donnés à un modèle. Un texte qu'elle reçoit quand les Mémos ou Messages sont devant ne va qu'à un modèle de cet ordinateur, et cela reste vrai
+  quand elle revoit ce même texte au-dessus d'une autre app. **Ce qu'elle ne peut pas savoir** : où un texte a été sélectionné. Si vous en sélectionnez un dans les Mémos ou dans Messages, puis ouvrez José pour la première
+  fois au-dessus d'une autre app, c'est un texte comme un autre : un service que vous avez choisi peut le recevoir, une fois qu'elle vous l'a montré en entier et que vous avez choisi Envoyer.
+- **Les menus de l'app au premier plan** : quand vous dites à José de faire une chose qu'elle n'a pas dans sa liste, les noms de ces menus, où peuvent se trouver ceux de vos documents, partent avec votre phrase vers le modèle
   de cet ordinateur, et vers lui seul. Jamais vers un service sur internet, ni par un autre programme. Rien n'en est gardé.
-- **Un mémo que vous demandez à José d'écrire** : va de lui aux Mémos sur cet ordinateur, et y est gardé comme les autres.
+- **Un mémo que vous demandez à José d'écrire** : va d'elle aux Mémos sur cet ordinateur, et y est gardé comme les autres.
 - **Une commande que vous gardez** : son nom, ce qu'elle fait, et l'heure ou l'écran qu'elle attend quand elle se lance toute seule. Aucun modèle
   n'est interrogé quand elle se lance.
 - **Vos mémos, messages et notifications** : José n'y cherche que si vous le permettez, un interrupteur pour chacun, éteint au départ, et seulement quand vous appuyez sur Chercher dans mes affaires. Ils sont lus sur cet ordinateur, à ce

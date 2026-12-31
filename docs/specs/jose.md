@@ -1,26 +1,28 @@
 # José
 
-José is the system's AI (Q-179): a name, not a character. This page is what the person sees of him and how the shell asks a model. The decisions are in ADR-0123, the rules in the
-cahier des charges § 6.15, the order of work in `docs/release/jose-plan.md`. What he can do is in `docs/specs/say.md`, what a service gets in `docs/specs/ask-services.md`.
+José is the system's AI (Q-179): a name and a face, not a character (Q-191, ADR-0126; `docs/design-system.md` 12.30). This page is what the person sees of her and how the shell asks a model. The decisions are in ADR-0123, the rules in the
+cahier des charges § 6.15, the order of work in `docs/release/jose-plan.md`. What she can do is in `docs/specs/say.md`, what a service gets in `docs/specs/ask-services.md`.
 
 **Needs the dedicated security review (R12)** before it is merged: the path to a model, the earlier questions, the text that goes with one.
 
-Files: `shell/jose/` (`Jose.qml` what he knows, `Jose.js` pure, `JosePanel.qml` what is drawn), `shell/search/` (`Models.qml` and `Models.js` where a text may go, `Asking.qml` one question
-at a time, `StepWords.qml` the words of an action), `shell/menubar/MenuBar.qml` (`joseButton`), `shell/overlay/Overlay.qml` (`josePanel`).
+Files: `shell/jose/` (`Jose.qml` what she knows, `Jose.js` pure, `JosePanel.qml` what is drawn), `shell/search/` (`Models.qml` and `Models.js` where a text may go, `Asking.qml` one question
+at a time, `StepWords.qml` the words of an action), `shell/menubar/MenuBar.qml` (`joseButton`), `shell/overlay/Overlay.qml` (`josePanel`), `ui/Grassfield/Ui/JosePortrait.qml` (her portrait, written by
+`branding/jose/build.py`), `apps/settings/qml/JosePage.qml` (Settings > José).
 
-## 1. His name in the menu bar
-- The word **José**, a status item, on by default (`menubar.showJose`; Settings > Menu Bar). A click opens the panel under it, another one folds it. Without the item the key still works (section 6), and
+## 1. Her face in the menu bar
+- Her symbol, `jose`, a status item named "José", on by default (`menubar.showJose`; Settings > José, or Menu Bar). A click opens the panel under it, another one folds it. Without the item the key still works (section 6), and
   the panel opens at the same place.
-- While an answer is awaited the horizon line moves under the name, and its accessible name says "José, waiting for an answer". Once an answer came with the panel folded, the bar reads
-  "José: answer ready" until the panel is opened. No banner, no sound, nothing that blinks. Under Reduce Motion the line stands still (`HorizonProgress`).
-- When the bar is short of room, "answer ready" is the first thing to go; the name and its line stay.
+- While an answer is awaited the horizon line moves under the symbol, and its accessible name says "José, waiting for an answer". Once an answer came with the panel folded, the words
+  "Answer ready" stand beside it until the panel is opened, and its accessible name says "José: answer ready". No banner, no sound, nothing that blinks. Under Reduce Motion the line stands still (`HorizonProgress`).
+- When the bar is short of room, "Answer ready" is the first thing to go; the symbol and its line stay.
 - At rest nothing runs: no timer, no request. The models are looked for when the panel opens.
 
 ## 2. The panel
 A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a click outside folds it, and it is never over the lock. `jose.panelWidth` wide, as tall as what it holds up to
 `jose.panelMaxHeight` and to the room of the display; past that the conversation scrolls and the last question comes to the top. Highland Mist, the form of every popover of the bar
 (`docs/design-system.md` 12.5). From the top:
-- **Who answers**, when there is a choice: the model of this computer, then Claude and Codex when they are turned on and signed in (`Models.destinations`). The choice is the person's, for the session.
+- **Her portrait and her name**, with the name of the model under it when only one can answer.
+- **Who answers**, beside the name when there is a choice: the model of this computer, then Claude and Codex when they are turned on and signed in (`Models.destinations`). The choice is the person's, for the session.
   **It never goes from this computer to a service without a press on that service** (its name here, or its row in Search), in this session. Without a model of this computer, nobody answers until then, even when one service alone is turned on:
   the panel shows its name and says that nothing goes there before it is chosen. When the chosen service is gone, the model of this computer answers in its place, the panel says so, and that service does not come back by itself.
   A Return pressed as the place changes sends nothing (`panel.alertArmMs`).
@@ -32,14 +34,14 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 
 | Case | What happens |
 |---|---|
-| No model, no service | A sentence says what is missing, with Open Settings…. The field cannot be typed in. |
+| No model, no service | A sentence says what is missing, with Open Settings…, which opens Settings > José. The field cannot be typed in. |
 | Return in the field | The question goes, or the actions are asked (section 4). The Return a dictation tool types at the end of its text is not the person's (`Dictation.qml`). |
 | Return in the empty field | The first button, except while an answer is awaited. It is never one that pastes. |
 | Esc | Stops the answer that is being written; else folds the panel. |
 | Another menu opens, or a click outside | The panel folds and the answer goes on. |
 | A notification comes | Its banner stands under the panel (`Popups.panelFoot`, `jose.bannerGap`), never over it. |
 | Hidden bar, full screen | The panel opens at the same place and the bar does not come with it. |
-| Several displays | The panel is on the display in use; the name and its state are in every bar. |
+| Several displays | The panel is on the display in use; her symbol and its state are in every bar. |
 | A password sheet is open | José does not open, and reads neither a selection nor a file (`SessionState.refusesUnderSheet`). The microphone closes. |
 | The screen locks | The panel folds and the answer that is being written stops ("Stopped when the screen was locked"). What was answered stays, behind the lock. |
 
@@ -59,7 +61,7 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 - **Ollama itself**: when another program holds its port (`LocalModel.by`: ssh, a container), the place reads "Through ssh, with …", what the row does not show whole is shown first, and what is the person's own goes
   nowhere.
 - **A kind nobody named goes nowhere.** A new use of a model starts by a line in this table.
-- **A service turned off** in Settings > Search is gone from the panel, from Search and from every list at once, and the answer it was writing stops; the rest does not depend on it (Q-178).
+- **A service turned off** in Settings > José is gone from the panel, from Search and from every list at once, and the answer it was writing stops; the rest does not depend on it (Q-178).
 - The way is read again right before the text leaves. When it is not the one that was said, nothing is sent, and the panel says where it would go now.
 - No API key is kept by Grassfield (Q-186).
 
@@ -68,7 +70,7 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
   Ask comes first unless the sentence has a word of an action. So does a sentence that came from the row Ask José of Search. Any other shows Ask alone. José never
   chooses in silence.
 - The list is shown, with "Nothing has changed yet.", then Run, Undo All and Keep…, as `docs/specs/say.md` section 4 says. Run answers once the list has been there for `panel.alertArmMs`.
-- What he cannot do is said, with Ask, which puts the same sentence as a question.
+- What she cannot do is said, with Ask, which puts the same sentence as a question.
 - A list of actions is no part of the conversation: a sentence that asks for actions is read alone, as it was measured, and nothing of the list goes with a later question.
 
 **From Search.** Its rows "Ask José" and "Tell José" are the same as before (`docs/specs/command-palette.md` section 3.8). Choosing one opens the panel with the sentence. It is asked at once when the row showed all of it and
@@ -83,7 +85,7 @@ where it goes; otherwise it waits in the field, for a Return.
   (`Jose.asText`): `grassfield-ask` keeps its rules, one process and one question.
 - When the whole needs more room than Ollama gives by itself, the room is asked for (8,192 to 32,768 tokens).
 
-## 6. His key, the voice, the selected text (ADR-0123 D-5, D-6)
+## 6. Her key, the voice, the selected text (ADR-0123 D-5, D-6)
 **The key** is Super+Shift+Space (Q-182), in the keys of `docs/specs/shortcuts.md`: the person can give another or turn it off. The panel is there as it goes down.
 - **A tap** opens the panel, or folds it.
 - **Held** for `jose.holdMs`, it opens the microphone of the person's dictation tool; let go of any of its keys, the tool writes in the field. Nothing is sent before Return, and the Return a tool types at the
@@ -102,7 +104,7 @@ tool has `jose.voiceWriteMs` to write. No wake word: it would need a microphone 
   such order, and none is known for Superwhisper or another tool. It is then told to stop, so that no microphone stays open, and may write where the keyboard is by then: the window behind, the lock. So may Hex when the key was let go before: its
   words are on their way. Not verified with a real tool.
 
-**The selected text** (`shell/jose/Selected.qml`): what is selected in the app in front, read once when José opens by his key. Not when he opens by a click in the bar, from Search or from an app.
+**The selected text** (`shell/jose/Selected.qml`): what is selected in the app in front, read once when José opens by her key. Not when she opens by a click in the bar, from Search or from an app.
 - **New since the last time**, it stands beside the question with its first words and their number. Backspace in the empty field, or its button, takes it off.
 - **The same as the last time**, it is offered ("Use the Selected Text"), because it may have nothing to do with the question.
 - A text a password manager marks is not read, and the panel says so. **Over a password manager nothing is read at all**: what is selected there with the mouse carries no mark. They are those of
@@ -120,7 +122,7 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
 
 | App | What José gets |
 |---|---|
-| Files | the one file that is selected, when he can read it |
+| Files | the one file that is selected, when she can read it |
 | Preview | the text that is selected, in a text or in a picture; else the file |
 | Terminal | what is selected; else what the last command said, which gets selected so that the person sees it (it needs the shell's marks, `docs/specs/terminal.md` TM19) |
 | Memos | what is selected; else the whole memo, selected |
@@ -139,7 +141,7 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
   another app is still the person's own, or a password (`Selected.seenKind`). Limit: Wayland does not say where a selection comes from, so a text selected in a memo and seen for the first time over another app is a selected text like any other;
   a service still gets it only once it was shown whole. Both notices say so.
 
-**A command he wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Copy the Command, Paste the Command.
+**A command she wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Copy the Command, Paste the Command.
 - **José never runs it.** It is pasted without its last line break, so Return stays the person's. Copy comes first, so it is the button of Return: pasted by a Return, a second one would run a command nobody read. And
   nothing is copied or pasted, there or elsewhere, before the answer has been there for `panel.alertArmMs`; the wait starts again when the first button changes, as the voice ends.
 - Paste is dimmed when the window it would go to has closed since the answer, or when there is none.
@@ -153,22 +155,22 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
 Measured with `qwen3.5:4b` on 2026-12-30, five questions, by hand: 4 of the 5 were commands; 3 of them stood apart, one came without its marks and can only be copied with its sentence.
 
 ## 8. An answer read aloud (ADR-0123 D-10; `shell/jose/Aloud.qml`, `Aloud.js`)
-Off as shipped: Settings > Search > José, **Read Answers Aloud** (`jose.readAloud`). It is offered once `spd-say` is there; without it the row gives the line that installs speech-dispatcher and a voice, two optional packages.
+Off as shipped: Settings > José, **Read Answers Aloud** (`jose.readAloud`). It is offered once `spd-say` is there; without it the row gives the line that installs speech-dispatcher and a voice, two optional packages.
 
-- **The voices of this computer**, those the person set for speech-dispatcher, in the language of the answer: French or English when its words say so, that of a translation, else the session's. Nothing is sent anywhere.
+- **The voices of this computer**, those the person set for speech-dispatcher: a woman's (`-t female1`, Q-191) where the synthesiser has one, in the language of the answer: French or English when its words say so, that of a translation, else the session's. Nothing is sent anywhere.
 - **Once the answer is whole**, sentence by sentence. The marks that lay a text out are not said, an address is said by its site, and a block of code is left to the screen.
-- **Only what José wrote**: never the text he was given, the passages he cites, or a list of actions.
+- **Only what José wrote**: never the text she was given, the passages she cites, or a list of actions.
 - **It stops at once**, in the middle of a word: Escape in the panel (before it folds), **Stop Reading** (the first button of the answer while it is said), another question, New Conversation, the microphone that opens, the switch, and the
-  lock. Folded, the panel lets him finish, and the menu bar's name says it to assistive technology.
+  lock. Folded, the panel lets her finish, and the menu bar's name says it to assistive technology.
 - **Not while the screen reader is on**: it says the answer already.
 - The text goes on the standard input of `spd-say`, never in its arguments, and no line begins with a sign: `!-!` would be an order to the voice system. When the voice fails, a sentence of the panel says so and the answer stays.
 - Limit: silence is asked of the voice system for whatever it is saying at that moment (`spd-say -S`), another program's sentence too.
 
 Verified on 2026-12-30 with speech-dispatcher 0.12.1 and espeak-ng 1.52 over a silent PipeWire output: a French and an English voice, one sentence after the other, silence 40 ms after it is asked. **Not verified**: how it sounds, on a real
-computer.
+computer, and the woman's voice, asked for since 2026-12-31: `spd-say`'s manual gives the option, and no synthesiser was run with it.
 
 ## 9. The person's own affairs: Look Through My Things (ADR-0123 D-11; `shell/jose/Affairs.qml`, `Affairs.js`, `affairs.py`)
-Off as shipped, one switch each in Settings > Search > José: memos (`jose.looksIn.memos`), messages (`jose.looksIn.messages`), notifications (`jose.looksIn.notifications`). With one of them on and a model of this computer, the panel has the
+Off as shipped, one switch each in Settings > José: memos (`jose.looksIn.memos`), messages (`jose.looksIn.messages`), notifications (`jose.looksIn.notifications`). With one of them on and a model of this computer, the panel has the
 button **Look Through My Things**. The calendar is not among them: the Agenda (ADR-0113) came with 1.0.0-rc21, and José does not read it yet.
 
 - **Only when the button is pressed.** They are read once. Nothing is indexed ahead, nothing is written, and what was read goes when the panel folds, when it is taken away, or when a switch is turned off. The passages that went with a question are part of
@@ -198,6 +200,7 @@ model, which changed nothing. The two others found none: "quand passe le plombie
 - `tests/unit/tst_jose.qml` (what goes with a question), `tests/unit/tst_models.qml` (the table, every pair of kind and destination).
 - `tests/shell/search_ask.sh`, `search_ask_service.sh`, `search_say.sh`, `search_say_menu.sh`: the real Search, José and curl against stand-ins: the way from a row to the panel, whole request bodies, the follow-up, the lock,
   the port held by another program, Run, Undo All, Keep.
+- `tests/shell/menubar_jose.sh`: the menu bar's item, at rest, waiting, and with an answer ready, whose words the bar counts in its width. `tests/unit/tst_settingsjose.qml`: her pane in Settings.
 - `tests/shell/jose_panel`: the panel in every state, at 1366 × 768; `JOSE_SHOTS=DIR` writes a picture of each.
 - `tests/shell/jose_key.sh`: the key, against stand-ins for wl-paste, the dictation tool and Ollama: a tap, a long press, a text that is new, one that is not, a password, and that nothing of them is in the log.
   `tests/shell/bindings_inprocess.sh`: what the binds send, with the shipped keys and with the person's own.
@@ -209,7 +212,7 @@ model, which changed nothing. The two others found none: "quand passe le plombie
   The menus: `tests/unit/tst_filesbrowser.qml`, `tst_previewedit.qml`, `tst_terminalwindow.qml`, `tst_memos.qml`.
 - `tests/shell/panel_exit_wiring.sh`, `tests/unit/tst_overlayblur.qml`, `tst_popupkinds.qml`: the popup's own rules.
 
-**Not verified:** the panel over a real Hyprland session (blur, several displays, a hidden bar), his key held there, Ask José… from the real apps (a text an app selects by itself must be taken by the compositor as the primary selection), a paste in a real terminal, Superwhisper, Hex and voxtype themselves, the messages of a real phone, the time it takes to open (95 % within 300 ms, Q-166), and a screen reader.
+**Not verified:** the panel over a real Hyprland session (blur, several displays, a hidden bar), her key held there, Ask José… from the real apps (a text an app selects by itself must be taken by the compositor as the primary selection), a paste in a real terminal, Superwhisper, Hex and voxtype themselves, the messages of a real phone, the time it takes to open (95 % within 300 ms, Q-166), and a screen reader.
 
 ## 10. Known limits, to be looked at after the 1.0
 - **A shell that starts again** forgets that a password manager was in front, and which text was a password or the person's own: a text selected there before is then a text like any other. A service still gets it only once it was shown whole.

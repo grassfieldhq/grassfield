@@ -7,7 +7,7 @@ import qs.jose
 import qs.search
 import qs.services
 
-// José's key on the REAL Jose, his panel, copied-text.sh and curl, against stand-ins for Ollama, wl-paste and the dictation tool (tests/shell/jose_key.sh). Prints
+// José's key on the REAL Jose, her panel, copied-text.sh and curl, against stand-ins for Ollama, wl-paste and the dictation tool (tests/shell/jose_key.sh). Prints
 // "jose-key: PASS" or the failures.
 ShellRoot {
     id: root

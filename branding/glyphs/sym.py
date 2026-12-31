@@ -116,9 +116,10 @@ def lines(f):
 BOLD=550 # from this weight on, a symbol that has a bold drawing uses it
 def load(px=24):
     """name -> its drawing for a size in pixels: the parts, and the parts of its bold drawing when it has one"""
-    S={}
+    S={};SM=dict(l.split('|') for l in lines('small')) if px==16 else {} # a symbol too fine for 16 px has a simpler drawing there
     for l in lines('symbols'):
-        n,d=l.split('|');assert n not in S,n;S[n]=dict(name=n,src=d)
+        n,d=l.split('|');assert n not in S,n;S[n]=dict(name=n,src=SM.get(n,d))
+    assert not set(SM)-set(S),set(SM)-set(S)
     GB=dict(l.split('|') for l in lines('bold'));CA={l.split()[0]:[float(v) for v in l.split()[1:]] for l in lines('frame')}
     assert not set(GB)-set(S),set(GB)-set(S)
     assert not set(CA)-set(S),set(CA)-set(S)

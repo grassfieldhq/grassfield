@@ -361,6 +361,8 @@ Window {
                     clearClipboardHistory.made().open();
                 }
             }};
+        case "jose":
+            return {file: "JosePage.qml", given: settings};
         case "notifications":
             return {file: "NotificationsPage.qml", given: settings, on: {appRequested: name => root.select(root.notificationAppPrefix + name)}};
         case "calm":

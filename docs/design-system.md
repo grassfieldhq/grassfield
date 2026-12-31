@@ -610,10 +610,8 @@ stopped, a timer's end, an incoming call) for `ongoing.momentMs` 4 s, one at a t
 (primary) at its end, at most `ongoing.callCapsuleMaxWidth` 416 wide, for as long as it rings; then its item in the bar has the caller's name beside its time, at most `ongoing.callNameMaxWidth` 160 wide. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
 never black, never a pill, never shaped round anything: the habit of glancing at what is going on, in Grassfield's form.
 
-**José** (ADR-0123, owner decision Q-181; `docs/specs/jose.md`). A word in the bar, not a glyph: the system's AI has a name and no face, no orb, no gradient, no sparkle. Its sign is the horizon line under the
-name (12.22), which moves while an answer is awaited; a word always says the same. Its panel is the one Popover form (12.10), `jose.panelWidth` 520 wide so that an answer reads at 65 to 75 letters a line, at most
-`jose.panelMaxHeight` 600 tall, `jose.padding` 14 inside. It hangs under the name and grows downwards, so the question stays in place while the answer comes; the field, its line and the buttons of the last answer never
-scroll away. Notification banners stand `jose.bannerGap` 6 under it.
+**José** (ADR-0123, ADR-0126, owner decisions Q-181 and Q-191; `docs/specs/jose.md`). Her symbol, `jose`, at the size and the weight of the status glyphs. Its horizon line (12.22), under it, moves while an answer is awaited; the words "Answer ready" beside
+it say that one came, and her accessible name always says the same. Her panel is described in 12.30.
 
 ### 12.6 Menus and context menus
 Mist menu class, radius 12, rows 24 px, highlight radius 7 in `accent` with `accentText`, shortcuts right-aligned (⌘
@@ -1068,6 +1066,18 @@ What Discover is entered by (Q-143, ADR-0107; `apps/store/qml/CategoryMosaic.qml
   colours stay the window's.
 - **The cards of facts** and the Updates page's card are quiet groups (`groupFill`); Increase Contrast outlines them, as a group of Settings.
 
+### 12.30 José
+The system's AI has a name and a face (owner decisions Q-179, Q-181 and Q-191; ADR-0123, ADR-0126; `docs/specs/jose.md`): a woman with a pink headscarf, its knot on the side, and gold hoops. One person, two drawings.
+
+- **The portrait** (`JosePortrait`, `branding/jose/build.py`): from the front, on the app icons' tile, on sage in the light appearance and on the brand's green in the dark one. `jose.portraitSize` 44 at the head of her panel, `jose.portraitLargeSize` 88 beside
+  the heading of her pane in Settings and at the head of her page in Help, never under `jose.portraitMinSize` 32. Always whole: never cropped to the face, tinted, dimmed, turned, drawn on another ground or used as a button.
+- **The symbol** (`jose`, Grassfield Glyphs): her silhouette, in the colour of the text around it. It stands for José wherever a symbol does: the menu bar, Search, Help, the sidebar of Settings, the rows that ask her something. It is the one solid among the
+  line symbols (ADR-0122); at 16 px it has a drawing of its own.
+- **A face, not a character.** She never speaks in the first person, and the portrait has one expression and does not move. Her state is the horizon line and a word. No orb, no gradient, no sparkle, no picture beside each answer.
+- **Her panel** is the one Popover form (12.10), `jose.panelWidth` 520 wide so that an answer reads at 65 to 75 letters a line, at most `jose.panelMaxHeight` 600 tall, `jose.padding` 14 inside. At its head the portrait, "José" in the Title role and, under it,
+  the model that answers in Callout, or beside it the choice between them; the tools at the end. It hangs under her symbol and grows downwards, so the question stays in place while the answer comes; the field, its line and the buttons of the last answer
+  never scroll away. Notification banners stand `jose.bannerGap` 6 under it.
+
 ## 13. Words
 
 Interface words are part of the design (cahier R-4.8.5). FR / EN:
@@ -1106,7 +1116,7 @@ column are not shown any more. `tests/ci/ui_names.py` (`HOUSE`) refuses those th
 
 | Thing | French | English | Not |
 |---|---|---|---|
-| The system's AI (Q-179) | José ; Demander à José, Dire à José | José; Ask José, Tell José | l'assistant, l'IA ; never the name of the model or of the service that answers, which is said beside it |
+| The system's AI (Q-179), "she" (Q-191) | José ; Demander à José, Dire à José ; « elle » | José; Ask José, Tell José; "she" | l'assistant, l'IA ; never the name of the model or of the service that answers, which is said beside it |
 | A program | app | app | application (but the folder « Applications » of the disk keeps its name) |
 | Sleep | mettre en veille, la veille, la mise en veille | sleep | suspendre l’activité, suspension |
 | Open and close a session | ouvrir / fermer la session, l’ouverture de session | log in, log out | se connecter, déconnexion |
