@@ -325,8 +325,10 @@ Singleton {
     }
 
     // The same for anything that opens a window or a panel (a notice of the shell clicked in the Feed).
-    function runAfterLayer(namespace: string, run: var): void {
-        pendingActivation = {toplevel: null, namespace: namespace, members: null, run: run};
+    // `expected`: the shell has just asked for that surface, so it may be mapped after this call: its `closelayer` is waited for, even
+    // when its `openlayer` has not come (a late compositor said both long after dock.menuLayerWait, and the window was refused).
+    function runAfterLayer(namespace: string, run: var, expected = false): void {
+        pendingActivation = {toplevel: null, namespace: namespace, members: null, run: run, expected: expected};
         layerWaitTimer.restart();
     }
 
@@ -360,8 +362,8 @@ Singleton {
     // The surfaces mapped now, by namespace (openlayer and closelayer events). Whether something that waits for one of them to go
     // waits once more when its timer fires for the `round`th time (LayerWait.js).
     property var openLayers: Object.create(null)
-    function waitsForLayer(namespace: string, round: int): bool {
-        return LayerWait.waitsMore(root.openLayers, namespace, round);
+    function waitsForLayer(namespace: string, round: int, expected = false): bool {
+        return LayerWait.waitsMore(root.openLayers, namespace, round, expected);
     }
 
     Timer {
@@ -369,7 +371,8 @@ Singleton {
         property int round: 0
         interval: Tokens.dockMenuLayerWait
         onTriggered: {
-            if (root.waitsForLayer(root.pendingActivation ? root.pendingActivation.namespace : "", ++layerWaitTimer.round))
+            const p = root.pendingActivation;
+            if (root.waitsForLayer(p ? p.namespace : "", ++layerWaitTimer.round, p !== null && p.expected === true))
                 layerWaitTimer.start();
             else
                 root.runPendingActivation();

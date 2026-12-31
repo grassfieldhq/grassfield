@@ -3155,7 +3155,7 @@ Scope {
                                             const clicked = tile.modelData;
                                             FocusReturn.skip();
                                             Popups.close();
-                                            Compositor.runAfterLayer("grassfield-overlay", () => Popups.withPointer(true, () => root.activateItem(clicked, true)));
+                                            Compositor.runAfterLayer("grassfield-overlay", () => Popups.withPointer(true, () => root.activateItem(clicked, true)), true);
                                             return;
                                         }
                                         if (tile.menuByHold)
