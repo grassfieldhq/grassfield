@@ -203,6 +203,7 @@ private:
         QList<QByteArray> before; // the file, as it was
         QList<QMap<QString, FakeVault::Kept>> vaults; // the Vault, as it was
         QMap<QString, QByteArray> written; // login -> what a run wrote here that ended before it could say so
+        QHash<QString, Entry> listed; // the items as the app saw them last (it looks just before it gives a new name, and a browser may still save in between)
         QSet<QString> left; // the names that logins had here before they got another one, until a run tells
     };
     struct Save
@@ -245,6 +246,7 @@ private:
         one.sync = std::make_unique<Sync>(&one.vault, one.folder + QStringLiteral("/state"));
         one.sync->now = [this, &one] { return m_time + one.late; };
         one.sync->moveToTrashFails = kind.trash ? 0 : 1;
+        one.listed.clear();
     }
     void tick(Device &one)
     {
@@ -390,6 +392,12 @@ private:
         for (int i = 6 + m_random.bounded(5); i > 0; --i)
             remove(one);
     }
+    void list(Device &one)
+    {
+        one.listed.clear();
+        for (auto kept = one.vault.kept.cbegin(); kept != one.vault.kept.cend(); ++kept)
+            entryOf(kept->item, &one.listed[kept.key()]);
+    }
     // As the app does: another item, the old one goes, and the synchronisation hears of it.
     void rename(Device &one)
     {
@@ -397,6 +405,11 @@ private:
         const QString id = pick(one);
         if (id.isEmpty())
             return;
+        // (a browser saves one just before, which the app has not seen)
+        if (kind.names && m_random.bounded(3) == 0) {
+            saveNow(one, one.vault.kept.value(id).item.attributes.value(QStringLiteral("site")));
+            tick(one);
+        }
         const FakeVault::Kept old = one.vault.kept.value(id);
         const QString user = QStringLiteral("bob%1").arg(m_random.bounded(2));
         const Attributes attributes = loginAttributes(old.item.attributes.value(QStringLiteral("site")), user);
@@ -414,7 +427,10 @@ private:
         one.vault.kept.remove(id);
         Entry entry, before;
         entryOf(old.item, &before);
+        if (kind.names && !kind.plain)
+            before = one.listed.value(id, before);
         entryOf(one.vault.kept.value(now).item, &entry);
+        list(one);
         one.sync->moved(before, entry, !password.isEmpty());
         // (for whoever has the old name, it is gone; the new one has its password)
         const QString was = nameOf(old.item.attributes);
@@ -476,8 +492,8 @@ private:
     // What the programs do -------------------------------------------------------------------
 
     // Somebody deleted the login who knew this password, or a later one, or one that had replaced it in an entry. (Another program does not say what it
-    // knew: all that was there, for it.) Where logins get another name, those of a site are one. `orRenamed`: or gave it another name, with the password that they
-    // knew: it is the password then, when that came later, and the other one is in the history.
+    // knew: all that was there, for it.) Where logins get another name, those of a site are one. `orRenamed`: or gave it another name, with the one that they knew,
+    // on a device that did not have this one: it is the password then, when that came later, and the other one is in the history.
     bool wasDeleted(const QByteArray &password, bool orRenamed = false) const
     {
         const auto loginOf = [this](const QString &name) { return kind.renames ? name.section(QLatin1Char(' '), 0, 0) : name; };
@@ -499,7 +515,7 @@ private:
             }
         }
         for (auto name = m_deletions.cbegin(); name != m_deletions.cend(); ++name) {
-            if (loginOf(name.key()) == login && std::any_of(name->cbegin(), name->cend(), [&](const Deletion &one) { return (!one.renamed || (orRenamed && one.time >= time)) && (one.phone ? one.time >= time : one.seen.intersects(over)); }))
+            if (loginOf(name.key()) == login && std::any_of(name->cbegin(), name->cend(), [&](const Deletion &one) { return (!one.renamed || (orRenamed && one.time >= time && !one.seen.contains(password))) && (one.phone ? one.time >= time : one.seen.intersects(over)); }))
                 return true;
         }
         return false;
@@ -742,8 +758,10 @@ private:
             end(one, *ended);
         else if (!stopped)
             one.written.clear();
-        if (!ended && !stopped && report.problem == Sync::Problem::None)
+        if (!ended && !stopped && report.problem == Sync::Problem::None) {
             one.left.clear();
+            list(one);
+        }
         const QMap<QString, QByteArray> left = ended ? logins(one) : QMap<QString, QByteArray>();
         for (auto it = left.cbegin(); it != left.cend(); ++it) {
             if (*it != had.value(it.key()) && it.key() != during + QStringLiteral(" ana"))
@@ -1140,8 +1158,8 @@ private:
 };
 
 // Rounds where one rule of the synchronisation is needed that few others ask for.
-constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788, 310095}, kFoundPlain[] = {700079, 4001575, 5500288, 10000394, 10001598, 10003196, 11001444, 11001465, 20261326}, kFoundNames[] = {40033, 40035, 40112, 40157},
-                  kFoundPlainNames[] = {40008, 40241, 40247, 40589};
+constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788, 310095}, kFoundPlain[] = {700079, 4001575, 5500288, 10000394, 10001598, 10003196, 11001444, 11001465, 20261326}, kFoundNames[] = {90010, 90047, 90099, 90326},
+                  kFoundPlainNames[] = {90018, 90090, 90145, 90172};
 constexpr int kRounds = 150, kRestores = 40, kFewest = 25;
 constexpr qint64 kLong = 30'000; // ms
 

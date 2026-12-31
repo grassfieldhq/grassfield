@@ -421,8 +421,9 @@ QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret)
             }
         }
         here.lost = !here.altered && !found && (pair.unfit || (m_plain && secret.isEmpty())) && (earlier || grassfield::apps::keptByText(secret));
-        // (the state of rc22 says another name of one that a person saved too, and then nothing in the file explains it)
-        if (here.moved && pair.itemChanged == Pair::kRenamed && !here.altered && !found && !here.lost)
+        // (the app gave it another name, and nothing in the file says its password: it was saved just before, which the app had not seen, or in that very second. The
+        // state of rc22 says another name of any that a person saved.)
+        if (here.moved && !here.altered && !found && !here.lost)
             return secret;
         // What the file has now is as good as anything then. And a new name alone does not bring an older password back.
         here.behind = here.moved && own != m_logins.constEnd() && own->changed > pair.entryChanged && kdbx::field(*own->entry, kdbx::kPassword) != out;

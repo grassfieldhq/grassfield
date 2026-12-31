@@ -204,7 +204,7 @@ login of its own. The Vault does not hold the file's password when the file is j
 | An empty password in such a Vault | It is what the Vault left of one: the file's takes its place, or stays in the file alone |
 | The keyring of an earlier day, of such a Vault | What it made of any password that the entry had is no change |
 | Another device gives a login a new user name, and its password is one that this Vault would change | The Vault keeps the user name and the password that it has. Saved here again under that name, it is a new login: the other one stays as the file says it |
-| A new user name, given here by the app, and a later password in the file | The name goes to the file, the password stays. Saved again under the new name since, it is a password like any other: the later one wins |
+| A new user name, given here by the app, and a later password in the file | The name goes to the file, the password stays. Saved again under the new name since, or under the old one just before the app gave the new one, it is a password like any other: the later one wins |
 | The Vault has a password now | What it could not keep comes from the file, and what it had changed is put right |
 
 **What "Delete" is for**: the logins that the question on the window counted at the moment of the answer, and no other. The state says which they are. The Vault or the file may be another one by then, or another run may have asked about more: a login that is there again stays, and
