@@ -10,6 +10,7 @@
 #include "Minimize.hpp"
 #include "Titlebar.hpp"
 #include "TopClamp.hpp"
+#include "core/AreaFollow.hpp"
 #include "core/DesktopFocus.hpp"
 #include "core/Minimize.hpp"
 #include "core/TitlebarLayout.hpp"
@@ -90,16 +91,6 @@ namespace gf::tiler {
         struct SFreshOutput {
             std::string name;
             uint64_t    due = 0;
-        };
-
-        // TL42: an output's box and its work area (the output minus its reserved area) as its last frame saw them.
-        struct SWorkArea {
-            std::string output;
-            CBox        whole = {};
-            CBox        work  = {};
-            CBox        was = {};          // the area before the change that is awaited or going on
-            uint64_t    changedAt = 0;     // 0: carried, or never changed
-            bool        pending   = false; // the tiles follow once it is still
         };
 
         // The release of one of Hyprland's moves, handled once Hyprland ended the drag (TL16).
@@ -221,8 +212,7 @@ namespace gf::tiler {
 
             bool                             ready = false;
             bool                             relayoutPending = false;
-            std::vector<SWorkArea>           areas;          // TL42: each output's work area as its last frame saw it
-            uint64_t                         followUntil = 0; // TL42: the person changed the Dock's or the menu bar's place: tiles follow until then
+            areaFollow::Follower             areaFollower;    // TL42: when the tiles follow a work area that the person changed
             SP<CEventLoopTimer>              followTimer;     // the new area has settled (code of this library: removed in stop())
             bool                             gatherPending   = false; // an output went away: windows left off every output come back (D67)
             std::vector<tiling::Display>     gone;      // the outputs that went away, the latest last (TL41)
@@ -1660,25 +1650,12 @@ namespace gf::tiler {
             st().later.schedule([] { gf::guarded("tiling after events", [] { afterEvents(); }); });
         }
 
-        // TL42. Hyprland says nothing when an output's reserved area changes, but a frame always follows: each frame compares the
-        // area with the one of the frame before. While the person's change is awaited (tiles_follow), a change is carried once the
-        // area has been still for kAreaSettleMs (a slider that is dragged, a Dock that goes from an edge to another). Any other
-        // change (the one Dock that goes to the display in use, the shell away for a moment) moves nothing (TL1).
-        constexpr uint64_t kAreaFollowMs = 2000; // after the setting's change: the Dock's surface follows within a frame or two
-        constexpr uint64_t kAreaSettleMs = 120;
-
+        // TL42 (core AreaFollow): an announced change of the work area is still: the tiles of its output follow it.
         void areasSettled() {
-            auto& s = st();
-            std::vector<std::pair<PHLMONITOR, CBox>> changed;
-            for (auto& area : s.areas) {
-                if (!std::exchange(area.pending, false))
-                    continue;
-                area.changedAt = 0;
-                if (const auto m = monitorByName(area.output))
-                    changed.emplace_back(m, area.was);
+            for (const auto& change : st().areaFollower.settled()) {
+                if (const auto m = monitorByName(change.output))
+                    carryTiles(m, toCBox(change.was));
             }
-            for (const auto& [m, was] : changed)
-                carryTiles(m, was);
         }
 
         void armFollowTimer() {
@@ -1690,39 +1667,12 @@ namespace gf::tiler {
                     std::nullopt, [](const SP<CEventLoopTimer>& /*self*/, void* /*data*/) { gf::guarded("tiling work area", [] { areasSettled(); }); }, nullptr);
                 g_pEventLoopManager->addTimer(s.followTimer);
             }
-            s.followTimer->updateTimeout(std::chrono::milliseconds(kAreaSettleMs));
+            s.followTimer->updateTimeout(std::chrono::milliseconds(areaFollow::kSettleMs));
         }
 
         void areaFrame(const PHLMONITOR& m) {
-            if (!m)
-                return;
-            auto&      s      = st();
-            const CBox work   = m->logicalBoxMinusReserved();
-            const CBox whole  = m->logicalBox();
-            const auto seen   = std::ranges::find(s.areas, m->m_name, &SWorkArea::output);
-            if (seen == s.areas.end()) {
-                s.areas.push_back(SWorkArea{.output = m->m_name, .whole = whole, .work = work});
-                return;
-            }
-            if (seen->work == work && seen->whole == whole)
-                return;
-            const bool sameOutput = seen->whole == whole; // else its mode, scale or place changed: not the Dock's doing (TL11, TL41)
-            const CBox was        = std::exchange(seen->work, work);
-            seen->whole           = whole;
-            if (!sameOutput) {
-                seen->pending   = false;
-                seen->changedAt = 0;
-                return;
-            }
-            const auto now = nowMs();
-            // A change that goes on is carried from where it began: a Dock that goes from an edge to another leaves one, then takes the other.
-            if (!seen->pending && (seen->changedAt == 0 || now - seen->changedAt > kAreaFollowMs / 2))
-                seen->was = was;
-            seen->changedAt = now;
-            if (now < s.followUntil) {
-                seen->pending = true;
+            if (m && st().areaFollower.frame(m->m_name, toRect(m->logicalBox()), toRect(m->logicalBoxMinusReserved()), nowMs()))
                 armFollowTimer();
-            }
         }
 
         // The shell's menu bar layer, whose exclusive zone is the top reserved area the clamp and the work area read.
@@ -2549,8 +2499,7 @@ namespace gf::tiler {
                 g_pEventLoopManager->removeTimer(s.freshTimer);
             s.freshTimer.reset();
         }
-        s.areas.clear();
-        s.followUntil = 0;
+        s.areaFollower.clear();
         if (s.followTimer) {
             if (g_pEventLoopManager)
                 g_pEventLoopManager->removeTimer(s.followTimer);
@@ -3683,17 +3632,7 @@ namespace gf::tiler {
 
     void followArea() {
         auto& s = st();
-        if (!s.ready)
-            return;
-        const auto now = nowMs();
-        s.followUntil  = now + kAreaFollowMs;
-        bool pending   = false;
-        for (auto& area : s.areas) { // the Dock's surface may have been first
-            if (area.changedAt != 0 && now - area.changedAt < kAreaFollowMs / 2)
-                area.pending = true;
-            pending = pending || area.pending;
-        }
-        if (pending)
+        if (s.ready && s.areaFollower.announced(nowMs()))
             armFollowTimer();
     }
 

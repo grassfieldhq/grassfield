@@ -498,7 +498,7 @@ Hyprland's own `cursorpos`, which is also how the key and Search find it without
 ## Amendment 2026-12-31: tiles follow the Dock and the menu bar (additive)
 ADR-0036 D79 (docs/specs/tiling.md TL42). Feature `tiling-follow`, last in the list, only with `window-tiling` and `tiling-arrange`.
 - Verb `tiles_follow()`, without an argument: the person has just changed a setting of the Dock or of the menu bar that can change an
-  output's reserved area. For 2 s, the tiled windows of an output whose area changes follow it. Nothing is returned; the event `tiling`
+  output's reserved area. For 5 s, and 5 s more after each change, the tiled windows of an output whose area changes follow it. Nothing is returned; the event `tiling`
   (reason `relaid`) follows when a window moved. Sent again, it only awaits longer. It names no window and no size: the plugin reads the area
   itself.
 - The shell sends it with the change, never for the values it reads at its start.

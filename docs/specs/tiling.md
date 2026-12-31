@@ -598,8 +598,8 @@ Each requirement says what is built. The payloads and the token values are fixed
   while the Dock hides was left under it once the Dock stayed, and one filled above the Dock kept the empty strip once it hid. The
   settings that count: hide automatically, position, size, form, all displays, the values of each display, and the menu bar's hiding.
   The shell says `tiles_follow()` with the change (feature `tiling-follow`; never for the values read at its start), which awaits a new
-  work area for 2 s. The plugin compares, at each frame of an output, the area with the one of the frame before (Hyprland says nothing,
-  TL1); once it has been still for 120 ms, the tiles of that output follow it, both ways. A side that its place, its zone or its
+  work area for 5 s, and 5 s more after each change of it (a Dock that takes its place in steps, on a busy computer, is followed to the last one). The plugin compares, at each frame of an output, the area with the one of the frame before (Hyprland says nothing,
+  TL1); once it has been still for 120 ms (core `AreaFollow`), the tiles of that output follow it, both ways. A side that its place, its zone or its
   extension puts on the area's edge goes to the new edge, wherever it is (a Dock that goes from the bottom to a side leaves one edge, then takes
   the other); a side between two tiles keeps its share of the span, by whole grid steps and the gap unchanged, so that a shared edge the
   person moved (TL30) keeps its proportion; the side an edge double-click left alone (TL20) keeps its place (core `outerSides`, `carriedFrame`). A
@@ -607,7 +607,7 @@ Each requirement says what is built. The payloads and the token values are fixed
   stage and a locked session wait as after a margins change (TL2), and a full-screen or minimized window takes its zone in the new area when it
   comes back. A Split View has the whole output and does not move; a Free window is not touched. Without the plugin nothing follows.
   An output whose mode, scale or place changes at the same time is not concerned.
-- **Tests.** `TilingTest.cpp` (validation, 8 zones at every scale of TL3, spans, records on a changed or removed layout, a display that
+- **Tests.** `AreaFollowTest.cpp` (TL42: when), `TilingTest.cpp` (validation, 8 zones at every scale of TL3, spans, records on a changed or removed layout, a display that
   returns), `ParserFuzzTest.cpp` (the `layouts` verb), a unit suite for the editor's split and merge, `tests/compositor/tiling.sh` (drag
   with Shift, the strip, unplug and replug, unload with the strip shown), `lock_surfaces.sh`, the soak. The shared edge's gate (ADR-0036
   D34 final) is measured with 8 windows.
