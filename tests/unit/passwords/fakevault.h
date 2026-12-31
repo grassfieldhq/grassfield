@@ -2,6 +2,7 @@
 #pragma once
 
 #include "vault.h"
+#include "vaulttext.h"
 
 #include <QCoreApplication>
 
@@ -23,6 +24,7 @@ public:
     {
         Item item;
         QByteArray secret;
+        QByteArray was; // as it was saved, whatever the Vault made of it since
     };
     QMap<QString, Kept> kept;
     bool locked = false, text = false; // `text`: a Vault without a password
@@ -40,14 +42,29 @@ public:
     {
         for (auto it = kept.begin(); it != kept.end(); ++it) {
             if (it->item.attributes == attributes) {
-                it->secret = secret;
+                it->secret = it->was = secret;
                 it->item.changed = ++last;
                 return it.key();
             }
         }
         const QString id = QStringLiteral("/item/%1").arg(++last);
-        kept.insert(id, {{id, attributes, s(label), last, false, last}, secret});
+        kept.insert(id, {{id, attributes, s(label), last, false, last}, secret, secret});
         return id;
+    }
+    // The next session: what a Vault without a password makes of its secrets (tests/integration/passwords_vault.sh has the real one do it, in the same session too,
+    // where it reads its file again once another secret was saved). False: one of them
+    // was on two lines when its file was written, and the whole file is refused.
+    bool nextSession()
+    {
+        if (!text)
+            return true;
+        if (std::any_of(kept.cbegin(), kept.cend(), [](const Kept &one) { return one.secret.trimmed().contains('\n') || one.secret.startsWith('\n'); })) {
+            kept.clear();
+            return false;
+        }
+        for (Kept &one : kept)
+            one.secret = grassfield::apps::readByText(one.secret);
+        return true;
     }
     // A keyring that was made again gives the numbers of the one before to others.
     void renumber(const QStringList &ids)
@@ -123,7 +140,7 @@ public:
         log.append(s("set ") + id);
         later([this, id, secret, done] {
             if (next == Result::Ok) {
-                kept[id].secret = secret;
+                kept[id].secret = kept[id].was = secret;
                 kept[id].item.changed = ++last;
             }
             if (meanwhile)

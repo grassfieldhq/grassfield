@@ -106,8 +106,8 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   à la corbeille une fois le code ajouté ; une image que vous collez reste dans le presse-papiers, et dans son historique s'il est activé, jusqu'à ce que vous l'y supprimiez.
   Si vous activez « Entre vos appareils » (éteint d'origine), un fichier KeePass, dans le dossier que vous choisissez, contient aussi les mots de passe de vos sites,
   chiffrés avec un mot de passe que vous choisissez. Grassfield ne l'envoie nulle part : c'est le programme qui transporte ce dossier qui le fait, et qui obtient le
-  fichier ne l'ouvre qu'avec son mot de passe. Ce dernier reste dans le Coffre. L'app retient où sont le fichier et les copies laissées à côté, et quand les
-  choses ont changé, sans nom d'utilisateur, site ni mot de passe, et garde le fichier chiffré tel qu'il était avant sa dernière modification. Désactivé, cela
+  fichier ne l'ouvre qu'avec son mot de passe. Ce dernier reste dans le Coffre. L'app retient où sont le fichier et les copies laissées à côté, quand les
+  choses ont changé et quelles entrées ont un mot de passe avec un « \ » ou une espace au début dans un Coffre sans mot de passe, qui change ceux-là, ou y ont un autre nom d'utilisateur que dans le fichier, sans nom d'utilisateur, site ni mot de passe, et garde le fichier chiffré tel qu'il était avant sa dernière modification. Désactivé, cela
   disparaît, et le fichier reste jusqu'à ce que vous le supprimiez.
 - **Terminal** : les dossiers et les noms des onglets de ses fenêtres ouvertes, pour les rétablir ; une fenêtre que vous fermez ne laisse
   rien. Le texte des volets, seulement si vous activez « Rétablir aussi le texte » dans les réglages du Terminal (éteint d'origine).

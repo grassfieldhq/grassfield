@@ -9,6 +9,10 @@ Format: one section per version, newest first.
 - **José has a face.** The system's AI is a woman with a headscarf. Her symbol takes the place of the word in the menu bar, with "Answer ready" beside it when an answer waits, and it marks her everywhere: Search, Help, Settings. Her portrait is
   at the head of her panel and of her page in Help. She has her own page in Settings, José, with all that concerned her in Search; your choices are kept. An answer read aloud asks for a woman's voice, when your computer has one. She bears the
   name of a mother, and About Grassfield says so. Nothing new is read, kept or sent (Q-191, ADR-0126, `docs/specs/jose.md`).
+- **Passwords between your devices, when the Vault has no password** (as Omarchy makes it). Such a Vault changes a password that holds `\` or starts with a space at the next login or before, and with a `\n` in one, two more
+  passwords saved are enough for gnome-keyring to refuse the whole Vault at a login: every password in it is out of reach until its file is repaired by hand. Grassfield wrote the passwords of the shared file there as they were. It leaves these in the file now, and "Between Devices…" says how many
+  there are. What the Vault made of one is no longer sent to your other devices as if you had changed it, and is put right once the Vault has a password. Two things stay: what an earlier version had already written in
+  such a Vault, and what a browser saves there itself. A Vault with a password has neither defect.
 
 ## 1.0.0-rc23 (release candidate, 2026-12-31)
 
