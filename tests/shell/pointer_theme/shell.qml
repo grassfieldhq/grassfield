@@ -25,6 +25,7 @@ ShellRoot {
     property var failures: []
     property int step: -1
     property double deadline: 0
+    property double statusDeadline: 0
     property var wait: null
     property double t0: 0
     property string out: ""
@@ -82,7 +83,14 @@ ShellRoot {
         killMs: 1500
     }
 
-    function statusJson(next: var): void {
+    // The status file, once it says `state`. The shell writes it in the background, after the state it tells of: on a slow disk it is not there yet when the
+    // theme is ready. After 5 s the last one read goes to `next`, which fails on it.
+    function statusJson(state: string, next: var): void {
+        root.statusDeadline = Date.now() + 5000;
+        root.readStatus(state, next);
+    }
+
+    function readStatus(state: string, next: var): void {
         root.run(["sh", "-c", "cat \"$1\" 2>/dev/null; exit 0", "sh", root.status], function () {
             let parsed = {};
             try {
@@ -90,7 +98,10 @@ ShellRoot {
             } catch (e) {
                 parsed = {};
             }
-            next(parsed);
+            if (parsed.state !== state && Date.now() < root.statusDeadline)
+                root.readStatus(state, next);
+            else
+                next(parsed);
         });
     }
 
@@ -111,7 +122,7 @@ ShellRoot {
         function () {
             root.check("burst: the builder ran once, with the last colours", root.count("start") === 1 && root.lines()[0] === "start #ffeedd #112233");
             root.check("burst: command is argv without a shell", theme.lastCommand[0] === "setsid" && theme.lastCommand[1] === "bash" && theme.lastCommand.indexOf("--fill") > 0 && theme.lastCommand[theme.lastCommand.indexOf("--fill") + 1] === "#112233");
-            root.statusJson(parsed => {
+            root.statusJson("ready", parsed => {
                 root.check("burst: status ready for those colours", parsed.state === "ready" && parsed.outline === "#ffeedd" && parsed.fill === "#112233");
                 root.advance();
             });
@@ -148,7 +159,7 @@ ShellRoot {
         },
         function () {
             root.check("failure: not retried while the colours stay", theme.started === root.mark);
-            root.statusJson(parsed => {
+            root.statusJson("failed", parsed => {
                 root.check("failure: status failed with the reason", parsed.state === "failed" && parsed.reason === "cursors: rsvg-convert not found" && parsed.fill === "#ff0000");
                 root.advance();
             });
@@ -201,7 +212,7 @@ ShellRoot {
         },
         function () {
             root.check("reset: nothing left to remove, no second removal", theme.removals === 1);
-            root.statusJson(parsed => {
+            root.statusJson("default", parsed => {
                 root.check("reset: status default", parsed.state === "default");
                 root.advance();
             });
