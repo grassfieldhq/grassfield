@@ -204,7 +204,6 @@ private:
         QList<QMap<QString, FakeVault::Kept>> vaults; // the Vault, as it was
         QMap<QString, QByteArray> written; // login -> what a run wrote here that ended before it could say so
         QHash<QString, Entry> listed; // the items as the app saw them last (it looks just before it gives a new name, and a browser may still save in between)
-        QSet<QString> left; // the names that logins had here before they got another one, until a run tells
     };
     struct Save
     {
@@ -352,9 +351,6 @@ private:
                 user = kept.item.attributes.value(QStringLiteral("user"));
         }
         const Attributes attributes = loginAttributes(site, user);
-        // (another login under a name that one had a moment ago takes its place: known, and not looked at here yet; docs/release/1.0-plan.md, § 2)
-        if (kind.names && one.left.contains(nameOf(attributes)))
-            return;
         const QByteArray before = logins(one).value(nameOf(attributes));
         // (somebody may leave out what such a Vault would, on any device a space at the start)
         const QByteArray without = kind.plain && !grassfield::apps::keptByText(before) && (before.startsWith(' ') || !one.vault.text) ? grassfield::apps::readByText(before) : QByteArray();
@@ -434,7 +430,6 @@ private:
         one.sync->moved(before, entry, !password.isEmpty());
         // (for whoever has the old name, it is gone; the new one has its password)
         const QString was = nameOf(old.item.attributes);
-        one.left.insert(was);
         m_deletions[was].append({m_time + one.late, one.seen.value(was), false, true});
         m_saves[nameOf(attributes)].append({one.vault.kept.value(now).was, one.vault.kept.value(now).item.changed, false, password.isEmpty()});
         saw(one);
@@ -759,7 +754,6 @@ private:
         else if (!stopped)
             one.written.clear();
         if (!ended && !stopped && report.problem == Sync::Problem::None) {
-            one.left.clear();
             list(one);
         }
         const QMap<QString, QByteArray> left = ended ? logins(one) : QMap<QString, QByteArray>();
@@ -1158,8 +1152,8 @@ private:
 };
 
 // Rounds where one rule of the synchronisation is needed that few others ask for.
-constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788, 310095}, kFoundPlain[] = {700079, 4001575, 5500288, 10000394, 10001598, 10003196, 11001444, 11001465, 20261326}, kFoundNames[] = {90010, 90047, 90099, 90326},
-                  kFoundPlainNames[] = {90018, 90090, 90145, 90172};
+constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788, 310095}, kFoundPlain[] = {700079, 4001575, 5500288, 10000394, 10001598, 10003196, 11001444, 11001465, 20261326}, kFoundNames[] = {90010, 90047, 90099, 90326, 121081, 122763, 123157, 123597, 50478},
+                  kFoundPlainNames[] = {90018, 90090, 90145, 90172, 124233, 124824, 64460};
 constexpr int kRounds = 150, kRestores = 40, kFewest = 25;
 constexpr qint64 kLong = 30'000; // ms
 

@@ -17,6 +17,8 @@ The drop, asked for by the owner (Q-190, Q-191: an exception to "no new feature 
 - **Windows brought side by side join.** A bridge of Mist forms between them; let go, and they take the same height, move together by a small tab above them, go to the Dock together and come back together. Pull one away and it is
   free again. The tab and the Window menu also set them out in columns, around a main window or in a grid, and keep them in a mise en place. Settings › Desktop & Dock turns it off (ADR-0036 D80, `docs/specs/tiling.md` TL43, TL44).
 - **A window that moves leaves nothing behind.** A thread of its shadow could stay above the place it had left (`docs/specs/compositor.md`).
+- **Passwords between your devices**: when you give a login another user name in Passwords, and another login is then saved under the name of before, both stay. The second one used to take the place of the first on every device. And a login that you delete no longer takes away, on
+  every device, one that had just got another name.
 
 ## 1.0.0-rc23 (release candidate, 2026-12-31)
 
