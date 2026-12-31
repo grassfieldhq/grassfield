@@ -17,10 +17,6 @@ The drop, asked for by the owner (Q-190, Q-191: an exception to "no new feature 
 - **Windows brought side by side join.** A bridge of Mist forms between them; let go, and they take the same height, move together by a small tab above them, go to the Dock together and come back together. Pull one away and it is
   free again. The tab and the Window menu also set them out in columns, around a main window or in a grid, and keep them in a mise en place. Settings › Desktop & Dock turns it off (ADR-0036 D80, `docs/specs/tiling.md` TL43, TL44).
 - **A window that moves leaves nothing behind.** A thread of its shadow could stay above the place it had left (`docs/specs/compositor.md`).
-- **Passwords between your devices, when the Vault has no password** (as Omarchy makes it). Such a Vault changes a password that holds `\` or starts with a space at the next login or before, and with a `\n` in one, two more
-  passwords saved are enough for gnome-keyring to refuse the whole Vault at a login: every password in it is out of reach until its file is repaired by hand. Grassfield wrote the passwords of the shared file there as they were. It leaves these in the file now, and "Between Devices…" says how many
-  there are. What the Vault made of one is no longer sent to your other devices as if you had changed it, and is put right once the Vault has a password. Two things stay: what an earlier version had already written in
-  such a Vault, and what a browser saves there itself. A Vault with a password has neither defect.
 
 ## 1.0.0-rc23 (release candidate, 2026-12-31)
 
@@ -32,6 +28,10 @@ Repairs only: what the owner found while using rc22.
   (Q-189, ADR-0036 D79, `docs/specs/tiling.md` TL42).
 - **A click in the Dock is not lost on a busy computer.** With a menu of the Dock just left, the click could bring nothing when the compositor was late: the window now comes, however late the menu is
   (`docs/specs/dock.md`).
+- **Passwords between your devices, when the Vault has no password** (as Omarchy makes it). Such a Vault changes a password that holds `\` or starts with a space at the next login or before, and with a `\n` in one, two more
+  passwords saved are enough for gnome-keyring to refuse the whole Vault at a login: every password in it is out of reach until its file is repaired by hand. Grassfield wrote the passwords of the shared file there as they were. It leaves these in the file now, and "Between Devices…" says how many
+  there are. What the Vault made of one is no longer sent to your other devices as if you had changed it, and is put right once the Vault has a password. Two things stay: what an earlier version had already written in
+  such a Vault, and what a browser saves there itself. A Vault with a password has neither defect.
 - The plan of an effect asked for by the owner, for later: nothing of it is in this version (Q-190, `docs/release/goutte-plan.md`).
 
 ## 1.0.0-rc22 (release candidate, 2026-12-31)
