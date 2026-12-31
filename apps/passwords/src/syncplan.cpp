@@ -221,7 +221,8 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         const QString newest = m_newest.value(keyOf(here->item));
         if (login != m_logins.constEnd()) {
             here->elsewhere = keyOf(*login) != keyOf(here->item);
-            if (here->elsewhere && pair.itemChanged <= Pair::kSaved)
+            // (not when the entry was changed there after that: it keeps its name)
+            if (here->elsewhere && pair.itemChanged <= Pair::kSaved && std::max(here->item.changed, pair.entryChanged + 1) > login->changed)
                 m_left.insert(pair.uuid);
             // (a Vault that had no password then, and has one now, may have made another one of it, which no date tells)
             const bool sure = plain || grassfield::apps::keptByText(kdbx::field(*login->entry, kdbx::kPassword));
@@ -616,7 +617,8 @@ void SyncPlan::leaveFile()
 {
     QHash<QString, QList<kdbx::Place>> places; // by login
     for (const kdbx::Place &place : m_leaveFile.isEmpty() ? QList<kdbx::Place>() : kdbx::places(m_file)) {
-        if (const auto login = m_logins.constFind(place.uuid); login != m_logins.constEnd() && place.usable)
+        // (not one that this run gave another name: it is another login by now)
+        if (const auto login = m_logins.constFind(place.uuid); login != m_logins.constEnd() && place.usable && keyOf(*place.entry) == keyOf(*login))
             places[accountOf(*login)].append(place);
     }
     QStringList accounts; // (before anything is removed: they are read in the entries)

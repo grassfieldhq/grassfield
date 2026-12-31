@@ -494,6 +494,63 @@ TEST_F(SyncTest, AnotherLoginUnderTheNameOfBeforeAndTheFirstInTheBin)
     elsewhere(file, [](kdbx::File &in) { EXPECT_TRUE(isAnywhere(in, "changed there")); });
 }
 
+// The same, and somebody had changed the password elsewhere after the new name was given: the entry keeps its name, and the login that is saved under it here is that
+// one. No entry is made to be taken away at once, which another device would take for a deletion.
+TEST_F(SyncTest, AnotherLoginUnderTheNameOfBeforeWhichStays)
+{
+    const auto one = device("one"), two = device("two");
+    const QString a = two->login("https://a.example", "ana", "first");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    QString uuid;
+    elsewhere(file, [&](kdbx::File &in) { uuid = kdbx::places(in).constFirst().uuid; });
+    two->rename(a, "bob");
+    one->login("https://a.example", "ana", "elsewhere");
+    one->go();
+    two->login("https://a.example", "ana", "the last");
+    for (int i = 0; i < 2; ++i) {
+        two->go();
+        one->go();
+        EXPECT_EQ(two->logins(), (QMap<QString, QString>{{s("https://a.example ana"), s("the last")}}));
+        EXPECT_EQ(one->logins(), two->logins());
+    }
+    elsewhere(file, [&](kdbx::File &in) {
+        ASSERT_EQ(kdbx::places(in).size(), 1);
+        EXPECT_EQ(kdbx::places(in).constFirst().uuid, uuid);
+        EXPECT_TRUE(kdbx::gone(in).isEmpty());
+        EXPECT_TRUE(isAnywhere(in, "elsewhere"));
+    });
+}
+
+// Two entries say the same login after two devices saved it apart; one of them gets another name here, and the login that is left is deleted: the one that has
+// another name by now stays.
+TEST_F(SyncTest, DeletedWhileAnotherEntryGetsAnotherName)
+{
+    const auto one = device("one"), two = device("two");
+    const QString a = two->login("https://a.example", "ana", "first");
+    two->login("https://b.example", "ana", "b1");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    const QByteArray first = bytes(file);
+    const QString c = two->rename(a, "bob");
+    one->login("https://a.example", "ana", "of one");
+    const QString z = two->login("https://a.example", "ana", "of two");
+    two->go();
+    const QByteArray theirs = bytes(file);
+    write(file, first);
+    one->go();
+    write(dir.filePath(s("cloud/Passwords.sync-conflict-20260103-030405-ABCDEFG.kdbx")), theirs);
+    two->login("https://a.example", "bob", "typed");
+    two->vault.kept.remove(z);
+    for (int i = 0; i < 2; ++i) {
+        two->go();
+        one->go();
+        EXPECT_EQ(two->logins().value(s("https://a.example bob")), s("typed")) << i;
+        EXPECT_EQ(one->logins().value(s("https://a.example bob")), s("typed")) << i;
+    }
+    EXPECT_TRUE(two->vault.kept.contains(c));
+}
+
 // Another device saved later passwords, and the file keeps too few versions to say the one that is here: a new name given here does not bring that one back.
 TEST_F(SyncTest, ANewNameWhereTheFileKeepsFewVersions)
 {
