@@ -1657,7 +1657,8 @@ TEST_F(SyncTest, ARunThatEndsWhileItWritesTheVault)
         two->vault.meanwhile = [&] {
             ++writes;
             EXPECT_EQ(begun().size(), 6) << "kept before the first of them";
-            for (const char *text : {"example", "ana", "second"})
+            // (the name as a value of its own: the identifiers of the entries are drawn, and spell these three letters now and then)
+            for (const char *text : {"example", "\"ana\"", "second"})
                 EXPECT_FALSE(bytes(state).contains(text)) << "and it names nothing";
             if (how == How::Stopped && writes == 3)
                 two->sync.stop();
