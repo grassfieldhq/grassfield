@@ -434,6 +434,65 @@ TEST_F(SyncTest, SavedAfterANewName)
     }
 }
 
+// A login gets another name here, and another one is saved under the name of before, or takes it, before a run tells of that: these are two logins everywhere.
+TEST_F(SyncTest, AnotherLoginUnderTheNameOfBefore)
+{
+    for (const bool plain : {false, true}) {
+        const QString path = dir.filePath(s("cloud/")) + QString::number(plain) + s(".kdbx");
+        const auto one = device(plain ? "one-p" : "one"), two = device(plain ? "two-p" : "two");
+        two->vault.text = plain;
+        // (the two orders in which they may be looked at)
+        const QString a = two->login("https://a.example", "ana", "first"), z = two->login("https://z.example", "zed", "last"), c = two->login("https://c.example", "ana", "c1"),
+                      d = two->login("https://c.example", "bob", "d1");
+        ASSERT_EQ(two->create(path), Problem::None);
+        ASSERT_EQ(one->join(path), Problem::None);
+        two->rename(a, "zed");
+        two->rename(z, "ana");
+        two->rename(c, "mia");
+        two->rename(d, "ana");
+        two->login("https://a.example", "ana", "another");
+        two->login("https://z.example", "zed", "another");
+        const QMap<QString, QString> all{{s("https://a.example zed"), s("first")}, {s("https://a.example ana"), s("another")}, {s("https://z.example ana"), s("last")},
+                                         {s("https://z.example zed"), s("another")}, {s("https://c.example mia"), s("c1")}, {s("https://c.example ana"), s("d1")}};
+        for (int i = 0; i < 2; ++i) {
+            two->go();
+            one->go();
+            EXPECT_EQ(one->logins(), all);
+            EXPECT_EQ(two->logins(), all);
+        }
+        EXPECT_EQ(two->go().sent, 0);
+    }
+}
+
+// The same, and another program had changed the first one since, then put it in the recycle bin: it comes back for the name that was given here, says what it said last,
+// and becomes one with the other. What is here under the new name is not left behind, on this device alone.
+TEST_F(SyncTest, AnotherLoginUnderTheNameOfBeforeAndTheFirstInTheBin)
+{
+    const auto one = device("one"), two = device("two");
+    const QString a = one->login("https://a.example", "ana", "first");
+    one->login("https://b.example", "ana", "b1");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    one->rename(a, "bob");
+    elsewhere(file, [&](kdbx::File &in) {
+        const QList<kdbx::Place> places = kdbx::places(in);
+        const kdbx::Place place = *std::find_if(places.cbegin(), places.cend(), [](const kdbx::Place &one) { return kdbx::field(*one.entry, kdbx::kPassword) == "first"; });
+        kdbx::remember(in, *place.entry, kdbx::version(*place.entry));
+        kdbx::setField(*place.entry, kdbx::kPassword, "changed there", true);
+        kdbx::setField(*place.entry, kdbx::kNotes, "a note");
+        kdbx::setEdited(*place.entry, g_clock += 10);
+        kdbx::removeEntry(in, place, g_clock += 10);
+    });
+    one->login("https://a.example", "ana", "another");
+    for (int i = 0; i < 3; ++i) {
+        one->go();
+        two->go();
+        EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana"), s("another")}, {s("https://b.example ana"), s("b1")}}));
+        EXPECT_EQ(two->logins(), one->logins());
+    }
+    elsewhere(file, [](kdbx::File &in) { EXPECT_TRUE(isAnywhere(in, "changed there")); });
+}
+
 // Another device gives a login a new name, with a password that this Vault would change: here it keeps the name and the password of before.
 TEST_F(SyncTest, AnotherNameElsewhereForAVaultWithoutAPassword)
 {

@@ -10,6 +10,7 @@ Format: one section per version, newest first.
   passwords saved are enough for gnome-keyring to refuse the whole Vault at a login: every password in it is out of reach until its file is repaired by hand. Grassfield wrote the passwords of the shared file there as they were. It leaves these in the file now, and "Between Devices…" says how many
   there are. What the Vault made of one is no longer sent to your other devices as if you had changed it, and is put right once the Vault has a password. Two things stay: what rc22 or an earlier version had already written in
   such a Vault, and what a browser saves there itself. A Vault with a password has neither defect.
+- **Passwords between your devices**: when you give a login another user name in Passwords, and another login is then saved under the name of before, both stay. The second one used to take the place of the first on every device.
 
 ## 1.0.0-rc22 (release candidate, 2026-12-31)
 

@@ -221,6 +221,8 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         const QString newest = m_newest.value(keyOf(here->item));
         if (login != m_logins.constEnd()) {
             here->elsewhere = keyOf(*login) != keyOf(here->item);
+            if (here->elsewhere && pair.itemChanged <= Pair::kSaved)
+                m_left.insert(pair.uuid);
             // (a Vault that had no password then, and has one now, may have made another one of it, which no date tells)
             const bool sure = plain || grassfield::apps::keptByText(kdbx::field(*login->entry, kdbx::kPassword));
             if (sure && !here->moved && !here->old && newest == pair.uuid && login->changed == pair.entryChanged && login->placed >= pair.entryPlaced && !kdbx::isOfOneSecond(*login->entry))
@@ -344,6 +346,13 @@ QString SyncPlan::accountOf(const FileLogin &login) const
     return m_several.contains(name) ? name + QLatin1Char('\n') + pathOf(*login.entry) : name;
 }
 
+// The entry that has the name of a login. One whose own login got another name here has its name no more: what took it since is a login of its own.
+QString SyncPlan::newestFor(const Here &here) const
+{
+    const QString uuid = m_newest.value(keyOf(here.item));
+    return !here.known && m_left.contains(uuid) ? QString() : uuid;
+}
+
 QStringList SyncPlan::needed() const
 {
     QStringList out;
@@ -393,7 +402,7 @@ void SyncPlan::run(const QHash<QString, QByteArray> &given)
 QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret)
 {
     const Pair &pair = here.pair;
-    const auto own = here.known ? m_logins.constFind(pair.uuid) : m_logins.constEnd(), newest = m_logins.constFind(m_newest.value(keyOf(here.item)));
+    const auto own = here.known ? m_logins.constFind(pair.uuid) : m_logins.constEnd(), newest = m_logins.constFind(newestFor(here));
     QList<kdbx::Node *> entries;
     for (const auto &login : {own, newest}) {
         if (login != m_logins.constEnd() && !entries.contains(login->entry))
@@ -463,7 +472,7 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     const Entry &item = here.item;
     const Pair &pair = here.pair;
     const auto own = here.known ? m_logins.constFind(pair.uuid) : m_logins.constEnd();
-    const QString newest = m_newest.value(keyOf(item));
+    const QString newest = newestFor(here);
     std::optional<FileLogin> login;
     // A run that did not end had begun to write an entry here, and what is here is what that entry said then: nothing changed here since. (The entry may have
     // become one with another since: then that one has it in its history.)
@@ -534,6 +543,8 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
             edit(*entry, item, secret, std::max(when, kdbx::changedAt(*entry)));
             return;
         }
+        // (and the name that it had)
+        here.elsewhere = keyOf(*login) != keyOf(item);
         fileChanged = true;
         m_written.insert(pair.uuid);
     }
