@@ -97,6 +97,39 @@ if fails:
     sys.exit(1)
 PY
 
+# A package of the toolkit whose download the server cuts, twice, in the middle: it comes whole at the third time.
+python3 -I - "$root/scripts/gates/ci.sh" <<'PY' || fails=$((fails + 1))
+import http.server, os, subprocess, sys, tempfile, threading
+BODY = bytes(range(256)) * 400
+asked = []
+
+class Cutting(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        asked.append(self.path)
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(BODY)))
+        self.end_headers()
+        self.wfile.write(BODY if len(asked) > 2 else BODY[:1000])
+        self.close_connection = True
+
+    def log_message(self, *args):
+        pass
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Cutting)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+with tempfile.TemporaryDirectory() as d:
+    file = os.path.join(d, "package")
+    env = {k: v for k, v in os.environ.items() if not k.lower().endswith("_proxy")}
+    run = subprocess.run(["bash", "-c", 'source "$1" --source-only && fetch "$2" "$3"', "_", sys.argv[1], file,
+                          "http://127.0.0.1:%d/package" % server.server_port], env=env, capture_output=True, text=True, timeout=90)
+    whole = os.path.exists(file) and open(file, "rb").read() == BODY
+ok = run.returncode == 0 and whole and len(asked) == 3
+print("  ok   toolkit: a download cut by the server is tried again" if ok else
+      "  FAIL toolkit: a download cut by the server is tried again: exit %d, asked %d times, whole: %s, %s"
+      % (run.returncode, len(asked), whole, run.stderr.strip()))
+sys.exit(0 if ok else 1)
+PY
+
 # The shard table of test.sh lists every gtest suite once (a suite missing from it still runs, in its K mod N shard, but the
 # balance is then a guess), and every shard of four has a suite.
 # Names are compared once stripped and sorted in the C locale (a collating locale orders "[a]=1" and "a" differently).

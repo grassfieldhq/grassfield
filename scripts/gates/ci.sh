@@ -194,6 +194,12 @@ workdir_copy() { # <user>
   echo "ci.sh setup: the checkout copied to $dest (the checks and tests run there)"
 }
 
+# One file of the toolkit. curl's --retry alone gives up at once when the server cuts the connection (its exits 18, 52, 56, 92),
+# and the archive does that at times: every error is tried again, five times over half a minute. The sha256 says what came.
+fetch() { # <file> <url>
+  curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 -o "$1" "$2"
+}
+
 # The pinned packages: downloaded, checked, installed, held. The Hyprland stack goes in with -dd (its current depends are
 # already there from setup; Arch's newer hyprland would otherwise be refused as a downgrade's dependency), Quickshell with its
 # depends resolved. IgnorePkg keeps a later -Syu from moving them.
@@ -205,7 +211,7 @@ toolkit() {
   for line in "${COMPAT[@]}"; do
     read -r name ver sum url members <<<"$line"
     f=$dir/${url##*/}
-    curl -fsSL --retry 3 -o "$f" "$url" || { echo "ci.sh toolkit: cannot download $url" >&2; return 1; }
+    fetch "$f" "$url" || { echo "ci.sh toolkit: cannot download $url" >&2; return 1; }
     [[ $(sha256sum "$f" | cut -d' ' -f1) == "$sum" ]] || { echo "ci.sh toolkit: $name $ver: sha256 differs from the pin: refused" >&2; return 1; }
     local -a patterns
     read -r -a patterns <<<"$members" # one pattern per word, never expanded by this shell
@@ -216,7 +222,7 @@ toolkit() {
   for line in "${PINS[@]}"; do
     read -r name ver sum url <<<"$line"
     f=$dir/${url##*/}
-    curl -fsSL --retry 3 -o "$f" "$url" || { echo "ci.sh toolkit: cannot download $url" >&2; return 1; }
+    fetch "$f" "$url" || { echo "ci.sh toolkit: cannot download $url" >&2; return 1; }
     [[ $(sha256sum "$f" | cut -d' ' -f1) == "$sum" ]] || { echo "ci.sh toolkit: $name $ver: sha256 differs from the pin: refused" >&2; return 1; }
     names+=("$name")
     [[ $name == quickshell ]] || files+=("$f")
