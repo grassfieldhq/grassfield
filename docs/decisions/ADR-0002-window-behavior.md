@@ -69,3 +69,9 @@ rules, the tiling preview its own pass. A person who wants a translucent termina
 **Measured** in a virtual machine (Hyprland 0.57.2, llvmpipe, one window of 1100 by 650 with an alpha channel, one letter that changes): 9.9 s of the
 compositor's processor per letter with the blur, 5.4 s with the rule, 3.8 s with the blur off everywhere. Only the ratio means something: the machine is
 emulated. Not measured on a real graphics card. Test: `tests/shell/client_chrome_rules.sh`.
+
+## Amendment 2026-12-31: the drop is the effect (ADR-0126)
+
+A minimize and a restore run as a drop (Q-191, R-4.3.1). The fold and the shrink stay as choices, and the fold is what runs where the drop
+cannot be drawn. A window that closes goes to its app's icon in the Dock too, when that icon stays; its hidden state, its place and what a
+restore gives back do not change.

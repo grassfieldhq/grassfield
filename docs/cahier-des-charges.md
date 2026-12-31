@@ -186,7 +186,7 @@ Pour chaque élément : l'état actuel du dépôt, puis la règle. Les valeurs s
 
 *Aujourd'hui* : effet Genie (`compositor/src/GenieDraw.cpp`, `Minimize.cpp`).
 
-- **R-4.3.1** Pas d'effet Genie. La fenêtre **se replie** : elle se plie en bande autour de son milieu (220 ms), puis rejoint son icône ou sa vignette (330 ms). La restauration joue le repli à l'envers (450 ms). Avec Réduire les animations, c'est un fondu de 100 ms au plus.
+- **R-4.3.1** Pas d'effet Genie : la fenêtre ne se tord pas. Elle **se ramasse en goutte** de Brume et rejoint son icône ou sa vignette (300 ms) ; elle en revient de même, retenue un instant par un fil qui lâche (350 ms). Une fenêtre qu'on ferme et dont l'app est dans le Dock y retourne aussi (Q-191, ADR-0126). Avec Réduire les animations, c'est un fondu de 100 ms au plus. Le **repli** (en bande autour de son milieu, 220 ms, puis vers l'icône, 330 ms ; à l'envers en 450 ms) reste un choix dans Réglages, et prend la place de la goutte là où elle ne peut pas être dessinée.
 
 ### 4.4 Matériau
 
@@ -607,7 +607,7 @@ Décisions Q-131 à Q-139, ADR-0103.
 ## 7. Comportements et interactions
 
 - **R-7.1** Les animations sont fluides mais **jamais gratuites**. Chacune sert à comprendre ou à faire plaisir.
-- **R-7.2** **Mouvement signature, la « pousse »** : la fenêtre croît depuis l'origine de l'action, monte, dépasse de 2 à 3 % et se pose (350 ms, ressort doux). Les courbes et durées sont en tokens ; les animations gardent leur vitesse quand leur cible change (ADR-0059).
+- **R-7.2** **Mouvement signature, la « pousse »** : la fenêtre croît depuis l'origine de l'action, monte, dépasse de 2 à 3 % et se pose (350 ms, ressort doux). Une fenêtre lancée depuis le Dock sort de son icône en goutte (R-4.3.1), et la capsule « En cours » tombe de la barre de même ; rien d'autre ne prend cette forme (Q-190). Les courbes et durées sont en tokens ; les animations gardent leur vitesse quand leur cible change (ADR-0059).
 - **R-7.3** Réduire les animations est respecté partout. Chaque animation a un équivalent en fondu de 100 ms au plus, défini dans la même pull request.
 - **R-7.4** Les retours sonores sont discrets et optionnels, et utilisent la palette Grassfield (R-4.7.1).
 - **R-7.5** Les gestes et raccourcis sont découvrables : chaque action de tiling est accessible par la capsule (R-4.1.4) et par le menu Fenêtre.
@@ -942,7 +942,8 @@ D1b n'attend pas les lots 8 à 14 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-187 | 31 déc. | Allumer ce que José fait sans avoir atteint 95 sur 100 ? | **Oui**, les trois parties : Dire avec Claude ou Codex (jamais mesuré), les actions dans les apps Grassfield (95 et 96 sur 100, puis 32 sur 40), une commande des menus de l'app active (67 sur 100). Demande du propriétaire, exception à Q-82 pour le seuil seulement : la revue R12 reste due avant la fusion. Rien ne se lance sans que la personne ait lu la liste (Q-81), et les menus ne vont jamais à un service. |
 | Q-188 | 31 déc. | Quitter une app qui a plusieurs fenêtres | **Une question d'abord**, et dans la 1.0 : proposée et écrite par euxarist (demande de fusion n° 294), acceptée par le propriétaire si tout est vérifié. Exception à Q-163 (R-7.8, ADR-0098, modification du 30 décembre). Une app qui prévient déjà peut demander une seconde fois : Grassfield ne peut pas le savoir. |
 | Q-189 | 31 déc. | Les fenêtres agrandies quand le Dock change de place | **Elles suivent** : le Dock qui cesse de se masquer, change de côté ou de taille, et la barre des menus de même, réajustent les fenêtres agrandies ou rangées, dans les deux sens. Défaut signalé par le propriétaire sur la rc22 (`docs/specs/tiling.md` TL42, ADR-0036 D79). Seul un réglage que la personne change compte : le Dock qui passe d'un écran à l'autre avec le pointeur ne déplace rien. |
-| Q-190 | 31 déc. | L'effet de goutte, les groupes de fenêtres et une île en haut de l'écran | **Un seul plan** : la goutte est pour les apps du Dock, à l'ouverture et à la fermeture, et pour la capsule « En cours », qui s'élargit au lieu d'une île ; les menus et le reste gardent leur mouvement (`docs/release/goutte-plan.md`). Demande du propriétaire. Le moment reste à choisir ; d'ici là Q-163 vaut, et R-4.3.1, R-7.2 et l'ADR-0074 ne changent pas. |
+| Q-190 | 31 déc. | L'effet de goutte, les groupes de fenêtres et une île en haut de l'écran | **Un seul plan** : la goutte est pour les apps du Dock, à l'ouverture et à la fermeture, et pour la capsule « En cours », qui s'élargit au lieu d'une île ; les menus et le reste gardent leur mouvement (`docs/release/goutte-plan.md`). Demande du propriétaire. Le moment : Q-191. |
+| Q-191 | 31 déc. | Quand sort ce chantier | **Avec la rc24**, donc avant la 1.0, seul dans sa version : la rc23 ne porte que des corrections. Demande du propriétaire, exception à Q-163. Change R-4.3.1 et R-7.2, et précise Q-54 : une fenêtre lancée depuis le Dock en sort en goutte. Une étape qui rate son seuil reste dehors et ne retient pas la version, comme pour le lot 13 (Q-82) (ADR-0126, `docs/release/goutte-plan.md`). |
 
 Toutes les questions de direction sont tranchées.
 
@@ -979,7 +980,7 @@ Q-84 à Q-128 ont été prises par délégation pendant les corrections du secon
 - **Ligne d'horizon** : la forme par défaut du Dock (la ligne de la fenêtre active est retirée, Q-44).
 - **Plein air** : la forme du Dock sans étagère ni ligne, les icônes seules sur le fond d'écran (Q-58).
 - **Capsule** : le groupe des contrôles de fenêtre (§ 4.1).
-- **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
+- **Pousse** : le mouvement d'ouverture (R-7.2). **Goutte** : le mouvement entre une fenêtre et son icône du Dock (R-4.3.1). **Repli** : l'ancienne réduction, gardée en choix (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.
 - **Sauvegardes** : les copies chiffrées du dossier personnel, et leurs versions passées (Q-129). **Fiche de récupération** : le document qui porte la clé des sauvegardes, à garder hors de l'ordinateur. **Instantané** : un état du système gardé sur le même disque par Omarchy (Q-130).
 - **Demander / Ask** : poser une question à un modèle depuis la Recherche. **Dire / Say** : écrire ce qu'on veut faire, voir les actions, les lancer. **Agir / Act** : laisser un agent piloter Grassfield (§ 6.15).

@@ -378,16 +378,18 @@ above do not change. The windows' Hyprland shadows keep their pair (the composit
 Tokens: `motion.fast` 120, `normal` 220, `slow` 350, `panel` 650, `reducedMax` 100; curves `curveStandard`
 (0.2, 0, 0, 1), `curvePanel` (0.3, 0.9, 0.3, 1.08; an overshoot of about 1.7 %, owner decision Q-23), `curveEnter` (0.32, 0.72, 0, 1), `curveExit` (0.4, 0, 1, 1).
 New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350, `sproutOvershoot` 0.03, `sproutStiffness` 260, `sproutDamping` 0.82, `foldDuration` 220,
-`foldTravel` 330, `restoreDuration` 450, `overviewStagger` 70, `overviewOpen` 300.
+`foldTravel` 330, `restoreDuration` 450, `overviewStagger` 70, `overviewOpen` 300, `dropOut` 350, `dropIn` 300, `curveDropRise` (0.22, 0.72, 0.36, 1),
+`curveDropGrow` (0.42, 0, 0.24, 1.06), `curveDropIn` (0.36, 0, 0.66, 0.9).
 
 | Gesture | Motion | Timing | Reduce Motion |
 |---|---|---|---|
-| **Sprout** (open from the Dock) | The window grows from its icon, rises, overshoots 2–3 %, settles | 350 ms, `motion.curveSprout` from `motion.sproutFrom` (85 %), top 1 + `sproutOvershoot`: a fixed-length cubic stands for the spring 260 / 0.82 (Hyprland 0.56's spring ignores the duration and overshoots 1.1 % of the travel). Hyprland's styles (popin, slide, gnomed) start from the window itself, so the plugin draws it from the tile (ADR-0078, `docs/specs/compositor.md`), about the point of the window nearest the tile; a window without a visible source fades in at its size | 100 ms fade in place |
+| **Drop** (between a window and its Dock icon; R-4.3.1, ADR-0126) | Opening or coming back: a drop of the Dock's Mist swells behind the icon, rises, opens into the window and shows its picture; a neck holds it to the icon, thins and lets go, and its two ends go home. Minimizing, and closing a window whose app is in the Dock: the same, backwards. The picture is cut by the drop's edge, never bent (no Genie). For the Dock's windows and the « En cours » capsule only (Q-190): no menu, panel, folder or notification | 350 ms out, 300 ms in; the size passes by 3 % at most; two frames in a row of 50 ms or more end it at once. Low Power Mode: no neck | 100 ms fade in place |
+| **Sprout** (a window from the Dock, where the drop cannot be drawn or is not chosen) | The window grows from its icon, rises, overshoots 2–3 %, settles | 350 ms, `motion.curveSprout` from `motion.sproutFrom` (85 %), top 1 + `sproutOvershoot`: a fixed-length cubic stands for the spring 260 / 0.82 (Hyprland 0.56's spring ignores the duration and overshoots 1.1 % of the travel). Hyprland's styles (popin, slide, gnomed) start from the window itself, so the plugin draws it from the tile (ADR-0078, `docs/specs/compositor.md`), about the point of the window nearest the tile; a window without a visible source fades in at its size | 100 ms fade in place |
 | **Sprout from every source** (owner decision Q-54) | What is born from a place grows from that place: a menu from its title, a status menu and Now Playing from their bar item, a Dock menu or a folder's panel from its tile, the tiling popover from the zoom light. It grows from 85 % about the point of its own box nearest the source's centre, rises past its size and settles, while its ink reaches full; it is drawn and takes input from its first frame (menus stay instant, R-7.7). With no visible source, the fade alone. Walking the bar from one menu to the next swaps them at once | the sprout's 350 ms, curve and overshoot; ink `sprout.fadeDuration` (ref `motion.fast`); `SproutScale`, `SproutPath` | fade within 100 ms, no scale |
 | Launching | No bounce. The icon's line appears pale and pulses until the first window | pulse 1.2 s | static pale line |
 | Progress and waits (owner decision Q-53) | The horizon line (12.22): a known amount glides to its value; work with no count sends a segment across the line; a spring-loaded target's line fills over `drop.springDelay` at the clock's pace | `motion.normal`, standard; `horizon.sweepDuration` (the horizon arc's turn); the wait linear | the value at once; a still full line (the wait's fades in within 100 ms) |
 | Launch line settles | When the first window shows, the pale line rises to full ink; a change of window count moves the line's length (25, 50, 70 %) | 220 ms, standard | the length changes at once; the ink fades within `reducedMax` |
-| **Fold** (minimize) | The window folds into a band around its middle, then travels to its icon | 220 ms fold + 330 ms travel, exit curve | 100 ms fade |
+| **Fold** (minimize, as a choice, and where the drop cannot be drawn) | The window folds into a band around its middle, then travels to its icon | 220 ms fold + 330 ms travel, exit curve | 100 ms fade |
 | Restore | Fold reversed | 450 ms, enter curve | 100 ms fade |
 | Overview | The desktops row comes down, windows glide to place one after another (70 ms stagger), the minimized strip rises | ≈ 300 ms, enter curve; follows the fingers | snaps, 100 ms fade |
 | New desktop | The + tile moves aside, the desktop grows 60 → 100 %, its name field opens | 220 ms, panel curve | appears |
@@ -415,7 +417,7 @@ clock's minute in every process. No Genie, no bounce, no poof, no magnification,
 
 **One scale.** Every interface motion lasts one of 0, 100 (`reducedMax`, always a fade), 120 (`fast`: hover, a tint, a menu
 leaving), 220 (`normal`: a fade, a slide of the bar or the Dock, a move), 350 (`slow`: a desktop switch, a carousel's turn,
-the entrance and the exit cover, the shrink) and 650 (`panel`), or one of the named gestures of the table (sprout, fold,
+the entrance and the exit cover, the shrink) and 650 (`panel`), or one of the named gestures of the table (drop, sprout, fold,
 restore, the Overview's stagger, the horizon line's sweep and wait). A module token that times a motion refers to the scale (`"ref": "motion.normal"`). The
 compositor's leaves are on the same scale (`looknfeel.lua`: 1.2, 2.2, 3.5; what is not named moves in `normal` on the
 standard curve). **One vocabulary of curves:** every animation names one of `curveStandard` (moves and fades), `curveEnter`,
@@ -438,7 +440,7 @@ resize) need 99 % of their frames on time, everything else P3's 95 % (`docs/test
 
 Grassfield's own palette (`branding/sounds/grassfield/`, `ui/Grassfield/Ui/SoundEffects.js`). Alerts: meadow (default),
 dewdrop, reed, lantern, ember, thistle. Interface events: screen-capture, trash-empty, dock-remove, power-plug,
-volume-change, notification. Gestures (sprout, fold, Overview) are silent. Sounds are optional and discreet (R-7.4). No
+volume-change, notification. Gestures (drop, sprout, fold, Overview) are silent. Sounds are optional and discreet (R-7.4). No
 Apple sound.
 
 - **One tonal family** (mallet, felt mallet, bell, gliding tone, pluck); no noise burst, no shutter clicks (audit 10.3).
@@ -607,7 +609,10 @@ the item's (shifted only to stay on screen), at most `ongoing.capsuleMaxWidth` 3
 line along its lower edge (`accentLine`, the Dock's line weight, pale and pulsing without an amount). It comes at a moment (done,
 stopped, a timer's end, an incoming call) for `ongoing.momentMs` 4 s, one at a time, or after the pointer rests on the item for
 `control.tooltipDelay`; then folds back into the item. A phone's call that rings (ADR-0103 lot C3) is the one capsule with buttons: Decline (destructive) then Answer
-(primary) at its end, at most `ongoing.callCapsuleMaxWidth` 416 wide, for as long as it rings; then its item in the bar has the caller's name beside its time, at most `ongoing.callNameMaxWidth` 160 wide. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
+(primary) at its end, at most `ongoing.callCapsuleMaxWidth` 416 wide, for as long as it rings; then its item in the bar has the caller's name beside its time, at most `ongoing.callNameMaxWidth` 160 wide. It comes and goes as a drop (section 8), a fade under Reduce Motion. A click opens its **large** size in place,
+`ongoing.popoverWidth` 300 wide, with the details and the buttons; another activity then stands beside it as a small drop. The same capsule shows the music that plays
+(cover `ongoing.artSize` 72), says the short messages (volume, brightness, mains, headphones; `ongoing.messageWidth` 240 at least), the next event and the files held for a
+moment (`ongoing.fileSize` 48). One object with one form, whatever it says. Never centred,
 never black, never a pill, never shaped round anything: the habit of glancing at what is going on, in Grassfield's form.
 
 **José** (ADR-0123, owner decision Q-181; `docs/specs/jose.md`). A word in the bar, not a glyph: the system's AI has a name and no face, no orb, no gradient, no sparkle. Its sign is the horizon line under the
@@ -989,6 +994,12 @@ The forms of the custom layouts. Their tokens name this section as their source.
 - **Material opaque, Reduce Transparency, Increase Contrast**: opaque plates with the class's outline.
 - **The test** (R-0.4): the habit is to drop a window in a place; the form is plates of Mist with Grassfield's rings, never a sheet of grey
   tiles pinned to the screen's top edge.
+- **The bridge and the tab of joined windows** (tiling.md TL43, TL44; Q-190; ADR-0126). The bridge is the panel class's Mist between two
+  sides that come together, waisted like the drop, `tiling.joinMist` strong; it touches both windows and covers neither. It says "let go and they hold":
+  the two outlines move together at the release, so nothing rests on the colour. The tab is one plate of Mist (menu class, `radius.menu`)
+  as high as a compact tool button and its margins, `spacing.xs` above the group and centred on it, with a grip of six dots
+  (`tiling.gripDot`), one word, a layout miniature (`TileGlyph`) and the minimize sign. It is a tool that stays out of the way: one tab at
+  a time, for the group in use, with no title and no colour of its own. It comes and goes by a fade.
 
 ### 12.25 Window tools (R-6.14.9, ADR-0079; lot 10)
 - **A kept window** wears nothing: Keep on Top is a checked row of the window's menus (`docs/specs/window-tools.md` § 1). No mark on the window,
@@ -1233,7 +1244,7 @@ Lot 2 (2026-12-02):
 - The horizon line of the key window: `colors.accentLine` (the accent's ink for the other accents, 3:1 or more on the window
   paper in every accent and appearance, `tst_windowcontrols`), drawn by `UnifiedToolbar` and the plugin's titlebar; retired
   on 2026-12-12 (Q-44, section 12.2), `accentLine` stays for the rings.
-- The fold replaces the Genie (`dock.minimizeEffect` `fold`, the default; `motion.fold*`, `motion.restoreDuration`,
+- The fold replaces the Genie (`windows.dockEffect` `fold`, the default until the drop of 2026-12-31, ADR-0126; `motion.fold*`, `motion.restoreDuration`,
   `motion.curveEnter` and `motion.curveExit` exported to the plugin: the minimize runs the exit curve, the restore the enter
   curve). `compositor/tests/GenieTest.cpp`, `tests/compositor/genie.sh` and `genie_shape.py` went with it;
   `compositor/tests/FoldTest.cpp` pins the fold, and gate C2's fallback check moved to `tests/compositor/minimize_fallback.sh`.

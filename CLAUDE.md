@@ -4,7 +4,7 @@ For everyone who builds Grassfield: maintainers, contributors and agents. Read i
 purpose. Copy it as `AGENTS.md` for tools that read that name.
 
 Grassfield is a desktop session for Omarchy 4: Hyprland 0.56.x/0.57.x with a Lua config, one Quickshell 0.3.x shell, Qt 6
-Quick apps, an optional compositor plugin. Version 1.0.0-rc23 (the direction change, lots 0 to 7, the UI audit remediation, the December finish campaign, the two usage audits of December, lots 8 to 12: ADR-0079, lot 13, Ask, Say and Act: ADR-0094, and lot 14, José: ADR-0123); the public 1.0 waits for gate D1b.
+Quick apps, an optional compositor plugin. Version 1.0.0-rc24 (the direction change, lots 0 to 7, the UI audit remediation, the December finish campaign, the two usage audits of December, lots 8 to 12: ADR-0079, lot 13, Ask, Say and Act: ADR-0094, and lot 14, José: ADR-0123); the public 1.0 waits for gate D1b.
 
 ## 1. What decides
 
