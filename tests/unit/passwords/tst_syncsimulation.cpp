@@ -1083,7 +1083,7 @@ private:
 };
 
 // Rounds where one rule of the synchronisation is needed that few others ask for.
-constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788, 310095}, kFoundPlain[] = {20261668, 20261697, 500514, 900327, 901121, 3004245, 4000136};
+constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788, 310095}, kFoundPlain[] = {700079, 4001575, 5500288, 10000394, 10001598, 10003196, 11001444, 11001465, 20261326};
 constexpr int kRounds = 150, kRestores = 40, kFewest = 25;
 constexpr qint64 kLong = 30'000; // ms
 
