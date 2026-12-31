@@ -307,6 +307,36 @@ TEST_F(SyncTest, WhatSuchAVaultMadeOfAPasswordIsNoChange)
     EXPECT_EQ(one->go().received, 0);
 }
 
+// Saved in such a Vault before it met the login, which has a later password that is not for it: they are one login all the same.
+TEST_F(SyncTest, OneThatAVaultWithoutAPasswordHadAlready)
+{
+    const auto one = device("one"), two = device("two");
+    two->vault.text = true;
+    for (const char *site : {"https://a.example", "https://b.example", "https://c.example"})
+        two->login(site, "ana", "older");
+    const QString b = two->vault.kept.keys().at(1);
+    const QString a1 = one->login("https://a.example", "ana", R"(a\s1)");
+    one->login("https://b.example", "ana", R"(b\s1)");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QMap<QString, QString> older{{s("https://a.example ana"), s("older")}, {s("https://b.example ana"), s("older")}, {s("https://c.example ana"), s("older")}};
+    EXPECT_EQ(two->logins(), older);
+    two->vault.log.clear();
+    EXPECT_EQ(two->go().problem, Problem::None);
+    EXPECT_TRUE(two->vault.log.isEmpty());
+    // Deleted there: here too, and it does not come back.
+    one->go();
+    one->vault.kept.remove(a1);
+    EXPECT_EQ(one->go().problem, Problem::None);
+    EXPECT_EQ(two->go().problem, Problem::None);
+    EXPECT_FALSE(two->logins().contains(s("https://a.example ana")));
+    // Deleted here: the later one, which was never here, stays there.
+    two->vault.kept.remove(b);
+    EXPECT_EQ(two->go().problem, Problem::None);
+    one->go();
+    EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://b.example ana"), s(R"(b\s1)")}, {s("https://c.example ana"), s("older")}}));
+}
+
 // A new user name there: the app makes another item, with the password that the Vault gives by then.
 TEST_F(SyncTest, ANewNameInAVaultWithoutAPassword)
 {

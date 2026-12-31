@@ -118,6 +118,7 @@ private:
         bool elsewhere = false; // the entry of the pair has another name now
         bool needsFile = false;
         bool altered = false; // the Vault made another password of the one that it had
+        qint64 said = 0; // the date of what is here, for the file
         bool lost = false; // so it did, and the file does not have that one: what is here is nobody's password
         Fate fate = Compare;
     };

@@ -369,6 +369,7 @@ void SyncPlan::run(const QHash<QString, QByteArray> &given)
             kdbx::Node &entry = *m_logins.value(own).entry;
             if (!secret->isEmpty())
                 remember(*here, entry, *secret, here->pair.entryChanged);
+            here->said = here->pair.entryChanged;
             *secret = kdbx::field(entry, kdbx::kPassword);
             here->altered = true;
             if (!here->moved)
@@ -486,6 +487,7 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     // (nor is the date of its item the one of its password: a run may have written it, when an earlier one of these Vaults was here)
     const bool written = !here.known && here.later > 0 && holds;
     const qint64 when = written ? std::min(changed, here.later - 1) : !here.known ? changed : before ? std::max(std::min(changed, pair.entryChanged - 1), atLeast) : here.moved || here.old ? std::max(changed, pair.entryChanged + 1) : pair.entryChanged;
+    here.said = when;
     if (!login) {
         // (a deletion that another copy still tells of covers what was there before its date)
         const qint64 went = m_gone.value(pair.uuid), placed = went > std::max(when, pair.entryPlaced) ? went : pair.entryPlaced;
@@ -659,6 +661,10 @@ void SyncPlan::follow(const QHash<QString, QByteArray> &secrets)
             } else if (fits) {
                 writes.append({login.uuid, item, here.item.changed, {}, password, here.needsFile, login.changed, login.placed});
                 ++received;
+            } else {
+                // They are one login all the same, up to the version that is here: deleted there, it goes from here, and deleted here, the later one stays there.
+                const bool own = !grassfield::apps::keptByText(secrets.value(item));
+                (m_written.contains(login.uuid) || here.needsFile ? waiting : settled).append({login.uuid, item, here.item.changed, std::min(here.said, login.changed - 1), here.item.made, login.placed, false, false, own});
             }
             continue;
         }

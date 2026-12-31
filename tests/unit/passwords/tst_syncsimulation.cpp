@@ -463,7 +463,7 @@ private:
                 if (const auto made = m_made.constFind(kdbx::field(*place.entry, kdbx::kPassword)); made != m_made.constEnd() && kdbx::holds(*place.entry, *made))
                     out.altered.append(nameOf(*place.entry));
                 if (place.usable)
-                    out.has.insert(kdbx::field(*place.entry, kdbx::kPassword), nameOf(*place.entry));
+                    out.has.insert(meant(kdbx::field(*place.entry, kdbx::kPassword)), nameOf(*place.entry));
                 if (const kdbx::Node *history = place.entry->child(L("History"))) {
                     for (const auto &version : history->children) {
                         out.kept.insert(meant(kdbx::field(*version, kdbx::kPassword)));
@@ -895,9 +895,14 @@ private:
         const QMap<QString, QByteArray> end = logins(*m_all[0]);
         const auto file = opened(bytesOf(main(*m_all[0])));
         // What an entry said before it had a password that a Vault without one would change: such a Vault still says it, under the name of then.
+        // (A history of two versions may not have it any more: then the site tells.)
         QSet<QByteArray> earlier;
+        QSet<QString> unfit;
         for (const kdbx::Place &place : kdbx::places(*file)) {
-            const kdbx::Node *history = place.usable && !grassfield::apps::keptByText(kdbx::field(*place.entry, kdbx::kPassword)) ? place.entry->child(L("History")) : nullptr;
+            if (!place.usable || grassfield::apps::keptByText(kdbx::field(*place.entry, kdbx::kPassword)))
+                continue;
+            unfit.insert(nameOf(*place.entry).section(QLatin1Char(' '), 0, 0));
+            const kdbx::Node *history = place.entry->child(L("History"));
             for (size_t i = 0; history && i < history->children.size(); ++i)
                 earlier.insert(kdbx::field(*history->children[i], kdbx::kPassword));
         }
@@ -908,7 +913,7 @@ private:
             QStringList what, names = end.keys() + has.keys();
             names.removeDuplicates();
             for (const QString &name : std::as_const(names)) {
-                if (one->vault.text && (!grassfield::apps::keptByText(end.value(name)) || (!end.contains(name) && (earlier.contains(has.value(name)) || m_lost.value(name).contains(has.value(name))))))
+                if (one->vault.text && (!grassfield::apps::keptByText(end.value(name)) || (!end.contains(name) && (earlier.contains(has.value(name)) || (kind.brief && unfit.contains(name.section(QLatin1Char(' '), 0, 0))) || m_lost.value(name).contains(has.value(name))))))
                     continue; // (such a Vault has it as a browser saved it there, or an earlier one, or none)
                 if (areTwins(name, has.value(name), end.value(name)))
                     twins += has.value(name) != end.value(name);
@@ -989,7 +994,7 @@ private:
 };
 
 // Rounds where one rule of the synchronisation is needed that few others ask for.
-constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788, 310095}, kFoundPlain[] = {20261668, 20261697, 500514, 900327, 901121};
+constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788, 310095}, kFoundPlain[] = {20261668, 20261697, 500514, 900327, 901121, 3004245, 4000136};
 constexpr int kRounds = 150, kRestores = 40, kFewest = 25;
 constexpr qint64 kLong = 30'000; // ms
 
