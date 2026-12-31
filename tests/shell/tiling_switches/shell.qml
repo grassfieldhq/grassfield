@@ -18,6 +18,8 @@ import "platform/WindowTiling.js" as WindowTiling
 //  - suggestions off: the suggestion on screen ends, an arrangement asks for none; the plugin is sent tilingSuggestions false;
 //  - tile groups off: groupForward says "off", groupFront (Show Tile Group) still goes on; no key is sent for it;
 //  - Fill: sent as zoom without tiling-arrange, as fill with it (D36); each tiling key goes only with its own feature.
+//  - the place of the Dock and of the menu bar (TL42): a change of one of their settings asks the tiles to follow, once, with
+//    tiling-follow only; the values read at the start, another setting and the same values again do not.
 // Each switch changed in the file reaches the plugin: a push follows, holding its new value.
 // The file that was there before is put back at the end. Prints "tiling-switches: PASS (n checks)" or the failures.
 // It refuses to run anywhere but scripts/dev/test.sh's scratch config, before touching anything (integrator re-review of
@@ -56,7 +58,24 @@ ShellRoot {
 
     // grassfield.json with these windows.* keys (the others at their defaults: on), renamed over the file.
     function writeWindows(windows: var): void {
-        run('mkdir -p "$(dirname "$1")" && printf "%s" "$2" > "$1.tmp" && mv "$1.tmp" "$1"', [JSON.stringify({version: 1, windows: windows})]);
+        writeDocument({version: 1, windows: windows});
+    }
+
+    function writeDocument(document: var): void {
+        run('mkdir -p "$(dirname "$1")" && printf "%s" "$2" > "$1.tmp" && mv "$1.tmp" "$1"', [JSON.stringify(document)]);
+    }
+
+    // A step of TL42: `document` is written, and the tiles are asked to follow `sends` more times once `shown`.
+    function place(name: string, document: var, shown: var, sends: int): var {
+        return {
+            name: name,
+            act: () => {
+                root.sendsBefore = Compositor.reservedPlaceSends;
+                root.writeDocument(Object.assign({version: 1}, document));
+            },
+            until: () => !sh.running && shown(),
+            check: () => root.check(name + ": the tiles are asked to follow " + sends + " time(s) (" + (Compositor.reservedPlaceSends - root.sendsBefore) + ")", Compositor.reservedPlaceSends - root.sendsBefore === sends)
+        };
     }
 
     function switches(layouts: bool, suggestions: bool, groups: bool, doubleClick: string): var {
@@ -200,6 +219,28 @@ ShellRoot {
                     Capabilities.pluginPresent = false;
                     root.check("features: nothing goes without the plugin", Compositor.tilingPushes().length === 0);
                 }
+            }, {
+                name: "place, before",
+                act: () => {
+                    root.check("place: nothing is asked for the values read at the start, nor without tiling-follow", Compositor.reservedPlaceSends === 0);
+                    Capabilities.pluginPresent = true;
+                    Capabilities.features = root.features.concat(["tiling-arrange", "tiling-follow"]);
+                },
+                until: () => true
+            },
+            root.place("place: the Dock hides", {dock: {autohide: true}}, () => Settings.dockAutohide, 1),
+            root.place("place: another setting", {dock: {autohide: true}, windows: {tilingMargins: false}}, () => !Settings.windowsTilingMargins, 0),
+            root.place("place: the Dock stays", {windows: {tilingMargins: false}}, () => !Settings.dockAutohide, 1),
+            root.place("place: the Dock on the left, larger", {dock: {position: "left", size: 72}}, () => Settings.dockPosition === "left" && Settings.dockSize === 72, 1),
+            root.place("place: the menu bar hides", {dock: {position: "left", size: 72}, menubar: {autoHide: "always"}}, () => Settings.menubarAutoHide === "always", 1), {
+                name: "place, an older plugin",
+                act: () => {
+                    Capabilities.features = root.features;
+                    root.sendsBefore = Compositor.reservedPlaceSends;
+                    root.writeDocument({version: 1});
+                },
+                until: () => !sh.running && Settings.dockPosition === "bottom" && Settings.menubarAutoHide === "fullscreen",
+                check: () => root.check("place: nothing is asked without tiling-follow", Compositor.reservedPlaceSends === root.sendsBefore)
             }, {
                 name: "restore",
                 act: () => root.run('if [ -e "$1.tiling-switches" ]; then mv "$1.tiling-switches" "$1"; else rm -f "$1"; fi', []),

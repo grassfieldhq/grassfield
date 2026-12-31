@@ -7,7 +7,7 @@
 
 // Verbs of the compositor plugin (hl.plugin.grassfield.<verb>); anything else is never put in Lua.
 var pluginVerbs = ["hello", "minimize", "restore", "config", "appmenu", "overview", "cursor_refresh", "overview_focus", "tile", "stages", "arrange", "layouts", "active_layouts",
-    "layout_strip", "tile_popover", "move_to", "group_front", "split", "unsplit", "keep", "capture_pointer", "sprout"];
+    "layout_strip", "tile_popover", "move_to", "group_front", "split", "unsplit", "keep", "capture_pointer", "sprout", "tiles_follow"];
 
 function isPluginVerb(verb) {
     return typeof verb === "string" && pluginVerbs.indexOf(verb) >= 0;
@@ -132,6 +132,11 @@ function keepCall(address, request) {
     if (hex === "" || (request !== "on" && request !== "off"))
         return "";
     return guardedPluginCall("keep", ["\"0x" + hex + "\"", "\"" + request + "\""]);
+}
+
+// hl.plugin.grassfield.tiles_follow() (capability "tiling-follow", TL42): the person changed the Dock's or the menu bar's place.
+function tilesFollowCall() {
+    return guardedPluginCall("tiles_follow", []);
 }
 
 // hl.plugin.grassfield.layouts(json) (capability "tiling-custom-layouts", TL36): the person's own layouts, the whole set

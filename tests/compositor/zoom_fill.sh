@@ -20,6 +20,9 @@
 #   double-click   (with the shell) windows.titlebarDoubleClick removed from the dev settings file: the shell pushes its
 #                  default, "fill" (the plugin logs "titlebar double-click -> fill"); a double-click on the bar fills, a second
 #                  brings back the box
+#   dock           (with the shell and the feature tiling-follow, TL42; owner report on rc22) dock.autohide written in the dev
+#                  settings file, as the Settings app does: filled while the Dock hides, the window stops above the Dock once it
+#                  stays (the margins against the new work area, captured), and takes the strip back once it hides again
 #   alt-zoom       Alt held (tests/tools/vkbd), a click on the zoom light: true full screen (fullscreen 2), not Fill; out again
 #   scale 1.25     (skipped with --no-scale) a headless output GF-ZOOM made by scripts/nestctl with a monitor rule at scale 1.25
 #                  (1920x1080: 1536x864 logical, the owner's eDP-1): the window moved there, the zoom light: the margins on
@@ -319,6 +322,35 @@ if [[ -n $shell_pid ]] && kill -0 "$shell_pid" 2>/dev/null && has_feature tiling
   sleep 1
 else
   say "SKIP: double-click default (no shell running or no tiling-arrange: the shell pushes the setting)"
+fi
+
+say "dock"
+dock_hides() { # true|false: written as the Settings app does, then the work area is waited for (at most 6 s)
+  local base=$root/config/defaults/grassfield.json before after=""
+  before=$(settle_state "$out")
+  ((had_settings)) && base=$backup
+  jq --argjson v "$1" '.dock.autohide = $v' "$base" >"$settings.tmp" && mv "$settings.tmp" "$settings"
+  for _ in {1..60}; do after=$(settle_state "$out"); [[ $after != "$before" ]] && break; sleep 0.1; done
+  sleep 0.6 # the tiles follow once the area has been still for 120 ms
+  say "  dock.autohide $1: $before -> $after"
+}
+if [[ -n $shell_pid ]] && kill -0 "$shell_pid" 2>/dev/null && has_feature tiling-follow; then
+  mkdir -p "$dev/config"
+  dock_hides true
+  place_start "$out" 300 200
+  click_light "$out"
+  check "dock: filled while the Dock hides" gaps_ok "$out" 8 "dock hides"
+  dock_hides false
+  check "dock: the filled window stops above the Dock that stays" gaps_ok "$out" 8 "dock stays"
+  shot "zoom-fill-dock-stays" "$out"
+  dock_hides true
+  check "dock: it takes the strip back once the Dock hides again" gaps_ok "$out" 8 "dock hides again"
+  if ((had_settings)); then cp "$backup" "$settings"; else rm -f "$settings"; fi
+  sleep 1
+  click_light "$out"
+  check "dock: a second zoom brings back its box" at_start "dock"
+else
+  say "SKIP: dock (no shell running or no tiling-follow)"
 fi
 
 say "alt-zoom"

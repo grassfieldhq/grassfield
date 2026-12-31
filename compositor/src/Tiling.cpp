@@ -10,6 +10,7 @@
 #include "Minimize.hpp"
 #include "Titlebar.hpp"
 #include "TopClamp.hpp"
+#include "core/AreaFollow.hpp"
 #include "core/DesktopFocus.hpp"
 #include "core/Minimize.hpp"
 #include "core/TitlebarLayout.hpp"
@@ -211,6 +212,8 @@ namespace gf::tiler {
 
             bool                             ready = false;
             bool                             relayoutPending = false;
+            areaFollow::Follower             areaFollower;    // TL42: when the tiles follow a work area that the person changed
+            SP<CEventLoopTimer>              followTimer;     // the new area has settled (code of this library: removed in stop())
             bool                             gatherPending   = false; // an output went away: windows left off every output come back (D67)
             std::vector<tiling::Display>     gone;      // the outputs that went away, the latest last (TL41)
             std::vector<SReturn>             returns;   // outputs back under another connector: their Desktops follow (TL41)
@@ -435,6 +438,8 @@ namespace gf::tiler {
             return gf::compat::isFloating(w);
         }
 
+        tiling::Area areaIn(const PHLMONITOR& m, CBox box);
+
         // TL1, TL2, TL3: the output minus its reserved area now, minus the Stages strip column; the margin; the grid. On a
         // Split View Desktop (TL33, D42: `workspace`, else the one `m` shows) the whole output with its separator.
         tiling::Area areaFor(const PHLMONITOR& m, std::optional<int64_t> workspace = std::nullopt) {
@@ -443,7 +448,11 @@ namespace gf::tiler {
                 const CBox whole = m->logicalBox();
                 return tiling::splitArea(toRect(whole), tiling::Grid{.originX = whole.x, .originY = whole.y, .step = tiling::gridStep(m->m_scale)});
             }
-            CBox box = m->logicalBoxMinusReserved();
+            return areaIn(m, m->logicalBoxMinusReserved());
+        }
+
+        // TL1's area of `m` with `box` as the output minus its reserved area: the one of now, or the one before a change (TL42).
+        tiling::Area areaIn(const PHLMONITOR& m, CBox box) {
             if (const auto right = gf::stager::stripColumnRight(m); right && *right > box.x) {
                 const double cut = std::min(*right, box.x + box.w) - box.x;
                 box.x += cut;
@@ -744,6 +753,66 @@ namespace gf::tiler {
                 }
             }
             notify(tiling::Reason::Relaid);
+        }
+
+        // TL42: the work area of `m` went from `was` (the output minus its reserved area then) to the one of now because the person
+        // changed the Dock's or the menu bar's place: the tiles of that output follow, each side keeping its part (core
+        // carriedFrame). What cannot be moved like that is placed again from its zone, with its group: a centred window, limits the
+        // new frame breaks (a maximum, X11 increments), an inactive stage (once it can be), a full-screen or minimized window (when
+        // it comes back). A Split View has the whole output: it does not move.
+        void carryTiles(const PHLMONITOR& m, const CBox& was) {
+            auto& s = st();
+            if (!m || !m->m_enabled || !g_layoutManager)
+                return;
+            reconcile();
+            const auto from = areaIn(m, was);
+            const auto to   = areaIn(m, m->logicalBoxMinusReserved());
+            struct SMove {
+                uint64_t  id    = 0;
+                uint64_t  group = 0;
+                PHLWINDOW w;
+                CBox      surface;
+            };
+            std::vector<SMove>    moves;
+            std::vector<uint64_t> suspended, again, groups; // `groups`: those with a member placed again from its zone
+            for (const auto& r : s.book.records()) {
+                if (r.output != m->m_name || tiling::splitOf(s.splits, r.workspace))
+                    continue;
+                if (r.state == tiling::TileState::Suspended) {
+                    suspended.push_back(r.id);
+                    continue;
+                }
+                if (r.state != tiling::TileState::Tiled || r.relayout || r.deferred)
+                    continue; // held by a drag, or placed again already
+                const auto w      = windowById(r.id);
+                const auto limits = w ? constraintsOf(w) : tiling::Constraints{};
+                const auto frame  = tiling::carriedFrame(tiling::frameOf(r.box, limits.band), from, to, tiling::outerSides(r.where), r.where.sides == 0);
+                const bool plain  = limits.maxW <= 0 && limits.maxH <= 0 && limits.incW <= 0 && limits.incH <= 0;
+                if (!w || !placeable(w) || gf::deferredFocus::sessionLocked() || r.where.place == tiling::Place::Center || !plain || !tiling::fitsFrame(limits, frame)) {
+                    again.push_back(r.id);
+                    if (r.group != 0)
+                        groups.push_back(r.group);
+                    continue;
+                }
+                moves.push_back(SMove{.id = r.id, .group = r.group, .w = w, .surface = toCBox(tiling::surfaceOf(frame, limits.band))});
+            }
+            for (const auto id : suspended)
+                s.book.markRelayout(id, true);
+            for (const auto& move : moves) {
+                if (std::ranges::find(groups, move.group) != groups.end()) { // no group is 0, which is never in `groups`
+                    again.push_back(move.id);
+                    continue;
+                }
+                applySurface(move.w, move.surface);
+                s.book.setBox(move.id, toRect(move.surface), m->m_name);
+            }
+            for (const auto id : again)
+                s.book.markDeferred(id, true);
+            logRequest(Log::INFO, "tiling: the work area of {} changed: {} tile(s) followed, {} placed again from their zone", m->m_name, moves.size(), again.size());
+            if (!again.empty() && !gf::deferredFocus::sessionLocked())
+                relayout(ERelayout::CatchUp); // says "relaid" itself
+            else if (!moves.empty())
+                notify(tiling::Reason::Relaid);
         }
 
         // Reconciles the records, then places the deferred windows that can be placed now (TL2: the margins changed while
@@ -1581,6 +1650,31 @@ namespace gf::tiler {
             st().later.schedule([] { gf::guarded("tiling after events", [] { afterEvents(); }); });
         }
 
+        // TL42 (core AreaFollow): an announced change of the work area is still: the tiles of its output follow it.
+        void areasSettled() {
+            for (const auto& change : st().areaFollower.settled()) {
+                if (const auto m = monitorByName(change.output))
+                    carryTiles(m, toCBox(change.was));
+            }
+        }
+
+        void armFollowTimer() {
+            auto& s = st();
+            if (!g_pEventLoopManager)
+                return;
+            if (!s.followTimer) {
+                s.followTimer = makeShared<CEventLoopTimer>(
+                    std::nullopt, [](const SP<CEventLoopTimer>& /*self*/, void* /*data*/) { gf::guarded("tiling work area", [] { areasSettled(); }); }, nullptr);
+                g_pEventLoopManager->addTimer(s.followTimer);
+            }
+            s.followTimer->updateTimeout(std::chrono::milliseconds(areaFollow::kSettleMs));
+        }
+
+        void areaFrame(const PHLMONITOR& m) {
+            if (m && st().areaFollower.frame(m->m_name, toRect(m->logicalBox()), toRect(m->logicalBoxMinusReserved()), nowMs()))
+                armFollowTimer();
+        }
+
         // The shell's menu bar layer, whose exclusive zone is the top reserved area the clamp and the work area read.
         constexpr std::string_view kMenuBarNamespace = "grassfield-menubar";
 
@@ -2322,6 +2416,8 @@ namespace gf::tiler {
         auto& ev = bus->m_events;
         auto& l  = s.listeners;
         l.push_back(ev.window.open.listen([](const PHLWINDOW& w) { gf::guarded("tiling window.open", [&] { rememberDesk(w); }); }));
+        // TL42: the work area each frame sees.
+        l.push_back(ev.render.preChecks.listen([](const PHLMONITOR& m) { gf::guarded("tiling work area frame", [&] { areaFrame(m); }); }));
         // TL30 (WM-04): a shared edge's drag is applied at its output's frames.
         l.push_back(ev.render.preChecks.listen([](const PHLMONITOR& m) {
             gf::guarded("tiling shared edge frame", [&] {
@@ -2402,6 +2498,12 @@ namespace gf::tiler {
             if (g_pEventLoopManager)
                 g_pEventLoopManager->removeTimer(s.freshTimer);
             s.freshTimer.reset();
+        }
+        s.areaFollower.clear();
+        if (s.followTimer) {
+            if (g_pEventLoopManager)
+                g_pEventLoopManager->removeTimer(s.followTimer);
+            s.followTimer.reset();
         }
         s.resuming.clear();
         // Step 6e (D73, D75; the review of #99): the unload ends every Split View. A member dragged by its revealed bar goes back
@@ -3526,6 +3628,12 @@ namespace gf::tiler {
 
     void marginsChanged() {
         relayout(ERelayout::Margins);
+    }
+
+    void followArea() {
+        auto& s = st();
+        if (s.ready && s.areaFollower.announced(nowMs()))
+            armFollowTimer();
     }
 
     std::string stateReply() {

@@ -267,6 +267,26 @@ namespace gf::tiling {
             return start ? boundary + (margin - before) : boundary - before;
         }
 
+        // One axis of carriedFrame: the side at `v`, `start` for the left or top one.
+        struct Span {
+            double lo = 0; // the outer edges (zoneEdge 0 and kZoneGrid)
+            double hi = 0;
+        };
+        double carriedSide(double v, bool start, bool outer, const Span& was, const Span& now, double margin, int step, bool share) {
+            const double outerWas = start ? was.lo : was.hi;
+            const double outerNow = start ? now.lo : now.hi;
+            const double near     = step + 1.0; // a frame is on the grid, its surface may have been truncated by 1 px (TL3)
+            if (outer || std::abs(v - outerWas) <= near)
+                return outerNow;
+            double moved = v;
+            if (const double span = was.hi - was.lo; share && span > 0) {
+                const double middle = start ? v - (margin / 2) : v + (margin / 2); // of the gap this side borders
+                const double to     = now.lo + ((middle - was.lo) * (now.hi - now.lo) / span);
+                moved += step * std::round((to - middle) / step);
+            }
+            return std::clamp(moved, now.lo, std::max(now.lo, now.hi));
+        }
+
         bool overlaps(int a0, int a1, int b0, int b1) {
             return a0 < b1 && b0 < a1;
         }
@@ -453,6 +473,41 @@ namespace gf::tiling {
         const double right  = zoneEdge(zone.x + zone.w, false, x0, x1, m, area.grid.originX, step);
         const double top    = zoneEdge(zone.y, true, y0, y1, m, area.grid.originY, step);
         const double bottom = zoneEdge(zone.y + zone.h, false, y0, y1, m, area.grid.originY, step);
+        return Rect{left, top, std::max(1.0, right - left), std::max(1.0, bottom - top)};
+    }
+
+    uint8_t outerSides(const Placement& where) {
+        if (where.sides != 0)
+            return where.sides;
+        std::optional<Zone> zone;
+        if (where.place)
+            zone = zoneOf(*where.place);
+        else if (const auto* layout = layoutById(where.layout))
+            zone = zoneIn(*layout, where);
+        if (!zone)
+            return 0;
+        uint8_t sides = 0;
+        if (zone->x == 0)
+            sides |= kSideLeft;
+        if (zone->x + zone->w == kZoneGrid)
+            sides |= kSideRight;
+        if (zone->y == 0)
+            sides |= kSideTop;
+        if (zone->y + zone->h == kZoneGrid)
+            sides |= kSideBottom;
+        return sides;
+    }
+
+    Rect carriedFrame(const Rect& frame, const Area& from, const Area& to, uint8_t outer, bool share) {
+        const int    step  = stepOf(to);
+        const double m     = gridMargin(to.margin, step);
+        const Rect   was   = zoneFrame(Zone{}, from);
+        const Rect   now   = zoneFrame(Zone{}, to);
+        const Span   wasX{was.x, was.x + was.w}, nowX{now.x, now.x + now.w}, wasY{was.y, was.y + was.h}, nowY{now.y, now.y + now.h};
+        const double left   = carriedSide(frame.x, true, (outer & kSideLeft) != 0, wasX, nowX, m, step, share);
+        const double right  = carriedSide(frame.x + frame.w, false, (outer & kSideRight) != 0, wasX, nowX, m, step, share);
+        const double top    = carriedSide(frame.y, true, (outer & kSideTop) != 0, wasY, nowY, m, step, share);
+        const double bottom = carriedSide(frame.y + frame.h, false, (outer & kSideBottom) != 0, wasY, nowY, m, step, share);
         return Rect{left, top, std::max(1.0, right - left), std::max(1.0, bottom - top)};
     }
 

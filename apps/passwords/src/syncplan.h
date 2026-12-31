@@ -29,7 +29,7 @@ struct Pair
     bool apart = false; // so the item stays under the name that it has, and the entry has another one by now
 
     static constexpr qint64 kSaved = 1; // it may have another password than the one that is known
-    static constexpr qint64 kRenamed = 0; // the app gave it another name; before 1.0.0-rc23, with that password or not
+    static constexpr qint64 kRenamed = 0; // the app gave it another name; 1.0.0-rc22 says it with a new password too
     // The app gave it another name, with the password that is known, and the date of its item was this one then.
     static qint64 renamedAt(qint64 changed) { return -changed; }
     // Nothing but that happened to it.

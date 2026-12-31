@@ -320,8 +320,8 @@ feature decorations minimize config appmenu overview desktop-focus desktop-focus
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
 feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule tiling-custom-layouts tiling-drag-layouts
-feature keep-on-top pointer-clicks pointer-shake sprout
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange layouts active_layouts layout_strip tile_popover move_to group_front split unsplit keep window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing capture_pointer sprout
+feature keep-on-top pointer-clicks pointer-shake sprout tiling-follow
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange layouts active_layouts layout_strip tile_popover move_to group_front split unsplit keep window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing capture_pointer sprout tiles_follow
 
 ```
 
@@ -495,3 +495,10 @@ pushed `config("pointerShake", "true")`, a shake of the pointer posts `{"v":"gfc
 pointer was when the shake was seen, at most once per 1.5 s; no path of the pointer is kept or sent. The ring then follows the pointer by
 Hyprland's own `cursorpos`, which is also how the key and Search find it without the plugin. Contract: docs/specs/compositor.md FR65.
 
+## Amendment 2026-12-31: tiles follow the Dock and the menu bar (additive)
+ADR-0036 D79 (docs/specs/tiling.md TL42). Feature `tiling-follow`, last in the list, only with `window-tiling` and `tiling-arrange`.
+- Verb `tiles_follow()`, without an argument: the person has just changed a setting of the Dock or of the menu bar that can change an
+  output's reserved area. For 5 s, and 5 s more after each change, the tiled windows of an output whose area changes follow it. Nothing is returned; the event `tiling`
+  (reason `relaid`) follows when a window moved. Sent again, it only awaits longer. It names no window and no size: the plugin reads the area
+  itself.
+- The shell sends it with the change, never for the values it reads at its start.
