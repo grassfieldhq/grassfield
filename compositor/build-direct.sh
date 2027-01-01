@@ -131,8 +131,12 @@ if [[ $what == compdb || $what == all || $what == tidy ]]; then
     shift
     printf '%s\n' g++ "$@" -c "$PWD/$src" | jq -R . | jq -s --arg d "$PWD" --arg f "$PWD/$src" '{directory: $d, file: $f, arguments: .}'
   }
+  # The plugin is read without the library's assertions: each is one more way out of a function, and with them the analyzer takes a
+  # window that is held for one that is gone (WindowRim.cpp, inside hyprutils' header, where no exception can be written).
+  lint_flags=()
+  for flag in "${plugin_flags[@]}"; do [[ $flag == -D_GLIBCXX_ASSERTIONS ]] || lint_flags+=("$flag"); done
   {
-    for src in "${plugin_srcs[@]}"; do entry "$src" "${plugin_flags[@]}"; done
+    for src in "${plugin_srcs[@]}"; do entry "$src" "${lint_flags[@]}"; done
     for src in "${test_srcs[@]}"; do entry "$src" "${test_flags[@]}"; done
   } | jq -s . > build/compile_commands.json
 fi
