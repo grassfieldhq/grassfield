@@ -119,9 +119,10 @@ Settings > Search > Commands.
   to its top while the selected row is in the first screenful (`KeyedRows.rowBottom`). The Clipboard view has no headers (its
   field says "Clipboard"). The rows are in the type scale (UI audit 5.7: they were 63 tall in 17 / 15): the title in the body role
   (`search.titleSize` ref `typography.bodySize`, 13) and its line in the callout role (`search.subtitleSize` ref
-  `typography.calloutSize`, 12), `search.rowHeight` 48 tall (two lines at Text Size 1.3 with `spacing.xs` above and below), the
+  `typography.calloutSize`, 12), `search.rowHeight` 48 tall (two lines at Text Size 1.3 with `spacing.xs` above and below; in every density its two lines keep that room,
+  so 42 in Compact and 38 in Dense, where 36 put them under the selection ring: audit of January 2027, VQ-030), the
   36 icon tile `search.rowIconInset` 24 and the text `search.rowTextInset` 72 from the panel's edge (each `spacing.md` past the
-  one before); the selected row `search.rowInset` = `spacing.md` from the panel sides, its corner nested in the panel's
+  one before, so the text follows the tile when a density makes it smaller); the selected row `search.rowInset` = `spacing.md` from the panel sides, its corner nested in the panel's
   (`search.rowRadius` = `search.panelRadius` − `search.rowInset`, 6), a neutral fill (`colors.fill` at `search.selectionFillOpacity`, ordinary text colours, inside the A2
   material fill overlay) with the one selection ring inside its edge (Grassfield.Ui's `SelectionRing`, `inside`; `search.selectionRingWidth`, ref
   `selection.ringWidth`, in

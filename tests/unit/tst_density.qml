@@ -57,7 +57,7 @@ TestCase {
     // Compact, Dense].
     function test_rowsBarsAndIconsFollow() {
         const all = [["sidebarRowHeight", 32, 28, 24], ["settingsSidebarItemHeight", 32, 28, 24], ["filesSidebarItemHeight", 32, 28, 24], ["storeSidebarRowHeight", 32, 28, 24],
-            ["filesListRowHeight", 20, 18, 17], ["activityRowHeight", 20, 18, 17], ["searchRowHeight", 48, 42, 36], ["searchRowIconSize", 36, 32, 27],
+            ["filesListRowHeight", 20, 18, 17], ["activityRowHeight", 20, 18, 17], ["searchRowHeight", 48, 42, 38], ["searchRowIconSize", 36, 32, 27],
             ["panelCcRowHeight", 34, 30, 26], ["quicksettingsLevelRowHeight", 32, 28, 24], ["filesTabBarHeight", 36, 32, 27], ["filesPathBarHeight", 26, 24, 24],
             ["controlToolIconSize", 20, 18, 16], ["settingsRowHeight", 38, 33, 29], ["menuItemHeight", 24, 24, 24], ["menubarHeight", 24, 24, 24]];
         const at = {comfort: 1, compact: 2, dense: 3};
@@ -82,6 +82,20 @@ TestCase {
                 for (const t of ["filesListRowHeight", "activityRowHeight", "filesStatusBarHeight", "filesGoRowHeight", "previewInfoRowHeight", "filesPreviewRowHeight"])
                     verify(Tokens[t] >= Tokens.typographyBodyLineHeight, t + " in " + d + " at " + s);
             }
+        }
+    }
+
+    // Visual audit of January 2027, VQ-030: in Dense a result of Search was 36 tall for its two lines, which touched the selection's
+    // ring (and overflowed at a larger Text Size), and its text stayed where the larger icon ended.
+    function test_aRowOfTwoLinesHoldsThem() {
+        for (const d of ["comfort", "compact", "dense"]) {
+            Appearance.density = d;
+            compare(Tokens.searchRowTextInset - Tokens.searchRowIconInset - Tokens.searchRowIconSize, Tokens.spacingMd, "the text starts after its icon in " + d);
+            for (const s of [1, 1.15, 1.3]) {
+                Appearance.textScale = s;
+                verify(Tokens.searchRowHeight >= Tokens.typographyBodyLineHeight + Tokens.typographyCalloutLineHeight + 2 * Tokens.spacingXs, d + " at " + s + ": " + Tokens.searchRowHeight);
+            }
+            Appearance.textScale = 1;
         }
     }
 

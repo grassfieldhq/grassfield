@@ -1233,8 +1233,8 @@ QtObject {
     readonly property int searchPanelRadius: radiusPanel
     // the Search panel starts where the Apps panel starts (cahier des charges section 6.9): with the field inside both, Search and Apps are one form [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property real searchTopFraction: launcherTopFraction
-    // a result row of two lines, the title in the body role and its line in the callout role, at Text Size 1.3 (17 and 16 px, about 40 of lines) with spacing.xs above and below (UI audit of 2026-12-09, 5.7: the rows were 63 tall in 17/15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
-    readonly property int searchRowHeight: Math.max(densityMinHit, Math.round(48 * Appearance.densityScale))
+    // a result row of two lines, the title in the body role and its line in the callout role, and never less than those two lines with spacing.xs above and below, in Dense and at a larger Text Size too (docs/testing/ui-audit-2027-01.md VQ-030; UI audit of 2026-12-09, 5.7: the rows were 63 tall in 17/15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    readonly property int searchRowHeight: Math.max(typographyBodyLineHeight + typographyCalloutLineHeight + 2 * spacingXs, Math.round(48 * Appearance.densityScale))
     // a result's icon tile, a little taller than the row's two lines so an app's tile reads; the clipboard's thumbnails stand in it (docs/specs/clipboard.md) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchRowIconSize: Math.max(controlToolIconCompactSize, Math.round(36 * Appearance.densityScale))
     // the selected row's plate stands this far inside the Search panel's sides (its corner nests in the panel's: search.rowRadius) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
@@ -1242,7 +1242,7 @@ QtObject {
     // the nested role (docs/design-system.md section 6.1): the selected row hugs the 18 panel at its 12 inset [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchRowRadius: searchPanelRadius - searchRowInset
     // a result's title and line start this far from the panel's edge: the icon's inset (search.rowIconInset), the icon tile (search.rowIconSize) and spacing.md [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
-    readonly property int searchRowTextInset: 72
+    readonly property int searchRowTextInset: searchRowIconInset + searchRowIconSize + spacingMd
     // a result's title in the body role, 13 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.7: it was 17) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchTitleSize: typographyBodySize
     // a result's second line in the callout role, 12 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.7: it was 15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]

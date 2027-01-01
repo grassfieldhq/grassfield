@@ -165,9 +165,10 @@ of text (a secondary ink measured for A2) keep their values; an opacity between 
 a measured contrast or the look.
 
 **Density** (`density.*`, R-5.4): Comfort 1.0 (default) · Compact 0.875 · Dense 0.75. The multiplier applies to tokens
-marked `density`: spacing, row heights, bar heights, icon sizes. Text size follows `textScale`, never density. Three marks have a
-floor: `"hit"` stays ≥ 24 px (`density.minHit`, R-5.4.3: sidebars 32 · 28 · 24, Search's rows 48 · 42 · 36, Quick Settings' rows, Files'
-tabs, path bar and search bar), `"row"` never goes under a line of Body text (the lists of Files and Activity, 20 · 18 · 17), `"icon"`
+marked `density`: spacing, row heights, bar heights, icon sizes. Text size follows `textScale`, never density. Four marks have a
+floor: `"hit"` stays ≥ 24 px (`density.minHit`, R-5.4.3: sidebars 32 · 28 · 24, Quick Settings' rows, Files'
+tabs, path bar and search bar), `"lines"` never goes under a line of Body and a line of Callout with `spacing.xs` above and below, at
+the text's size (Search's rows, 48 · 42 · 38: audit of January 2027, VQ-030), `"row"` never goes under a line of Body text (the lists of Files and Activity, 20 · 18 · 17), `"icon"`
 never under the symbol grid's 16 (tool, sidebar and row symbols, 20 · 18 · 16). What stays: the menu bar, a menu's rows and the push
 buttons, which are 24 already; the toolbars and title bars, which the compositor draws at one height for every window; what has a size
 of its own to set (the Dock, the icons of Files); pictures. The lock and the system prompts are always Comfort.
@@ -1883,7 +1884,7 @@ named in its row by its number (VQ-001 to VQ-029); its table gives, surface by s
 | Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09); a tile's words inside it at Text Size 1.3 (2027-01-01, VQ-009) | 5.4 (shared detail components) |
 | The Feed and banners | One close symbol (2026-12-09); the banners' shadow no longer cut by their window's side (2026-12-12, O10); no clipped shadow under the widgets (2027-01-01, VQ-004); its title whole beside Undo (2027-01-01, VQ-005) | 5.5 |
 | Overview and Plateaus | The minimized strip's hover apart from its keyboard selection, a desktop's name in the shared field, the Plateaus' keyboard tier in the selection ring and their hover a plate (2026-12-12, K2, K5, K11); the rings read the horizon line's colour: one line round the chosen window where one is enough (2027-01-01, VQ-028) | 5.6 |
-| Search and Apps | Field in the panel, type scale, still delete mode (2026-12-10); the panel and the grid's cells on device pixels (2026-12-12, P3, P4); the selected app wears the selection ring, the hover plate is the pointer's alone (2026-12-12, K11) | 5.7: the shell/apps rename, the grid column |
+| Search and Apps | Field in the panel, type scale, still delete mode (2026-12-10); the panel and the grid's cells on device pixels (2026-12-12, P3, P4); the selected app wears the selection ring, the hover plate is the pointer's alone (2026-12-12, K11); a result's two lines clear of the selection ring in Dense (2027-01-01, VQ-030) | 5.7: the shell/apps rename, the grid column |
 | Switcher, OSD, capture, What's New | Switcher, OSD and capture bar recomposed (Q-35, 2026-12-10); the Switcher's and the overlay alerts' blur follows their 96 % entrance (2026-12-12, O6) | 5.8: What's New's alert form; captures on Hyprland |
 | Lock and login | Gaps (R12); 12 hours written from 1 to 12 (2027-01-01, VQ-029) | 5.9 |
 | Settings | Pane headings and About Grassfield (2026-12-09); sidebar, About, resolution, Mist level, one row anatomy, fluid layout, Desktop & Dock split (2026-12-10); the sidebar, pickers and input sources on the one row rule, the colour well on `Popover`, the accent swatches on `Swatch` (2026-12-12, K1, K6, K12); a missing service said one way in every pane, `ServiceNote` (2027-01-01, VQ-014, VQ-022, VQ-023); two frames in the separator's grey (2027-01-01, VQ-015); a slider's labels dim with it and keep apart (2027-01-01, VQ-016, VQ-017); a shortcut written one way (2027-01-01, VQ-018); Storage on the symbols of Files (2027-01-01, VQ-019); the Wallpaper pane on the column (2027-01-01, VQ-020); Mouse and Trackpad start where the other panes start (2027-01-01, VQ-021) | About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
