@@ -551,8 +551,16 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Filtres de couleur</translation>
     </message>
     <message>
-        <source>Super + Alt + 9 turns the filter off and on from anywhere. Black, white and greys never change. Screenshots and shared screens keep the true colours.</source>
-        <translation>Super + Alt + 9 coupe et remet le filtre, où que vous soyez. Le noir, le blanc et les gris ne changent jamais. Les captures et les écrans partagés gardent les vraies couleurs.</translation>
+        <source>Super+Alt+9</source>
+        <translation>Super+Alt+9</translation>
+    </message>
+    <message>
+        <source>%1 turns the filter off and on from anywhere.</source>
+        <translation>%1 coupe et remet le filtre, où que vous soyez.</translation>
+    </message>
+    <message>
+        <source>Black, white and greys never change. Screenshots and shared screens keep the true colours.</source>
+        <translation>Le noir, le blanc et les gris ne changent jamais. Les captures et les écrans partagés gardent les vraies couleurs.</translation>
     </message>
     <message>
         <source>Colour filter</source>
@@ -891,8 +899,12 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Le lecteur d’écran n’a pas pu être installé</translation>
     </message>
     <message>
-        <source>Super + F5 turns the screen reader on or off from anywhere.</source>
-        <translation>Super + F5 allume ou éteint le lecteur d’écran, où que vous soyez.</translation>
+        <source>Super+F5</source>
+        <translation>Super+F5</translation>
+    </message>
+    <message>
+        <source>%1 turns the screen reader on or off from anywhere.</source>
+        <translation>%1 allume ou éteint le lecteur d’écran, où que vous soyez.</translation>
     </message>
     <message>
         <source>Screen reader</source>

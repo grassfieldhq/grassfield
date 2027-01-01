@@ -117,6 +117,19 @@ TestCase {
         return null;
     }
 
+    // A shortcut is written one way, and is the person's own when they changed it (R-7.6; audit of January 2027, VQ-018: "Super + Alt + 9" here,
+    // "Super+Alt+8" in Zoom).
+    function test_aShortcutIsWrittenOneWay() {
+        for (const file of ["AccessibilityDisplayPage", "AccessibilityScreenReaderPage", "AccessibilityZoomPage"]) {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", Qt.resolvedUrl("../../apps/settings/qml/" + file + ".qml"), false);
+            xhr.send();
+            const text = xhr.responseText.replace(/\/\/.*$/gm, "");
+            verify(text.indexOf("shortcutKeys.keys(") > 0, file);
+            verify(!/qsTr\("[^"]*Super \+/.test(text), file + ": no keys written by hand");
+        }
+    }
+
     function named(root, name) {
         return find(root, i => i.accessibleName === name);
     }

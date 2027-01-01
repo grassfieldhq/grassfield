@@ -34,6 +34,13 @@ SettingsPage {
         {color: Tokens.iconModeTintColors[6], name: qsTr("Green")}
     ]
 
+    // The keys, as the person has them (Keyboard > Keyboard Shortcuts…); "" once switched off.
+    ShortcutKeys {
+        id: shortcutKeys
+        backend: root.store.backend
+    }
+    readonly property string keys: shortcutKeys.keys("Turn the colour filter on or off", "SUPER + ALT + 9", qsTr("Super+Alt+9"))
+
     PointerThemeStatus {
         id: themeStatus
         backend: root.store.backend
@@ -88,7 +95,8 @@ SettingsPage {
     // choice, drawn through the filter as everything is: one compares there instead of leaving the page.
     SettingsGroup {
         caption: qsTr("Colour Filters")
-        footnote: qsTr("Super + Alt + 9 turns the filter off and on from anywhere. Black, white and greys never change. Screenshots and shared screens keep the true colours.")
+        footnote: (root.keys !== "" ? qsTr("%1 turns the filter off and on from anywhere.").arg(root.keys) + " " : "")
+            + qsTr("Black, white and greys never change. Screenshots and shared screens keep the true colours.")
 
         SettingsRow {
             place: "color-filters"
