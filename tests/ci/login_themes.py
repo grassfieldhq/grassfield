@@ -87,6 +87,8 @@ def check_plymouth(conf_text, build_text, ground):
             problems.append("build.sh writes a size of its own in an SVG: %s=%r" % (attr, value))
     if "plymouth_throbber_sweep" not in build or "stroke-dasharray" not in build or "range(8)" in build:
         problems.append("build.sh's throbber is not the horizon arc (a track and one dashed arc of boot.throbberSweep)")
+    if "dw=$((plymouth_bullet_gap + d))" not in build or 'render "$dw" "$d" "$work/bullet.svg"' not in build:
+        problems.append("build.sh's password dot has no room of its own (boot.bulletGap): two-step would draw the dots touching")
     if '"$root/branding/icons/symbolic/lock.svg"' not in build:
         problems.append("build.sh's lock is not the shared symbol set's lock.svg")
     marks = re.findall(r"grassfield-logo[\w.-]*\.svg", build)
@@ -160,6 +162,10 @@ def render_check():
         for name in sorted(files):
             if name.endswith(".png") and (Path(out) / name).read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
                 problems.append("%s is not a PNG" % name)
+        size = lambda name: int.from_bytes((Path(out) / name).read_bytes()[16:20], "big")
+        sizes = dict(re.findall(r"^plymouth_(bullet_\w+)='(\d+)'$", (PLYMOUTH / "tokens.sh").read_text(), re.M))
+        if "bullet.png" in files and size("bullet.png") != int(sizes["bullet_gap"]) + int(sizes["bullet_size"]):
+            problems.append("bullet.png is %d px wide, expected the dot and the room before it" % size("bullet.png"))
         frames = sorted(int(n[9:13]) for n in files if re.fullmatch(r"throbber-\d{4}\.png", n))
         if frames != list(range(1, len(frames) + 1)):
             problems.append("the throbber frames are not numbered from 0001 without a gap: %s" % frames)
@@ -208,6 +214,7 @@ def selftest():
         "another ground": (conf.replace("BackgroundStartColor=0x2f6d5f", "BackgroundStartColor=0x000000"), build),
         "the busy arc taken for the end's animation": (conf.replace("[boot-up]\nUseEndAnimation=false", "[boot-up]"), build),
         "a mode left out": (conf.replace("[shutdown]\nUseEndAnimation=false\n", ""), build),
+        "dots that touch": (conf, build.replace("dw=$((plymouth_bullet_gap + d))", "dw=$d")),
         "no lock image": (conf, build.replace('"$out/lock.png"', '"$out/padlock.png"')),
         "no box image": (conf, build.replace('"$out/box.png"', '"$out/backdrop.png"')),
         "no throbber": (conf, build.replace("throbber-%04d.png", "spinner-%04d.png")),

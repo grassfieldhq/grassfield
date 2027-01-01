@@ -172,6 +172,8 @@ FocusScope {
         selectedTextColor: root.selectedTextColor
         font.family: Appearance.fontFamily
         font.pixelSize: root.fontSize
+        // Half a dot between two dots and before the caret (VQ-044: they touched); the shown password keeps the typeface's own.
+        font.letterSpacing: root.reveal ? 0 : Tokens.controlPasswordDotGap
         verticalAlignment: TextInput.AlignVCenter
         Accessible.ignored: true
 

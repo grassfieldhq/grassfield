@@ -59,12 +59,14 @@ cat > "$work/box.svg" <<SVG
 SVG
 render "$bw" "$bh" "$work/box.svg" "$out/box.png"
 
-# A dot of the typed password, in the text colour, boot.bulletSize.
+# A dot of the typed password, in the text colour, boot.bulletSize, with boot.bulletGap before it: two-step lays the images side by
+# side, so the room between two dots is the image's own (VQ-044).
 d=$plymouth_bullet_size
+dw=$((plymouth_bullet_gap + d))
 cat > "$work/bullet.svg" <<SVG
-<svg xmlns="http://www.w3.org/2000/svg" width="$d" height="$d" viewBox="0 0 $d $d"><circle cx="$(half "$d")" cy="$(half "$d")" r="$(half "$d")" fill="$plymouth_text"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="$dw" height="$d" viewBox="0 0 $dw $d"><circle cx="$(half $((dw + plymouth_bullet_gap)))" cy="$(half "$d")" r="$(half "$d")" fill="$plymouth_text"/></svg>
 SVG
-render "$d" "$d" "$work/bullet.svg" "$out/bullet.png"
+render "$dw" "$d" "$work/bullet.svg" "$out/bullet.png"
 
 # The lock beside the entry: the shared symbol set's lock, its fill in the text colour.
 sed "s/fill=\"#000\"/fill=\"$plymouth_text\"/g" "$root/branding/icons/symbolic/lock.svg" > "$work/lock.svg"

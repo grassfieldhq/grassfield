@@ -333,6 +333,7 @@
  {"path": "tests/unit/tst_storetext.qml", "layer": "headless"},
  {"path": "tests/unit/tst_storediscover.qml", "layer": "headless"},
  {"path": "tests/unit/tst_sidebarheader.qml", "layer": "logic"},
+ {"path": "tests/unit/tst_passworddots.qml", "layer": "logic"},
  {"path": "tests/unit/tst_storepreferences.qml", "layer": "headless"},
  {"path": "tests/unit/tst_storeoperations.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsgeneral.qml", "layer": "logic"},

@@ -169,3 +169,5 @@ from the virtual screen).
 - **The busy arc never showed (VQ-043).** The two-step module looks for the images of an animation of the end; when a theme has none it takes
   `throbber-*.png` for it and shows nothing while one waits (its `plugin.c`, `view_load_end_animation`). `grassfield.plymouth` says
   `UseEndAnimation=false` in each of the module's seven modes, so the arc turns from the first moment, and the end waits for no last turn.
+- **The password's dots touched (VQ-044),** and the first stood against the capsule's round end: the module lays the images of the dots side by side. The
+  image now holds `boot.bulletGap` before the dot, the room between the dots of every password field.

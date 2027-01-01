@@ -38,6 +38,8 @@ T.TextField {
     selectedTextColor: Appearance.highlightText
     font.family: Appearance.fontFamily
     font.pixelSize: Tokens.typographyBodySize
+    // A hidden password: half a dot between two dots (PasswordField). Not while empty: the placeholder is drawn in this font.
+    font.letterSpacing: root.echoMode === TextInput.Password && root.length > 0 ? Tokens.controlPasswordDotGap : 0
     // Read-only while hidden or disabled: the accessibility text write (SetTextContents, InsertText) is refused with the keys. A
     // field that sets readOnly itself replaces this default (a read-only field is read-only whatever its state).
     readOnly: !root.visible || !root.enabled

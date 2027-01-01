@@ -735,6 +735,8 @@ QtObject {
     // the check or dash drawn on a swatch: the interface's dark text colour, 4.1:1 or more on every Files tag colour (A2 asks 3:1 for a glyph, computed); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #1B1B1F at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates; ADR-0040]
     readonly property string menuSwatchMark: "#1D1B18"
 
+    // what a hidden password's field adds after each dot, px: the glyph leaves 1 px of its own, so 4 px, half a dot, stand between two dots and before the caret (docs/design-system.md section 12.7; visual audit 2027-01, VQ-044: the dots touched) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2027-01.md]
+    readonly property int controlPasswordDotGap: 3
     // a knobless slider's track thickness, px (Slider; docs/design-system.md section 12.7; a slider with a knob draws the horizon line, horizon.thickness, since owner decision Q-53); on the Full role's half height for its ends (docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlSliderTrack: 6
     // the height of a slider's pill knob, px: the symbol grid's smallest optical size (16), so the knob lines up with a row's symbols; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -1428,6 +1430,8 @@ QtObject {
     readonly property real bootFieldFillOpacity: lockFieldFillOpacity
     // a typed character of the disk password, a dot a quarter of the entry's height so that it sits inside the field with room above and below (UI audit 2026-12-09, 10.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
     readonly property int bootBulletSize: (lockFieldHeight) * 0.25
+    // the room before each dot of the disk password, half a dot, as between the dots of every password field (control.passwordDotGap and the glyph's own pixel); before the first one it also clears the capsule's round end (visual audit 2027-01, VQ-044) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2027-01.md; ADR-0042]
+    readonly property int bootBulletGap: spacingXs
     // the lock beside the entry: the shared symbol set's lock drawn at 1:1 on its 24-unit grid (docs/design-system.md section 10; UI audit 2026-12-09, 10.5: Plymouth had a private padlock) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
     readonly property int bootGlyphSize: 24
     // the Grassfield mark on the boot screen's ground, the size ADR-0042 section 3 drew it at (the mark is the owner's, drawn unchanged; branding/LICENSES.md) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
