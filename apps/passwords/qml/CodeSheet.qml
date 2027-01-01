@@ -124,6 +124,7 @@ Sheet {
             objectName: "key"
             visible: !root.read
             width: parent.width
+            placeholderColor: Appearance.fieldPlaceholder
             placeholder: qsTr("Key of the site")
             accessibleName: qsTr("Key of the site")
             submitOnReturn: false

@@ -331,6 +331,7 @@ FocusScope {
             id: passwordField
             objectName: "passwordField"
             width: parent.width
+            placeholderColor: Appearance.fieldPlaceholder
             accessibleName: qsTr("Password of the document")
             onSubmitted: text => root.password = text
         }

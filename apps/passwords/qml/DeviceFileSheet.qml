@@ -103,6 +103,7 @@ Sheet {
             id: password
             objectName: "filePassword"
             width: parent.width
+            placeholderColor: Appearance.fieldPlaceholder
             placeholder: qsTr("Password of the file")
             accessibleName: qsTr("Password of the file")
             submitOnReturn: false
@@ -124,6 +125,7 @@ Sheet {
             objectName: "filePasswordAgain"
             visible: root.making
             width: parent.width
+            placeholderColor: Appearance.fieldPlaceholder
             placeholder: qsTr("The same password again")
             accessibleName: qsTr("The same password again")
             submitOnReturn: false

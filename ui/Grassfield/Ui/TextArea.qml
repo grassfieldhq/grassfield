@@ -137,7 +137,7 @@ Item {
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 // TextField's placeholder colour.
-                color: Appearance.windowSurface && !Appearance.increaseContrast ? Appearance.colors.fieldPlaceholder : Appearance.colors.textSecondary
+                color: Appearance.fieldPlaceholder
                 font: edit.font
                 Accessible.ignored: true
             }

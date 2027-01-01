@@ -59,11 +59,13 @@ TestCase {
             accessibleName: "Count"
             onValueModified: tc.modified++
         }
+    }
 
-        PasswordField {
-            id: password
-            width: 200
-        }
+    function read(path) {
+        const x = new XMLHttpRequest();
+        x.open("GET", Qt.resolvedUrl("../../" + path), false);
+        x.send();
+        return x.responseText;
     }
 
     function init() {
@@ -86,16 +88,19 @@ TestCase {
     }
 
     // One placeholder colour for every field of an app's window (audit of January 2027, VQ-003: the password's was the darker secondary
-    // text beside a lighter one); on the shell's materials it stays the secondary text.
-    function test_thePasswordFieldHasTheSharedPlaceholder() {
+    // text beside a lighter one). The apps give it: the component's own default is the one the lock's checks hold.
+    function test_theAppsGiveThePasswordFieldTheSharedPlaceholder() {
         for (const inWindow of [true, false]) {
             Appearance.windowSurface = inWindow;
-            verify(Qt.colorEqual(password.placeholderColor, field.placeholderTextColor), "window " + inWindow);
+            verify(Qt.colorEqual(Appearance.fieldPlaceholder, field.placeholderTextColor), "window " + inWindow);
         }
         Appearance.windowSurface = false;
-        Appearance.increaseContrast = true;
-        verify(Qt.colorEqual(password.placeholderColor, field.placeholderTextColor), "Increase Contrast");
-        Appearance.increaseContrast = false;
+        for (const file of ["apps/passwords/qml/CodeSheet.qml", "apps/passwords/qml/EditSheet.qml", "apps/passwords/qml/DeviceFileSheet.qml", "apps/preview/qml/PdfView.qml"]) {
+            const blocks = read(file).split(/\bPasswordField \{/).slice(1);
+            verify(blocks.length > 0, file);
+            for (const b of blocks)
+                verify(/^[^{}]*\n\s*placeholderColor: Appearance\.fieldPlaceholder\n/.test(b), file);
+        }
     }
 
     function test_fieldNameFallsBackToThePlaceholder() {
