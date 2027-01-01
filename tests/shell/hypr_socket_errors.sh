@@ -37,18 +37,32 @@ ui/i18n/build-direct.sh >/dev/null
 # the probe's: anything else (a JSON query of Quickshell's Hyprland module) gets "[]" and is not counted. The reloads, in
 # order: the first is closed without an answer (a peer that hangs up), the second answers "ok", the third is held silent for
 # 2.5 s, past the probe's 1 s answer bound, then closed (a late hang-up on a socket judged already); the fourth and the fifth are
-# closed without an answer: a choice about the input is asked once more, and only once.
+# closed without an answer: a choice about the input is asked once more, and only once. The blur pushes are apart: none
+# is answered for 3 s from the first (a compositor busy drawing), past the bound of all those the start sends; then they are: a push nobody
+# answered goes out again until it is (audit of January 2027, VQ-025).
 cat >"$tmp/fake.py" <<'PY'
 import os, socket, sys, threading, time
 base, log, go = sys.argv[1], sys.argv[2], sys.argv[3]
 count = 0
+blurs = 0.0
 lock = threading.Lock()
 def note(what):
     with open(log, "a") as f:
         f.write(what + "\n")
 def handle(c):
-    global count
+    global count, blurs
     data = c.recv(65536)
+    if data.startswith(b"dispatch") and b"blur" in data:
+        with lock:
+            blurs = blurs or time.monotonic() + 3
+        silent = time.monotonic() < blurs
+        with open(log + ".blur", "a") as f:
+            f.write("silent\n" if silent else "answered\n")
+        if silent:
+            time.sleep(3)
+        else:
+            c.sendall(b"ok")
+        c.close(); return
     if not data.startswith(b"reload"):
         c.sendall(b"[]"); c.close(); return
     with lock:
@@ -96,4 +110,7 @@ else echo "FAIL: hypr_socket_errors Quickshell exited $rc (139 is a crash, 124 a
 seen=$(paste -sd';' "$tmp/connections.log" 2>/dev/null || true)
 if [[ $seen == "1 hangup;2 answered;3 late;4 hangup;5 hangup" ]]; then echo "PASS: hypr_socket_errors the fake saw the connections in order (hang-up, answer, late hang-up, a choice asked twice)"
 else echo "FAIL: hypr_socket_errors the fake saw '$seen', not the five it expects"; fail=1; fi
+blurs=$(uniq "$tmp/connections.log.blur" 2>/dev/null | paste -sd';')
+if [[ $blurs == "silent;answered" ]]; then echo "PASS: hypr_socket_errors a push nobody answered went out again until it was"
+else echo "FAIL: hypr_socket_errors the blur pushes were '$blurs': the one that counts was lost with the busy compositor"; fail=1; fi
 exit $fail

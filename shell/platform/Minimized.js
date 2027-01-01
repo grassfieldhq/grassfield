@@ -819,6 +819,14 @@ function blurAnswer(reply) {
     return /^error\b/i.test(text) ? "rejected" : "unknown";
 }
 
+// How long a push that got no answer at all waits for one the next time (`base` ms at the first try, twice as long at each), 0 to leave
+// it there: an answer, whatever it says, or five tries more. Every push sets a value, so the same one twice changes nothing. A
+// compositor that draws with the processor can be longer than `base` at one frame, and a lost "blur off" left it slow for good
+// (audit of January 2027, VQ-025).
+function pushAgain(reply, tries, base) {
+    return typeof reply === "string" && reply.trim() === "" && tries < 5 ? base * Math.pow(2, tries + 1) : 0;
+}
+
 // hl.plugin.grassfield.capture_pointer(on) (core/CapturePointer.hpp, capture-suite.md C2b): the camera pointer of the capture
 // toolbar's window pick, on or off. Without the plugin nothing happens: the toolbar's crosshair stays.
 function capturePointerCall(on) {

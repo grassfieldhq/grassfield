@@ -65,6 +65,9 @@ ShellRoot {
                 root.check("a connect error is judged once, after the signal: answered(1, false)", JSON.stringify(root.answers) === '["1 false"]' && root.tickets[0] === 1);
                 goFile.setText("go\n");
                 break;
+            case 4:
+                Compositor.pushBlur();
+                break;
             case 5:
                 root.ask("peer hangs up");
                 break;

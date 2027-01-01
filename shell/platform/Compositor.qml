@@ -858,12 +858,25 @@ Singleton {
             property string value: ""
             property string reply: ""
             property bool judged: false
+            property int tries: 0
 
             function finish(): void {
                 if (sock.judged)
                     return;
                 sock.judged = true;
                 sock.answerTimeout.stop();
+                // Nobody answered: asked again with more patience, unless a newer push of the same thing went out since.
+                const patience = root.lastPushed[sock.what] === sock ? Minimized.pushAgain(sock.reply, sock.tries, Tokens.materialBlurAnswerMs) : 0;
+                if (patience > 0) {
+                    sock.tries++;
+                    sock.answerTimeout.interval = patience;
+                    sock.connected = false;
+                    Qt.callLater(() => {
+                        sock.judged = false;
+                        sock.connected = true;
+                    });
+                    return;
+                }
                 const answer = Minimized.blurAnswer(sock.reply);
                 if (sock.what === "ground" && answer === "ok") {
                     Ground.accepted = sock.value;
@@ -917,10 +930,15 @@ Singleton {
             // start, the shell restarting in a loop).
             Component.onCompleted: {
                 sock.error.connect(() => Qt.callLater(sock.finish));
+                root.lastPushed[sock.what] = sock;
                 sock.connected = true;
             }
+            Component.onDestruction: if (root.lastPushed[sock.what] === sock)
+                delete root.lastPushed[sock.what]
         }
     }
+    // The last request of each kind (not for bindings).
+    readonly property var lastPushed: ({})
 
     Timer {
         id: blurDebounce
