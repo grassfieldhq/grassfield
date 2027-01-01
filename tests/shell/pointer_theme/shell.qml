@@ -9,7 +9,7 @@ import qs.platform
 // With the fake builder (fake-build.sh, same arguments as branding/cursors/build.sh): a burst of colour changes makes
 // one build for the last colour (debounce); colours that change while a build runs terminate it and the newest wins
 // (never two builds at once); a failing build shows its reason, is not retried in a loop and leaves the state failed
-// until the colours change; a missing script and a missing icons directory fail without a process; the default colours
+// until the colours change; a state said while the one before is still being written never waits for the disk; a missing script and a missing icons directory fail without a process; the default colours
 // build nothing and Reset removes the theme; the status file for the Settings app follows. With the real build.sh (when
 // hyprcursor-util, rsvg-convert and python3 are installed): a build under the test's temporary directory, checked by
 // check_theme.py (manifest, archives, XCursor files, recoloured pixels), its time, and a build superseded mid-way that
@@ -106,6 +106,19 @@ ShellRoot {
     }
 
     readonly property var steps: [
+        function () {
+            // Two states in one turn: FileView's own setText() ends the write before inside the call, which a busy disk makes last.
+            let inside = 0;
+            const ended = () => inside++;
+            theme.statusWriter.saved.connect(ended);
+            for (const fill of ["#111111", "#222222", "#333333"]) {
+                theme.fill = fill;
+                theme.writeStatus();
+            }
+            root.check("status: no write is waited for", inside === 0);
+            theme.statusWriter.saved.disconnect(ended);
+            root.run(["true"], () => root.advance());
+        },
         function () {
             // Burst: five colour changes in 200 ms make one build, for the last colour.
             theme.outline = "#aa0000";
