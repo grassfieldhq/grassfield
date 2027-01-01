@@ -103,6 +103,7 @@ namespace gf::chrome {
             Vector2D                 lastCommitSize = {-1.0, -1.0};
             CBox                     lastGeometry;
             double                   leastHeight = 0; // the least height its app announced last (FR56, core leastHeightGrew)
+            double                   height      = 0; // its height at its app's last commit (FR56, core grewToLeast)
         };
 
         struct SState {
@@ -593,14 +594,18 @@ namespace gf::chrome {
             return (request.csdChrome || request.chromium) && request.xdgObject;
         }
 
-        // FR56: the app's least height grew (at the map, or later: GTK 4 says it after its first size). Hyprland makes the window that
-        // tall round its middle in this same commit, so the tiler holds its titlebar below the menu bar once the event is handled.
+        // FR56: the app's least height grew (at the map, or later: GTK 4 says it after its first size), or Hyprland made the window that
+        // tall again. It does so round the window's middle, in this same commit and before this listener, so the tiler holds the
+        // titlebar below the menu bar once the event is handled.
         void onLeastHeight(SWatch& e, const PHLWINDOW& w) {
             const auto top = e.toplevel.lock();
             if (!top)
                 return;
-            const double least = top->layoutMinSize().y;
-            if (topclamp::leastHeightGrew(std::exchange(e.leastHeight, least), least))
+            const double least  = top->layoutMinSize().y;
+            const double height = w->geometricBox(Desktop::View::IGeometric::GEOMETRIC_GOAL).h;
+            const bool   grew   = topclamp::leastHeightGrew(std::exchange(e.leastHeight, least), least);
+            const bool   again  = topclamp::grewToLeast(std::exchange(e.height, height), height, least);
+            if (grew || again)
                 gf::tiler::holdGrown(w);
         }
 

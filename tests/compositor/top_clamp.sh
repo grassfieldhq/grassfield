@@ -31,6 +31,9 @@
 #      (least-height-fixture/main.qml; visual audit of January 2027, VQ-032: a GTK 4 app on a 1366 x 768 screen):
 #      G0 Hyprland made it that tall;
 #      G1 its titlebar starts at the menu bar's bottom, or below.
+#   H  a Qt window that says that least height before it opens (VQ-042: a GTK 3 app on a 1366 x 768 screen; the placement fits it to
+#      the room there is, and Hyprland gives its height back round the middle):
+#      H1 it has its least height; H2 its titlebar starts at the menu bar's bottom, or below.
 # The multi-output cases of the same review (stacked and bottom-aligned outputs) are unit cases (tests/TopClampTest.cpp):
 # the nested session has one output.
 # Exit: 0 PASS, 1 FAIL, 2 usage or environment error.
@@ -189,6 +192,24 @@ if wait_grow; then
   check "G1 its titlebar is below the menu bar" $? "titlebar top $((gy0 - band)) -> $((gy1 - band)), menu bar bottom $mb"
 else
   check "G the window mapped" 1 "$(ctl clients -j | jq -c '[.[].title]')"
+fi
+pkill -P "$p" 2>/dev/null; kill "$p" 2>/dev/null
+sleep 1
+
+# ---- H: the app's least height is known at the map, and the placement makes the window smaller than it ----
+say "H a window whose app needs more than the room under the menu bar"
+p=$(client_run tall /usr/lib/qt6/bin/qml "$root/tests/compositor/least-height-fixture/tall.qml"); pids+=("$p")
+tall_geom() { ctl clients -j | jq -r --argjson my "$mon_y" '.[] | select(.title == "tc-tall") | "\(.at[1] - $my) \(.size[1])"' | head -1; }
+for _ in $(seq 1 60); do [[ -n $(tall_geom) ]] && break; sleep 0.25; done
+sleep 1.5 # the placement, then the app's next commits
+if [[ -n $(tall_geom) ]]; then
+  read -r hy hh < <(tall_geom)
+  (( hh >= mon_h - 32 ))
+  check "H1 it has its least height" $? "height $hh, output $mon_h"
+  (( hy - band >= mb - 1 ))
+  check "H2 its titlebar is below the menu bar" $? "titlebar top $((hy - band)), menu bar bottom $mb"
+else
+  check "H the window mapped" 1 "$(ctl clients -j | jq -c '[.[].title]')"
 fi
 pkill -P "$p" 2>/dev/null; kill "$p" 2>/dev/null
 sleep 1
