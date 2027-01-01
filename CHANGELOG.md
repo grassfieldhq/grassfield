@@ -4,7 +4,9 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
-## Unreleased
+## 1.0.0-rc25 (release candidate, 2027-01-01)
+
+José's face and what she does by herself, asked for by the owner (Q-192 to Q-195: an exception to "no new feature before the 1.0"), and files that come sooner in Search.
 
 - **José has a face.** The system's AI is a woman with a headscarf. Her symbol takes the place of the word in the menu bar, with "Answer ready" beside it when an answer waits, and it marks her everywhere: Search, Help, Settings. Her portrait is
   at the head of her panel, on ndop, the cloth of the Grassfields, and of her page in Help. She looks up when you open the panel, leans her head to listen, nods when the answer is there, and is still the rest of the time; with Reduce Motion, always. She has
@@ -23,6 +25,9 @@ Format: one section per version, newest first.
 - **From anywhere.** Hold her key and she rises beside the Dock to listen. Drop a file on her symbol to ask about it. Ask her to write to somebody: she prepares the message, and only your press on Send sends it, from your phone.
 - **The words of a notification whose previews are off** no longer show in what José says you missed: its app is named, and nothing else.
 - **The place of your weather** no longer shows in the list of programs of your computer while the weather is asked for, in the Weather widget, the World Clock and José.
+- **Files come sooner in Search.** Each place shows its answers as soon as it has them: what the nightly index names first, then what was saved since, then what the files say. The list used to wait for the slowest one. Files also show while you type
+  without a pause, and those that still match stay in place from one letter to the next (ADR-0027, `docs/specs/search.md`).
+- **The colour of the pointer** is written down without the menu bar and the Dock waiting for the disk.
 
 ## 1.0.0-rc24 (release candidate, 2026-12-31)
 
