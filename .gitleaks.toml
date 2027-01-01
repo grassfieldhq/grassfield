@@ -115,3 +115,15 @@ paths = [
 regexes = [
   '''^(?:GEZDGNBVGY3TQOJQ){1,2}$''',
 ]
+
+[[allowlists]]
+description = "A made-up GitHub token that José has to refuse to keep, in the test of what she keeps: that value alone"
+targetRules = ["github-pat"]
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^tests/unit/tst_josekept\.qml$''',
+]
+regexes = [
+  '''^ghp_16C7e42F292c6912E7710c838347Ae178B4a$''',
+]
