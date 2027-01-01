@@ -1641,7 +1641,7 @@ QtObject {
     // labels, controls and separators sit this far inside a group, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 1: General]
     readonly property int settingsRowInset: 10
     // the selection plate and the search field this far from both sidebar edges, so the row plate (radius.highlight) sits inside the Mist with the same margin as the field (docs/design-system.md sections 6.1 and 12.9) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int settingsSidebarInset: 10
+    readonly property int settingsSidebarInset: sidebarInset
     // the row role (docs/design-system.md section 6.1): a selected sidebar row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsSidebarItemRadius: radiusHighlight
     // a sidebar section's symbol at the symbol grid's smallest optical size (docs/design-system.md section 10), monochrome on the Mist in the window's secondary ink, the selection's text colour on the accent (the UI audit of 2026-12-09, 5.10: no coloured tile) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
@@ -2339,7 +2339,7 @@ QtObject {
     // Files' sidebar: a section header row (Favourites, Locations, Tags) over the rows, px: 11/600 uppercase (docs/design-system.md section 12.9); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSidebarHeaderHeight: 34
     // Files' sidebar: the selected row's plate sits this far from both sidebar edges, px (the Row role, docs/design-system.md section 6.1); off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
-    readonly property int filesSidebarInset: 10
+    readonly property int filesSidebarInset: sidebarInset
     // the row role (docs/design-system.md section 6.1): a selected sidebar row [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesSidebarItemRadius: radiusHighlight
     // Files' sidebar: the current place, a neutral fill of the fill colour at this opacity under a bold label (the sidebar marks where you are, the content what you chose), and the plate of a row being dragged; docs/design-system.md section 12.9 asks the accent for a sidebar's selection, a gap; on the opacity scale's 0.1 (opacity.o10, docs/design-system.md section 3.1), moved from 0.09: within 0.02, nothing visible [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
@@ -3707,7 +3707,7 @@ QtObject {
     // the Store: the sidebar, px, edge to edge in sidebarFill (docs/design-system.md section 12.9); kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property int storeSidebarWidth: 220
     // the Store: the selection pill and the search field sit this far from both sidebar edges, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
-    readonly property int storeSidebarInset: 10
+    readonly property int storeSidebarInset: sidebarInset
     // the Store: the sidebar's search field top, px, under the toolbar's 52 px row; kept from the Store's first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
     readonly property real storeSidebarSearchTop: 59.5
     // the Store: the sidebar's search field height, px; kept from the Store's first layout (the shared SearchField is 26, toolbar.searchHeight, docs/design-system.md section 12.8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/store.md § Functional requirements]
@@ -5069,6 +5069,8 @@ QtObject {
     // R-5.4: density multipliers and minimum hit target [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int densityMinHit: 24
 
+    // R-4.1.8 and the cahier section 6.3: a sidebar's rows and its search field start this far after the gutter (window.sidebarPanelInset) and end this far before the content, in every app (audit of January 2027, VQ-013: 18, 16 and 10 px from the window's edge before); the nearest steps, 8 and 12, would move Settings' and Files' rows [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/testing/ui-audit-2027-01.md]
+    readonly property int sidebarInset: 10
     // R-4.1.8, R-5.4.3: a sidebar or list row and its selection plate (SidebarRow), the one row height of the apps' sidebars (UI audit of 2026-12-12, K1: 32, 40 and 56): a line of Body text with room above and below for the plate, over density.minHit; on the 4 px grid, so it lands on whole device pixels at 1.25 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/testing/ui-audit-2026-12-12.md]
     readonly property int sidebarRowHeight: Math.max(densityMinHit, Math.round(32 * Appearance.densityScale))
     // R-8.4, R-5.4.3: the widest an app's sidebar grows for its labels (SidebarPanel.fittedWidth): the longest French name at Text Size 1.3 with its symbol and margins; past it a label is cut with an ellipsis and its tooltip; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars]

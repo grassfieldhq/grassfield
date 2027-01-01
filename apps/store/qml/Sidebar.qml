@@ -43,7 +43,7 @@ FocusScope {
         anchors.fill: parent
         baseWidth: Tokens.storeSidebarWidth
         labels: root.items.map(i => i.title)
-        labelRoom: Tokens.storeSidebarLabelX + Tokens.spacingSm + Tokens.storeSidebarInset
+        labelRoom: Tokens.windowSidebarPanelInset + Tokens.storeSidebarLabelX + Tokens.spacingSm + Tokens.storeSidebarInset
     }
 
     UnifiedToolbar {
@@ -60,9 +60,9 @@ FocusScope {
     // 29-pt slot of the sidebar. Return searches (and asks the AUR, SR7), Down moves to the list, Escape clears
     // the field and, once it is empty, leaves it for the list (SR6: the field lets that Escape through to its host here).
     Item {
-        x: Tokens.storeSidebarInset
+        x: Tokens.windowSidebarPanelInset + Tokens.storeSidebarInset
         y: Tokens.storeSidebarSearchTop
-        width: parent.width - 2 * Tokens.storeSidebarInset
+        width: parent.width - x - Tokens.storeSidebarInset
         height: Tokens.storeSidebarSearchHeight
         Keys.onEscapePressed: event => {
             list.forceActiveFocus();
@@ -98,9 +98,9 @@ FocusScope {
     ListView {
         id: list
         // Room for the focus ring outside the rows, on every side (the list clips).
-        x: Tokens.storeSidebarInset - Tokens.controlFocusOutline
+        x: Tokens.windowSidebarPanelInset + Tokens.storeSidebarInset - Tokens.controlFocusOutline
         y: Tokens.storeSidebarListTop - Tokens.controlFocusOutline
-        width: parent.width - 2 * list.x
+        width: parent.width - list.x - Tokens.storeSidebarInset + Tokens.controlFocusOutline
         height: parent.height - y - Tokens.spacingSm
         topMargin: Tokens.controlFocusOutline
         bottomMargin: Tokens.controlFocusOutline

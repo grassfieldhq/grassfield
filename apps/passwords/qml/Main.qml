@@ -274,9 +274,9 @@ Window {
 
         Column {
             id: head
-            x: Tokens.windowSidebarPanelInset + Tokens.spacingSm
+            x: Tokens.windowSidebarPanelInset + Tokens.sidebarInset
             y: sidebarToolbar.height + Tokens.spacingSm
-            width: parent.width - x - Tokens.spacingLg
+            width: parent.width - x - Tokens.sidebarInset
             spacing: Tokens.spacingSm
 
             SegmentedControl {
@@ -326,7 +326,7 @@ Window {
                 top: head.bottom
                 topMargin: Tokens.spacingSm
                 left: parent.left
-                leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm - rows.ring
+                leftMargin: Tokens.windowSidebarPanelInset + Tokens.sidebarInset - rows.ring
                 right: parent.right
                 rightMargin: Tokens.spacingSm
                 bottom: partly.visible ? partly.top : parent.bottom

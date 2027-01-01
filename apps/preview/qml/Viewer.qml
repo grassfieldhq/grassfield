@@ -948,7 +948,7 @@ Window {
                     right: parent.right
                     margins: Tokens.spacingSm
                     // Where the rows stood beside the floating panel of before: the window's inset, then the list's own.
-                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm
+                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.sidebarInset
                     topMargin: panel.contentTop
                     // The picture plates leave the right gap to the scroll bar: the list runs to the panel's edge.
                     rightMargin: fileList.compact ? Tokens.spacingSm : 0
@@ -1117,7 +1117,7 @@ Window {
                     left: parent.left
                     right: parent.right
                     margins: Tokens.spacingSm
-                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm
+                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.sidebarInset
                     rightMargin: 0
                 }
                 active: viewerWin.isPdf && viewerWin.view !== null
