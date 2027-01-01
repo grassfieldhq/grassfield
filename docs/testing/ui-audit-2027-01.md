@@ -20,7 +20,7 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 
 ## Résultat
 
-44 constats : 0 P0, 0 P1, 20 P2, 24 P3.
+45 constats : 0 P0, 0 P1, 21 P2, 24 P3.
 
 Sur les 234 cases du tableau qui s'appliquent, **88 % sont vérifiées** (206), et **78 % de celles-là étaient tenues**
 (161) avant correction. 26 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
@@ -141,7 +141,8 @@ renforcé, transparence réduite, Texte 1,3, densité Dense. Banc A, sauf mentio
 | VQ-040 | P3 | **Impression, en français : l'état des imprimantes est coupé.** « Les imprimantes ne réponden… » : le mot qui dit ce qui ne va pas manque. « Aucune imprimante disponible » perd aussi sa fin. | `translations/grassfield_fr.ts` (`PrintSheet`) | « Imprimantes injoignables », « Aucune imprimante » ; un test mesure les choix français de la feuille dans leur champ. | S M | Corrigé (`35bc088b`) |
 | VQ-041 | P2 | **Apps GTK : la ligne choisie est bleue.** La liste active, le texte choisi dans une zone de texte ou un champ numérique, la ligne choisie sous le pointeur gardent le bleu de GTK, à côté de traits verts. Vu dans la démo de GTK 3 ; GTK 4 a les mêmes règles. Le test ne montrait ni liste active ni zone de texte. | `ui/tools/gen-gtk-themes.py` (`gtk3_css`, `gtk4_css`) | Le thème reprend les règles plus précises de GTK, par rôle. Un test lit les feuilles de GTK installées et refuse un bleu oublié. | S C | Corrigé (`b80dafb9`) |
 | VQ-043 | P2 | **Écran de démarrage : l'arc d'attente ne s'affiche jamais.** On voit la marque seule, immobile, pendant tout le démarrage. Plymouth prend les images `throbber-` pour l'animation de fin quand le thème n'en a pas d'autre, et ne montre alors rien pendant l'attente. | `packaging/plymouth/grassfield.plymouth` | Le thème dit qu'il n'a pas d'animation de fin. L'arc tourne, et la fin n'attend plus un tour complet. | S C | À corriger |
-| VQ-044 | P3 | **Écran de démarrage : les points du mot de passe se touchent** et le premier bute contre l'arrondi du champ. À l'écran de verrouillage ils sont écartés. | `packaging/plymouth/build.sh`, `ui/tokens/tokens.json` (`boot`) | Un écart autour de chaque point (`boot.bulletGap`). | S C | À corriger |
+| VQ-044 | P3 | **Mot de passe : les points se touchent.** Dans tous les champs (connexion, verrouillage, demandes, Réglages), un pixel les sépare et le curseur colle au dernier. Au démarrage, aucun écart, et le premier point bute contre l'arrondi du champ. | `ui/Grassfield/Ui/PasswordField.qml`, `ui/Grassfield/Ui/Field.qml`, `packaging/plymouth/build.sh`, `ui/tokens/tokens.json` | Un écart commun entre les points (`control.passwordDotGap`), repris par le thème de démarrage. | S C | À corriger |
+| VQ-045 | P2 | **Connexion : texte à franges orange et bleues.** La session et l'écran de verrouillage dessinent leur texte en gris (ADR-0003). L'écran de connexion n'a pas reçu ce réglage : ses lettres et ses points ont des bords colorés. | `packaging/greetd/greeter` | L'écran de connexion reçoit le même réglage que la session. | S M C | À corriger |
 
 ### Captures
 
