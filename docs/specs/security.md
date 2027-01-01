@@ -2204,7 +2204,8 @@ exactly when grassfield-desktop is removed.
   journal (`grassfield-greeter`). While Omarchy's splash hold says so (`/run/omarchy-splash-hold/adopt`), the launcher
   exports `AQ_SPLASH_ADOPT=1` as Omarchy's greeter does (no mode set again after the boot splash); it does not set
   `misc.startup_hold_layer` (absent from Hyprland 0.56.2; a hold whose layer never appears would leave the splash on
-  screen), so the ground colour may show for a frame. Test hooks (`GRASSFIELD_GREETD_*`, `GRASSFIELD_GREETER_*`) act only
+  screen), so the ground colour may show for a frame. It exports `QSG_DISTANCEFIELD_ANTIALIASING=gray`, as the session does (ADR-0003):
+  without it Qt Quick gave every letter orange and blue edges (VQ-045). Test hooks (`GRASSFIELD_GREETD_*`, `GRASSFIELD_GREETER_*`) act only
   in a development process that is not root (ADR-0019); greetd's start and its greeter never read them.
 - **Its language is the person's.** Omarchy keeps the system's locale in English and each person's language in a file of
   their own (`~/.config/uwsm/env.d/50-omarchy-language`), which the `greeter` user cannot read. `grassfield-login-language`

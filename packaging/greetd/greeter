@@ -240,12 +240,16 @@ if [[ -e $root/run/omarchy-splash-hold/adopt ]]; then
   export AQ_SPLASH_ADOPT=1
 fi
 
+# Text in grey, as the session's (ADR-0003; packaging/uwsm/env-grassfield says why Qt Quick needs it told): without it every letter of
+# the login screen had orange and blue edges (VQ-045).
+export QSG_DISTANCEFIELD_ANTIALIASING=gray
+
 # A login screen that draws with the processor must not redraw for ever (packaging/uwsm/env-grassfield says how it would).
 export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT="${QT_WAYLAND_FRAME_CALLBACK_TIMEOUT:-1000}"
 
 cmd=(Hyprland --config /usr/share/grassfield/greeter/greeter.lua)
 if [[ ${GRASSFIELD_GREETER_DRY_RUN:-} == 1 ]]; then
-  env | grep -E '^(GRASSFIELD_GREETER_(USER|NAME|XKBLAYOUT|XKBVARIANT)|LANG|AQ_SPLASH_ADOPT|QT_WAYLAND_FRAME_CALLBACK_TIMEOUT)=' | sort
+  env | grep -E '^(GRASSFIELD_GREETER_(USER|NAME|XKBLAYOUT|XKBVARIANT)|LANG|AQ_SPLASH_ADOPT|QSG_DISTANCEFIELD_ANTIALIASING|QT_WAYLAND_FRAME_CALLBACK_TIMEOUT)=' | sort
   # The accounts on one line (their newlines as ;), after the sorted list.
   printf 'GRASSFIELD_GREETER_LANGUAGES=%s\n' "${GRASSFIELD_GREETER_LANGUAGES//$'\n'/;}"
   printf 'GRASSFIELD_GREETER_XKBNAMES=%s\n' "$(tr '\t\n' '|;' <<<"$GRASSFIELD_GREETER_XKBNAMES")"
