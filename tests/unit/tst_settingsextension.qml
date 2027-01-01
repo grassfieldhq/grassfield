@@ -47,7 +47,7 @@ TestCase {
             function value(key: string): var {
                 if (key === "windows.groups.apps")
                     return [];
-                return key === "windows.titlebarDoubleClick" ? "fill" : key === "windows.controlsSide" ? "left" : key === "dock.minimizeEffect" ? "fold" : false;
+                return key === "windows.titlebarDoubleClick" ? "fill" : key === "windows.controlsSide" ? "left" : key === "windows.dockEffect" ? "drop" : false;
             }
             function set(key: string, v: var): bool {
                 return true;

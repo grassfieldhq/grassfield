@@ -549,6 +549,22 @@ TestCase {
         verify(!model.windowMenu(ctx({canTile: true, canSplit: true, inSplit: true, focusedWindow: null})).find(i => i.id === "exitSplit").enabled);
     }
 
+    // The joined windows' submenu (tiling.md TL44): what their tab does, with the keyboard; nothing of it for a window alone.
+    function test_joinedWindows() {
+        const at = (x, w) => ({address: "a" + x, state: "tiled", box: {x: x, y: 72, w: w, h: 400}, band: 32});
+        const joined = {group: 3, output: "DP-1", area: {x: 0, y: 24, w: 1600, h: 800}, members: [at(100, 400), at(508, 500)]};
+        const menu = model.windowMenu(ctx({canTile: true, joined: joined}));
+        const row = menu.find(i => i.id === "joinedMenu");
+        compare(row.text, "Joined Windows");
+        verify(row.enabled);
+        compare(row.submenu.filter(i => i.id === "joinedForm").map(i => i.form + ":" + i.text + ":" + i.checked).join(","), "columns:Columns:true,main:Main Window and Column:false", "a grid of two is two columns");
+        const three = Object.assign({}, joined, {members: joined.members.concat([at(1016, 300)])});
+        compare(model.windowMenu(ctx({canTile: true, joined: three})).find(i => i.id === "joinedMenu").submenu.filter(i => i.id === "joinedForm").map(i => i.text).join(","), "Columns,Main Window and Column,Grid");
+        compare(row.submenu[row.submenu.length - 1].id, "joinedSave");
+        verify(!model.windowMenu(ctx({canTile: true, joined: null})).some(i => i.id === "joinedMenu"));
+        verify(!model.windowMenu(ctx({canTile: true, joined: joined, fullscreen: true})).find(i => i.id === "joinedMenu").enabled, "in full screen: greyed");
+    }
+
     // Step 6d (ADR-0036 D71): with the plugin's tiling-split-rows, a Split View window's popover offers the Split View rows, and the
     // Window menu adds Make Window Full Screen and Replace Tiled Window after Exit Full Screen; Replace only while the other half
     // holds a window. Without the feature, Exit Full Screen alone as before.

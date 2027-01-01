@@ -221,6 +221,9 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         const QString newest = m_newest.value(keyOf(here->item));
         if (login != m_logins.constEnd()) {
             here->elsewhere = keyOf(*login) != keyOf(here->item);
+            // (not when the entry was changed there after that: it keeps its name)
+            if (here->elsewhere && pair.itemChanged <= Pair::kSaved && std::max(here->item.changed, pair.entryChanged + 1) > login->changed)
+                m_left.insert(pair.uuid);
             // (a Vault that had no password then, and has one now, may have made another one of it, which no date tells)
             const bool sure = plain || grassfield::apps::keptByText(kdbx::field(*login->entry, kdbx::kPassword));
             if (sure && !here->moved && !here->old && newest == pair.uuid && login->changed == pair.entryChanged && login->placed >= pair.entryPlaced && !kdbx::isOfOneSecond(*login->entry))
@@ -344,6 +347,13 @@ QString SyncPlan::accountOf(const FileLogin &login) const
     return m_several.contains(name) ? name + QLatin1Char('\n') + pathOf(*login.entry) : name;
 }
 
+// The entry that has the name of a login. One whose own login got another name here has its name no more: what took it since is a login of its own.
+QString SyncPlan::newestFor(const Here &here) const
+{
+    const QString uuid = m_newest.value(keyOf(here.item));
+    return !here.known && m_left.contains(uuid) ? QString() : uuid;
+}
+
 QStringList SyncPlan::needed() const
 {
     QStringList out;
@@ -393,7 +403,7 @@ void SyncPlan::run(const QHash<QString, QByteArray> &given)
 QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret)
 {
     const Pair &pair = here.pair;
-    const auto own = here.known ? m_logins.constFind(pair.uuid) : m_logins.constEnd(), newest = m_logins.constFind(m_newest.value(keyOf(here.item)));
+    const auto own = here.known ? m_logins.constFind(pair.uuid) : m_logins.constEnd(), newest = m_logins.constFind(newestFor(here));
     QList<kdbx::Node *> entries;
     for (const auto &login : {own, newest}) {
         if (login != m_logins.constEnd() && !entries.contains(login->entry))
@@ -405,7 +415,7 @@ QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret)
     // like it. (A Vault that has a password now changes nothing any more, but still has what it made before.)
     if (here.known && !here.old && (!here.moved || pair.isRenamed(here.item))) {
         QByteArray out = secret;
-        bool found = false, earlier = false; // (what a password that the entry has under another date may have become)
+        bool found = false, dated = false, earlier = false; // (what a password that the entry has under another date may have become)
         // (one in the recycle bin says it as well: what changed here since comes out of there)
         QList<const kdbx::Node *> all(entries.cbegin(), entries.cend());
         if (const kdbx::Node *binned = own == m_logins.constEnd() ? m_places.value(pair.uuid).entry : nullptr)
@@ -414,6 +424,7 @@ QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret)
             for (const kdbx::Node *version : versionsOf(*entry)) {
                 earlier = earlier || isMadeOf(kdbx::field(*version, kdbx::kPassword));
                 const QByteArray password = kdbx::changedAt(*version) == pair.entryChanged && !here.altered ? kdbx::field(*version, kdbx::kPassword) : QByteArray();
+                dated = dated || !password.isEmpty();
                 found = found || (!password.isEmpty() && password == secret);
                 here.altered = here.altered || (!password.isEmpty() && isMadeOf(password));
                 if (here.altered && !password.isEmpty())
@@ -421,9 +432,9 @@ QByteArray SyncPlan::asInFile(Here &here, const QByteArray &secret)
             }
         }
         here.lost = !here.altered && !found && (pair.unfit || (m_plain && secret.isEmpty())) && (earlier || grassfield::apps::keptByText(secret));
-        // (the app gave it another name, and nothing in the file says its password: it was saved just before, which the app had not seen, or in that very second. The
-        // state of rc22 says another name of any that a person saved.)
-        if (here.moved && !here.altered && !found && !here.lost)
+        // (the app gave it another name, and the file had another password on that date: this one was saved just before, which the app had not seen, or in that very
+        // second. A file that keeps too few versions says nothing of it. The state of rc22 says another name of any that a person saved.)
+        if (here.moved && (dated || pair.itemChanged == Pair::kRenamed) && !here.altered && !found && !here.lost)
             return secret;
         // What the file has now is as good as anything then. And a new name alone does not bring an older password back.
         here.behind = here.moved && own != m_logins.constEnd() && own->changed > pair.entryChanged && kdbx::field(*own->entry, kdbx::kPassword) != out;
@@ -464,7 +475,7 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     const Entry &item = here.item;
     const Pair &pair = here.pair;
     const auto own = here.known ? m_logins.constFind(pair.uuid) : m_logins.constEnd();
-    const QString newest = m_newest.value(keyOf(item));
+    const QString newest = newestFor(here);
     std::optional<FileLogin> login;
     // A run that did not end had begun to write an entry here, and what is here is what that entry said then: nothing changed here since. (The entry may have
     // become one with another since: then that one has it in its history.)
@@ -535,6 +546,8 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
             edit(*entry, item, secret, std::max(when, kdbx::changedAt(*entry)));
             return;
         }
+        // (and the name that it had)
+        here.elsewhere = keyOf(*login) != keyOf(item);
         fileChanged = true;
         m_written.insert(pair.uuid);
     }
@@ -604,7 +617,8 @@ void SyncPlan::leaveFile()
 {
     QHash<QString, QList<kdbx::Place>> places; // by login
     for (const kdbx::Place &place : m_leaveFile.isEmpty() ? QList<kdbx::Place>() : kdbx::places(m_file)) {
-        if (const auto login = m_logins.constFind(place.uuid); login != m_logins.constEnd() && place.usable)
+        // (not one that this run gave another name: it is another login by now)
+        if (const auto login = m_logins.constFind(place.uuid); login != m_logins.constEnd() && place.usable && keyOf(*place.entry) == keyOf(*login))
             places[accountOf(*login)].append(place);
     }
     QStringList accounts; // (before anything is removed: they are read in the entries)

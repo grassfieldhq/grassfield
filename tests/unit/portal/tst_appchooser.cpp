@@ -13,6 +13,7 @@
 #include <QDeadlineTimer>
 #include <QTest>
 
+#include <algorithm>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -90,6 +91,9 @@ protected:
 
     void TearDown() override
     {
+        // No test ends on a call nobody answered (tst_print.cpp, TearDown).
+        EXPECT_TRUE(waitFor([&] { return std::all_of(sent.cbegin(), sent.cend(), [](const auto &reply) { return reply->done; }); }))
+            << "a call the test made was never answered";
         backendBus->unregisterService(QString::fromLatin1(kService));
         backendBus->unregisterObject(QStringLiteral("/org/freedesktop/portal/desktop"));
         gtkBus->unregisterService(QString::fromLatin1(kFakeGtk));
@@ -109,6 +113,7 @@ protected:
                                                         QStringLiteral("org.freedesktop.impl.portal.AppChooser"), QStringLiteral("ChooseApplication"));
         m << QVariant::fromValue(QDBusObjectPath(handle)) << QStringLiteral("org.example.Writer") << QString() << choices << options;
         auto reply = std::make_shared<Reply>();
+        sent.append(reply);
         auto *w = new QDBusPendingCallWatcher(frontendBus->asyncCall(m, std::numeric_limits<int>::max()));
         QObject::connect(w, &QDBusPendingCallWatcher::finished, w, [reply](QDBusPendingCallWatcher *watcher) {
             watcher->deleteLater();
@@ -145,6 +150,8 @@ protected:
     FakeGtkAppChooser gtk;
     QList<QPair<int, QVariantMap>> opened;
     QList<int> closed;
+    // The answers of the calls made with call().
+    QList<std::shared_ptr<Reply>> sent;
     QList<QPair<int, QStringList>> changed;
 };
 

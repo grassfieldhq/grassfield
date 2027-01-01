@@ -145,6 +145,8 @@ add Scarves
 add JoseCapsule
 add JoseSelection
 add Artwork
+add DropPath
+add DropMist
 ```
 
 ## Property changes of public types
@@ -510,3 +512,5 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
   [{id, text}], `current`, `doing`, `keys`, `pressed(id)`), on the ground its host draws; `JoseSelection` lies over a window's content, follows the text that has the keys (or `text`, which its host names) and says `asked(what, text, x, y, top, writes)`.
   `Appearance.joseBeside` is the colour of her headscarf while she can come, "" otherwise. Tests: `tests/unit/tst_joseselection.qml`, `tests/shell/jose_beside.sh`.
 - 2027-01-01 `JosePortrait.toward` (point) and `JosePortrait.towards(item, at)`, for the state `offered` of `doing` (ADR-0127 D-9, docs/design-system.md section 12.30): where a file is held over her panel, from her face; her eyes and her head follow it. Test: `tests/unit/tst_joseportrait.qml`.
+- 2026-12-31 `add DropPath` and `add DropMist` (ADR-0126, docs/specs/ui.md): the drop of the "In progress" capsule. `DropPath` (JS) is its pure geometry: `shapeAt()` gives the body, the foot and the necks at a place of its way,
+  `between()` the capsule on its way from one size to another; `DropMist` draws that shape in one tint of Highland Mist. Test: `tests/unit/tst_droppath.qml`.

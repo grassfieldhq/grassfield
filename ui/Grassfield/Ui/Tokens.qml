@@ -411,6 +411,18 @@ QtObject {
     readonly property real motionAlertFrom: 0.96
     // R-7.2: the sprout's curve (motion spec, section 8; Easing.BezierSpline control points, gfSprout in config/hypr/grassfield/looknfeel.lua): it rises, passes its end by a fifth of the travel at about 0.6 of motion.sproutDuration and settles with no speed left, so a window growing from motion.sproutFrom tops out at 1 + motion.sproutOvershoot (tests/unit/tst_sprout.qml). A fixed-length cubic stands in for the spring of motion.sproutStiffness and sproutDamping: Hyprland 0.56.2's spring ignores the leaf's duration, and at damping 0.82 it passes its end by 1.1 % of the travel, 0.2 % of a growing window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property var motionCurveSprout: [0.5, 1.86, 0.7, 1.0, 1.0, 1.0]
+    // Q-190: joined windows leave for the Dock and come back one after the other, this long apart, ms: one gesture, and each of them can still be followed [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/specs/tiling.md § Functional requirements; docs/decisions/ADR-0126-the-drop.md]
+    readonly property int motionJoinStagger: 55
+    // Q-191, R-4.3.1: a window opened or restored from its Dock tile comes away from it as a drop, as long as the sprout it replaces there [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0126]
+    readonly property int motionDropOut: 350
+    // Q-191, R-4.3.1: a window minimized or closed gathers into its Dock tile, a little faster than it comes: what the person puts away does not hold them [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0126]
+    readonly property int motionDropIn: 300
+    // Q-191: the drop's way from the tile, quick at first; Easing.BezierSpline control points [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0126]
+    readonly property var motionCurveDropRise: [0.22, 0.72, 0.36, 1.0, 1.0, 1.0]
+    // Q-191: the drop's size, after its way: it leaves small, widens late and passes the window by about 1 % before it settles; Easing.BezierSpline control points [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0126]
+    readonly property var motionCurveDropGrow: [0.42, 0.0, 0.24, 1.06, 1.0, 1.0]
+    // Q-191: the way back into the tile, the same path walked backwards: it starts at once and lands without a stop; Easing.BezierSpline control points [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0126]
+    readonly property var motionCurveDropIn: [0.36, 0.0, 0.66, 0.9, 1.0, 1.0]
 
     // master-prompt § 5.5 default, owner validates on screenshots
     readonly property real materialDefaultTransparency: 0.25
@@ -4332,6 +4344,12 @@ QtObject {
     readonly property int ongoingCallCapsuleMaxWidth: menuMaxWidth
     // owner's rule CN-12 (ADR-0103): who a phone's call is with stands beside its time in the menu bar as long as it lasts, elided past the width of the other name of the bar, the desktop's (R-8.5); the capsule has the whole name [ref: docs/cahier-des-charges.md; docs/specs/connect.md § Behaviour; docs/decisions/ADR-0103-grassfield-connect.md]
     readonly property int ongoingCallNameMaxWidth: menubarDesktopMaxWidth
+    // the artwork of the track in the large capsule of the menu bar, px: twice the small capsule's height, so the picture leads and the title and the artist stand beside it [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.5 Menu bar; docs/decisions/ADR-0074-in-progress-capsule.md]
+    readonly property int ongoingArtSize: 72
+    // the capsule of what a key or a cable just changed (the volume, the charge), px: room for its words in French, its number at three digits and a line long enough to read a level on, so that nothing moves while the number changes [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.5 Menu bar; docs/decisions/ADR-0074-in-progress-capsule.md]
+    readonly property int ongoingMessageWidth: 240
+    // a file held in the menu bar's capsule, px: four and their gaps in the width of the large capsule, each large enough to know a picture by [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.5 Menu bar; docs/decisions/ADR-0074-in-progress-capsule.md]
+    readonly property int ongoingFileSize: 48
     // owner decision Q-51 (ADR-0074 P1): the publishing app's icon at the optical size 20, one of the two symbol sizes (owner decision Q-49, docs/design-system.md section 6) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
     readonly property int ongoingCapsuleIconSize: 20
     // owner decisions Q-51 and Q-53 (ADR-0074 P1): the progress is the horizon line along the capsule's lower edge, at the Dock's line weight (R-4.2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0074]
@@ -4347,6 +4365,14 @@ QtObject {
     readonly property int tilingCornerBand: 96
     // logical px round and between tiled windows while Tiled windows have margins is on: on the spacing scale (spacing.sm, docs/design-system.md section 3), so tiled windows keep their shadows and their horizon line apart (R-4.1.8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/tiling.md § Functional requirements]
     readonly property int tilingMargin: 8
+    // a dot of the grip that moves joined windows, px: six of them read as a handle in the compact tool button (control.toolButtonCompactSize) without another symbol [ref: docs/design-system.md § 12.24 Layouts and zones; docs/specs/tiling.md § Functional requirements; docs/decisions/ADR-0126-the-drop.md]
+    readonly property int tilingGripDot: 3
+    // logical px between a dragged window and the side of another one from which the Mist reaches out for it: five margins, near enough to be meant [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/specs/tiling.md § Functional requirements; docs/decisions/ADR-0126-the-drop.md]
+    readonly property int tilingJoinReach: 40
+    // opacity of the Mist between two windows that are being joined, which is drawn without a copy of what is behind it: the density of the Dock's Mist with what its softened backdrop adds [ref: docs/design-system.md; docs/specs/tiling.md § Functional requirements; docs/decisions/ADR-0126-the-drop.md]
+    readonly property real tilingJoinMist: 0.94
+    // logical px between the two from which the Mist holds both, so that a release joins them: three margins [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/specs/tiling.md § Functional requirements; docs/decisions/ADR-0126-the-drop.md]
+    readonly property int tilingJoinHold: 24
     // Center keeps the window's size, at most this fraction of the work area (kCenterMaxFraction before ADR-0036 step 1) [ref: docs/specs/tiling.md § Functional requirements]
     readonly property real tilingCenterMaxFraction: 0.9
     // a drag's tiling preview shows after the pointer rests this long on a place, ms, so crossing a zone on the way elsewhere shows nothing; Alt shows it at once (a dwell, not a motion) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Drags]

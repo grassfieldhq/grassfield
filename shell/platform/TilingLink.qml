@@ -50,6 +50,8 @@ Singleton {
     // The windows tiled in one place or one zone (WindowTiling.parseTiles), by address; {} without one, a malformed reply or
     // window-tiling.
     property var tiles: ({})
+    // The joined groups (WindowTiling.parseJoined, TL43); [] without one, a malformed reply or tiling-join.
+    property var joined: []
     // The generation whose suggestion the fetch waits for (-1: none).
     property real wantedGen: -1
     // A suggestion asked for is on its way (from the notice of its arrangement until its reply is read or the deadline passes):
@@ -178,6 +180,7 @@ Singleton {
                 root.parents = {};
                 root.arriving = {};
                 root.tiles = {};
+                root.joined = [];
             }
         }
     }
@@ -260,6 +263,9 @@ Singleton {
             if (Object.keys(root.arriving).length > 0)
                 root.arriving = ({});
         }
+        const joined = Compositor.canJoin ? WindowTiling.parseJoined(text) : [];
+        if (joined !== null && JSON.stringify(joined) !== JSON.stringify(root.joined))
+            root.joined = joined;
         const tiles = Compositor.canTile ? WindowTiling.parseTiles(text) : null;
         if (tiles !== null)
             root.tiles = tiles;

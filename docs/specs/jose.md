@@ -237,6 +237,7 @@ beside the field: that one is for a model.
 | Asked | What she does |
 |---|---|
 | A timer, a reminder, a task ("remind me on December 5th at 9 to call the bank", "ajoute du pain à mes tâches") | Sets it (`Countdowns`, `Tasks`). An appointment becomes a reminder, and she says that the calendars are only read |
+| "Pause the timer", "reprends le minuteur", "stop the timer" | Does it, and shows the timer. A paused one says so in every card, with **Resume** in the place of **+1 min** |
 | The closed list of Search (`Steps.js`): dark mode, volume, media, Calm, windows, an app, a folder, a memo, a capture | Runs it |
 | Brightness, an address of the web | `jose.lightStep` up or down, or the level; opens it |
 | Several of these in one sentence | All of them, in rows. "And" cuts only where each side is a request by itself |
@@ -315,7 +316,7 @@ the screen over a full-screen window.
   window behind.
 - Without a display that the compositor names, without Dictation, and while locked, she does not rise: a tap's panel is the way.
 
-**A file is given to her** by dropping it on her symbol in the menu bar or in her panel. It is what Ask José… does (section 7): the file is read on this computer and stands beside the question, and nothing is asked before Return. One file at a time; two are refused, with the no-entry
+**A file is given to her** by dropping it on her symbol in the menu bar or in her panel. (Anywhere else on the bar, files wait there: `docs/specs/menubar.md`.) It is what Ask José… does (section 7): the file is read on this computer and stands beside the question, and nothing is asked before Return. One file at a time; two are refused, with the no-entry
 mark. Held over the symbol for `drop.springDelay`, it opens the panel, as a folder opens in Files. In the panel she follows it with her eyes.
 **Choose a File…** (Give, and the card "Which file?") shows the Open panel of the system: `grassfield-portal --choose-file TITLE` (`apps/portal/src/choosefile.h`) asks the portal for it as any application does, and gives back one path, or nothing (exit 3 when the person gave
 up). It opens no file itself.

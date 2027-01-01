@@ -1706,6 +1706,22 @@ namespace {
             EXPECT_FALSE(shellRequest(bad)) << bad;
     }
 
+    // The files held in the menu bar: whole or not at all.
+    TEST(ShellRequest, FilesToSendAreRead) {
+        const auto files = [](const QByteArray& paths) { return shellRequest("{\"type\":\"send-files\",\"seq\":4,\"device\":\"" + kPhone.toLatin1() + "\",\"paths\":" + paths + "}"); };
+        ASSERT_TRUE(files(R"(["/home/me/a b.txt","/home/me/été"])"));
+        EXPECT_EQ(files(R"(["/home/me/a b.txt","/home/me/été"])")->paths, (QStringList{QStringLiteral("/home/me/a b.txt"), QStringLiteral("/home/me/été")}));
+        EXPECT_EQ(files(R"(["/a"])")->seq, 4);
+        for (const char* bad : {"[]", "\"/a\"", R"(["a"])", R"(["/a",""])", R"(["/a","file:///b"])", R"(["/a",7])", "null"})
+            EXPECT_FALSE(files(bad)) << bad;
+        QByteArray many = "[\"/0\"";
+        for (int i = 1; i < ShellLink::kMaxFiles; i++)
+            many += ",\"/" + QByteArray::number(i) + '"';
+        EXPECT_TRUE(files(many + "]"));
+        EXPECT_FALSE(files(many + ",\"/more\"]"));
+        EXPECT_FALSE(shellRequest(R"({"type":"send-files","seq":4,"device":"../x","paths":["/a"]})"));
+    }
+
     // Between two Grassfield computers (lot C4).
     TEST(ShellRequest, WhatIsOpenIsRead) {
         const QByteArray id   = kPhone.toLatin1();

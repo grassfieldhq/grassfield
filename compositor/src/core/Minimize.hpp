@@ -66,11 +66,12 @@ namespace gf::minimize {
         Restore,  // tile -> window box, ease-out (the fold: the enter curve), fades in at the start
     };
 
-    // The minimize effect (Settings dock.minimizeEffect, pushed by the shell with hl.plugin.grassfield.config):
-    // Fold = "fold" (the default, cahier des charges R-4.3.1: foldFrameAt), Scale = "shrink" (uniform shrink into the
-    // tile, frameAt) or Fade = "fade" (Reduce Motion: the window fades out where it is, fadeFrameAt; the shell sends it
-    // while accessibility.reduceMotion is on).
+    // The minimize effect (Settings windows.dockEffect, pushed by the shell with hl.plugin.grassfield.config):
+    // Drop = "drop" (the default, cahier des charges R-4.3.1, ADR-0126: core/Drop.hpp), Fold = "fold" (foldFrameAt; it also runs where
+    // the drop cannot be drawn), Scale = "shrink" (uniform shrink into the tile, frameAt) or Fade = "fade" (Reduce Motion: the window
+    // fades out where it is, fadeFrameAt; the shell sends it while accessibility.reduceMotion is on).
     enum class Effect : uint8_t {
+        Drop,
         Fold,
         Scale,
         Fade,
@@ -78,8 +79,8 @@ namespace gf::minimize {
 
     inline constexpr std::string_view kConfigMinimizeEffect = "minimizeEffect";
 
-    // nullopt unless key is kConfigMinimizeEffect and value is exactly "fold", "shrink" or "fade" (the values of Settings
-    // dock.minimizeEffect; the code keeps Scale as the shrink's internal identifier). The retired "funnel" is read as
+    // nullopt unless key is kConfigMinimizeEffect and value is exactly "drop", "fold", "shrink" or "fade" (the values of Settings
+    // windows.dockEffect; the code keeps Scale as the shrink's internal identifier). The retired "funnel" is read as
     // "fold" for one release: a shell older than lot 2 of ADR-0068 still sends it.
     std::optional<Effect> parseEffect(std::string_view key, std::string_view value);
 

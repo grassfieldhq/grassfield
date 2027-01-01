@@ -375,12 +375,12 @@
           "description": "Show only the windows of the current desktop (cahier des charges R-4.2.5; Settings > Desktop & Dock): on, an app's line and its window count tell the windows it has on the desktop the focused display shows, minimized windows included (they come back to the current desktop); an app with no window there has no line, its tile stays where it is, and its Dock menu still lists every window, grouped by desktop name. Off (the default): every window counts."
         },
         "minimizeEffect": {
-          "type": "string",
-          "enum": [
-            "fold",
-            "shrink"
-          ],
-          "default": "fold"
+          "description": "Retired by Q-191 for windows.dockEffect, which opening and closing follow too. A file that still has it and no windows.dockEffect reads it there, except fold, the default it was written with: that was not a choice.",
+          "x-grassfield": {
+            "retired": true,
+            "movedTo": "windows.dockEffect",
+            "formerDefault": "fold"
+          }
         },
         "endTask": {
           "type": "boolean",
@@ -402,6 +402,16 @@
           ],
           "default": "fill"
         },
+        "dockEffect": {
+          "type": "string",
+          "enum": [
+            "drop",
+            "fold",
+            "shrink"
+          ],
+          "default": "drop",
+          "description": "How a window goes to its Dock tile and comes back (cahier des charges R-4.3.1, ADR-0126): as a drop (the default), which a window opened from the Dock and one that closes follow too; folded; or shrunk. Reduce Motion: a fade, whatever is chosen."
+        },
         "controlsSide": {
           "type": "string",
           "enum": [
@@ -419,6 +429,10 @@
           "default": true
         },
         "tilingOptionDrag": {
+          "type": "boolean",
+          "default": true
+        },
+        "tilingJoin": {
           "type": "boolean",
           "default": true
         },
@@ -544,7 +558,7 @@
         },
         "sets": {
           "type": "array",
-          "description": "Mise en place: the person's sets of apps with their places (cahier des charges R-6.14.9; ADR-0079 section 4; docs/specs/window-tools.md § 3), at most 16: `id` \"set-<n>\", `name` one line of plain text of at most `overview.desktopNameMax` characters, `windows` 1 to 24 places, the one at the back first. A place is an app's desktop entry id, its display's identity (ADR-0044), its desktop's number on that display, its frame [x, y, width, height] in thousandths of the display below the menu bar, and its tile when it had one: `place`, or `layout` and `zone`. Never a title, a document, an address or a command line. Written by the shell only; it reads a bad entry as absent.",
+          "description": "Mise en place: the person's sets of apps with their places (cahier des charges R-6.14.9; ADR-0079 section 4; docs/specs/window-tools.md § 3), at most 16: `id` \"set-<n>\", `name` one line of plain text of at most `overview.desktopNameMax` characters, `windows` 1 to 24 places, the one at the back first. A place is an app's desktop entry id, its display's identity (ADR-0044), its desktop's number on that display, its frame [x, y, width, height] in thousandths of the display below the menu bar, and its tile when it had one: `place`, or `layout` and `zone`; `joined`, the same number for the windows that were joined to each other (docs/specs/tiling.md TL43). Never a title, a document, an address or a command line. Written by the shell only; it reads a bad entry as absent.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -607,6 +621,11 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 7
+                    },
+                    "joined": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 24
                     }
                   }
                 }

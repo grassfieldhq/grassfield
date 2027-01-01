@@ -13,7 +13,7 @@
 //
 // `read(text, ctx)`: null, or
 //   {what: "do", items: [{do: "timer" | "reminder", ms | at, label} | {do: "task", text, day, first} | {do: "step", step (Steps.js)} | {do: "light", to | by} | {do: "web", url}
-//     | {do: "stop"}]}, a reminder with `event` when an appointment was asked for
+//     | {do: "stop" | "wait" | "resume"}]}, a reminder with `event` when an appointment was asked for
 //   {what: "time", place} {what: "date", day | date, until} {what: "sum", asked, text} {what: "weather", day, weekend, place} {what: "day", day} {what: "next", join} {what: "missed"}
 //   {what: "latest"} {what: "playing"}
 //   {what: "keep", text} {what: "forget", all, last (the newest), words} {what: "kept"} {what: "recall", ids: those that answer the question} {what: "hours": the timers and reminders} {what: "scarf", color} {what: "show", page} {what: "keys", words} {what: "message", to, text} {what: "call", to} {what: "find", words}
@@ -124,6 +124,11 @@ function _one(text, ctx, before) {
     const f = fold(text).trim();
     if (/^(?:annule|annuler|arrete|arreter|stoppe|supprime|cancel|stop|end)(?: +(?:le|mon|the|my))? +(?:minuteur|minuterie|compte a rebours|timer|countdown)$/.test(f))
         return [{do: "stop"}];
+    const timer = "(?:(?:le|mon|the|my) +)?(?:minuteur|minuterie|compte a rebours|timer|countdown)";
+    if (new RegExp("^(?:mets +" + timer + " +en +pause|(?:mets +en +pause|suspends|pause|hold|put +on +hold) +" + timer + ")$").test(f))
+        return [{do: "wait"}];
+    if (new RegExp("^(?:reprends|continue|resume|unpause) +" + timer + "$").test(f))
+        return [{do: "resume"}];
     const event = _event(text, f, ctx);
     if (event !== null)
         return [event];

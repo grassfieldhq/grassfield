@@ -435,6 +435,150 @@ TEST_F(SyncTest, SavedAfterANewName)
     }
 }
 
+// A login gets another name here, and another one is saved under the name of before, or takes it, before a run tells of that: these are two logins everywhere.
+TEST_F(SyncTest, AnotherLoginUnderTheNameOfBefore)
+{
+    for (const bool plain : {false, true}) {
+        const QString path = dir.filePath(s("cloud/")) + QString::number(plain) + s(".kdbx");
+        const auto one = device(plain ? "one-p" : "one"), two = device(plain ? "two-p" : "two");
+        two->vault.text = plain;
+        // (the two orders in which they may be looked at)
+        const QString a = two->login("https://a.example", "ana", "first"), z = two->login("https://z.example", "zed", "last"), c = two->login("https://c.example", "ana", "c1"),
+                      d = two->login("https://c.example", "bob", "d1");
+        ASSERT_EQ(two->create(path), Problem::None);
+        ASSERT_EQ(one->join(path), Problem::None);
+        two->rename(a, "zed");
+        two->rename(z, "ana");
+        two->rename(c, "mia");
+        two->rename(d, "ana");
+        two->login("https://a.example", "ana", "another");
+        two->login("https://z.example", "zed", "another");
+        const QMap<QString, QString> all{{s("https://a.example zed"), s("first")}, {s("https://a.example ana"), s("another")}, {s("https://z.example ana"), s("last")},
+                                         {s("https://z.example zed"), s("another")}, {s("https://c.example mia"), s("c1")}, {s("https://c.example ana"), s("d1")}};
+        for (int i = 0; i < 2; ++i) {
+            two->go();
+            one->go();
+            EXPECT_EQ(one->logins(), all);
+            EXPECT_EQ(two->logins(), all);
+        }
+        EXPECT_EQ(two->go().sent, 0);
+    }
+}
+
+// The same, and another program had changed the first one since, then put it in the recycle bin: it comes back for the name that was given here, says what it said last,
+// and becomes one with the other. What is here under the new name is not left behind, on this device alone.
+TEST_F(SyncTest, AnotherLoginUnderTheNameOfBeforeAndTheFirstInTheBin)
+{
+    const auto one = device("one"), two = device("two");
+    const QString a = one->login("https://a.example", "ana", "first");
+    one->login("https://b.example", "ana", "b1");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    one->rename(a, "bob");
+    elsewhere(file, [&](kdbx::File &in) {
+        const QList<kdbx::Place> places = kdbx::places(in);
+        const kdbx::Place place = *std::find_if(places.cbegin(), places.cend(), [](const kdbx::Place &one) { return kdbx::field(*one.entry, kdbx::kPassword) == "first"; });
+        kdbx::remember(in, *place.entry, kdbx::version(*place.entry));
+        kdbx::setField(*place.entry, kdbx::kPassword, "changed there", true);
+        kdbx::setField(*place.entry, kdbx::kNotes, "a note");
+        kdbx::setEdited(*place.entry, g_clock += 10);
+        kdbx::removeEntry(in, place, g_clock += 10);
+    });
+    one->login("https://a.example", "ana", "another");
+    for (int i = 0; i < 3; ++i) {
+        one->go();
+        two->go();
+        EXPECT_EQ(one->logins(), (QMap<QString, QString>{{s("https://a.example ana"), s("another")}, {s("https://b.example ana"), s("b1")}}));
+        EXPECT_EQ(two->logins(), one->logins());
+    }
+    elsewhere(file, [](kdbx::File &in) { EXPECT_TRUE(isAnywhere(in, "changed there")); });
+}
+
+// The same, and somebody had changed the password elsewhere after the new name was given: the entry keeps its name, and the login that is saved under it here is that
+// one. No entry is made to be taken away at once, which another device would take for a deletion.
+TEST_F(SyncTest, AnotherLoginUnderTheNameOfBeforeWhichStays)
+{
+    const auto one = device("one"), two = device("two");
+    const QString a = two->login("https://a.example", "ana", "first");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    QString uuid;
+    elsewhere(file, [&](kdbx::File &in) { uuid = kdbx::places(in).constFirst().uuid; });
+    two->rename(a, "bob");
+    one->login("https://a.example", "ana", "elsewhere");
+    one->go();
+    two->login("https://a.example", "ana", "the last");
+    for (int i = 0; i < 2; ++i) {
+        two->go();
+        one->go();
+        EXPECT_EQ(two->logins(), (QMap<QString, QString>{{s("https://a.example ana"), s("the last")}}));
+        EXPECT_EQ(one->logins(), two->logins());
+    }
+    elsewhere(file, [&](kdbx::File &in) {
+        ASSERT_EQ(kdbx::places(in).size(), 1);
+        EXPECT_EQ(kdbx::places(in).constFirst().uuid, uuid);
+        EXPECT_TRUE(kdbx::gone(in).isEmpty());
+        EXPECT_TRUE(isAnywhere(in, "elsewhere"));
+    });
+}
+
+// Two entries say the same login after two devices saved it apart; one of them gets another name here, and the login that is left is deleted: the one that has
+// another name by now stays.
+TEST_F(SyncTest, DeletedWhileAnotherEntryGetsAnotherName)
+{
+    const auto one = device("one"), two = device("two");
+    const QString a = two->login("https://a.example", "ana", "first");
+    two->login("https://b.example", "ana", "b1");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    const QByteArray first = bytes(file);
+    const QString c = two->rename(a, "bob");
+    one->login("https://a.example", "ana", "of one");
+    const QString z = two->login("https://a.example", "ana", "of two");
+    two->go();
+    const QByteArray theirs = bytes(file);
+    write(file, first);
+    one->go();
+    write(dir.filePath(s("cloud/Passwords.sync-conflict-20260103-030405-ABCDEFG.kdbx")), theirs);
+    two->login("https://a.example", "bob", "typed");
+    two->vault.kept.remove(z);
+    for (int i = 0; i < 2; ++i) {
+        two->go();
+        one->go();
+        EXPECT_EQ(two->logins().value(s("https://a.example bob")), s("typed")) << i;
+        EXPECT_EQ(one->logins().value(s("https://a.example bob")), s("typed")) << i;
+    }
+    EXPECT_TRUE(two->vault.kept.contains(c));
+}
+
+// Another device saved later passwords, and the file keeps too few versions to say the one that is here: a new name given here does not bring that one back.
+TEST_F(SyncTest, ANewNameWhereTheFileKeepsFewVersions)
+{
+    for (const bool plain : {false, true}) {
+        for (const int most : {0, 1}) {
+            const QString name = s("%1%2").arg(plain).arg(most), path = dir.filePath(s("cloud/")) + name + s(".kdbx");
+            const auto one = device(qPrintable(s("one-") + name)), two = device(qPrintable(s("two-") + name));
+            two->vault.text = plain;
+            const QString a = two->login("https://a.example", "ana", "first");
+            ASSERT_EQ(two->create(path), Problem::None);
+            ASSERT_EQ(one->join(path), Problem::None);
+            elsewhere(path, [&](kdbx::File &in) { in.root->child(QLatin1String("Meta"))->set(QLatin1String("HistoryMaxItems"), QString::number(most)); });
+            for (const char *password : {"later", "the last"}) {
+                one->login("https://a.example", "ana", password);
+                one->go();
+            }
+            elsewhere(path, [](kdbx::File &in) { EXPECT_FALSE(isAnywhere(in, "first")); });
+            two->rename(a, "bob");
+            for (int i = 0; i < 2; ++i) {
+                two->go();
+                one->go();
+                EXPECT_EQ(two->logins(), (QMap<QString, QString>{{s("https://a.example bob"), s("the last")}})) << qPrintable(name);
+                EXPECT_EQ(one->logins(), two->logins()) << qPrintable(name);
+            }
+        }
+    }
+}
+
 // A browser saves a password that the app has not seen when it gives the login another name, or in the very second in which it does. Another device had saved an
 // earlier one, which does not take its place.
 TEST_F(SyncTest, SavedWhenTheAppGivesANewName)
@@ -1513,7 +1657,8 @@ TEST_F(SyncTest, ARunThatEndsWhileItWritesTheVault)
         two->vault.meanwhile = [&] {
             ++writes;
             EXPECT_EQ(begun().size(), 6) << "kept before the first of them";
-            for (const char *text : {"example", "ana", "second"})
+            // (the name as a value of its own: the identifiers of the entries are drawn, and spell these three letters now and then)
+            for (const char *text : {"example", "\"ana\"", "second"})
                 EXPECT_FALSE(bytes(state).contains(text)) << "and it names nothing";
             if (how == How::Stopped && writes == 3)
                 two->sync.stop();

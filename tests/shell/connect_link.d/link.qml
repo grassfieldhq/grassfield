@@ -82,6 +82,11 @@ ShellRoot {
         return root.each(quick, []).find(i => i.title === "Connect" && i.cols === 2) || null;
     }
 
+    // The files held in the menu bar (HeldFiles), as their item says them.
+    function held(): var {
+        const item = MenuBridge.ongoing.items[HeldFiles.entry];
+        return {paths: HeldFiles.paths.length, text: item?.text ?? "", actions: (item?.actions ?? []).map(a => a.id), subtitle: item?.subtitle ?? ""};
+    }
     function act(what: var): void {
         switch (what[0]) {
         case "open":
@@ -112,6 +117,12 @@ ShellRoot {
             break;
         case "page":
             Connect.sendPage(what[1], what[2], error => console.log("ANSWER page " + JSON.stringify(error)));
+            break;
+        case "hold":
+            HeldFiles.hold(what[1]);
+            break;
+        case "held":
+            MenuBridge.ongoingAction(HeldFiles.entry, what[1]);
             break;
         case "quit":
             Qt.quit();
@@ -147,6 +158,7 @@ ShellRoot {
                 expanded: quick.expanded,
                 rows: quick.expanded === "connect" ? root.rows().map(r => [r.text, r.trailing, r.enabled]) : [],
                 locked: Connect.helperLocked,
+                held: root.held(),
                 senders: Notifications.history.map(e => [e.origin, Notifications.senderEntry(e.key)?.id ?? ""]),
                 messages: Apps.listed().some(e => e.id === "org.grassfield.Messages"),
                 others: Apps.listed().map(e => e.id).filter(id => id !== "org.grassfield.Messages")

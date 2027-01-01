@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Window
 import Quickshell
 import Grassfield.Ui
+import "CountdownsLogic.js" as CountdownsLogic
 
 // The clock's card in the Feed (docs/specs/notifications.md, "Timers and reminders"): one field that sets a timer or a
 // reminder in the same words as Search ("10 min pasta", "3 pm call Awa"), with what it understood under it as one types, then a row for
@@ -107,7 +108,7 @@ Item {
 
         Text {
             id: hour
-            anchors.right: end.left
+            anchors.right: held.visible ? held.left : end.left
             anchors.rightMargin: Tokens.spacingXs
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
@@ -117,6 +118,20 @@ Item {
             font.pixelSize: Tokens.typographyBodySize
             font.features: {"tnum": 1}
             Accessible.ignored: true
+        }
+
+        // A timer waits as long as one likes; a reminder has its hour.
+        ToolButton {
+            id: held
+            readonly property bool paused: row.item !== null && CountdownsLogic.isPaused(row.item)
+            anchors.right: end.left
+            anchors.verticalCenter: parent.verticalCenter
+            visible: row.item !== null && row.item.kind === "timer"
+            compact: true
+            dimsWithWindow: false
+            iconName: held.paused ? "media-play" : "media-pause"
+            accessibleName: (held.paused ? qsTr("Resume %1", "a timer") : qsTr("Pause %1", "a timer")).arg(row.title)
+            onClicked: Countdowns.hold(row.modelData, !held.paused)
         }
 
         ToolButton {

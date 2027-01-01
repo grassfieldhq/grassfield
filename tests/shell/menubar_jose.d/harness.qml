@@ -52,6 +52,16 @@ ShellRoot {
         Drag.active: false
         Drag.keys: ["text/uri-list"]
     }
+    // The move has reached what is under it by then (Drag says it in an event of its own).
+    Timer {
+        id: later
+        interval: 50
+        onTriggered: {
+            root.check("over her symbol: the line fills under it", root.line().visible && root.line().waiting && Popups.kind === "");
+            root.check("it is hers, not the bar's", !root.win.dropping);
+        }
+    }
+
     function drop(): Item {
         return root.find(root.win.contentItem, c => c.objectName === "joseDrop");
     }
@@ -122,10 +132,13 @@ ShellRoot {
                 // qmllint enable read-only-property
                 const at = root.button().mapToItem(root.win.contentItem, root.button().width / 2, root.button().height / 2);
                 held.parent = root.win.contentItem;
-                held.x = at.x;
+                // Beside her, it is for the bar, which keeps files (HeldFiles).
+                held.x = at.x - root.button().width;
                 held.y = at.y;
                 held.Drag.active = true;
-                root.check("a file over her symbol: the line fills under it", root.line().visible && root.line().waiting && Popups.kind === "");
+                root.check("beside her, a file is the bar's", root.win.dropping && !root.line().visible);
+                held.x = at.x;
+                later.start();
                 break;
             }
             case 6:

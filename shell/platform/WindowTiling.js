@@ -656,6 +656,101 @@ function parsePlaces(text) {
     return out;
 }
 
+// gfc1-reply: grassfield-tiling
+// The joined groups of the reply of `hyprctl grassfield-tiling` (docs/specs/tiling.md TL43): [{group, output, area: {x, y, w, h}, members:
+// [{address, state, box: {x, y, w, h}, band}]}], in layout coordinates: `area` what the menu bar and the Dock leave, `box` the window's surface,
+// `band` the height of its titlebar above it; a minimized member is there with its state "suspended". null when the reply is malformed.
+function parseJoined(text) {
+    let msg = null;
+    try {
+        msg = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    if (!msg || msg.v !== "gfc/1" || msg.type !== "tiling" || !Array.isArray(msg.outputs))
+        return null;
+    const out = [];
+    for (const o of msg.outputs) {
+        const area = o && o.area ? {x: o.area.x, y: o.area.y, w: o.area.w, h: o.area.h} : null;
+        if (area === null || !Object.values(area).every(finite))
+            continue;
+        for (const w of (Array.isArray(o.windows) ? o.windows : [])) {
+            const address = w ? hexAddress(w.address) : "";
+            if (address === "" || w.joined !== true || !finite(w.group) || w.group <= 0 || ![w.x, w.y, w.w, w.h, w.band].every(finite))
+                continue;
+            let group = out.find(g => g.group === w.group);
+            if (!group)
+                out.push(group = {group: w.group, output: typeof o.name === "string" ? o.name : "", area: area, members: []});
+            group.members.push({address: address, state: typeof w.state === "string" ? w.state : "", box: {x: w.x, y: w.y, w: w.w, h: w.h}, band: w.band});
+        }
+    }
+    return out.filter(g => g.members.length >= 2);
+}
+
+// The joined group of `joined` (parseJoined) that window `address` (any address form) is in, or null.
+function joinedOf(joined, address) {
+    const a = hexAddress(address);
+    return a === "" ? null : (joined || []).find(g => g.members.some(m => m.address === a)) || null;
+}
+
+// The box of the windows of `group` that are on screen, their titlebars included; null when fewer than two are.
+function joinedBox(group) {
+    const shown = group ? group.members.filter(m => m.state === "tiled") : [];
+    if (shown.length < 2)
+        return null;
+    const left = Math.min(...shown.map(m => m.box.x)), top = Math.min(...shown.map(m => m.box.y - m.band));
+    return {x: left, y: top, w: Math.max(...shown.map(m => m.box.x + m.box.w)) - left, h: Math.max(...shown.map(m => m.box.y + m.box.h)) - top};
+}
+
+// Where the tab of a joined group goes, `size` {w, h} on the display `area` (what the menu bar and the Dock leave, layout coordinates):
+// over the group, under it when there is no room above, else on its titlebars, where the group is widest between two controls.
+function tabPlace(box, size, area, gap) {
+    const x = Math.max(area.x + gap, Math.min(area.x + area.w - size.w - gap, box.x + (box.w - size.w) / 2));
+    if (box.y - gap - size.h >= area.y)
+        return {x: Math.round(x), y: Math.round(box.y - gap - size.h), side: "above"};
+    if (box.y + box.h + gap + size.h <= area.y + area.h)
+        return {x: Math.round(x), y: Math.round(box.y + box.h + gap), side: "below"};
+    return {x: Math.round(x), y: Math.round(box.y), side: "over"};
+}
+
+// A form of a joined group of `count` windows in miniature, [x, y, w, h] in twelfths (TileGlyph).
+function formZones(form, count) {
+    const n = Math.max(2, Math.min(count, 9)), whole = 12;
+    if (form === "main") {
+        const large = 7;
+        return [[0, 0, large, whole]].concat(Array.from({length: n - 1}, (_, i) => [large, i * whole / (n - 1), whole - large, whole / (n - 1)]));
+    }
+    if (form === "grid") {
+        const rows = Math.ceil(n / 2);
+        return Array.from({length: n}, (_, i) => {
+            const alone = i === n - 1 && n % 2 === 1;
+            return [alone ? 0 : i % 2 * whole / 2, Math.floor(i / 2) * whole / rows, alone ? whole : whole / 2, whole / rows];
+        });
+    }
+    return Array.from({length: n}, (_, i) => [i * whole / n, 0, whole / n, whole]);
+}
+
+// The layouts a joined group of `count` windows is offered: a grid of two is two columns.
+function joinForms(count) {
+    return count > 2 ? ["columns", "main", "grid"] : ["columns", "main"];
+}
+
+// How a joined group is set out now ("columns", "main", "grid", "" when it is none of them), from the boxes of its members on screen.
+function joinedForm(group) {
+    const shown = group ? group.members.filter(m => m.state === "tiled").map(m => ({x: m.box.x, y: m.box.y - m.band, w: m.box.w, h: m.box.h + m.band})) : [];
+    const near = (a, b) => Math.abs(a - b) <= 4;
+    if (shown.length < 2)
+        return "";
+    const top = Math.min(...shown.map(b => b.y)), bottom = Math.max(...shown.map(b => b.y + b.h));
+    if (shown.every(b => near(b.y, top) && near(b.y + b.h, bottom)))
+        return "columns";
+    const left = shown.filter(b => near(b.x, Math.min(...shown.map(o => o.x))));
+    const others = shown.filter(b => left.indexOf(b) < 0);
+    if (left.length === 1 && near(left[0].y, top) && near(left[0].y + left[0].h, bottom) && others.length > 0 && others.every(b => near(b.x, others[0].x)))
+        return "main";
+    return others.length === Math.floor(shown.length / 2) ? "grid" : "";
+}
+
 // Window `address` (any address form) is filled: it is among `filled` (parseFilled; null or [] when not known: it is not).
 function isFilled(filled, address) {
     const a = hexAddress(address);

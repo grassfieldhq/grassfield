@@ -22,6 +22,7 @@
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
 #include "Plugin.hpp"
+#include "DropDraw.hpp"
 #include "Sprout.hpp"
 #include "PresentationPointer.hpp"
 #include "Stages.hpp"
@@ -323,6 +324,7 @@ namespace {
         step("overview", [] { gf::overviewer::stop(); });   // every window back to normal rendering, transformers detached
         step("stages", [] { gf::stager::stop(); });          // strip windows shown normally, input unblocked, transformers detached
         step("sprout", [] { gf::sprouter::stop(); });        // growing windows shown normally, transformers detached
+        step("drop", [] { gf::dropper::stop(); });           // after both that draw drops: no element queued, the GL objects gone
         step("overview focus", [] { gf::overviewFocus::stop(); }); // a waiting request ends "unavailable"; watches and timer removed
         step("toplevel drag", [] { gf::toplevelDrag::stop(); });   // before tiling: its preview goes; logger, listeners and global removed
         step("tiling", [] { gf::tiler::stop(); });                 // records forgotten, its callback removed, "unavailable" posted

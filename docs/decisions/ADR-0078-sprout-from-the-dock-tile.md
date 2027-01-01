@@ -48,3 +48,9 @@ and said it needed an ADR because it crosses the shell, gfc/1 and the plugin.
 
 The look on a real output at 1x and 1.25, the timing against a window that maps before its first commit has its final size,
 and Hyprland 0.56 (built against 0.57 headers only).
+
+## Amendment 2026-12-31: a drop where it can be drawn (ADR-0126)
+
+With `windows.dockEffect` at `drop`, the default from 1.0.0-rc24, a window whose launch was announced comes out of its tile as a drop. The
+verb, the bookkeeping and the rule for windows without a source do not change. The sprout of this decision stays for the two other values, and
+where the drop cannot be drawn.

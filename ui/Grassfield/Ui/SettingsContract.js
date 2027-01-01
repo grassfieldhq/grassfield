@@ -45,13 +45,14 @@ const DEFAULTS = {
     "dock.animateOpening": true,
     "dock.showIndicators": true,
     "dock.currentDesktopOnly": false,
-    "dock.minimizeEffect": "fold",
     "dock.endTask": false,
     "windows.titlebarDoubleClick": "fill",
+    "windows.dockEffect": "drop",
     "windows.controlsSide": "left",
     "windows.tilingEdges": true,
     "windows.tilingMenuBar": true,
     "windows.tilingOptionDrag": true,
+    "windows.tilingJoin": true,
     "windows.tilingShiftDrag": true,
     "windows.tilingStrip": true,
     "windows.tilingMargins": true,
@@ -259,13 +260,14 @@ const ALL_DEFAULTS = {
     "dock.animateOpening": true,
     "dock.showIndicators": true,
     "dock.currentDesktopOnly": false,
-    "dock.minimizeEffect": "fold",
     "dock.endTask": false,
     "windows.titlebarDoubleClick": "fill",
+    "windows.dockEffect": "drop",
     "windows.controlsSide": "left",
     "windows.tilingEdges": true,
     "windows.tilingMenuBar": true,
     "windows.tilingOptionDrag": true,
+    "windows.tilingJoin": true,
     "windows.tilingShiftDrag": true,
     "windows.tilingStrip": true,
     "windows.tilingMargins": true,
@@ -441,9 +443,15 @@ const ALL_DEFAULTS = {
 
 // Keys renamed by a decision: {new key: the retired key a file written before the rename holds} (x-grassfield movedTo).
 const MOVED = {
+    "windows.dockEffect": "dock.minimizeEffect",
     "calm.on": "notifications.dnd",
     "menubar.showCalm": "menubar.showFocus",
     "capture.recordCalm": "capture.recordDnd"
+};
+
+// The default a renamed key had, where the new one has another: read as absent, not as a choice (x-grassfield formerDefault).
+const FORMER_DEFAULTS = {
+    "dock.minimizeEffect": "fold"
 };
 
 // Rule of every settable key.
@@ -481,13 +489,14 @@ const RULES = {
     "dock.animateOpening": {"type": "boolean"},
     "dock.showIndicators": {"type": "boolean"},
     "dock.currentDesktopOnly": {"type": "boolean"},
-    "dock.minimizeEffect": {"type": "enum", "values": ["fold", "shrink"]},
     "dock.endTask": {"type": "boolean"},
     "windows.titlebarDoubleClick": {"type": "enum", "values": ["zoom", "minimize", "fill", "none"]},
+    "windows.dockEffect": {"type": "enum", "values": ["drop", "fold", "shrink"]},
     "windows.controlsSide": {"type": "enum", "values": ["left", "right"]},
     "windows.tilingEdges": {"type": "boolean"},
     "windows.tilingMenuBar": {"type": "boolean"},
     "windows.tilingOptionDrag": {"type": "boolean"},
+    "windows.tilingJoin": {"type": "boolean"},
     "windows.tilingShiftDrag": {"type": "boolean"},
     "windows.tilingStrip": {"type": "boolean"},
     "windows.tilingMargins": {"type": "boolean"},
@@ -840,12 +849,14 @@ function rawAt(data, path) {
 }
 
 // The stored value a reader takes for `path`: its own, else (absent) that of the retired key it was renamed from (MOVED),
-// else undefined. `rawOf(path)` gives a stored value (the shell's store passes its own, so that its readers depend on both).
+// except the default that one had (FORMER_DEFAULTS), else undefined. `rawOf(path)` gives a stored value (the shell's store passes its
+// own, so that its readers depend on both).
 function storedVia(rawOf, path) {
     const own = rawOf(path);
     if (own !== undefined || MOVED[path] === undefined)
         return own;
-    return rawOf(MOVED[path]);
+    const former = rawOf(MOVED[path]);
+    return former === FORMER_DEFAULTS[MOVED[path]] ? undefined : former;
 }
 
 // The normalised value of a dotted path in parsed data; the default when absent or invalid. A key renamed by a decision

@@ -14,7 +14,7 @@ Format: one section per version, newest first.
   computer answers until you choose otherwise there. **If you had turned Claude or Codex on, choose it once in Settings**: nothing goes to either before that. One word is left, "Over the internet", under her name, when what you ask leaves your
   computer. When she can't answer, she says so with one button to Settings, and nobody answers in her place (Q-193, ADR-0123 D-13, `docs/specs/jose.md`).
 - **José does the small things herself, at once.** A timer, a reminder, a task, a sum, the date, your day, what you missed, the weather, where a setting is: she reads your sentence by rules, in English and in French, without a model, and
-  Undo takes it back. Several things in one sentence are done in order. What a model understood is still shown before anything happens. What she never does (delete, send by herself, touch the network or the power) she says at once. The weather is
+  Undo takes it back. Several things in one sentence are done in order, and a timer can wait ("pause the timer"). What a model understood is still shown before anything happens. What she never does (delete, send by herself, touch the network or the power) she says at once. The weather is
   asked of the service of the Weather widget when you ask for it, and at no other time (Q-194, ADR-0127).
 - **Her panel is made again.** A welcome with her bust and three ideas, one conversation, and one form for every answer: a few words that answer, the details, one drawing. Your day is a landscape with a hill for each event; quotes are compared,
   a bill is added up again, minutes to wait start a timer, and a passage she cites opens in Viewer at its page.
@@ -22,14 +22,28 @@ Format: one section per version, newest first.
 - **She comes to the text.** Select a text in Memos, Messages or Viewer: Explain and Translate stand beside it, with Correct and Softer where you can write, and a correction shows each word it changes. Her key does the same in the other apps.
 - **From anywhere.** Hold her key and she rises beside the Dock to listen. Drop a file on her symbol to ask about it. Ask her to write to somebody: she prepares the message, and only your press on Send sends it, from your phone.
 - **The words of a notification whose previews are off** no longer show in what José says you missed: its app is named, and nothing else.
-- **Passwords between your devices, when the Vault has no password** (as Omarchy makes it). Such a Vault changes a password that holds `\` or starts with a space at the next login or before, and with a `\n` in one, two more
-  passwords saved are enough for gnome-keyring to refuse the whole Vault at a login: every password in it is out of reach until its file is repaired by hand. Grassfield wrote the passwords of the shared file there as they were. It leaves these in the file now, and "Between Devices…" says how many
-  there are. What the Vault made of one is no longer sent to your other devices as if you had changed it, and is put right once the Vault has a password. Two things stay: what an earlier version had already written in
-  such a Vault, and what a browser saves there itself. A Vault with a password has neither defect.
+
+## 1.0.0-rc24 (release candidate, 2026-12-31)
+
+The drop, asked for by the owner (Q-190, Q-191: an exception to "no new feature before the 1.0").
+
+- **A window leaves the Dock and goes back to it as a drop.** An app started from the Dock comes out of its icon as a drop of Mist that opens into its window. Minimized or closed, the window gathers into a drop and joins the icon; brought
+  back, it leaves by a thread that lets go. It says where the window comes from and where it goes. Settings › Desktop & Dock keeps the former fold as a choice: choose it again if you
+  preferred it. With Reduce Motion it is a short fade; in Low Power Mode the thread is
+  left out. Menus, panels and windows opened from elsewhere keep the motion they had (ADR-0126, `docs/specs/compositor.md`).
+- **The “In progress” capsule opens where it is.** A click makes it fall from the menu bar and show the whole of what goes on, with its commands: a timer to pause, music, a call and its voice, a copy to stop, the next meeting to join. Charge,
+  headphones and the volume pass through it for a moment. Files dropped on the menu bar wait in it, to be taken back or sent to your phone; nothing is copied, and they are forgotten when the session ends (ADR-0074, `docs/specs/menubar.md`).
+- **Windows brought side by side join.** A bridge of Mist forms between them; let go, and they take the same height, move together by a small tab above them, go to the Dock together and come back together. Pull one away and it is
+  free again. The tab and the Window menu also set them out in columns, around a main window or in a grid, and keep them in a mise en place. Settings › Desktop & Dock turns it off (ADR-0036 D80, `docs/specs/tiling.md` TL43, TL44).
+- **A window that moves leaves nothing behind.** A thread of its shadow could stay above the place it had left (`docs/specs/compositor.md`).
+- **The menus of your apps stay after many pictures.** After 256 pictures of notifications, or of icons in the menu bar, in one session, the
+  small service that also carries the apps' menus could stop when the next one came, and start again. It has been so since rc16.
+- **Passwords between your devices**: when you give a login another user name in Passwords, and another login is then saved under the name of before, both stay. The second one used to take the place of the first on every device. And a login that you delete no longer takes away, on
+  every device, one that had just got another name.
 
 ## 1.0.0-rc23 (release candidate, 2026-12-31)
 
-Repairs only: what the owner found while using rc22.
+Repairs only: what the owner found while using rc22, and the passwords shared between devices when the Vault has no password.
 
 - **Filled windows follow the Dock.** A window filled while the Dock hides no longer stays under it when you turn hiding off: it stops above the Dock at once, and takes the room back when you turn hiding on again. The same goes for tiled
   windows, and for a Dock that you move, resize or show on all displays, and for the menu bar's own hiding. A separation between two windows that you moved keeps its proportion. The Dock also takes its
@@ -37,6 +51,10 @@ Repairs only: what the owner found while using rc22.
   (Q-189, ADR-0036 D79, `docs/specs/tiling.md` TL42).
 - **A click in the Dock is not lost on a busy computer.** With a menu of the Dock just left, the click could bring nothing when the compositor was late: the window now comes, however late the menu is
   (`docs/specs/dock.md`).
+- **Passwords between your devices, when the Vault has no password** (as Omarchy makes it). Such a Vault changes a password that holds `\` or starts with a space at the next login or before, and with a `\n` in one, two more
+  passwords saved are enough for gnome-keyring to refuse the whole Vault at a login: every password in it is out of reach until its file is repaired by hand. Grassfield wrote the passwords of the shared file there as they were. It leaves these in the file now, and "Between Devices…" says how many
+  there are. What the Vault made of one is no longer sent to your other devices as if you had changed it, and is put right once the Vault has a password. Two things stay: what an earlier version had already written in
+  such a Vault, and what a browser saves there itself. A Vault with a password has neither defect.
 - The plan of an effect asked for by the owner, for later: nothing of it is in this version (Q-190, `docs/release/goutte-plan.md`).
 
 ## 1.0.0-rc22 (release candidate, 2026-12-31)

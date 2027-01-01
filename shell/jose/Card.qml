@@ -3,6 +3,7 @@ import qs.notifications
 import qs.services
 import QtQuick
 import Grassfield.Ui
+import "../notifications/CountdownsLogic.js" as Hours
 import "../platform/Ongoing.js" as Ongoing
 
 // The drawing under the heading of an answer (Known.qml gives it; ADR-0127 D-2, docs/design-system.md section 12.30): things in rows, a timer that runs, the appearance, the weather, a day. Each shows the thing itself, so what changes
@@ -162,13 +163,14 @@ Rectangle {
 
             readonly property var entry: Countdowns.items.find(i => i.id === root.card?.id) ?? null
             property double now: Date.now()
-            readonly property real remaining: run.entry === null ? 0 : Math.max(0, run.entry.ends - run.now)
+            readonly property bool paused: run.entry !== null && Hours.isPaused(run.entry)
+            readonly property real remaining: run.entry === null ? 0 : run.entry.left ?? Math.max(0, run.entry.ends - run.now)
 
             implicitHeight: digits.implicitHeight + line.height + 3 * Tokens.spacingLg
 
             Timer {
                 interval: 1000 - Date.now() % 1000
-                running: run.visible && run.entry !== null
+                running: run.visible && run.entry !== null && !run.paused
                 repeat: true
                 triggeredOnStart: true
                 onTriggered: run.now = Date.now()
@@ -190,7 +192,7 @@ Rectangle {
                     visible: run.entry !== null
                     small: true
                     quiet: true
-                    text: run.entry === null ? "" : qsTr("Until %1", "an hour").arg(Countdowns.hourText(run.entry.ends))
+                    text: run.entry === null ? "" : run.paused ? qsTr("Paused") : qsTr("Until %1", "an hour").arg(Countdowns.hourText(run.entry.ends))
                 }
             }
 
@@ -203,8 +205,13 @@ Rectangle {
 
                 Button {
                     push: true
-                    text: qsTr("+1 min", "a button: a timer lasts a minute more")
-                    onClicked: Countdowns.more(run.entry.id, 60000)
+                    text: run.paused ? qsTr("Resume") : qsTr("+1 min", "a button: a timer lasts a minute more")
+                    onClicked: {
+                        if (run.paused)
+                            Countdowns.hold(run.entry.id, false);
+                        else
+                            Countdowns.more(run.entry.id, 60000);
+                    }
                 }
 
                 Button {

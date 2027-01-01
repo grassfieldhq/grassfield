@@ -371,6 +371,8 @@ namespace {
     // only with the guard in its body (or, for a use that draws nothing, with draws = false and the reason).
     const std::map<std::string, Site>& pinned() {
         static const std::map<std::string, Site> sites{
+            {"DropDraw.cpp drawNow", {.uses = 1, .draws = true}},            // the drop's window, and what was taken behind it
+            {"DropDraw.cpp takeBackdrop", {.uses = 1, .draws = true}},       // what is behind the drop, asked for as a hidden window's
             {"Minimize.cpp draw", {.uses = 1, .draws = true}},               // the minimize / restore animation's snapshot
             {"Minimize.cpp takeSnapshot", {.uses = 1, .draws = false}},      // only checks the snapshot has a texture
             {"Titlebar.cpp drawBar", {.uses = 1, .draws = true}},            // the window's title

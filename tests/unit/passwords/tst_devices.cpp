@@ -39,11 +39,29 @@ public:
     void ask(What what, std::function<void(Answer)> done) override
     {
         asked.append(what);
-        QMetaObject::invokeMethod(QCoreApplication::instance(), [done, answer = next] { done(answer); }, Qt::QueuedConnection);
+        m_desk.later([done, answer = next] { done(answer); });
     }
+
+private:
+    Desk m_desk;
 };
 
 } // namespace
+
+TEST(FakeVaultTest, AnswersNobodyOnceItIsGone)
+{
+    bool answered = false;
+    {
+        FakeVault vault;
+        vault.list({}, [&](Vault::Result, const Vault::Contents &) { answered = true; });
+    }
+    QCoreApplication::processEvents();
+    EXPECT_FALSE(answered);
+    FakeVault vault;
+    vault.list({}, [&](Vault::Result, const Vault::Contents &) { answered = true; });
+    vault = FakeVault(); // made new, it is still there
+    EXPECT_TRUE(until([&] { return answered; }));
+}
 
 class DevicesTest : public testing::Test
 {

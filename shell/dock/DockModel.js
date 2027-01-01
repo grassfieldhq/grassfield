@@ -39,6 +39,19 @@ function merge(pinned, running, lookup) {
     return list;
 }
 
+// The windows that go to their icon when they close (ADR-0126): those of a tile that stays without them, one the person keeps in the Dock,
+// Files, or an app with another window. `leftOut`: the tiles this Dock does not show. Returns [{index, window}].
+function homeWindows(items, leftOut) {
+    const out = [];
+    (items || []).forEach((it, index) => {
+        if ((it.kind !== "app" && it.kind !== "files") || !it.windows || (leftOut && leftOut[index] === true))
+            return;
+        if (it.pinned || it.kind === "files" || it.windows.length > 1)
+            it.windows.forEach(window => out.push({index: index, window: window}));
+    });
+    return out;
+}
+
 // An app's windows in its Dock menu, grouped by desktop (cahier des charges R-4.2.5, § 6.4). `rows` are the menu's window rows in
 // their order ([{desktop, ...}]: `desktop` the workspace id of the window, 0 for none, a minimized or hidden window), `desktops`
 // [{id, label}] in the Overview's order, `current` the desktop the focused display shows (a window on none comes back there, so

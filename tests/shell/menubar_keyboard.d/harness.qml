@@ -60,12 +60,17 @@ ShellRoot {
         const list = bar.barInstances ?? [];
         return list.length > 0 ? list[0] : null;
     }
-    // The shown focus ring inside a bar item (the shared FocusRing: it has an `outset`).
+    // The shared FocusRing, shown: it has an `outset`. So has the ring of a drop target (DropRing), which also has `refused` and is there, clear, all the time.
+    function isFocusRing(c: Item): bool {
+        return c.outset !== undefined && c.refused === undefined && c.visible;
+    }
+
+    // The shown focus ring inside a bar item.
     function ringShown(button: Item): bool {
-        return root.find(button, c => c.outset !== undefined && c.visible, []).length > 0;
+        return root.find(button, c => root.isFocusRing(c), []).length > 0;
     }
     function anyRing(): bool {
-        return root.find(root.win.contentItem, c => c.outset !== undefined && c.visible, []).length > 0;
+        return root.find(root.win.contentItem, c => root.isFocusRing(c), []).length > 0;
     }
     function nameOf(button: Item): string {
         return button ? (button.objectName !== "" ? button.objectName : button.accessibleName) : "none";
@@ -129,7 +134,7 @@ ShellRoot {
                     Popups.stepMenu(1);
                     onlyRing = onlyRing && Popups.kind === "barnav";
                     const b = root.win.navButton;
-                    ringEach = ringEach && b !== null && root.ringShown(b) && root.find(root.win.contentItem, c => c.outset !== undefined && c.visible, []).length === 1;
+                    ringEach = ringEach && b !== null && root.ringShown(b) && root.find(root.win.contentItem, c => root.isFocusRing(c), []).length === 1;
                     if (root.nameOf(b) === "menubar-desktop")
                         tipOnDesktop = root.win.barTipWanted && root.win.tipText === TestDesk.label;
                     seen.push(root.nameOf(b));

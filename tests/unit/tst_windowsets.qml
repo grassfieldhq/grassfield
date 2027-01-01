@@ -64,6 +64,24 @@ TestCase {
             compare(Sets.placeOf(Object.assign({}, web, bad)), web);
     }
 
+    // Joined windows (tiling.md TL43): kept with their number, joined again once all of them are where they go.
+    function test_joinedWindows() {
+        compare(Sets.placeOf(Object.assign({}, web, {joined: 2})).joined, 2);
+        for (const bad of [0, 25, 1.5, "1", null])
+            compare(Sets.placeOf(Object.assign({}, web, {joined: bad})), web, String(bad));
+        const groups = [{members: [{address: "a"}, {address: "b"}]}, {members: [{address: "c"}, {address: "d"}]}];
+        compare(Sets.joinedPlace(groups, "d"), {joined: 2});
+        compare(Sets.joinedPlace(groups, "e"), {});
+        compare(Sets.joinedPlace(null, "a"), {});
+        const step = (joined, state, desktop) => ({place: {joined: joined}, state: state, goal: {desktop: desktop}, toplevel: {}});
+        const two = [step(1, "done", 3), step(1, "done", 3), step(undefined, "done", 3)];
+        compare(Sets.joinedReady(two), [[two[0], two[1]]]);
+        compare(Sets.joinedReady([step(1, "done", 3), step(1, "moved", 3)]), [], "one is on its way");
+        compare(Sets.joinedReady([step(1, "done", 3), step(1, "left", 3)]), [], "one never came");
+        compare(Sets.joinedReady([step(1, "done", 3), step(1, "done", 4)]), [], "on two desktops");
+        compare(Sets.joinedReady([step(1, "done", 3), step(1, "left", 3), step(1, "done", 3)]).length, 1, "the two that came");
+    }
+
     // A display's identity is its maker's text: two spaces or a space at its end are kept as they are.
     function test_theIdentityIsKeptAsItIs() {
         compare(Sets.placeOf(Object.assign({}, web, {display: "Studio  27 |A1"})).display, "Studio  27 |A1");

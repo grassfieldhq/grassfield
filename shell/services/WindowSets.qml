@@ -72,7 +72,7 @@ Singleton {
                     where: screens.length > 1 ? qsTr("%1, %2", "a desktop, then its display").arg(desktop).arg(s.label) : desktop,
                     shown: s.all[at].active,
                     order: top && top.lastIpcObject && top.lastIpcObject.focusHistoryID !== undefined ? top.lastIpcObject.focusHistoryID : 0,
-                    place: Object.assign({app: app, display: s.identity, desktop: at + 1, frame: Sets.frameOf(box, s.area)}, TilingLink.tiles[key] ?? {})
+                    place: Object.assign({app: app, display: s.identity, desktop: at + 1, frame: Sets.frameOf(box, s.area)}, TilingLink.tiles[key] ?? Sets.joinedPlace(TilingLink.joined, key))
                 });
             }
         }
@@ -236,7 +236,7 @@ Singleton {
         const window = step.toplevel;
         const top = Compositor.hyprlandToplevel(window);
         if (Compositor.isMinimized(window)) {
-            Compositor.unminimize(window);
+            Compositor.restoreOne(window); // the windows joined to it may not be of this set
         } else if (!top || !top.lastIpcObject || !top.lastIpcObject.size) {
             Compositor.refreshToplevels(); // Hyprland describes it by the next turn
         } else if (window.fullscreen === true) {
@@ -289,12 +289,26 @@ Singleton {
             turn.restart();
             return;
         }
+        root.join(steps);
         const left = steps.filter(s => s.state === "left").map(s => Apps.nameFor(s.place.app));
         const name = root.run.name;
         const held = steps.filter(s => s.state === "held" || s.state === "done");
         root.run = held.some(s => s.state === "held") ? Object.assign({}, root.run, {steps: held}) : null;
         if (left.length > 0)
             root.leftAside(name, root.listed(left));
+    }
+
+    // The windows that were joined when the set was kept are joined again, once all of them are there.
+    function join(steps: var): void {
+        const screens = root.screensNow();
+        for (const group of Sets.joinedReady(steps.filter(s => !s.joined))) {
+            const screen = screens.find(s => s.name === group[0].goal.screen);
+            if (!screen)
+                continue;
+            for (const s of group)
+                s.joined = true;
+            Compositor.groupJoin(group.map(s => ({address: Compositor.addressOf(s.toplevel), frame: Sets.boxOf(s.place.frame, screen.area)})));
+        }
     }
 
     Timer {

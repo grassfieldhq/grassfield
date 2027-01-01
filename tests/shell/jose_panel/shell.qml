@@ -42,6 +42,22 @@ ShellRoot {
         return item !== null && item.visible ? item.text : "";
     }
 
+    // Every text that shows, the words of the buttons with it.
+    function labels(): var {
+        const items = [panel];
+        const found = [];
+        while (items.length > 0) {
+            const item = items.pop();
+            if (!item.visible)
+                continue;
+            if (item instanceof Text && item.text !== "")
+                found.push(item.text);
+            for (const c of item.children)
+                items.push(c);
+        }
+        return found;
+    }
+
     function shows(name: string): bool {
         const item = root.named(name, null);
         return item !== null && item.visible;
@@ -151,6 +167,18 @@ ShellRoot {
             Jose.since = 0;
             Jose.run("undo");
             root.check("which takes it back", Countdowns.items.length === 0 && Jose.last.lead === "As it was before");
+        }},
+        {name: "paused", set: () => {
+            root.say("a 10 minute timer for the tea");
+            root.say("pause the timer");
+        }, look: () => {
+            const item = Countdowns.items[0];
+            root.check("the timer waits, and its card says so: " + JSON.stringify([item, Jose.last.lead, Jose.last.card]), item.left > 0 && Jose.last.lead === "The timer is paused" && Jose.last.card.type === "timer" && root.labels().includes("Paused")
+                       && root.labels().includes("Resume") && !root.labels().includes("+1 min"));
+            Jose.since = 0;
+            Jose.run("undo");
+            root.check("Undo lets it go on", Countdowns.items[0].left === undefined);
+            Countdowns.remove(item.id);
         }},
         {name: "three", set: () => {
             root.say("remind me at 5 pm to call Ana, add bread to my tasks and switch to dark mode");

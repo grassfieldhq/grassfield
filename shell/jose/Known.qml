@@ -216,6 +216,10 @@ Scope {
             return root.rowOf("tasks", item.text, Tasks.askedText(item) || qsTranslate("Known", "In your tasks"));
         case "stop":
             return root.rowOf("clock", qsTranslate("Known", "Stop the Timer"), "");
+        case "wait":
+            return root.rowOf("clock", qsTranslate("Known", "Pause the Timer"), "");
+        case "resume":
+            return root.rowOf("clock", qsTranslate("Known", "Resume the Timer"), "");
         case "light":
             return root.rowOf("sun", item.to !== undefined ? qsTranslate("Known", "Set Brightness to %1%").arg(item.to) : item.by > 0 ? qsTranslate("Known", "Brighter") : qsTranslate("Known", "Dimmer"), "");
         case "web":
@@ -299,6 +303,15 @@ Scope {
                 return qsTranslate("Known", "No timer is running");
             Countdowns.remove(timers[timers.length - 1].id);
             return "";
+        case "wait":
+        case "resume":
+            const wait = item.do === "wait";
+            const held = Countdowns.items.find(i => i.kind === "timer" && Hours.isPaused(i) !== wait);
+            if (!held)
+                return wait ? qsTranslate("Known", "No timer is running") : qsTranslate("Known", "No timer is paused");
+            Countdowns.hold(held.id, wait);
+            root.back = root.back.concat([{kind: "hold", id: held.id, wait: !wait}]);
+            return "";
         case "light":
             if (!Brightness.available)
                 return qsTranslate("Known", "This display does not let its brightness be set");
@@ -347,6 +360,8 @@ Scope {
             patch.lead = qsTranslate("Known", "%n things done", "", items.length);
         else if (only.do === "timer")
             Object.assign(patch, {lead: only.label !== "" ? only.label : qsTranslate("Known", "It is running"), card: {type: "timer", id: root.back[0]?.id ?? 0}});
+        else if (only.do === "wait" || only.do === "resume")
+            Object.assign(patch, {lead: only.do === "wait" ? qsTranslate("Known", "The timer is paused") : qsTranslate("Known", "It is running"), card: {type: "timer", id: root.back[0]?.id ?? 0}});
         else if (only.do === "reminder")
             Object.assign(patch, {lead: qsTranslate("Known", "You will be reminded"), text: only.event === true ? qsTranslate("Known", "José only reads your calendars: this is a reminder, not an event in them.") : ""});
         else if (only.do === "task")
@@ -371,6 +386,8 @@ Scope {
         for (const b of root.back.slice().reverse()) {
             if (b.kind === "countdown")
                 Countdowns.remove(b.id);
+            else if (b.kind === "hold")
+                Countdowns.hold(b.id, b.wait);
             else if (b.kind === "task")
                 Tasks.remove(b.id);
             else if (b.kind === "scarf")
@@ -658,11 +675,11 @@ Scope {
     // ---- timers and reminders ----
 
     function hours(): var {
-        const items = Countdowns.items.slice().sort((a, b) => a.ends - b.ends);
+        const items = Countdowns.items;
         if (items.length === 0)
             return {lead: qsTranslate("Known", "No timer and no reminder"), card: null};
         return {lead: items.length === 1 ? Countdowns.titleOf(items[0].kind, items[0].label) : qsTranslate("Known", "%n timers and reminders", "", items.length), card: {type: "rows", rows: items.slice(0, Tokens.joseRows).map(i => ({icon: i.kind === "timer" ? "clock" : "bell", title: Countdowns.titleOf(i.kind, i.label),
-                        detail: root.capital(Countdowns.hourText(i.ends)), state: "", button: {id: "remove:" + i.id, text: qsTranslate("Known", "Delete")}}))}};
+                        detail: Hours.isPaused(i) ? qsTranslate("Known", "Paused") : root.capital(Countdowns.hourText(i.ends)), state: "", button: {id: "remove:" + i.id, text: qsTranslate("Known", "Delete")}}))}};
     }
 
     // ---- the shortcuts ----

@@ -5,7 +5,8 @@
 // where each one goes. Pure: tests/unit/tst_windowsets.qml.
 //
 // A set is {id, name, windows}: `id` "set-<n>", `windows` a list of places, the one at the back first:
-//   {app, display, desktop, frame}  and  {place}  or  {layout, zone}  when the window was tiled.
+//   {app, display, desktop, frame}  and  {place}  or  {layout, zone}  when the window was tiled, or  {joined}  when it was joined to others
+//   (docs/specs/tiling.md TL43): the same number for the windows of one group.
 // `app` is a desktop entry id, `display` the identity of a display (ADR-0044), `desktop` its number on that display (1 is the
 // first), `frame` [x, y, w, h] in thousandths of the display below the menu bar. Nothing else is ever kept: no title, no document,
 // no address, no command line. The list lives in grassfield.json, `windows.sets`.
@@ -16,6 +17,7 @@ var MAX_WINDOWS = 24;
 var MAX_ID = 9999;
 var MAX_DESKTOP = 64;
 var MAX_ZONE = 7;
+var MAX_JOINED = 9;
 var MAX_TEXT = 255;
 
 // ---- a stored set read back ----
@@ -55,6 +57,8 @@ function placeOf(raw) {
     } else if (typeof raw.layout === "string" && /^[a-z]+(-[a-z0-9]+)*$/.test(raw.layout) && raw.layout.length <= 32 && isWhole(raw.zone, 0, MAX_ZONE)) {
         out.layout = raw.layout;
         out.zone = raw.zone;
+    } else if (isWhole(raw.joined, 1, MAX_WINDOWS)) {
+        out.joined = raw.joined;
     }
     return out;
 }
@@ -146,6 +150,27 @@ function frameOf(box, area) {
 function boxOf(frame, area) {
     const x = Math.round(area.x + frame[0] / UNIT * area.w), y = Math.round(area.y + frame[1] / UNIT * area.h);
     return {x: x, y: y, w: Math.max(1, Math.round(frame[2] / UNIT * area.w)), h: Math.max(1, Math.round(frame[3] / UNIT * area.h))};
+}
+
+// ---- joined windows ----
+
+// The number of the joined group that window `key` is in, for its place: {joined: n}, or {}. `groups`: WindowTiling.parseJoined's.
+function joinedPlace(groups, key) {
+    const at = (groups || []).findIndex(g => g.members.some(m => m.address === key));
+    return at < 0 || at >= MAX_WINDOWS ? {} : {joined: at + 1};
+}
+
+// The groups of an opening whose windows are all where they go: [[step]]. `steps` as services/WindowSets keeps them; those of a group
+// that brought no window are left aside, and one of fewer than two windows is none.
+function joinedReady(steps) {
+    const out = [];
+    for (const n of steps.map(s => s.place.joined).filter((n, i, all) => n !== undefined && all.indexOf(n) === i)) {
+        const own = steps.filter(s => s.place.joined === n && s.state !== "left");
+        const together = own.every(s => s.goal.desktop === own[0].goal.desktop);
+        if (own.length >= 2 && own.length <= MAX_JOINED && together && own.every(s => s.state === "done" && s.toplevel))
+            out.push(own);
+    }
+    return out;
 }
 
 // ---- opening ----

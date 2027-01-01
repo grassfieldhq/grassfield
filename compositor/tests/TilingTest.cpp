@@ -200,11 +200,12 @@ TEST(Tiling, CarriedFrames) {
     EXPECT_EQ(outerSides(Placement{.place = std::nullopt, .layout = "gone", .zone = 0}), 0);
 }
 
-// TL32: the six switches the plugin takes; tile groups forward together stays in the shell (ADR-0036 D38).
+// TL32: the nine switches the plugin takes; tile groups forward together stays in the shell (ADR-0036 D38).
 TEST(Tiling, SwitchKeys) {
     EXPECT_EQ(switchOf("tilingEdges"), Switch::Edges);
     EXPECT_EQ(switchOf("tilingMenuBar"), Switch::MenuBar);
     EXPECT_EQ(switchOf("tilingOptionDrag"), Switch::AltDrag);
+    EXPECT_EQ(switchOf("tilingJoin"), Switch::Join);
     EXPECT_EQ(switchOf("tilingShiftDrag"), Switch::ShiftDrag);
     EXPECT_EQ(switchOf("tilingStrip"), Switch::Strip);
     EXPECT_EQ(switchOf("tilingMargins"), Switch::Margins);

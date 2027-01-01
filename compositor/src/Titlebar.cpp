@@ -3,6 +3,7 @@
 #include "CapturePrivacy.hpp"
 #include "ClientChrome.hpp"
 #include "DeferredFocus.hpp"
+#include "DropDraw.hpp"
 #include "Ipc.hpp"
 #include "Plugin.hpp"
 #include "Stages.hpp"
@@ -534,7 +535,7 @@ namespace {
         }
         // Released over the place shown (after the preview delay, TL17): the window takes it (FR47); the preview goes.
         // Released elsewhere, or before the place showed, a tiled window dragged away is Free (tiling.md TL10).
-        const auto snap  = grab.dragging && grab.moved ? gf::tiler::previewOf(grab.window.lock()) : std::nullopt;
+        const auto snap  = grab.dragging && grab.moved ? gf::tiler::landingOf(grab.window.lock()) : std::nullopt;
         const bool unfit = grab.dragging && grab.moved && gf::tiler::dragUnfit(grab.window.lock());
         if (grab.dragging)
             gf::tiler::dragDone();
@@ -1151,6 +1152,10 @@ void CGrassfieldTitlebar::drawPreview(const PHLMONITOR& monitor, float alpha) {
     const auto snap = gf::tiler::previewOf(w);
     if (!snap || snap->monitor.lock() != monitor)
         return;
+    if (snap->join) { // TL43: the Mist between the two windows
+        drawBridge(monitor, *snap->join);
+        return;
+    }
     const float  scale    = monitor->m_scale;
     const double rounding = std::max(0.0, static_cast<double>(gf::compat::rounding(w)));
     const float  power    = gf::compat::roundingPower(w);
@@ -1164,6 +1169,16 @@ void CGrassfieldTitlebar::drawPreview(const PHLMONITOR& monitor, float alpha) {
     inner.expand(-theme::kTilePreviewRim);
     addBlurredRect(inner.scale(scale).round(), toColor(palette.previewTint, alpha), std::max(0, roundPx - static_cast<int>(std::round(theme::kTilePreviewRim * scale))),
                    power, alpha);
+}
+
+void CGrassfieldTitlebar::drawBridge(const PHLMONITOR& monitor, const gf::tiling::Join& join) {
+    const auto w = window();
+    if (!gf::dropper::usableOn(monitor) || !w)
+        return; // no bridge drawn: the release joins them all the same
+    const auto shape = gf::tiling::bridgeAt(join.still, join.moved, join.side);
+    if (shape.neckCount == 0)
+        return;
+    gf::dropper::add(gf::dropper::SDrop{.shape = shape, .window = shape.window.box, .picture = {}, .pictureBox = {}, .path = shape.bounds, .backdrop = {}, .bridge = true});
 }
 
 // A zone's number ("1" to "8"), at the size and weight of the Layout Editor's: the ink for a zone the window takes, the title's

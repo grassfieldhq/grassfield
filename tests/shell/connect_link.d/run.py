@@ -260,6 +260,19 @@ def main():
         ask = service.asked()
         check("Send Files opens the chooser", ask and ask["type"] == "choose-files" and ask["device"] == PHONE, ask)
 
+        # The files held in the menu bar go to the first device that takes files; they stay held until it has them.
+        do("hold", ["/tmp/a b.txt", "/tmp/c.png"])
+        seen("the held files are an item with their number", lambda s: s["held"] == {"paths": 2, "text": "2", "actions": ["send", "release"], "subtitle": ""})
+        do("held", "send")
+        ask = service.asked()
+        check("they are sent by their paths", ask and ask["type"] == "send-files" and ask["device"] == PHONE and ask["paths"] == ["/tmp/a b.txt", "/tmp/c.png"], ask)
+        service.send(type="answer", seq=ask["seq"], error="failed")
+        seen("not taken: they stay, and say so", lambda s: s["held"]["paths"] == 2 and s["held"]["subtitle"] != "")
+        do("held", "send")
+        ask = service.asked()
+        service.send(type="answer", seq=ask["seq"], error="")
+        seen("taken: nothing is held any more", lambda s: s["held"] == {"paths": 0, "text": "", "actions": [], "subtitle": ""})
+
         # A phone's application is not the one of the same name here: its notification leads to none (docs/specs/notifications.md).
         do("notice", 1, {})
         seen("this computer's Viewer", lambda s: s["senders"] == [["", "org.grassfield.Preview"]])

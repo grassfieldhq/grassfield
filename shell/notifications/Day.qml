@@ -160,9 +160,12 @@ Singleton {
     readonly property bool watching: root.ready && root.loaded && (Settings.dayNotice || (Settings.dayMeetings > 0 && Agenda.present))
     onWatchingChanged: Qt.callLater(root.look)
     function look(): void {
-        if (!root.watching || SessionState.refuses("day"))
+        if (!root.watching || SessionState.refuses("day")) {
+            root.sayNext(null);
             return;
+        }
         const now = Date.now();
+        root.sayNext(Agenda.present ? Logic.near(Agenda.on(Agenda.today).concat(Agenda.on(Agenda.tomorrow)), now, Settings.dayMeetings, Tokens.agendaJoinMs) : null);
         if (Settings.dayNotice && Logic.noticeDue(root.state.said, root.today, root.minutes, Settings.dayAt)) {
             root.keep(Object.assign({}, root.state, {said: root.today}));
             Notifications.postInternalAction(qsTr("Your Day"), root.weather !== "" ? root.summary + " " + root.weather + "." : root.summary, () => root.openCard());
@@ -181,6 +184,36 @@ Singleton {
             Notifications.postInternalChoice(title, detail, qsTranslate("Agenda", "Join", "a meeting"), () => Agenda.join(event));
         else
             Notifications.postInternalAction(title, detail, () => root.openCard());
+    }
+    // The next event has its item in the menu bar from the minutes chosen for its reminder to its start, or for as long as one can still
+    // join it (docs/specs/menubar.md, ADR-0074 amendment 3). The reminder said it: its capsule does not come forward by itself.
+    property string nextKey: ""
+    property string nextEntry: ""
+    property string joinedKey: ""
+    function sayNext(event: var): void {
+        const key = event !== null ? Logic.eventKey(event) : "";
+        const wanted = key !== root.joinedKey ? key : "";
+        if (wanted === root.nextKey)
+            return;
+        root.nextKey = wanted;
+        if (root.nextEntry !== "")
+            MenuBridge.endOwn(root.nextEntry);
+        root.nextEntry = wanted === "" ? "" : MenuBridge.showOwn({
+            kind: "event",
+            symbol: "calendar",
+            title: Agenda.titleOf(event),
+            subtitle: [Agenda.hoursText(event), event.place].filter(w => w !== "").join(", "),
+            ends: event.start,
+            actions: [event.link !== "" ? {id: "join", label: qsTranslate("Agenda", "Join", "a meeting")} : {id: "day", label: qsTr("Your Day")}]
+        }, action => {
+            if (action === "join") {
+                root.joinedKey = key;
+                Agenda.join(event);
+                root.sayNext(event);
+            } else {
+                root.openCard();
+            }
+        });
     }
     function openCard(): void {
         if (!Notifications.centerOpen)

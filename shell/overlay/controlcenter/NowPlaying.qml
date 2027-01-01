@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import qs.overlay.controlcenter
 import qs.services
 import QtQuick
-import QtQuick.Effects
 import Grassfield.Ui
 
 // Now Playing (CC7; docs/design-system.md section 12.12): one strip across the panel, a 4x1 tile: the artwork, the title and the
@@ -19,55 +18,11 @@ Tile {
     Accessible.role: Accessible.Grouping
     Accessible.name: qsTr("Now Playing")
 
-    // The artwork's corner (radius.artwork): a real mask, so the corners are round (a clip on a Rectangle clips to its box).
-    Item {
+    Artwork {
         id: art
         x: root.pad
         anchors.verticalCenter: parent.verticalCenter
         width: Tokens.panelCcArtSize
-        height: width
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            maskEnabled: true
-            maskSource: artMask
-            maskThresholdMin: 0.5
-            maskSpreadAtMin: 1.0
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-        }
-
-        Image {
-            id: cover
-            anchors.fill: parent
-            // Never the player's URL: a PNG the shell made from its file or https resource (ThemeIcons.artSource).
-            source: ThemeIcons.artSource(Media.artShown)
-            sourceSize: Qt.size(Tokens.panelCcArtSize * 2, Tokens.panelCcArtSize * 2)
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-        }
-
-        // A track without a cover (a radio, a podcast, a page's video) wears the menu bar's note, never an empty square.
-        Icon {
-            objectName: "coverGlyph"
-            followsText: false
-            anchors.centerIn: parent
-            size: parent.width / 2
-            name: "music-note"
-            color: Appearance.colors.textSecondary
-            visible: String(cover.source) === "" || cover.status === Image.Error
-        }
-    }
-
-    Rectangle {
-        id: artMask
-        width: art.width
-        height: art.height
-        radius: Tokens.radiusArtwork
-        visible: false
-        layer.enabled: true
     }
 
     // The artwork and the title open the app that plays; the panel closes.

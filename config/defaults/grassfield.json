@@ -48,15 +48,16 @@
     "animateOpening": true,
     "showIndicators": true,
     "currentDesktopOnly": false,
-    "minimizeEffect": "fold",
     "endTask": false
   },
   "windows": {
     "titlebarDoubleClick": "fill",
+    "dockEffect": "drop",
     "controlsSide": "left",
     "tilingEdges": true,
     "tilingMenuBar": true,
     "tilingOptionDrag": true,
+    "tilingJoin": true,
     "tilingShiftDrag": true,
     "tilingStrip": true,
     "tilingMargins": true,

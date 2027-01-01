@@ -316,6 +316,22 @@ TEST(Protocol, TilingFollowComesWithTilingArrange) {
     EXPECT_EQ(with(false, true, true).find("tiling-follow"), std::string::npos);
 }
 
+// TL43, TL44: tiling-join (group_move, group_form) comes last, only with window-tiling and tiling-arrange.
+TEST(Protocol, TilingJoinComesWithTilingArrange) {
+    EXPECT_EQ(kFeatureTilingJoin, "tiling-join");
+    EXPECT_EQ(luaDispatchRequest(kLuaGroupMove), "hl.plugin.grassfield.group_move()");
+    EXPECT_EQ(luaDispatchRequest(kLuaGroupForm), "hl.plugin.grassfield.group_form()");
+    EXPECT_EQ(luaDispatchRequest(kLuaGroupJoin), "hl.plugin.grassfield.group_join()");
+    const auto with = [](bool windowTiling, bool arrange, bool join) {
+        return capabilitiesJson(features(false, true, false, false, false, false, false, false, false, false, windowTiling, false, false, false, false, false, arrange,
+                                         false, false, false, false, false, false, false, false, false, false, false, false, false, true, join));
+    };
+    EXPECT_TRUE(with(true, true, true).ends_with(R"("tiling-layouts","tiling-follow","tiling-join"]})")) << with(true, true, true);
+    EXPECT_EQ(with(true, true, false).find("tiling-join"), std::string::npos);
+    EXPECT_EQ(with(true, false, true).find("tiling-join"), std::string::npos);
+    EXPECT_EQ(with(false, true, true).find("tiling-join"), std::string::npos);
+}
+
 // ADR-0036 step 4b: tiling-groups (group_front) comes last, only with window-tiling and tiling-arrange.
 TEST(Protocol, TilingGroupsComeWithTilingArrange) {
     EXPECT_EQ(kFeatureTilingGroups, "tiling-groups");

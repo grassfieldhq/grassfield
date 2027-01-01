@@ -455,6 +455,7 @@ Scope {
     readonly property bool windowsTilingEdges: read("windows.tilingEdges")
     readonly property bool windowsTilingMenuBar: read("windows.tilingMenuBar")
     readonly property bool windowsTilingOptionDrag: read("windows.tilingOptionDrag")
+    readonly property bool windowsTilingJoin: read("windows.tilingJoin")
     readonly property bool windowsTilingShiftDrag: read("windows.tilingShiftDrag")
     readonly property bool windowsTilingStrip: read("windows.tilingStrip")
     readonly property bool windowsTilingMargins: read("windows.tilingMargins")
@@ -476,7 +477,7 @@ Scope {
     readonly property var windowsGroupsApps: stable("windowsGroupsApps", read("windows.groups.apps"))
     readonly property bool windowsStages: read("windows.stages")
     readonly property bool windowsRebuildExtension: read("windows.rebuildExtension")
-    readonly property string dockMinimizeEffect: read("dock.minimizeEffect")
+    readonly property string dockEffect: read("windows.dockEffect")
     // Calm (cahier des charges section 13, Q-42: Calm and Quiet are one mode): its switch, its schedule and its allowed apps.
     readonly property bool calmOn: read("calm.on")
     readonly property bool calmScheduled: read("calm.scheduled")

@@ -24,6 +24,7 @@ Pour le propriétaire de Grassfield, et pour toute personne qui l'aide. Rien ici
 | [G](#g-lessai-de-grassland) | une personne de Fedora s'en sort sans aide | 5 personnes, 1 h chacune | une fois |
 | [H](#h-lécoute-avec-orca) | une personne aveugle peut s'en servir | 1 h 30 | une fois |
 | [I](#i-ce-que-laudit-dusage-na-pas-pu-voir) | ce que l'audit du 29 décembre n'a pas pu essayer sans matériel | 2 h | une fois |
+| [J](#j-ce-que-les-rc20-à-rc24-ont-apporté) | ce qui est arrivé depuis, et que seuls de faux appareils ou de faux comptes ont essayé | 3 h | une fois |
 
 ## A. Préparer, une seule fois
 
@@ -58,6 +59,8 @@ Chaque commande finit par une ligne `gate-run:` avec son résultat : `PASS` (ré
 | B10 | `just gate a11y just gate-a11y` | 10 min | `PASS` : chaque bouton a un nom | A1 |
 | B11 | `just gate decorations bash -c 'scripts/dev/nested-up.sh && tests/compositor/decorations.sh; r=$?; scripts/dev/nested-down.sh; exit $r'` | 5 min | aucune ligne `FAIL`, D13 et D14 comprises | GF-RQ-102 |
 | B13 | `just gate connect-fr tests/visual/connect-pane.sh fr` | 5 min | aucune ligne `FAIL` | UC-12 |
+| B14 | `just gate remplir bash -c 'scripts/dev/nested-up.sh && tests/compositor/zoom_fill.sh; r=$?; scripts/dev/nested-down.sh; exit $r'` | pas encore mesurée | aucune ligne `FAIL`, et `zoom_fill: PASS` à la fin | rc23 |
+| B15 | `just gate goutte bash -c 'scripts/dev/nested-up.sh && tests/compositor/minimize.sh; r=$?; scripts/dev/nested-down.sh; exit $r'` | pas encore mesurée | aucune ligne `FAIL`, et `minimize: PASS` à la fin | rc24 |
 
 **B12. Le processeur resté à 800 MHz.** Pendant que l'ordinateur vous paraît lent (sinon, à n'importe quel moment), collez ceci. La commande lit seulement ; elle fait
 travailler un cœur cinq secondes et dit ce qui le retient. Refaites-la sur secteur puis sur batterie.
@@ -284,3 +287,68 @@ que les parties B à H ne couvrent pas. Prenez un groupe à la fois ; les comman
 | I32 | Avec un compte Claude ou ChatGPT : activez-le dans Réglages › Recherche, posez une question de deux lignes, Envoyer, puis Arrêter. Puis `systemctl --user list-units 'grassfield-ask-*'` | la question entière s'affiche d'abord, avec la destination, et rien ne part avant Envoyer ; à la fin, aucune ligne |
 | I33 | `tests/shell/ask_agent_box.sh` | aucune ligne `FAIL` |
 | I34 | Réglages › Agents : reliez votre agent, demandez-lui de passer en sombre, puis arrêtez-le depuis En cours dans la barre. Refaites-le et verrouillez l'écran. | il demande avant le premier changement ; après Arrêter ou le verrouillage, il est refusé |
+
+## J. Ce que les rc20 à rc24 ont apporté
+
+Tout cela a été essayé avec de faux téléphones, de faux comptes, ou dans une machine virtuelle sans carte graphique. Prenez un groupe à la fois, et passez les lignes dont
+vous n'avez pas le matériel : notez « pas pu ». Une ligne dit entre parenthèses la candidate qu'il faut au moins.
+
+### Fenêtres, Dock et barre des menus (30 min)
+
+| # | Geste | Ce qu'il faut voir |
+|---|---|---|
+| J1 | Réglages › Bureau et Dock : masquez le Dock. Agrandissez une fenêtre, affichez le Dock, puis masquez-le de nouveau. (rc23) | la fenêtre s'arrête au-dessus du Dock, puis reprend sa place, sans y toucher |
+| J2 | Ouvrez une app depuis le Dock, réduisez-la, rappelez-la, fermez-la. Dix fois sur secteur, puis dix fois sur batterie en Mode économie d'énergie. (rc24) | le mouvement est lisse, ne fait jamais attendre, et rien ne reste à l'écran après lui. Sinon, dites à quel moment |
+| J3 | Recherche : « minuteur 2 min ». Cliquez l'élément qui vient dans la barre, mettez en pause, reprenez, attendez la fin. Refaites-le pendant une musique. (rc24) | la capsule s'ouvre sur place ; les commandes répondent ; elle s'en va quand il n'y a plus rien |
+| J4 | Glissez deux fichiers depuis Fichiers sur la barre des menus (« Posez ici pour garder »). Reprenez-les de la capsule dans un autre dossier, puis recommencez en les envoyant à votre téléphone. (rc24) | ils arrivent entiers ; ceux de départ n'ont pas bougé |
+| J5 | Glissez une fenêtre contre le côté d'une autre, lâchez. Déplacez les deux par l'onglet, changez la disposition, réduisez, rappelez, puis tirez sur l'une. (rc24) | elles se joignent, bougent et reviennent ensemble ; celle qu'on tire redevient libre |
+| J6 | J2 et J5 avec un deuxième écran, puis avec un écran à 125 %. (rc24) | la même chose, sans trait ni décalage |
+| J7 | Une app avec trois fenêtres : Super+Q, puis Annuler ; puis Super+Q et acceptez. (rc22) | une seule question ; Annuler garde tout |
+| J8 | Regardez Réglages, Fichiers, une app GTK et une app Qt d'un autre projet, à 100 % puis à 125 %. Si vous lisez l'arabe, l'hébreu, le grec ou le russe, une page dans cette langue. (rc22) | la même police partout, nette, sans lettre manquante ni texte coupé |
+
+### Le téléphone et le téléviseur (45 min)
+
+| # | Geste | Ce qu'il faut voir |
+|---|---|---|
+| J9 | Dans Firefox, puis Chromium, puis un autre navigateur : menu Fenêtre › Continuer sur « votre téléphone ». Refaites-le dans une fenêtre privée. (rc20) | la page s'ouvre sur le téléphone ; la page privée reste ici, et c'est dit |
+| J10 | Recherche : « appeler » et le nom d'un contact. Puis Appeler dans Messages. Puis l'app Téléphone, avec un numéro tapé. (rc21) | le téléphone appelle ; la voix passe par l'ordinateur ; l'appel est dans la barre. Rien ne part sans que vous l'ayez demandé |
+| J11 | Recherche : « Utiliser mon téléphone comme caméra ». Suivez le panneau avec un Android, puis un iPhone, et choisissez cette caméra dans Google Meet. (rc21) | l'image est fluide ; l'arrêt se fait des deux côtés ; verrouiller l'écran l'arrête |
+| J12 | Recherche : « Numériser avec mon téléphone ». Deux pages, puis envoyez. (rc21) | un PDF lisible de deux pages dans Téléchargements |
+| J13 | Réglages › Écrans › Écran sans fil, avec un vrai téléviseur : Étendre, une vidéo avec le son ; déconnectez ; Recopier. Éteignez le téléviseur pendant la connexion. (rc21) | l'image et le son y vont ; à la fin, les fenêtres reviennent ici. Notez la marque et le modèle |
+
+### L'ordinateur et la journée (30 min)
+
+| # | Geste | Ce qu'il faut voir |
+|---|---|---|
+| J14 | Réglages › Batterie › Capot fermé : essayez « Mettre en veille » et « Rester allumé », sur batterie, puis sur secteur. (rc21) | l'ordinateur fait ce qui est choisi ; la session est verrouillée à la réouverture, à chaque fois |
+| J15 | Branchez le chargeur, batterie sous 80 %, et ouvrez le menu de la batterie. (rc21) | « En charge : … W ». Notez le nombre et la puissance écrite sur le chargeur |
+| J16 | Réglages › Profils : faites un profil Travail avec un Dock à lui et votre réseau Wi-Fi. Activez-le, désactivez-le ; puis changez de réseau et revenez. (rc21) | tout change d'un coup, tout revient ; il s'active seul sur ce réseau |
+| J17 | Réglages › Agenda : ajoutez un vrai compte (Google, iCloud, Outlook ou Nextcloud). Attendez un événement du jour. (rc21) | les événements du jour sont justes, à la bonne heure ; le rappel vient avant ; rien n'a changé dans le compte |
+| J18 | Ouvrez Le Fil le matin, puis après 18 h. (rc21) | Le point du jour dit vrai : événements, tâches, météo, puis demain |
+| J19 | Laissez la session ouverte une journée avec Claude ou Codex en marche, puis regardez l'usage des agents dans la barre. (rc21) | les limites affichées sont celles du service, et la barre ne s'arrête jamais |
+
+### Mots de passe (45 min)
+
+Gardez un autre moyen d'entrer sur chaque site avant d'essayer.
+
+| # | Geste | Ce qu'il faut voir |
+|---|---|---|
+| J20 | Mots de passe › Clés d'accès : activez-les pour les navigateurs. Créez une clé sur un vrai site dans Chromium, connectez-vous avec elle dans Firefox. Mettez à jour, redémarrez, recommencez. (rc22) | la demande de Grassfield nomme le bon site ; la connexion réussit, avant et après le redémarrage |
+| J21 | Sur un vrai site, activez la connexion avec un code : Mots de passe › Nouveau code à usage unique…, l'image du QR code. Déconnectez-vous, reconnectez-vous. (rc22) | le site accepte le code |
+| J22 | Google Authenticator : exportez vos comptes, prenez son QR code en photo avec un autre appareil, puis Nouveau code à usage unique… et cette image. **Supprimez ensuite la photo partout, corbeille comprise** : elle contient vos clés. (rc22) | chaque compte est dans la liste avant l'ajout, et les deux apps montrent le même code au même moment |
+| J23 | Fichier › Entre vos appareils… : un fichier dans un dossier Nextcloud ou Syncthing, joint depuis un deuxième ordinateur. Ajoutez, changez, renommez et supprimez un identifiant d'essai de chaque côté ; ouvrez le fichier avec une app KeePass du téléphone. (rc24) | chaque changement arrive de l'autre côté, le dernier l'emporte, aucun autre identifiant ne bouge. Essayez d'abord avec des identifiants inventés |
+
+### José (30 min, avec Ollama ou un abonnement)
+
+| # | Commande ou geste | Ce qu'il faut voir |
+|---|---|---|
+| J24 | `scripts/dev/say-score.sh claude`, puis `scripts/dev/say-score.sh codex` (ceux que vous avez). Cent questions partent vers le service et comptent dans votre abonnement. (rc22) | le nombre d'ordres compris ; collez-le |
+| J25 | Maintenez Super+Maj+Espace, parlez, relâchez, relisez, puis Entrée. (rc22) | vos mots s'écrivent dans le champ ; rien ne part avant Entrée |
+| J26 | Sélectionnez du texte dans Fichiers, Terminal, Mémos, Firefox, Chromium et LibreOffice, et ouvrez José chaque fois par sa touche (Super+Maj+Espace), pas par la barre. (rc22) | le texte choisi est montré avant l'envoi. Notez les apps où il manque |
+| J27 | Réglages › Recherche › José : activez « Lire les réponses à voix haute », puis « Ce que José peut consulter ». Posez une question sur un de vos mémos. (rc22) | la voix se comprend ; Échap l'arrête ; la réponse vient d'un modèle de cet ordinateur |
+
+### Un appel qui fait planter (URR-077)
+
+| # | Commande | Ce qu'il faut voir |
+|---|---|---|
+| J28 | Pendant un appel Google Meet qui va mal, dans Terminal :<br>`curl -fsSL https://raw.githubusercontent.com/grassfieldhq/grassfield/main/scripts/gates/heavy-load.py \| python3 -I -` | collez tout, et dites ce que vous voyez à ce moment : une image figée, le navigateur qui se ferme, ou tout l'ordinateur qui s'arrête |

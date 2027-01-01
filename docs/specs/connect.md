@@ -112,6 +112,7 @@ by itself within 12 s (stability audit ST-C12; `shell/services/ConnectLogic.js`,
 | `changed` | the clipboard changed and may not leave: what was waiting is dropped |
 | `copied` (`pid`) | a copy that passed ADR-0034's filters: it goes to the devices that may have it, unless the engine itself made it |
 | `ring`, `send-clipboard`, `choose-files` (`seq`, `device`) | answered by `answer` (`seq`, `error`: empty, or a sentence for the person). `choose-files` opens the desktop's file chooser (the portal) |
+| `send-files` (`seq`, `device`, `paths`) | the files held in the menu bar (`docs/specs/menubar.md`) go to the device, folders packed as the chooser's: 1 to 64 absolute paths, else the line is refused whole. Answered by `answer` |
 | `continue` (`seq`, `device`, `window`: `app`, `name`, `title`, `pid`, `url`) | offers what this window shows to another Grassfield computer |
 | `page` (`seq`, `device`, `url`) | the page `url` for the browser of that device: http or https, 4,096 characters at most, without a password in it. Answered by `answer`, with `address` for what is not one |
 | `people` (`seq`, `words`) | who can be called: `people` comes back (`seq`, `people`: [`name`, `number`, `phone`], five at most), empty while locked |
@@ -284,7 +285,7 @@ that service (`Telephony.cpp`), decides (`Calls.cpp`) and shows each call as an 
 - **What plays** pauses over MPRIS when one talks, wherever the sound is, and only what was paused by the call starts again, 0.7 s after the last one ends. The phone's own
   player, as the engine shows it, is left alone.
 - **In the menu bar** (`docs/specs/menubar.md`): Decline and Answer in the capsule; in the popover Mute (this computer's microphone towards the call, never the microphone
-  of other apps), Keypad (also the keyboard's digits, `*` and `#`) and Sound (the output list), only while the sound is here. `shell/overlay/CallControls.qml`,
+  of other apps), Keypad (also the keyboard's digits, `*` and `#`) and Sound (the output list), only while the sound is here. `shell/overlay/ongoing/CallControls.qml`,
   `shell/services/Audio.qml` (`muteCall`). A microphone that was muted stays so until its call ends, also when Connect goes away in the middle of it and the sound goes on; the next
   call does not start muted. (A restart of the shell itself during a call forgets it: the microphone is then open, and shown so.)
 - **A call from here** (CN-26, ADR-0111). `Calls::place` checks the number (`dialable`: 3 to 17 digits, "+" first, or two that begin with 1; no `*`, no `#`; "(0)" after a country's code is not dialled, and two

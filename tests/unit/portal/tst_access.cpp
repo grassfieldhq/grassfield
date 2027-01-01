@@ -22,6 +22,7 @@
 #include <QTranslator>
 #include <QWindow>
 
+#include <algorithm>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -141,6 +142,9 @@ protected:
 
     void TearDown() override
     {
+        // No test ends on a call nobody answered (tst_print.cpp, TearDown).
+        EXPECT_TRUE(waitFor([&] { return std::all_of(sent.cbegin(), sent.cend(), [](const auto &reply) { return reply->done; }); }))
+            << "a call the test made was never answered";
         backendBus->unregisterService(QString::fromLatin1(kService));
         backendBus->unregisterObject(QStringLiteral("/org/freedesktop/portal/desktop"));
         gtkBus->unregisterService(QString::fromLatin1(kFakeGtk));
@@ -162,6 +166,7 @@ protected:
           << QStringLiteral("Example wants to access the camera") << QStringLiteral("This permission can be changed at any time from the privacy settings")
           << options;
         auto reply = std::make_shared<Reply>();
+        sent.append(reply);
         auto *w = new QDBusPendingCallWatcher(frontendBus->asyncCall(m, std::numeric_limits<int>::max()));
         QObject::connect(w, &QDBusPendingCallWatcher::finished, w, [reply](QDBusPendingCallWatcher *watcher) {
             watcher->deleteLater();
@@ -198,6 +203,8 @@ protected:
     FakeGtkAccess gtk;
     QList<QPair<int, QVariantMap>> opened;
     QList<int> closed;
+    // The answers of the calls made with call().
+    QList<std::shared_ptr<Reply>> sent;
 };
 
 } // namespace

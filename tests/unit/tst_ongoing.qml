@@ -216,6 +216,13 @@ TestCase {
         compare(s.items[timer.id].seq, seq);
         verify(s.items[reminder.id] === undefined && s.items[keyA] !== undefined);
         compare(Object.keys(Ongoing.without(s, "").items), [timer.id]);
+        // Paused, it says what is left and wakes nothing; the line stays where it was.
+        const held = Ongoing.ownItem({n: 1, kind: "timer", title: "Thé", subtitle: "", started: now, ends: now + 800000, left: 200000, actions: []});
+        compare(Ongoing.compact(held, now + 5000), {kind: "time", text: "3:20"});
+        compare(Ongoing.barText(held, now), {kind: "time", text: "3:20"});
+        compare(Ongoing.lineOf(held, null, now), {kind: "fill", value: 0.75});
+        compare(Ongoing.nextTick([held], now, true, false, 1000), 0);
+        compare(Ongoing.dueTimers(Ongoing.withOwn(Ongoing.empty(), [held]), now + 1e9, 1e9), []);
         // They ring by their own clock: no moment of the capsule.
         compare(Ongoing.dueTimers(s, now + 725000, 4000), []);
         // Under the lock: the glyph and nothing the person wrote.
@@ -449,11 +456,18 @@ TestCase {
     function test_capsuleShows() {
         // The item the pointer rests on wins; on the moment's own item the moment keeps its word.
         const shown = {id: keyA, outcome: "done"};
-        compare(Ongoing.capsuleOf(shown, ""), {id: keyA, outcome: "done"});
-        compare(Ongoing.capsuleOf(shown, keyB), {id: keyB, outcome: null});
-        compare(Ongoing.capsuleOf(shown, keyA), {id: keyA, outcome: "done"});
-        compare(Ongoing.capsuleOf(null, keyB), {id: keyB, outcome: null});
-        compare(Ongoing.capsuleOf(null, ""), null);
+        const small = (id, outcome) => ({id: id, outcome: outcome, large: false});
+        compare(Ongoing.capsuleOf(shown, "", "", ""), small(keyA, "done"));
+        compare(Ongoing.capsuleOf(shown, keyB, "", ""), small(keyB, null));
+        compare(Ongoing.capsuleOf(shown, keyA, "", ""), small(keyA, "done"));
+        compare(Ongoing.capsuleOf(null, keyB, "", ""), small(keyB, null));
+        compare(Ongoing.capsuleOf(null, "", "", ""), null);
+        // The one a click opened stays whole; what a key changed comes before the rest, never over it; a phone that rings, before all.
+        compare(Ongoing.capsuleOf(shown, keyB, keyA, "message-volume"), {id: keyA, outcome: "done", large: true});
+        compare(Ongoing.capsuleOf(shown, keyB, "", "message-volume"), small("message-volume", null));
+        const rings = {id: keyB, outcome: "incoming", item: Object.assign(parsed({kind: "call", progress: null, started: now}), {source: "connect", phase: "ringing", here: false, phone: ""})};
+        verify(Ongoing.rings(rings.item));
+        compare(Ongoing.capsuleOf(rings, "", keyA, "message-volume"), small(keyB, "incoming"));
         // After the title: a check (done), the word (stopped), else the item's time or percent.
         const half = parsed({progress: 0.5});
         compare(Ongoing.trailingOf(half, "done", now), {kind: "check"});
@@ -468,6 +482,58 @@ TestCase {
         compare(Ongoing.lineOf(parsed({progress: null}), null, now), {kind: "pulse"});
         compare(Ongoing.lineOf(parsed({progress: null}), "stopped", now), {kind: "none"});
         compare(Ongoing.lineOf(parsed({kind: "call", progress: null, started: now - 5000}), "incoming", now), {kind: "none"});
+    }
+
+    // The track that plays and what a key just changed (ADR-0074 amendment 3): shown as an activity, never one.
+    // The bar's own entries that say more than a title: an event with its minutes, the files held with their number.
+    function test_eventAndFiles() {
+        const event = Ongoing.agreementItem({n: 1, kind: "event", symbol: "calendar", title: "Point avec l’équipe", subtitle: "", ends: now + 9 * 60000, actions: [{id: "join", label: "Rejoindre"}]});
+        compare(event.kind, "event");
+        compare(Ongoing.barText(event, now), {kind: "minutes", value: 9});
+        compare(Ongoing.trailingOf(event, null, now), {kind: "minutes", value: 9});
+        compare(Ongoing.glyphOf(event), "calendar");
+        compare(Ongoing.symbolOf("event"), "clock");
+        // Begun: its hours say the rest.
+        compare(Ongoing.barText(event, now + 9 * 60000), {kind: "none"});
+        compare(Ongoing.trailingOf(event, null, now + 10 * 60000), {kind: "none"});
+        const files = Ongoing.agreementItem({n: 2, kind: "files", title: "3 éléments gardés", subtitle: "", text: "3", actions: []});
+        compare(Ongoing.barText(files, now), {kind: "time", text: "3"});
+        compare(Ongoing.trailingOf(files, null, now), {kind: "time", text: "3"});
+        compare(Ongoing.glyphOf(files), "download");
+        // They wait: no line that says something goes on. A notice of something that does keeps it.
+        compare(Ongoing.lineOf(files, null, now), {kind: "none"});
+        compare(Ongoing.lineOf(Ongoing.agreementItem({n: 3, title: "Diagnostic", subtitle: "", actions: []}), null, now), {kind: "pulse"});
+        // Both may stand beside the large capsule; a permanent notice may not.
+        const notice = Ongoing.agreementItem({n: 3, title: "Diagnostic", subtitle: "", actions: []});
+        compare(Ongoing.besideOf([files, notice], files.id), null);
+        for (const kind of ["display", "camera"])
+            compare(Ongoing.besideOf([files, Ongoing.agreementItem({n: 5, kind: kind, title: kind, subtitle: "", actions: []})], files.id), null, kind);
+        compare(Ongoing.besideOf([files, event, notice], files.id).id, event.id);
+        // Another kind than these is a plain entry.
+        compare(Ongoing.agreementItem({n: 4, kind: "payment", title: "x", subtitle: "", actions: []}).kind, "progress");
+    }
+
+    function test_musicAndMessages() {
+        const song = Ongoing.musicItem({title: "Brume\ndu matin", artist: "Les Hautes Terres", app: "org.example.Player", position: 72.6, length: 214});
+        compare(song.title, "Brume du matin");
+        compare(Ongoing.trailingOf(song, null, now), {kind: "time", text: "1:12"});
+        fuzzyCompare(Ongoing.lineOf(song, null, now).value, 72.6 / 214, 1e-9);
+        // A radio has no length: no time, no line that pulses as if it were late.
+        const radio = Ongoing.musicItem({title: "Radio", artist: "", app: "", position: 0, length: 0});
+        compare(Ongoing.trailingOf(radio, null, now), {kind: "none"});
+        compare(Ongoing.lineOf(radio, null, now), {kind: "none"});
+        const sound = Ongoing.messageItem({kind: "volume", symbol: "volume-2", title: "Volume", level: 0.4, text: "40 %"});
+        compare(Ongoing.trailingOf(sound, null, now), {kind: "time", text: "40 %"});
+        compare(Ongoing.lineOf(sound, null, now), {kind: "fill", value: 0.4});
+        compare(Ongoing.lineOf(Ongoing.messageItem({kind: "headset", symbol: "headphones", title: "Casque", level: -1, text: ""}), null, now), {kind: "none"});
+        // Neither ticks a clock, nor can an application take their name.
+        compare(Ongoing.nextTick([song, sound], now, true, false, 1000), 0);
+        verify(!Ongoing.isKey(song.id) && !Ongoing.isKey(sound.id));
+        // Beside the open one: the other that started last, never one that ended or whose Stop has its own place.
+        const a = {id: keyA}, b = {id: keyB}, over = {id: "1".repeat(16), ended: true}, agent = {id: "2".repeat(16), kind: "progress", stays: true};
+        compare(Ongoing.besideOf([song, a, b, over, agent, sound], keyA), b);
+        compare(Ongoing.besideOf([song, a], keyA), song);
+        compare(Ongoing.besideOf([a, over, agent, sound], keyA), null);
     }
 
     function test_capsulePlace() {

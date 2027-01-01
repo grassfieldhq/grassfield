@@ -74,12 +74,16 @@ TestCase {
         // into Calm's (movedTo): a file that holds only the former name loads into the new key (SettingsContract.MOVED).
         // The capture's and the search's were read by nothing (audit 2, A2b-05).
         compare(retired.sort(), ["capture.format", "capture.fps", "capture.historyRetention", "capture.recordDnd", "capture.standardResolution",
-                                 "capture.systemAudio", "dock.magnification", "dock.magnificationEnabled", "menubar.showFocus", "notifications.dnd",
+                                 "capture.systemAudio", "dock.magnification", "dock.magnificationEnabled", "dock.minimizeEffect", "menubar.showFocus", "notifications.dnd",
                                  "search.askServices", "search.localModel.keepConversations", "search.showMenuItems", "search.showSystemState"]);
         for (const path of retired)
             verify(Store.RULES[path] === undefined && Store.DEFAULTS[path] === undefined, path);
-        compare(Ui.SettingsContract.MOVED, {"calm.on": "notifications.dnd", "menubar.showCalm": "menubar.showFocus", "capture.recordCalm": "capture.recordDnd"});
+        compare(Ui.SettingsContract.MOVED, {"calm.on": "notifications.dnd", "menubar.showCalm": "menubar.showFocus", "capture.recordCalm": "capture.recordDnd", "windows.dockEffect": "dock.minimizeEffect"});
         compare(Store.read({notifications: {dnd: true}}, "calm.on"), true, "the Settings app reads the former Quiet as Calm");
+        // A file holds every default of the day it was written: the fold was the default, no choice; the shrink was chosen (Q-191).
+        compare(Ui.SettingsContract.FORMER_DEFAULTS, {"dock.minimizeEffect": "fold"});
+        compare(Store.read({dock: {minimizeEffect: "fold"}}, "windows.dockEffect"), "drop");
+        compare(Store.read({dock: {minimizeEffect: "shrink"}}, "windows.dockEffect"), "shrink");
         // Owned by other modules: version is fixed, dock.pinned and dock.recent belong to the Dock.
         delete leaves["version"];
         delete leaves["dock.pinned"];

@@ -4,7 +4,7 @@ import qs.overlay.controlcenter
 import qs.services
 import QtQuick
 import Grassfield.Ui
-import "../platform/Ongoing.js" as Ongoing
+import "../../platform/Ongoing.js" as Ongoing
 
 // What a call whose sound is on this computer adds to its popover (CN-12, docs/specs/connect.md): Mute, Keypad and Sound. The keypad
 // and the sound devices open under them, one at a time. A digit typed on the keyboard does what its key does.

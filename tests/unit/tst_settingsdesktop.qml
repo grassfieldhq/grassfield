@@ -247,7 +247,7 @@ TestCase {
     function test_windowRows() {
         const t = make(true);
         named(t.page.contentItem, "Minimized window animation").picked("shrink");
-        compare(last(t.store), {"dock.minimizeEffect": "shrink"});
+        compare(last(t.store), {"windows.dockEffect": "shrink"});
         // The side of the capsule (cahier des charges R-4.1.5): left by default, right as a choice.
         const side = named(t.page.contentItem, "Window controls");
         verify(side);
@@ -354,7 +354,7 @@ TestCase {
     // double-click action offers Fill first.
     function test_windowsRows() {
         const t = make(true);
-        const rows = [["Drag windows to left or right edge of screen to tile", "windows.tilingEdges"], ["Drag windows to menu bar to fill screen", "windows.tilingMenuBar"], ["Hold Alt key while dragging windows to tile", "windows.tilingOptionDrag"], ["Hold Shift key while dragging windows to show the layout’s zones", "windows.tilingShiftDrag"], ["Show layouts when dragging windows to top of screen", "windows.tilingStrip"], ["Tiled windows have margins", "windows.tilingMargins"], ["Show layouts when hovering over the zoom button", "windows.tilingLayouts"], ["Suggest windows to fill the rest of a layout", "windows.tilingSuggestions"], ["Bring tile groups forward together", "windows.tilingGroups"], ["Rebuild the window extension after Hyprland updates", "windows.rebuildExtension"]];
+        const rows = [["Drag windows to left or right edge of screen to tile", "windows.tilingEdges"], ["Drag windows to menu bar to fill screen", "windows.tilingMenuBar"], ["Hold Alt key while dragging windows to tile", "windows.tilingOptionDrag"], ["Join windows brought side by side", "windows.tilingJoin"], ["Hold Shift key while dragging windows to show the layout’s zones", "windows.tilingShiftDrag"], ["Show layouts when dragging windows to top of screen", "windows.tilingStrip"], ["Tiled windows have margins", "windows.tilingMargins"], ["Show layouts when hovering over the zoom button", "windows.tilingLayouts"], ["Suggest windows to fill the rest of a layout", "windows.tilingSuggestions"], ["Bring tile groups forward together", "windows.tilingGroups"], ["Rebuild the window extension after Hyprland updates", "windows.rebuildExtension"]];
 
         let above = -1;
         for (const [name, key] of rows) {

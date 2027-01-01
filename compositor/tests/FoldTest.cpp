@@ -223,11 +223,12 @@ TEST(FoldTakeover, AcrossTheShrinkTheShareOfTheWayIsHandedOver) {
     EXPECT_DOUBLE_EQ(foldElapsedAfterShrink(Kind::Minimize, 3.0), 0.0) << "clamped: the shrink restore had arrived";
 }
 
-// ---- the setting (Settings dock.minimizeEffect) ----
+// ---- the setting (Settings windows.dockEffect) ----
 
 TEST(MinimizeEffect, ConfigAllowlist) {
     EXPECT_EQ(kConfigMinimizeEffect, "minimizeEffect");
-    EXPECT_EQ(Effect{}, Effect::Fold) << "the fold is the first effect, the default";
+    EXPECT_EQ(Effect{}, Effect::Drop) << "the drop is the first effect, the default (Q-191, ADR-0126)";
+    EXPECT_EQ(parseEffect("minimizeEffect", "drop"), Effect::Drop);
     EXPECT_EQ(parseEffect("minimizeEffect", "fold"), Effect::Fold);
     EXPECT_EQ(parseEffect("minimizeEffect", "shrink"), Effect::Scale);
     EXPECT_EQ(parseEffect("minimizeEffect", "fade"), Effect::Fade);
@@ -235,6 +236,7 @@ TEST(MinimizeEffect, ConfigAllowlist) {
     EXPECT_FALSE(parseEffect("minimizeEffect", "genie"));
     EXPECT_FALSE(parseEffect("minimizeEffect", "scale"));
     EXPECT_FALSE(parseEffect("minimizeEffect", "Fold"));
+    EXPECT_FALSE(parseEffect("minimizeEffect", "Drop"));
     EXPECT_FALSE(parseEffect("minimizeEffect", "fold "));
     EXPECT_FALSE(parseEffect("minimizeEffect", "Funnel"));
     EXPECT_FALSE(parseEffect("minimizeEffect", ""));
