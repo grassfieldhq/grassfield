@@ -96,7 +96,7 @@ where it goes; otherwise it waits in the field, for a Return.
 
 ## 6. Her key, the voice, the selected text (ADR-0123 D-5, D-6)
 **The key** is Super+Shift+Space (Q-182), in the keys of `docs/specs/shortcuts.md`: the person can give another or turn it off. The panel is there as it goes down.
-- **A tap** opens the panel, or folds it.
+- **A tap** opens the panel, or folds it. Over a text that was just selected, she comes beside it instead (section 13); a second tap goes on to the panel.
 - **Held** for `jose.holdMs`, it opens the microphone of the person's dictation tool; let go of any of its keys, the tool writes in the field. Nothing is sent before Return, and the Return a tool types at the
   end of its text is not the person's.
 - Hyprland tells a key let go only with the modifiers the bind names, so `bindings.lua` binds the end of the hold on the key and on each of its modifiers, and tells the shell once. If none is heard, the
@@ -257,7 +257,38 @@ beside the field: that one is for a model.
 
 **Her headscarf** has six colours: pink (hers), coral, gold, green, blue, violet (`jose.scarf`, tokens `jose.scarf…`). They are chosen in Settings › José, or by asking her: "another headscarf" shows them, "put on a green headscarf" changes it at once, with Undo. Every portrait follows. The symbol of the menu bar stays in one colour, and no control takes one of these.
 
+## 13. At the text (ADR-0127 D-7; `shell/jose/Near.qml`, `Beside.qml`, `Changed.qml`, `Changes.js`, `ui/Grassfield/Ui/JoseSelection.qml`, `JoseCapsule.qml`)
+
+Where a text is selected, José comes to it: a capsule with her portrait and two to four words to press, and the answer under it. Settings › José › **Beside a Selected Text** (`jose.atText`, on as shipped) turns it off everywhere.
+
+**In Memos, Messages and Viewer** the capsule stands beside a selection once it has not changed for `jose.besideRestMs` (300): under it, over it when there is no room, inside the window in any case. In a text that can be written in: **Correct** and **Softer**. In one
+that can only be read: **Explain** and **Translate** (not for an English text on a computer in English). It is there while the window has the keys and while somebody can answer: the shell says so in the file of the key window (`"jose"`, the colour of her headscarf;
+`apps/keywindow.h`, `Appearance.joseBeside`), and looks for who can answer once, `jose.firstLookMs` after the session starts, then each time she or Search is opened. A selection that changes, a page that scrolls and a window that is left take it away. It takes no focus and
+no Tab: the keyboard's way is her key, and Ask José… in the menus (section 7).
+
+- **Nothing of the text leaves the application before a button is pressed.** The press is the request: the application makes the text the primary selection, as Ask José… does, and calls `qs ipc call jose beside <what> <x> <y> <top> <writes>`, where no text is. The shell
+  takes `explain`, `translate`, `correct` and `soften` and nothing else, asks Hyprland where the window in front is, and draws the same capsule in the same place.
+- **Any program of the person's can make that call**, as the other functions of `jose`: it learns nothing from it. What is selected then goes to a model of this computer, and its answer shows on the screen.
+
+**In every other app, her key** does it, over a text that was selected since the last time (section 6): a tap, and the capsule is at the pointer, with Explain (Summarize from 80 words on), Translate, Correct and Softer, since it is not known whether the text can be written in; in
+a terminal the first two. She comes as the key is let go; held, it is for the voice, in the panel. Her panel opens instead when there is no new selection, when the text may be a password's (section 6), when something waits in the panel already, or when what Hyprland and the
+selection say has not come in `jose.besideWaitMs` (250). The arrows go from one button to the next, Return presses it, Escape closes. **A letter** is the start of a question about the text: it goes on in her panel, as the chevron at the end of the capsule does.
+
+**Where the text may go** is section 3, unchanged. A service gets nothing from here without the text having been shown whole first: the panel opens with it, and Send sends it. A memo's or a message's text, and one of an app that is not known, goes to a model of this computer only.
+
+**A correction is told word by word** (`Changes.js`). What is new stands on a line, in the weight of a title; a press puts the person's own word back, another one corrects it again, and the tooltip says what it was. Words that were only added or taken away lean on the word beside
+them, so that there is always something to press. A text that was written again (fewer than 3 words in 10 stay, and fewer than 65 letters in 100) is shown as it is; one of more than 160 words shows its changes with four words around each.
+
+**Replace** writes what is on the screen, the words that were put back included, with the space that stood around the selection: it is copied, the capsule closes, and it is pasted over the selection of the window she stood over (ADR-0034), which its own Undo takes back. It is
+there when the correction is whole and there is a window to paste in, never over a terminal and never for a text that can only be read. In a memo, the words that are replaced lose their bold or italic. Return presses it once the answer is there. Copy is always there.
+
+The exchange is one of the conversation: her panel, opened after, has it. Closed while an answer is being written, the answer is stopped.
+
+**Not verified:** the place of the capsule and the paste over a real Hyprland session, and how well a small model corrects (the two requests were not measured as those of `docs/specs/text-commands.md` section 7 were).
+
 ## 15. Tests
+- `tests/unit/tst_josechanges.qml` (a correction word by word), `tests/unit/tst_joseselection.qml` (the capsule in an application: when, what, where), `tests/unit/tst_jose.qml` (what is offered, and where it stands on the screen), `tests/shell/jose_beside.sh`: her key over a text, the
+  button of an app, a word put back, Replace, a memo, a company chosen, turned off; against stand-ins for hyprctl, wl-paste, wl-copy and Ollama, with what each was asked. `JOSE_SHOTS=DIR` writes pictures.
 - `tests/unit/tst_joseknown.qml`: each sentence she reads by rule, in both languages, those she leaves to a model, and how a sentence is cut; `tests/unit/tst_countdowns.qml`: the hours and the days in words.
 - `tests/unit/tst_josekept.qml` (what she keeps: a secret, the end of the list, what goes with a question), `tests/unit/tst_settingshere.qml` (she shows a row), `tests/unit/tst_joseportrait.qml` (her gestures and her headscarf).
 - `tests/unit/tst_jose.qml` (what goes with a question, the heading of an answer, the three ideas), `tests/unit/tst_models.qml` (the table, every pair of kind and destination).

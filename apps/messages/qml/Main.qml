@@ -645,6 +645,13 @@ Window {
         }
     }
 
+    // José beside what is selected (ADR-0127 D-7, docs/specs/jose.md section 13), in a message or in the one that is written.
+    JoseSelection {
+        objectName: "messagesJose"
+        anchors.fill: parent
+        onAsked: (what, text, x, y, top, writes) => root.backend.askJoseBeside(what, text, x, y, top, writes)
+    }
+
     MenuPopup {
         id: menu
         objectName: "messageMenu"

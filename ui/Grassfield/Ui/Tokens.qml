@@ -4212,6 +4212,18 @@ QtObject {
     readonly property int joseIdeasWidth: 238
     // a row of an answer of José's, px: a name and a detail under it, beside a tile (jose.tileSize) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseRowHeight: 54
+    // José beside a selected text, px wide once she answers: about fifty letters a line, and she covers less than her panel does [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseBesideWidth: 390
+    // her answer beside a selected text at its tallest, px: twelve lines, then it scrolls and the page stays in sight [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseBesideHeight: 260
+    // a button of the capsule beside a selected text, px tall: as tall as the portrait beside it, a target that is close to the pointer [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseBesideButtonHeight: 36
+    // after the session starts, when it is looked for whether José can answer, ms: once, and not among what starts with the session [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseFirstLookMs: 10000
+    // a selection that has not changed for that long is made, ms: the capsule does not follow the pointer that draws it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseBesideRestMs: 300
+    // the longest her key waits to know whether a text was just selected, ms: then her panel opens, as without one [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseBesideWaitMs: 250
     // the tile of a symbol or of an app at the start of a row of an answer, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseTileSize: 34
     // the round button that sends what is typed to José, px: the one disc of her panel, in the accent [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]

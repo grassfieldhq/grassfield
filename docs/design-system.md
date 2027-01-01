@@ -1104,6 +1104,9 @@ The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-191 and Q
   timer and the weather with their number in the clock role, the one place of the panel for it; the appearance as the system's own control; the day.
 - **The day is a landscape** (`jose.sceneHeight` 170, from `jose.sceneFrom` 8 to `jose.sceneTo` 20 h, more when an event is outside): the sky and the hills of the scenes (14), one hill for each event, as wide and as high as it is long, the sun where the hour is. The pointer and the arrows move
   the sun, and the hour it shows is said with what is there. The same events stand in rows under it, so the picture is never the only way to read them.
+- **Beside a selected text** (`JoseCapsule`; ADR-0127 D-7): the Popover form again, one line of `jose.besideButtonHeight` 36: her portrait on ndop at `jose.tileSize` 34, then two to four words in the text's own size, without a symbol. The one that was pressed keeps the hover fill and
+  takes the title weight. The answer comes under it, `jose.besideWidth` 390 wide and at most `jose.besideHeight` 260 tall, and the capsule stays where it was: it grows away from the text. The horizon line between the two sweeps while she thinks. In a corrected text each new word stands on
+  the horizon line, in the title weight; put back, it stands on a hairline in the second ink. Inside an application the capsule is over the window's paper, like the other popovers there.
 - **Under her panel**, notification banners stand `jose.bannerGap` 6 away.
 
 ## 13. Words

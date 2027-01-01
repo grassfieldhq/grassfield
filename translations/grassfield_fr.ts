@@ -5223,6 +5223,46 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
 </context>
 <context>
+    <name>Beside</name>
+    <message>
+        <source>There is nothing to correct.</source>
+        <translation>Il n’y a rien à corriger.</translation>
+    </message>
+    <message>
+        <source>One change. Press it to put yours back.</source>
+        <translation>Un changement. Appuyez dessus pour remettre le vôtre.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n changes. Press one to put yours back.</source>
+        <translation>
+            <numerusform>%n changement. Appuyez dessus pour remettre le vôtre.</numerusform>
+            <numerusform>%n changements. Appuyez sur l’un d’eux pour remettre le vôtre.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>José</source>
+        <comment>the name of the system&apos;s AI</comment>
+        <translation>José</translation>
+    </message>
+    <message>
+        <source>Go On in José’s Panel</source>
+        <translation>Continuer dans le panneau de José</translation>
+    </message>
+    <message>
+        <source>Ask Something Else</source>
+        <translation>Demander autre chose</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Read Aloud</source>
+        <comment>a button: the answer is said by the voice of this computer</comment>
+        <translation>Lire à voix haute</translation>
+    </message>
+</context>
+<context>
     <name>Bindings</name>
     <message>
         <source>Apps</source>
@@ -8202,6 +8242,30 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>No apps from this source in this category.</source>
         <translation>Aucune app de cette source dans cette catégorie.</translation>
+    </message>
+</context>
+<context>
+    <name>Changed</name>
+    <message>
+        <source>The corrected text</source>
+        <translation>Le texte corrigé</translation>
+    </message>
+    <message>
+        <source>%1, as you wrote it. Press to correct it: %2</source>
+        <translation>%1, comme vous l’avez écrit. Appuyez pour le corriger&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>%1, corrected. Press to put yours back: %2</source>
+        <translation>%1, corrigé. Appuyez pour remettre le vôtre&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>Corrected: %1</source>
+        <translation>Corrigé&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Yours: %1</source>
+        <comment>the words the person wrote, before the correction</comment>
+        <translation>Le vôtre&#xa0;: %1</translation>
     </message>
 </context>
 <context>
@@ -22438,6 +22502,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>José peut se tromper.</translation>
     </message>
     <message>
+        <source>Replace</source>
+        <comment>a button: the corrected text takes the place of the selected one</comment>
+        <translation>Remplacer</translation>
+    </message>
+    <message>
         <source>The selected text is too long: José reads %1 characters at most.</source>
         <translation>Le texte sélectionné est trop long&#xa0;: José lit %1 caractères au plus.</translation>
     </message>
@@ -22500,6 +22569,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 mots</translation>
     </message>
     <message>
+        <source>Translate</source>
+        <comment>a button: the selected text</comment>
+        <translation>Traduire</translation>
+    </message>
+    <message>
         <source>A File…</source>
         <translation>Un fichier…</translation>
     </message>
@@ -22515,6 +22589,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>My Things</source>
         <comment>memos, messages and notifications the person lets José look through</comment>
         <translation>Mes affaires</translation>
+    </message>
+</context>
+<context>
+    <name>JoseCapsule</name>
+    <message>
+        <source>José</source>
+        <comment>the name of the system&apos;s AI</comment>
+        <translation>José</translation>
     </message>
 </context>
 <context>
@@ -22783,6 +22865,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>José lit chaque réponse une fois qu’elle est entière, avec une voix de cet ordinateur. Échap l’arrête.</translation>
     </message>
     <message>
+        <source>Beside a Selected Text</source>
+        <translation>À côté d’un texte sélectionné</translation>
+    </message>
+    <message>
+        <source>In Grassfield’s own applications, and with her key in the others. Nothing is read before you press a button or the key.</source>
+        <translation>Dans les applications de Grassfield, et avec sa touche dans les autres. Rien n’est lu avant que vous appuyiez sur un bouton ou sur la touche.</translation>
+    </message>
+    <message>
         <source>Show in Menu Bar</source>
         <translation>Afficher dans la barre des menus</translation>
     </message>
@@ -22931,6 +23021,29 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>In progress</source>
         <translation>En cours</translation>
+    </message>
+</context>
+<context>
+    <name>JoseSelection</name>
+    <message>
+        <source>Correct</source>
+        <comment>a button of José: the mistakes of the selected text</comment>
+        <translation>Corriger</translation>
+    </message>
+    <message>
+        <source>Softer</source>
+        <comment>a button of José: the selected text in a warmer and more polite way</comment>
+        <translation>Plus doux</translation>
+    </message>
+    <message>
+        <source>Explain</source>
+        <comment>a button of José: the selected text in plain words</comment>
+        <translation>Expliquer</translation>
+    </message>
+    <message>
+        <source>Translate</source>
+        <comment>a button of José: the selected text</comment>
+        <translation>Traduire</translation>
     </message>
 </context>
 <context>
@@ -25912,6 +26025,14 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>josé keeps remembers memory forget what she knows about me</source>
         <translation>josé retient mémoire oublier ce qu’elle sait de moi</translation>
+    </message>
+    <message>
+        <source>Beside a Selected Text</source>
+        <translation>À côté d’un texte sélectionné</translation>
+    </message>
+    <message>
+        <source>josé selection selected text correct explain translate softer buttons</source>
+        <translation>josé sélection texte sélectionné corriger expliquer traduire plus doux boutons</translation>
     </message>
     <message>
         <source>Her Headscarf</source>
@@ -41525,6 +41646,16 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Explain</source>
         <translation>Expliquer</translation>
+    </message>
+    <message>
+        <source>Correct</source>
+        <comment>a button: corrects the mistakes of a text</comment>
+        <translation>Corriger</translation>
+    </message>
+    <message>
+        <source>Softer</source>
+        <comment>a button: says a text in a warmer and more polite way</comment>
+        <translation>Plus doux</translation>
     </message>
 </context>
 <context>

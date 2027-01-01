@@ -10,6 +10,7 @@
 //   {"v":1,"pid":0,"appId":""}                             nobody (another shell surface or the desktop has the keyboard)
 //
 // pid is 0 while Hyprland's window data does not have it yet: the app id names the client then.
+// "jose" is there while José comes beside a selected text (ADR-0127 D-7): the colour of her headscarf, "pink" for one.
 
 var VERSION = 1;
 
@@ -99,7 +100,7 @@ function keyClient(s) {
 }
 
 // The file's text.
-function payload(c) {
+function payload(c, jose) {
     const k = isNone(c) ? none : client(c.pid, c.appId);
-    return JSON.stringify({v: VERSION, pid: k.pid, appId: k.appId}) + "\n";
+    return JSON.stringify(Object.assign({v: VERSION, pid: k.pid, appId: k.appId}, jose ? {jose: jose} : {})) + "\n";
 }

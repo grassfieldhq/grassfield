@@ -50,7 +50,9 @@ Singleton {
         opener: root.latch.opener,
         returning: root.latch.returning
     })
-    readonly property string text: KeyWindowFile.payload(root.key)
+    // While José comes beside a selected text (ADR-0127 D-7; Jose.qml says it): the colour of her headscarf, "" while she does not.
+    property string jose: ""
+    readonly property string text: KeyWindowFile.payload(root.key, root.jose)
     readonly property string path: KeyWindowFile.path(Mode.stateHome, Quickshell.env("XDG_RUNTIME_DIR"))
 
     // Written once per event-loop turn (a surface opening changes several of the values above in one turn), synchronously

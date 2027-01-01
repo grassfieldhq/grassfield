@@ -73,4 +73,16 @@ inline void askJoseOf(const QString &selected)
     askShell(QStringLiteral("jose"), QStringLiteral("selected"));
 }
 
+// A button of José's capsule beside a selection (ADR-0127 D-7; Grassfield.Ui JoseSelection): what it asks, and where the capsule stands in the window, for the
+// answer to come in the same place. The text goes as above.
+inline void askJoseBeside(const QString &what, const QString &selected, double x, double y, double top, bool writes)
+{
+    QClipboard *clipboard = QGuiApplication::clipboard();
+    if (selected.isEmpty() || !clipboard->supportsSelection())
+        return;
+    clipboard->setText(selected, QClipboard::Selection);
+    askShell(QStringLiteral("jose"), QStringLiteral("beside"),
+        {what, QString::number(qRound(x)), QString::number(qRound(y)), QString::number(qRound(top)), writes ? QStringLiteral("true") : QStringLiteral("false")});
+}
+
 } // namespace grassfield::apps

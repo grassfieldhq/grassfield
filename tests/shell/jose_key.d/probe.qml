@@ -167,7 +167,7 @@ ShellRoot {
             Jose.release();
             check("and is no tap", Jose.open);
             Popups.close();
-            shell("printf '{\"version\": 1, \"keyboard\": {\"dictation\": true}}' >\"$GRASSFIELD_CONFIG_HOME/grassfield.json\"; ls \"$1/dictation\" 2>/dev/null && touch \"$1/early\"; :", () =>
+            shell("printf '{\"version\": 1, \"jose\": {\"atText\": false}, \"keyboard\": {\"dictation\": true}}' >\"$GRASSFIELD_CONFIG_HOME/grassfield.json\"; ls \"$1/dictation\" 2>/dev/null && touch \"$1/early\"; :", () =>
                 when("the setting", () => Settings.keyboardDictation, speaking));
         });
     }

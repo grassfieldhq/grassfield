@@ -63,6 +63,11 @@ TEST(KeyWindow, TheFileNamesAClientByItsPidElseItsAppId)
     EXPECT_FALSE(keyWindowNames("{\"v\":1,\"pid\":4242}", me, app)) << "no app id";
     EXPECT_FALSE(keyWindowNames("not json", me, app));
     EXPECT_FALSE(keyWindowNames(QByteArray(), me, app)) << "no file";
+    // José beside a selected text (ADR-0127 D-7): the colour of her headscarf, and nothing that is not one word.
+    EXPECT_EQ(grassfield::apps::joseBeside("{\"v\":1,\"pid\":0,\"appId\":\"\",\"jose\":\"gold\"}"), QStringLiteral("gold"));
+    EXPECT_EQ(grassfield::apps::joseBeside(naming(me, "org.other")), QString());
+    EXPECT_EQ(grassfield::apps::joseBeside("{\"v\":1,\"jose\":\"<b>x</b>\"}"), QString());
+    EXPECT_EQ(grassfield::apps::joseBeside("{\"v\":2,\"jose\":\"gold\"}"), QString());
 }
 
 TEST(KeyWindow, OnlyTheLastWindowWhileNoneIsFocused)

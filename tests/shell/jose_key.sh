@@ -42,7 +42,8 @@ cp tests/shell/jose_key.d/probe.qml "$tmp/cfg/shell.qml"
 
 mkdir -p "$tmp/clip" "$tmp/bin"
 cp tests/shell/jose_key.d/wl-paste "$tmp/bin/"
-printf '{"version": 1}' >"$tmp/config/grassfield.json"
+# Beside a text that was just selected she has a capsule, not her panel: tests/shell/jose_beside.sh.
+printf '{"version": 1, "jose": {"atText": false}}' >"$tmp/config/grassfield.json"
 
 proxy=18945 elsewhere=18946
 python3 -I tests/shell/search_ask.d/ollama.py "$tmp/seen" "$proxy" "$elsewhere" $lo >"$tmp/ready" 2>"$tmp/server.err" &

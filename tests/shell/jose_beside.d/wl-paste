@@ -1,0 +1,10 @@
+#!/bin/sh
+# A stand-in for wl-paste over the files of $GF_CLIP (tests/shell/jose_key.sh): with --primary `types` and `text`; the clipboard is never asked for. What it is asked is kept
+# in `asked`.
+echo "$*" >>"$GF_CLIP/asked"
+[ "$1" = --primary ] || exit 1
+[ -s "$GF_CLIP/types" ] || exit 1
+case $2 in
+  --list-types) cat "$GF_CLIP/types" ;;
+  *) cat "$GF_CLIP/text" ;;
+esac

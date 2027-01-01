@@ -120,6 +120,9 @@ QtObject {
     // decision on #88, ADR-0039 step 17): the compositor then withdraws the window's activation, but only another window
     // taking the focus makes it inactive. Set by the app from the shell's key-window file (apps/keywindow.h); null otherwise.
     property var heldKeyWindow: null
+    // While José comes beside a selected text in an application (ADR-0127 D-7): the colour of her headscarf; "" while she does not, turned off or with nobody to answer. Set by the app from the
+    // same file.
+    property string joseBeside: ""
 
     // Whether a window draws as key: `active` (its Window.active), or it is the window held above.
     function looksKey(window: var, active: bool): bool {

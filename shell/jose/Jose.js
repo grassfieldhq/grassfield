@@ -105,6 +105,44 @@ function commands(text, locale, terminal) {
         : [{what: "summarize", to: own}, {what: "improve", to: own}].concat(translate, [{what: "explain", to: own}]);
 }
 
+// ---- beside a selected text (ADR-0127 D-7) -----------------------------------------------------------------------------------------------
+
+// What an app can ask of a selection, by the buttons of its capsule.
+const BESIDE = ["explain", "translate", "correct", "soften"];
+// From that many words on, a text is summed up rather than explained.
+const LONG_WORDS = 80;
+
+// What she offers beside `text`: [{what, to}]. A text that can be written in is corrected, one that cannot is explained; where that is not known (`writes` null: her key over any app), both. A terminal's is only read.
+function beside(text, locale, terminal, writes) {
+    const own = Texts.own(locale), to = Texts.targets(own, text)[0];
+    const reads = [{what: words(text) >= LONG_WORDS ? "summarize" : "explain", to: own}].concat(to !== Texts.written(text) ? [{what: "translate", to: to}] : []);
+    const changes = [{what: "correct", to: own}, {what: "soften", to: own}];
+    return terminal || writes === false ? reads : writes === true ? changes : reads.concat(changes);
+}
+
+// Where the capsule stands: {screen, x, y, top, over}, in the coordinates of its screen, or null when that is not known. `said`: what Hyprland answered, its pointer or, with `from` (the place of an
+// app's capsule in its window), its active window. Under the text, or over it (`over`) when there is less room under it than an answer takes, and more above.
+function besideAt(said, from, screens, t, on) {
+    let v = null;
+    try {
+        v = JSON.parse(String(said));
+    } catch (e) {
+        return null;
+    }
+    const origin = from === null ? [v?.x, v?.y] : v?.at;
+    if (!Array.isArray(origin) || !origin.every(n => Number.isFinite(n)))
+        return null;
+    // At the pointer there is no line of text to stand clear of but the one it is on.
+    const line = t.joseTextLineHeight, place = from !== null ? from : {x: -t.spacingLg, y: line / 2 + t.spacingXs, top: -line / 2};
+    const at = on(screens, origin[0] + (from !== null ? place.x : 0), origin[1] + (from !== null ? place.top : 0));
+    if (at === null)
+        return null;
+    const s = screens.find(x => x.name === at.name);
+    const x = origin[0] - s.x + place.x, y = origin[1] - s.y + place.y, top = origin[1] - s.y + place.top;
+    const need = t.joseBesideButtonHeight + t.joseBesideHeight, under = s.height - y, above = top - t.menubarHeight;
+    return {screen: s.name, x: x, y: y, top: top, over: y < top || under < need && above > under};
+}
+
 // The path of a file as an app hands it over, "" for anything else.
 function path(text) {
     return typeof text === "string" && text.length <= 4096 && text.startsWith("/") && !/[\u0000-\u001f\u007f-\u009f]/.test(text) ? text : "";

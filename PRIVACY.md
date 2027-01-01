@@ -68,8 +68,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **What you tell José to keep** ("remember that my sister is called Awa"): these sentences, and no others, in a file that only your account reads and that is not encrypted. She refuses a password, a PIN and a card number.
   They go with your questions to a model of this computer, never to a service on the internet. Settings > José shows all of them, and forgets one or all.
 - **What you say to José**: never on the disk, apart from what you tell her to keep. The conversation stays in memory until you start a new one or your session ends.
-- **The text you selected**: read when you open José with her key, and at no other time, so that you can ask about it. It stays in memory, and José
-  shows it before anything is asked. A text that a password manager marks as secret is not read, and nothing is read while a password manager
+- **The text you selected**: read when you press José's key, or one of her buttons beside the text in Memos, Messages and Viewer, and at no other time. It stays in memory. Nothing of it goes to a model before you
+  press a button or ask a question; a service on the internet gets it only once José has shown you the whole of it and you have chosen Send. Settings > José turns the buttons off. A text that a password manager marks as secret is not read, and nothing is read while a password manager
   that Grassfield knows is in front. If one was in front since she last read a selection, the next text she finds may come from it: she does not take it by herself, and it goes only to a model of this computer.
 - **Ask José… in Files, Viewer, Terminal and Memos**: gives her the file or the text you selected. With nothing selected, she gets the whole memo in Memos, what the last command said in
   Terminal, and the file that is open in Viewer. Her panel says what she got, and nothing leaves before you ask. A file is read on this computer; its name and its place are given to no model.

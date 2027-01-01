@@ -112,6 +112,13 @@ def handler(name):
                 self.chunk("", True, done_reason="length")
                 self.wfile.write(b"0\r\n\r\n")
                 return
+            # A text to correct (tests/shell/jose_beside.sh): the one that has mistakes, or the text itself.
+            if prompt.startswith("Correct the mistakes"):
+                text = prompt.split("<text>\n")[1].split("\n</text>")[0]
+                self.chunk("Salut, j’arrive en retard" if "jarive" in text else text)
+                self.chunk("", True)
+                self.wfile.write(b"0\r\n\r\n")
+                return
             if prompt.startswith("aloud"):
                 for piece in ("Lakes are ", "**still**. The water", " is deep.\n\n```\nls\n```\nIt is cold in the winter."):
                     self.chunk(piece)

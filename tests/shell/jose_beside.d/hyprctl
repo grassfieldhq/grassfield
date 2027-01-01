@@ -1,0 +1,6 @@
+#!/bin/sh
+# A stand-in for hyprctl (tests/shell/jose_beside.sh): the pointer, or the window in front, as the files of $GF_CLIP say. What it is asked is kept in `places`.
+echo "$*" >>"$GF_CLIP/places"
+case $1 in
+  cursorpos | activewindow) cat "$GF_CLIP/$1" 2>/dev/null ;;
+esac

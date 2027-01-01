@@ -248,6 +248,8 @@ public:
     // Edit > Ask José… (apps/shellcall.h): about `selected`, else about the file, when she can read it.
     Q_INVOKABLE bool joseReads(int index) const;
     Q_INVOKABLE void askJose(int index, const QString &selected);
+    // A button of José's capsule beside the selection (ADR-0127 D-7).
+    Q_INVOKABLE void askJoseBeside(const QString &what, const QString &selected, double x, double y, double top, bool writes) const;
     // File > Send with LocalSend…: as Files' Share, there while LocalSend is installed.
     Q_INVOKABLE bool localSendAvailable() const;
     Q_INVOKABLE void sendWithLocalSend(int index);

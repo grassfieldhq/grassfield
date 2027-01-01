@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../shell/jose/Jose.js" as Jose
 import "../../shell/search/Ask.js" as Ask
 import "../../shell/search/Details.js" as Details
@@ -98,6 +99,49 @@ TestCase {
         compare(ids(en, "fr_FR", false), "summarize:fr improve:fr translate:fr explain:fr");
         compare(ids(en, "en_US", false), "summarize:en improve:en explain:en", "not into the language it is in");
         compare(ids(en, "en_US", true), "explain:en summarize:en", "an error is explained first");
+    }
+
+    // Beside a selected text (ADR-0127 D-7): what she offers, by what is known of the place it was selected in.
+    function test_beside() {
+        const ids = (text, locale, terminal, writes) => Jose.beside(text, locale, terminal, writes).map(a => a.what + ":" + a.to).join();
+        compare(ids("The lake is in the hills", "fr_FR", false, null), "explain:fr,translate:fr,correct:fr,soften:fr");
+        compare(ids("The lake is in the hills", "fr_FR", false, true), "correct:fr,soften:fr");
+        compare(ids("Le lac est dans les collines", "fr_FR", false, false), "explain:fr,translate:en");
+        compare(ids("The lake is in the hills", "en_US", false, false), "explain:en", "no language to go to");
+        compare(ids("error: the file is not there", "fr_FR", true, null), "explain:fr,translate:fr", "a terminal's text is only read");
+        compare(ids("mot ".repeat(Jose.LONG_WORDS), "fr_FR", false, false), "summarize:fr,translate:fr");
+    }
+
+    readonly property var screens: [{name: "A", x: 0, y: 0, width: 1366, height: 768}, {name: "B", x: 1366, y: 0, width: 1920, height: 1080}]
+    function test_besideAt_data() {
+        const pointer = (x, y) => JSON.stringify({x: x, y: y}), front = (x, y) => JSON.stringify({at: [x, y], size: [600, 400]});
+        return [
+            {tag: "at the pointer", said: pointer(400, 200), from: null, at: ["A", true, false]},
+            {tag: "on the other display, in its own coordinates", said: pointer(1500, 200), from: null, at: ["B", true, false]},
+            {tag: "low on the display: over the text", said: pointer(400, 700), from: null, at: ["A", true, true]},
+            {tag: "where the app's stands", said: front(100, 50), from: {x: 40, y: 120, top: 90}, at: ["A", 140, false], y: 170},
+            {tag: "over the text there, over it here", said: front(100, 50), from: {x: 40, y: 50, top: 90}, at: ["A", 140, true], y: 100},
+            {tag: "nowhere", said: pointer(-900, 10), from: null, at: null},
+            {tag: "no answer", said: "", from: null, at: null},
+            {tag: "no window in front", said: "{}", from: {x: 1, y: 2, top: 3}, at: null}
+        ];
+    }
+    function test_besideAt(row) {
+        const on = (screens, x, y) => {
+            const s = screens.find(s => x >= s.x && y >= s.y && x < s.x + s.width && y < s.y + s.height);
+            return s === undefined ? null : {name: s.name, x: x - s.x, y: y - s.y};
+        };
+        const at = Jose.besideAt(row.said, row.from, screens, Tokens, on);
+        if (row.at === null) {
+            compare(at, null);
+            return;
+        }
+        compare(at.screen, row.at[0]);
+        compare(at.over, row.at[2]);
+        if (row.y !== undefined)
+            compare([at.x, at.y], [row.at[1], row.y]);
+        else
+            verify(at.top < at.y && at.x > 0 && at.x < 500, JSON.stringify(at));
     }
 
     function test_path() {

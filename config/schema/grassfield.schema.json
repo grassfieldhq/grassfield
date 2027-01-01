@@ -2262,6 +2262,11 @@
           "default": "pink",
           "description": "The colour of José's headscarf in her portrait (Q-194, ADR-0127 D-10; Settings > José, or by asking her)."
         },
+        "atText": {
+          "type": "boolean",
+          "default": true,
+          "description": "José comes beside a selected text (Q-194, ADR-0127 D-7; Settings > José): a small capsule in Grassfield's own applications, and with her key everywhere."
+        },
         "readAloud": {
           "type": "boolean",
           "default": false,

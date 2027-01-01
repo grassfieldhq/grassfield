@@ -75,8 +75,9 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   Elles accompagnent vos questions vers un modèle de cet ordinateur, jamais vers un service sur Internet. Réglages > José les montre toutes, et en oublie une ou toutes.
 - **Ce que vous dites à José** : jamais sur le disque, sauf ce que vous lui dites de retenir. La conversation reste en mémoire jusqu'à ce que vous en commenciez une autre ou que votre
   session se termine.
-- **Le texte que vous avez sélectionné** : lu quand vous ouvrez José avec sa touche, et à aucun autre moment, pour que vous puissiez l'interroger.
-  Il reste en mémoire, et José le montre avant toute question. Un texte qu'un gestionnaire de mots de passe marque comme secret n'est pas lu,
+- **Le texte que vous avez sélectionné** : lu quand vous appuyez sur la touche de José, ou sur l'un de ses boutons à côté du texte dans les Mémos, Messages et la Visionneuse, et à aucun autre moment.
+  Il reste en mémoire. Rien n'en va à un modèle avant que vous appuyiez sur un bouton ou posiez une question ; un service sur Internet ne le reçoit qu'une fois que José vous l'a montré en entier et que vous avez choisi
+  Envoyer. Réglages > José retire ces boutons. Un texte qu'un gestionnaire de mots de passe marque comme secret n'est pas lu,
   et rien n'est lu tant qu'un gestionnaire de mots de passe que Grassfield connaît est devant. Si l'un d'eux a été devant depuis sa dernière lecture, le texte suivant peut en venir : José ne le prend pas d'elle-même,
   et il ne va qu'à un modèle de cet ordinateur.
 - **Demander à José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné. Sans rien de

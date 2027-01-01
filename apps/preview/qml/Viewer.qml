@@ -1151,6 +1151,16 @@ Window {
         }
     }
 
+    // José beside what is selected (ADR-0127 D-7, docs/specs/jose.md section 13): a text in pieces, a PDF and the text of a picture have no text editor, so the view says what is selected.
+    JoseSelection {
+        objectName: "previewJose"
+        anchors.fill: content
+        z: 3
+        enabled: !viewerWin.slideshow
+        text: viewerWin.textSelected ? viewerWin.view.selectedText() : ""
+        onAsked: (what, text, x, y, top, writes) => viewerWin.backend.askJoseBeside(what, text, x, y, top, writes)
+    }
+
     SaidCapsule {
         objectName: "said"
         z: 3

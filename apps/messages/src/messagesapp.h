@@ -97,6 +97,8 @@ public:
     // The phone calls the person of the conversation shown. The menu bar shows the call, and grassfield-connect says it when it could not be placed.
     Q_INVOKABLE void placeCall();
     Q_INVOKABLE void copy(const QString &text) const;
+    // A button of José's capsule beside the selection (ADR-0127 D-7, apps/shellcall.h). A message goes to no company: a model of this computer answers (Q-184).
+    Q_INVOKABLE void askJoseBeside(const QString &what, const QString &selected, double x, double y, double top, bool writes) const;
 
     // Messages of a conversation, asked at a time.
     static constexpr int kPage = 40;

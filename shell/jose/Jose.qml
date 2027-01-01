@@ -9,6 +9,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
+import "Changes.js" as Changes
 import "Jose.js" as Logic
 import "../platform/Minimized.js" as Minimized
 import "../search/Ask.js" as Ask
@@ -73,6 +74,10 @@ Singleton {
     onNoteChanged: root.movedNote = false
     // The panel is open.
     readonly property bool open: Popups.kind === root.kind
+    // Or the same conversation beside a selected text (Beside.qml, ADR-0127 D-7): one of them at a time, or neither.
+    readonly property string besideKind: "josebeside"
+    readonly property string shownAs: [root.kind, root.besideKind].includes(Popups.kind) ? Popups.kind : ""
+    readonly property bool beside: root.shownAs === root.besideKind
     readonly property bool waiting: root.last !== null && root.last.state === "waiting"
     // An answer came while the panel was folded.
     property bool unseen: false
@@ -131,6 +136,7 @@ Singleton {
             movedAway: qsTr("José answers another way now, so nothing was sent."),
             wrong: qsTr("José can be wrong.", "under a whole answer"),
             notCopied: qsTr("The text could not be copied"),
+            replace: qsTr("Replace", "a button: the corrected text takes the place of the selected one"),
             onlyCopied: qsTr("Copied, not pasted: this terminal would run its lines at once."),
             hiddenSigns: qsTr("Copied, not pasted: some of its signs do not show."),
             locked: qsTr("Stopped when the screen was locked"),
@@ -173,8 +179,10 @@ Singleton {
         root.release();
     }
 
-    onOpenChanged: {
-        if (!root.open) {
+    onShownAsChanged: {
+        if (root.shownAs !== root.besideKind)
+            root.leaveNear();
+        if (root.shownAs === "") {
             root.offered = null;
             // What was read of their affairs goes with the panel.
             if (root.ofAffairs)
@@ -221,7 +229,7 @@ Singleton {
             root.offered = known(root.offered);
     }
     function opened(): void {
-        if (!root.open)
+        if (root.shownAs === "")
             return;
         const target = FocusReturn.previous;
         root.front = target ? Minimized.normalizeAddress(target.address) : "";
@@ -242,8 +250,153 @@ Singleton {
         holding.restart();
         if (root.open)
             return;
+        // Beside a text already: what she has there goes on in her panel.
+        if (root.beside) {
+            root.toPanel("");
+            return;
+        }
         // Before the panel takes the keyboard: some apps drop their selection with it.
-        root.readSelected(root.appBehind(), false);
+        const app = root.appBehind();
+        // A text that was just selected: she comes beside it (`nearer`), and anything that waits in her panel goes before.
+        root.frontAppId = app;
+        if (Settings.joseAtText && !root.overPasswords && root.given === null && root.draft === "" && !root.waiting) {
+            nearer.byKey();
+            selected.read(false);
+            return;
+        }
+        root.readSelected(app, false);
+    }
+
+    // ---- beside a selected text (ADR-0127 D-7; docs/specs/jose.md section 13) ----------------------------------------------------------------
+
+    // What she stands beside, null when she does not: {given, writes, actions ([{id, text, what, to}]), asked (the one that was pressed, "" before)}.
+    property var near: null
+
+    // The button of an app's capsule (apps/shellcall.h): the request itself. The text is the selection, as for Ask José….
+    function askBeside(what: string, x: int, y: int, top: int, writes: bool): void {
+        if (!Logic.BESIDE.includes(what) || SessionState.refuses("jose beside") || SessionState.refusesUnderSheet("jose beside") || root.waiting || root.shownAs !== "")
+            return;
+        root.frontAppId = root.appBehind();
+        if (root.overPasswords) {
+            root.readSelected(root.frontAppId, true);
+            return;
+        }
+        nearer.byApp(what, x, y, top, writes);
+        selected.read(true);
+    }
+
+    Near {
+        id: nearer
+        onReady: want => root.comeBeside(want)
+        // The text came and its place did not, or nothing came: her panel, with what there is.
+        onGone: root.fromNear()
+    }
+
+    function fromNear(): void {
+        const want = nearer.forget();
+        root.show();
+        if (!root.open || want === null || want.given === null)
+            return;
+        root.given = want.given;
+        if (want.what !== "")
+            root.commandOf(want);
+    }
+
+    readonly property var besideWords: ({explain: TextWords.title("explain", ""), summarize: TextWords.title("summarize", ""), correct: TextWords.title("correct", ""), soften: TextWords.title("soften", ""),
+            translate: qsTr("Translate", "a button: the selected text")})
+
+    function comeBeside(want: var): void {
+        const terminal = ClipboardLogic.isTerminalClass(root.frontAppId);
+        // (the button that was pressed is there, whatever the rule says of the text)
+        const found = Logic.beside(want.given.text, Qt.locale().name, terminal, want.writes);
+        const acts = found.concat(want.what === "" || found.some(a => a.what === want.what) ? [] : [{what: want.what, to: Texts.targets(Texts.own(Qt.locale().name), want.given.text)[0]}]);
+        root.near = {given: want.given, writes: want.writes, actions: acts.map(a => ({id: a.what, text: root.besideWords[a.what], what: a.what, to: a.to})), asked: want.what};
+        if (want.what !== "" && root.onlyInPanel(want.given)) {
+            root.askNear(want.what, true);
+            return;
+        }
+        Popups.open(root.besideKind, want.at.screen, want.at.x, want.at.y - Tokens.spacingXs, "below", {flipY: want.at.top, over: want.at.over});
+        if (!root.beside)
+            root.near = null;
+        else if (want.what !== "")
+            root.askNear(want.what, true);
+    }
+
+    // Read whole before a company gets it (Q-183), or with nobody to read it: her panel has the room to say so.
+    function onlyInPanel(given: var): bool {
+        root.given = given;
+        const only = !root.able || ModelsJs.shownFirst(root.subject, root.to, Models.local.by, false);
+        root.given = null;
+        return only;
+    }
+
+    // One of her buttons there. `pressed`: in the app already, so the press is not one that was meant for what the capsule covers.
+    function askNear(id: string, pressed: bool): void {
+        const n = root.near, act = n?.actions.find(a => a.id === id);
+        if (act === undefined || root.waiting || !pressed && root.tooSoon(root.since))
+            return;
+        if (root.onlyInPanel(n.given)) {
+            root.near = null;
+            root.show();
+            root.given = n.given;
+            if (root.open && root.able)
+                root.commandOf(act);
+            return;
+        }
+        root.near = Object.assign({}, n, {asked: id});
+        root.given = n.given;
+        root.commandOf(act);
+        root.patch({replaces: n.writes !== false && !root.terminal});
+    }
+
+    function commandOf(act: var): void {
+        root.placeSince = 0;
+        root.command(act.what, act.to ?? Texts.targets(Texts.own(Qt.locale().name), root.givenText)[0]);
+    }
+
+    // The text is not beside her any more: what was to take its place is pasted, as any answer.
+    function leaveNear(): void {
+        // Closed while it was written: nobody waits for it anywhere else.
+        if (root.near !== null && root.near.asked !== "" && root.waiting && root.shownAs === "")
+            asker.stop();
+        root.near = null;
+        if (root.last === null || !root.last.replaces)
+            return;
+        root.patch({replaces: false, actions: root.last.actions.map(a => a.id === "replace" ? {id: "paste", text: root.words.paste} : a)});
+    }
+
+    // Whether she comes beside a selected text in the apps: turned on, and somebody can answer (apps/keywindow.h reads it). Who can is looked for once after the session starts, then each time she or
+    // Search is opened.
+    Binding {
+        target: KeyWindow
+        property: "jose"
+        value: Settings.joseAtText && Models.takes("given", Models.goes("given")) ? Scarves.worn(Settings.joseScarf) : ""
+    }
+    Timer {
+        interval: Tokens.joseFirstLookMs
+        running: Settings.joseAtText
+        onTriggered: Models.look()
+    }
+
+    // On to her panel: the exchange is there, or the text beside the field with what was typed.
+    function toPanel(typed: string): void {
+        const n = root.near;
+        root.show();
+        if (!root.open)
+            return;
+        if (n !== null && n.asked === "")
+            root.given = n.given;
+        if (typed !== "")
+            root.draft = typed;
+    }
+
+    // A word of a correction put back as the person wrote it, or corrected again: what is copied and what replaces the text follow (Changes.js).
+    function putBack(change: int): void {
+        const e = root.last, parts = e?.changes?.parts ?? [];
+        if (e === null || e.state !== "done" || change < 0 || change >= Changes.count(parts))
+            return;
+        const back = e.changes.back.includes(change) ? e.changes.back.filter(c => c !== change) : e.changes.back.concat([change]);
+        root.patch({changes: {parts: parts, back: back}, text: Changes.text(parts, back)});
     }
 
     // Ask José… in the menu of an app (ADR-0123 D-7): about what is selected there, or about the file it shows. The panel opens; nothing is asked and nothing is answered to the app.
@@ -347,6 +500,7 @@ Singleton {
     function release(): void {
         const tap = holding.running;
         holding.stop();
+        nearer.release();
         if (!tap)
             microphone.stop();
         else if (root.wasOpen)
@@ -357,6 +511,9 @@ Singleton {
         id: holding
         interval: Tokens.joseHoldMs
         onTriggered: {
+            // Held: she listens in her panel, with the text.
+            if (nearer.waits)
+                root.fromNear();
             // The microphone does not hear José.
             aloud.stop();
             microphone.start();
@@ -388,19 +545,28 @@ Singleton {
             const is = root.overPasswords ? "secret" : near ? "near" : was === "own" || was === "secret" ? was : Logic.kindOf(root.frontAppId);
             selected.seenKind = is;
             root.nearPasswords = false;
-            if (!root.open)
+            // Not a text she comes beside: her panel, as without one.
+            if (nearer.waits && !(is !== "secret" && !near && (isNew || selected.asked)))
+                nearer.gone();
+            if (!root.open && !nearer.waits)
                 return;
             if (is === "secret") {
                 root.note = root.overPasswords ? root.words.holdsPasswords : root.words.secret;
                 return;
             }
             const given = {kind: near ? "own" : is, near: near, from: was === "own" || was === "near" ? "?" : root.frontAppId, text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
+            if (nearer.waits) {
+                nearer.takes(given);
+                return;
+            }
             if (selected.asked || isNew && !near && root.given === null)
                 root.given = given;
             else if (root.given === null || root.given.text !== text)
                 root.offered = given;
         }
         onMissed: why => {
+            if (nearer.waits)
+                nearer.gone();
             if (root.open)
                 root.note = why === "long" ? root.words.tooLong.arg(Number(Texts.MAX_TEXT).toLocaleString(Qt.locale(), "f", 0)) : why === "secret" ? root.words.secret : root.words.nothing;
         }
@@ -412,7 +578,8 @@ Singleton {
     }
 
     // qs ipc call jose <press|release|toggle>: Super+Shift+Space (bindings.lua), `toggle` where Hyprland has no event dispatcher; <selected|about PATH>: Ask José… in the menus of the
-    // apps (apps/shellcall.h). They open the panel. None of them sends anything to a model, and none answers.
+    // apps (apps/shellcall.h). They open the panel, and send nothing to a model. `beside` is a button of the capsule that an app has beside a selection (ADR-0127 D-7): what it asks goes to a
+    // model of this computer at once, and is shown whole first when a service answers. None of them answers the one that calls.
     IpcHandler {
         target: "jose"
         // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
@@ -436,6 +603,10 @@ Singleton {
 
         function about(path: string): void {
             root.askAbout(path);
+        }
+
+        function beside(what: string, x: int, y: int, top: int, writes: bool): void {
+            root.askBeside(what, x, y, top, writes);
         }
 
         // Settings > José: what she keeps, as JSON, and one of them forgotten by its number, or all of them ("all").
@@ -622,6 +793,7 @@ Singleton {
         e.brief = false;
         e.alone = true;
         e.tongue = what === "translate" || what === "explain" ? to : "";
+        e.fixes = what === "correct" || what === "soften";
         root.leave(e);
     }
 
@@ -651,6 +823,8 @@ Singleton {
             actions: [{id: "stop", text: root.words.stop}], sent: "", kind: "typed", body: asked, brief: true, alone: false, room: 0, terminal: root.terminal, quotesTitle: "", quotes: [], command: "",
             // The language of the answer when it is known ("" otherwise): a translation.
             tongue: "",
+            // A correction: what it changes ({parts, back}, Changes.js), null for another answer or for a text written again; and whether it can take the place of the selected text.
+            fixes: false, changes: null, replaces: false,
             // What José answered by herself (Known.qml): its heading, what it shows, and whether it came over the internet.
             known: false, lead: "", card: null, away: false};
     }
@@ -681,7 +855,7 @@ Singleton {
             root.since = Date.now();
         // The answer is there, or it failed: folded, the menu bar says so.
         if (state === "waiting" && root.last.state !== "waiting")
-            root.unseen = !root.open;
+            root.unseen = root.shownAs === "";
     }
 
     // Puts the last exchange where it said, with what was said before to that same place.
@@ -700,7 +874,11 @@ Singleton {
     }
 
     // The answer ended. What came is kept, whatever the end.
-    function ended(why: string, text: string, answer: string, service: var): void {
+    function ended(why: string, came: string, answer: string, service: var): void {
+        const e = root.last;
+        // In the place of a selected text, with the space that stood around it; a correction is told word by word. Cut short, it is no longer the whole text.
+        const text = e.replaces && why === "done" && came !== "" ? Changes.within(e.given.text, came) : came;
+        const changes = e.fixes && why === "done" && text !== "" ? Changes.between(e.given.text, text) : null;
         const whole = (why === "done" || why === "long") && text !== "";
         const actions = [];
         // In a terminal, what would run there by itself is not pasted: only one line, and Return stays the person's.
@@ -712,9 +890,12 @@ Singleton {
             if (pastes(command))
                 actions.push({id: "pasteCommand", text: root.words.pasteCommand});
         }
+        const same = changes !== null && !changes.whole && Changes.count(changes.parts) === 0;
+        if (e.replaces && why === "done" && text !== "" && Clipboard.pasteReady && !same)
+            actions.push({id: "replace", text: root.words.replace});
         if (text !== "") {
             actions.push({id: "copy", text: root.words.copy});
-            if (pastes(text))
+            if (!e.replaces && pastes(text))
                 actions.push({id: "paste", text: root.words.paste});
         }
         const cited = whole && root.last.given?.passages ? fileText.cited(text, root.last.given.passages) : {title: "", quotes: []};
@@ -723,7 +904,7 @@ Singleton {
         if (ModelsJs.settled(why))
             actions.push({id: "settings", text: root.words.settings});
         const told = root.told(why, text === "", service);
-        root.patch({text: text, state: whole || why === "stopped" ? "done" : "failed", message: told !== "" ? told : root.words.wrong, actions: actions, command: command,
+        root.patch({changes: changes !== null && !changes.whole ? {parts: changes.parts, back: []} : null, text: text, state: whole || why === "stopped" ? "done" : "failed", message: told !== "" ? told : root.words.wrong, actions: actions, command: command,
             // The new way, when the message above names it.
             told: why === "moved" ? root.at : "",
             quotesTitle: cited.title, quotes: cited.quotes});
@@ -856,9 +1037,9 @@ Singleton {
             root.openSettings();
             return;
         }
-        if (id === "copy" || id === "paste") {
+        if (id === "copy" || id === "paste" || id === "replace") {
             root.copiedBy = "copy";
-            root.copy(e.text, id === "paste");
+            root.copy(e.text, id !== "copy");
             return;
         }
         if (id === "copyCommand" || id === "pasteCommand") {
@@ -975,7 +1156,7 @@ Singleton {
             root.copied = true;
             copiedTimer.restart();
             // The panel can be open over another window by now, or that one be known for a terminal a moment after the press.
-            if (target === "" || !root.open || Clipboard.pasteTarget !== target)
+            if (target === "" || root.shownAs === "" || Clipboard.pasteTarget !== target)
                 return;
             if (root.terminal && refusal !== "") {
                 root.patch({message: refusal});

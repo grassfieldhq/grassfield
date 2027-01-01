@@ -616,6 +616,7 @@ Scope {
     // José (ADR-0123): who answers (Q-193), and what is read aloud.
     readonly property string joseAnswersWith: read("jose.answersWith")
     readonly property string joseScarf: read("jose.scarf")
+    readonly property bool joseAtText: read("jose.atText")
     readonly property bool joseReadAloud: read("jose.readAloud")
     // What she may look through when she is asked to (docs/specs/jose.md section 9).
     readonly property bool joseLooksInMemos: read("jose.looksIn.memos")

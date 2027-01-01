@@ -213,6 +213,8 @@ Singleton {
     readonly property string searchLocalModelModel: store.searchLocalModelModel
     readonly property string joseAnswersWith: store.joseAnswersWith
     readonly property string joseScarf: store.joseScarf
+    // She comes beside a selected text (ADR-0127 D-7).
+    readonly property bool joseAtText: store.joseAtText
     readonly property bool joseReadAloud: store.joseReadAloud
     readonly property bool joseLooksInMemos: store.joseLooksInMemos
     readonly property bool joseLooksInMessages: store.joseLooksInMessages

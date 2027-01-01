@@ -1,0 +1,3 @@
+#!/bin/sh
+# A stand-in for wl-copy (tests/shell/jose_beside.sh): what is copied goes to a file.
+cat >"$GF_CLIP/copied"

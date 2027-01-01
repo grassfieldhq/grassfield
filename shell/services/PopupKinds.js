@@ -4,7 +4,7 @@
 // caller, IPC included, can map an empty overlay that takes the keyboard (the retired "about" did, review of ce69dc6).
 // Unit-tested in tests/unit/tst_popupkinds.qml, which also holds this list to the Overlay's.
 
-const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "ongoing", "nowplaying", "agentusage", "systemstats", "worldclock", "jose", "volume", "network", "battery",
+const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "ongoing", "nowplaying", "agentusage", "systemstats", "worldclock", "jose", "josebeside", "volume", "network", "battery",
     "controlcenter", "dock", "dockstack", "forcequit", "confirm", "appabout", "notice", "tiling", "tilingSuggest", "sharePicker", "screenshare", "inputuse", "stayawake", "statusmore", "input",
     "windowsets", "windowsetsave", "emoji", "barnav", "shortcuts", "power", "help", "resume", "agentRequest", "wirelessDisplay", "phoneCamera"];
 
@@ -75,7 +75,7 @@ function noticeSymbol(symbol) {
 function blurCorner(kind, dialogCorner, tokens) {
     if (dialogs.indexOf(kind) >= 0 && typeof dialogCorner === "number")
         return dialogCorner;
-    if (kind === "nowplaying" || kind === "agentusage" || kind === "systemstats" || kind === "worldclock" || kind === "jose" || kind === "ongoing" || kind === "emoji" || kind === "tilingSuggest")
+    if (kind === "nowplaying" || kind === "agentusage" || kind === "systemstats" || kind === "worldclock" || kind === "jose" || kind === "josebeside" || kind === "ongoing" || kind === "emoji" || kind === "tilingSuggest")
         return tokens.radiusPopover;
     if (kind === "dockstack")
         return tokens.radiusPanel;

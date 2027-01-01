@@ -145,6 +145,7 @@ ShellRoot {
             "search.localModel.model": "searchLocalModelModel",
             "jose.answersWith": "joseAnswersWith",
             "jose.scarf": "joseScarf",
+            "jose.atText": "joseAtText",
             "jose.readAloud": "joseReadAloud",
             "jose.looksIn.memos": "joseLooksInMemos",
             "jose.looksIn.messages": "joseLooksInMessages",

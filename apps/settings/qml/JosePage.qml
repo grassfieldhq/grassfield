@@ -481,6 +481,20 @@ SettingsPage {
             }
         }
 
+        // She comes to the text (ADR-0127 D-7).
+        SettingsRow {
+            place: "attext"
+            title: qsTr("Beside a Selected Text")
+            subtitle: qsTr("In Grassfield’s own applications, and with her key in the others. Nothing is read before you press a button or the key.")
+
+            Toggle {
+                objectName: "joseAtText"
+                accessibleName: qsTr("Beside a Selected Text")
+                checked: root.store.value("jose.atText") === true
+                onToggled: c => root.store.set("jose.atText", c)
+            }
+        }
+
         SettingsRow {
             title: qsTr("Show in Menu Bar")
 

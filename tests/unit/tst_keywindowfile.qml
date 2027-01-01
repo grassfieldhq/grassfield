@@ -31,6 +31,8 @@ TestCase {
         compare(KeyWindowFile.payload(settings), '{"v":1,"pid":4242,"appId":"org.grassfield.Settings"}\n');
         compare(KeyWindowFile.payload(KeyWindowFile.none), '{"v":1,"pid":0,"appId":""}\n');
         compare(KeyWindowFile.payload(null), '{"v":1,"pid":0,"appId":""}\n');
+        compare(KeyWindowFile.payload(settings, "gold"), '{"v":1,"pid":4242,"appId":"org.grassfield.Settings","jose":"gold"}\n', "José comes beside a selected text");
+        compare(KeyWindowFile.payload(settings, ""), KeyWindowFile.payload(settings));
         // The apps read the same places (apps/keywindow.h).
         const header = source("apps/keywindow.h");
         verify(header.indexOf('dev + QStringLiteral("/keywindow.json")') > 0 && header.indexOf('runtime + QStringLiteral("/grassfield/keywindow.json")') > 0);
