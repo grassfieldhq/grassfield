@@ -16,7 +16,8 @@ Item {
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string choice: "artwork"
 
-    readonly property string time: Qt.formatTime(new Date(), LockFace.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat), Appearance.clockHours))
+    readonly property date now: new Date()
+    readonly property string time: Qt.formatTime(root.now, ClockHours.hour12(LockFace.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat), Appearance.clockHours), root.now.getHours()))
 
     // The time as the saver draws it: the heading face's clock role (ClockText, R-5.3.2), at the thumbnail's scale.
     component Time: ClockText {

@@ -56,6 +56,44 @@ TestCase {
         compare(LockFace.clockFormat("h:mm AP", "24"), "H:mm");
     }
 
+    // Qt reads "h" as 0 to 23 where the pattern has no AM/PM: a 12-hour clock without it said 21:50 (audit of January 2027, VQ-029).
+    function test_twelveHoursWithoutAmPm_data() {
+        return [
+            {tag: "evening", pattern: "h:mm", at: evening, want: "9:50"},
+            {tag: "morning", pattern: "h:mm", at: morning, want: "9:05"},
+            {tag: "midnight", pattern: "h:mm", at: new Date(2026, 11, 24, 0, 5), want: "12:05"},
+            {tag: "noon", pattern: "h:mm:ss", at: new Date(2026, 11, 24, 12, 5), want: "12:05:00"},
+            {tag: "two digits", pattern: "hh:mm", at: evening, want: "09:50"},
+            {tag: "with AM/PM", pattern: "h:mm AP", at: evening, want: "9:50 PM"},
+            {tag: "24 hours", pattern: "H:mm", at: evening, want: "21:50"},
+            {tag: "quoted", pattern: "'ah' h:mm", at: evening, want: "ah 9:50"}
+        ];
+    }
+
+    function test_twelveHoursWithoutAmPm(data) {
+        compare(Qt.formatTime(data.at, ClockHours.hour12(data.pattern, data.at.getHours())), data.want);
+    }
+
+    Component {
+        id: lockClock
+        LockClock {}
+    }
+
+    function test_theLockSaysTwelveHours_data() {
+        return [{tag: "12", want: "9:50"}, {tag: "24", want: "21:50"}];
+    }
+
+    function test_theLockSaysTwelveHours(data) {
+        const face = createTemporaryObject(lockClock, testCase, {date: evening, hours: data.tag});
+        compare(face.children[1].text, data.want);
+    }
+
+    // Every clock whose pattern may have no AM/PM.
+    function test_theClocksWithoutAmPm() {
+        for (const file of ["ui/Grassfield/Ui/LockClock.qml", "shell/menubar/MenuBar.qml", "shell/saver/SaverView.qml", "apps/settings/qml/SaverThumbnail.qml"])
+            verify(/Qt\.formatTime\([^\n]*ClockHours\.hour12\(/.test(read(file)), file);
+    }
+
     function test_theSurfacesAskAppearance() {
         for (const host of ["shell/shell.qml", "shell/security/host/SecurityHost.qml"])
             verify(/property: "clockHours"\s+value: Settings\.menubarClockHours/.test(read(host)), host);

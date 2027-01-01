@@ -176,7 +176,8 @@ TestCase {
         verify(/y: Tokens\.lockTopMargin\n/.test(inst) && /layer\.effect: TextShadow \{\}/.test(inst), inst);
         const top = source("ui/Grassfield/Ui/LockClock.qml");
         const clock = block(top, "ClockText {");
-        verify(/text: Qt\.formatTime\(root\.date, Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\), root\.hours\)\)\n/.test(clock));
+        // The pattern has no AM/PM: ClockHours writes its hour, or Qt would write it from 0 to 23 (audit of January 2027, VQ-029).
+        verify(/text: Qt\.formatTime\(root\.date, ClockHours\.hour12\(Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\), root\.hours\), root\.date\.getHours\(\)\)\)\n/.test(clock));
         verify(/color: root\.textColor\n/.test(clock));
         verify(/Accessible\.name: qsTr\("Time: %1"\)\.arg\(text\)\n/.test(clock), "the same string (its context is LockClock now)");
         // The former Inter clock tokens are not the lock's any more (the screen saver's clock still refers to them: ADR-0032).

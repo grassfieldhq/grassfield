@@ -1,4 +1,5 @@
 import QtQuick
+import "ClockHours.js" as ClockHours
 import "LockFace.js" as Face
 
 // The date and the clock of the lock face (cahier des charges § 6.8, R-5.3.2, R-5.3.4, R-5.3.5; docs/design-system.md section
@@ -39,7 +40,7 @@ Column {
     // sideways as it changes (R-5.3.4).
     ClockText {
         anchors.horizontalCenter: parent.horizontalCenter
-        text: Qt.formatTime(root.date, Face.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat), root.hours))
+        text: Qt.formatTime(root.date, ClockHours.hour12(Face.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat), root.hours), root.date.getHours()))
         color: root.textColor
         Accessible.role: Accessible.StaticText
         Accessible.name: qsTr("Time: %1").arg(text)
