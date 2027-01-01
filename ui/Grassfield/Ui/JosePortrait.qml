@@ -17,8 +17,10 @@ Item {
     // The colour of her headscarf (jose.scarf of the settings, Q-194): one of Scarves.NAMES, pink for anything else.
     property string scarf: ""
     readonly property string worn: Scarves.worn(root.scarf)
-    // What goes on, for as long as it does: "listening", "waiting", "" for nothing.
+    // What goes on, for as long as it does: "listening", "waiting", "offered" (something is brought to her, `toward`), "" for nothing.
     property string doing: ""
+    // Where it is from her face, -1 to 1 each way (`towards`).
+    property point toward: Qt.point(0, 0)
     // A picture beside her name says nothing more than the name: hidden from assistive technology unless a host names it.
     property string accessibleName: ""
     // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
@@ -36,9 +38,17 @@ Item {
     // A gesture that ends by itself, "" for none; it goes before `doing`.
     property string once: ""
     readonly property string gesture: !root.visible || Appearance.reduceMotion ? "" : root.once !== "" ? root.once : root.doing
-    readonly property var poses: Gestures.poses(root.gesture, Tokens)
+    readonly property var poses: Gestures.poses(root.gesture, Tokens, root.toward)
     property int step: 0
     readonly property var pose: root.poses[root.step] ?? Gestures.REST
+
+    // The direction of `at`, a point of `item`, in quarters: she does not follow every pixel.
+    function towards(item: Item, at: point): point {
+        const from = root.mapToItem(item, root.width / 2, root.height / 2);
+        const reach = Math.max(1, item.width / 2);
+        const turn = far => Math.round(4 * Math.max(-1, Math.min(1, far / reach))) / 4;
+        return Qt.point(turn(at.x - from.x), turn(at.y - from.y));
+    }
 
     function greet(): void {
         root.play("greeting");

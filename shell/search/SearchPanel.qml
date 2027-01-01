@@ -1572,6 +1572,8 @@ Variants {
             minHeight: place.beside ? place.h : 0
             maxHeight: place.beside ? Math.max(place.h, win.height * Tokens.searchMaxHeightFraction) : place.h
             level: root.controller.detail
+            answer: detail.level?.id === root.controller.josesLevel ? root.controller.josesPlace?.answer ?? null : null
+            scarf: Settings.joseScarf
             ringed: root.controller.detailAction
             copied: root.controller.detailCopied
             onActionTriggered: id => root.controller.chooseDetailAction(id)

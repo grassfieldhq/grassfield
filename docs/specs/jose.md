@@ -82,7 +82,8 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 - What she cannot do is said, with Ask, which puts the same sentence as a question.
 - A list of actions is no part of the conversation: a sentence that asks for actions is read alone, as it was measured, and nothing of the list goes with a later question.
 
-**From Search.** Its rows "Ask José" and "Tell José" are the same as before (`docs/specs/command-palette.md` section 3.8). Choosing one opens the panel with the sentence. It is asked at once when the row showed all of it and
+**From Search.** Its rows "Ask José" and "Tell José" are the same as before (`docs/specs/command-palette.md` section 3.8). The first is answered in Search itself, in the view beside the results, and goes on in the panel; the second opens the panel with the sentence, and so does a question that Search cannot
+take. It is asked at once when the row showed all of it and
 where it goes; otherwise it waits in the field, for a Return.
 
 ## 5. A question that follows another (ADR-0123 D-3)
@@ -95,10 +96,10 @@ where it goes; otherwise it waits in the field, for a Return.
 - When the whole needs more room than Ollama gives by itself, the room is asked for (8,192 to 32,768 tokens).
 
 ## 6. Her key, the voice, the selected text (ADR-0123 D-5, D-6)
-**The key** is Super+Shift+Space (Q-182), in the keys of `docs/specs/shortcuts.md`: the person can give another or turn it off. The panel is there as it goes down.
-- **A tap** opens the panel, or folds it. Over a text that was just selected, she comes beside it instead (section 13); a second tap goes on to the panel.
-- **Held** for `jose.holdMs`, it opens the microphone of the person's dictation tool; let go of any of its keys, the tool writes in the field. Nothing is sent before Return, and the Return a tool types at the
-  end of its text is not the person's.
+**The key** is Super+Shift+Space (Q-182), in the keys of `docs/specs/shortcuts.md`: the person can give another or turn it off.
+- **A tap** opens the panel, or folds it. Over a text that was just selected, she comes beside it instead (section 13); a second tap goes on to the panel. With Dictation on, a tap acts as the key is let go, since a hold is something else; without it, as the key goes down.
+- **Held** for `jose.holdMs`, she rises beside the Dock with the microphone of the person's dictation tool open (section 14); let go of any of its keys, the tool writes. With the panel open, or when something waits in it, the words go in its field. Nothing that no rule
+  reads is sent before Return, and the Return a tool types at the end of its text is not the person's.
 - Hyprland tells a key let go only with the modifiers the bind names, so `bindings.lua` binds the end of the hold on the key and on each of its modifiers, and tells the shell once. If none is heard, the
   microphone closes after `jose.voiceMaxMs`. It closes too when the panel folds, when the screen locks, when a password sheet opens and when the shell ends in order; a tool whose start never returned is told to stop all the same, after
   `jose.voiceWriteMs`. After a crash of the shell, only the tool's own limit closes it.
@@ -286,13 +287,38 @@ The exchange is one of the conversation: her panel, opened after, has it. Closed
 
 **Not verified:** the place of the capsule and the paste over a real Hyprland session, and how well a small model corrects (the two requests were not measured as those of `docs/specs/text-commands.md` section 7 were).
 
+## 14. From anywhere (ADR-0127 D-9; `shell/jose/Rise.qml`, `RiseWindow.qml`, `JoseDrop.qml`, `Give.qml`)
+
+**Her key held** brings her up where the person is, without the panel: her bust stands on a horizon line at the top of the Dock, hills under her while the microphone is open, and a bubble beside her with the words as the tool writes them. On the display in front; at the foot of
+the screen over a full-screen window.
+- **What a rule reads whole** (section 11) is done as the tool has written it, and the bubble answers in the one form (section 10), with its buttons. She goes by herself `jose.riseMs` (7 s) after, unless the pointer is over her, and the exchange is in the conversation.
+- **Everything else waits for Return**: the sentence is there, can be put right, and the line under it says where it goes ("Over the internet") or that Return asks. Return goes on in her panel, where the answer comes.
+- Nothing heard is said, and she goes. Escape, a click elsewhere, another panel, the lock and the sheet of a password take her away, and give up what the tool is writing. The surface holds the keyboard only until the words are there, so that the tool writes to her and not in the
+  window behind.
+- Without a display that the compositor names, without Dictation, and while locked, she does not rise: a tap's panel is the way.
+
+**A file is given to her** by dropping it on her symbol in the menu bar or in her panel. It is what Ask José… does (section 7): the file is read on this computer and stands beside the question, and nothing is asked before Return. One file at a time; two are refused, with the no-entry
+mark. Held over the symbol for `drop.springDelay`, it opens the panel, as a folder opens in Files. In the panel she follows it with her eyes.
+**Choose a File…** (Give, and the card "Which file?") shows the Open panel of the system: `grassfield-portal --choose-file TITLE` (`apps/portal/src/choosefile.h`) asks the portal for it as any application does, and gives back one path, or nothing (exit 3 when the person gave
+up). It opens no file itself.
+
+**Her notes.** A note under her symbol, with her portrait and the system's own form of a notification (`docs/specs/notifications.md`), in two cases:
+- **What was asked shows itself**: windows placed, an app, a folder or a page of Settings opened, a picture of the screen. The panel folds, and the note says what was done, with Undo (Undo All when there were several). It comes even while Calm is on: it answers the person, and its
+  Undo would be nowhere else. It goes once something else is asked.
+- **An answer that took long**, from `jose.announceMs` (5 s) on, when neither the panel nor she is in view: "The answer is ready" and the question's first words; a click opens the panel. Not while Calm is on, not while locked, and not after Stop: her symbol says it in every case
+  (section 1).
+
+**Not verified:** her place over a real Dock, the keyboard while she listens, a drag from a real application and the portal's own panel, in a real Hyprland session.
+
 ## 15. Tests
+- `tests/shell/jose_rise.sh`: her key held against stand-ins for the dictation tool and Ollama: a timer done as the key is let go and taken back, a question that waits for Return, the note of what was done and its Undo, under Calm too, the note of a long answer and its click;
+  what went to a model and what did not. `tests/shell/menubar_jose.sh`: a file held over her symbol, one dropped, two refused. `tests/unit/portal/tst_choosefile.cpp`: the Open panel, against a portal of the test's own. `JOSE_SHOTS=DIR` writes pictures.
 - `tests/unit/tst_josechanges.qml` (a correction word by word), `tests/unit/tst_joseselection.qml` (the capsule in an application: when, what, where), `tests/unit/tst_jose.qml` (what is offered, and where it stands on the screen), `tests/shell/jose_beside.sh`: her key over a text, the
   button of an app, a word put back, Replace, a memo, a company chosen, turned off; against stand-ins for hyprctl, wl-paste, wl-copy and Ollama, with what each was asked. `JOSE_SHOTS=DIR` writes pictures.
 - `tests/unit/tst_joseknown.qml`: each sentence she reads by rule, in both languages, those she leaves to a model, and how a sentence is cut; `tests/unit/tst_countdowns.qml`: the hours and the days in words.
 - `tests/unit/tst_josekept.qml` (what she keeps: a secret, the end of the list, what goes with a question), `tests/unit/tst_settingshere.qml` (she shows a row), `tests/unit/tst_joseportrait.qml` (her gestures and her headscarf).
 - `tests/unit/tst_jose.qml` (what goes with a question, the heading of an answer, the three ideas), `tests/unit/tst_models.qml` (the table, every pair of kind and destination).
-- `tests/shell/search_ask.sh`, `search_ask_service.sh`, `search_say.sh`, `search_say_menu.sh`: the real Search, José and curl against stand-ins: the way from a row to the panel, whole request bodies, the follow-up, the lock,
+- `tests/shell/search_ask.sh` (her answer in Search included), `search_ask_service.sh`, `search_say.sh`, `search_say_menu.sh`: the real Search, José and curl against stand-ins: the way from a row to the panel, whole request bodies, the follow-up, the lock,
   the port held by another program, Run, Undo All, Keep.
 - `tests/shell/menubar_jose.sh`: the menu bar's item, at rest, waiting, and with an answer ready, whose words the bar counts in its width. `tests/unit/tst_settingsjose.qml`: her pane in Settings.
 - `tests/shell/jose_panel`: the panel in every state, at 1366 × 768: the welcome, each card, three things in one sentence and back, a day with its hills, nobody to answer; `JOSE_SHOTS=DIR` writes a picture of each.

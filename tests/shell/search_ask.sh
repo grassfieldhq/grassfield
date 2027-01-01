@@ -6,6 +6,7 @@
 #   3 a proxy named by http_proxy, https_proxy, all_proxy and ~/.curlrc saw nothing;
 #   4 a redirect was not followed: the place it named saw nothing;
 #   5 Stop, a new conversation and a lock each closed the connection, which is what makes Ollama stop; folding José's panel did not;
+#   10 chosen in Search, a question is answered there, beside the results, and goes on in José's panel (shell/jose/InSearch.qml);
 #   9 without a choice of the person's, the model is one that passed Say's measure (docs/specs/say.md section 3), whatever its name.
 # In a network namespace of its own when the machine allows one, so that the owner's Ollama is never asked; else on the machine's
 # loopback when the port is free, else SKIP. Prints PASS/FAIL, exits non-zero on failure.
@@ -102,6 +103,12 @@ check test "$(grep -c '"at": "closed"' "$tmp/seen")" = 4
 desc="6 nothing of a question is in the shell's log"
 check bash -c '! grep -E "what is a lake|slow (one|two|three)|cut here|Zqawa" "$1"' - "$tmp/out"
 kill "$server" && wait "$server" 2>/dev/null || true
+stand_in ollama seen-here
+probe here out-here
+kill "$server" && wait "$server" 2>/dev/null || true
+desc="10 her answer in Search: $(grep -o 'search-ask: .*' "$tmp/out-here" | head -n 1 || true)"
+check grep -q "search-ask: PASS" "$tmp/out-here"
+grep -q "search-ask: PASS" "$tmp/out-here" || tail -n 20 "$tmp/out-here"
 stand_in ssh seen-passed
 probe passed out-passed
 desc="7 a program that is not Ollama's and passes the questions on is named: $(grep -o 'search-ask: .*' "$tmp/out-passed" | head -n 1 || true)"

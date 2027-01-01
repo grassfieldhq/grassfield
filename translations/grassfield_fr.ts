@@ -21768,6 +21768,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>InSearch</name>
+    <message>
+        <source>Continue with José</source>
+        <comment>a button under her answer in Search: it goes on in her panel</comment>
+        <translation>Continuer avec José</translation>
+    </message>
+</context>
+<context>
     <name>InfoCard</name>
     <message>
         <source>%1 Card</source>
@@ -22502,6 +22510,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>José peut se tromper.</translation>
     </message>
     <message>
+        <source>The answer is ready</source>
+        <comment>the title of a note: José has answered while her panel was folded</comment>
+        <translation>La réponse est prête</translation>
+    </message>
+    <message>
+        <source>No answer came</source>
+        <comment>the title of a note: José could not answer while her panel was folded</comment>
+        <translation>Aucune réponse n’est venue</translation>
+    </message>
+    <message>
         <source>Replace</source>
         <comment>a button: the corrected text takes the place of the selected one</comment>
         <translation>Remplacer</translation>
@@ -22562,6 +22580,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>A phone did not say everything in time: some messages may be missing.</source>
         <translation>Un téléphone n’a pas tout donné à temps&#xa0;: des messages peuvent manquer.</translation>
+    </message>
+    <message>
+        <source>José</source>
+        <comment>the name of the system&apos;s AI</comment>
+        <translation>José</translation>
     </message>
     <message>
         <source>%1 words</source>
@@ -22956,22 +22979,6 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Demander à José</translation>
     </message>
     <message>
-        <source>Writing what was said…</source>
-        <translation>Écriture de ce qui a été dit…</translation>
-    </message>
-    <message>
-        <source>Listening…</source>
-        <translation>À l’écoute…</translation>
-    </message>
-    <message>
-        <source>To speak to José, turn on Dictation in Settings &gt; Keyboard.</source>
-        <translation>Pour parler à José, activez la dictée dans Réglages&#xa0;&gt; Clavier.</translation>
-    </message>
-    <message>
-        <source>To speak to José, install a dictation tool: Settings &gt; Keyboard says how.</source>
-        <translation>Pour parler à José, installez un outil de dictée&#xa0;: Réglages&#xa0;&gt; Clavier dit comment.</translation>
-    </message>
-    <message>
         <source>Ask</source>
         <comment>a button: puts the sentence to José as a question</comment>
         <translation>Demander</translation>
@@ -22980,10 +22987,6 @@ Son visage est dessiné à sa mémoire.</translation>
         <source>Show Actions</source>
         <comment>a button: what the sentence asks for is shown as a list, and nothing runs yet</comment>
         <translation>Voir les actions</translation>
-    </message>
-    <message>
-        <source>The dictation tool did not start. Settings &gt; Keyboard says more.</source>
-        <translation>L’outil de dictée n’a pas démarré. Réglages &gt; Clavier en dit plus.</translation>
     </message>
     <message>
         <source>Give Something to José</source>
@@ -24509,8 +24512,8 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Quel fichier&#xa0;?</translation>
     </message>
     <message>
-        <source>Drop it here, or choose it.</source>
-        <translation>Déposez-le ici, ou choisissez-le.</translation>
+        <source>Drop it on José’s symbol in the menu bar, or choose it.</source>
+        <translation>Déposez-le sur le symbole de José dans la barre des menus, ou choisissez-le.</translation>
     </message>
     <message>
         <source>Which part of the screen?</source>
@@ -33735,6 +33738,48 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
 </context>
 <context>
+    <name>Rise</name>
+    <message>
+        <source>José</source>
+        <comment>the name of the system&apos;s AI</comment>
+        <translation>José</translation>
+    </message>
+    <message>
+        <source>In progress</source>
+        <translation>En cours</translation>
+    </message>
+    <message>
+        <source>Speak: José is listening.</source>
+        <translation>Parlez&#xa0;: José écoute.</translation>
+    </message>
+    <message>
+        <source>Ask José</source>
+        <translation>Demander à José</translation>
+    </message>
+    <message>
+        <source>Press Return to ask José</source>
+        <translation>Retour pour demander à José</translation>
+    </message>
+    <message>
+        <source>Show Actions</source>
+        <comment>a button: what the sentence asks for is shown as a list, and nothing is done yet</comment>
+        <translation>Voir les actions</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <comment>a button: puts the sentence to José as a question</comment>
+        <translation>Demander</translation>
+    </message>
+    <message>
+        <source>Nothing was heard.</source>
+        <translation>Rien n’a été entendu.</translation>
+    </message>
+    <message>
+        <source>Go On in José’s Panel</source>
+        <translation>Continuer dans le panneau de José</translation>
+    </message>
+</context>
+<context>
     <name>SafeModeCard</name>
     <message>
         <source>Grassfield is running in safe mode</source>
@@ -42786,6 +42831,29 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>OK</source>
         <translation>OK</translation>
+    </message>
+</context>
+<context>
+    <name>Voice</name>
+    <message>
+        <source>Listening…</source>
+        <translation>À l’écoute…</translation>
+    </message>
+    <message>
+        <source>Writing what was said…</source>
+        <translation>Écriture de ce qui a été dit…</translation>
+    </message>
+    <message>
+        <source>To speak to José, turn on Dictation in Settings &gt; Keyboard.</source>
+        <translation>Pour parler à José, activez la dictée dans Réglages&#xa0;&gt; Clavier.</translation>
+    </message>
+    <message>
+        <source>To speak to José, install a dictation tool: Settings &gt; Keyboard says how.</source>
+        <translation>Pour parler à José, installez un outil de dictée&#xa0;: Réglages&#xa0;&gt; Clavier dit comment.</translation>
+    </message>
+    <message>
+        <source>The dictation tool did not start. Settings &gt; Keyboard says more.</source>
+        <translation>L’outil de dictée n’a pas démarré. Réglages &gt; Clavier en dit plus.</translation>
     </message>
 </context>
 <context>

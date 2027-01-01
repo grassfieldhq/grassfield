@@ -346,7 +346,11 @@ processes), `Models.qml` (the one place that knows the models and the services),
   results. When Ollama is found a moment after Search opened, the row joins and the selection does not move.
 - **It is never chosen for the person.** The first result is selected as before; when Ask is the only row, none is. Return right after
   typing therefore never sends anything: ↑ then Return does (Ask is the last row, and ↑ from the first one goes to the last), or a click.
-- **Choosing it** closes Search and opens José's panel with the sentence. It is asked at once when the row showed all of it and where it goes; otherwise it waits in her field for a Return.
+- **Choosing it** asks at once, and the answer comes in the detail view beside the results (ADR-0127 D-2; `shell/jose/InSearch.qml`): her portrait and her name, where the question went, the horizon line while it is awaited, then the one form of an answer of
+  `docs/specs/jose.md` section 10. Return goes on in her panel (**Continue with José**), where the same exchange stands; Copy, Undo and the other buttons of the answer are beside it. What she knows by herself (section 11 there) is answered there too. When what was asked shows itself
+  (a window placed, an app opened), Search closes and her note tells it. Typing goes on with Search and does not stop her.
+- **It opens José's panel with the sentence instead** when the row does not show all of it, when it would not go where the row said, in the Clipboard view, and when something already waits in the panel. There it is asked at once only when the row showed all of it and where it goes;
+  otherwise it waits in her field for a Return.
 - **The answer** comes word by word (drawn at most every `motion.fast`), with Stop. Then Copy, Paste when there was a window in front
   (the targeted paste of ADR-0034), and Try Again when it did not end by itself. What came before a stop or a
   failure is kept. Under a whole answer: "José can be wrong.". A model writes Markdown, and the view draws plain text only: headings, bold and code fences lose their marks, bullets

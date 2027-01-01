@@ -13,6 +13,10 @@ Item {
 
     // The level shown (Details.js), null for none.
     property var level: null
+    // What draws the answer, when it is José's (shell/jose/InSearch.qml): in the place of the text, which is then what is copied and said. Her portrait stands beside the title.
+    property Component answer: null
+    property string scarf: ""
+    readonly property bool joses: root.answer !== null
     // The button the keyboard ring is on, -1 for none.
     property int ringed: -1
     // "Copied" stands on the copy button for a moment.
@@ -28,6 +32,7 @@ Item {
     // Of its own, so that a change of the level's other fields does not read it again.
     readonly property string picture: root.level !== null ? root.level.picture : ""
 
+    readonly property real headEnd: root.joses ? Math.max(portrait.y + portrait.height, head.y + head.height) : head.y + head.height
     readonly property var quotes: root.level !== null ? root.level.quotes : []
     // Other passages for another question: from the first one. Under an answer they come once it is written, and nothing moves.
     onQuotesChanged: if (root.level !== null && root.level.text === "")
@@ -60,7 +65,11 @@ Item {
         const said = root.level.state === "done" && root.level.text !== "" ? root.level.text : root.level.message !== "" ? root.level.message : root.level.quotesTitle;
         return said === "" ? root.level.title : root.level.title + ". " + said;
     }
-    onLevelStateChanged: root.say()
+    onLevelStateChanged: {
+        root.say();
+        if (root.joses && root.levelState === "done")
+            portrait.nod();
+    }
     onCopiedChanged: if (root.copied)
         root.Accessible.announce(qsTr("Copied"))
 
@@ -84,11 +93,22 @@ Item {
         radius: Tokens.searchPanelRadius
     }
 
-    Column {
-        id: head
+    JosePortrait {
+        id: portrait
+        objectName: "detailPortrait"
         x: Tokens.searchFieldInset
         y: Tokens.searchFieldInset
-        width: root.width - 2 * Tokens.searchFieldInset
+        visible: root.joses
+        scarf: root.scarf
+        doing: root.waiting ? "waiting" : ""
+        pixelRatio: root.pixelRatio
+    }
+
+    Column {
+        id: head
+        x: Tokens.searchFieldInset + (root.joses ? portrait.width + Tokens.spacingMd : 0)
+        y: root.joses ? PixelGrid.snap(portrait.y + (portrait.height - height) / 2, root.pixelRatio) : Tokens.searchFieldInset
+        width: root.width - x - Tokens.searchFieldInset
         spacing: Tokens.spacingXs
 
         ElidedText {
@@ -130,8 +150,8 @@ Item {
         id: line
         objectName: "detailLine"
         x: Tokens.searchFieldInset
-        y: PixelGrid.snap(head.y + head.height + Tokens.spacingSm, root.pixelRatio)
-        width: head.width
+        y: PixelGrid.snap(root.headEnd + Tokens.spacingSm, root.pixelRatio)
+        width: root.width - 2 * Tokens.searchFieldInset
         visible: root.waiting
         indeterminate: root.waiting
         accessibleName: root.level !== null && root.level.message !== "" ? root.level.message : qsTr("In progress")
@@ -141,8 +161,8 @@ Item {
         id: flick
         objectName: "detailFlick"
         x: Tokens.searchFieldInset
-        y: PixelGrid.snap(head.y + head.height + 2 * Tokens.spacingSm + Tokens.horizonThickness, root.pixelRatio)
-        width: head.width
+        y: PixelGrid.snap(root.headEnd + 2 * Tokens.spacingSm + Tokens.horizonThickness, root.pixelRatio)
+        width: line.width
         height: Math.max(0, root.height - y - foot.space)
         contentWidth: width
         contentHeight: content.implicitHeight
@@ -170,12 +190,21 @@ Item {
                 Accessible.name: root.level !== null ? root.level.title : ""
             }
 
+            Loader {
+                objectName: "detailAnswer"
+                width: parent.width
+                active: root.joses && root.level !== null && !root.waiting
+                visible: active
+                sourceComponent: root.answer
+            }
+
             Text {
                 id: body
                 objectName: "detailText"
                 width: parent.width
                 visible: text !== ""
-                text: root.level !== null ? root.level.text : ""
+                // (as it comes, José's too: the one form stands there once it is whole)
+                text: root.level === null || root.joses && !root.waiting ? "" : root.level.text
                 textFormat: Text.PlainText
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 lineHeightMode: Text.FixedHeight

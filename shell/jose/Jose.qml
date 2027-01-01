@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import qs.platform
 import qs.platform.shortcuts
 import qs.lib
+import qs.notifications
 import qs.search
 import qs.services
 import QtQuick
@@ -57,7 +58,11 @@ Singleton {
     }
     // How many times the person asked for the passages that come after the first ones.
     property int turn: 0
-    onDraftChanged: root.turn = 0
+    onDraftChanged: {
+        root.turn = 0;
+        if (root.riseWrites)
+            resting.restart();
+    }
     readonly property string chosenTitle: root.chosen === null ? "" : fileText.told(root.given.file, root.chosen.how, root.words)
     // What stands under it: nothing for a file that goes whole, whose name says it all.
     readonly property var chosenQuotes: root.chosen === null || root.chosen.how === "all" ? [] : fileText.quotes(root.chosen, null)
@@ -135,6 +140,8 @@ Singleton {
             moved: qsTr("José answers another way now: %1. Press Return to ask again.", "%1: On this computer, Over the internet, or Through ssh"),
             movedAway: qsTr("José answers another way now, so nothing was sent."),
             wrong: qsTr("José can be wrong.", "under a whole answer"),
+            answerReady: qsTr("The answer is ready", "the title of a note: José has answered while her panel was folded"),
+            noAnswer: qsTr("No answer came", "the title of a note: José could not answer while her panel was folded"),
             notCopied: qsTr("The text could not be copied"),
             replace: qsTr("Replace", "a button: the corrected text takes the place of the selected one"),
             onlyCopied: qsTr("Copied, not pasted: this terminal would run its lines at once."),
@@ -160,6 +167,7 @@ Singleton {
     function counted(words: int): string {
         return words === 1 ? root.words.oneWord : root.manyWords.arg(Number(words).toLocaleString(Qt.locale(), "f", 0));
     }
+    readonly property string name: qsTr("José", "the name of the system's AI")
     readonly property string manyWords: qsTr("%1 words", "how long a text is")
 
     // ---- opening and folding -----------------------------------------------------------------------------------------------------------
@@ -229,7 +237,7 @@ Singleton {
             root.offered = known(root.offered);
     }
     function opened(): void {
-        if (root.shownAs === "")
+        if (root.shownAs === "" && !root.rises && !root.inSearch)
             return;
         const target = FocusReturn.previous;
         root.front = target ? Minimized.normalizeAddress(target.address) : "";
@@ -239,8 +247,16 @@ Singleton {
 
     // ---- her key (Super+Shift+Space), the voice, the selected text ----------------------------------------------------------------------
 
-    // A tap opens the panel, at once, or folds it when it was open. Held, it opens the microphone of the dictation tool; let go, it closes it.
+    // A tap opens the panel, or folds it when it was open. Held, it opens the microphone of the dictation tool, and she rises by the Dock (`rise`); let go, it closes it.
     property bool wasOpen: false
+    // What a tap does once the key is let go. Without a microphone there is only the tap: it is done as the key goes down.
+    property var tapped: null
+    function atTap(then: var): void {
+        if (holding.running && microphone.able)
+            root.tapped = then;
+        else
+            then();
+    }
 
     // Nothing is read, neither a selection nor a file, while the screen is locked or a password sheet is open: here, askSelected and askAbout.
     function press(): void {
@@ -250,6 +266,11 @@ Singleton {
         holding.restart();
         if (root.open)
             return;
+        // By the Dock already: her panel, with what she said there.
+        if (root.rises) {
+            root.atTap(root.show);
+            return;
+        }
         // Beside a text already: what she has there goes on in her panel.
         if (root.beside) {
             root.toPanel("");
@@ -294,12 +315,14 @@ Singleton {
 
     function fromNear(): void {
         const want = nearer.forget();
-        root.show();
-        if (!root.open || want === null || want.given === null)
-            return;
-        root.given = want.given;
-        if (want.what !== "")
-            root.commandOf(want);
+        root.atTap(() => {
+            root.show();
+            if (!root.open || want === null || want.given === null)
+                return;
+            root.given = want.given;
+            if (want.what !== "")
+                root.commandOf(want);
+        });
     }
 
     readonly property var besideWords: ({explain: TextWords.title("explain", ""), summarize: TextWords.title("summarize", ""), correct: TextWords.title("correct", ""), soften: TextWords.title("soften", ""),
@@ -431,9 +454,15 @@ Singleton {
         const reads = !root.overPasswords;
         if (reads)
             selected.read(asked);
-        root.show();
-        if (!reads && root.open)
-            root.note = root.passwordApps !== null ? root.words.holdsPasswords : asked ? root.words.nothing : "";
+        const opens = () => {
+            root.show();
+            if (!reads && root.open)
+                root.note = root.passwordApps !== null ? root.words.holdsPasswords : asked ? root.words.nothing : "";
+        };
+        if (asked)
+            opens();
+        else
+            root.atTap(opens);
     }
 
     function askAbout(path: string): void {
@@ -498,24 +527,33 @@ Singleton {
     }
 
     function release(): void {
-        const tap = holding.running;
+        const tap = holding.running, tapped = root.tapped;
         holding.stop();
+        root.tapped = null;
         nearer.release();
         if (!tap)
             microphone.stop();
         else if (root.wasOpen)
             Popups.close();
+        else if (tapped !== null)
+            tapped();
     }
 
     Timer {
         id: holding
         interval: Tokens.joseHoldMs
         onTriggered: {
-            // Held: she listens in her panel, with the text.
-            if (nearer.waits)
-                root.fromNear();
+            const tapped = root.tapped;
+            root.tapped = null;
             // The microphone does not hear José.
             aloud.stop();
+            // With a text, or something that waits there, she listens in her panel; else by the Dock.
+            if (nearer.waits && nearer.want.given !== null)
+                root.fromNear();
+            else if (!root.open && !root.beside && root.given === null && root.draft === "" && !root.waiting && microphone.able)
+                root.rise();
+            else if (tapped !== null)
+                tapped();
             microphone.start();
         }
     }
@@ -533,7 +571,179 @@ Singleton {
 
     Voice {
         id: microphone
-        panel: root.open
+        panel: root.open || root.rises
+        // Said at once when the tool is done; the draft follows the field (`wrote` comes before it).
+        onPhaseChanged: if (phase === "")
+            Qt.callLater(root.heard)
+    }
+
+    // ---- from anywhere (ADR-0127 D-9; docs/specs/jose.md section 14) --------------------------------------------------------------------------
+
+    // Her key held, she rises by the Dock of the display in use and listens there, without her panel (Rise.qml). What a rule understands is done as soon as the words are there, and her answer
+    // stays a moment; anything else waits for Return, and goes on in her panel.
+
+    property bool rises: false
+    // The display she stands on.
+    property string risen: ""
+    // She has answered, or nothing was heard: the keyboard is the window's again.
+    property bool riseDone: false
+    // Her answer is the last exchange.
+    property bool riseAnswered: false
+    // What was written was read once: what the person changes in it waits for Return.
+    property bool riseHeard: false
+
+    function rise(): void {
+        if (SessionState.refuses("jose rise") || SessionState.refusesUnderSheet("jose rise"))
+            return;
+        nearer.forget();
+        Popups.close();
+        root.forgetNote();
+        root.offered = null;
+        root.note = "";
+        root.unseen = false;
+        root.riseDone = false;
+        root.riseAnswered = false;
+        root.riseHeard = false;
+        root.risen = Compositor.activeScreenName;
+        root.rises = true;
+        FocusReturn.opened(root.kind);
+        root.opened();
+        Models.look();
+    }
+
+    // She goes down. What was written stays for her panel.
+    function sink(): void {
+        if (!root.rises)
+            return;
+        if (!root.riseDone)
+            FocusReturn.closed(root.kind, true);
+        root.rises = false;
+    }
+
+    // Escape: what was said is not wanted.
+    function giveUp(): void {
+        root.sink();
+        if (!root.riseAnswered)
+            root.draft = "";
+    }
+
+    // The words are there.
+    function heard(): void {
+        if (!root.rises || root.riseDone || root.riseHeard)
+            return;
+        if (root.draft.trim() === "") {
+            if (microphone.phase === "")
+                root.settle(false);
+            return;
+        }
+        root.riseHeard = true;
+        if (root.know())
+            root.settle(true);
+    }
+
+    function settle(answered: bool): void {
+        root.riseAnswered = answered;
+        root.riseDone = true;
+        FocusReturn.closed(root.kind, true);
+    }
+
+    // Return, or the button: the place it goes to stands beside it.
+    function riseEnter(): void {
+        if (!root.rises || root.riseDone || root.draft.trim() === "" || microphone.holdsReturn())
+            return;
+        if (root.know()) {
+            root.settle(true);
+            return;
+        }
+        root.show();
+        if (!root.open)
+            return;
+        root.placeSince = 0;
+        root.submit();
+    }
+
+    // A tool that does not say when it has written: its words have not changed for a moment.
+    readonly property bool riseWrites: root.rises && !root.riseDone && !root.riseHeard && microphone.phase === "writing" && root.draft !== ""
+    onRiseWritesChanged: if (!root.riseWrites)
+        resting.stop()
+    Timer {
+        id: resting
+        interval: Tokens.joseRiseRestMs
+        onTriggered: root.heard()
+    }
+
+    // Another surface that takes the keyboard, her panel included, or the sheet of a password: she makes room.
+    Connections {
+        target: Popups
+
+        function onActiveChanged(): void {
+            if (Popups.active)
+                root.sink();
+        }
+    }
+    Connections {
+        target: FocusReturn
+
+        function onSurfaceOpened(name: string): void {
+            if (name !== root.kind)
+                root.sink();
+        }
+    }
+    Connections {
+        target: SessionState
+
+        function onSheetOpenChanged(): void {
+            if (SessionState.sheetOpen)
+                root.sink();
+        }
+    }
+
+    // ---- her notes (ADR-0127 D-9) --------------------------------------------------------------------------------------------------------------
+
+    // A banner with her portrait, which is in the Feed only as long as it shows. A press on it opens her panel; `button`: {text, run}, null for none. `always`: it tells what the person has just asked
+    // for, so it shows under Calm too.
+    property string noteKey: ""
+    function tell(title: string, detail: string, button: var, always: bool): void {
+        root.forgetNote();
+        root.noteKey = Notifications.postJose(title, detail, button, root.show, always);
+    }
+    function forgetNote(): void {
+        const key = root.noteKey;
+        root.noteKey = "";
+        if (key !== "")
+            Notifications.clear(key);
+    }
+    Connections {
+        target: Notifications
+
+        function onBannerGone(key: string): void {
+            if (key !== root.noteKey)
+                return;
+            root.noteKey = "";
+            Qt.callLater(Notifications.clear, key);
+        }
+    }
+
+    // What was asked shows itself: her panel makes room, and a note says what was done, with its Undo.
+    signal folded
+    function fold(): void {
+        // (by the Dock she is in nobody's way, and her answer stands there)
+        if (root.rises)
+            return;
+        const e = root.last, undo = e?.actions.find(a => a.id === "undo");
+        Popups.close();
+        root.folded();
+        if (undo === undefined)
+            return;
+        const done = (e.card?.rows ?? []).filter(r => r.state === "done").map(r => r.title);
+        const title = done.length === 1 ? done[0] : e.lead !== "" ? e.lead : e.message;
+        root.tell(title, done.length === 1 ? "" : done.length > 1 ? done.join(", ") : Logic.start(e.text), {text: undo.text, run: root.takeBack}, true);
+    }
+
+    function takeBack(): void {
+        root.since = 0;
+        root.run("undo");
+        root.tell(root.last.lead !== "" ? root.last.lead : root.last.message, "", null, true);
     }
 
     Selected {
@@ -548,7 +758,7 @@ Singleton {
             // Not a text she comes beside: her panel, as without one.
             if (nearer.waits && !(is !== "secret" && !near && (isNew || selected.asked)))
                 nearer.gone();
-            if (!root.open && !nearer.waits)
+            if (!root.open && !nearer.waits && root.tapped === null)
                 return;
             if (is === "secret") {
                 root.note = root.overPasswords ? root.words.holdsPasswords : root.words.secret;
@@ -567,7 +777,7 @@ Singleton {
         onMissed: why => {
             if (nearer.waits)
                 nearer.gone();
-            if (root.open)
+            if (root.open || root.tapped !== null)
                 root.note = why === "long" ? root.words.tooLong.arg(Number(Texts.MAX_TEXT).toLocaleString(Qt.locale(), "f", 0)) : why === "secret" ? root.words.secret : root.words.nothing;
         }
     }
@@ -633,6 +843,7 @@ Singleton {
         if (SessionState.refuses("jose give"))
             return;
         root.note = "";
+        root.sink();
         if (what === "file") {
             gift.file_(root.words.chooseFile);
         } else if (what === "screen") {
@@ -718,10 +929,11 @@ Singleton {
                 root.patch(patch);
         }
         onFind: words => {
+            root.sink();
             Popups.close();
             root.find(words);
         }
-        onLeft: Popups.close()
+        onLeft: root.fold()
         onWanted: what => root.give(what)
     }
     // Search opens with these words (shell.qml).
@@ -754,6 +966,25 @@ Singleton {
             root.act();
         else
             root.ask();
+    }
+
+    // A question of Search that is answered there (InSearch.qml), when the one that answers is still where the row said. False when something waits in her panel already.
+    property bool inSearch: false
+    function answerHere(text: string, to: string, by: string): bool {
+        if (root.waiting || root.given !== null || root.draft !== "" || SessionState.refuses("jose search"))
+            return false;
+        root.sink();
+        root.opened();
+        root.draft = text;
+        if (root.know())
+            return true;
+        const asked = root.last;
+        if (root.to === to && Models.local.by === by) {
+            root.placeSince = 0;
+            root.ask();
+        }
+        root.draft = "";
+        return root.last !== asked;
     }
 
     function refused(): bool {
@@ -826,7 +1057,9 @@ Singleton {
             // A correction: what it changes ({parts, back}, Changes.js), null for another answer or for a text written again; and whether it can take the place of the selected text.
             fixes: false, changes: null, replaces: false,
             // What José answered by herself (Known.qml): its heading, what it shows, and whether it came over the internet.
-            known: false, lead: "", card: null, away: false};
+            known: false, lead: "", card: null, away: false,
+            // When it was asked.
+            began: Date.now()};
     }
 
     function begin(e: var): void {
@@ -836,6 +1069,7 @@ Singleton {
         // (an answer of her own forgets the one before by itself)
         if (!e.known)
             known.forget();
+        root.forgetNote();
         root.past = Logic.shown(root.past, root.last);
         root.last = e;
         if (root.movedNote) {
@@ -855,7 +1089,14 @@ Singleton {
             root.since = Date.now();
         // The answer is there, or it failed: folded, the menu bar says so.
         if (state === "waiting" && root.last.state !== "waiting")
-            root.unseen = root.shownAs === "";
+            root.ready();
+    }
+
+    // The answer is there, or it failed. Folded, the menu bar says so; one that was waited for long is told by a note too, not while Calm is on.
+    function ready(): void {
+        root.unseen = root.shownAs === "" && !root.rises && !root.inSearch && !SessionState.locked;
+        if (root.unseen && !root.last.stopped && !Notifications.silenced && Date.now() - root.last.began >= Tokens.joseAnnounceMs)
+            root.tell(root.last.state === "failed" ? root.words.noAnswer : root.words.answerReady, Logic.start(root.last.asked), null, false);
     }
 
     // Puts the last exchange where it said, with what was said before to that same place.
@@ -907,6 +1148,7 @@ Singleton {
         root.patch({changes: changes !== null && !changes.whole ? {parts: changes.parts, back: []} : null, text: text, state: whole || why === "stopped" ? "done" : "failed", message: told !== "" ? told : root.words.wrong, actions: actions, command: command,
             // The new way, when the message above names it.
             told: why === "moved" ? root.at : "",
+            stopped: why === "stopped",
             quotesTitle: cited.title, quotes: cited.quotes});
         // The screen reader says the answer already. As it came: with the marks of its code, which is not said.
         if (whole)
@@ -990,7 +1232,7 @@ Singleton {
             root.ask();
         }
         onKeep: text => root.keep(text)
-        onLeft: Popups.close()
+        onLeft: root.fold()
     }
 
     // The menus of the window the panel opened over.
@@ -1185,6 +1427,7 @@ Singleton {
     function lockChanged(locked: bool): void {
         if (!locked)
             return;
+        root.sink();
         aloud.stop();
         if (root.waiting) {
             asker.stop();

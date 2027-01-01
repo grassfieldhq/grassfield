@@ -172,8 +172,14 @@ ShellRoot {
         });
     }
 
-    function speaking(): void {
+    // In her panel, open already; from elsewhere she rises by the Dock (tests/shell/jose_rise.sh).
+    function holds(): void {
+        Jose.show();
         Jose.press();
+    }
+
+    function speaking(): void {
+        holds();
         check("the microphone waits for a long press", Jose.voice.phase === "");
         when("the microphone", () => Jose.voice.phase !== "", () => {
             check("listening, in words, with the hills: " + named("joseField").placeholderText, Jose.voice.phase === "listening" && named("joseHills").up && named("joseField").placeholderText === "Listening…");
@@ -206,7 +212,7 @@ ShellRoot {
 
     // `busy`: it says that it gives up, and its own file says that it is still at it.
     function escaping(busy: bool, then: var): void {
-        Jose.press();
+        holds();
         when("the microphone", () => Jose.voice.phase === "listening", () => {
             Jose.release();
             check("it writes", Jose.voice.phase === "writing");
@@ -236,7 +242,7 @@ ShellRoot {
     function stuck(): void {
         Jose.voice.writeMs = 300;
         shell("rm \"$1/broken\"; touch \"$1/stuck\"", () => {
-            Jose.press();
+            holds();
             when("the microphone", () => Jose.voice.phase === "listening", () => {
                 Jose.release();
                 // Then it returns after all: told once more.
@@ -315,7 +321,7 @@ ShellRoot {
     }
 
     function locked(): void {
-        Jose.press();
+        holds();
         when("the microphone", () => Jose.voice.phase === "listening", () => {
             Popups.close();
             check("folding the panel closes the microphone", Jose.voice.phase !== "listening");
@@ -329,7 +335,7 @@ ShellRoot {
 
     // Nor what the tool is still writing when the field goes.
     function written(): void {
-        Jose.press();
+        holds();
         when("the microphone", () => Jose.voice.phase === "listening", () => after(500, () => {
             Jose.release();
             check("let go, it writes", Jose.voice.phase === "writing");
@@ -345,7 +351,7 @@ ShellRoot {
 
     // A password sheet takes the keyboard: what was said does not go there.
     function sheet(): void {
-        Jose.press();
+        holds();
         when("the microphone", () => Jose.voice.phase === "listening", () => {
             SessionState.sheetOpen = true;
             check("a password sheet closes the microphone", Jose.voice.phase !== "listening");
@@ -355,7 +361,7 @@ ShellRoot {
             after(700, () => {
                 check("and nothing is to be written there", Jose.voice.phase === "");
                 shell("touch \"$1/broken\"", () => {
-                    Jose.press();
+                    holds();
                     when("a tool that does not start", () => Jose.voice.why !== "", () => {
                         check("a failure is said: " + named("joseVoice").text, Jose.voice.phase === "" && named("joseVoice").text.startsWith("The dictation tool did not start."));
                         Jose.release();

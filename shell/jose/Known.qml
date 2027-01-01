@@ -10,6 +10,7 @@ import Quickshell
 import Grassfield.I18n
 import Grassfield.Ui
 import "Known.js" as Logic
+import "../search/Steps.js" as StepsJs
 import "../notifications/CountdownsLogic.js" as Hours
 import "../services/TasksLogic.js" as Days
 import "../widgets/Weather.js" as WeatherLogic
@@ -344,8 +345,8 @@ Scope {
         else
             patch.lead = qsTranslate("Known", "It is done");
         root.came(patch);
-        // An app, a folder, Settings, a capture or a page shows itself: the panel gives its place.
-        if (failed === 0 && items.some(i => i.do === "web" || i.do === "step" && ["open", "folder", "settings", "capture"].includes(i.step.action)))
+        // An app, a window, a folder, Settings, a capture or a page shows itself: the panel gives its place.
+        if (failed === 0 && items.some(i => i.do === "web" || i.do === "step" && StepsJs.SHOWN.includes(i.step.action)))
             root.left();
     }
 
@@ -691,7 +692,7 @@ Scope {
 
     function give(want: string): var {
         const words = {
-            file: [qsTranslate("Known", "Which file?"), qsTranslate("Known", "Drop it here, or choose it.")],
+            file: [qsTranslate("Known", "Which file?"), qsTranslate("Known", "Drop it on José’s symbol in the menu bar, or choose it.")],
             screen: [qsTranslate("Known", "Which part of the screen?"), qsTranslate("Known", "Draw around it: José reads only that part.")],
             selection: [qsTranslate("Known", "Which text?"), qsTranslate("Known", "Select it in its window, then ask again.")]
         }[want];

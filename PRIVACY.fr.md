@@ -74,13 +74,13 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Ce que vous dites à José de retenir** (« retiens que ma sœur s'appelle Awa ») : ces phrases, et aucune autre, dans un fichier que seul votre compte lit et qui n'est pas chiffré. Elle refuse un mot de passe, un code PIN et un numéro de carte.
   Elles accompagnent vos questions vers un modèle de cet ordinateur, jamais vers un service sur Internet. Réglages > José les montre toutes, et en oublie une ou toutes.
 - **Ce que vous dites à José** : jamais sur le disque, sauf ce que vous lui dites de retenir. La conversation reste en mémoire jusqu'à ce que vous en commenciez une autre ou que votre
-  session se termine.
+  session se termine. Une note sous son symbole peut montrer les premiers mots de votre question une fois la réponse prête : en mémoire aussi, jamais sur l'écran verrouillé.
 - **Le texte que vous avez sélectionné** : lu quand vous appuyez sur la touche de José, ou sur l'un de ses boutons à côté du texte dans les Mémos, Messages et la Visionneuse, et à aucun autre moment.
   Il reste en mémoire. Rien n'en va à un modèle avant que vous appuyiez sur un bouton ou posiez une question ; un service sur Internet ne le reçoit qu'une fois que José vous l'a montré en entier et que vous avez choisi
   Envoyer. Réglages > José retire ces boutons. Un texte qu'un gestionnaire de mots de passe marque comme secret n'est pas lu,
   et rien n'est lu tant qu'un gestionnaire de mots de passe que Grassfield connaît est devant. Si l'un d'eux a été devant depuis sa dernière lecture, le texte suivant peut en venir : José ne le prend pas d'elle-même,
   et il ne va qu'à un modèle de cet ordinateur.
-- **Demander à José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné. Sans rien de
+- **Demander à José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné. De même un fichier que vous déposez sur elle, ou que vous choisissez pour elle. Sans rien de
   sélectionné, elle reçoit le mémo entier dans les Mémos, ce qu'a répondu la dernière commande dans le Terminal, et le fichier ouvert dans la Visionneuse. Son panneau dit ce qu'elle a reçu, et rien ne part avant votre question.
   Un fichier est lu sur cet ordinateur ; ni son nom ni son emplacement ne sont donnés à un modèle. Un texte qu'elle reçoit quand les Mémos ou Messages sont devant ne va qu'à un modèle de cet ordinateur, et cela reste vrai
   quand elle revoit ce même texte au-dessus d'une autre app. **Ce qu'elle ne peut pas savoir** : où un texte a été sélectionné. Si vous en sélectionnez un dans les Mémos ou dans Messages, puis ouvrez José pour la première
@@ -94,7 +94,8 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   moment-là. Les passages qui ont les mots de votre question sont montrés, et partent avec elle vers le modèle de cet ordinateur, jamais vers un service sur internet. Rien n'en est écrit sur le disque. Les passages partis avec une question restent dans la conversation, en mémoire,
   jusqu'à ce que vous choisissiez Nouvelle conversation ou que votre session se termine, même une fois l'interrupteur éteint.
 - **Une réponse lue à voix haute** : éteint au départ. La voix est une voix de cet ordinateur, et rien de la réponse n'en sort pour cela.
-- **Votre voix** : Grassfield ne l'entend pas. Pendant que vous tenez la touche de José, l'outil de dictée que vous avez choisi écoute et écrit.
+- **Votre voix** : Grassfield ne l'entend pas. Pendant que vous tenez la touche de José, l'outil de dictée que vous avez choisi écoute et écrit. Ce qu'elle sait faire
+  seule, comme un minuteur, est fait quand vous relâchez la touche ; toute autre phrase attend Retour et ne va nulle part avant.
   Où cet outil envoie ce qu'il entend est écrit dans ses propres règles. Quand le panneau de José se ferme avant que les mots n'y soient, ou que vous appuyez sur Échap pendant qu'ils s'écrivent, il est
   demandé à cet outil de les abandonner. Voxtype (ses versions récentes) et Hex savent le faire, Hex tant que vous tenez la touche ; un autre peut encore les écrire là où
   se trouve alors le clavier.

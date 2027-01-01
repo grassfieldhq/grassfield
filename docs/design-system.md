@@ -1080,6 +1080,7 @@ The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-191 and Q
   | The microphone is open | Her head leans by `jose.listenAngle` 4°, her eyebrows rise | as long as it is |
   | An answer is awaited | She looks to one side, then to the other, then rests | `jose.lookMs` each, `jose.lookRestMs` between two |
   | A whole answer is there | A nod and a smile | `jose.gestureMs` |
+  | A file is brought over her panel | Her eyes follow it, her head leans after them, by quarters of a turn | as long as it is there |
   | At rest, a failure, a refusal, a stop | Nothing | |
 
   The hoops and the ends of the scarf follow with a swing. Under Reduce Motion she is still, without a fade: the word and the horizon line say it already. Nothing runs between two poses.
@@ -1107,6 +1108,10 @@ The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-191 and Q
 - **Beside a selected text** (`JoseCapsule`; ADR-0127 D-7): the Popover form again, one line of `jose.besideButtonHeight` 36: her portrait on ndop at `jose.tileSize` 34, then two to four words in the text's own size, without a symbol. The one that was pressed keeps the hover fill and
   takes the title weight. The answer comes under it, `jose.besideWidth` 390 wide and at most `jose.besideHeight` 260 tall, and the capsule stays where it was: it grows away from the text. The horizon line between the two sweeps while she thinks. In a corrected text each new word stands on
   the horizon line, in the title weight; put back, it stands on a hairline in the second ink. Inside an application the capsule is over the window's paper, like the other popovers there.
+- **Beside the Dock** (ADR-0127 D-9): her bust without a ground, `jose.riseHeight` 190 tall, comes from behind a horizon line that lies on the top of the Dock, on `motion.panel`; the hills of the field rise under her while the microphone is open. At her start side a
+  bubble in the Popover form, `jose.riseWidth` 390 wide, its foot `jose.riseLift` 76 over the line, grows from her mouth: the words as they are written, then the one form of answer. Under Reduce Motion both fade.
+- **Her note** is a notification like any other, with her portrait on ndop in the place of the app's icon and one button at most.
+- **A file brought to her** puts the drop ring (12.19) round her panel, or round her symbol, under which the horizon line fills until the panel opens.
 - **Under her panel**, notification banners stand `jose.bannerGap` 6 away.
 
 ## 13. Words

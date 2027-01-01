@@ -30,6 +30,9 @@ Item {
     property bool shadowed: false
     property color shadowColor: Appearance.darkColors.shadow
     default property alias content: row.data
+    // What a ring round this item goes round, and its corner (the focus ring, a drop ring).
+    readonly property alias ringShape: ringBox
+    readonly property real ringRadius: Math.min(plate.radius, ringBox.height / 2)
     readonly property bool hovered: hover.hovered
     // The bar's keyboard focus ring is on this item (the cycle of MenuBar.navEntries with no menu open: popup kind "barnav").
     // The bar never holds the keyboard itself: the overlay does, and names the item.
@@ -99,7 +102,7 @@ Item {
 
         FocusRing {
             id: ring
-            shapeRadius: Math.min(plate.radius, ringBox.height / 2)
+            shapeRadius: root.ringRadius
             visible: barFocus.active || root.navFocused
         }
     }

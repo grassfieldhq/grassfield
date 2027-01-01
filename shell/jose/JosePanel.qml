@@ -169,7 +169,14 @@ FocusScope {
     }
 
     Popover {
+        id: plate
         anchors.fill: parent
+    }
+
+    JoseDrop {
+        id: drop
+        anchors.fill: parent
+        radius: plate.radius
     }
 
     // ---- before anything is asked ----------------------------------------------------------------------------------------------------------
@@ -181,6 +188,7 @@ FocusScope {
         width: parent.width
         height: line.y
         below: root.footRoom
+        gives: drop
         still: root.listening
         doing: root.doing
         opacity: root.home ? 1 : 0
@@ -210,7 +218,7 @@ FocusScope {
     }
 
     // What the words say too (Q-192).
-    readonly property string doing: root.listening ? "listening" : Jose.waiting ? "waiting" : ""
+    readonly property string doing: drop.offered ? "offered" : root.listening ? "listening" : Jose.waiting ? "waiting" : ""
 
     // ---- her name, a new conversation, fold ------------------------------------------------------------------------------------------------
 
@@ -224,6 +232,7 @@ FocusScope {
         JosePortrait {
             id: face
             objectName: "josePortrait"
+            toward: drop.offered ? face.towards(root, drop.at) : Qt.point(0, 0)
             scarf: Settings.joseScarf
             x: root.pad
             doing: root.doing
@@ -624,8 +633,7 @@ FocusScope {
     }
 
     // What the microphone does, by the person's own tool, or why it did nothing.
-    readonly property string voiceText: ({listening: qsTr("Listening…"), writing: qsTr("Writing what was said…")})[Jose.voice.phase]
-        ?? ({off: qsTr("To speak to José, turn on Dictation in Settings > Keyboard."), none: qsTr("To speak to José, install a dictation tool: Settings > Keyboard says how."), failed: qsTr("The dictation tool did not start. Settings > Keyboard says more.")})[Jose.voice.why] ?? ""
+    readonly property string voiceText: Jose.voice.said
     onVoiceTextChanged: if (root.voiceText !== "")
         root.Accessible.announce(root.voiceText)
 

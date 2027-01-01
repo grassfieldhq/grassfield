@@ -132,6 +132,15 @@ ShellRoot {
             root.check("nothing was said, so nothing is new", !root.shows("joseNew"));
             root.check("it is the welcome, and no taller (" + panel.height + ")", panel.home && panel.height === Tokens.joseWelcomeHeight + Tokens.horizonThickness + Tokens.joseFieldHeight);
         }},
+        {name: "offered", set: () => {
+            held.x = panel.x + panel.width * 0.25;
+            held.y = panel.y + panel.height * 0.75;
+            held.Drag.active = true;
+        }, look: () => {
+            const pose = root.named("joseWelcomePortrait", null).pose;
+            root.check("a file brought over the panel: the ring round it, and her eyes on it: " + JSON.stringify(pose), root.shows("dropRing") && pose.gazeX < 0 && pose.lean < 0);
+            held.Drag.active = false;
+        }},
         {name: "timer", set: () => {
             root.say("a 10 minute timer for the tea");
         }, look: () => {
@@ -393,6 +402,15 @@ ShellRoot {
                 id: panel
                 x: Tokens.spacingLg
                 y: Tokens.menubarHeight
+            }
+
+            // What the pointer holds while files are dragged.
+            Item {
+                id: held
+                width: 1
+                height: 1
+                Drag.active: false
+                Drag.keys: ["text/uri-list"]
             }
         }
     }

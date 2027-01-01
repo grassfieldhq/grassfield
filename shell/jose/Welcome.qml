@@ -11,6 +11,8 @@ Item {
     id: root
 
     property string doing: ""
+    // Where a file is brought to her.
+    property JoseDrop gives: null
     property bool still: false
     // What the foot of the panel needs over the field, before her portrait: the ideas stand over it.
     property real below: 0
@@ -83,6 +85,7 @@ Item {
         size: Tokens.josePortraitWelcomeSize
         cloth: false
         doing: root.doing
+        toward: root.gives?.offered ? face.towards(root.gives, root.gives.at) : Qt.point(0, 0)
         visible: root.visible
     }
 

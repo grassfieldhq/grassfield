@@ -8,6 +8,9 @@
 // without 0x) or `app` (a desktop entry's id: the window of that app used last). It sets a state and never toggles one, so that
 // running it twice changes nothing the second time and that what was there before can be put back.
 
+// What these do shows itself, or takes the screen: who asked for it makes room (docs/specs/jose.md section 14).
+const SHOWN = ["open", "folder", "settings", "capture", "place", "arrange", "minimize"];
+
 const ACTIONS = {
     appearance: {values: ["light", "dark", "auto"]},
     volume: {min: 0, max: 100}, // whole per cent

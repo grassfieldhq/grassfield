@@ -67,11 +67,11 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   notifications are read where they are. A timer, a reminder or a task is kept as when you make it yourself.
 - **What you tell José to keep** ("remember that my sister is called Awa"): these sentences, and no others, in a file that only your account reads and that is not encrypted. She refuses a password, a PIN and a card number.
   They go with your questions to a model of this computer, never to a service on the internet. Settings > José shows all of them, and forgets one or all.
-- **What you say to José**: never on the disk, apart from what you tell her to keep. The conversation stays in memory until you start a new one or your session ends.
+- **What you say to José**: never on the disk, apart from what you tell her to keep. The conversation stays in memory until you start a new one or your session ends. A note under her symbol can show the first words of your question once its answer is ready: in memory too, never on the locked screen.
 - **The text you selected**: read when you press José's key, or one of her buttons beside the text in Memos, Messages and Viewer, and at no other time. It stays in memory. Nothing of it goes to a model before you
   press a button or ask a question; a service on the internet gets it only once José has shown you the whole of it and you have chosen Send. Settings > José turns the buttons off. A text that a password manager marks as secret is not read, and nothing is read while a password manager
   that Grassfield knows is in front. If one was in front since she last read a selection, the next text she finds may come from it: she does not take it by herself, and it goes only to a model of this computer.
-- **Ask José… in Files, Viewer, Terminal and Memos**: gives her the file or the text you selected. With nothing selected, she gets the whole memo in Memos, what the last command said in
+- **Ask José… in Files, Viewer, Terminal and Memos**: gives her the file or the text you selected. So does a file you drop on her, or choose for her. With nothing selected, she gets the whole memo in Memos, what the last command said in
   Terminal, and the file that is open in Viewer. Her panel says what she got, and nothing leaves before you ask. A file is read on this computer; its name and its place are given to no model.
   A text she gets while Memos or Messages is in front goes only to a model of this computer, and that stays true when she sees the same text again over another app. **What she cannot know**: where
   a text was selected. If you select one in Memos or Messages, then open her for the first time over another app, it is a text like any other: a service you chose can get it, once she showed it to you whole and you chose Send.
@@ -83,7 +83,7 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   hold the words of your question are shown, and go with it to the model of this computer, never to a service on the internet. Nothing of them is written on the disk. The passages that went with a question stay in
   the conversation, in memory, until you choose New Conversation or your session ends, even once you turned the switch off.
 - **An answer read aloud**: off at first. The voice is one of this computer, and nothing of the answer leaves it for that.
-- **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. Where that tool sends
+- **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. What she knows how to do by herself, such as a timer, is done as you let go; any other sentence waits for Return and goes nowhere before. Where that tool sends
   what it hears is written in its own rules. When José's panel closes before the words are there, or you press Escape as they are written, that tool is told to drop them. Voxtype (its
   recent versions) and Hex can, Hex while you still hold the key; another one may still write them where the keyboard is by then.
 - **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never

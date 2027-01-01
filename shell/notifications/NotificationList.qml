@@ -1133,6 +1133,7 @@ ListView {
                             readonly property string shownImage: Notifications.imageFor(item.image, item.appName)
                             iconSource: Notifications.appIconSource(shownImage, Notifications.appIconFor(item.appIcon, item.appName)) || Notifications.senderIcon(item.key)
                             sender: Notifications.senderName(item.key, item.appName)
+                            josesScarf: Notifications.josesScarf(item.key)
                             imageSource: Notifications.thumbnailSource(shownImage)
                             origin: item.origin
                             replyTo: Notifications.answerable(item.replyTo, item.appName) ? item.replyTo : ""

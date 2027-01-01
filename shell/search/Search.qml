@@ -1166,6 +1166,10 @@ Scope {
     // The Ask and Say rows open José with their text (ADR-0123 D-1; shell.qml wires it: she is another feature). `to`: the service it goes to, "" for the model of this
     // computer; `act`: the actions of the sentence are wanted. `by`: the way the row said; `whole`: it showed all of the text.
     signal jose(text: string, to: string, act: bool, by: string, whole: bool)
+    // José's answer in the view beside the results (shell/jose/InSearch.qml, which knows her: this module does not): {ask(text, to, by), false when it is for her panel; act(id of a button); answer, what
+    // draws it}. Null: every question goes to her panel.
+    property var josesPlace: null
+    readonly property string josesLevel: "jose"
 
     function toJose(text: string, to: string, act: bool): void {
         if (SessionState.refuses("search"))
@@ -1311,7 +1315,9 @@ Scope {
                 askAbout();
             return;
         case "ask":
-            toJose(item.text, item.to, false);
+            // Read whole in its row, it is answered here; else it waits in her field.
+            if (clipboardView || !whole(item.text) || josesPlace?.ask(item.text, item.to, toldBy) !== true)
+                toJose(item.text, item.to, false);
             return;
         case "text":
             if (item.text === "")
@@ -1724,6 +1730,12 @@ Scope {
         case "paste":
             copyDetail(true);
             return;
+        }
+        if (detail.id === josesLevel) {
+            josesPlace?.act(id);
+            return;
+        }
+        switch (id) {
         case "stop":
             asker.stop();
             return;

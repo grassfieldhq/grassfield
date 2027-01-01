@@ -11,8 +11,8 @@ function pose(p) {
     return Object.assign({}, REST, p);
 }
 
-// `t`: the tokens. The last pose of a gesture that ends is followed by the rest; "waiting" begins again.
-function poses(gesture, t) {
+// `t`: the tokens. `toward`: what she is offered, from her face, -1 to 1 each way. The last pose of a gesture that ends is followed by the rest; "waiting" begins again.
+function poses(gesture, t, toward) {
     switch (gesture) {
     // She comes into view: once the panel has arrived, she looks up.
     case "greeting":
@@ -22,6 +22,9 @@ function poses(gesture, t) {
         return [pose({lift: 1.2, smile: true, blink: true, ms: t.motionNormal}), pose({brow: -0.5, smile: true, ms: t.joseGestureMs})];
     case "listening":
         return [pose({lean: -t.joseListenAngle, brow: -0.75, blink: true})];
+    // Something is brought to her: her eyes go with it, and her head leans after them.
+    case "offered":
+        return [pose({lean: t.joseListenAngle * 0.75 * toward.x, lift: 0.75 * toward.y, gazeX: 1.1 * toward.x, gazeY: 0.6 * toward.y, brow: -0.5, smile: true})];
     case "waiting":
         return [
             pose({lean: t.joseListenAngle / 2, gazeX: 0.85, gazeY: -0.45, brow: -0.35, ms: t.joseLookMs}),

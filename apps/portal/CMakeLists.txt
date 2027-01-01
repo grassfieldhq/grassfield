@@ -23,7 +23,7 @@ find_package(KF6Archive ${KF_MIN_VERSION} REQUIRED)
 add_executable(grassfield-portal src/main.cpp src/requesthost.cpp src/requesthost.h src/filechooser.cpp src/filechooser.h
     src/access.cpp src/access.h src/appchooser.cpp src/appchooser.h src/chooserlogic.cpp src/chooserlogic.h src/panelstate.cpp
     src/panelstate.h src/printlogic.cpp src/printlogic.h src/printsystem.cpp src/printsystem.h src/print.cpp src/print.h src/printpreview.cpp src/printpreview.h
-    src/documenttext.cpp src/documenttext.h)
+    src/documenttext.cpp src/documenttext.h src/choosefile.cpp src/choosefile.h)
 target_include_directories(grassfield-portal PRIVATE src)
 target_link_libraries(grassfield-portal PRIVATE grassfield-files-core KF6::WindowSystem KF6::Archive Cups::Cups Qt6::Pdf)
 target_compile_definitions(grassfield-portal PRIVATE
@@ -38,9 +38,9 @@ if(GTest_FOUND)
     # The option mapping and the panels' memory (pure), and the D-Bus service on a private bus (its own main).
     add_executable(portal-unit-tests ../../tests/unit/portal/tst_chooserlogic.cpp ../../tests/unit/portal/tst_panelstate.cpp
         ../../tests/unit/portal/tst_filechooser.cpp ../../tests/unit/portal/tst_access.cpp ../../tests/unit/portal/tst_appchooser.cpp
-        ../../tests/unit/portal/tst_printlogic.cpp ../../tests/unit/portal/tst_print.cpp ../../tests/unit/portal/tst_documenttext.cpp
+        ../../tests/unit/portal/tst_printlogic.cpp ../../tests/unit/portal/tst_print.cpp ../../tests/unit/portal/tst_documenttext.cpp ../../tests/unit/portal/tst_choosefile.cpp
         src/requesthost.cpp src/filechooser.cpp src/access.cpp src/appchooser.cpp src/chooserlogic.cpp src/panelstate.cpp
-        src/printlogic.cpp src/printsystem.cpp src/print.cpp src/printpreview.cpp src/documenttext.cpp)
+        src/printlogic.cpp src/printsystem.cpp src/print.cpp src/printpreview.cpp src/documenttext.cpp src/choosefile.cpp src/choosefile.h)
     target_include_directories(portal-unit-tests PRIVATE src)
     find_package(Qt6 REQUIRED COMPONENTS Test)
     target_link_libraries(portal-unit-tests PRIVATE grassfield-files-core KF6::WindowSystem KF6::Archive Cups::Cups Qt6::Pdf Qt6::Test GTest::gtest)

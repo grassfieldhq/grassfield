@@ -417,6 +417,27 @@ Singleton {
         internalActions[key] = () => {};
         return key;
     }
+
+    // A note of José's (shell/jose/Jose.qml, ADR-0127 D-9): her portrait, a click that runs `activate`, and one button that does something else ({text, run}, null for none). `always`: it answers what
+    // the person has just asked for, so it shows under Calm too.
+    function postJose(summary: string, body: string, button: var, activate: var, always: bool): string {
+        const key = root.addInternal(summary, body, 1, button !== null ? [{id: "go", text: button.text}] : [], root.josesName, always);
+        internalActions[key] = activate;
+        if (button !== null)
+            internalButtons[key] = button.run;
+        return key;
+    }
+    readonly property string josesName: "José"
+    // The shell wrote it, not an application of that name.
+    function isJoses(key: string): bool {
+        const e = entryFor(key);
+        return e !== null && e.nid < 0 && e.appName === root.josesName;
+    }
+    // For her portrait, "" for anybody else's.
+    function josesScarf(key: string): string {
+        return root.isJoses(key) ? Settings.joseScarf : "";
+    }
+
     // Its button shows on the banner (no sender is asked: the shell answers it).
     function isAlarm(key: string): bool {
         const e = entryFor(key);
@@ -426,13 +447,13 @@ Singleton {
     // A banner went (its time, its x, a click, a clear).
     signal bannerGone(string key)
 
-    function addInternal(summary: string, body: string, urgency: int, actions: var): string {
+    function addInternal(summary: string, body: string, urgency: int, actions: var, from = "Grassfield", always = false): string {
         counter++;
         const key = Date.now() + "-" + counter;
         const entry = {
             key: key,
             nid: -1,
-            appName: "Grassfield",
+            appName: from,
             appIcon: "",
             desktop: "",
             image: "",
@@ -447,7 +468,7 @@ Singleton {
             restored: false
         };
         addEntry(entry);
-        if (!CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, root.calmApps))
+        if (always || !CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, root.calmApps))
             showBanner(entry, urgency === 2 ? 0 : Tokens.notificationBannerTimeout);
         return key;
     }
@@ -455,6 +476,8 @@ Singleton {
     // Shell notices whose click does something (Software Update's open the pane, ADR-0033 U20, U22): key -> the function a
     // click runs. In memory only, like the transient entries they belong to; gone with the entry.
     property var internalActions: ({})
+    // The button of one of them, when it does something else than the click.
+    property var internalButtons: ({})
 
     // postInternal, and a click on the banner or the Center's entry runs `activate` (then the entry goes, as any other).
     function postInternalAction(summary: string, body: string, activate: var): string {
@@ -849,6 +872,13 @@ Singleton {
     function invokeAction(key: string, actionId: string): void {
         const n = liveByKey[key];
         if (!n) {
+            const button = internalButtons[key];
+            if (typeof button === "function") {
+                delete internalButtons[key];
+                finish(key);
+                button();
+                return;
+            }
             // The button of a notice of the shell's own does what a click on it does.
             if (typeof internalActions[key] === "function")
                 activateDefault(key);
@@ -1269,6 +1299,7 @@ Singleton {
 
     function finishLive(key: string): void {
         delete internalActions[key];
+        delete internalButtons[key];
         const n = liveByKey[key];
         if (n) {
             delete liveByKey[key];
@@ -1280,6 +1311,7 @@ Singleton {
     // phone keeps its own.
     function dropLive(key: string): void {
         delete internalActions[key];
+        delete internalButtons[key];
         const n = liveByKey[key];
         if (n) {
             delete liveByKey[key];

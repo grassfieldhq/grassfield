@@ -287,6 +287,8 @@ Scope {
                 // Done first: a second Return must not undo what the first one did.
                 actions: [{id: "done", text: root.words.done}].concat(back > 0 ? [{id: "undo", text: back > 1 ? root.words.undoAll : root.words.undo}] : [], all && StepsJs.keepable(Steps.last) ? [{id: "keep", text: root.words.keep}] : [])
             });
+            if (all && root.ran.some(s => StepsJs.SHOWN.includes(s.action)))
+                root.left();
         }
     }
 

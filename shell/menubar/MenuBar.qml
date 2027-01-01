@@ -2591,6 +2591,20 @@ Scope {
                             opensMenu: true
                             onEntered: win.hoverSwitch("jose")
 
+                            // A file dropped on her is given to her; one that rests there opens her panel, to be dropped in it (ADR-0127 D-9).
+                            JoseDrop {
+                                id: joseDrop
+                                parent: joseButton
+                                anchors.fill: parent
+                                shape: joseButton.ringShape
+                                radius: joseButton.ringRadius
+                                opens: !win.isOpen("jose")
+                                onRested: {
+                                    if (!win.isOpen("jose"))
+                                        win.popup("jose");
+                                }
+                            }
+
                             Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: joseSymbol.width + (joseReady.visible ? Tokens.spacingXs + joseReady.implicitWidth : 0)
@@ -2620,7 +2634,8 @@ Scope {
                                 HorizonProgress {
                                     anchors.top: joseSymbol.bottom
                                     width: joseSymbol.width
-                                    visible: Jose.phase !== ""
+                                    visible: Jose.phase !== "" || joseDrop.resting
+                                    waiting: joseDrop.resting
                                     indeterminate: Jose.phase === "waiting"
                                     value: joseButton.ready ? 1 : 0
                                     color: win.barText

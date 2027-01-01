@@ -4224,6 +4224,20 @@ QtObject {
     readonly property int joseBesideRestMs: 300
     // the longest her key waits to know whether a text was just selected, ms: then her panel opens, as without one [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseBesideWaitMs: 250
+    // what José says from beside the Dock, px wide: about fifty letters a line, as beside a selected text [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseRiseWidth: 390
+    // José beside the Dock while her key is held, px tall: seen from the middle of a 1366 x 768 display, and a quarter of it at most [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseRiseHeight: 190
+    // how far over the Dock what she says there stands, px: at the height of her mouth, and the hills pass under it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseRiseLift: 76
+    // what she says there at its tallest, px: it stays in the lower part of a 1366 x 768 display; a longer answer scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseRiseMaxHeight: 420
+    // how long her answer stays beside the Dock, ms: two short sentences are read, and there is the time to press Undo; the pointer over it holds it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseRiseMs: 7000
+    // the words of a dictation tool that have not changed for that long are all there, ms: it writes them in one go, or key after key without a pause [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseRiseRestMs: 700
+    // an answer that came after that long in a folded panel is told by a note, ms: a shorter one comes while the person still looks at the menu bar [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseAnnounceMs: 5000
     // the tile of a symbol or of an app at the start of a row of an answer, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseTileSize: 34
     // the round button that sends what is typed to José, px: the one disc of her panel, in the accent [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]

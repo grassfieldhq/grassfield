@@ -894,6 +894,16 @@ ShellRoot {
         }
         OsdWindow {}
     }
+    // José by the Dock, while her key is held (ADR-0127 D-9). At once: the dictation tool writes in it.
+    SurfaceDemand {
+        id: riseDemand
+        inUse: Jose.rises
+        lingerMs: root.surfaceLingerMs
+    }
+    LazyLoader {
+        active: riseDemand.wanted
+        RiseWindow {}
+    }
     // The visual alert's flash (Settings > Accessibility > Hearing, Q-27; docs/specs/osd.md): built while the setting is on, so an
     // alert never waits for it, and mapped only while a flash shows.
     LazyLoader {
@@ -939,6 +949,12 @@ ShellRoot {
             ipcEnabled: false
             onStartScreenSaver: saver.start()
             onJose: (text, to, act, by, whole) => Jose.receive(text, to, act, by, whole)
+            id: finder
+            josesPlace: inSearch
+            InSearch {
+                id: inSearch
+                place: finder
+            }
             helpPages: guide.pages
             HelpPages {
                 id: guide

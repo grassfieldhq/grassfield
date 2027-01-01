@@ -4,6 +4,7 @@ import Quickshell
 import Grassfield.Ui
 import qs.jose
 import qs.menubar
+import qs.services
 
 // `barInstances`, and a `phase` that can be written, are the staging's own (tests/shell/menubar_jose.sh): qmllint reads the shipped modules.
 // qmllint disable unqualified missing-property
@@ -41,6 +42,23 @@ ShellRoot {
     }
     function line(): Item {
         return root.find(root.button(), c => c.indeterminate !== undefined);
+    }
+
+    // What is under the pointer of a drag of files. (Its list is given by the source of a real one: `landed`.)
+    Item {
+        id: held
+        width: 1
+        height: 1
+        Drag.active: false
+        Drag.keys: ["text/uri-list"]
+    }
+    function drop(): Item {
+        return root.find(root.win.contentItem, c => c.objectName === "joseDrop");
+    }
+    function landed(list: string): var {
+        const seen = {action: -1};
+        root.drop().land({formats: ["text/uri-list"], getDataAsString: () => list, accept: action => seen.action = action});
+        return seen.action;
     }
 
     MenuBar {
@@ -99,8 +117,28 @@ ShellRoot {
                 const counted = items.reduce((sum, i) => sum + i.width, 0);
                 root.check("ready: the bar counts the width they take (" + counted + ", " + root.button().width + ")", items.length === 2 && Math.abs(counted - root.button().width) < 1);
                 root.check("ready: said (" + root.button().accessibleName + ")", root.button().accessibleName === "José, answer ready");
+                // qmllint disable read-only-property
+                Jose.phase = "";
+                // qmllint enable read-only-property
+                const at = root.button().mapToItem(root.win.contentItem, root.button().width / 2, root.button().height / 2);
+                held.parent = root.win.contentItem;
+                held.x = at.x;
+                held.y = at.y;
+                held.Drag.active = true;
+                root.check("a file over her symbol: the line fills under it", root.line().visible && root.line().waiting && Popups.kind === "");
                 break;
             }
+            case 6:
+                break;
+            case 7:
+                root.check("a file that rests there opens her panel (" + Popups.kind + ")", Popups.kind === "jose" && !root.line().visible);
+                held.Drag.active = false;
+                Popups.close();
+                break;
+            case 8:
+                root.check("two files are not taken", root.landed("file:///tmp/a.txt\r\nfile:///tmp/b.txt\r\n") === Qt.IgnoreAction && Jose.given === null && Popups.kind === "");
+                root.check("one is given to her", root.landed("file:///tmp/une%20note.txt\r\n") === Qt.CopyAction && Jose.given?.name === "une note.txt" && Popups.kind === "jose");
+                break;
             default:
                 console.log(root.failures.length === 0 ? "menubar-jose: PASS" : "menubar-jose: FAIL " + root.failures.join("; "));
                 Qt.quit();

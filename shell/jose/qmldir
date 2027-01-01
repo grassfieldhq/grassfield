@@ -11,11 +11,15 @@ Forecast 1.0 Forecast.qml
 Give 1.0 Give.qml
 Hills 1.0 Hills.qml
 Idea 1.0 Idea.qml
+InSearch 1.0 InSearch.qml
+JoseDrop 1.0 JoseDrop.qml
 JosePanel 1.0 JosePanel.qml
 Known 1.0 Known.qml
 Line 1.0 Line.qml
 Near 1.0 Near.qml
 Quotes 1.0 Quotes.qml
+Rise 1.0 Rise.qml
+RiseWindow 1.0 RiseWindow.qml
 Scene 1.0 Scene.qml
 Selected 1.0 Selected.qml
 Voice 1.0 Voice.qml

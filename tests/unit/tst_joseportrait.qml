@@ -49,6 +49,21 @@ Item {
             return layers(face).find(l => l.name === name) ?? null;
         }
 
+        // A file brought to her: her eyes and her head go to it, by quarters; nothing under Reduce Motion.
+        function test_offered() {
+            const face = make({x: 100, y: 100});
+            face.greet();
+            tryVerify(() => face.once === "", 5000);
+            const from = Qt.point(face.x + face.width / 2, face.y + face.height / 2);
+            compare(face.towards(scene, Qt.point(from.x + scene.width, from.y)).x, 1, "no further than a turn");
+            compare(face.towards(scene, Qt.point(from.x - scene.width / 4, from.y)).x, -0.5);
+            face.toward = Qt.point(-1, 1);
+            face.doing = "offered";
+            verify(face.pose.gazeX < 0 && face.pose.gazeY > 0 && face.pose.lean < 0, JSON.stringify(face.pose));
+            Appearance.reduceMotion = true;
+            compare(face.pose.lean, 0);
+        }
+
         function test_ground() {
             const small = make();
             verify(small.cloth && part(small, "cloth"), "on the cloth among controls");

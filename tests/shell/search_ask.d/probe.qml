@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.jose
+import qs.notifications
 import qs.search
 import qs.services
 import Grassfield.Ui
@@ -64,6 +65,12 @@ ShellRoot {
         showRecents: false
         // As shell.qml does.
         onJose: (text, to, act, by, whole) => Jose.receive(text, to, act, by, whole)
+        // (the other parts ask in her panel, where a question went before it was answered in Search)
+        josesPlace: Quickshell.env("ASK_PART") === "here" ? inSearch : null
+        InSearch {
+            id: inSearch
+            place: search
+        }
     }
 
     readonly property var last: Jose.last
@@ -97,6 +104,44 @@ ShellRoot {
 
     function viewIds(): string {
         return search.detail.actions.map(a => a.id).join(" ");
+    }
+
+    // José answers where she was asked, in the view beside the results (InSearch.qml).
+    function answeredHere(): void {
+        search.show("");
+        when("the model", () => search.localModel.model !== "", () => {
+            ask("zqx lake");
+            check("her answer comes beside the results: " + JSON.stringify(search.detail), search.open && !Jose.open && search.detail?.id === "jose" && search.detail.title === "José"
+                && search.detail.state === "waiting" && search.detail.subtitle === "On this computer" && viewIds() === "stop");
+            when("the answer in Search", viewed, () => {
+                check("whole, with a way on in her panel first: " + viewIds(), search.detail.state === "done" && search.detail.text === root.last.text && viewIds().startsWith("continue copy"));
+                check("it was seen: the menu bar says nothing", !Jose.unseen && Jose.phase === "");
+                search.runDetailAction("continue");
+                check("it goes on in her panel, where the exchange is", Jose.open && !search.open && root.last.asked === "zqx lake" && root.last.state === "done");
+                Popups.close();
+                ask("timer 6 minutes");
+                check("what she knows by herself is answered there too, and asked of no model: " + JSON.stringify(search.detail), search.detail?.state === "done" && search.detail.subtitle === ""
+                    && root.last.card?.type === "timer" && viewIds() === "continue undo");
+                search.detailSince = 0;
+                Jose.since = 0;
+                search.runDetailAction("undo");
+                check("and taken back there", search.open && Countdowns.items.length === 0);
+                ask("slow lake");
+                when("its start", () => search.detail.state === "waiting", () => {
+                    search.setQuery("another");
+                    check("typing goes on with Search, and she goes on with her answer", search.detail === null && Jose.phase === "waiting" && !Jose.inSearch);
+                    search.activate(search.items.find(i => i.kind === "ask"), false);
+                    check("another question meanwhile waits in her panel", Jose.open && !search.open && Jose.draft === "another" && root.last.asked === "slow lake");
+                    Jose.stop();
+                    Jose.clear();
+                    Jose.draft = "";
+                    Popups.close();
+                    ask(root.long);
+                    check("so does one that its row does not show whole", Jose.open && Jose.draft === "" && root.last.asked === root.long.trim() || Jose.draft === root.long);
+                    finish();
+                });
+            });
+        });
     }
 
     // The stand-in has another program's name: what Search says of where a question goes names it.
@@ -225,6 +270,10 @@ ShellRoot {
     Component.onCompleted: {
         if (Quickshell.env("ASK_PART") === "passed") {
             passedOn();
+            return;
+        }
+        if (Quickshell.env("ASK_PART") === "here") {
+            answeredHere();
             return;
         }
         if (Quickshell.env("ASK_PART") === "measured") {
