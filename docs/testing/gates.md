@@ -26,6 +26,10 @@ All of them are registered in `tests/inventory.json`; the pure logic is tested o
 | GF-013 version agreement | `just gate-version --nested` or `--installed` | VERSION is the reference; PASS needs every source of the mode (nested: menu bridge and plugin; installed: About file, pacman for both packages, bridge, plugin from `hyprctl grassfield`); a missing one is INCONCLUSIVE (exit 2), a differing one FAIL; bare |
 | off-machine copy | `just backup DIR` | git bundle of every ref, verified, with its SHA-256 |
 
+**P1 without a real session.** `tests/integration/shell_at_rest.sh` starts the whole UI shell on a private headless sway and counts the frames Qt draws: none
+while nothing moves, with each of five panels closed, open and closed again. It finds an animation or a timer that never ends; it measures no processor time,
+knows nothing of the compositor or the extension, and passes no gate. It is skipped where sway is not installed, the CI included.
+
 **Mains and battery** (owner decision Q-164; ADR-0006, amendment of 2026-12-28 on the power). P1, P3 and P5 are measured twice: on mains with the Balanced
 profile, and on battery in Low Power Mode. Each tool prints the power it ran on (`gate_power` in `scripts/gates/lib.sh`: the kernel's power supplies and
 `powerprofilesctl get`), P1 and P3 read it at the start and at the end. Both powers have a verdict (owner decision Q-166; ADR-0006, amendment of 2026-12-29): P3 is held to

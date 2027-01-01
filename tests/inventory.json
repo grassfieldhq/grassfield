@@ -1006,6 +1006,7 @@
  {"path": "tests/integration/gtk_themes.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/libadwaita_sheet.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/gtk_decoration_request.sh", "layer": "headless", "runner": "test.sh"},
+ {"path": "tests/integration/shell_at_rest.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/tray_host.sh", "layer": "headless", "runner": "bare"},
  {"path": "tests/integration/software_update.sh", "layer": "logic", "runner": "bare"},
  {"path": "tests/apps/files_info.sh", "layer": "headless", "runner": "bare"},
