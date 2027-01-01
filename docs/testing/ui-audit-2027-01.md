@@ -74,7 +74,7 @@ session.
 |---|---|---|---|---|---|---|
 | VQ-001 | P2 | **Cinq icônes d'app sont plus petites que les autres.** Terminal, Messages, Téléphone, Mots de passe et Connect gardent `viewBox="0 0 128 128"` : leur tuile fait 81 % du cadre, les huit autres 87,5 % (amendement du 24 décembre à l'ADR-0040). Cela se voit dans le Dock, Apps et Recherche. | `branding/icons/apps/org.grassfield.{Terminal,Messages,Phone,Passwords,Connect}.svg` | Le même `viewBox` que les autres, et un test qui le tient. | S M | Corrigé (`cb902d4d`) |
 | VQ-002 | P3 | **Le liseré de la Brume s'arrête net.** En clair, le trait blanc du haut descend le long des deux côtés puis s'arrête d'un coup à la hauteur du coin : une cassure blanc / gris-vert sur chaque panneau, carte et bannière. | `ui/Grassfield/Ui/Material.qml` (`dewRim`) | Que le trait s'efface dans le coin. | S | Corrigé (`073973ae`) |
-| VQ-003 | P3 | **Le champ du mot de passe a un texte indicatif plus sombre que les champs voisins.** | `ui/Grassfield/Ui/PasswordField.qml:27` | La couleur de `TextField`. Les demandes de mot de passe le dessinent : relecture R12. | S C | Corrigé (`364f3cd7`) |
+| VQ-003 | P3 | **Le champ du mot de passe a un texte indicatif plus sombre que les champs voisins.** | `apps/passwords/qml/`, `apps/preview/qml/PdfView.qml` | La couleur de `TextField`, donnée par les apps. `PasswordField` ne change pas : les contrôles du verrou tiennent sa couleur. | S C | Corrigé (`364f3cd7`, `b9b7f818`) |
 | VQ-024 | P3 | **Mots : un même réglage a deux ou trois noms français** : « Mode Avion », « Mode avion », « mode Avion » ; « Mode Économie d'énergie » et « Mode économie d'énergie » ; « US Letter » dans Imprimantes, « Lettre US » à l'impression. | `translations/grassfield_fr.ts` | Un nom par chose. | T C | Corrigé (`e6c2cbba`) |
 | VQ-027 | P3 | **Dans une fenêtre en arrière-plan, la loupe de la barre d'outils reste noire** quand les boutons voisins pâlissent (Fichiers, Activité, Visionneuse, Terminal). | `ui/Grassfield/Ui/SearchField.qml` | Le champ d'une barre d'outils pâlit avec elle. | S C | Corrigé (`f5ffcfc2`) |
 
@@ -120,7 +120,7 @@ session.
 
 | N° | Niveau | Constat | Où | Correction | Vu | État |
 |---|---|---|---|---|---|---|
-| VQ-029 | P2 | **En 12 heures, quatre horloges affichent 24 heures.** Le verrou dit 17:44 quand la barre des menus dit 5:44 PM : Qt lit « h » de 0 à 23 dès que le format n'a pas AM/PM. Même chose pour l'écran de connexion, l'économiseur, sa vignette dans Réglages, et la barre des menus quand « Afficher AM/PM » est coupé. Le test vérifiait le format, pas l'heure écrite. | `ui/Grassfield/Ui/LockClock.qml`, `shell/menubar/MenuBar.qml`, `shell/saver/SaverView.qml`, `apps/settings/qml/SaverThumbnail.qml` | Une règle partagée écrit l'heure de 1 à 12 (`ClockHours.hour12`). Le verrou et la connexion la dessinent : relecture R12. | S T | Corrigé (`a3a59c51`) |
+| VQ-029 | P2 | **En 12 heures, quatre horloges affichent 24 heures.** Le verrou dit 17:44 quand la barre des menus dit 5:44 PM : Qt lit « h » de 0 à 23 dès que le format n'a pas AM/PM. Même chose pour l'écran de connexion, l'économiseur, sa vignette dans Réglages, et la barre des menus quand « Afficher AM/PM » est coupé. Le test vérifiait le format, pas l'heure écrite. | `ui/Grassfield/Ui/LockClock.qml`, `shell/menubar/MenuBar.qml`, `shell/saver/SaverView.qml`, `apps/settings/qml/SaverThumbnail.qml` | Une règle partagée écrit l'heure de 1 à 12 (`ClockHours.hour12`). Le verrou et la connexion la dessinent : relecture R12. | S T | Corrigé (`a3a59c51`, `1312d023`) |
 
 ### Captures
 
@@ -138,6 +138,8 @@ constats ont un test qui échouait avant la correction.
 - En sombre, « Supprimer » est d'un rose presque blanc : la couleur du texte de danger de la palette v2 (1er décembre), et le mot le dit.
 - Sur le banc B, avec le flou, un panneau ouvert sur une fenêtre est redessiné pendant une minute : une image y prend 4 à 6 s, et Qt avance une
   animation d'un pas fixe par image. Elle finit : 0 image ensuite, avec le panneau encore ouvert. Rien ne se redessine au repos.
+- Trouvé en passant, hors du visuel : `tests/ci/connect_off.py` échoue sur `main` (une liste de mots dans `shell/jose/Known.js`) et aucune commande ne
+  le lance ; un mutant de `tests/security/mutate_authdialog.sh` ne trouve plus son texte dans `AuthDialogModel.qml`. À corriger à part.
 - Les dossiers bleus : le thème d'icônes de la décision Q-154.
 
 ## Mouvement
@@ -208,7 +210,7 @@ Lu pour trouver nos oublis ; aucune de ces valeurs n'entre dans un jeton.
 - Le vrai flou sous José, le Terminal, la Visionneuse, le volume et la luminosité : vus sans lui.
 - L'écran de connexion, les demandes de mot de passe et l'alerte d'extinction dans une vraie session.
 - Ce que le verrou et les demandes de mot de passe dessinent après VQ-002, 003, 027 et 029 (R12) : pas encore relu par quelqu'un d'autre.
-- Les tests qui demandent une session imbriquée (`just test` sans filtre), les suites C++, `check-secrets`.
+- Les tests qui demandent une session imbriquée (couches `nested` et `visual`), `check-secrets`.
 
 ## Ce que le propriétaire doit regarder
 
