@@ -382,6 +382,9 @@ TestCase {
         verify(tools !== null);
         verify(tools.width > 0, "tools width " + tools.width);
         verify(tools.x + tools.width <= viewer.width);
+        // The gaps of every window's toolbar (UnifiedToolbar; audit of January 2027, VQ-012: 12 here alone).
+        compare(tools.spacing, Tokens.windowItemsGap);
+        compare(viewer.width - tools.x - tools.width, Tokens.windowItemsInset);
         wait(300);
         const img = grabImage(viewer.contentItem);
         // A capture for the visual review where the dev tree has its .dev/ (a fresh checkout has none, and the capture is not
