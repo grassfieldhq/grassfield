@@ -177,8 +177,10 @@ hl.window_rule({ name = "gf-glance", match = { class = "^org\\.grassfield\\.Prev
 -- Blur behind them comes from BackgroundEffect when available; this rule is the fallback (§5.5).
 hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menubar|dock|overlay|overview|search|switcher|banners|notification-center|apps|osd|polkit|secret|widgets|widgets-menu|layouts|layout-strip|stages|capture|capture-countdown|capture-thumbnail|miniature|miniature-part)$" }, blur = true, ignore_alpha = 0.01 })
 -- The desktop's context menu is an xdg popup of the icons layer; Hyprland 0.56.2 left it unblurred with
--- BackgroundEffect alone. Only its popups blur (never the icons layer itself), limited to the menu's own pixels.
-hl.layer_rule({ name = "gf-desktop-menu-blur", match = { namespace = "^grassfield-desktop-icons$" }, blur_popups = true, ignore_alpha = 0.01 })
+-- BackgroundEffect alone. Only its popups blur (never the icons layer itself), limited to the menu's own pixels: the threshold of the
+-- bar's popups below. At 0.01 the menu's shadow was blurred too: a wide halo round the menu, in the Opaque level as well (audit of January
+-- 2027, VQ-026).
+hl.layer_rule({ name = "gf-desktop-menu-blur", match = { namespace = "^grassfield-desktop-icons$" }, blur_popups = true, ignore_alpha = 0.3 })
 -- The menu bar's desktop tooltip (MenuBar.qml desktopTip) is an xdg popup of the bar's layer, drawn in Mist: its popups blur the
 -- same way, limited to the tooltip's own pixels (UI audit of 2026-12-12, O5: its Mist was not blurred). The threshold stands between the
 -- menu's shadow (0.24 at most) and the clearest Mist (0.58): with a lower one the shadow round the In Progress capsule, which reaches

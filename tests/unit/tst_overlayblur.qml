@@ -159,6 +159,18 @@ TestCase {
     }
 
     // Each dialog kind's shape: Force Quit, Keyboard Shortcuts and an app's About are sheets, the others alerts.
+    // A popup is blurred by a layer rule, whole: above its shadow and below the clearest Mist, or the shadow is blurred as well and the popup
+    // wears a halo (audit of January 2027, VQ-026: the desktop's menu).
+    function test_aPopupsShadowIsNotBlurred() {
+        const rules = source("config/hypr/grassfield/windows.lua").split("\n").filter(l => /^hl\.layer_rule\(.*blur_popups = true/.test(l));
+        verify(rules.length >= 2, "the desktop's popups and the menu bar's");
+        const clearest = Math.min(Tokens.mistClassMenuLight, Tokens.mistClassMenuDark, Tokens.mistClassPanelLight, Tokens.mistClassPanelDark) * Tokens.mistLevelLightScale;
+        for (const rule of rules) {
+            const alpha = Number((/ignore_alpha = ([0-9.]+)/.exec(rule) ?? [])[1]);
+            verify(alpha > Tokens.shadowMenuOpacity && alpha < clearest, rule);
+        }
+    }
+
     function test_everyDialogKindHasItsShape_data() {
         return [
             {tag: "forcequit", file: "ForceQuitPanel.qml", sheet: true},
