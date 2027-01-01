@@ -1190,34 +1190,6 @@ Variants {
                                     }
                                 }
 
-                                // A clipboard item's thumbnail (M-4): a page with the text, the picture (made by the helper's worker), or
-                                // the files' glyph. The page and the picture take the picture role's corner at this size (radius.control
-                                // under 64 px, docs/design-system.md section 6.1).
-                                Rectangle {
-                                    id: page
-                                    anchors.centerIn: parent
-                                    width: Tokens.searchClipPageWidth
-                                    height: Tokens.searchRowIconSize
-                                    visible: row.entry !== null && row.entry.kind === "text"
-                                    radius: Tokens.searchClipThumbRadius
-                                    color: Appearance.colors.windowBackground
-                                    border.width: Tokens.searchClipPageBorder
-                                    border.color: Appearance.withAlpha(Appearance.colors.text, Tokens.materialFillOpacity)
-                                    clip: true
-
-                                    Text {
-                                        anchors.fill: parent
-                                        anchors.margins: Tokens.searchClipPageInset
-                                        text: row.entry !== null ? row.entry.excerpt : ""
-                                        textFormat: Text.PlainText
-                                        wrapMode: Text.WrapAnywhere // line-height-ok: a texture of tiny text standing for the page (search.clipPageTextSize), not lines to read
-                                        elide: Text.ElideRight
-                                        color: Appearance.colors.textSecondary
-                                        font.family: Appearance.fontFamily
-                                        font.pixelSize: Tokens.searchClipPageTextSize
-                                    }
-                                }
-
                                 // A picture found by its name shows itself, whole, as on the desktop (its icon until it is read, and when it
                                 // cannot be).
                                 Image {
@@ -1235,50 +1207,87 @@ Variants {
                                     smooth: true
                                 }
 
-                                // The picture fills the tile, cropped and cut to the corner (one shared mask, thumbMask).
-                                Item {
-                                    id: picture
-                                    objectName: "clipThumbnail"
+                                // What only a clipboard row shows here. Every other row is made without it: rows are made again at each
+                                // search, and these parts were half of their cost (gate P4).
+                                Loader {
                                     anchors.fill: parent
-                                    visible: row.entry !== null && row.entry.kind === "image" && row.entry.thumbnail !== ""
-                                    layer.enabled: visible
-                                    layer.effect: MultiEffect {
-                                        maskEnabled: true
-                                        maskSource: thumbMask
+                                    active: row.entry !== null
+
+                                    sourceComponent: Item {
+                                        // A clipboard item's thumbnail (M-4): a page with the text, the picture (made by the helper's worker), or
+                                        // the files' glyph. The page and the picture take the picture role's corner at this size (radius.control
+                                        // under 64 px, docs/design-system.md section 6.1).
+                                        Rectangle {
+                                            id: page
+                                            anchors.centerIn: parent
+                                            width: Tokens.searchClipPageWidth
+                                            height: Tokens.searchRowIconSize
+                                            visible: row.entry !== null && row.entry.kind === "text"
+                                            radius: Tokens.searchClipThumbRadius
+                                            color: Appearance.colors.windowBackground
+                                            border.width: Tokens.searchClipPageBorder
+                                            border.color: Appearance.withAlpha(Appearance.colors.text, Tokens.materialFillOpacity)
+                                            clip: true
+
+                                            Text {
+                                                anchors.fill: parent
+                                                anchors.margins: Tokens.searchClipPageInset
+                                                text: row.entry !== null ? row.entry.excerpt : ""
+                                                textFormat: Text.PlainText
+                                                wrapMode: Text.WrapAnywhere // line-height-ok: a texture of tiny text standing for the page (search.clipPageTextSize), not lines to read
+                                                elide: Text.ElideRight
+                                                color: Appearance.colors.textSecondary
+                                                font.family: Appearance.fontFamily
+                                                font.pixelSize: Tokens.searchClipPageTextSize
+                                            }
+                                        }
+
+                                        // The picture fills the tile, cropped and cut to the corner (one shared mask, thumbMask).
+                                        Item {
+                                            id: picture
+                                            objectName: "clipThumbnail"
+                                            anchors.fill: parent
+                                            visible: row.entry !== null && row.entry.kind === "image" && row.entry.thumbnail !== ""
+                                            layer.enabled: visible
+                                            layer.effect: MultiEffect {
+                                                maskEnabled: true
+                                                maskSource: thumbMask
+                                            }
+
+                                            Image {
+                                                anchors.fill: parent
+                                                source: picture.visible ? "file://" + row.entry.thumbnail : ""
+                                                sourceSize.width: Tokens.searchRowIconSize * Tokens.searchIconOversample
+                                                sourceSize.height: Tokens.searchRowIconSize * Tokens.searchIconOversample
+                                                fillMode: Image.PreserveAspectCrop
+                                                asynchronous: true
+                                                cache: false
+                                            }
+                                        }
+
+                                        Icon {
+                                            followsText: false
+                                            anchors.centerIn: parent
+                                            visible: row.entry !== null && (row.entry.kind === "files" || (row.entry.kind === "image" && row.entry.thumbnail === ""))
+                                            size: Tokens.searchRowIconSize * Tokens.searchGlyphScale
+                                            name: row.entry !== null && row.entry.kind === "files" ? "folder" : "document"
+                                            color: Appearance.colors.text
+                                        }
+
+                                        // The source app's icon as a badge at the thumbnail's bottom right (M-4; Wayland names no copier: the app
+                                        // that was frontmost, ADR-0034 §3).
+                                        TintedIcon {
+                                            x: parent.width - width + Tokens.searchClipBadgeOverhang
+                                            y: parent.height - height + Tokens.searchClipBadgeOverhang
+                                            width: Tokens.searchClipBadgeSize
+                                            height: Tokens.searchClipBadgeSize
+                                            size: Tokens.searchClipBadgeSize
+                                            oversample: Tokens.searchIconOversample
+                                            visible: row.entry !== null && row.entry.app !== ""
+                                            source: visible ? win.clipAppIcon(row.entry.app) : ""
+                                            asynchronous: true
+                                        }
                                     }
-
-                                    Image {
-                                        anchors.fill: parent
-                                        source: picture.visible ? "file://" + row.entry.thumbnail : ""
-                                        sourceSize.width: Tokens.searchRowIconSize * Tokens.searchIconOversample
-                                        sourceSize.height: Tokens.searchRowIconSize * Tokens.searchIconOversample
-                                        fillMode: Image.PreserveAspectCrop
-                                        asynchronous: true
-                                        cache: false
-                                    }
-                                }
-
-                                Icon {
-                                    followsText: false
-                                    anchors.centerIn: parent
-                                    visible: row.entry !== null && (row.entry.kind === "files" || (row.entry.kind === "image" && row.entry.thumbnail === ""))
-                                    size: Tokens.searchRowIconSize * Tokens.searchGlyphScale
-                                    name: row.entry !== null && row.entry.kind === "files" ? "folder" : "document"
-                                    color: Appearance.colors.text
-                                }
-
-                                // The source app's icon as a badge at the thumbnail's bottom right (M-4; Wayland names no copier: the app
-                                // that was frontmost, ADR-0034 §3).
-                                TintedIcon {
-                                    x: parent.width - width + Tokens.searchClipBadgeOverhang
-                                    y: parent.height - height + Tokens.searchClipBadgeOverhang
-                                    width: Tokens.searchClipBadgeSize
-                                    height: Tokens.searchClipBadgeSize
-                                    size: Tokens.searchClipBadgeSize
-                                    oversample: Tokens.searchIconOversample
-                                    visible: row.entry !== null && row.entry.app !== ""
-                                    source: visible ? win.clipAppIcon(row.entry.app) : ""
-                                    asynchronous: true
                                 }
                             }
 
@@ -1340,55 +1349,58 @@ Variants {
                             }
 
                             // The pin button (Grassfield: Windows' pin) and the round copy button at the row's right (M-4, M-5).
-                            Row {
+                            Loader {
                                 id: clipButtons
-                                visible: row.entry !== null
+                                active: row.entry !== null
                                 anchors.right: parent.right
                                 anchors.rightMargin: Tokens.searchClipButtonInset
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: Tokens.searchClipButtonGap
 
-                                Repeater {
-                                    model: ["pin", "copy"]
+                                sourceComponent: Row {
+                                    spacing: Tokens.searchClipButtonGap
 
-                                    // Pin and Copy: the shared compact icon button, round (UI audit of 2026-12-12, K3 and K14: 26 px discs
-                                    // of their own). The keyboard reaches them through the row (the controller), never by Tab.
-                                    ToolButton {
-                                        id: clipButton
+                                    Repeater {
+                                        model: ["pin", "copy"]
 
-                                        required property string modelData
+                                        // Pin and Copy: the shared compact icon button, round (UI audit of 2026-12-12, K3 and K14: 26 px discs
+                                        // of their own). The keyboard reaches them through the row (the controller), never by Tab.
+                                        ToolButton {
+                                            id: clipButton
 
-                                        readonly property bool pin: modelData === "pin"
-                                        readonly property bool pinned: row.entry !== null && row.entry.pinned === true
+                                            required property string modelData
 
-                                        // A pinned row shows its pin even when neither selected nor hovered.
-                                        readonly property bool shown: row.buttons || (pin && pinned)
+                                            readonly property bool pin: modelData === "pin"
+                                            readonly property bool pinned: row.entry !== null && row.entry.pinned === true
 
-                                        compact: true
-                                        capsule: true
-                                        dimsWithWindow: false
-                                        focusPolicy: Qt.NoFocus
-                                        enabled: clipButton.shown
-                                        // The button and its glyph fade in and out with the hover and the selection (docs/design-system.md
-                                        // section 8); a press acts at once.
-                                        opacity: shown ? 1 : 0
-                                        iconName: pin ? (pinned ? "pin-fill" : "pin") : "copy"
-                                        accessibleName: pin ? (pinned ? qsTr("Unpin") : qsTr("Pin")) : qsTr("Copy")
-                                        onClicked: clipButton.press()
+                                            // A pinned row shows its pin even when neither selected nor hovered.
+                                            readonly property bool shown: row.buttons || (pin && pinned)
 
-                                        Behavior on opacity {
-                                            NumberAnimation {
-                                                duration: Appearance.duration(Tokens.motionFast)
-                                                easing.type: Easing.BezierSpline
-                                                easing.bezierCurve: Appearance.curve
+                                            compact: true
+                                            capsule: true
+                                            dimsWithWindow: false
+                                            focusPolicy: Qt.NoFocus
+                                            enabled: clipButton.shown
+                                            // The button and its glyph fade in and out with the hover and the selection (docs/design-system.md
+                                            // section 8); a press acts at once.
+                                            opacity: shown ? 1 : 0
+                                            iconName: pin ? (pinned ? "pin-fill" : "pin") : "copy"
+                                            accessibleName: pin ? (pinned ? qsTr("Unpin") : qsTr("Pin")) : qsTr("Copy")
+                                            onClicked: clipButton.press()
+
+                                            Behavior on opacity {
+                                                NumberAnimation {
+                                                    duration: Appearance.duration(Tokens.motionFast)
+                                                    easing.type: Easing.BezierSpline
+                                                    easing.bezierCurve: Appearance.curve
+                                                }
                                             }
-                                        }
 
-                                        function press(): void {
-                                            if (pin)
-                                                root.controller.clipTogglePin(row.info);
-                                            else
-                                                root.controller.clipCopy(row.info);
+                                            function press(): void {
+                                                if (pin)
+                                                    root.controller.clipTogglePin(row.info);
+                                                else
+                                                    root.controller.clipCopy(row.info);
+                                            }
                                         }
                                     }
                                 }
