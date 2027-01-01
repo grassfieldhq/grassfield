@@ -1465,7 +1465,8 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
 - **Short screens.** The sheet never grows past its screen less `files.printScreenRoom` (1366 × 768 included): the title and
   the groups scroll above the footer, and the control that takes the keyboard is scrolled into view.
 - **Words** (`docs/design-system.md` section 13, sentence case): "No printers available", "Printers aren’t responding",
-  "Looking for printers…", "Preparing preview…", "No preview".
+  "Looking for printers…", "Preparing preview…", "No preview". A list's words fit `files.printFieldWidth` in French too
+  (`tst_printsheet`; « Les imprimantes ne réponden… » until 2027-01-01, VQ-040).
 
 ### Functional requirements
 - PR1 `PreparePrint`: the sheet without preview (the document is not sent yet), every option the destination reports through

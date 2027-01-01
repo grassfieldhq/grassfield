@@ -20,6 +20,11 @@ TestCase {
     width: 400
     height: 300
 
+    Component {
+        id: choice
+        ComboBox {}
+    }
+
     // Print as the sheet uses it: it records the calls and answers what the test makes it say.
     QtObject {
         id: fakeHost
@@ -364,6 +369,26 @@ TestCase {
         compare(fakeHost.added, 1);
         fakeHost.printersListed(7, [], "", false);
         compare(printer.model[0].text, "Printers aren’t responding");
+    }
+
+    // A list's own words fit its field in French, the printers' state first: "Les imprimantes ne réponden…" hid the one word
+    // that says what is wrong (audit of January 2027, VQ-040).
+    function test_the_french_choices_fit_their_field(): void {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../translations/grassfield_fr.ts"), false);
+        xhr.send();
+        const catalog = xhr.responseText.substring(xhr.responseText.indexOf("<name>PrintSheet</name>"));
+        const french = source => {
+            const at = catalog.indexOf("<source>" + source + "</source>");
+            verify(at >= 0, source);
+            return catalog.substring(catalog.indexOf("<translation>", at) + 13, catalog.indexOf("</translation>", at));
+        };
+        for (const source of ["Looking for printers…", "Printers aren’t responding", "No printers available", "Add a printer…", "All pages", "Current page",
+            "Some pages", "Flip on the long edge", "Flip on the short edge", "Black and white", "Semi-gloss photo paper", "High-gloss photo paper", "Two Staples Left"]) {
+            const box = createTemporaryObject(choice, test, {model: [{id: "", text: french(source)}]});
+            tryVerify(() => box.widest > 0);
+            verify(box.implicitWidth <= Tokens.filesPrintFieldWidth, french(source) + ": " + box.implicitWidth);
+        }
     }
 
     function test_save_as_pdf(): void {

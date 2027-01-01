@@ -32039,11 +32039,11 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>Printers aren’t responding</source>
-        <translation>Les imprimantes ne répondent pas</translation>
+        <translation>Imprimantes injoignables</translation>
     </message>
     <message>
         <source>No printers available</source>
-        <translation>Aucune imprimante disponible</translation>
+        <translation>Aucune imprimante</translation>
     </message>
     <message>
         <source>Add a printer…</source>
