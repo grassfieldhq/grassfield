@@ -756,6 +756,15 @@ Singleton {
             }));
     }
 
+    // A document in the Viewer at a passage of it (José's, docs/specs/jose.md section 10): `page` from 1, 0 for a text; the Viewer looks for the words, which are on no command line.
+    function openPassage(path: string, page: int, text: string): void {
+        const viewer = (Mode.devValue("PREVIEW_CMD") || "grassfield-preview").split(" ").filter(w => w !== "");
+        whenScopeKnown(() => Quickshell.execDetached({
+                "command": root.scoped(viewer.concat(page > 0 ? ["--page", String(page)] : [], ["--", path])),
+                "environment": AppLaunch.mergeEnvironment(root.ownAppEnvironment(), {"GRASSFIELD_PREVIEW_PASSAGE": text})
+            }));
+    }
+
     // Search and Apps found nothing for these words: the Store's own search, or the person's browser with its own search engine
     // (search-web.sh). A dev session starts no browser (its open policy refuses the address).
     function searchStore(words: string): void {

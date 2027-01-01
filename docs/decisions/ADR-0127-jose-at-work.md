@@ -18,7 +18,7 @@ A sentence that is not read whole goes on to the model as before. **What a rule 
 between the two is who understood: a rule is the same every time and is tested sentence by sentence; a model is not.
 Never by rule either: deleting, the network, the power, closing a window, sending. She says so in one sentence and gives the button that is the person's to press.
 
-**D-2. One form for every answer.** A heading of a few words that answers, then the details, then at most one drawing of the system's (a timer, the day, the weather, rows, a message), then a quiet foot. The same component draws it in the panel, in Search, beside the
+**D-2. One form for every answer.** A heading of a few words that answers, then the details, then at most one drawing of the system's (a timer, the day, the weather, rows, a message; and what a model wrote as a list of amounts, a table or minutes to wait, read by rule, every word of it kept), then a quiet foot. The same component draws it in the panel, in Search, beside the
 Dock and next to a selection. The horizon line over the field says her state: a sweep while she thinks, dots while something comes from the internet, hills while she listens.
 
 **D-3. The weather, when it is asked for.** One request to the service of the Weather widget (wttr.in), when the person asks for the weather and only then; the answer is marked "Over the internet". Before this, the weather was read only where its widget was placed.

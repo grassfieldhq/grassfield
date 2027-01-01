@@ -77,7 +77,9 @@ Scope {
     function quotes(from: var, numbers: var): var {
         return from.passages.map((p, i) => ({
                     head: p.own ? (i + 1) + " · " + p.own.from : p.page > 0 ? root.words.page.arg(i + 1).arg(p.page) : p.line > 0 ? root.words.line.arg(i + 1).arg(p.line) : String(i + 1),
-                    text: p.text
+                    text: p.text,
+                    page: p.page,
+                    line: p.line
                 })).filter((q, i) => numbers === null || numbers.indexOf(i + 1) >= 0);
     }
 

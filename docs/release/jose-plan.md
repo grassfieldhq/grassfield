@@ -128,6 +128,7 @@ Après un audit de ce que José sait faire (23 demandes de tous les jours sur 10
 | 17 | **Retenir, Montrer, son foulard** | ce qu'elle retient se lit et s'oublie ligne par ligne | construit et essayé (§ 12) |
 | 18 | **Au texte sélectionné** : expliquer, traduire, corriger mot par mot | rien n'est lu avant un geste | construit et essayé (§ 13) ; à voir dans une vraie session |
 | 19 | **De partout** : près du Dock, ce qu'on dépose, ranger, prévenir, un message | le message ne part que par le bouton | près du Dock, le dépôt, les notes, la réponse dans la Recherche : construit et essayé (§ 14, § 4) ; le message, qui ne part que par son bouton : construit et essayé contre un faux téléphone (§ 11) |
+| 20 | **Ce qu'un modèle écrit, dessiné** : montants comparés, addition refaite, tableau, durées qui lancent un minuteur, passage cité qui s'ouvre dans la Visionneuse | aucun mot ajouté ni retiré ; le total est refait par une règle | construit et essayé (`docs/specs/jose.md` § 10) |
 
 ## 7. Ce qui n'est pas vérifié
 

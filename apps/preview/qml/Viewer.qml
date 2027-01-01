@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Passage.js" as Passage
 
 // Grassfield Preview: floating toolbar (sidebar, title and "n of N", previous/next, zoom, rotate, info, search), thumbnail
 // sidebar (the files of the folder when several are open, page thumbnails for PDF) and the view of the current file.
@@ -228,6 +229,38 @@ Window {
         viewerWin.searchOpen = true;
         searchInput.forceActiveFocus();
         searchInput.selectAll();
+    }
+
+    // The passage it opens on: its words are searched, on the page it is on when the document has pages.
+    property var passage: Passage.tries(viewerWin.backend.passage ?? "")
+    Timer {
+        id: toPassage
+        // The field shows how they begin.
+        function seek(words: string): void {
+            searchInput.text = words;
+            searchInput.cursorPosition = 0;
+        }
+        interval: 250
+        repeat: true
+        running: viewerWin.passage.length > 0 && viewerWin.view?.canSearch === true
+        onTriggered: {
+            const words = viewerWin.passage[0], page = viewerWin.backend.startPage ?? 0;
+            if (!viewerWin.searchOpen) {
+                viewerWin.searchOpen = true;
+                toPassage.seek(words);
+            } else if (searchInput.text !== words) {
+                // The person searches for something else by now.
+                viewerWin.passage = [];
+            } else if (viewerWin.view.matches > 0 && (page === 0 || viewerWin.view.showMatchOn === undefined || viewerWin.view.showMatchOn(page - 1))) {
+                viewerWin.passage = [];
+            } else if (viewerWin.view.searching !== true) {
+                viewerWin.passage = viewerWin.view.matches > 0 ? [] : viewerWin.passage.slice(1);
+                if (viewerWin.passage.length > 0)
+                    toPassage.seek(viewerWin.passage[0]);
+                else if (viewerWin.view.matches === 0)
+                    viewerWin.closeSearch();
+            }
+        }
     }
 
     function closeSearch(): void {

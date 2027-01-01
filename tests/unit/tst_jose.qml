@@ -204,4 +204,64 @@ TestCase {
         compare(Jose.phase(true, true), "waiting", "a new wait hides the answer that was not seen");
         compare(Jose.phase(false, true), "ready");
     }
+
+    // ---- amounts, tables, minutes -----------------------------------------------------------------------------------------------------
+
+    function drawn(text: string): var {
+        const parts = Jose.parts("", text);
+        return Jose.drawn(parts.blocks, parts.lead);
+    }
+
+    // A list or a table of amounts of one kind is drawn as one, and a total is added up again.
+    function test_amounts(): void {
+        const quotes = drawn("B is the cheapest\n\n- Quote A: 412 000 FCFA\n- **Quote B** (no panel): 365,000 FCFA\n- Quote C \u2014 398 000 FCFA\n\nAsk for the price of the panel.");
+        compare(quotes.length, 2);
+        const f = quotes[0].figures;
+        compare(f.rows.map(r => [r.name, r.note, r.text]), [["Quote A", "", "412 000 FCFA"], ["Quote B", "no panel", "365,000 FCFA"], ["Quote C", "", "398 000 FCFA"]]);
+        compare(f.rows.map(r => Math.round(r.share * 1000)), [1000, 886, 966]);
+        compare(f.sum, "");
+        compare(f.rows.map(r => r.named), [false, false, false], "\u201cB\u201d is not its name");
+        compare(drawn("Quote B is the cheapest\n\n- Quote A: 4 EUR\n- Quote B: 3 EUR")[0].figures.rows.map(r => r.named), [false, true]);
+        compare(drawn("Quote A or quote B\n\n- Quote A: 4 EUR\n- Quote B: 3 EUR")[0].figures.rows.map(r => r.named), [false, false], "one alone stands out");
+        compare(quotes[1].text, "Ask for the price of the panel.");
+
+        const bill = drawn("At the market:\n1. Wax cotton: 13 500 FCFA\n2. Thread: 2 000 FCFA\n3. Total: 15 500 FCFA")[0].figures;
+        compare(bill.sum, "right");
+        compare(bill.rows.map(r => r.total), [false, false, true]);
+        compare(bill.rows[0].share, -1, "the parts of a whole are added, not compared");
+        const wrong = drawn("x\n\n- Tea: $4.50\n- Cake: $3.25\n- Total: $8.00")[0].figures;
+        compare([wrong.sum, wrong.unit, wrong.before], ["7.75", "$", true]);
+        compare(drawn("x\n\n- Solar: 25%\n- Wind: 50 %")[0].figures.rows.map(r => r.share), [0.25, 0.5], "a part of a hundred is one");
+
+        const table = drawn("| Quote | Firm | Price (EUR) |\n|---|:--:|---:|\n| A | Njoya | 1.234,50 |\n| B | Sow | 999 |");
+        compare(table[0].figures.rows.map(r => [r.name, r.note, r.text]), [["A", "Njoya", "1.234,50 EUR"], ["B", "Sow", "999 EUR"]]);
+        fuzzyCompare(table[0].figures.rows[1].share, 999 / 1234.5, 0.0001);
+        compare(drawn("| Day | Morning | Evening |\n|---|---|---|\n| Monday | Rain | |\n| Tuesday | Sun | Wind |")[0].rows, [{title: "Monday", cells: [["Morning", "Rain"]]}, {title: "Tuesday", cells: [["Morning", "Sun"], ["Evening", "Wind"]]}]);
+    }
+
+    // Anything else stays as it was written.
+    function test_no_amounts_data() {
+        return ["- Flour: 250 g\n- Water: 2 l", "- Founded: 1990\n- Closed: 2004", "- Ana: 699 12 34 56\n- Zoe: 699 00 00 01", "- Blot with a cloth\n- Rinse: cold water", "- Only one: 12 EUR",
+            "- Total: 5 EUR\n- Tea: 5 EUR", "a | b\nc | d", "- At 9:30\n- At 10:45"].map(t => ({tag: t, text: t}));
+    }
+    function test_no_amounts(d): void {
+        const text = "First.\n\n" + d.text;
+        const blocks = Jose.parts("", text).blocks;
+        compare(Jose.drawn(blocks, ""), blocks);
+    }
+
+    // The minutes of a wait, for a question about one.
+    function test_minutes(): void {
+        for (const asked of ["Combien de temps pour un \u0153uf mollet ?", "how long do I boil an egg", "temps d'infusion du th\u00e9, minuteur", "How many minutes to steep green tea?"])
+            verify(Jose.timed(asked), asked);
+        for (const asked of ["combien de temps de trajet jusqu'\u00e0 Douala", "how long is the flight to Paris", "what is a lake", "Combien de temps \u00e0 pied ?"])
+            verify(!Jose.timed(asked), asked);
+        const said = text => Jose.minutes(Jose.parts("", text).blocks).join();
+        compare(said("Count 6 minutes once it simmers, 10 min for a hard one."), "6,10");
+        compare(said("3 to 4 minutes, or 5-6 min"), "", "which one is the person's to say");
+        compare(said("1 minute, 2 minutes, 3 minutes, 4 minutes"), "", "a story of minutes is no timer");
+        compare(said("600 minutes"), "");
+        const eggs = drawn("From the simmer:\n- Soft: 3 minutes\n- Medium: 6 minutes\n- Hard: 10 minutes")[0].figures;
+        compare(eggs.rows.map(r => [r.name, r.minutes, r.share]), [["Soft", 3, -1], ["Medium", 6, -1], ["Hard", 10, -1]]);
+    }
 }

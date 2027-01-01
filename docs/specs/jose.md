@@ -206,7 +206,7 @@ has **My Things**. The calendar is not among them: the Agenda (ADR-0113) came wi
 model, which changed nothing. The two others found none: "quand passe le plombier" does not find "plumber", since a word is looked for in the language it was written in, but for the everyday words of `Passages.js`. The request is that of a file
 (`docs/specs/text-commands.md` section 7), with another first sentence.
 
-## 10. The form of an answer (ADR-0127 D-2; `shell/jose/Answer.qml`, `Card.qml`, `Scene.qml`)
+## 10. The form of an answer (ADR-0127 D-2; `shell/jose/Answer.qml`, `Card.qml`, `Scene.qml`, `Figures.qml`, `Times.qml`, `Quotes.qml`)
 The same component wherever she answers. From the top: a **heading** that answers in a few words; the **text**, with its lists; at most one **card**; the passages it cites. When a model answers, a first line of 72 characters at most, with more after it, is drawn as the heading
 (`Jose.js` `parts`); no word is added or left out, and Copy takes the text as it came.
 
@@ -220,6 +220,15 @@ The same component wherever she answers. From the top: a **heading** that answer
 | `day` | The landscape of the day (`Scene.qml`): a hill for each event, as wide and as high as it is long; the sun stands at the hour, and the pointer or the arrows move it over the day, which says the hour and whether it is free. Under it, the events and the tasks in rows, which say the same |
 
 What a card shows is the thing itself: a timer that is stopped elsewhere ends there too.
+
+**What a model writes is drawn where its form says it** (`Jose.js` `drawn`), by rule, once the answer is whole. Every word of it stays, in its order, and Copy still takes the text as it came. An answer of José's own, and a text that was corrected, translated or written again, stay as they are.
+- **Amounts**: a list, or the last column of a table, of 2 to 8 lines that each are a name and an amount in one same unit (money, %, weights, lengths, volumes, sizes, energy, minutes). Each line holds its name and, at the end, its amount. They are compared by a horizon line under each, as long as its share
+  of the largest, or of a hundred for parts of a hundred. The one that the heading names, when it names one alone, stands out by its weight and the accent.
+- **A total** in the last line makes it a bill: no lines to compare, the total in the title weight, and under it "The total is right." or what the lines add up to. José adds them up herself; the model is not asked.
+- **Any other table** is a group of rows: the first cell, then the others after the head of their column.
+- **Minutes**, when the question is about a wait (to cook, to steep…) and not about a journey: a list of up to four becomes large numbers that each start their timer, under its name; one to three said in a sentence become buttons. "3 to 4 minutes" is none: which one is the person's to say. Nothing starts before a press, and Undo takes it
+  back.
+- **A passage it cites** opens its file in the Viewer where it stands (`Apps.openPassage`, `docs/specs/preview.md` P1): its page, with its first words in the search field and found. The words go in the Viewer's environment, never on its command line. The person's own affairs are no file, and do not open.
 
 ## 11. What José knows by herself (ADR-0127 D-1, D-3, D-4; `shell/jose/Known.js`, `Known.qml`, `Forecast.qml`)
 A sentence is read by rule first, in English and in French, on a computer with or without a model. `Known.read` gives null for what it does not read **whole**, and the sentence goes on as before. Nothing of it is sent, and nothing is said of a sentence about a text that stands
@@ -331,6 +340,8 @@ up). It opens no file itself.
   the port held by another program, Run, Undo All, Keep.
 - `tests/shell/menubar_jose.sh`: the menu bar's item, at rest, waiting, and with an answer ready, whose words the bar counts in its width. `tests/unit/tst_settingsjose.qml`: her pane in Settings.
 - `tests/shell/jose_letter.sh`: a message, from the sentence to the phone, against a stand-in for `grassfield-connect`: whom it is for, Return that never sends, what the service was told, word for word, a phone that goes or says nothing, nothing in the log or on the disk, and that one button alone sends.
+- `tests/shell/jose_drawn.sh`: what is drawn of an answer: a bill and its total, quotes, a table, minutes and their timer, a journey that is none, a passage and what the Viewer is given. `tests/unit/tst_jose.qml`: which lists are amounts and which are not. `tests/unit/tst_previewfind.qml`: the Viewer on a passage
+  of a text and of a real PDF, and on one that is not there.
 - `tests/shell/jose_panel`: the panel in every state, at 1366 × 768: the welcome, each card, three things in one sentence and back, a day with its hills, nobody to answer; `JOSE_SHOTS=DIR` writes a picture of each.
 - `tests/shell/jose_key.sh`: the key, against stand-ins for wl-paste, the dictation tool and Ollama: a tap, a long press, a text that is new, one that is not, a password, and that nothing of them is in the log.
   `tests/shell/bindings_inprocess.sh`: what the binds send, with the shipped keys and with the person's own.

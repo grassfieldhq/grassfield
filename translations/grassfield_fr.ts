@@ -2848,6 +2848,18 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
 </context>
 <context>
+    <name>Answer</name>
+    <message>
+        <source>%1: %2</source>
+        <comment>the head of a column of a table; what it says</comment>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>Start a Timer: %1 min</source>
+        <translation>Lancer un minuteur&#xa0;: %1 min</translation>
+    </message>
+</context>
+<context>
     <name>AppAboutPanel</name>
     <message>
         <source>About %1</source>
@@ -13325,6 +13337,23 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
 </context>
 <context>
+    <name>Figures</name>
+    <message>
+        <source>%1: %2</source>
+        <comment>a thing; its amount</comment>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>The total is right.</source>
+        <translation>Le total est juste.</translation>
+    </message>
+    <message>
+        <source>The lines add up to %1.</source>
+        <comment>an amount</comment>
+        <translation>Les lignes font %1.</translation>
+    </message>
+</context>
+<context>
     <name>FileAbout</name>
     <message>
         <source>Type a question about this file</source>
@@ -22658,6 +22687,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>My Things</source>
         <comment>memos, messages and notifications the person lets José look through</comment>
         <translation>Mes affaires</translation>
+    </message>
+    <message>
+        <source>Timer: %1 min</source>
+        <translation>Minuteur&#xa0;: %1 min</translation>
+    </message>
+    <message>
+        <source>Timer: %1 min, %2</source>
+        <comment>a number of minutes; what it is for</comment>
+        <translation>Minuteur&#xa0;: %1 min, %2</translation>
     </message>
 </context>
 <context>
@@ -33240,6 +33278,13 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
 </context>
 <context>
+    <name>Quotes</name>
+    <message>
+        <source>Shows it in the document</source>
+        <translation>Le montre dans le document</translation>
+    </message>
+</context>
+<context>
     <name>RecentItems</name>
     <message>
         <source>Apps</source>
@@ -41844,6 +41889,27 @@ Son visage est dessiné à sa mémoire.</translation>
         <source>%1 s</source>
         <extracomment>How many seconds are left: &quot;s&quot; is the unit.</extracomment>
         <translation>%1&#xa0;s</translation>
+    </message>
+</context>
+<context>
+    <name>Times</name>
+    <message>
+        <source>%1: start a timer of one minute</source>
+        <comment>what it is for, for example Soft</comment>
+        <translation>%1&#xa0;: lancer un minuteur d’une minute</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1: start a timer of %n minutes</source>
+        <comment>what it is for, for example Soft</comment>
+        <translation>
+            <numerusform>%1&#xa0;: lancer un minuteur de %n minute</numerusform>
+            <numerusform>%1&#xa0;: lancer un minuteur de %n minutes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>min</source>
+        <comment>minutes, after a number</comment>
+        <translation>min</translation>
     </message>
 </context>
 <context>

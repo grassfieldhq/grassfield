@@ -8,6 +8,7 @@ Answer 1.0 Answer.qml
 Beside 1.0 Beside.qml
 Card 1.0 Card.qml
 Changed 1.0 Changed.qml
+Figures 1.0 Figures.qml
 Forecast 1.0 Forecast.qml
 Give 1.0 Give.qml
 Hills 1.0 Hills.qml
@@ -23,6 +24,7 @@ Rise 1.0 Rise.qml
 RiseWindow 1.0 RiseWindow.qml
 Scene 1.0 Scene.qml
 Selected 1.0 Selected.qml
+Times 1.0 Times.qml
 Voice 1.0 Voice.qml
 Welcome 1.0 Welcome.qml
 Words 1.0 Words.qml

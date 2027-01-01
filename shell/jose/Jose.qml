@@ -907,16 +907,38 @@ Singleton {
     function know(): bool {
         if (root.draft.trim() === "" || root.given !== null || root.waiting || SessionState.refuses(root.kind))
             return false;
-        const asked = root.draft.trim();
-        const read = known.read(asked);
-        const answer = read !== null ? known.answer(read) : null;
-        if (answer === null)
+        if (!root.replies(root.draft.trim(), known.read(root.draft.trim())))
             return false;
         root.draft = "";
         root.offered = null;
-        root.begin(Object.assign(root.exchange(asked, false), {at: "known", to: "", by: "", known: true, sent: ""}, answer));
         known.go();
         return true;
+    }
+    // `read`: what she understood of it (Known.js), null for nothing.
+    function replies(asked: string, read: var): bool {
+        const answer = read !== null ? known.answer(read) : null;
+        if (answer === null)
+            return false;
+        root.begin(Object.assign(root.exchange(asked, false), {at: "known", to: "", by: "", known: true, sent: ""}, answer));
+        return true;
+    }
+
+    // A wait that an answer says (Answer.qml) is counted when it is pressed: `name`, what it is for, or "". What is typed meanwhile stays.
+    function timer(minutes: int, name: string): void {
+        if (root.waiting || root.tooSoon(root.since) || SessionState.refuses(root.kind))
+            return;
+        const asked = name === "" ? qsTranslate("Jose", "Timer: %1 min").arg(minutes) : qsTranslate("Jose", "Timer: %1 min, %2", "a number of minutes; what it is for").arg(minutes).arg(name);
+        if (root.replies(asked, {what: "do", items: [{do: "timer", ms: minutes * 60000, label: name}]}))
+            known.go();
+    }
+
+    // A passage of a file, where it stands (Quotes.qml): the Viewer opens on it, over what is there, and the conversation waits.
+    function openPassage(path: string, quote: var): void {
+        if (SessionState.refuses("jose passage"))
+            return;
+        Popups.close();
+        root.folded();
+        Apps.openPassage(path, quote.page, quote.text);
     }
 
     // Nobody answers: it is said in the conversation, where the question stays.
@@ -1009,7 +1031,7 @@ Singleton {
             // The request as it was measured (docs/specs/text-commands.md section 7), without the fixed instruction. A later question chooses its own passages.
             const mine = Texts.own(Qt.locale().name);
             e.body = root.ofAffairs ? Passages.requestOwn(asked, chosen.passages, mine, affairs.day(Date.now()), affairs.words.me) : Passages.request(asked, chosen.passages, mine);
-            e.given = {name: given.name, words: given.words, text: fileText.quotes(chosen, null).map(q => q.head + "\n" + q.text).join("\n\n"), passages: chosen};
+            e.given = {name: given.name, words: given.words, text: fileText.quotes(chosen, null).map(q => q.head + "\n" + q.text).join("\n\n"), passages: chosen, path: given.path ?? ""};
             e.brief = false;
         } else if (given !== null) {
             e.body = Logic.about(asked, given.text);

@@ -366,6 +366,7 @@ FocusScope {
                     width: parent.width
                     title: Jose.chosenTitle
                     quotes: Jose.chosenQuotes
+                    path: Jose.given?.path ?? ""
                 }
 
                 Button {

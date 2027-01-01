@@ -2,6 +2,7 @@
 .import "../search/Ask.js" as Ask
 .import "../search/Details.js" as Details
 .import "../search/TextCommands.js" as Texts
+.import "Kept.js" as Kept
 
 // What José keeps of a conversation, and what goes with a question (ADR-0123 D-3, D-6; docs/specs/jose.md). Pure, unit-tested (tests/unit/tst_jose.qml).
 
@@ -213,9 +214,161 @@ function parts(lead, text) {
         return {lead: lead, blocks: blocks};
     const at = blocks.length > 0 && blocks[0].mark === "" ? blocks[0].text.indexOf("\n") : -1;
     const first = at > 0 ? blocks[0].text.slice(0, at) : blocks.length > 1 && blocks[0].mark === "" ? blocks[0].text : "";
-    if (first === "" || first.length > MAX_LEAD)
+    // (the head of a table is no heading)
+    if (first === "" || first.length > MAX_LEAD || first.trim().startsWith("|"))
         return {lead: "", blocks: blocks};
     return {lead: first.replace(/\s*[:：]$/, ""), blocks: (at > 0 ? [{mark: "", text: blocks[0].text.slice(at + 1)}] : []).concat(blocks.slice(1))};
+}
+
+// ---- amounts -----------------------------------------------------------------------------------------------------------------------------
+
+// What a model gives as a list or a table of amounts is drawn as one (ADR-0127 D-2): each with its name, the line of the horizon as long as its share, and a total that is checked. It is read by rule, whole lines
+// only, and every word of them stays; anything else is left as text.
+const MIN_AMOUNTS = 2, MAX_AMOUNTS = 8, MAX_NAME = 60;
+const TOTAL = /^(?:(?:sous-|grand |sub-?)?total|somme|sum|montant total|\u00e0 payer|amount due|total amount)\b/i;
+const NUMBER = "[+-]?\\d{1,3}(?:[ \u00a0\u202f.,']\\d{3})+(?:[.,]\\d{1,2})?|[+-]?\\d+(?:[.,]\\d+)?";
+const UNIT = "[\u20ac$\u00a3\u20a6\u20b5\u00a5%]|FCFA|F ?CFA|XAF|XOF|EUR|USD|GBP|NGN|CHF|kg|km|cm|mm|m\u00b2|m2|ml|cl|Go|Mo|GB|MB|TB|kWh|min|minutes?|g|m|l|L";
+const AMOUNT = new RegExp("^(?:([\u20ac$\u00a3\u20a6\u20b5\u00a5]) ?)?(" + NUMBER + ")(?:[ \u00a0\u202f]?(" + UNIT + "))?$");
+
+// "13 500", "13,500", "1.234,50" and "12.5" as numbers. Where one sign stands before three digits alone, they are thousands.
+function _number(text) {
+    let s = text.replace(/[ \u00a0\u202f']/g, "");
+    const dot = s.lastIndexOf("."), comma = s.lastIndexOf(","), last = Math.max(dot, comma);
+    if (last >= 0) {
+        const mark = s[last], other = mark === "." ? "," : ".";
+        const thousands = s.length - last - 1 === 3 && !s.includes(other) && /^[+-]?[1-9]/.test(s) || s.split(mark).length > 2;
+        s = thousands ? s.split(mark).join("").replace(other, ".") : s.split(other).join("").replace(mark, ".");
+    }
+    return Number(s);
+}
+
+function _amount(text) {
+    const m = AMOUNT.exec(text.trim());
+    if (m === null)
+        return null;
+    const unit = (m[1] ?? m[3] ?? "").toLowerCase().replace("f cfa", "fcfa").replace(/^minutes?$/, "min").replace("m2", "m\u00b2");
+    const value = _number(m[2]);
+    return isFinite(value) ? {value: value, unit: unit, sign: m[1] ?? m[3] ?? "", text: text.trim()} : null;
+}
+
+// One line: a name, then its amount at the end ("Cotton: 13 500 FCFA", "Cotton (3 m) \u2014 13 500 FCFA"); null otherwise.
+function _line(text) {
+    const plain = text.replace(/\*\*|__|`/g, "").trim();
+    const m = /^(.{1,80}?)\s*(?::|\s[\u2013\u2014-]|=)\s*(\S.*?)\.?$/.exec(plain);
+    return m !== null && m[1].length <= MAX_NAME ? _entry(m[1], "", m[2]) : null;
+}
+function _entry(name, note, amount) {
+    const a = _amount(amount);
+    const own = /^(.+?)\s*\(([^()]{1,40})\)$/.exec(name);
+    return a === null || name.trim() === "" || _amount(name) !== null ? null : {name: own !== null && note === "" ? own[1] : name.trim(), note: own !== null && note === "" ? own[2] : note, amount: a};
+}
+
+// The entries of a list as a drawing: {rows: [{name, note, text, share (0 to 1, -1 for none), total, named (the heading speaks of it), minutes}], sum: "" | "right" | the sum of the lines, unit, before}; null when they are not amounts of one kind.
+function amounts(entries, lead) {
+    if (entries.length < MIN_AMOUNTS || entries.length > MAX_AMOUNTS || entries.some(e => e === null))
+        return null;
+    const unit = entries[0].amount.unit, last = entries[entries.length - 1];
+    if (unit === "" || entries.some(e => e.amount.unit !== unit))
+        return null;
+    const totals = entries.filter(e => TOTAL.test(e.name));
+    if (totals.length > 1 || totals.length === 1 && totals[0] !== last)
+        return null;
+    const parts = totals.length === 1 ? entries.slice(0, -1) : entries;
+    const most = Math.max(...parts.map(e => e.amount.value)), drawn = totals.length === 0 && unit !== "min" && most > 0 && parts.every(e => e.amount.value >= 0);
+    const sum = Math.round(parts.reduce((s, e) => s + e.amount.value, 0) * 100) / 100;
+    // The one that the heading names ("Quote B is the cheapest"), when it names one alone.
+    const said = " " + Kept.fold(lead ?? "") + " ", named = entries.filter(e => said.includes(" " + Kept.fold(e.name) + " "));
+    return {
+        rows: entries.map(e => ({name: e.name, note: e.note, text: e.amount.text, share: drawn ? e.amount.value / (unit === "%" && most <= 100 ? 100 : most) : -1, total: totals[0] === e, named: named.length === 1 && named[0] === e, minutes: unit === "min" && totals.length === 0 && Number.isInteger(e.amount.value) && e.amount.value >= 1 && e.amount.value <= 180 ? e.amount.value : 0})),
+        sum: totals.length === 0 || parts.length < 2 ? "" : Math.abs(sum - last.amount.value) < 0.005 ? "right" : String(sum),
+        // The unit as it is written, and whether it stands before the number.
+        unit: last.amount.sign,
+        before: last.amount.text.startsWith(last.amount.sign)
+    };
+}
+
+// The cells of a line of a table, null when it is none.
+function _cells(line) {
+    const t = line.trim();
+    return t.length > 2 && t.startsWith("|") && t.endsWith("|") ? t.slice(1, -1).split("|").map(c => c.replace(/\*\*|__|`/g, "").trim()) : null;
+}
+
+// A table: its amounts when its last column holds them, else its lines as rows [{title, cells: [[the head of its column, what it says]]}]; null when it is not one.
+function table(lines, lead) {
+    const all = lines.map(_cells);
+    if (all.length < 3 || all.some(c => c === null || c.length !== all[0].length) || all[0].length < 2 || !all[1].every(c => /^:?-{2,}:?$/.test(c)))
+        return null;
+    const head = all[0], body = all.slice(2);
+    // (a unit that stands once, in the head of its column: "Price (FCFA)")
+    const unit = /\(([^()]+)\)$/.exec(head[head.length - 1]);
+    const figures = amounts(body.map(c => _entry(c[0], c.slice(1, -1).filter(x => x !== "").join(", "), c[c.length - 1])), lead)
+        ?? (unit !== null ? amounts(body.map(c => _entry(c[0], c.slice(1, -1).filter(x => x !== "").join(", "), c[c.length - 1] + " " + unit[1])), lead) : null);
+    return figures !== null ? {figures: figures} : {rows: body.map(c => ({title: c[0], cells: c.slice(1).map((x, i) => [head[i + 1], x]).filter(x => x[1] !== "")}))};
+}
+
+// The blocks of an answer (`parts`) with its amounts and its tables drawn, once it is whole: a block {mark, text} or {mark: "", text: "", figures} or {mark: "", text: "", rows}.
+function drawn(blocks, lead) {
+    const out = [];
+    for (let i = 0; i < blocks.length; i++) {
+        const b = blocks[i];
+        if (b.mark !== "") {
+            let end = i;
+            while (end < blocks.length && blocks[end].mark !== "")
+                end++;
+            const figures = amounts(blocks.slice(i, end).map(x => _line(x.text)), lead);
+            if (figures !== null)
+                out.push({mark: "", text: "", figures: figures});
+            else
+                out.push(...blocks.slice(i, end));
+            i = end - 1;
+            continue;
+        }
+        const lines = b.text.split("\n");
+        let text = [];
+        const say = () => {
+            if (text.length > 0)
+                out.push({mark: "", text: text.join("\n")});
+            text = [];
+        };
+        for (let at = 0; at < lines.length; at++) {
+            let end = at;
+            while (end < lines.length && _cells(lines[end]) !== null)
+                end++;
+            const found = end - at >= 3 ? table(lines.slice(at, end), lead) : null;
+            if (found === null) {
+                text.push(lines[at]);
+                continue;
+            }
+            say();
+            out.push(Object.assign({mark: "", text: ""}, found));
+            at = end - 1;
+        }
+        say();
+    }
+    return out;
+}
+
+// ---- how long it takes -------------------------------------------------------------------------------------------------------------------
+
+// Whether a question is about a wait that a timer can count: how long to cook, to bake, to steep; not how long a journey is.
+function timed(asked) {
+    const t = Kept.fold(asked);
+    return /\b(?:combien de (?:temps|minutes)|how (?:long|many minutes)|cui(?:re|sson|t)|infuse|infuser|infusion|bake|boil|cook|steep|brew|minuteur|timer)\b/.test(t)
+        && !/\b(?:trajet|route|voyage|voiture|train|avion|vol|bus|marche|pied|aller|arriver|travel|trip|drive|flight|fly|walk|get to|journey|ride)\b/.test(t);
+}
+
+// The minutes that an answer says in its sentences, each once, three at most; none of a range ("3 to 4 minutes": which one is the person's to say) and none when there are more.
+function minutes(blocks) {
+    const out = [];
+    for (const b of blocks) {
+        const found = /(\d+ ?(?:-|\u2013|\u00e0|a|to|ou|or|et|and) ?)?\b(\d{1,3}) ?(?:minutes?|mins?|mn)\b/gi;
+        for (let m = found.exec(b.text); m !== null; m = found.exec(b.text)) {
+            const n = Number(m[2]);
+            if (m[1] === undefined && n >= 1 && n <= 180 && !out.includes(n))
+                out.push(n);
+        }
+    }
+    return out.length <= 3 ? out : [];
 }
 
 // ---- before anything is asked ----------------------------------------------------------------------------------------------------------------
