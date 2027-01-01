@@ -171,7 +171,8 @@ if [[ $mode == nested ]]; then
   if ! vs_session en; then report all "NOT VERIFIED" "(the nested session did not start)"; finish; fi
   vs_ipc search open "" >/dev/null
   vs_sleep 1
-  terms=(alpha report invoice 4711 holiday notes-9 draft photo budget "archive 99")
+  # In this order no term has a file of the one before it: those would be there with the key (Search.qml, keepFiles), with no time to measure.
+  terms=(alpha report invoice holiday draft photo budget notes-9 4711 "archive 99")
   for ((r = 0; r < searches; r++)); do
     # Another query each time, as a person does: the same one twice is no search.
     vs_ipc search query "${terms[r % ${#terms[@]}]}" >/dev/null

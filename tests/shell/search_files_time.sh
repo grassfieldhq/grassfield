@@ -5,7 +5,8 @@
 #   2 one line for a typed query that finds files, none for a query replaced at once, that finds none, that nobody typed, or behind a
 #     closed Search; a file only the reading of the whole disk finds says so;
 #   3 the time holds the wait after the key, and the line holds no word of the query;
-#     The probe also checks that a file shows while another source is still to answer, and that the same files are drawn once;
+#     The probe also checks that a file shows while another source is still to answer, that the same files are drawn once, and that the
+#     files which answer the new words too stay on the screen from one key to the next, a search whose words grew going on;
 #   4 scripts/gates/p4-search-latency.sh reads these very lines.
 # Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
@@ -32,7 +33,7 @@ cat >"$tmp/bin/localsearch" <<EOF
 case "\$*" in *" three") sleep 1 && echo "file://$tmp/files/1/minutes.txt" ;; *) exit 1 ;; esac
 EOF
 chmod +x "$tmp/bin/localsearch"
-touch "$tmp/files/1/minutes.txt" "$tmp/files/report one.txt" "$tmp/files/report two.txt" "$tmp/files/1/report three.txt" "$tmp/files/1/2/3/4/5/6/7/8/9/deepnote.txt"
+touch "$tmp/files/1/minutes.txt" "$tmp/files/zorblat.txt" "$tmp/files/quux zorblat.txt" "$tmp/files/quux zorblat b.txt" "$tmp/files/report one.txt" "$tmp/files/report two.txt" "$tmp/files/1/report three.txt" "$tmp/files/1/2/3/4/5/6/7/8/9/deepnote.txt"
 for entry in shell/* shell/search/*; do
   case $entry in shell/shell.qml | shell/search | shell/search/SearchPanel.qml) ;; *) ln -s "$root/$entry" "$tmp/cfg/${entry#shell/}" ;; esac
 done
@@ -62,6 +63,8 @@ desc="2 no file found: no line"
 check no_line none
 desc="2 a source that takes its time holds nothing up: the line of the file found by its name ($(step slow))"
 check one slow 1 index
+desc="2 files that were on the screen with the key: no line, but for the two queries that had none"
+check test "$(step kept | grep -c "via index" || true)" = 2
 desc="2 a query nobody typed: no line"
 check no_line untyped
 desc="2 a file only the whole disk holds: the line says so ($(step disk))"
@@ -75,6 +78,6 @@ desc="3 no word of the query in the line"
 check bash -c '! grep -E "keystroke->files" "$1" | grep -qiE "report|deepnote"' _ "$tmp/out"
 desc="4 the gate's tool reads these lines"
 out=$(bash scripts/gates/p4-search-latency.sh --files 0 --limit-ms 100000 --shell-log-files "$tmp/out" --min 1 2>&1) || true
-check grep -q "^P4 files, key to screen: PASS .*n=3 " <<<"$out"
+check grep -q "^P4 files, key to screen: PASS .*n=$(grep -c "keystroke->files .* via index" "$tmp/out") " <<<"$out"
 [[ $fail == 0 ]] || printf '%s\n' "$out"
 exit "$fail"
