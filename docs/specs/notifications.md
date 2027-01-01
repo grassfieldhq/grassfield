@@ -76,7 +76,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   never showed (Calm, alert style None), since the Feed was last open; the clock's accessible name says it. Opening the Feed, or
   clearing the card, takes it away (`Notifications.missed`, in memory only).
 - **Undo**: after a Clear All (the head's or a group's) the head shows Undo beside its name for `notification.undoMs` (10 s, or
-  until the Feed closes); it, or `Ctrl+Z`, brings the cards back as cards of the past. The keyboard follows: from Clear All to
+  until the Feed closes), a capsule as every button of the Feed (`push`; so are Your Day's two: audit of January 2027, VQ-033); it, or
+  `Ctrl+Z`, brings the cards back as cards of the past. The keyboard follows: from Clear All to
   Undo and back.
 - **A repeated alert**: the same sender with the same words while its first banner still stands (one that stays) replaces that
   banner; each keeps its card in the Feed (`Notifications.dropRepeated`).

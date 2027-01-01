@@ -67,6 +67,7 @@ Item {
         id: undo
         objectName: "undoButton"
         visible: root.undoShown
+        push: true // a capsule, as every other button of the Feed (visual audit of January 2027, VQ-033)
         x: headControls.x - width - Tokens.spacingSm
         anchors.verticalCenter: parent.verticalCenter
         text: qsTr("Undo")

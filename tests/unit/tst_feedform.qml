@@ -68,6 +68,19 @@ TestCase {
             verify(feed.indexOf(gone) < 0, gone + " is gone");
     }
 
+    // Visual audit of January 2027, VQ-033: Undo and Your Day's two buttons were rounded rectangles among the Feed's capsules.
+    function test_everyButtonOfTheFeedIsACapsule() {
+        for (const f of ["FeedHead.qml", "FeedDay.qml", "Feed.qml", "NotificationList.qml", "NotificationContent.qml", "Banner.qml"]) {
+            const text = code("shell/notifications/" + f);
+            for (let at = text.search(/(^|[^A-Za-z.])Button \{/); at >= 0;) {
+                const button = block(text.slice(at), "Button {");
+                verify(/\b(push|capsule): true/.test(button), f + ": " + button.slice(0, 120));
+                const next = text.slice(at + 8).search(/(^|[^A-Za-z.])Button \{/);
+                at = next < 0 ? -1 : at + 8 + next;
+            }
+        }
+    }
+
     // The Feed's list clips what stands out of a card: none of its cards has a shadow, the widgets' neither (audit of January 2027, VQ-004).
     function test_noCardOfTheFeedHasAShadowTheListWouldCut() {
         const host = block(code("shell/notifications/Feed.qml"), "WidgetHost {");
