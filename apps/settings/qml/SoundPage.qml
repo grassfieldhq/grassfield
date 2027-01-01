@@ -314,9 +314,9 @@ SettingsPage {
         onTriggered: root.preview(root.alert, alertVolumeRow.rested)
     }
 
-    SettingsGroup {
+    ServiceNote {
         visible: root.answered && !root.available
-        footnote: qsTr("Sound is not available: no audio device answered.")
+        text: qsTr("Sound is not available: no audio device answered.")
     }
 
     SettingsGroup {

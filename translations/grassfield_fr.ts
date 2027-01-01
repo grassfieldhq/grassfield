@@ -10581,6 +10581,10 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>d MMM yyyy</translation>
     </message>
     <message>
+        <source>The date and time cannot be set: the time service does not answer.</source>
+        <translation>La date et l’heure ne peuvent pas être réglées&#xa0;: le service de l’heure ne répond pas.</translation>
+    </message>
+    <message>
         <source>h:mm:ss AP</source>
         <translation>h:mm:ss AP</translation>
     </message>

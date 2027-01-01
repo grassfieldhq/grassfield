@@ -205,15 +205,18 @@ SettingsPage {
         }
     }
 
+    ServiceNote {
+        visible: root.answered && !root.available
+        text: qsTr("VPN is not available: the network service does not answer.")
+    }
+
+    // Nothing about a list that could not be read (audit 2, A2a-11).
     SettingsGroup {
         objectName: "vpnEmpty"
-        visible: vpnModel.count === 0
-        footnote: root.answered && !root.available ? qsTr("VPN is not available: the network service does not answer.")
-            : root.answered ? qsTr("Your company, your school or your VPN service gives you a file: .conf for WireGuard, .ovpn for OpenVPN.") : ""
+        visible: vpnModel.count === 0 && (!root.answered || root.available)
+        footnote: root.answered ? qsTr("Your company, your school or your VPN service gives you a file: .conf for WireGuard, .ovpn for OpenVPN.") : ""
 
         EmptyListRow {
-            // Nothing about a list that could not be read (audit 2, A2a-11).
-            visible: !root.answered || root.available
             text: root.answered ? qsTr("No VPN configurations") : qsTr("Looking for VPN configurations…")
         }
     }

@@ -244,9 +244,9 @@ SettingsPage {
 
     Component.onCompleted: root.refresh()
 
-    SettingsGroup {
+    ServiceNote {
         visible: root.answered && !root.available
-        footnote: qsTr("Printing is not available: the printing service does not answer.")
+        text: qsTr("Printing is not available: the printing service does not answer.")
     }
 
     SettingsGroup {

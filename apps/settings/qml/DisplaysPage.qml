@@ -549,9 +549,9 @@ SettingsPage {
         onPicked: name => root.selected = name
     }
 
-    SettingsGroup {
+    ServiceNote {
         visible: root.answered && root.monitors.length === 0
-        footnote: qsTr("Display settings are not available: the Grassfield shell has not described the displays.")
+        text: qsTr("Display settings are not available: the Grassfield shell has not described the displays.")
     }
 
     // With several displays, "Use as" is the first of the selected display's settings. The main display holds the

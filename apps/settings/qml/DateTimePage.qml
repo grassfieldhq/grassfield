@@ -22,6 +22,7 @@ SettingsPage {
     title: qsTr("Date & Time")
 
     property var time: null
+    property bool answered: false
     property var zones: []
     // When the state was read (Date.now()): the clock runs on from timedate1's time.
     property real readAt: 0
@@ -75,6 +76,7 @@ SettingsPage {
         function onFinished(tag: string, ok: bool, output: string): void {
             if (tag === "time.state") {
                 root.time = ok ? General.parseTime(output) : null;
+                root.answered = true;
                 root.readAt = Date.now();
                 root.now = root.readAt;
             } else if (tag === "time.zones") {
@@ -97,6 +99,11 @@ SettingsPage {
         repeat: true
         running: root.visible && root.pending === ""
         onTriggered: root.system.queryBus("time.state", "time.state")
+    }
+
+    ServiceNote {
+        visible: root.answered && root.time === null
+        text: qsTr("The date and time cannot be set: the time service does not answer.")
     }
 
     SettingsGroup {

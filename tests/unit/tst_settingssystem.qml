@@ -544,7 +544,7 @@ TestCase {
         compare(comp.status, Component.Ready, comp.errorString());
         const props = {backend: t.backend, system: t.service, width: 700, height: 900};
         // The pages that also write settings (Sound's effects) get a stand-in for the ConfigStore.
-        if (file === "SoundPage.qml") {
+        if (file === "SoundPage.qml" || file === "DateTimePage.qml") {
             t.store = createTemporaryObject(fakeStore, testCase);
             props.store = t.store;
         }
@@ -993,6 +993,34 @@ TestCase {
         compare(t.backend.actions.length + t.backend.busActions.length, 0, "reading changes nothing");
     }
 
+    // A service that is not there is said one way in every pane: ServiceNote, at the head of the column (audit of January 2027, VQ-014, VQ-022,
+    // VQ-023: a footnote under an empty group, a line in a box or nothing).
+    function pageSource(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        return xhr.responseText;
+    }
+
+    function test_aMissingServiceIsSaidTheSameWay_data() {
+        return ["NetworkPage", "WifiPage", "BluetoothPage", "VpnPage", "SoundPage", "PrintersPage", "DisplaysPage", "FingerprintPage", "BatteryPage", "DateTimePage"].map(p => ({tag: p}));
+    }
+
+    function test_aMissingServiceIsSaidTheSameWay(data) {
+        const text = pageSource("apps/settings/qml/" + data.tag + ".qml");
+        verify(/^    ServiceNote \{/m.test(text), "the one form");
+        verify(!/footnote: root\.answered && !root\./.test(text) && !/hardware was found."\) : ""/.test(text), "not a footnote");
+    }
+
+    function test_dateAndTimeSayTheServiceIsNotThere() {
+        const t = makeService(false);
+        const page = openPage("DateTimePage.qml", t);
+        const note = findChild(page, "", i => i.text === "The date and time cannot be set: the time service does not answer.");
+        verify(note && !note.visible, "nothing before the answer");
+        t.backend.finished("time.state", false, "");
+        verify(note.visible);
+    }
+
     function test_vpnPageSwitchesThroughDBus() {
         const t = makeService(false);
         const page = openPage("VpnPage.qml", t);
@@ -1012,13 +1040,13 @@ TestCase {
         compare(row.subtitle, "VPN · Changing…");
         t.backend.finished("vpn.act", true, "");
         compare(page.pending, "");
-        // NetworkManager not answering: the empty group says so.
+        // NetworkManager not answering: the pane says so, without an empty box (audit of January 2027, VQ-022).
         t.backend.finished("vpn.state", false, "");
         verify(!page.available);
         verify(page.answered);
-        compare(empty.footnote, "VPN is not available: the network service does not answer.");
+        verify(findChild(page, "", i => i.text === "VPN is not available: the network service does not answer." && i.leading === true && i.visible));
         // Nothing is said about a list that could not be read (A2a-11), and nothing can be added.
-        verify(!findChild(empty, "", i => i.text === "No VPN configurations").visible);
+        verify(!empty.visible);
         const add = findChild(page, "", i => i.objectName === "vpnAdd");
         verify(!add.visible);
         // None yet: what to add, and the button.

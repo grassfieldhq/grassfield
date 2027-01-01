@@ -343,10 +343,12 @@ SettingsPage {
         }
     }
 
-    SettingsGroup {
-        footnote: root.answered && !root.available ? qsTr("Wi-Fi is not available: the network service does not answer.")
-            : root.available && root.device === null ? qsTr("No Wi-Fi hardware was found.") : ""
+    ServiceNote {
+        visible: root.answered && (!root.available || root.device === null)
+        text: root.available ? qsTr("No Wi-Fi hardware was found.") : qsTr("Wi-Fi is not available: the network service does not answer.")
+    }
 
+    SettingsGroup {
         SettingsRow {
             title: qsTr("Wi-Fi")
             symbol: "wifi-3"
