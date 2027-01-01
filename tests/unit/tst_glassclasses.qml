@@ -124,7 +124,7 @@ TestCase {
             // The weather location, About This Wallpaper, the tiling suggestions, Emoji & Characters, the Viewer's Info and the
             // colour well draw the one popover too (UI audit of 2026-12-12, K6; test_thePopoversAreThePopover in tst_popover).
             {tag: "popover", path: "ui/Grassfield/Ui/Popover.qml", classes: ["panel"], elevation: "menu"},
-            {tag: "Dock folder", path: "shell/overlay/StackPopup.qml", classes: ["panel"]},
+            {tag: "Dock folder", path: "shell/overlay/StackPopup.qml", classes: []},
             {tag: "sound menu", path: "shell/overlay/VolumeMenu.qml", classes: ["menu"]},
             {tag: "layout menu", path: "shell/overlay/TilingPopover.qml", classes: ["menu"]},
             {tag: "tiling suggestions", path: "shell/overlay/TilingSuggestions.qml", classes: []},
@@ -164,15 +164,17 @@ TestCase {
         const text = source(data.path);
         const all = text.match(/\bMaterial \{/g) ?? [];
         const classes = [];
-        const re = /\bMaterial \{[^}]*?mistClass: "(\w+)"/g;
+        // Popover takes its class and elevation from its host; its own are the defaults.
+        const ownOf = name => (text.match(new RegExp("property string " + name + ": \"(\\w+)\"")) ?? [])[1];
+        const re = /\bMaterial \{[^}]*?mistClass: (?:"(\w+)"|root\.mistClass)/g;
         let m;
         while ((m = re.exec(text)) !== null)
-            classes.push(m[1]);
+            classes.push(m[1] ?? ownOf("mistClass"));
         compare(classes.length, all.length, "every Material in " + data.path + " has a Mist class");
         compare(classes, data.classes);
         verify(text.indexOf("glassClass") < 0, data.path + " names no glass class");
         if (data.elevation !== undefined)
-            verify(new RegExp("\\bMaterial \\{[^}]*?elevation: \"" + data.elevation + "\"").test(text), data.path + ": the " + data.elevation + " elevation");
+            verify(new RegExp("\\bMaterial \\{[^}]*?elevation: \"" + data.elevation + "\"").test(text) || (ownOf("elevation") === data.elevation && /\bMaterial \{[^}]*?elevation: root\.elevation/.test(text)), data.path + ": the " + data.elevation + " elevation");
     }
 
     // Lot 6 (R12): the security process draws Mist too. Its sheets, their notices and the safe mode alert are the panel class
@@ -318,8 +320,9 @@ TestCase {
         }
     }
 
-    // A menu is the menu class with a menu's elevation (docs/design-system.md sections 7 and 12.6), and shows its Mist to its tail.
-    function test_aMenuShowsItsMistToItsTail() {
+    // A menu is the menu class with a menu's elevation (docs/design-system.md sections 7 and 12.6). Its host can draw its Mist in one
+    // shape with a tail instead (the Dock's menu, tst_popover).
+    function test_aMenuIsTheMenuClass() {
         const menu = createTemporaryObject(menuComponent, tc);
         verify(menu !== null);
         const body = materialOf(menu);
@@ -327,10 +330,9 @@ TestCase {
         compare(body.elevation, "menu");
         compare(body.shadowMargin, Tokens.shadowMenuBlur + Tokens.shadowMenuOffsetY);
         compare(body.radius, Tokens.radiusMenu);
-        verify(Qt.colorEqual(menu.glassFill, body.fillColor));
-        Appearance.increaseContrast = true;
-        verify(Qt.colorEqual(menu.glassFill, body.fillColor));
-        verify(Qt.color(menu.glassFill).a >= Tokens.mistClassMenuLight - 0.005);
+        verify(menu.surfaceDrawn && body.visible);
+        menu.surfaceDrawn = false;
+        verify(!body.visible, "nothing drawn twice under the host's shape");
     }
 
     function test_aCloseCapsuleFollowsTheSettings() {

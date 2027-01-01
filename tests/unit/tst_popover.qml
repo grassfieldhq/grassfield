@@ -7,6 +7,20 @@ import Grassfield.Ui
 // body's own Mist.
 TestCase {
     id: tc
+
+    Component {
+        id: dockMenuShape
+
+        Popover {
+            width: 200
+            height: 100
+            mistClass: "menu"
+            radius: Tokens.radiusMenu
+            tailBase: Tokens.dockMenuTailWidth
+            tailDepth: Tokens.dockMenuTailHeight
+            tailEdge: "bottom"
+        }
+    }
     name: "Popover"
     width: 400
     height: 400
@@ -61,6 +75,17 @@ TestCase {
         compare(Tokens.popoverTailWidth, 19);
         compare(Tokens.popoverTailHeight, 13);
         compare(Tokens.dockMenuTailWidth, Tokens.popoverTailWidth, "the Dock menu's tail is this one");
+    }
+
+    // The Dock's menu and its folder panel have their own class, elevation and corner, and the one tail (audit of January 2027, VQ-007).
+    function test_anotherSurfaceWithATail() {
+        const menu = createTemporaryObject(dockMenuShape, tc);
+        compare(menu.body.mistClass, "menu");
+        compare(menu.body.radius, Tokens.radiusMenu);
+        verify(!menu.body.fillEnabled && !menu.body.borderEnabled, "the one shape fills and edges the body");
+        verify(menu.outline.visible && menu.tail.visible);
+        verify(menu.outlinePath(0, false).indexOf("A " + Tokens.radiusMenu + " ") > 0, "the menu's corner");
+        compare(menu.tail.y + menu.tail.height, menu.height + menu.tailHeight, "the tail under the menu");
     }
 
     function test_theContentIsAbove() {

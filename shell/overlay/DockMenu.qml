@@ -2,7 +2,6 @@ import qs.platform
 import qs.lib
 import qs.services
 import QtQuick
-import QtQuick.Shapes
 import QtQuick.Window
 import Quickshell
 import Quickshell.Io
@@ -233,77 +232,29 @@ PopupMenu {
 
     onCloseRequested: Popups.close()
 
-    // Tail pointing at the icon (reference: rounded panel with a tail on the shelf side). The Overlay centres the menu on
-    // the icon and keeps it Tokens.panelPopupMargin inside the window: the tail follows the icon when that clamps it.
-    // Each tail overlaps the menu by one device pixel only, the body's rim it has to cover: it overlapped by a logical
-    // pixel (1.25 device pixels at 1.25), a band where the tail's glass lay over the body's and the tint doubled (LOW, UI
-    // audit 2026-11-05).
-    readonly property real tailSeam: PixelGrid.hairline(root.pixelRatio)
+    // The menu and its tail in one shape (Popover): one fill, one edge that runs on round the tail. The tail points at the icon: the
+    // Overlay centres the menu on it and keeps it Tokens.panelPopupMargin inside the window, so the tail follows the icon when that
+    // clamps the menu. It was a triangle laid on the menu's edge, without an edge of its own (audit of January 2027, VQ-007).
+    readonly property string tailEdge: ({above: "bottom", rightOf: "left", leftOf: "right"})[Popups.align] ?? "none"
+    readonly property real originX: Math.max(Tokens.panelPopupMargin, Math.min(root.Window.width - root.width - Tokens.panelPopupMargin, Popups.anchorX - root.width / 2))
+    readonly property real originY: Math.max(0, Math.min(root.Window.height - root.height - Tokens.panelPopupMargin, Popups.anchorY - root.height / 2))
+    surfaceDrawn: root.tailEdge === "none"
 
-    Shape {
-        visible: Popups.align === "above"
-        readonly property real menuX: Math.max(Tokens.panelPopupMargin, Math.min(root.Window.width - root.width - Tokens.panelPopupMargin, Popups.anchorX - root.width / 2))
-        readonly property real tipX: Math.max(Tokens.radiusMenu + Tokens.dockMenuTailWidth / 2, Math.min(root.width - Tokens.radiusMenu - Tokens.dockMenuTailWidth / 2, Popups.anchorX - menuX))
-        x: tipX - Tokens.dockMenuTailWidth / 2
-        y: root.height - root.tailSeam
-        width: Tokens.dockMenuTailWidth
-        height: Tokens.dockMenuTailHeight + root.tailSeam
-        preferredRendererType: Shape.CurveRenderer
-        Accessible.ignored: true
+    // For the Overlay's blur region.
+    readonly property alias tail: shape.tail
 
-        ShapePath {
-            strokeWidth: 0
-            fillColor: root.glassFill // the menu's own glass (ADR-0039 step 22)
-            startX: 0
-            startY: 0
-            PathLine {
-                x: Tokens.dockMenuTailWidth
-                y: 0
-            }
-            PathLine {
-                x: Tokens.dockMenuTailWidth / 2
-                y: Tokens.dockMenuTailHeight + root.tailSeam
-            }
-            PathLine {
-                x: 0
-                y: 0
-            }
-        }
-    }
-
-    // The same tail on the side of the menu that faces a Dock on the left ("rightOf": the menu is right of the shelf, the tail
-    // points left) or right edge ("leftOf"). The Overlay centres the menu on the icon along the edge.
-    Shape {
-        id: sideTail
-        readonly property bool facingLeft: Popups.align === "rightOf"
-        visible: facingLeft || Popups.align === "leftOf"
-        readonly property real menuY: Math.max(0, Math.min(root.Window.height - root.height - Tokens.panelPopupMargin, Popups.anchorY - root.height / 2))
-        readonly property real tipY: Math.max(Tokens.radiusMenu + Tokens.dockMenuTailWidth / 2, Math.min(root.height - Tokens.radiusMenu - Tokens.dockMenuTailWidth / 2, Popups.anchorY - menuY))
-        x: facingLeft ? -Tokens.dockMenuTailHeight : root.width - root.tailSeam
-        y: tipY - Tokens.dockMenuTailWidth / 2
-        width: Tokens.dockMenuTailHeight + root.tailSeam
-        height: Tokens.dockMenuTailWidth
-        preferredRendererType: Shape.CurveRenderer
-        Accessible.ignored: true
-
-        ShapePath {
-            strokeWidth: 0
-            fillColor: root.glassFill // the menu's own glass (ADR-0039 step 22)
-            startX: sideTail.facingLeft ? Tokens.dockMenuTailHeight + root.tailSeam : 0
-            startY: 0
-            PathLine {
-                x: sideTail.facingLeft ? Tokens.dockMenuTailHeight + root.tailSeam : 0
-                y: Tokens.dockMenuTailWidth
-            }
-            PathLine {
-                x: sideTail.facingLeft ? 0 : Tokens.dockMenuTailHeight + root.tailSeam
-                y: Tokens.dockMenuTailWidth / 2
-            }
-            PathLine {
-                x: sideTail.facingLeft ? Tokens.dockMenuTailHeight + root.tailSeam : 0
-                y: 0
-            }
-        }
+    Popover {
+        id: shape
+        objectName: "dockMenuShape"
+        z: -1
+        anchors.fill: parent
+        visible: !root.surfaceDrawn
+        mistClass: "menu"
+        radius: Tokens.radiusMenu
+        tailBase: Tokens.dockMenuTailWidth
+        tailDepth: Tokens.dockMenuTailHeight
+        tailEdge: root.tailEdge
+        tailAt: root.tailEdge === "bottom" ? Popups.anchorX - root.originX : Popups.anchorY - root.originY
     }
 
     Component.onCompleted: {

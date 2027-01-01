@@ -149,7 +149,9 @@ TestCase {
     function test_theBlurTakesThePopoversTail() {
         const overlay = source("shell/overlay/Overlay.qml");
         const region = overlay.slice(overlay.indexOf("id: blurRegion"), overlay.indexOf("HoverHandler {", overlay.indexOf("id: blurRegion")));
-        verify(region.indexOf("item: (holder.item as OngoingPopover)?.tail ?? null") >= 0, region);
+        verify(region.indexOf("item: (holder.item as OngoingPopover)?.tail ?? (holder.item as DockMenu)?.tail ?? (holder.item as StackPopup)?.tail ?? null") >= 0, region);
+        verify(source("shell/overlay/DockMenu.qml").indexOf("readonly property alias tail: shape.tail") >= 0);
+        verify(source("shell/overlay/StackPopup.qml").indexOf("readonly property alias tail: panel.tail") >= 0);
         const popover = source("shell/overlay/OngoingPopover.qml");
         verify(popover.indexOf("readonly property alias tail: popover.tail") >= 0);
         verify(popover.indexOf("tailEdge: \"top\"") >= 0, "the tail points up at the bar item");

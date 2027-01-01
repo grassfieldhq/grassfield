@@ -192,15 +192,16 @@ TestCase {
     // in window coordinates, measured again when the host moves the popup; the Overlay blurs behind it in every view.
     function test_theStackOpensInAMistPanel() {
         const popup = source("shell/overlay/StackPopup.qml");
-        const start = popup.indexOf("Material {");
-        verify(start >= 0, "the panel's Material");
+        const start = popup.indexOf("Popover {");
+        verify(start >= 0, "the panel and its tail in one shape");
         const block = popup.slice(start, popup.indexOf("}", start));
         verify(block.indexOf('mistClass: "panel"') >= 0, "Mist, panel class: " + block);
         verify(block.indexOf("radius: Tokens.radiusPanel") >= 0, "a panel's corner: " + block);
         verify(block.indexOf("glassClass") < 0, "no glass class: " + block);
-        compare(popup.split("Material {").length - 1, 1, "one surface");
-        verify(popup.indexOf("Qt.callLater(panel.measureRect)") >= 0, "the grain follows the host's placement");
-        verify(popup.indexOf("fillColor: panel.fillColor") >= 0, "the tail is the panel's own tint");
+        compare(popup.split("Popover {").length - 1, 1, "one surface");
+        verify(popup.indexOf("Material {") < 0 && popup.indexOf("Shape {") < 0, "nothing drawn beside it");
+        verify(popup.indexOf("Qt.callLater(panel.body.measureRect)") >= 0, "the grain follows the host's placement");
+        verify(block.indexOf('tailEdge: root.align === "above" ? "bottom" : "none"') >= 0, "the tail points at the tile: " + block);
         const overlay = source("shell/overlay/Overlay.qml");
         const line = overlay.slice(overlay.indexOf("BackgroundEffect.blurRegion:"), overlay.indexOf("\n", overlay.indexOf("BackgroundEffect.blurRegion:")));
         verify(line.indexOf("dockstack") < 0 && line.indexOf("StackPopup") < 0, "no view of the stack goes without blur: " + line);

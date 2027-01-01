@@ -350,9 +350,10 @@ Variants {
             }
 
             // A popover's tail beside its body (Grassfield.Ui's Popover, docs/design-system.md section 12.10: the host's blur
-            // region takes `radius` and the tail): the In Progress popover's, pointing up at its bar item.
+            // region takes `radius` and the tail): the In Progress popover's, pointing up at its bar item, and those of the Dock's menu
+            // and folder panel, pointing at their tile.
             Region {
-                item: (holder.item as OngoingPopover)?.tail ?? null
+                item: (holder.item as OngoingPopover)?.tail ?? (holder.item as DockMenu)?.tail ?? (holder.item as StackPopup)?.tail ?? null
             }
         }
 

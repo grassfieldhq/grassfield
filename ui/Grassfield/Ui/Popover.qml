@@ -26,8 +26,13 @@ Item {
     // the text under it never shows through (AlertFrame's `paper`, section 12.10).
     property bool paper: false
 
-    // The body's corner, for the host's blur region.
-    readonly property real radius: Tokens.radiusPopover
+    // A popover's Mist class, elevation, corner (the host's blur region takes it) and tail, or those of the other surfaces with a
+    // tail: the Dock's menu and its folder panel.
+    property string mistClass: "panel"
+    property string elevation: "menu"
+    property real radius: Tokens.radiusPopover
+    property real tailBase: Tokens.popoverTailWidth
+    property real tailDepth: Tokens.popoverTailHeight
     // The body (a Material), the tail's box and the one shape, for the host's blur region and for tests.
     readonly property alias body: body
     readonly property alias tail: tail
@@ -42,8 +47,8 @@ Item {
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     readonly property real seam: PixelGrid.hairline(root.pixelRatio)
     // The tail's size in whole device pixels (19 x 13 is 23.75 x 16.25 at 1.25): its tip and its base ends land on pixel edges.
-    readonly property real tailWidth: PixelGrid.snap(Tokens.popoverTailWidth, root.pixelRatio)
-    readonly property real tailHeight: PixelGrid.snap(Tokens.popoverTailHeight, root.pixelRatio)
+    readonly property real tailWidth: PixelGrid.snap(root.tailBase, root.pixelRatio)
+    readonly property real tailHeight: PixelGrid.snap(root.tailDepth, root.pixelRatio)
     readonly property real tailTip: Math.max(root.radius + root.tailWidth / 2,
                                              Math.min(root.edgeLength - root.radius - root.tailWidth / 2, root.tailAt))
     // Where the tail's base starts along its edge, on the device grid and still clear of both corners.
@@ -94,8 +99,8 @@ Item {
         id: body
         objectName: "popoverBody"
         anchors.fill: parent
-        mistClass: "panel"
-        elevation: "menu"
+        mistClass: root.mistClass
+        elevation: root.elevation
         radius: root.radius
         // With a tail or over paper the one shape fills and edges the body (and rims it when the tail is on top).
         fillEnabled: !root.drawsShape

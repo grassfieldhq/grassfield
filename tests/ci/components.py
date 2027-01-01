@@ -28,12 +28,7 @@ TAIL_OWNERS = ("ui/Grassfield/Ui/Popover.qml",)
 FIELD_OWNERS = ("ui/Grassfield/Ui/TextField.qml", "ui/Grassfield/Ui/TextArea.qml", "ui/Grassfield/Ui/SearchField.qml",
                 "ui/Grassfield/Ui/PasswordField.qml", "ui/Grassfield/Ui/SpinBox.qml")
 ALLOWED_TAILS = {
-    "shell/overlay/DockMenu.qml": "a menu of the menu class (section 12.6), not a popover: its tail is the Dock menu's, the "
-                                  "drawing Popover's tail took its size from (tst_popover pins the two widths together)",
     "ui/Grassfield/Ui/Tooltip.qml": "a tooltip's pointer under the Dock's label, not a popover",
-    "shell/overlay/StackPopup.qml": "the Dock stack is a Mist panel of the panel class with a panel's elevation (R-4.2.3), not a "
-                                    "popover: on Popover it would take the menu's elevation and shadow; to be judged in session "
-                                    "(docs/design-system.md section 16.3, Dock)",
 }
 ALLOWED_FIELDS = {
     "apps/screenshot/qml/AnnotationLayer.qml": "the text typed on the picture is the annotation itself, drawn in the "
