@@ -71,7 +71,7 @@ TestCase {
     }
 
     function test_twelveHoursWithoutAmPm(data) {
-        compare(Qt.formatTime(data.at, ClockHours.hour12(data.pattern, data.at.getHours())), data.want);
+        compare(ClockHours.timeText(data.at, data.pattern), data.want);
     }
 
     Component {
@@ -91,7 +91,7 @@ TestCase {
     // Every clock whose pattern may have no AM/PM.
     function test_theClocksWithoutAmPm() {
         for (const file of ["ui/Grassfield/Ui/LockClock.qml", "shell/menubar/MenuBar.qml", "shell/saver/SaverView.qml", "apps/settings/qml/SaverThumbnail.qml"])
-            verify(/Qt\.formatTime\([^\n]*ClockHours\.hour12\(/.test(read(file)), file);
+            verify(/ClockHours\.timeText\(/.test(read(file)), file);
     }
 
     function test_theSurfacesAskAppearance() {

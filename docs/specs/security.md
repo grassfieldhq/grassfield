@@ -2414,7 +2414,7 @@ goes through the security review (R12), visual ones included.
 - **12 or 24 h, and the name** (UI audit 2026-12-09, 5.9; R12). The lock's clock takes its 12 or 24 h from the menu bar
   clock's own setting (`menubar.clockHours`: "12", "24", or "auto", the locale's short time format, as the menu bar reads
   it): `Lock.qml` passes `Settings.menubarClockHours` (read-only, as `lock.showUser`) to `LockView.clockHours`, which gives
-  it to `LockClock.hours` (`LockFace.clockFormat(localeFormat, hours)`, then `ClockHours.hour12`: Qt writes a 12-hour pattern
+  it to `LockClock.hours` (`LockFace.clockFormat(localeFormat, hours)`, then `ClockHours.timeText`: Qt writes a 12-hour pattern
   without AM/PM in 24 hours, audit of January 2027, VQ-029); the lock's own form stays (no AM/PM, no leading zero). The login screen has no user settings and keeps "auto". An account without a full name shows its login name and
   the initials from it (`LockFace.accountName`, `AccountPicture.loginName`, `LockView.loginName`): `Lock.qml`'s display
   login is USER, else LOGNAME, else the `/etc/passwd` account whose home is HOME (`LockMachine.loginForHome`, read with the

@@ -815,7 +815,7 @@ Scope {
                 else if (kind === "date")
                     dateText = Qt.locale().toString(d, ClockFormat.orderDate(qsTr("MMM d"), monthFirst));
                 const pattern = ClockFormat.timePattern(Qt.locale().timeFormat(Locale.ShortFormat), Settings.menubarClockHours, Settings.menubarClockShowSeconds, Settings.menubarClockShowAmPm);
-                const t = Qt.formatTime(d, ClockHours.hour12(pattern, d.getHours()));
+                const t = ClockHours.timeText(d, pattern);
                 return {date: dateText, time: t};
             }
             readonly property var clockShownParts: clockParts(clockForm)

@@ -17,7 +17,7 @@ Item {
     property string choice: "artwork"
 
     readonly property date now: new Date()
-    readonly property string time: Qt.formatTime(root.now, ClockHours.hour12(LockFace.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat), Appearance.clockHours), root.now.getHours()))
+    readonly property string time: ClockHours.timeText(root.now, LockFace.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat), Appearance.clockHours))
 
     // The time as the saver draws it: the heading face's clock role (ClockText, R-5.3.2), at the thumbnail's scale.
     component Time: ClockText {

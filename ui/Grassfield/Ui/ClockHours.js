@@ -43,3 +43,8 @@ function hour12(pattern, hour) {
         parts[j] = parts[j].replace(/h+/g, function (run) { return run.length > 1 && text.length < 2 ? "0" + text : text; });
     return parts.join("'");
 }
+
+// The time `date` says in `pattern`, for a clock without AM/PM: the one call every such clock makes.
+function timeText(date, pattern) {
+    return Qt.formatTime(date, hour12(pattern, date.getHours()));
+}

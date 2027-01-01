@@ -40,7 +40,7 @@ Column {
     // sideways as it changes (R-5.3.4).
     ClockText {
         anchors.horizontalCenter: parent.horizontalCenter
-        text: Qt.formatTime(root.date, ClockHours.hour12(Face.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat), root.hours), root.date.getHours()))
+        text: ClockHours.timeText(root.date, Face.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat), root.hours))
         color: root.textColor
         Accessible.role: Accessible.StaticText
         Accessible.name: qsTr("Time: %1").arg(text)
