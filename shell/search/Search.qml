@@ -195,6 +195,7 @@ Scope {
         if (!showDocuments) {
             fileTimer.stop();
             cancelFiles();
+            filesFound = [];
             fileHits = [];
             find = null;
         }
@@ -260,6 +261,7 @@ Scope {
         leaveChips();
         fileTimer.stop();
         cancelFiles();
+        filesFound = [];
         fileHits = [];
     }
 
@@ -321,15 +323,18 @@ Scope {
         else
             closeDetails();
         leaveChips();
-        fileHits = [];
+        keepFiles(text.trim());
         filesAnswered = "";
-        filesKeyMs = keyStartMs;
+        // Files that are there with the key itself have no time to measure.
+        filesKeyMs = fileHits.length > 0 ? 0 : keyStartMs;
         filesListed = "";
-        cancelFiles();
+        renewFiles(text.trim());
         const locale = Qt.locale();
         find = showDocuments && filesCommand.length > 0 ? Find.read(text, {now: new Date(), weekStart: locale.firstDayOfWeek % 7, monthFirst: locale.dateFormat(Locale.ShortFormat).startsWith("M"),
             south: Find.south(locale.name)}) : null;
         compute();
+        filesAwaited = true;
+        keptRow = selectedFile();
         if (!naming && !asking && wantsFiles(text.trim()))
             fileTimer.restart();
         else
@@ -920,6 +925,36 @@ Scope {
     // What the running search has found so far, and whether the disk was not read to its end (its 2 s).
     property var filesFound: []
     property bool filesStopped: false
+    // Until these very words have their first answer, the files shown are those the words before had found (keepFiles), and `keptRow` is the
+    // one of them that was chosen for the person ("" when none is, or when they chose another).
+    property bool filesAwaited: false
+    property string keptRow: ""
+
+    // The files found for the words before whose name holds these words too answer them as well: they stay on the screen, in their new
+    // order, while the search runs again (a letter more would take them all away and bring them back a moment later).
+    function keepFiles(q: string): void {
+        filesFound = !naming && !asking ? stillFound(q) : [];
+        // Those that were shown, then as many as one answer holds: a key waits for this.
+        const shown = new Set(fileHits.map(f => f.path));
+        const near = filesFound.filter(f => shown.has(f.path)).concat(filesFound.filter(f => !shown.has(f.path)).slice(0, 5 * Tokens.searchMaxFiles));
+        const byPath = {};
+        for (const f of near)
+            byPath[f.path] = f;
+        fileHits = Ranking.rankFiles(near.map(f => f.path), q, rankingContext(), Tokens.searchMaxFiles).map(p => byPath[p]);
+    }
+
+    function stillFound(q: string): var {
+        const words = Ranking.norm(q);
+        return wantsFiles(q) ? filesFound.filter(f => Files.nameMatches(f.path, words)) : [];
+    }
+
+    function selectedFile(): string {
+        return selected >= 0 && selected < items.length && items[selected].kind === "file" ? items[selected].key : "";
+    }
+
+    function rankingContext(): var {
+        return {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: Date.now()};
+    }
 
     // Whether the file search answers this query (trimmed): two letters, and Settings > Search shows documents.
     function wantsFiles(q: string): bool {
@@ -976,20 +1011,32 @@ Scope {
         const term = query.trim();
         if (!wantsFiles(term))
             return;
-        fileSeq++;
-        filesFound = [];
+        cancelFiles();
+        filesFound = stillFound(term);
         filesStopped = false;
         spawnSearch(fileSeq, term, false);
         startFind();
     }
 
     function cancelFiles(): void {
+        endSearches([]);
+    }
+
+    // For new words. A first search whose words only grew into these (or lost their end) goes on until theirs starts (startFiles): it is the one
+    // that can say something between two keys, and what it finds is read with the new words (filesRead).
+    function renewFiles(q: string): void {
+        endSearches(wantsFiles(q) && !naming && !asking ? liveSearches.filter(p => p.term !== undefined && !p.whole && (q.startsWith(p.term) || p.term.startsWith(q))) : []);
+    }
+
+    function endSearches(but: var): void {
         fileSeq++;
         for (const p of liveSearches) {
-            if (p && p.running)
+            if (but.indexOf(p) >= 0)
+                p.seq = fileSeq;
+            else if (p && p.running)
                 p.running = false;
         }
-        liveSearches = [];
+        liveSearches = but;
         findTimer.stop();
         foundFiles = [];
         findLacks = [];
@@ -1121,7 +1168,7 @@ Scope {
 
     // The files whose name holds the query as it is written, then those of the sentence. `from`: what just answered, for the latency log.
     function mergeFiles(from: string): void {
-        const ctx = {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: Date.now()};
+        const ctx = rankingContext();
         const byPath = {};
         for (const f of filesFound)
             byPath[f.path] = f;
@@ -1134,9 +1181,14 @@ Scope {
         if (from !== "filters" && hits.length > 0 && hits.length === fileHits.length && hits.every((h, i) => h.path === fileHits[i].path && h.dir === fileHits[i].dir && h.stamp === fileHits[i].stamp))
             return;
         fileHits = hits;
+        // The row chosen for the person gives way to the best one until their words have had their first answer; a row they chose stays.
+        const nobodys = keptRow !== "" ? selectedFile() === keptRow : selected < 0;
+        if (nobodys)
+            selected = -1;
         fileHitsOnly = true;
         compute();
         fileHitsOnly = false;
+        keptRow = nobodys && filesAwaited ? selectedFile() : "";
         if (filesKeyMs > 0 && filesListed === "" && items.some(i => i.kind === "file"))
             filesListed = from;
     }
@@ -1163,13 +1215,20 @@ Scope {
             return;
         const t0 = Date.now();
         const known = new Set(filesFound.map(f => f.path));
-        const found = Files.parseFound(part, filesRoot).filter(f => !known.has(f.path));
+        const words = proc.term === query.trim() ? "" : Ranking.norm(query.trim());
+        const found = Files.parseFound(part, filesRoot).filter(f => !known.has(f.path) && (words === "" || Files.nameMatches(f.path, words)));
         if (found.length > 0)
             filesFound = filesFound.concat(found);
-        if (proc.whole)
+        if (proc.whole) {
             proc.reachedEnd = Files.readToTheEnd(part);
-        else if (found.length > 0)
+            return;
+        }
+        if (words === "")
+            filesAwaited = false;
+        if (found.length > 0)
             mergeFound("index", t0);
+        if (!filesAwaited)
+            keptRow = "";
     }
 
     function filesEnded(proc: var): void {
@@ -1179,6 +1238,11 @@ Scope {
             return;
         // What no index knows and the short walk did not reach is read once the first search has ended, to the end of the disk.
         if (!proc.whole) {
+            // The words have changed since: theirs starts in a moment (fileTimer).
+            if (proc.term !== query.trim())
+                return;
+            filesAwaited = false;
+            keptRow = "";
             spawnSearch(proc.seq, proc.term, true);
             return;
         }
