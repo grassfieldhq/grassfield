@@ -24,7 +24,8 @@ FocusScope {
     // The name of the return arrow for assistive technologies (showSubmit): what the arrow does.
     property string submitName: qsTr("Unlock")
     property color textColor: Appearance.colors.text
-    property color placeholderColor: Appearance.colors.textSecondary
+    // The shared field's (TextField): a lighter grey in an app's window, the material's secondary text elsewhere.
+    property color placeholderColor: Appearance.windowSurface && !Appearance.increaseContrast ? Appearance.colors.fieldPlaceholder : Appearance.colors.textSecondary
     // The shared field's fill (FieldFrame.fieldFill: the window paper in the light appearance, the text colour at fillOpacity in
     // the dark one), unless the host gives its own.
     property color fillColor: box.fieldFill

@@ -59,6 +59,11 @@ TestCase {
             accessibleName: "Count"
             onValueModified: tc.modified++
         }
+
+        PasswordField {
+            id: password
+            width: 200
+        }
     }
 
     function init() {
@@ -78,6 +83,19 @@ TestCase {
         compare(field.text, "ab");
         compare(field.Accessible.name, "Name");
         compare(field.Accessible.role, Accessible.EditableText);
+    }
+
+    // One placeholder colour for every field of an app's window (audit of January 2027, VQ-003: the password's was the darker secondary
+    // text beside a lighter one); on the shell's materials it stays the secondary text.
+    function test_thePasswordFieldHasTheSharedPlaceholder() {
+        for (const inWindow of [true, false]) {
+            Appearance.windowSurface = inWindow;
+            verify(Qt.colorEqual(password.placeholderColor, field.placeholderTextColor), "window " + inWindow);
+        }
+        Appearance.windowSurface = false;
+        Appearance.increaseContrast = true;
+        verify(Qt.colorEqual(password.placeholderColor, field.placeholderTextColor), "Increase Contrast");
+        Appearance.increaseContrast = false;
     }
 
     function test_fieldNameFallsBackToThePlaceholder() {
