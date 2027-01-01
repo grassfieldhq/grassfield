@@ -20,7 +20,7 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 
 ## Résultat
 
-38 constats : 0 P0, 0 P1, 16 P2, 22 P3.
+39 constats : 0 P0, 0 P1, 17 P2, 22 P3.
 
 Sur les 222 cases du tableau qui s'appliquent, **86 % sont vérifiées** (190), et **81 % de celles-là étaient tenues**
 (154) avant correction. 37 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
@@ -78,7 +78,7 @@ session.
 | VQ-024 | P3 | **Mots : un même réglage a deux ou trois noms français** : « Mode Avion », « Mode avion », « mode Avion » ; « Mode Économie d'énergie » et « Mode économie d'énergie » ; « US Letter » dans Imprimantes, « Lettre US » à l'impression. | `translations/grassfield_fr.ts` | Un nom par chose. | T C | Corrigé (`e6c2cbba`) |
 | VQ-027 | P3 | **Dans une fenêtre en arrière-plan, la loupe de la barre d'outils reste noire** quand les boutons voisins pâlissent (Fichiers, Activité, Visionneuse, Terminal). | `ui/Grassfield/Ui/SearchField.qml` | Le champ d'une barre d'outils pâlit avec elle. | S C | Corrigé (`f5ffcfc2`) |
 | VQ-032 | P2 | **Une app trop haute pour l'écran a sa barre de titre sous la barre des menus** (1366 × 768) : on ne peut plus ni la déplacer ni la fermer à la souris. Une app GTK 4 dit sa hauteur minimale après son ouverture ; Hyprland l'agrandit autour de son milieu (FR56). | `compositor/src/Tiling.cpp`, `ClientChrome.cpp`, `core/TopClamp.*` | L'extension tient le haut de la fenêtre sous la barre quand la hauteur minimale grandit. | S M | Corrigé (`096d555a`) |
-| VQ-036 | P2 | **Le même mot change de français selon le chemin.** Ouvertes depuis la barre, les Statistiques système disent « CPU » ; ouvertes depuis le menu « … » d'un petit écran, « Processeur », coupé en « Proce… ». Un texte relu pendant le clic d'un contrôle partagé prend la traduction d'un autre fichier : 32 textes du shell peuvent ainsi changer (« En charge » → « Charge », « Dégagé » → « Transparent »). | `ui/i18n/translationloader.h` ; 47 fichiers de `shell/` | Ces textes nomment leur fichier ; `just check-i18n` refuse le prochain qui ne le fait pas. | S C | À corriger |
+| VQ-036 | P2 | **Le même mot change de français selon le chemin.** Ouvertes depuis la barre, les Statistiques système disent « CPU » ; ouvertes depuis le menu « … » d'un petit écran, « Processeur », coupé en « Proce… ». Un texte relu pendant le clic d'un contrôle partagé prend la traduction d'un autre fichier : 32 textes du shell peuvent ainsi changer (« En charge » → « Charge », « Dégagé » → « Transparent »). | `ui/i18n/translationloader.h` ; 47 fichiers de `shell/` | Ces textes nomment leur fichier ; `just check-i18n` refuse le prochain qui ne le fait pas. | S C | Corrigé (`792404b1`) |
 
 ### Shell
 
@@ -96,8 +96,9 @@ session.
 | VQ-030 | P2 | **Recherche, densité Dense : les deux lignes d'un résultat touchent l'anneau de sélection.** La ligne fait 36 px pour 32 px de texte ; à Texte 1,3, le texte déborde. L'icône rétrécit, mais le texte reste où il était : l'écart double. | `ui/tokens/tokens.json` (`search.rowHeight`, `search.rowTextInset`) | Un plancher de densité pour une ligne de deux lignes de texte, et le retrait du texte calculé depuis l'icône. La densité Confort ne change pas. | S M | Corrigé (`d561379d`) |
 | VQ-033 | P3 | **Le Fil : trois boutons à coins peu arrondis** (« Annuler », « Ouvrir la journée », « Résumer… ») parmi des capsules. | `shell/notifications/FeedHead.qml`, `FeedDay.qml` | La forme des autres boutons du Fil. | S C | Corrigé (`c96014ff`) |
 | VQ-035 | P2 | **Le volume recouvre le titre d'une bannière.** La capsule de la barre tombe à la place de la première bannière ; on lit l'une à travers l'autre. L'ancienne carte, elle, faisait descendre les bannières. | `shell/notifications/Banners.qml`, `shell/menubar/MenuBar.qml` | Les bannières descendent sous la capsule, puis remontent. | S | Corrigé (`7b49f269`) |
-| VQ-037 | P3 | **Téléphone comme caméra : le bouton principal n'est pas au bout.** « Nouveau code » puis « Fermer », quand toutes les autres feuilles finissent par l'action. | `shell/overlay/PhoneCameraPanel.qml` | « Fermer » d'abord, l'action au bout. | S C | À corriger |
-| VQ-038 | P3 | **Réglages rapides : « undefined » sous les tuiles** en session de développement, à la place de « dév. : non appliqué ». | `shell/overlay/QuickSettings.qml` (`showDevNote`) | La phrase, quand l'appel n'en donne pas. | S C | À corriger |
+| VQ-037 | P3 | **Téléphone comme caméra : le bouton principal n'est pas au bout.** « Nouveau code » puis « Fermer », quand toutes les autres feuilles finissent par l'action. | `shell/overlay/PhoneCameraPanel.qml` | « Fermer » d'abord, l'action au bout. | S C | Corrigé (`e2ecb360`) |
+| VQ-038 | P3 | **Réglages rapides : « undefined » sous les tuiles** en session de développement, à la place de « dév. : non appliqué ». | `shell/overlay/QuickSettings.qml` (`showDevNote`) | La phrase, quand l'appel n'en donne pas. | S C | Corrigé (`3949148d`) |
+| VQ-039 | P2 | **Dock masquée automatiquement : sa ligne ne se voit plus.** En apparence claire sur le fond de nuit, dès qu'une fenêtre est ouverte, la Dock qui revient trace sa ligne, ses repères et ses séparateurs en vert sombre sur du presque noir. On ne sait plus quelles apps sont ouvertes. Elle ignore ce qu'elle a dessous et suit l'apparence du système. | `shell/dock/Dock.qml` (`wallpaperOnly`) | Regarder si une fenêtre passe vraiment dessous ; sinon, la teinte se règle sur le fond d'écran, comme pour la Dock fixe. | S C | À corriger |
 
 ### Apps
 
