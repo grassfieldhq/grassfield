@@ -29,6 +29,7 @@ excepted).
 Anywhere in the code, outside comments:
   colour      "#rrggbb" in any quotes, Qt.rgba/hsla/hsva/rgb of literal numbers; in a colour binding, a named colour in any
               quotes ("white", "Red"; "transparent" is not a colour)
+  separator   Appearance.colors.separator alone in a colour binding, without Appearance.separatorOpacity (counted as a colour)
   opacity     a literal alpha given to withAlpha(), Qt.alpha() or a computed Qt.rgba/hsla/hsva (not 0 or 1)
 Only QML is read as QML: a handler, a function and an object literal (`{x: 0, y: 24}`) are code and data; their colours and
 alphas are still read. An object under an import alias (`qqc.Button { }`) is QML.
@@ -57,6 +58,9 @@ NAME_KINDS = (
                             r"|[gG]ap$|[tT]hickness$")),
     ("colour", re.compile(r"[cC]olou?r$")),
 )
+# The separator is the text colour: a hairline is it at Appearance.separatorOpacity. Alone, it drew a black frame (white in the dark
+# appearance) where every other one is grey (audit of January 2027, VQ-015).
+RAW_SEPARATOR = re.compile(r"(?<!\()\bAppearance\.colors\.separator\b")
 # Names that end like a measure but hold logic.
 LOGIC = {"stepSize", "pageSize", "batchSize", "cacheSize", "fileSize", "totalSize", "maxSize", "minSize", "historySize",
          "bufferSize", "chunkSize", "fontSizeMode", "fillWidth", "fillHeight"}
@@ -438,6 +442,10 @@ def scan_text(text, strings=frozenset()):
         kind = kind_of(m.group("name"), m.group("type"), strings)
         if not kind:
             continue
+        if kind == "colour":
+            for found in RAW_SEPARATOR.finditer(stmt):
+                line = lines[found.start()] if found.start() < len(lines) else lines[-1]
+                hits.append((line, kind, source[line - 1].strip()[:120]))
         offset = m.start("expr")
         for line, _value in value_hits(tokens_of(m.group("expr"), lines, offset), kind):
             hits.append((line, kind, source[line - 1].strip()[:120]))
@@ -578,6 +586,8 @@ SAMPLES = {
     "phase in radians": ("Item { y: h * (base - amp * Math.sin(phase + 2.0)) }", 0),
     "count of paddings": ("Item { implicitWidth: label.width + (actions.length > 0 ? 4 : 3) * Tokens.storeNoticePadding }", 0),
     "rounded offset": ("Item { width: Math.round(label.implicitWidth + 12) }", 1),
+    "separator alone": ("Rectangle { border.color: open ? Appearance.colors.accent : Appearance.colors.separator }", 1),
+    "separator with its opacity": ("Rectangle { color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity) }", 0),
     "glow alpha": ("GradientStop { color: Qt.alpha(root.art.sun, 0.55) }", 1),
 }
 

@@ -178,7 +178,7 @@ Sheet {
                         radius: Tokens.settingsDisplayRadius
                         color: Appearance.withAlpha(Appearance.colors.accent, Tokens.materialFillOpacity)
                         border.width: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
-                        border.color: Appearance.colors.separator
+                        border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                         activeFocusOnTab: true
                         Accessible.role: Accessible.Button  // button-ok: a display's picture, dragged to arrange
                         Accessible.name: Displays.nameFor(tile.modelData, root.monitors, qsTr("Built-in Display"), qsTr("%1 (%2)", "a display's model (its connector)"))
