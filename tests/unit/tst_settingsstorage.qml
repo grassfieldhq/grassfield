@@ -104,6 +104,19 @@ TestCase {
         return found;
     }
 
+    // A folder has one symbol, Files' (apps/files/src/placesymbols.cpp; R-4.9.2; audit of January 2027, VQ-019).
+    function test_theFoldersHaveFilesSymbols() {
+        const page = make(508).page;
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../apps/files/src/placesymbols.cpp"), false);
+        xhr.send();
+        for (const [id, place] of [["desktop", "Desktop"], ["documents", "Documents"], ["downloads", "Download"], ["pictures", "Pictures"], ["music", "Music"], ["videos", "Movies"]]) {
+            const symbol = new RegExp("QStandardPaths::" + place + "Location:[^\"]*\"([a-z-]+)\"").exec(xhr.responseText.replace(/\/\/.*$/gm, ""));
+            verify(symbol, place);
+            compare(page.glyph(id), symbol[1], id);
+        }
+    }
+
     function make(width) {
         const backend = createTemporaryObject(fakeBackend, testCase);
         const system = createTemporaryObject(serviceComp, testCase, {backend: backend});
