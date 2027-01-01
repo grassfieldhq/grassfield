@@ -129,6 +129,17 @@ TestCase {
         }
     }
 
+    // The surface hands the palette's and the tokens' colours, which are texts: the same rings (audit of January 2027, VQ-028).
+    function test_ringsFromTheTokensTexts() {
+        const min = Tokens.controlFocusRingMinContrast, brand = Tokens.colorBrand;
+        for (const c of [Tokens.colorLight, Tokens.colorDark])
+            compare(DesktopRow.ringColor(c.accentLine, c.materialTint, c.text, min), c.accentLine, "the horizon line's colour holds on the Mist");
+        const artwork = {lumMin: 0.05, lumMax: 0.75};
+        const ring = dim => DesktopRow.windowRing(Tokens.colorLight.accentLine, artwork, dim, brand.surface, brand.forest, min);
+        compare(ring(Tokens.overviewBackdropOpacity), {ring: brand.surface, edge: brand.forest}, "the artwork: two lines");
+        compare(ring(Tokens.overviewBackdropOpacityOpaque), {ring: brand.surface, edge: null}, "nearly black (the Opaque level): one shows");
+    }
+
     // R-8.3: the arrows in the row: Down from a miniature to its name, then out; Up back; Left and Right keep the row.
     function test_theKeyboardRow() {
         compare(DesktopRow.step("thumb", "down", true), {row: "name", leave: false});

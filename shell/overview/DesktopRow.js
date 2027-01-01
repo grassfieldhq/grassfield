@@ -3,11 +3,19 @@
 // The row of named desktops at the top of the Overview (cahier des charges § 6.4 and R-8.3; docs/design-system.md section 12.13).
 // Pure: tests/unit/tst_overviewmotion.qml.
 
-// WCAG contrast ratio of two colours given as {r, g, b} in 0..1 (a QML color reads so).
-function contrast(a, b) {
+// The relative luminance of a colour: a QML color ({r, g, b} in 0..1), or the text of one, which is what a palette or a token gives
+// (Appearance.colors, Tokens.colorBrand: "#27723F"). Read as a color, a text had no luminance at all, so no ratio was ever reached: every ring
+// of the Overview fell back (audit of January 2027, VQ-028).
+function luminance(colour) {
     const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-    const lum = c => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
-    const la = lum(a), lb = lum(b);
+    const part = i => parseInt(colour.slice(-6).substr(i, 2), 16) / 255;
+    const c = typeof colour === "string" ? {r: part(0), g: part(2), b: part(4)} : colour;
+    return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+}
+
+// WCAG contrast ratio of two colours.
+function contrast(a, b) {
+    const la = luminance(a), lb = luminance(b);
     return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
@@ -24,11 +32,10 @@ function ringColor(line, tint, text, min) {
 // appearance's), the two together, the light line and the deep one round it (`edge`, null otherwise): one of them shows on anything
 // (audit of 2026-12-25, A3-34: nearly white on a pale sky, 1.6:1).
 function windowRing(line, span, dim, light, deep, min) {
-    const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     const kept = Math.pow(1 - dim, 2.2);
     const lo = (span ? span.lumMin : 0) * kept, hi = (span ? span.lumMax : 1) * kept;
     const worst = c => {
-        const l = 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+        const l = luminance(c);
         return l > hi ? (l + 0.05) / (hi + 0.05) : l < lo ? (lo + 0.05) / (l + 0.05) : 1;
     };
     if (worst(line) >= min)
