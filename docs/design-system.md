@@ -1870,7 +1870,7 @@ above 1 % alpha, hairlines computed from the screen's integer pixel ratio, a blu
 fades, third-party window grounds taken from the group fill) and lists the rows of this table that it found still open
 although marked fixed (its D2). Its remediation plan is its section 7.
 
-The visual audit of 2027-01-01 (`docs/testing/ui-audit-2027-01.md`) looks at every surface again, for the first time on a real
+The visual audit of 2027-01-01 (`docs/testing/ui-audit-2027-01.md`) looks at most surfaces again, for the first time on a real
 Hyprland session too (a virtual machine: shapes, windows and the real blur, never speed). Its 29 findings are corrected, each
 named in its row by its number (VQ-001 to VQ-029); its table gives, surface by surface, what was seen and what was not.
 

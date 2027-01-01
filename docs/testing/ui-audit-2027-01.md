@@ -138,7 +138,7 @@ constats ont un test qui échouait avant la correction.
 - En sombre, « Supprimer » est d'un rose presque blanc : la couleur du texte de danger de la palette v2 (1er décembre), et le mot le dit.
 - Sur le banc B, avec le flou, un panneau ouvert sur une fenêtre est redessiné pendant une minute : une image y prend 4 à 6 s, et Qt avance une
   animation d'un pas fixe par image. Elle finit : 0 image ensuite, avec le panneau encore ouvert. Rien ne se redessine au repos.
-- Trouvé en passant, hors du visuel : `tests/ci/connect_off.py` échoue sur `main` (une liste de mots dans `shell/jose/Known.js`) et aucune commande ne
+- Trouvé en passant, hors du visuel : `tests/ci/connect_off.py` échoue sur `main` (une liste de mots dans `shell/jose/Known.js`) et ni `just` ni la CI ne
   le lance ; un mutant de `tests/security/mutate_authdialog.sh` ne trouve plus son texte dans `AuthDialogModel.qml`. À corriger à part.
 - Les dossiers bleus : le thème d'icônes de la décision Q-154.
 
@@ -222,8 +222,22 @@ Lu pour trouver nos oublis ; aucune de ces valeurs n'entre dans un jeton.
 
 ## Où on en est
 
-Parties 1 à 9 du mandat faites. Les constats sont tous corrigés, un commit par cause, chacun avec son test. Partie 10 : les captures candidates et
-la fluidité attendent la machine du propriétaire, et la relecture R12 (VQ-002, 003, 027, 029) attend un autre lecteur. La pull request reste en
-brouillon jusque-là.
+**L'audit n'est pas complet.** Les 29 constats sont corrigés, mais tout n'a pas été regardé. Par partie du mandat :
 
-Reprendre par : la relecture R12, puis « Ce que le propriétaire doit regarder ».
+| Partie | Fait | Manque |
+|---|---|---|
+| 1. Inventaire | les surfaces, par groupes | une ligne par surface avec ses états, le banc et le scénario |
+| 2. Fondations | les contrôles existants ; police, symboles, couleurs, espaces et ombres vus à l'écran | la Brume aux trois niveaux sur chaque fond ; `tests/compositor/window_edge.sh` |
+| 3. Composants | la galerie, à cinq échelles, en clair, en sombre et en contraste renforcé | rien |
+| 4. Shell | les surfaces principales | le Dock à gauche et à droite, 1920 × 1080, échelle 2, densité Dense, un scénario pour chaque surface |
+| 5. Apps et Réglages | 52 volets, les apps | les volets dans l'autre apparence ; Messages et Téléphone avec un téléphone ; la Store avec son catalogue |
+| 6. Session et autres | bureau et verrou | connexion, demandes de mot de passe, portail, mises à jour, apps GTK, Qt, Chromium et Firefox |
+| 7. Mouvement | tenu par les tests | rien n'a été regardé image par image |
+| 8. Entre les surfaces | le tableau des apps, les sources publiques | le coût, sur une vraie machine |
+| 9. Corriger | 29 constats sur 29 | rien |
+| 10. Clore | ce document, § 16.3, la liste du propriétaire | la relecture R12, les captures candidates |
+
+La pull request reste en brouillon.
+
+Reprendre par : la partie 6 sur le banc B (connexion, demandes de mot de passe, portail, apps tierces), puis la base des parties 4 et 5 en
+1920 × 1080.
