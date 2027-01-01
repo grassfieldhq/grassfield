@@ -21,21 +21,24 @@ at a time, `StepWords.qml` the words of an action), `shell/menubar/MenuBar.qml` 
 A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a click outside folds it, and it is never over the lock. `jose.panelWidth` wide, as tall as what it holds up to
 `jose.panelMaxHeight` and to the room of the display; past that the conversation scrolls and the last question comes to the top. Highland Mist, the form of every popover of the bar
 (`docs/design-system.md` 12.5). From the top:
-- **Her portrait and her name**, with the name of the model under it when only one can answer. She looks up when the panel opens, leans her head while the microphone is open, looks to one side and to the other while an answer is awaited, nods when a whole
+- **Her portrait and her name**, and under it "Over the internet" while a service answers, or "Through ssh" when another program holds Ollama's port and passes the questions on. Nothing is written there when the answer is made on this
+  computer. She looks up when the panel opens, leans her head while the microphone is open, looks to one side and to the other while an answer is awaited, nods when a whole
   answer is there. A failure, a refusal and a stop move nothing. The line and the words say all of it without her; under Reduce Motion she is still (Q-192; `docs/design-system.md` 12.30).
-- **Who answers**, beside the name when there is a choice: the model of this computer, then Claude and Codex when they are turned on and signed in (`Models.destinations`). The choice is the person's, for the session.
-  **It never goes from this computer to a service without a press on that service** (its name here, or its row in Search), in this session. Without a model of this computer, nobody answers until then, even when one service alone is turned on:
-  the panel shows its name and says that nothing goes there before it is chosen. When the chosen service is gone, the model of this computer answers in its place, the panel says so, and that service does not come back by itself.
-  A Return pressed as the place changes sends nothing (`panel.alertArmMs`).
+- **José answers, whoever stands behind her** (Q-193, ADR-0123 D-13). No word of the panel, of Search or of an answer names a model, a company or its program, and none offers a choice or a setting: that is Settings > José
+  (`jose.answersWith`), which **Open Settings…** opens when what is missing is put right there (`Models.settled`).
+  - **As shipped, this computer answers.** Nothing goes to a service before it was chosen in Settings.
+  - **One answers at a time, and nobody in its place.** When the one that was chosen cannot (signed out, not installed, no model), the panel says "José can’t answer for now. Settings says what she needs." and nothing is sent elsewhere.
+  - **What stays on this computer stays there** whatever was chosen (section 3): a memo or a message, a picture, the measures, the day and the menus go to the model of this computer, or nowhere. "Over the internet" is then not written.
+  - **A change while the panel is open** is said under her name at once; a Return, or a press on Try Again, that was on its way to the other place sends nothing (`panel.alertArmMs`), and the sentence waits in the field.
 - **New Conversation** and **Fold into the Menu Bar**.
-- **The conversation**: each question, the text that went with it by name and number of words, the answer or the list of actions, and under it where it went and "A model can be wrong.".
+- **The conversation**: each question, the text that went with it by name and number of words, the answer or the list of actions, and under the last one "José can be wrong.".
 - **How the last question goes on**, with its buttons, always in view: Stop; then Copy, Paste (into the window the panel opened over, ADR-0034), Try Again; Send; Run, Undo All, Keep….
   None but Stop and Stop Reading answers during the first `panel.alertArmMs` after the first of them changed: a Return, or a click, that was on its way when an answer came, or when its reading ended, presses nothing.
-- **The field**, and under it where the question goes, "On this computer, with llama3.2:3b" or "Sent to Anthropic, with Claude", and how many earlier questions go along.
+- **The field.** That the earlier questions go along with the next one is said in Settings, beside the choice of who answers.
 
 | Case | What happens |
 |---|---|
-| No model, no service | A sentence says what is missing, with Open Settings…, which opens Settings > José. The field cannot be typed in. |
+| Nobody can answer | "José can’t answer for now. Settings says what she needs.", with Open Settings…, which opens Settings > José. The field cannot be typed in. |
 | Return in the field | The question goes, or the actions are asked (section 4). The Return a dictation tool types at the end of its text is not the person's (`Dictation.qml`). |
 | Return in the empty field | The first button, except while an answer is awaited. It is never one that pastes. |
 | Esc | Stops the answer that is being written; else folds the panel. |
@@ -53,8 +56,8 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 
 | Kind | This computer | Claude, Codex | Shown whole first |
 |---|---|---|---|
-| `typed` | yes | when turned on | when the place that sends it does not show it whole |
-| `given`: selected, or read in a file the person named | yes | when turned on | always, for a service (Q-183) |
+| `typed` | yes | when chosen in Settings | when the place that sends it does not show it whole |
+| `given`: selected, or read in a file the person named | yes | when chosen in Settings | always, for a service (Q-183) |
 | `picture`, `measures`, `day` (Your Day, ADR-0116) | yes | never | as `typed` |
 | `menus`: the labels of the menus of the app in front | only when Ollama itself listens | never | — |
 | `own`: messages, notifications, memos | only when Ollama itself listens | never (Q-184) | — |
@@ -217,7 +220,6 @@ model, which changed nothing. The two others found none: "quand passe le plombie
 
 ## 10. Known limits, to be looked at after the 1.0
 - **A shell that starts again** forgets that a password manager was in front, and which text was a password or the person's own: a text selected there before is then a text like any other. A service still gets it only once it was shown whole.
-- **Nobody left to answer**: when the model of this computer is gone, Try Again under an answer that failed does nothing until the person chooses who answers.
 - **A window whose app Hyprland does not name** is not known for a terminal: an answer of several lines can be pasted there, by a press on Paste.
 - **The Return of a dictation tool** is told from the person's for `jose.voiceWriteMs` (20 s) at most when the tool does not say that it has written: for that long, a Return of the person's may do nothing.
 - **Signs that do not show**: `Details.cleanText` keeps U+061C, U+3164 and U+2800, so an answer can hold them. No line with one is pasted in a terminal (`Jose.oneLine`). One rule for the whole shell is being written in another change; José takes it

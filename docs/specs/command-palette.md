@@ -341,15 +341,15 @@ visual tests open it over the fixtures' IPC `search detail`.
 Search offers to put what was typed to a model, and José's panel asks it and shows the answer (`docs/specs/jose.md`). `Ask.js` (pure: the question a query makes, how an
 answer is read), `LocalModel.js` (pure: the request, the answer's lines, its ends), `LocalModel.qml` (the listener's identity, the
 processes), `Models.qml` (the one place that knows the models and the services), `Asking.qml` (one question at a time), `Search.qml` (`mkAsk`, `toJose`).
-- **The row.** Group "Ask José" (José is the name of the system's AI, Q-179; the id stays `ask`), always the last one (Say stands just before it, `docs/specs/say.md`), when Ollama is found and the query has at least 2 characters. Its title is the text that
-  will be sent, word for word; its subtitle is where it goes: "On this computer, with llama3.2:3b". A chip hides it: a chip narrows to
+- **The row.** Group "Ask José" (José is the name of the system's AI, Q-179; the id stays `ask`), always the last one (Say stands just before it, `docs/specs/say.md`), when the one chosen in Settings > José can answer and the query has at least 2 characters. Its title is the text that
+  will be sent, word for word; its subtitle is where it goes: "On this computer", or "Over the internet" with a service chosen in Settings; no model is named (Q-193). A chip hides it: a chip narrows to
   results. When Ollama is found a moment after Search opened, the row joins and the selection does not move.
 - **It is never chosen for the person.** The first result is selected as before; when Ask is the only row, none is. Return right after
   typing therefore never sends anything: ↑ then Return does (Ask is the last row, and ↑ from the first one goes to the last), or a click.
 - **Choosing it** closes Search and opens José's panel with the sentence. It is asked at once when the row showed all of it and where it goes; otherwise it waits in her field for a Return.
 - **The answer** comes word by word (drawn at most every `motion.fast`), with Stop. Then Copy, Paste when there was a window in front
   (the targeted paste of ADR-0034), and Try Again when it did not end by itself. What came before a stop or a
-  failure is kept. Under a whole answer: "A model can be wrong.". A model writes Markdown, and the view draws plain text only: headings, bold and code fences lose their marks, bullets
+  failure is kept. Under a whole answer: "José can be wrong.". A model writes Markdown, and the view draws plain text only: headings, bold and code fences lose their marks, bullets
   become "•"; a reasoning (`thinking`, or `<think>` in the text) is not shown.
 - **Ends in words:** stopped, too long (64 KiB, or no room left in the model; only over the start of an answer: without one, it is "no answer"), Ollama gone, model removed, not enough memory, silent for 3 minutes, interrupted, no
   answer, anything else. Ollama's own error text is not shown nor written in the journal.

@@ -20,7 +20,7 @@ const ROOMS = [4096, 8192, 16384, 32768];
 const OWN_APPS = ["org.grassfield.Memos", "org.grassfield.Messages"];
 
 // An exchange: {asked (as it was typed), given ({name, words, text, passages (Passages.choose, for a file)}, null for none), act (its actions were asked, not an answer), alone (a text
-// command: nothing said before goes with it), to (a service, "" for this computer), at (the destination, Models.js), place (in words), state ("waiting", "review", "done", "failed"),
+// command: nothing said before goes with it), to (a service, "" for this computer), at (the destination, Models.js), state ("waiting", "review", "done", "failed"),
 // text, message, actions, sent (what a later question carries of it), quotesTitle, quotes (the passages under an answer), command (what the answer says to type)}.
 
 // What was said before that goes to `at` with a new question: [{asked, answered}], oldest first. Only whole answers of that very destination: a conversation held on this

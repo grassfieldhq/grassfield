@@ -327,13 +327,10 @@
     "localModel": {
       "enabled": true,
       "model": ""
-    },
-    "askServices": {
-      "claude": false,
-      "codex": false
     }
   },
   "jose": {
+    "answersWith": "computer",
     "readAloud": false,
     "looksIn": {
       "memos": false,

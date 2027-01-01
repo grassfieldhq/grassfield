@@ -1,6 +1,6 @@
 # A question to a service on the internet
 
-ADR-0094 D-2, D-3 and D-8 (slices 8.1 and 8.2), ADR-0123 D-2 and D-3. José sends a question to a service the person chose, through the agent they
+ADR-0094 D-2, D-3 and D-8 (slices 8.1 and 8.2), ADR-0123 D-2, D-3 and D-13. José sends a question to a service the person chose, through the agent they
 already have and are signed in to, and shows the answer in her panel (`docs/specs/jose.md`). What may go to a service is the table of its section 3, and nothing else
 of Grassfield is sent by this path. **Dedicated review R12 required.** Whether the terms of each service allow it is an open question of the legal
 review (`docs/legal/d1c-review-packet.md`); the owner decided on 2026-12-26 not to hold the merge back for its answer (Q-140, D-8). If the
@@ -10,28 +10,27 @@ Files: `packaging/bin/grassfield-ask` (runs the agent), `shell/search/AskService
 processes), `Models.qml` (which service is there, the words of an end), `Asking.qml` (one question at a time), `Search.qml` (`mkAsk`), `shell/jose/Jose.qml`, `apps/settings/qml/JosePage.qml`.
 
 ## 1. What the person sees
-- **Off until they turn it on** in Settings › Search, service by service. Off, the agent is never run; Settings only looks whether its file is
-  there, to offer the switch.
-- **In José's panel**, one more choice for who answers, and under the field "Sent to Anthropic, with Claude". It answers once it was chosen in this session, there or by its row in Search, and never because the model of this computer stopped
-  (`docs/specs/jose.md` section 2).
-- **In Search, a row of its own**, one for each service that is on, in the group "Ask José", under the one of the model of this computer: the text that will be sent,
-  word for word, and "Sent to Anthropic, with Claude" or "Sent to OpenAI, with Codex". It is there when the agent is signed in and can be limited to a question. As the other Ask rows, it is never chosen for
+- **Nothing until they choose it** in Settings › José, under Who Answers: this computer, or one service (`jose.answersWith`, Q-193). A service that is not chosen is never run; Settings only looks whether its file is
+  there, to offer the choice.
+- **In the conversation, neither the service nor its company is named** (Q-193): José answers. What is said is that the question leaves the computer, "Over the internet", since that is about the person and not about the service.
+- **In José's panel**, "Over the internet" under her name (`docs/specs/jose.md` section 2). It never answers because the model of this computer stopped, nor the other way round.
+- **In Search, the one row of "Ask José"**: the text that will be sent, word for word, and "Over the internet". It is there when the agent is signed in and can be limited to a question. It is never chosen for
   the person: Return right after typing sends nothing.
 - **A text that the row does not show whole is not sent by it**, a long one or one of several lines: choosing the row puts it in José's field, and nothing leaves before a Return there, which answers once the place has been written under it for a moment
   (`panel.alertArmMs`): a second quick Return sends nothing. The row shows a line break as a space (`Search.qml`, `whole`).
-- **A text the person gave** (selected, or read in a file they named) is shown whole in the panel first, with "Send to Anthropic" (or OpenAI) under it, and nothing leaves before that button (Q-183).
-- **What was said before goes along** when it went to the same service, and the panel says how many questions (`docs/specs/jose.md` section 5). What was asked on this computer never does.
+- **A text the person gave** (selected, or read in a file they named) is shown whole in the panel first, with "This text leaves your computer when you choose Send, and not before." and Send under it (Q-183).
+- **What was said before goes along** when it went to the same service (`docs/specs/jose.md` section 5); Settings says so beside the choice. What was asked on this computer never does.
 - **Never**: a picture, the menus, the diagnosis, the text of the day, a message, a notification or a memo. The text commands of Search and its file rows go to a model of this computer or nowhere.
 - **Actions (Say)**: a service can choose among them (Q-187), though neither was measured (`docs/specs/say.md` section 3). It gets the closed list and the sentence; Grassfield checks the answer and the person runs it.
-- **The answer** comes as it is written (Claude Code) or whole (Codex, which gives nothing before the end), with Stop, then Copy, Paste and Try Again, as in section 3.8. Under a whole answer: "A model can be wrong.". Try Again goes to the same service.
-  When José answers from another place by then (another company, one instead of this computer, another program that holds Ollama's port) and the answer did not say so, one press sends nothing: the question is back in the field, over where it goes now. A text the person gave is shown whole again, with Send.
-- **A refusal is said, and nothing goes elsewhere**: signed out, set up for another server, a version that cannot be limited, the account refused,
+- **The answer** comes as it is written (Claude Code) or whole (Codex, which gives nothing before the end), with Stop, then Copy, Paste and Try Again, as in section 3.8. Under a whole answer: "José can be wrong.". Try Again goes to the same service.
+  When José answers from another place by then (another service, one instead of this computer, another program that holds Ollama's port), one press sends nothing: the question is back in the field, and the panel says that she answers another way now. A text the person gave is shown whole again, with Send.
+- **A refusal is said, and nothing goes elsewhere**, not even to this computer. What Settings can put right has one sentence and Open Settings…; the reason is there, with the name of the service: signed out, set up for another server, a version that cannot be limited, the account refused,
   its limit reached, no network, three minutes passed. The service's own words are not shown.
-- **Installed with mise or asdf only**, a service keeps its row in Settings, without a switch, with why and what to do: its maker's installer or a package.
+- **Installed with mise or asdf only**, a service keeps its row in Settings, without a button to choose it, with why and what to do: its maker's installer or a package.
 - **Settings** says who receives the question, what the agent adds by itself (each line of the table of section 2 that is about the person or their
   computer), and which account it is signed in with, in the agent's words (Codex says
   only whether it is ChatGPT or an API key). The page
-  no longer says that what is typed never leaves the computer: it stays there unless the person sends it to a service they turned on.
+  no longer says that what is typed never leaves the computer: it stays there unless the person chose a service, and says that everything they ask then goes to it.
 
 ## 2. What is sent
 | | |
@@ -91,7 +90,8 @@ the agent how it is; `AGENT` alone reads a question on its standard input and pr
   refused account is said after about 10 s, a service that is down or out of reach after 30 s.
 
 ## 4. Settings and the shell
-`search.askServices.claude` and `search.askServices.codex` (false). Settings asks the running shell, `search askServices`, which answers `[{id, on, state, account}]` and sends no
+`jose.answersWith`: `computer` as shipped, `claude` or `codex` (Q-193). It took the place of two switches, `search.askServices.claude` and `.codex`, which let a service answer beside this computer, chosen again in the panel at each session. They are
+retired: read by nothing, and **a service that was switched on is not chosen by itself**, since that would send everything to who got one question at a time. `on` below is true for the one that is chosen. Settings asks the running shell, `search askServices`, which answers `[{id, on, state, account}]` and sends no
 question. "ready" is used again for an hour, any other state for a minute; both are asked again after a question that ended on them.
 
 A development session asks no service: `AskService.qml` runs only the helper that `GRASSFIELD_ASK_AGENT` names, which tests set.
@@ -104,7 +104,7 @@ A development session asks no service: `AskService.qml` runs only the helper tha
 - `tests/shell/ask_agent_real.sh`: the person's real Claude Code and Codex against stand-ins for their services, **in a network without a way out** and
   with a dummy key: what is really sent; nothing of the person's; nine texts that look like commands or files; for Codex, the tools its service could name
   all the same; settings of the person that name another service, in every file either agent reads them from. **To run at each new version of an agent**, which can change its options. Skipped without an agent or bubblewrap.
-- `tests/shell/search_ask_service.sh`: the real Search, José and helper with the stand-in agent, from the switch to the answer and to a question that follows it.
+- `tests/shell/search_ask_service.sh`: the real Search, José and helper with the stand-in agent, from the choice in Settings to the answer and to a question that follows it.
 - `tests/unit/tst_searchaskservice.qml`, `tests/unit/tst_models.qml`, `tests/unit/tst_settingsjose.qml`.
 
 **Not verified:** a real answer from either service (no test may ask it), and the unit under a real user manager, whose stand-in runs the same

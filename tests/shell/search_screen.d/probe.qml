@@ -77,7 +77,7 @@ ShellRoot {
     function choose(): void {
         search.show("");
         search.setQuery(picture ? "ask about a picture on the screen" : "ask about text on the screen");
-        check("the command", search.items.length > 0 && search.items[0].title === (picture ? "Ask About a Picture on the Screen…" : "Ask About Text on the Screen…") && search.items[0].subtitle === "Draw an area. On this computer, with " + (picture ? "vision:1b" : "test:1b"));
+        check("the command", search.items.length > 0 && search.items[0].title === (picture ? "Ask About a Picture on the Screen…" : "Ask About Text on the Screen…") && search.items[0].subtitle === "Draw an area. On this computer");
         search.activate(search.items[0], false);
         check("Search leaves first, and the helper waits for it", !search.open && !about.reading && about.closing);
         search.released();
@@ -160,11 +160,11 @@ ShellRoot {
         picture = true;
         chosen(chart, 0, () => {
             check("the picture is shown, and nothing sent", search.askingPicture && search.asking && about.text === "" && search.detail.id === "screen" && search.detail.title === "Picture on the Screen" && search.detail.picture === chart && search.detail.text === "" && ids() === "describe" && search.question === null);
-            check("its row", search.items.length === 1 && search.items[0].title === "Type a question about this picture" && search.items[0].subtitle === "On this computer, with vision:1b");
+            check("its row", search.items.length === 1 && search.items[0].title === "Type a question about this picture" && search.items[0].subtitle === "On this computer");
             search.runDetailAction("describe");
-            check("Describe", search.detail.id === "about" && search.detail.title === "Describe" && search.detail.subtitle === "On this computer, with vision:1b" && search.detail.picture === "");
+            check("Describe", search.detail.id === "about" && search.detail.title === "Describe" && search.detail.subtitle === "On this computer" && search.detail.picture === "");
             when("the description", () => search.detail.state === "done", () => {
-                check("with a word of care", search.detail.message === "A model can misread a picture. Escape shows it again.");
+                check("with a word of care", search.detail.message === "José can misread a picture. Escape shows it again.");
                 search.setQuery("which month?");
                 check("typing goes back to the picture", search.detail.id === "screen" && search.detail.picture === chart && ids() === "ask");
                 search.runDetailAction("ask");

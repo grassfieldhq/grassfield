@@ -41,43 +41,68 @@ ShellRoot {
     }
 
     function exchange(over: var): var {
-        return Object.assign({asked: "What is a lake?", given: null, act: false, to: "", at: "local", by: "", place: Jose.place, state: "done", text: "A lake is still water, with land around it.",
-            message: Jose.place + ". A model can be wrong.", actions: [{id: "copy", text: "Copy"}], sent: "What is a lake?", kind: "typed", body: "What is a lake?"}, over);
+        return Object.assign({asked: "What is a lake?", given: null, act: false, to: "", at: "local", by: "", state: "done", text: "A lake is still water, with land around it.",
+            message: Jose.words.wrong, actions: [{id: "copy", text: "Copy"}], sent: "What is a lake?", kind: "typed", body: "What is a lake?"}, over);
+    }
+
+    // Every word the panel shows now.
+    function words(): string {
+        const items = [panel], out = [];
+        while (items.length > 0) {
+            const item = items.pop();
+            if (!item.visible)
+                continue;
+            for (const t of [item.text, item.placeholderText, item.accessibleName, item.Accessible.name])
+                if (typeof t === "string")
+                    out.push(t);
+            for (const c of item.children)
+                items.push(c);
+        }
+        return out.join("\n");
+    }
+
+    // Nothing of what stands behind José is in the conversation (Q-193): no model, no company, no program, no choice of them.
+    function silent(step: string): void {
+        const said = /\bmodels?\b|llama|qwen|ollama|claude|codex|anthropic|openai/i.exec(root.words());
+        root.check(step + " names nobody but José: " + (said ?? [""])[0], said === null);
     }
 
     readonly property string long: "A lake is a large body of still water with land around it. Rain, rivers and melting snow fill it. ".repeat(18)
 
+    readonly property var oneModel: ({state: "present", models: ["llama3.2:3b"], readers: [], sizes: {"llama3.2:3b": 2000000000}})
+
     // Each step: what it sets, then, once drawn, what it checks.
     readonly property var steps: [
         {name: "nobody", set: () => {}, look: () => {
-            root.check("without a model it says why: " + root.visibleText("joseNobody"), root.visibleText("joseNobody").indexOf("needs a model") > 0);
+            root.check("without a model it says why: " + root.visibleText("joseNobody"), root.visibleText("joseNobody") === "José can’t answer for now. Settings says what she needs.");
             root.check("and leads to Settings", root.named("joseSettings", null).visible && !root.named("joseAsk", null).visible);
             root.check("the field cannot be typed in", !root.named("joseField", null).enabled);
         }},
-        {name: "choose", set: () => {
-            Models.claude.enabled = true;
+        {name: "service", set: () => {
+            Models.chosen = "claude";
             Models.claude.state = "ready";
             Jose.draft = "What is a lake?";
         }, look: () => {
-            root.check("a service alone does not answer before it is chosen: " + root.visibleText("joseWhere"), !Jose.able && root.visibleText("joseWhere") === "No model of this computer answers now. Nothing goes to a service until you choose it above.");
-            root.check("it can be, and a question can be typed", root.named("joseWho", null).visible && root.named("joseField", null).enabled && !root.named("joseAsk", null).visible && root.visibleText("joseNobody") === "");
-            Jose.placeSince = 0;
+            root.check("chosen in Settings, it answers, and what leaves is said: " + root.visibleText("josePlace"), Jose.able && Jose.to === "claude" && root.visibleText("josePlace") === "Over the internet" && root.named("joseAsk", null).enabled);
+            Jose.placeSince = Date.now();
             Jose.submit();
-            root.check("a Return sends nothing", Jose.last === null && Jose.draft === "What is a lake?");
-        }},
-        {name: "chosen", set: () => {
-            Jose.choose("claude");
-        }, look: () => {
-            root.check("chosen, it answers: " + root.visibleText("joseWhere"), Jose.able && root.visibleText("joseWhere") === "Sent to Anthropic, with Claude" && root.named("joseAsk", null).visible);
+            root.check("a Return as the way changes sends nothing", Jose.last === null && Jose.draft === "What is a lake?");
+            Models.claude.state = "signed-out";
+            root.check("it is signed out: nobody answers, and Settings is one button away", !Jose.able && root.visibleText("josePlace") === "" && root.visibleText("joseNobody") !== "" && root.named("joseSettings", null).visible);
+            Models.local.found = root.oneModel;
+            root.check("nor does this computer in its place, in silence", !Jose.able && Jose.to === "claude");
+            Models.claude.state = "ready";
+            root.check("back, it answers: it is the one that was chosen", Jose.able && Jose.to === "claude");
         }},
         {name: "empty", set: () => {
-            Models.claude.enabled = false;
-            Jose.wanted = "";
+            Models.chosen = "";
             Jose.draft = "";
-            Models.local.found = {state: "present", models: ["llama3.2:3b"], readers: [], sizes: {"llama3.2:3b": 2000000000}};
+            Models.local.found = root.oneModel;
         }, look: () => {
-            root.check("one model: its name, and no choice", root.visibleText("joseName") === "llama3.2:3b" && !root.named("joseWho", null).visible);
-            root.check("where a question goes is under the field: " + root.visibleText("joseWhere"), root.visibleText("joseWhere") === "On this computer, with llama3.2:3b");
+            Models.local.found = Object.assign({by: "ssh"}, root.oneModel);
+            root.check("a program that passes it on is named: " + root.visibleText("josePlace"), root.visibleText("josePlace") === "Through ssh");
+            Models.local.found = root.oneModel;
+            root.check("on this computer there is nothing to say of it", Jose.able && Jose.to === "" && root.visibleText("josePlace") === "" && !root.named("joseSettings", null).visible);
             root.check("her face is at the head, and nothing goes on", root.named("josePortrait", null).ready && root.named("josePortrait", null).cloth && root.named("josePortrait", null).doing === "");
             root.check("the field has the keyboard", root.named("joseField", null).editor.activeFocus);
             root.check("Ask waits for a question", !root.named("joseAsk", null).enabled);
@@ -88,38 +113,14 @@ ShellRoot {
             root.check("nothing was said, so nothing is new", !root.named("joseNew", null).visible);
             root.check("it is short (" + panel.height + ")", panel.height < 200);
         }},
-        {name: "two", set: () => {
-            Models.claude.enabled = true;
-            Models.claude.state = "ready";
-            Jose.draft = "What is a lake?";
-        }, look: () => {
-            const who = root.named("joseWho", null);
-            root.check("two places: a choice, this computer first", who.visible && Jose.choices.map(c => c.name).join() === "llama3.2:3b,Claude" && Jose.to === "");
-            root.check("what is typed is in the field", root.named("joseField", null).text === "What is a lake?" && root.named("joseAsk", null).enabled);
-            Jose.choose("claude");
-            root.check("the choice changes what is said under the field: " + root.visibleText("joseWhere"), root.visibleText("joseWhere") === "Sent to Anthropic, with Claude");
-            Jose.submit();
-            root.check("a Return as the place changes sends nothing", Jose.last === null);
-            Models.claude.state = "signed-out";
-            root.check("the one that was chosen is gone: this computer, and it is said", Jose.to === "" && root.visibleText("joseWhere") === "On this computer, with llama3.2:3b");
-            Models.claude.state = "ready";
-            root.check("it does not come back by itself", Jose.to === "");
-            const found = Models.local.found;
-            Models.local.found = {state: "absent", models: [], readers: [], sizes: {}};
-            Jose.placeSince = 0;
-            Jose.submit();
-            root.check("nor does it take the place of the model of this computer when that one stops: " + root.visibleText("joseWhere"), Jose.last === null && !Jose.able && root.visibleText("joseWhere").startsWith("No model of this computer"));
-            Models.local.found = found;
-        }},
         {name: "waiting", set: () => {
-            Jose.choose("");
+            Models.chosen = "";
             Jose.draft = "";
             Jose.last = root.exchange({state: "waiting", text: "", message: "Waiting for an answer…", actions: [{id: "stop", text: "Stop"}]});
         }, look: () => {
             root.check("the horizon line, never alone", root.named("joseLine", null).visible && root.visibleText("joseMessage") === "Waiting for an answer…");
             root.check("Stop", root.named("joseButton0", null).text === "Stop");
             root.check("she looks for it", root.named("josePortrait", null).doing === "waiting");
-            root.check("the place cannot change meanwhile", !root.named("joseWho", null).enabled);
         }},
         {name: "answer", set: () => {
             Jose.past = [root.exchange({})];
@@ -131,7 +132,8 @@ ShellRoot {
             root.check("nothing goes on any more", face.doing === "" && face.gesture !== "nodding");
             Jose.answered();
             root.check("a whole answer: she nods", face.gesture === "nodding");
-            root.check("what goes along is said: " + root.visibleText("joseWhere"), root.visibleText("joseWhere") === "On this computer, with llama3.2:3b. 2 earlier questions and their answers go with this one");
+            root.check("both go along with the next one", Jose.turns.length === 2);
+            root.check("that she can be wrong is said once, under the last answer", root.words().split("José can be wrong.").length === 3 && root.visibleText("joseMessage") === "José can be wrong.");
             root.check("a new conversation can start", root.named("joseNew", null).visible);
         }},
         {name: "paste", set: () => {
@@ -151,19 +153,20 @@ ShellRoot {
             root.check("the text that goes with the question has its row", row.visible && root.named("joseDropGiven", row).visible);
         }},
         {name: "review", set: () => {
-            Jose.choose("claude");
+            Models.chosen = "claude";
+            Models.claude.state = "ready";
             Jose.given = null;
             Jose.last = root.exchange({asked: "make it shorter", given: {name: "Selected text", words: 252, text: root.long}, state: "review", text: root.long, at: "claude", to: "claude",
-                message: Models.unsent(Models.claude, ""), actions: [{id: "send", text: "Send to Anthropic"}]});
+                message: Models.unsent("claude"), actions: [{id: "send", text: "Send"}]});
         }, look: () => {
             const talk = root.named("joseTalk", null);
             root.check("the whole text is there to be read", root.visibleText("joseText") === root.long);
             root.check("a long one scrolls, and the panel stays on the display (" + panel.height + ")", talk.contentHeight > talk.height && panel.height <= Tokens.josePanelMaxHeight && panel.height + Tokens.menubarHeight <= 768);
             root.check("with Send in view", root.named("joseButton0", null).mapToItem(panel, 0, 0).y < panel.height - Tokens.josePadding);
-            root.check("Send names who gets it", root.named("joseButton0", null).text === "Send to Anthropic");
+            root.check("that it leaves is said beside Send: " + root.visibleText("joseMessage"), root.named("joseButton0", null).text === "Send" && root.visibleText("joseMessage") === "This text leaves your computer when you choose Send, and not before.");
         }},
         {name: "list", set: () => {
-            Jose.choose("");
+            Models.chosen = "";
             Jose.past = [];
             Jose.last = root.exchange({asked: "work mode: dark, Files on the left", act: true, text: "• Dark Appearance\n• Move Files: Left", message: "Nothing has changed yet.", actions: [{id: "run", text: "Run"}]});
         }, look: () => {
@@ -171,7 +174,7 @@ ShellRoot {
             root.check("a list is no part of a conversation", Jose.turns.length === 0);
         }},
         {name: "failed", set: () => {
-            Jose.last = root.exchange({state: "failed", text: "", message: "Ollama isn’t running on this computer any more", actions: [{id: "again", text: "Try Again"}]});
+            Jose.last = root.exchange({state: "failed", text: "", message: Models.endText("absent", true, ""), actions: [{id: "again", text: "Try Again"}, {id: "settings", text: "Open Settings…"}]});
         }, look: () => {
             root.check("a failure is an alert", root.named("joseMessage", null).Accessible.role === Accessible.AlertMessage);
         }},
@@ -286,6 +289,7 @@ ShellRoot {
                 set = true;
                 return;
             }
+            root.silent(step.name);
             step.look();
             root.shoot(step.name, () => {
                 set = false;

@@ -99,10 +99,10 @@ ShellRoot {
         return root.last.actions.map(a => a.id).join(" ");
     }
 
-    // The configuration has Codex on and Claude off (search_ask_service.sh); the rest sets the switches itself.
-    Component.onCompleted: when("the switches of Settings", () => Models.codex.enabled, () => {
-        check("each service has its own switch", !Models.claude.enabled);
-        Models.codex.enabled = false;
+    // The configuration has José answer with Codex (search_ask_service.sh); the rest chooses by itself, as Settings does.
+    Component.onCompleted: when("the choice of Settings", () => Models.codex.enabled, () => {
+        check("one service at a time", !Models.claude.enabled && Models.chosen === "codex");
+        Models.chosen = "";
         start();
     })
 
@@ -112,7 +112,7 @@ ShellRoot {
         check("off: no row", root.rows.length === 0);
         when("Settings to hear that the agent is there", () => told().state === "found", () => {
             check("off, it says so and no account", !told().on && told().account === "");
-            Models.claude.enabled = true;
+            Models.chosen = "claude";
             check("on: it is asked", told().on && told().state === "looking");
             when("the agent's account", () => told().state === "ready", offered);
         });
@@ -122,21 +122,21 @@ ShellRoot {
         check("its account: " + told().account, told().account === "a@b.example · max");
         search.setQuery("zqx sky");
         const row = root.rows[0];
-        check("one row, that says where it goes: " + JSON.stringify(row), root.rows.length === 1 && row.key === "ask:claude" && row.title === "zqx sky" && row.subtitle === "Sent to Anthropic, with Claude");
+        check("one row, that says where it goes: " + JSON.stringify(row), root.rows.length === 1 && row.key === "ask" && row.to === "claude" && row.title === "zqx sky" && row.subtitle === "Over the internet");
         check("it is not chosen for the person", search.selected === -1 && root.none);
         search.activateSelected(false);
         check("Return right after typing sends nothing", root.last === null && search.open);
-        check("and one that shows the actions (Q-187): " + JSON.stringify(root.says), root.says.length === 1 && root.says[0].key === "say:claude" && root.says[0].subtitle === "Sent to Anthropic, with Claude. Shows the actions");
+        check("and one that shows the actions (Q-187): " + JSON.stringify(root.says), root.says.length === 1 && root.says[0].key === "say" && root.says[0].to === "claude" && root.says[0].subtitle === "Over the internet. Shows the actions");
         search.setQuery("summarize some words");
         check("no text command without a model of this computer: " + search.items.map(i => i.key), search.items.every(i => i.kind !== "text"));
-        check("José names the one there is", Jose.choices.map(c => c.id + " " + c.name).join() === "claude Claude");
+        check("José says that it leaves the computer, and names nobody: " + Jose.place, Jose.to === "claude" && Jose.place === "Over the internet");
         ask("why is it blue?");
-        check("it waits, with Stop, and says where it went", root.last.state === "waiting" && ids() === "stop" && root.last.place === "Sent to Anthropic, with Claude");
+        check("it waits, with Stop, and goes there", root.last.state === "waiting" && ids() === "stop" && root.last.at === "claude");
         when("an answer", ended, answered);
     }
 
     function answered(): void {
-        check("the whole answer, its marks off: " + root.last.text, root.last.text === "The sky is blue." && root.last.message === "Sent to Anthropic, with Claude. A model can be wrong." && ids() === "copy");
+        check("the whole answer, its marks off: " + root.last.text, root.last.text === "The sky is blue." && root.last.message === "José can be wrong." && ids() === "copy");
         Jose.clear();
         const lines = "first line\nthe rest of it";
         whole(lines);
@@ -159,7 +159,7 @@ ShellRoot {
     // A text its row cannot show whole stands in José's field, whole, and nothing leaves.
     function whole(text: string): void {
         ask(text);
-        check("shown whole first: " + JSON.stringify([root.last, Jose.draft]), root.last === null && Jose.draft === text.trim() && Jose.place === "Sent to Anthropic, with Claude" && Jose.to === "claude");
+        check("shown whole first: " + JSON.stringify([root.last, Jose.draft]), root.last === null && Jose.draft === text.trim() && Jose.place === "Over the internet" && Jose.to === "claude");
         Jose.clear();
     }
 
@@ -170,7 +170,7 @@ ShellRoot {
         Jose.draft = "translate it";
         Jose.placeSince = 0;
         Jose.submit();
-        check("nothing leaves before Send: " + JSON.stringify(root.last), root.last.state === "review" && root.last.text === "Some selected words" && root.last.actions[0].text === "Send to Anthropic" && root.last.message.startsWith("Anthropic gets this text when"));
+        check("nothing leaves before Send: " + JSON.stringify(root.last), root.last.state === "review" && root.last.text === "Some selected words" && root.last.actions[0].text === "Send" && root.last.message === "This text leaves your computer when you choose Send, and not before.");
         Jose.run("send");
         check("nor by a second Return", root.last.state === "review");
         press("send");
@@ -179,7 +179,7 @@ ShellRoot {
             check("it is answered: " + root.last.text, root.last.text === "The sky is blue." && Jose.given === null);
             Jose.clear();
             Jose.given = {kind: "own", text: "A message", name: "Message", words: 2, start: "A message"};
-            check("the person's own things have no service to go to", !Jose.able && Jose.choices.length === 0);
+            check("the person's own things have no service to go to", !Jose.able && Jose.to === "");
             Jose.draft = "summarize it";
             Jose.placeSince = 0;
             Jose.submit();
@@ -196,16 +196,16 @@ ShellRoot {
             Jose.run("stop");
             check("Stop keeps what came", root.last.state === "done" && root.last.text === "The" && ids() === "copy again");
             press("again");
-            check("Try Again sends the same to the same", root.last.state === "waiting" && root.last.asked === "slow one" && root.last.place.startsWith("Sent to Anthropic"));
+            check("Try Again sends the same to the same", root.last.state === "waiting" && root.last.asked === "slow one" && root.last.at === "claude");
             when("the second try", () => root.last.text !== "", () => {
                 Jose.lockChanged(true);
                 check("a lock ends it", !Jose.waiting && root.last.state === "done");
                 Jose.clear();
                 ask("slow one");
                 when("its words again", () => root.last.text !== "", () => {
-                    Models.claude.enabled = false;
-                    check("and so does the switch of the service, at once", !Jose.waiting && root.last.state === "done" && root.last.text === "The");
-                    Models.claude.enabled = true;
+                    Models.chosen = "";
+                    check("and so does another choice in Settings, at once", !Jose.waiting && root.last.state === "done" && root.last.text === "The");
+                    Models.chosen = "claude";
                     when("the service again", () => told().state === "ready", () => {
                         Jose.clear();
                         ask("limit me");
@@ -220,19 +220,19 @@ ShellRoot {
     function acts(): void {
         check("the reason in our words: " + root.last.message, root.last.state === "failed" && root.last.message.indexOf("limit") >= 0 && root.last.message.indexOf("canary") < 0 && ids() === "again");
         // The same, had it been asked of this computer: it does not leave for a company by one press.
-        Jose.last = Object.assign({}, Jose.last, {to: "", at: "local", place: "On this computer"});
+        Jose.last = Object.assign({}, Jose.last, {to: "", at: "local"});
         press("again");
-        check("Try Again does not change to a company: " + JSON.stringify([root.last, Jose.draft, Jose.note]), root.last.state === "failed" && Jose.draft === "limit me" && Jose.note.startsWith("José answers from somewhere else now."));
+        check("Try Again does not change to a company: " + JSON.stringify([root.last, Jose.draft, Jose.note]), root.last.state === "failed" && Jose.draft === "limit me" && Jose.note === "José answers another way now: Over the internet. Press Return to ask again.");
         Jose.submit();
         check("nor by a second Return", root.last.state === "failed" && Jose.draft === "limit me");
         Jose.last = Object.assign({}, Jose.last, {act: true, actions: [{id: "ask", text: "Ask"}]});
         press("ask");
-        check("nor does a sentence that is asked after all", root.last.state === "failed" && Jose.draft === "limit me" && Jose.note === "José answers from somewhere else now, so nothing was sent.");
+        check("nor does a sentence that is asked after all", root.last.state === "failed" && Jose.draft === "limit me" && Jose.note === "José answers another way now, so nothing was sent.");
         Jose.clear();
         search.show("");
         search.setQuery("dark mode and show my downloads");
         search.activate(root.says[0], false);
-        check("the row asks the service it names: " + JSON.stringify(root.last), root.last.state === "waiting" && root.last.to === "claude" && root.last.place === "Sent to Anthropic, with Claude");
+        check("the row asks the service it names: " + JSON.stringify(root.last), root.last.state === "waiting" && root.last.to === "claude" && root.last.at === "claude");
         when("the list", ended, () => {
             check("its answer in a code fence is read, and shown: " + JSON.stringify(root.last), root.last.state === "done" && root.last.text.split("\n").length === 2 && root.last.text.startsWith("• Dark Appearance\n• ") && root.last.text.endsWith("(can’t be undone)"));
             check("the same service answers in the panel", Jose.to === "claude");
@@ -250,7 +250,7 @@ ShellRoot {
         ask("give it a tool");
         when("the end of a loose agent", ended, () => {
             search.show("");
-            check("it is stopped: " + root.last.message, root.last.state === "failed" && root.last.text === "" && root.last.message.indexOf("limited to a question") >= 0);
+            check("it is stopped: " + root.last.message, root.last.state === "failed" && root.last.text === "" && root.last.message === "José can’t answer for now. Settings says what she needs." && ids() === "again settings");
             search.setQuery("zqx again");
             check("and its row is gone", root.rows.length === 0 && !Models.claude.ready);
             check("Settings hears it", told().state === "old");
@@ -265,15 +265,23 @@ ShellRoot {
             next.destroy();
             search.localModel.found = {state: "present", models: ["m:1b"], readers: [], sizes: {"m:1b": 1}};
             search.setQuery("zqx here");
-            check("a model of this computer still answers, and no other: " + search.items.map(i => i.key), root.rows.length === 1 && root.rows[0].key === "ask");
+            check("the model of this computer does not take its place in silence: " + search.items.map(i => i.key), root.rows.length === 0 && !Jose.able);
+            Jose.given = {kind: "own", text: "A message", name: "Message", words: 2, start: "A message"};
+            check("but it has what never leaves this computer", Jose.able && Jose.to === "" && Jose.place === "");
+            Jose.given = null;
+            Models.chosen = "";
+            search.setQuery("zqx there");
+            check("chosen, it answers, and no other: " + search.items.map(i => i.key), root.rows.length === 1 && root.rows[0].key === "ask" && root.rows[0].to === "" && root.rows[0].subtitle === "On this computer");
+            Models.chosen = "claude";
             search.localModel.found = {state: "absent", models: [], readers: [], sizes: {}};
             AskStopped.ids = [];
+            Models.claude.state = "ready";
             search.setQuery("zqx again");
             check("(there again for the rest)", root.rows.length === 1);
             const row = root.rows[0];
-            Models.claude.enabled = false;
+            Models.chosen = "";
             search.setQuery("zqx off");
-            check("turned off: no row", root.rows.length === 0);
+            check("not chosen any more: no row", root.rows.length === 0);
             Jose.clear();
             search.activate(row, false);
             check("and a row drawn before sends nothing", root.last === null);
@@ -283,26 +291,20 @@ ShellRoot {
         });
     }
 
-    // The second service: its own switch, its own row, its own agent.
+    // The second service: its own agent, in the same row.
     function other(): void {
         const codex = () => JSON.parse(search.ipc.askServices())[1];
         when("Settings to hear of the other agent", () => codex().state === "found", () => {
-            Models.codex.enabled = true;
+            Models.chosen = "codex";
             when("the other account", () => codex().state === "ready", () => {
                 check("how it is signed in", codex().account === "ChatGPT");
                 search.setQuery("zqx both");
                 const row = root.rows[0];
-                check("its own row: " + JSON.stringify(row), root.rows.length === 1 && row.key === "ask:codex" && row.subtitle === "Sent to OpenAI, with Codex");
+                check("the one row goes there: " + JSON.stringify(row), root.rows.length === 1 && row.key === "ask" && row.to === "codex" && row.subtitle === "Over the internet");
                 ask("and now?");
                 when("its answer", ended, () => {
-                    check("its answer: " + root.last.text, root.last.text === "It is grey." && root.last.place === "Sent to OpenAI, with Codex");
-                    Models.claude.enabled = true;
-                    search.show("");
-                    when("both", () => told().state === "ready" || told().state === "old", () => {
-                        search.setQuery("zqx both");
-                        check("one row each, in order: " + root.rows.map(i => i.key), root.rows.map(i => i.key).join(" ") === "ask:claude ask:codex");
-                        finish();
-                    });
+                    check("its answer: " + root.last.text, root.last.text === "It is grey." && root.last.at === "codex");
+                    finish();
                 });
             });
         });

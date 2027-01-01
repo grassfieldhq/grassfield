@@ -31,7 +31,7 @@ José reçoit donc un endroit à elle (Q-181), dessiné dans le canevas « José
 - **Un panneau, pas une app.** Il s'ouvre sous ce symbole, en Brume, son portrait en tête, et grandit vers le bas : la question reste en place pendant que la réponse arrive.
 - **La ligne d'horizon est son signe** (Q-53). Elle suit la voix pendant l'écoute, avance pendant l'attente et se remplit quand la réponse est là. Un mot dit toujours
   l'état, sans première personne : « Écoute », « En attente d'une réponse… », « Rien n'a encore changé ».
-- **Ce que le panneau montre** : la question, la réponse ou la liste d'actions, qui répond et où part le texte, puis les boutons (Copier, Coller, Exécuter, Tout annuler).
+- **Ce que le panneau montre** : la question, la réponse ou la liste d'actions, « Par Internet » quand le texte quitte l'ordinateur, puis les boutons (Copier, Coller, Exécuter, Tout annuler).
 - **On peut travailler pendant qu'elle répond.** Le panneau se réduit dans la barre : la ligne avance sous le symbole, puis on lit « Réponse prête » à côté.
 - **Une touche.** Un appui ouvre le panneau pour écrire ; la maintenir ouvre le micro, la relâcher le ferme. Rien ne part avant Entrée. C'est Super+Maj+Espace (Q-182).
 - **La Recherche reste.** Ses lignes « Demander à José » et « Dire à José » ouvrent ce panneau au lieu de la vue de détail.
@@ -69,7 +69,7 @@ elle dit **quoi**, jamais **comment** : la forme et les limites sont celles de G
 | Répondre à voix haute | Non | Une voix locale, éteinte d'origine | Une dépendance à choisir, donc un ADR |
 | Enchaîner des actions | Une commande gardée, avec sa touche | Un déclencheur : une heure, un écran branché | Marche sans modèle |
 | Connaître les affaires de la personne | Non | Messages, Mémos, Le Fil, sur demande ; l'agenda plus tard | Modèle de l'ordinateur seulement |
-| Choisir qui répond | Oui | Un choix par demande, dans le panneau | Jamais de changement silencieux |
+| Choisir qui répond | Oui | Dans Réglages › José, et nulle part ailleurs (Q-193) | Jamais de changement silencieux |
 | Appeler José à la voix, sans touche | Non | Rien | Il faudrait un micro toujours ouvert |
 | Retrouver ses conversations sur tous ses appareils | Non | Rien pour l'instant | Il faudrait un compte |
 

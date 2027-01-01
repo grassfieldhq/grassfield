@@ -14,6 +14,7 @@ import Grassfield.Ui
 //   - slider row: `wide` (the control takes the trailing half of the row, so the sliders of a group line up);
 //   - info and more buttons: InfoButton, MoreButton declared inside, as any control;
 //   - check row: `check` (a check box before the title: `checkedState` in, checkToggled(bool) out);
+//   - choice row: `radio` (a radio button before the title: `checkedState` in, radioPicked() out), one of several rows of which one holds;
 //   - the row of one switch, or of one check box: a click anywhere on it is a click on that control (R-5.4.3: a switch is 16 px
 //     tall in a row of 38). A row with several controls keeps each to itself;
 //   - a monochrome `symbol` in the secondary ink (never a coloured tile), an app's picture (`appIcon`) or a picture of the
@@ -67,6 +68,10 @@ T.AbstractButton {
     property bool checkEnabled: true
     property string checkAccessibleName: root.title
     signal checkToggled(bool checked)
+    // Choice row: a radio button before the title; a click anywhere on the row picks it.
+    property bool radio: false
+    signal radioPicked
+    readonly property bool marks: root.check || root.radio
     // Said by assistive technology after the title (a navigation row's value, a list row's state).
     property string accessibleDetail: ""
     default property alias control: slot.data
@@ -94,7 +99,7 @@ T.AbstractButton {
     readonly property bool hasPicture: root.useAppIcon || root.leadingWidth > Tokens.settingsRowSymbolSize
     readonly property bool hasMark: root.leadingWidth > 0 && !root.hasPicture
     // The leading column: the check box, then the symbol or the picture.
-    readonly property real leadWidth: (root.check ? checkBox.width : 0) + (root.check && (root.hasSymbol || root.hasPicture || root.hasMark) ? Tokens.spacingSm : 0)
+    readonly property real leadWidth: (root.marks ? checkBox.width : 0) + (root.marks && (root.hasSymbol || root.hasPicture || root.hasMark) ? Tokens.spacingSm : 0)
         + (root.hasPicture ? Math.max(root.leadingWidth, root.useAppIcon ? Tokens.settingsRowPictureSize : 0) : Math.max(root.leadingWidth, root.hasSymbol ? Appearance.symbolSize(Tokens.settingsRowSymbolSize) : 0))
     // What the row holds stands on whole device pixels when the row does (PixelGrid, ADR-0073): the inset is 12.5 of them at 1.25, where
     // an edge is soft and a letter loses a column (GF-RQ-301).
@@ -125,7 +130,7 @@ T.AbstractButton {
         - (root.valueNatural > 0 ? Math.min(root.valueNatural, root.maxValueWidth) + Tokens.spacingSm : 0) : root.sideLabelWidth)
     readonly property real minHeight: root.subtitle !== "" || root.hasPicture ? Tokens.settingsRowHeightTall : Tokens.settingsRowHeight
     readonly property real labelsHeight: Math.max(labels.implicitHeight, root.leadWidth > 0 ? leadHeight : 0)
-    readonly property real leadHeight: Math.max(root.check ? checkBox.height : 0, root.leadingWidth > 0 ? leadSlot.childrenRect.height : 0,
+    readonly property real leadHeight: Math.max(root.marks ? checkBox.height : 0, root.leadingWidth > 0 ? leadSlot.childrenRect.height : 0,
         root.useAppIcon ? Tokens.settingsRowPictureSize : root.hasSymbol ? Appearance.symbolSize(Tokens.settingsRowSymbolSize) : 0)
     // The text keeps spacing.sm above and below; a control (a 24 px button, a check box) keeps what a one-line row leaves it, so a
     // row with a push button is a one-line row's height (UI audit 2026-11-05 U19).
@@ -168,6 +173,9 @@ T.AbstractButton {
         if (root.check) {
             if (root.checkEnabled)
                 root.checkToggled(!root.checkedState);
+        } else if (root.radio) {
+            if (root.checkEnabled && !root.checkedState)
+                root.radioPicked();
         } else if (root.soleSwitch && root.soleSwitch.enabled) {
             root.soleSwitch.forceActiveFocus();
             root.soleSwitch.toggled(!root.soleSwitch.checked);
@@ -248,18 +256,33 @@ T.AbstractButton {
             : root.grid(root.middle - labels.implicitHeight / 2)
         readonly property real leadMiddle: root.stacked ? root.separator + Tokens.spacingSm + root.labelsHeight / 2 : root.middle
 
-        // Made for a check row only: a plain row holds no hidden box.
+        // Made for a check row and a choice row only: a plain row holds no hidden box.
         Loader {
             id: checkBox
-            active: root.check
-            visible: root.check
+            active: root.marks
+            visible: root.marks
             x: root.inset
             y: root.grid(parent.leadMiddle - height / 2)
-            sourceComponent: CheckBox {
-                enabled: root.checkEnabled
-                accessibleName: root.checkAccessibleName
-                checked: root.checkedState
-                onToggled: root.checkToggled(checked)
+            sourceComponent: root.radio ? radioMark : checkMark
+
+            Component {
+                id: checkMark
+                CheckBox {
+                    enabled: root.checkEnabled
+                    accessibleName: root.checkAccessibleName
+                    checked: root.checkedState
+                    onToggled: root.checkToggled(checked)
+                }
+            }
+
+            Component {
+                id: radioMark
+                RadioButton {
+                    enabled: root.checkEnabled
+                    accessibleName: root.checkAccessibleName
+                    checked: root.checkedState
+                    onClicked: root.radioPicked()
+                }
             }
         }
 

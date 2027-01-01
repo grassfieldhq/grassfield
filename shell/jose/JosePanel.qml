@@ -6,8 +6,8 @@ import QtQuick
 import QtQuick.Window
 import Grassfield.Ui
 
-// José's panel (ADR-0123 D-1, ADR-0126; docs/specs/jose.md), under her symbol in the menu bar: her portrait and her name, who answers, what was said, the text that goes with the question, the field. It draws
-// Jose.qml and decides nothing, so closing it folds it: an answer goes on without it. It grows downwards; past its tallest it scrolls, and the question that was just asked
+// José's panel (ADR-0123 D-1, ADR-0126; docs/specs/jose.md), under her symbol in the menu bar: her portrait and her name, what was said, the text that goes with the question, the field.
+// No model, no service and no setting is in it (Q-193). It draws Jose.qml and decides nothing, so closing it folds it: an answer goes on without it. It grows downwards; past its tallest it scrolls, and the question that was just asked
 // is at the top.
 FocusScope {
     id: root
@@ -129,16 +129,16 @@ FocusScope {
         anchors.fill: parent
     }
 
-    // ---- who answers, a new conversation, fold --------------------------------------------------------------------------------------------
+    // ---- her name, a new conversation, fold ------------------------------------------------------------------------------------------------
 
     Item {
         id: head
         x: root.pad
         y: root.pad
         width: root.width - 2 * root.pad
-        height: Math.max(face.height, who.height, tools.height)
+        height: Math.max(face.height, named.height, tools.height)
 
-        // Her face, and her name beside it (Q-191): José, whatever model answers, which the line under the name says.
+        // Her face, and her name beside it (Q-191): José, whoever answers. Which model that is, and how to change it, are in Settings and never here (Q-193).
         JosePortrait {
             id: face
             objectName: "josePortrait"
@@ -158,7 +158,7 @@ FocusScope {
             id: named
             x: face.width + Tokens.spacingMd
             anchors.verticalCenter: parent.verticalCenter
-            width: who.visible ? title.implicitWidth : tools.x - Tokens.spacingSm - x
+            width: tools.x - Tokens.spacingSm - x
 
             Words {
                 id: title
@@ -171,32 +171,18 @@ FocusScope {
                 Accessible.role: Accessible.Heading
             }
 
+            // Only when what is typed leaves this computer.
             Words {
-                objectName: "joseName"
-                visible: !who.visible && text !== ""
+                objectName: "josePlace"
+                visible: text !== ""
                 width: parent.width
-                text: Jose.able ? Jose.choices[0].name : ""
+                text: Jose.place
                 size: Tokens.typographyCalloutSize
                 lineHeight: Tokens.typographyCalloutLineHeight
                 color: Appearance.colors.textSecondary
                 elide: Text.ElideRight
                 wrapMode: Text.NoWrap
             }
-        }
-
-        SegmentedControl {
-            id: who
-            objectName: "joseWho"
-            x: named.x + named.width + Tokens.spacingLg
-            anchors.verticalCenter: parent.verticalCenter
-            // One service alone is a choice too, until it is made.
-            visible: Jose.choices.length > 1 || Jose.unchosen
-            enabled: !Jose.waiting
-            width: Math.min(implicitWidth, tools.x - Tokens.spacingSm - x)
-            model: Jose.choices.map(c => ({id: c.id, text: c.name}))
-            value: Jose.to
-            accessibleName: qsTr("Who answers")
-            onPicked: id => Jose.choose(id)
         }
 
         Row {
@@ -288,10 +274,9 @@ FocusScope {
             Words {
                 objectName: "joseNobody"
                 width: said.width
-                visible: root.last === null && !Jose.able && !Jose.unchosen
+                visible: root.last === null && !Jose.able
                 color: Appearance.colors.textSecondary
-                text: Models.looking ? qsTr("Looking for a model on this computer…")
-                    : qsTr("José needs a model to answer: one of Ollama on this computer, or your account at Claude or Codex. Nothing is sent until you choose one.")
+                text: Models.looking ? qsTr("José is getting ready…") : qsTr("José can’t answer for now. Settings says what she needs.")
             }
         }
     }
@@ -393,9 +378,9 @@ FocusScope {
             lineHeight: Tokens.typographyCalloutLineHeight
             color: Appearance.colors.textSecondary
             // The person's own affairs, with nobody on this computer to read them.
-            text: Jose.given === null || Models.looking ? "" : Jose.given.near === true && Jose.able ? qsTr("A password manager was in front just before: this text goes only to a model of this computer.")
-                : Jose.given.near === true ? qsTr("A password manager was in front just before: this text goes only to a model of this computer, and there is none now. Take it away to ask something else.")
-                : !Jose.able && Jose.given.kind === "own" ? qsTr("A memo or a message goes only to a model of this computer, and there is none now. Take it away to ask something else.")
+            text: Jose.given === null || Models.looking ? "" : Jose.given.near === true && Jose.able ? qsTr("A password manager was in front just before: this text stays on this computer.")
+                : Jose.given.near === true ? qsTr("A password manager was in front just before: this text stays on this computer, where José can’t answer for now. Take it away to ask something else.")
+                : !Jose.able && Jose.given.kind === "own" ? qsTr("A memo or a message stays on this computer, where José can’t answer for now. Take it away to ask something else.")
                 : Jose.chosenQuotes.length === 0 ? Jose.chosenTitle : ""
         }
 
@@ -447,7 +432,7 @@ FocusScope {
             objectName: "joseField"
             width: parent.width
             acceptsReturn: true
-            enabled: Jose.able || Jose.unchosen || Models.looking || Jose.given !== null
+            enabled: Jose.able || Models.looking || Jose.given !== null
             maximumHeight: Tokens.joseFieldMaxHeight
             placeholderText: root.last === null ? qsTr("Ask José, or say what to do") : qsTr("Ask something else")
             accessibleName: qsTr("Ask José")
@@ -491,19 +476,7 @@ FocusScope {
 
         Item {
             width: parent.width
-            height: Math.max(where.height, go.height)
-
-            Words {
-                id: where
-                objectName: "joseWhere"
-                anchors.verticalCenter: parent.verticalCenter
-                width: go.x - Tokens.spacingSm
-                size: Tokens.typographyCalloutSize
-                lineHeight: Tokens.typographyCalloutLineHeight
-                color: Appearance.colors.textSecondary
-                text: Jose.unchosen ? qsTr("No model of this computer answers now. Nothing goes to a service until you choose it above.") : !Jose.able ? "" : Jose.turns.length === 0 ? Jose.place
-                    : qsTr("%1. %2", "%1: where the question goes; %2: what goes with it").arg(Jose.place).arg(Jose.turns.length === 1 ? qsTr("The question before and its answer go with this one") : qsTr("%n earlier questions and their answers go with this one", "", Jose.turns.length))
-            }
+            height: go.height
 
             Row {
                 id: go
@@ -512,12 +485,9 @@ FocusScope {
 
                 Button {
                     objectName: "joseSettings"
-                    visible: !Jose.able && !Jose.unchosen && !Models.looking
-                    text: qsTr("Open Settings…")
-                    onClicked: {
-                        Popups.close();
-                        SettingsApp.openSection("jose");
-                    }
+                    visible: !Jose.able && !Models.looking && !root.buttons.some(b => b.id === "settings")
+                    text: Jose.words.settings
+                    onClicked: Jose.openSettings()
                 }
 
                 Button {
@@ -525,7 +495,7 @@ FocusScope {
                     visible: Jose.able
                     enabled: Jose.asks && !Jose.waiting && !Jose.reading && Jose.chosen?.how !== "none"
                     primary: enabled && !Jose.actsFirst
-                    text: qsTr("Ask", "a button: puts the sentence to the model as a question")
+                    text: qsTr("Ask", "a button: puts the sentence to José as a question")
                     onClicked: Jose.ask()
                 }
 
@@ -660,7 +630,7 @@ FocusScope {
         Words {
             width: parent.width
             visible: text !== ""
-            text: one.exchange !== null && !one.live ? one.exchange.message : ""
+            text: one.exchange !== null && !one.live && one.exchange.message !== Jose.words.wrong ? one.exchange.message : ""
             color: Appearance.colors.textSecondary
         }
     }

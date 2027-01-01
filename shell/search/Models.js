@@ -32,12 +32,23 @@ function allows(kind, to, by) {
     return to !== "" ? k.service : !k.direct || by === "";
 }
 
+// Who answers a text of `kind`: `chosen`, the service the person chose in Settings > José ("" for this computer), when it may get it, else this computer. Never a service
+// nobody chose, and never another one than the chosen one because that one is not ready.
+function goes(kind, chosen) {
+    return chosen !== "" && _kind(kind)?.service === true ? chosen : "";
+}
+
 // Whether it is first shown whole, with Send. `whole`: the place that says where it goes shows all of it already.
 function shownFirst(kind, to, by, whole) {
     const k = _kind(kind);
     if (k === null)
         return true;
     return to !== "" && k.shown || (to !== "" || by !== "") && !whole;
+}
+
+// Whether what is missing after an answer that ended with `why` (LocalModel.js, AskService.js) is said, and put right, in Settings > José.
+function settled(why) {
+    return ["absent", "model", "shim", "signed-out", "old", "unbounded", "elsewhere", "account"].indexOf(why) >= 0;
 }
 
 // Two texts go to the same place when they have the same name here: a program that holds Ollama's port is another place than Ollama.

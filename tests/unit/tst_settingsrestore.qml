@@ -120,8 +120,8 @@ TestCase {
             verify(all.indexOf(key) < 0, key + " stays");
         compare(Restore.keysOf("wifi"), []);
         // What sends a question away, or lets a program act, is off after it.
-        for (const key of ["search.askServices.claude", "search.askServices.codex", "agents.enabled"])
-            compare(Restore.originals(all)[key], false, key);
+        compare(Restore.originals(all)["jose.answersWith"], "computer");
+        compare(Restore.originals(all)["agents.enabled"], false);
     }
 
     function test_aPaneGoesBackAndTheUndoToo() {

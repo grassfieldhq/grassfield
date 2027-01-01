@@ -134,7 +134,7 @@ ShellRoot {
         check("nothing is asked before", Jose.last === null);
         named("joseField").text = "";
         when("what is there", () => !Jose.reading, () => {
-            check("for this computer alone: " + JSON.stringify(Jose.choices), Jose.given.kind === "own" && Jose.choices.length === 1 && Jose.to === "");
+            check("for this computer alone: " + Jose.to, Jose.given.kind === "own" && Jose.able && Jose.to === "");
             check("nothing goes without a question: " + Jose.chosenTitle, Jose.given.start === "Memos, Messages, Notifications" && Jose.commands.length === 0 && Jose.chosen.passages.length === 0 && named("joseGivenNote").text.startsWith("Type a question: what they say"));
             named("joseField").text = "when is the concert";
             check("nor when none has its words: " + named("joseGivenNote").text, named("joseGivenNote").text === "None of them has these words." && !named("joseAsk").enabled);

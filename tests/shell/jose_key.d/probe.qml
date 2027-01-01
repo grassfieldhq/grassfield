@@ -290,7 +290,7 @@ ShellRoot {
         when("a text after a password manager", () => Jose.given !== null || Jose.offered !== null, () => {
             check("it does not go along by itself: " + JSON.stringify(Jose.offered), Jose.given === null && Jose.offered !== null && Jose.offered.kind === "own");
             named("joseOffered").clicked();
-            check("taken, it stays on this computer, and the panel says why: " + named("joseGivenNote").text, Jose.given.kind === "own" && !Jose.choices.some(c => c.id !== "")
+            check("taken, it stays on this computer, and the panel says why: " + named("joseGivenNote").text, Jose.given.kind === "own" && Jose.to === ""
                 && named("joseGivenNote").text.startsWith("A password manager was in front just before"));
             Jose.given = null;
             Popups.close();

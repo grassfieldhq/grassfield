@@ -33,13 +33,13 @@ programme qui y répond ne tient aucun journal.
 - **Météo et horloge mondiale** : le lieu, ou votre adresse IP si vous n'avez pas donné de lieu, à wttr.in.
 - **Image du jour** : Wikimedia Commons ou la NASA voient quelle image est demandée.
 - **Rechercher sur le web** : les mots tapés, au moteur de recherche de votre navigateur, ou à DuckDuckGo s'il n'en indique aucun.
-- **Demander à José, avec Claude ou Codex** : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
+- **Demander à José, avec Claude ou Codex** : une fois que vous l'avez choisi dans Réglages > José, et jusqu'à ce que vous y choisissiez autre chose, tout ce que vous lui demandez : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
   ordinateur et avec votre propre compte. Les questions d'avant de la même conversation partent avec eux, avec leurs réponses, quand elles
-  étaient allées à cette même société : le panneau de José dit combien. Un texte que vous lui donnez avec une question ne part qu'après vous
+  étaient allées à cette même société. Un texte que vous lui donnez avec une question ne part qu'après vous
   avoir été montré en entier. Quand vous lui dites de faire quelque chose, votre phrase part avec la liste de ce qu'elle sait faire, et rien de votre
   ordinateur. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre installation. Rien n'y part avant que vous
-  ayez choisi ce service, par sa ligne dans la recherche ou par son nom dans le panneau de José : elle ne passe jamais d'elle-même de votre ordinateur
-  à un service. Leurs propres règles de confidentialité s'appliquent.
+  ayez choisi ce service dans Réglages : à l'installation, José répond sur votre ordinateur, et elle ne passe jamais d'elle-même de là à un service. Son panneau et la Recherche disent « Par Internet » quand un service répond. Vos mémos,
+  vos messages et vos notifications, une image de l'écran, votre journée et les menus de vos apps n'y vont jamais, quel que soit votre choix. Leurs propres règles de confidentialité s'appliquent.
 - **Demander à José, avec Ollama** : cela reste sur votre ordinateur. Si un autre de vos programmes répond à la place d'Ollama, comme un tunnel
   SSH vers un autre ordinateur, la question passe par lui : José nomme alors ce programme avant que vous demandiez.
 - **Usage des agents** : toutes les quinze minutes, un programme d'Omarchy demande à chaque service d'IA que vous utilisez ce qui reste de

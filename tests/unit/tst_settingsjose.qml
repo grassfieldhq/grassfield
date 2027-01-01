@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
 // Settings > José (owner decision Q-191, ADR-0126; docs/specs/jose.md, docs/specs/settings.md): her portrait and the dedication; the model of this computer and what is
-// missing before there is one; what she may look through; the services on the internet; the answers read aloud. The store and the shell are fakes.
+// missing before there is one; what she may look through; who answers; the answers read aloud. The store and the shell are fakes.
 TestCase {
     id: testCase
     name: "SettingsJose"
@@ -88,6 +88,11 @@ TestCase {
         Appearance.dark = true;
     }
 
+    // The choice of who answers, by its title.
+    function pick(t, title) {
+        return find(row(t, title), i => i instanceof RadioButton);
+    }
+
     // Her face is on the page, whole, in the light and in the dark, and says nothing that her name beside it does not.
     function test_portrait() {
         const t = make([twoModels]);
@@ -169,7 +174,7 @@ TestCase {
         verify(row(t, "Say what you want done").subtitle.indexOf("nothing runs before") > 0);
         t.store.set("search.localModel.enabled", false);
         verify(!row(t, "Say what you want done").visible);
-        t.store.set("search.askServices.claude", true);
+        t.store.set("jose.answersWith", "claude");
         verify(row(t, "Say what you want done").visible, "a service that is on does it too (Q-187)");
         verify(row(t, "Say what you want done").subtitle.indexOf("nothing runs before") > 0);
         const old = make([twoModels]);
@@ -201,7 +206,7 @@ TestCase {
         verify(aloud().subtitle.indexOf("screen reader is on") > 0);
         t.store.set("search.localModel.enabled", false);
         verify(!aloud().visible, "nobody answers");
-        t.store.set("search.askServices.claude", true);
+        t.store.set("jose.answersWith", "claude");
         verify(aloud().visible, "a service does");
     }
 
@@ -220,14 +225,14 @@ TestCase {
         e["jose.looksIn." + data.tag] = true;
         compare(last(t.store), e);
         t.store.set("search.localModel.enabled", false);
-        t.store.set("search.askServices.claude", true);
+        t.store.set("jose.answersWith", "claude");
         verify(!row(t, data.title).visible, "a service never gets them");
     }
 
     function test_askSwitch() {
         const t = make([twoModels]);
         tryVerify(() => row(t, "Model").visible);
-        const toggle = named(t.page.contentItem, "Ask José from Search");
+        const toggle = named(t.page.contentItem, "Use a Model of This Computer");
         verify(toggle.checked, "on by default: it does nothing without a model");
         toggle.toggled(false);
         compare(last(t.store), {"search.localModel.enabled": false});
@@ -249,29 +254,43 @@ TestCase {
         return [{id: "codex", on: on, state: state, account: account ?? ""}];
     }
 
-    // The service (ADR-0094 D-2, slice 8.1): off until it is turned on here, with what is sent and by whom in words.
+    // Who answers (Q-193; ADR-0094 D-2): this computer until a service is chosen here, with what is sent and by whom in words before it is.
     function test_service() {
         const t = make([twoModels], {}, [claude(false, "looking"), claude(false, "found"), claude(true, "looking"), claude(true, "ready", "a@b.example · max")]);
-        const toggle = named(t.page.contentItem, "Ask Claude from Search");
-        verify(!row(t, "Claude").visible, "nothing before the agent is found");
+        verify(!row(t, "Claude").visible && !row(t, "This Computer").visible, "no choice before the agent is found");
         tryVerify(() => row(t, "Claude").visible, 3000);
-        verify(!toggle.checked, "off by default");
+        verify(pick(t, "This Computer").checked && !pick(t, "Claude").checked, "this computer as shipped");
         verify(!row(t, "Claude account").visible);
         const says = row(t, "Claude").subtitle;
         for (const word of ["Anthropic", "Claude Code", "account", "date", "version", "shell", "folder", "identifies this computer"])
             verify(says.indexOf(word) >= 0, word + ": " + says);
         const asked = t.backend.serviceAsked;
-        toggle.toggled(true);
-        compare(last(t.store), {"search.askServices.claude": true});
-        compare(t.backend.serviceAsked, asked + 1, "turned on: asked again");
+        mouseClick(pick(t, "Claude"));
+        compare(last(t.store), {"jose.answersWith": "claude"});
+        verify(pick(t, "Claude").checked && !pick(t, "This Computer").checked, "one answers");
+        compare(t.backend.serviceAsked, asked + 1, "chosen: asked again");
         tryVerify(() => row(t, "Claude account").visible, 3000);
         compare(row(t, "Claude account").subtitle, "Signed in as a@b.example · max");
-        toggle.toggled(false);
-        compare(last(t.store), {"search.askServices.claude": false});
+        const writes = t.store.writes.length;
+        mouseClick(row(t, "Claude"));
+        compare(t.store.writes.length, writes, "chosen already: nothing is written");
+        mouseClick(row(t, "This Computer"));
+        compare(last(t.store), {"jose.answersWith": "computer"});
+        verify(pick(t, "This Computer").checked && !pick(t, "Claude").checked);
         verify(!row(t, "Claude account").visible);
     }
 
-    // Two services: each has its switch and its account, and the one whose agent is not there has no row.
+    // This computer is chosen again after its model was turned off: that one is wanted again.
+    function test_thisComputerAgain() {
+        const t = make([twoModels], {"jose.answersWith": "claude", "search.localModel.enabled": false}, [claude(true, "ready")]);
+        tryVerify(() => row(t, "Claude").visible, 3000);
+        verify(!pick(t, "This Computer").checked);
+        row(t, "This Computer").radioPicked();
+        compare(t.store.value("jose.answersWith"), "computer");
+        compare(t.store.value("search.localModel.enabled"), true);
+    }
+
+    // Two services: each has its row and its account, and the one whose agent is not there has none.
     function test_services() {
         const t = make([twoModels], {}, [claude(false, "found").concat(codex(false, "absent")), claude(false, "found").concat(codex(false, "found")), claude(false, "found").concat(codex(true, "ready", "ChatGPT"))]);
         tryVerify(() => row(t, "Claude").visible, 3000);
@@ -281,23 +300,23 @@ TestCase {
         const says = row(t, "Codex").subtitle;
         for (const word of ["OpenAI", "Codex", "account", "version", "identifies this computer"])
             verify(says.indexOf(word) >= 0, word + ": " + says);
-        named(t.page.contentItem, "Ask Codex from Search").toggled(true);
-        compare(last(t.store), {"search.askServices.codex": true});
+        row(t, "Codex").radioPicked();
+        compare(last(t.store), {"jose.answersWith": "codex"});
         tryVerify(() => row(t, "Codex account").visible, 3000);
         compare(row(t, "Codex account").subtitle, "Signed in with ChatGPT");
         verify(!row(t, "Claude account").visible);
-        verify(!named(t.page.contentItem, "Ask Claude from Search").checked, "one switch, one service");
-        const key = make([twoModels], {"search.askServices.codex": true}, [codex(true, "ready", "API")]);
+        verify(!pick(t, "Claude").checked && !pick(t, "This Computer").checked, "one of them answers");
+        const key = make([twoModels], {"jose.answersWith": "codex"}, [codex(true, "ready", "API")]);
         tryVerify(() => row(key, "Codex account").visible, 3000);
         compare(row(key, "Codex account").subtitle, "Signed in with an API key");
     }
 
-    // The shell has not read the switch yet: it is asked again.
+    // The shell has not read the choice yet: it is asked again.
     function test_serviceJustOn() {
-        const t = make([twoModels], {"search.askServices.claude": true}, [claude(false, "found"), claude(true, "ready", "a@b.example")]);
+        const t = make([twoModels], {"jose.answersWith": "claude"}, [claude(false, "found"), claude(true, "ready", "a@b.example")]);
         tryVerify(() => row(t, "Claude account").visible, 3000);
         compare(row(t, "Claude account").subtitle, "Signed in as a@b.example");
-        compare(find(row(t, "Claude account"), i => i.accessibleName === "Ask Claude from Search").visible, false, "one switch for a service");
+        compare(pick(t, "Claude account"), null, "the account is no choice of its own");
     }
 
     function test_serviceState_data() {
@@ -314,11 +333,11 @@ TestCase {
     }
 
     function test_serviceState(data) {
-        const t = make([twoModels], {"search.askServices.claude": true}, [claude(true, data.state)]);
+        const t = make([twoModels], {"jose.answersWith": "claude"}, [claude(true, data.state)]);
         tryCompare(t.backend, "serviceAsked", 1);
         wait(0);
         wait(0);
-        verify(row(t, "Claude").visible, "its switch is on: it can be turned off");
+        verify(row(t, "Claude").visible, "it is the one that was chosen: it stays in sight");
         compare(row(t, "Claude account").visible, data.line !== "");
         if (data.line !== "")
             verify(row(t, "Claude account").subtitle.indexOf(data.line) >= 0, row(t, "Claude account").subtitle);
@@ -330,19 +349,18 @@ TestCase {
         tryCompare(t.backend, "serviceAsked", 1);
         tryVerify(() => row(t, "Claude").visible, 3000);
         verify(row(t, "Claude").subtitle.indexOf("Claude Code was installed with mise or asdf") === 0, row(t, "Claude").subtitle);
-        const toggle = title => find(row(t, title), i => i.accessibleName === "Ask " + title + " from Search");
-        compare(toggle("Claude").visible, false);
+        compare(pick(t, "Claude"), null, "no choice that would do nothing");
         compare(row(t, "Claude account").visible, false, "said once");
-        compare(toggle("Codex").visible, true);
+        verify(pick(t, "Codex").visible);
         verify(row(t, "Codex").subtitle.indexOf("Sends your question, and what goes with it, to OpenAI") === 0);
     }
 
-    // The page says all that a service gets, and what José's panel sends without Search (docs/specs/ask-services.md section 2).
+    // The page says all that a service gets, before one is chosen (docs/specs/ask-services.md section 2).
     function test_whatGoesToAService() {
         const t = make([twoModels], {}, [claude(false, "found")]);
         tryVerify(() => row(t, "Claude").visible, 3000);
-        const said = find(t.page, i => String(i.captionDetail ?? "").indexOf("goes to a service before you choose it") > 0)?.captionDetail ?? "";
-        for (const part of ["Return", "earlier ones", "their answers", "the passages of a file", "shown them to you whole", "the list of what José can do"])
+        const said = find(t.page, i => String(i.captionDetail ?? "").indexOf("goes to a service on the internet before you choose it here") > 0)?.captionDetail ?? "";
+        for (const part of ["everything you ask her then goes to it", "Over the internet", "earlier ones", "their answers", "the passages of a file", "shown them to you whole", "the list of what José can do"])
             verify(said.indexOf(part) > 0, part + " is in: " + said);
     }
 

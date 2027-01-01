@@ -35,7 +35,7 @@
   {"id": "secondary on material", "fg": "colors.textSecondary", "backdrop": "material", "kind": "text", "sites": [
         {"file": "ui/Grassfield/Ui/Appearance.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/WorldClockPopover.qml", "class": "secondary", "count": 1},
-   {"file": "shell/jose/JosePanel.qml", "class": "secondary", "count": 12},
+   {"file": "shell/jose/JosePanel.qml", "class": "secondary", "count": 11},
    {"file": "shell/layouts/LayoutEditor.qml", "class": "secondary", "count": 4},
    {"file": "shell/overlay/WindowSetsPanel.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/WindowSetSavePanel.qml", "class": "secondary", "count": 1},
@@ -153,7 +153,7 @@
     {"file": "shell/overlay/NowPlayingPopover.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/overlay/AgentUsagePopover.qml", "class": "opacity-dynamic", "count": 15},
     {"file": "shell/overlay/WorldClockPopover.qml", "class": "opacity-dynamic", "count": 13},
-    {"file": "shell/jose/JosePanel.qml", "class": "opacity-dynamic", "count": 14},
+    {"file": "shell/jose/JosePanel.qml", "class": "opacity-dynamic", "count": 13},
     {"file": "shell/overlay/SystemStatsPopover.qml", "class": "opacity-dynamic", "count": 10},
     {"file": "shell/overlay/OngoingPopover.qml", "class": "opacity-dynamic", "count": 7},
     {"file": "shell/menubar/OngoingCapsule.qml", "class": "opacity-dynamic", "count": 3},

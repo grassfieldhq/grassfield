@@ -189,7 +189,7 @@ ShellRoot {
         search.localModel.wanted = "";
         when("the row", () => row("say") !== null, () => {
             check("before Ask, under a word of its own", search.items.map(i => i.kind).slice(-2).join() === "say,ask" && search.groups.some(g => g.id === "say"));
-            check("the row says where the sentence goes", row("say").title === "dark and paper left" && row("say").subtitle === "On this computer, with qwen3.5:4b. Shows the actions");
+            check("the row says where the sentence goes", row("say").title === "dark and paper left" && row("say").subtitle === "On this computer. Shows the actions");
             search.setQuery("zqx zqy");
             check("nothing found stays said, and nothing is chosen for the person", root.none && search.selected === -1 && root.rows.length === 2);
             for (const none of ["dark", "is it dark now?", "why is it slow", "summarize this", "translate hello to French"]) {
@@ -254,7 +254,7 @@ ShellRoot {
     function refused(): void {
         check("what is not in the list is said: " + JSON.stringify(root.last), root.last.state === "done" && root.last.text === "" && root.last.message.indexOf("can’t do all of this") > 0 && ids() === "ask");
         say("an unknown action", () => {
-            shows("an unknown action refuses the whole answer", "", "The model’s answer can’t be used, so nothing was run.", "ask");
+            shows("an unknown action refuses the whole answer", "", "José’s answer can’t be used, so nothing was run.", "ask");
             check("as a failure", root.last.state === "failed");
             say("no json here", () => {
                 check("so does another form", root.last.state === "failed" && ids() === "ask");

@@ -211,8 +211,7 @@ Singleton {
     readonly property var searchScriptFolders: store.searchScriptFolders
     readonly property bool searchLocalModelEnabled: store.searchLocalModelEnabled
     readonly property string searchLocalModelModel: store.searchLocalModelModel
-    readonly property bool searchAskServicesClaude: store.searchAskServicesClaude
-    readonly property bool searchAskServicesCodex: store.searchAskServicesCodex
+    readonly property string joseAnswersWith: store.joseAnswersWith
     readonly property bool joseReadAloud: store.joseReadAloud
     readonly property bool joseLooksInMemos: store.joseLooksInMemos
     readonly property bool joseLooksInMessages: store.joseLooksInMessages

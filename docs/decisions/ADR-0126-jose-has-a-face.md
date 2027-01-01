@@ -23,8 +23,8 @@ The owner wants José to have a strong identity in the whole system: a face, tha
 5. **A dedication**, two short sentences, at the end of her pane and in About Grassfield: "José bears the name of a mother. Her face is drawn in her memory."
 6. **She moves when something happens** (Q-192), and at no other time. She looks up and smiles when she comes into view, leans her head while she listens, looks to one side and to the other while an answer is awaited, nods when it is there. Then she is
    still: no breath, no blink at rest, no timer, no frame drawn (P1). Under Reduce Motion she does not move at all. A gesture is never the only sign of anything: the word and the horizon line say the same, before it.
-7. **What does not change.** A face is not a character. José never speaks in the first person and has no mood: she does not look sorry for an error nor pleased with herself, and a refusal or a failure moves nothing. The model that
-   answers and where a text goes stay written. She lives in the menu bar, not in the Dock (Q-181). Nothing new is read, kept or sent.
+7. **What does not change.** A face is not a character. José never speaks in the first person and has no mood: she does not look sorry for an error nor pleased with herself, and a refusal or a failure moves nothing. That a text
+   leaves the computer stays written (Q-193: the model is named in Settings alone). She lives in the menu bar, not in the Dock (Q-181). Nothing new is read, kept or sent.
 
 ## Chosen by delegation
 

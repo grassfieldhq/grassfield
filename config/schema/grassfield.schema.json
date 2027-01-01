@@ -2227,20 +2227,9 @@
           }
         },
         "askServices": {
-          "type": "object",
-          "additionalProperties": false,
-          "description": "The services on the internet that Search can send a question to, through the person's own agent (ADR-0094 D-2). Each one is off until the person turns it on.",
-          "properties": {
-            "claude": {
-              "type": "boolean",
-              "default": false,
-              "description": "Search offers a row that sends the typed question to Anthropic, through the Claude Code installed on this computer (Settings > Search > Ask). Off: that program is never run."
-            },
-            "codex": {
-              "type": "boolean",
-              "default": false,
-              "description": "Search offers a row that sends the typed question to OpenAI, through the Codex installed on this computer (Settings > Search > Ask). Off: that program is never run."
-            }
+          "description": "Retired (Q-193): a switch for each service on the internet, whose rows stood side by side in Search. Not a setting: no default, never written, read by nothing; `jose.answersWith` says who answers. A file of 1.0.0-rc23 or earlier that has it still validates, and José answers with this computer until the person chooses otherwise in Settings > José: a switch that only offered a row never becomes the choice to send every question.",
+          "x-grassfield": {
+            "retired": true
           }
         }
       }
@@ -2250,6 +2239,16 @@
       "additionalProperties": false,
       "description": "José, the system's AI (ADR-0123, docs/specs/jose.md).",
       "properties": {
+        "answersWith": {
+          "type": "string",
+          "enum": [
+            "computer",
+            "claude",
+            "codex"
+          ],
+          "default": "computer",
+          "description": "Who answers in the place of José, everywhere (Q-193; Settings > José): a model of this computer, or a service on the internet through the person's own agent (ADR-0094 D-2). A service gets nothing before it is chosen here, and its program is not run. What never leaves this computer (ADR-0123 D-2) stays with a model of this computer whatever is chosen."
+        },
         "readAloud": {
           "type": "boolean",
           "default": false,

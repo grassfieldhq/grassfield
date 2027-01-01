@@ -68,6 +68,9 @@ Singleton {
     property var offered: null
     // Why the selected text is not there, "" for nothing to say.
     property string note: ""
+    // It says that a question goes another way than the last time (`run`).
+    property bool movedNote: false
+    onNoteChanged: root.movedNote = false
     // The panel is open.
     readonly property bool open: Popups.kind === root.kind
     readonly property bool waiting: root.last !== null && root.last.state === "waiting"
@@ -82,33 +85,22 @@ Singleton {
 
     // ---- where a question goes ---------------------------------------------------------------------------------------------------------
 
-    // Who answers, for the session: a service the person pressed, here or in Search, else "", the model of this computer. A service never answers without that press: when the model of this
-    // computer is gone, nobody does until the person chooses.
-    property string wanted: ""
+    // Who answers is chosen in Settings > José, and nowhere else (Q-193): the panel offers no choice and names no model. "": the model of this computer, which alone gets a text that must
+    // stay here. When the chosen one is not ready nobody answers: no other takes its place in silence.
     readonly property string subject: root.given !== null ? root.given.kind : "typed"
-    // The destinations this very text can go to (Models.destinations): a text that must stay here offers no service.
-    readonly property var choices: Models.destinations(root.subject)
-    readonly property string to: root.choices.some(c => c.id === root.wanted) ? root.wanted : ""
-    readonly property bool able: root.choices.some(c => c.id === root.to)
-    // Only services could answer, and the person pressed none of them.
-    readonly property bool unchosen: !root.able && root.choices.length > 0 && !Models.local.looking
-    // Once the model of this computer answered in the place of the service that was chosen, that service does not come back by itself either.
-    onChoicesChanged: if (root.wanted !== "" && root.choices.some(c => c.id === "") && !root.choices.some(c => c.id === root.wanted))
-        root.wanted = ""
-    readonly property string place: root.choices.find(c => c.id === root.to)?.place ?? ""
+    readonly property string to: Models.goes(root.subject)
+    readonly property bool able: Models.takes(root.subject, root.to)
     readonly property string at: ModelsJs.destination(root.to, Models.local.by)
+    // What the panel says of it, under her name: that a text leaves this computer. "" when it does not.
+    readonly property string place: !root.able ? "" : root.to !== "" ? Models.servicePlace : Models.away
+    readonly property string way: root.able ? root.at : ""
     // The earlier questions that would go with the next one.
     readonly property var turns: Logic.carried(Logic.shown(root.past, root.last), root.at)
-    // Since when the panel says `place`: a text does not go to a place that has just been written there.
+    // Since when it goes that way: a text does not go to a place that has just been written there.
     property double placeSince: 0
-    onPlaceChanged: root.placeSince = Date.now()
+    onWayChanged: root.placeSince = Date.now()
     // Since when the last exchange shows its first button, the one Return presses: a Return that was on its way when it came is not for it.
     property double since: 0
-
-    function choose(id: string): void {
-        if (!root.waiting && root.choices.some(c => c.id === id))
-            root.wanted = id;
-    }
 
     function tooSoon(from: double): bool {
         const age = Date.now() - from;
@@ -125,16 +117,16 @@ Singleton {
             copy: qsTr("Copy"),
             paste: qsTr("Paste"),
             send: qsTr("Send"),
-            sendTo: qsTr("Send to %1", "%1: a company's name"),
-            moved: qsTr("José answers from somewhere else now. Read where, under the field, then press Return."),
-            movedAway: qsTr("José answers from somewhere else now, so nothing was sent."),
-            wrong: qsTr("%1. A model can be wrong.", "under a whole answer; %1: where the question went, for example On this computer, with llama3.2"),
+            settings: qsTr("Open Settings…"),
+            moved: qsTr("José answers another way now: %1. Press Return to ask again.", "%1: On this computer, Over the internet, or Through ssh"),
+            movedAway: qsTr("José answers another way now, so nothing was sent."),
+            wrong: qsTr("José can be wrong.", "under a whole answer"),
             notCopied: qsTr("The text could not be copied"),
             onlyCopied: qsTr("Copied, not pasted: this terminal would run its lines at once."),
             hiddenSigns: qsTr("Copied, not pasted: some of its signs do not show."),
             locked: qsTr("Stopped when the screen was locked"),
             selected: qsTr("Selected text"),
-            tooLong: qsTr("The selected text is too long: a model gets %1 characters at most."),
+            tooLong: qsTr("The selected text is too long: José reads %1 characters at most."),
             secret: qsTr("The selected text is marked as a password: it is not read."),
             holdsPasswords: qsTr("This app holds passwords: the text selected in it is not read."),
             nothing: qsTr("No text is selected, or this app does not let it be read. Copy it, then paste it here."),
@@ -449,8 +441,6 @@ Singleton {
         root.given = null;
         root.draft = text;
         root.toAsk = act ? "" : text;
-        // Its row was the press on that service.
-        root.wanted = root.choices.some(c => c.id === to) ? to : "";
         root.placeSince = Date.now();
         if (root.waiting || root.to !== to || Models.local.by !== by || (to !== "" || by !== "") && !whole)
             return;
@@ -521,13 +511,11 @@ Singleton {
 
     // The given text of `e`, whole, before it leaves for where `e` says.
     function review(e: var): var {
-        const service = Models.serviceOf(e.to);
-        return {state: "review", text: e.given.text, message: Models.unsent(service, Models.local.model),
-            actions: [{id: "send", text: service !== null ? root.words.sendTo.arg(service.service.to) : root.words.send}]};
+        return {state: "review", text: e.given.text, message: Models.unsent(e.to), actions: [{id: "send", text: root.words.send}]};
     }
 
     function exchange(asked: string, act: bool): var {
-        return {asked: asked, given: null, act: act, to: root.to, at: root.at, by: Models.local.by, place: root.place, state: "waiting", text: "", message: root.words.waiting,
+        return {asked: asked, given: null, act: act, to: root.to, at: root.at, by: Models.local.by, state: "waiting", text: "", message: root.words.waiting,
             actions: [{id: "stop", text: root.words.stop}], sent: "", kind: "typed", body: asked, brief: true, alone: false, room: 0, terminal: root.terminal, quotesTitle: "", quotes: [], command: "",
             // The language of the answer when it is known ("" otherwise): a translation.
             tongue: ""};
@@ -539,8 +527,10 @@ Singleton {
         acting.forget();
         root.past = Logic.shown(root.past, root.last);
         root.last = e;
-        if (root.note === root.words.moved || root.note === root.words.movedAway)
+        if (root.movedNote) {
+            root.movedNote = false;
             root.note = "";
+        }
         root.since = Date.now();
         root.copied = false;
     }
@@ -591,8 +581,10 @@ Singleton {
         const cited = whole && root.last.given?.passages ? fileText.cited(text, root.last.given.passages) : {title: "", quotes: []};
         if (!whole)
             actions.push({id: "again", text: root.words.again});
-        const told = service !== null ? Models.serviceEndText(why, text === "", service.service) : Models.endText(why, text === "", Models.localPlace);
-        root.patch({text: text, state: whole || why === "stopped" ? "done" : "failed", message: told !== "" ? told : root.words.wrong.arg(root.last.place), actions: actions, command: command,
+        if (ModelsJs.settled(why))
+            actions.push({id: "settings", text: root.words.settings});
+        const told = root.told(why, text === "", service);
+        root.patch({text: text, state: whole || why === "stopped" ? "done" : "failed", message: told !== "" ? told : root.words.wrong, actions: actions, command: command,
             // The new way, when the message above names it.
             told: why === "moved" ? root.at : "",
             quotesTitle: cited.title, quotes: cited.quotes});
@@ -601,6 +593,10 @@ Singleton {
             root.answered();
         if (whole && root.readsAloud)
             aloud.read(answer, root.last.tongue || Texts.written(text) || Texts.own(Qt.locale().name));
+    }
+
+    function told(why: string, empty: bool, service: var): string {
+        return service !== null ? Models.serviceEndText(why, empty) : Models.endText(why, empty, Models.localPlace);
     }
 
     // ---- an answer read aloud (Aloud.qml): her own words, once they are all there. Never what she was given, never a list of actions --------------------------------------
@@ -644,7 +640,7 @@ Singleton {
         id: acting
         model: Models.local.model
         service: root.to
-        place: root.place
+        place: Models.placeOf(root.to)
         pages: StepWords.pages
         front: root.front
         describe: StepWords.describe
@@ -655,8 +651,9 @@ Singleton {
         onShown: level => root.begin(Object.assign(root.exchange(level.title, true), {state: level.state, message: level.message, actions: level.actions}))
         onChanged: patch => root.patch(patch)
         onAsked: request => asker.put(Object.assign({service: Models.serviceOf(root.last.to), by: root.last.by}, request), () => {}, (how, text, answer) => {
-            const service = Models.serviceOf(root.last.to);
-            acting.answered(how, answer, service !== null ? Models.serviceEndText(how, false, service.service) : Models.endText(how, false, Models.localPlace));
+            acting.answered(how, answer, root.told(how, false, Models.serviceOf(root.last.to)));
+            if (ModelsJs.settled(how))
+                root.patch({actions: root.last.actions.concat([{id: "settings", text: root.words.settings}])});
         })
         // Not something to do after all: the same sentence as a question, in its place.
         onQuestion: text => {
@@ -696,6 +693,10 @@ Singleton {
         }
         if (root.tooSoon(root.since) || SessionState.refuses(root.kind))
             return;
+        if (id === "settings") {
+            root.openSettings();
+            return;
+        }
         if (id === "copy" || id === "paste") {
             root.copiedBy = "copy";
             root.copy(e.text, id === "paste");
@@ -714,7 +715,8 @@ Singleton {
                 root.toAsk = id === "ask" || !e.act ? e.asked : "";
             }
             root.placeSince = Date.now();
-            root.note = free ? root.words.moved : root.words.movedAway;
+            root.note = free ? root.words.moved.arg(Models.placeOf(root.to)) : root.words.movedAway;
+            root.movedNote = true;
         } else if (e.act) {
             // Tried again: in the place of the one that failed.
             if (id === "again")
@@ -733,11 +735,16 @@ Singleton {
         if (e.state !== "review")
             return;
         if (!Models.takes(e.kind, e.to)) {
-            const service = Models.serviceOf(e.to);
-            root.patch({state: "failed", text: "", message: service !== null ? Models.serviceEndText("absent", true, service.service) : Models.endText("absent", true, ""), actions: []});
+            root.patch({state: "failed", text: "", message: root.told("absent", true, Models.serviceOf(e.to)), actions: [{id: "settings", text: root.words.settings}]});
             return;
         }
         root.put();
+    }
+
+    // Who answers, and what she needs for it.
+    function openSettings(): void {
+        Popups.close();
+        SettingsApp.openSection("jose");
     }
 
     // The same question, to the same place or to the one its message named (`run`). A text that was given is read again first when that is another place.
@@ -746,7 +753,7 @@ Singleton {
         if (!Models.takes(e.kind, root.to))
             return;
         const moved = e.at !== root.at;
-        root.last = Object.assign({}, e, {to: root.to, at: root.at, by: Models.local.by, place: root.place});
+        root.last = Object.assign({}, e, {to: root.to, at: root.at, by: Models.local.by});
         if (moved && e.given !== null && ModelsJs.shownFirst(e.kind, root.to, Models.local.by, false)) {
             root.patch(root.review(root.last));
             return;

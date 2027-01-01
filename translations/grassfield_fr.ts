@@ -13,7 +13,7 @@
     </message>
     <message>
         <source>Draw an area. %1</source>
-        <comment>%1: On this computer, with a model&apos;s name</comment>
+        <comment>%1: On this computer, or Through ssh</comment>
         <translation>Tracez une zone. %1</translation>
     </message>
     <message>
@@ -55,20 +55,20 @@
     </message>
     <message>
         <source>Describe</source>
-        <comment>a button: the model says what a picture shows</comment>
+        <comment>a button: José says what a picture shows</comment>
         <translation>Décrire</translation>
     </message>
     <message>
-        <source>A model can misread a picture. Escape shows it again.</source>
-        <translation>Un modèle peut mal lire une image. Échap la montre à nouveau.</translation>
+        <source>José can misread a picture. Escape shows it again.</source>
+        <translation>José peut mal lire une image. Échap l’affiche de nouveau.</translation>
+    </message>
+    <message>
+        <source>There is too much text there: %1 characters, and José reads %2 at most.</source>
+        <translation>Il y a trop de texte à cet endroit&#xa0;: %1 caractères, et José en lit %2 au plus.</translation>
     </message>
     <message>
         <source>No text was found there.</source>
         <translation>Aucun texte trouvé à cet endroit.</translation>
-    </message>
-    <message>
-        <source>There is too much text there: %1 characters, and a model gets %2 at most.</source>
-        <translation>Il y a trop de texte à cet endroit&#xa0;: %1 caractères, et un modèle en reçoit %2 au plus.</translation>
     </message>
     <message>
         <source>Text recognition is not installed.</source>
@@ -6174,8 +6174,16 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>Sum Up: %1</source>
-        <comment>the button Sum Up, then where the text goes, for example On this computer, with llama3.2</comment>
+        <comment>the button Sum Up, then where the text goes, for example On this computer</comment>
         <translation>Résumer&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>José is reading your day…</source>
+        <translation>José lit votre journée…</translation>
+    </message>
+    <message>
+        <source>In a few words, by José, who can be wrong</source>
+        <translation>En quelques mots, par José, qui peut se tromper</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -6190,18 +6198,8 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Réessayer</translation>
     </message>
     <message>
-        <source>%1 is reading your day…</source>
-        <comment>a model’s name</comment>
-        <translation>%1 lit votre journée…</translation>
-    </message>
-    <message>
         <source>Stop</source>
         <translation>Arrêter</translation>
-    </message>
-    <message>
-        <source>In a few words, by %1 (a model can be wrong)</source>
-        <comment>a model’s name</comment>
-        <translation>En peu de mots, par %1 (un modèle peut se tromper)</translation>
     </message>
 </context>
 <context>
@@ -13939,11 +13937,6 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Le fichier entier accompagne la question&#xa0;:</translation>
     </message>
     <message>
-        <source>Goes with the question, chosen among %1 passages:</source>
-        <comment>above the passages of a file that are put to a model with the question</comment>
-        <translation>Accompagnent la question, choisis parmi %1 passages&#xa0;:</translation>
-    </message>
-    <message>
         <source>The file has none of these words. Its start goes with the question:</source>
         <translation>Le fichier ne contient aucun de ces mots. Son début accompagne la question&#xa0;:</translation>
     </message>
@@ -13957,9 +13950,14 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Ce que cite la réponse&#xa0;:</translation>
     </message>
     <message>
-        <source>The answer cites nothing. What the model was given:</source>
+        <source>Goes with the question, chosen among %1 passages:</source>
+        <comment>above the passages of a file that go with the question</comment>
+        <translation>Accompagnent la question, choisis parmi %1 passages&#xa0;:</translation>
+    </message>
+    <message>
+        <source>The answer cites nothing. What José was given:</source>
         <comment>above passages of a file</comment>
-        <translation>La réponse ne cite rien. Ce que le modèle a reçu&#xa0;:</translation>
+        <translation>La réponse ne cite rien. Ce que José a reçu&#xa0;:</translation>
     </message>
     <message>
         <source>%1 · Page %2</source>
@@ -20564,8 +20562,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>José</translation>
     </message>
     <message>
-        <source>José answers questions and does what you ask, with a model of this computer, Claude or Codex. Click her face in the bar, or press her key.</source>
-        <translation>José répond aux questions et fait ce que vous demandez, avec un modèle de cet ordinateur, Claude ou Codex. Cliquez sur son visage dans la barre, ou appuyez sur sa touche.</translation>
+        <source>José answers questions and does what you ask. Click her face in the bar, or press her key. Settings says who answers for her: this computer, or a service on the internet.</source>
+        <translation>José répond aux questions et fait ce que vous demandez. Cliquez sur son visage dans la barre, ou appuyez sur sa touche. Réglages dit qui répond pour elle&#xa0;: cet ordinateur, ou un service sur Internet.</translation>
     </message>
     <message>
         <source>Select a text first, and she gets it with your question. Hold her key to speak.</source>
@@ -22259,24 +22257,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Envoyer</translation>
     </message>
     <message>
-        <source>Send to %1</source>
-        <comment>%1: a company&apos;s name</comment>
-        <translation>Envoyer à %1</translation>
-    </message>
-    <message>
-        <source>José answers from somewhere else now. Read where, under the field, then press Return.</source>
-        <translation>José répond d’ailleurs maintenant. Lisez d’où, sous le champ, puis appuyez sur Retour.</translation>
-    </message>
-    <message>
-        <source>José answers from somewhere else now, so nothing was sent.</source>
-        <translation>José répond d’ailleurs maintenant&#xa0;: rien n’a été envoyé.</translation>
-    </message>
-    <message>
-        <source>%1. A model can be wrong.</source>
-        <comment>under a whole answer; %1: where the question went, for example On this computer, with llama3.2</comment>
-        <translation>%1. Un modèle peut se tromper.</translation>
-    </message>
-    <message>
         <source>The text could not be copied</source>
         <translation>Le texte n’a pas pu être copié</translation>
     </message>
@@ -22297,8 +22277,26 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Texte sélectionné</translation>
     </message>
     <message>
-        <source>The selected text is too long: a model gets %1 characters at most.</source>
-        <translation>Le texte sélectionné est trop long&#xa0;: un modèle reçoit %1 caractères au plus.</translation>
+        <source>Open Settings…</source>
+        <translation>Ouvrir Réglages…</translation>
+    </message>
+    <message>
+        <source>José answers another way now: %1. Press Return to ask again.</source>
+        <comment>%1: On this computer, Over the internet, or Through ssh</comment>
+        <translation>José répond maintenant autrement&#xa0;: %1. Appuyez sur Retour pour redemander.</translation>
+    </message>
+    <message>
+        <source>José answers another way now, so nothing was sent.</source>
+        <translation>José répond maintenant autrement, donc rien n’a été envoyé.</translation>
+    </message>
+    <message>
+        <source>José can be wrong.</source>
+        <comment>under a whole answer</comment>
+        <translation>José peut se tromper.</translation>
+    </message>
+    <message>
+        <source>The selected text is too long: José reads %1 characters at most.</source>
+        <translation>Le texte sélectionné est trop long&#xa0;: José lit %1 caractères au plus.</translation>
     </message>
     <message>
         <source>The selected text is marked as a password: it is not read.</source>
@@ -22374,36 +22372,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Connecté</translation>
     </message>
     <message>
-        <source>%1 isn’t installed on this computer. The row appears in Search once it is, and signed in.</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 n’est pas installé sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il le sera et que vous y serez connecté.</translation>
-    </message>
-    <message>
-        <source>%1 was installed with mise or asdf, and Search can’t start it that way. Installed with its maker’s installer or as a package, it can be asked.</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 a été installé avec mise ou asdf, et la Recherche ne peut pas le lancer ainsi. Installez-le avec le programme d’installation de son éditeur ou comme paquet pour pouvoir l’interroger.</translation>
-    </message>
-    <message>
-        <source>%1 is signed out. The row appears in Search once you sign in to it.</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 est déconnecté. La ligne apparaîtra dans la Recherche dès que vous y serez connecté.</translation>
-    </message>
-    <message>
-        <source>This version of %1 can’t be limited to a question, so Search doesn’t use it.</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>Cette version de %1 ne peut pas être limitée à une question&#xa0;: la Recherche ne l’utilise pas.</translation>
-    </message>
-    <message>
-        <source>%1 is set up to send elsewhere than to %2, so Search doesn’t use it.</source>
-        <comment>%1: a program&apos;s name; %2: a company&apos;s</comment>
-        <translation>%1 est réglé pour envoyer ailleurs que chez %2&#xa0;: la Recherche ne l’utilise pas.</translation>
-    </message>
-    <message>
-        <source>%1 doesn’t say how it is, so Search doesn’t use it.</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 ne dit pas dans quel état il est&#xa0;: la Recherche ne l’utilise pas.</translation>
-    </message>
-    <message>
         <source>Signed in with an API key</source>
         <translation>Connecté avec une clé d’API</translation>
     </message>
@@ -22420,18 +22388,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The assistant of this computer. Ask her a question, or say what to do: from her face in the menu bar, with her keyboard shortcut, or from Search.</source>
         <translation>L’assistante de cet ordinateur. Posez-lui une question, ou dites-lui quoi faire&#xa0;: depuis son visage dans la barre des menus, avec son raccourci clavier, ou depuis la Recherche.</translation>
-    </message>
-    <message>
-        <source>With a Model of This Computer</source>
-        <translation>Avec un modèle de cet ordinateur</translation>
-    </message>
-    <message>
-        <source>José answers with a model that Ollama runs. That model gets what you type, what was said before in the same conversation, and what you ask about: a selected text, a file, what Search shows you, or your own things if you allow it below. When you ask for something to be done, it also gets the list of what José can do, and the names in the menus of the app in front when that list is not enough. All of it stays on this computer, unless a program of yours takes it to another one: Search and José’s panel say where it goes.</source>
-        <translation>José répond avec un modèle qu’Ollama fait fonctionner. Ce modèle reçoit ce que vous tapez, ce qui a été dit avant dans la même conversation, et ce sur quoi vous l’interrogez&#xa0;: un texte sélectionné, un fichier, ce que la Recherche vous montre, ou vos propres affaires si vous le permettez ci-dessous. Quand vous demandez de faire quelque chose, il reçoit aussi la liste de ce que José sait faire, et les noms des menus de l’app au premier plan quand cette liste ne suffit pas. Tout cela reste sur cet ordinateur, sauf si l’un de vos programmes l’emmène vers un autre&#xa0;: la Recherche et le panneau de José disent où cela va.</translation>
-    </message>
-    <message>
-        <source>Ask José from Search</source>
-        <translation>Demander à José depuis la Recherche</translation>
     </message>
     <message>
         <source>Model</source>
@@ -22451,12 +22407,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Occupe au moins %1 de mémoire pendant qu’il répond et quelques minutes après.</translation>
     </message>
     <message>
-        <source>Say what you want done</source>
-        <translation>Dire ce que vous voulez faire</translation>
+        <source>Another account of this computer, or a container, runs Ollama. José asks only one that you run, or the system’s.</source>
+        <translation>Un autre compte de cet ordinateur, ou un conteneur, fait tourner Ollama. José n’interroge que celui que vous lancez, ou celui du système.</translation>
     </message>
     <message>
-        <source>Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run. They can be the wrong ones: read them.</source>
-        <translation>Écrivez-le dans la Recherche, par exemple «&#xa0;mode sombre et Fichiers à gauche&#xa0;». Vous voyez d’abord les actions, et rien n’est exécuté avant que vous choisissiez Exécuter. Elles peuvent être fausses&#xa0;: lisez-les.</translation>
+        <source>Say what you want done</source>
+        <translation>Dire ce que vous voulez faire</translation>
     </message>
     <message>
         <source>Not with this model: it did not pass the test for this, or was not tested. %1 passed.</source>
@@ -22466,6 +22422,70 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>No model found</source>
         <translation>Aucun modèle trouvé</translation>
+    </message>
+    <message>
+        <source>%1 isn’t installed on this computer. José answers once it is, and signed in.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 n’est pas installé sur cet ordinateur. José répondra une fois qu’il le sera, et connecté à un compte.</translation>
+    </message>
+    <message>
+        <source>%1 was installed with mise or asdf, and José can’t start it that way. Installed with its maker’s installer or as a package, it can answer.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 a été installé avec mise ou asdf, et José ne peut pas le lancer ainsi. Installé avec l’installateur de son éditeur ou comme paquet, il peut répondre.</translation>
+    </message>
+    <message>
+        <source>%1 is signed out. José answers once you sign in to it.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 est déconnecté. José répondra dès que vous y serez connecté.</translation>
+    </message>
+    <message>
+        <source>This version of %1 can’t be limited to a question, so José doesn’t use it.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>Cette version de %1 ne peut pas être limitée à une question, donc José ne s’en sert pas.</translation>
+    </message>
+    <message>
+        <source>%1 is set up to send elsewhere than to %2, so José doesn’t use it.</source>
+        <comment>%1: a program&apos;s name; %2: a company&apos;s</comment>
+        <translation>%1 est réglé pour envoyer ailleurs que chez %2, donc José ne s’en sert pas.</translation>
+    </message>
+    <message>
+        <source>%1 doesn’t say how it is, so José doesn’t use it.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>%1 ne dit pas dans quel état il est, donc José ne s’en sert pas.</translation>
+    </message>
+    <message>
+        <source>Who Answers</source>
+        <comment>above the choice: a model of this computer, or a service such as Claude</comment>
+        <translation>Qui répond</translation>
+    </message>
+    <message>
+        <source>José answers the same way everywhere, whoever stands behind her. Nothing goes to a service on the internet before you choose it here; everything you ask her then goes to it, until you choose another. With your question go the earlier ones that went to it in the same conversation, with their answers; the text or the passages of a file you ask about, once José has shown them to you whole; and, when you ask for something to be done, the list of what José can do. Her panel says “Over the internet” while a service answers.</source>
+        <translation>José répond partout de la même façon, qui que ce soit derrière elle. Rien ne part vers un service sur Internet avant que vous le choisissiez ici&#xa0;; tout ce que vous lui demandez va ensuite chez lui, jusqu’à ce que vous en choisissiez un autre. Avec votre question partent les précédentes qui sont allées chez lui dans la même conversation, avec leurs réponses&#xa0;; le texte ou les passages d’un fichier sur lesquels vous l’interrogez, une fois que José vous les a montrés en entier&#xa0;; et, quand vous demandez de faire quelque chose, la liste de ce que José sait faire. Son panneau dit «&#xa0;Par Internet&#xa0;» quand un service répond.</translation>
+    </message>
+    <message>
+        <source>This Computer</source>
+        <comment>one of those who can answer in the place of José</comment>
+        <translation>Cet ordinateur</translation>
+    </message>
+    <message>
+        <source>With the model described below, through a program of yours.</source>
+        <translation>Avec le modèle décrit plus bas, par un programme à vous.</translation>
+    </message>
+    <message>
+        <source>With the model described below. What you ask stays here.</source>
+        <translation>Avec le modèle décrit plus bas. Ce que vous demandez reste ici.</translation>
+    </message>
+    <message>
+        <source>The Model of This Computer</source>
+        <translation>Le modèle de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>José answers with a model that Ollama runs. It alone gets your own things, a picture of the screen and your day, even when a service answers the rest. That model gets what you type, what was said before in the same conversation, and what you ask about: a selected text, a file, what Search shows you, or your own things if you allow it below. When you ask for something to be done, it also gets the list of what José can do, and the names in the menus of the app in front when that list is not enough. All of it stays on this computer, unless a program of yours takes it to another one: Search and José’s panel then name that program.</source>
+        <translation>José répond avec un modèle qu’Ollama fait tourner. Lui seul reçoit vos propres affaires, une image de l’écran et votre journée, même quand un service répond au reste. Ce modèle reçoit ce que vous tapez, ce qui a été dit avant dans la même conversation, et ce sur quoi vous l’interrogez&#xa0;: un texte sélectionné, un fichier, ce que la Recherche vous montre, ou vos propres affaires si vous le permettez plus bas. Quand vous demandez de faire quelque chose, il reçoit aussi la liste de ce que José sait faire, et les noms des menus de l’app au premier plan quand cette liste ne suffit pas. Tout reste sur cet ordinateur, sauf si un programme à vous l’emporte vers un autre&#xa0;: la Recherche et le panneau de José nomment alors ce programme.</translation>
+    </message>
+    <message>
+        <source>Use a Model of This Computer</source>
+        <translation>Utiliser un modèle de cet ordinateur</translation>
     </message>
     <message>
         <source>Ollama, a free program that runs models on this computer, isn’t installed. To install it, paste this line in a terminal: %1</source>
@@ -22480,8 +22500,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ollama n’a aucun modèle qui fonctionne sur cet ordinateur. Pour en obtenir un, de quelques gigaoctets, collez cette ligne dans un terminal&#xa0;: %1</translation>
     </message>
     <message>
-        <source>Another account of this computer, or a container, runs Ollama. Search asks only one that you run, or the system’s.</source>
-        <translation>Un autre compte de cet ordinateur, ou un conteneur, fait fonctionner Ollama. La Recherche n’interroge que le vôtre ou celui du système.</translation>
+        <source>Tell her, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run. They can be the wrong ones: read them.</source>
+        <translation>Dites-lui, par exemple, «&#xa0;mode sombre et Fichiers à gauche&#xa0;». Vous voyez d’abord les actions, et rien n’est fait avant que vous choisissiez Exécuter. Ce ne sont pas toujours les bonnes&#xa0;: lisez-les.</translation>
     </message>
     <message>
         <source>The local models of Omarchy are running, but José can’t use them yet.</source>
@@ -22532,23 +22552,9 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Celles qui sont encore dans Le Fil. Une app qui n’y montre jamais son texte est laissée de côté.</translation>
     </message>
     <message>
-        <source>José With a Service on the Internet</source>
-        <comment>above the services, such as Claude, that can answer in the place of a model of this computer</comment>
-        <translation>José avec un service sur Internet</translation>
-    </message>
-    <message>
-        <source>Nothing goes to a service before you choose it: by its row in Search, or by its name in José’s panel, where Return then sends what you type until you choose another. With your question go the earlier ones that went to it in the same conversation, with their answers; the text or the passages of a file you ask about, once José has shown them to you whole; and, when you ask for something to be done, the list of what José can do. José never goes from this computer to a service by herself.</source>
-        <translation>Rien ne part vers un service avant que vous l’ayez choisi&#xa0;: par sa ligne dans la Recherche, ou par son nom dans le panneau de José, où Retour envoie ensuite ce que vous tapez jusqu’à ce que vous en choisissiez un autre. Avec votre question partent celles d’avant qui lui sont allées dans la même conversation, avec leurs réponses&#xa0;; le texte ou les passages d’un fichier sur lequel vous l’interrogez, une fois que José vous les a montrés en entier&#xa0;; et, quand vous demandez de faire quelque chose, la liste de ce que José sait faire. José ne passe jamais d’elle-même de cet ordinateur à un service.</translation>
-    </message>
-    <message>
         <source>%1 account</source>
         <comment>%1: a service&apos;s name, for example Claude</comment>
         <translation>Compte %1</translation>
-    </message>
-    <message>
-        <source>Ask %1 from Search</source>
-        <comment>%1: a service&apos;s name, for example Claude</comment>
-        <translation>Demander à %1 depuis la Recherche</translation>
     </message>
     <message>
         <source>Read Answers Aloud</source>
@@ -22600,10 +22606,6 @@ Son visage est dessiné à sa mémoire.</translation>
         </translation>
     </message>
     <message>
-        <source>Who answers</source>
-        <translation>Qui répond</translation>
-    </message>
-    <message>
         <source>New Conversation</source>
         <translation>Nouvelle conversation</translation>
     </message>
@@ -22615,14 +22617,6 @@ Son visage est dessiné à sa mémoire.</translation>
         <source>Next Passages</source>
         <comment>a button: shows the passages of a file that come after these for the same question</comment>
         <translation>Passages suivants</translation>
-    </message>
-    <message>
-        <source>Looking for a model on this computer…</source>
-        <translation>Recherche d’un modèle sur cet ordinateur…</translation>
-    </message>
-    <message>
-        <source>José needs a model to answer: one of Ollama on this computer, or your account at Claude or Codex. Nothing is sent until you choose one.</source>
-        <translation>José a besoin d’un modèle pour répondre&#xa0;: un modèle d’Ollama sur cet ordinateur, ou votre compte chez Claude ou Codex. Rien n’est envoyé tant que vous n’en avez pas choisi un.</translation>
     </message>
     <message>
         <source>Copied</source>
@@ -22643,16 +22637,24 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Ne pas utiliser ce texte</translation>
     </message>
     <message>
-        <source>A memo or a message goes only to a model of this computer, and there is none now. Take it away to ask something else.</source>
-        <translation>Un mémo ou un message ne va qu’à un modèle de cet ordinateur, et il n’y en a pas pour l’instant. Retirez-le pour demander autre chose.</translation>
+        <source>José is getting ready…</source>
+        <translation>José se prépare…</translation>
     </message>
     <message>
-        <source>A password manager was in front just before: this text goes only to a model of this computer.</source>
-        <translation>Un gestionnaire de mots de passe était devant juste avant&#xa0;: ce texte ne va qu’à un modèle de cet ordinateur.</translation>
+        <source>José can’t answer for now. Settings says what she needs.</source>
+        <translation>José ne peut pas répondre pour l’instant. Réglages dit ce qu’il lui faut.</translation>
     </message>
     <message>
-        <source>A password manager was in front just before: this text goes only to a model of this computer, and there is none now. Take it away to ask something else.</source>
-        <translation>Un gestionnaire de mots de passe était devant juste avant&#xa0;: ce texte ne va qu’à un modèle de cet ordinateur, et il n’y en a pas pour l’instant. Retirez-le pour demander autre chose.</translation>
+        <source>A password manager was in front just before: this text stays on this computer.</source>
+        <translation>Un gestionnaire de mots de passe était devant juste avant&#xa0;: ce texte reste sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>A password manager was in front just before: this text stays on this computer, where José can’t answer for now. Take it away to ask something else.</source>
+        <translation>Un gestionnaire de mots de passe était devant juste avant&#xa0;: ce texte reste sur cet ordinateur, où José ne peut pas répondre pour l’instant. Retirez-le pour demander autre chose.</translation>
+    </message>
+    <message>
+        <source>A memo or a message stays on this computer, where José can’t answer for now. Take it away to ask something else.</source>
+        <translation>Un mémo ou un message reste sur cet ordinateur, où José ne peut pas répondre pour l’instant. Retirez-le pour demander autre chose.</translation>
     </message>
     <message>
         <source>Use the Selected Text (%1)</source>
@@ -22696,32 +22698,8 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>L’outil de dictée n’a pas démarré.</translation>
     </message>
     <message>
-        <source>No model of this computer answers now. Nothing goes to a service until you choose it above.</source>
-        <translation>Aucun modèle de cet ordinateur ne répond pour l’instant. Rien ne part vers un service tant que vous ne l’avez pas choisi ci-dessus.</translation>
-    </message>
-    <message>
-        <source>%1. %2</source>
-        <comment>%1: where the question goes; %2: what goes with it</comment>
-        <translation>%1. %2</translation>
-    </message>
-    <message>
-        <source>The question before and its answer go with this one</source>
-        <translation>La question d’avant et sa réponse partent avec celle-ci</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n earlier questions and their answers go with this one</source>
-        <translation>
-            <numerusform>%n question d’avant et sa réponse partent avec celle-ci</numerusform>
-            <numerusform>%n questions d’avant et leurs réponses partent avec celle-ci</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Open Settings…</source>
-        <translation>Ouvrir Réglages…</translation>
-    </message>
-    <message>
         <source>Ask</source>
-        <comment>a button: puts the sentence to the model as a question</comment>
+        <comment>a button: puts the sentence to José as a question</comment>
         <translation>Demander</translation>
     </message>
     <message>
@@ -27040,38 +27018,38 @@ Son visage est dessiné à sa mémoire.</translation>
 <context>
     <name>Models</name>
     <message>
-        <source>On this computer, with %1</source>
-        <comment>where a question goes; %1 is a model&apos;s name</comment>
-        <translation>Sur cet ordinateur, avec %1</translation>
+        <source>On this computer</source>
+        <comment>where a question goes</comment>
+        <translation>Sur cet ordinateur</translation>
     </message>
     <message>
-        <source>Through %1, with %2</source>
-        <comment>where a question goes; %1 is the name of a program that passes it on, perhaps to another computer; %2 a model&apos;s name</comment>
-        <translation>Par %1, avec %2</translation>
+        <source>Through a program that can’t be named</source>
+        <comment>where a question goes</comment>
+        <translation>Par un programme impossible à nommer</translation>
     </message>
     <message>
-        <source>Through a program that can’t be named, with %1</source>
-        <comment>where a question goes; %1 is a model&apos;s name</comment>
-        <translation>Par un programme impossible à nommer, avec %1</translation>
+        <source>Through %1</source>
+        <comment>where a question goes; %1 is the name of a program that passes it on, perhaps to another computer</comment>
+        <translation>Par %1</translation>
     </message>
     <message>
-        <source>Sent to %1, with %2</source>
-        <comment>where a question goes; %1 is a company&apos;s name, %2 its model&apos;s</comment>
-        <translation>Envoyé à %1, avec %2</translation>
+        <source>Over the internet</source>
+        <comment>where a question goes: to the service chosen in Settings</comment>
+        <translation>Par Internet</translation>
     </message>
     <message>
-        <source>%1 gets this text when you choose Send, and nothing before.</source>
-        <comment>%1: a company&apos;s name; under the text, shown whole</comment>
-        <translation>%1 reçoit ce texte quand vous choisissez Envoyer, et rien avant.</translation>
+        <source>This text leaves your computer when you choose Send, and not before.</source>
+        <comment>under a text, shown whole</comment>
+        <translation>Ce texte quitte votre ordinateur quand vous choisissez Envoyer, et pas avant.</translation>
     </message>
     <message>
         <source>%1. Nothing is sent before you choose Send.</source>
-        <comment>%1: where a question goes, for example Through ssh, with llama3.2</comment>
+        <comment>%1: where a question goes, for example Through ssh</comment>
         <translation>%1. Rien n’est envoyé avant que vous choisissiez Envoyer.</translation>
     </message>
     <message>
-        <source>The model gave no answer</source>
-        <translation>Le modèle n’a rien répondu</translation>
+        <source>José gave no answer</source>
+        <translation>José n’a pas donné de réponse</translation>
     </message>
     <message>
         <source>Stopped</source>
@@ -27082,91 +27060,53 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>La réponse est trop longue&#xa0;: en voici le début</translation>
     </message>
     <message>
-        <source>Ollama isn’t running on this computer any more</source>
-        <translation>Ollama ne fonctionne plus sur cet ordinateur</translation>
+        <source>José can’t answer for now. Settings says what she needs.</source>
+        <translation>José ne peut pas répondre pour l’instant. Réglages dit ce qu’il lui faut.</translation>
     </message>
     <message>
         <source>Nothing was sent, because it would go another way than it was said: %1</source>
-        <comment>%1: for example Through ssh, with llama3.2</comment>
+        <comment>%1: for example Through ssh</comment>
         <translation>Rien n’a été envoyé, car le chemin n’est plus celui qui était annoncé&#xa0;: %1</translation>
     </message>
     <message>
-        <source>This model isn’t installed any more</source>
-        <translation>Ce modèle n’est plus installé</translation>
+        <source>This is too long for José</source>
+        <translation>C’est trop long pour José</translation>
     </message>
     <message>
-        <source>This is too long for this model</source>
-        <translation>C’est trop long pour ce modèle</translation>
+        <source>There isn’t enough free memory for José to answer</source>
+        <translation>Il n’y a pas assez de mémoire libre pour que José réponde</translation>
     </message>
     <message>
-        <source>There isn’t enough free memory for this model</source>
-        <translation>Il n’y a pas assez de mémoire libre pour ce modèle</translation>
+        <source>José stopped answering</source>
+        <translation>José a cessé de répondre</translation>
     </message>
     <message>
-        <source>The model stopped answering</source>
-        <translation>Le modèle ne répond plus</translation>
+        <source>José could not answer</source>
+        <translation>José n’a pas pu répondre</translation>
+    </message>
+    <message>
+        <source>Your account was refused. Settings says which one José uses.</source>
+        <translation>Votre compte a été refusé. Réglages dit lequel José utilise.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent: José can’t answer for now. Settings says what she needs.</source>
+        <translation>Rien n’a été envoyé&#xa0;: José ne peut pas répondre pour l’instant. Réglages dit ce qu’il lui faut.</translation>
+    </message>
+    <message>
+        <source>Your account has reached its limit for now</source>
+        <translation>Votre compte a atteint sa limite pour l’instant</translation>
+    </message>
+    <message>
+        <source>José could not be reached over the internet</source>
+        <translation>José n’a pas pu être jointe par Internet</translation>
     </message>
     <message>
         <source>The answer was interrupted</source>
         <translation>La réponse a été interrompue</translation>
     </message>
     <message>
-        <source>The model could not answer</source>
-        <translation>Le modèle n’a pas pu répondre</translation>
-    </message>
-    <message>
-        <source>%1 isn’t installed on this computer any more</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 n’est plus installé sur cet ordinateur</translation>
-    </message>
-    <message>
-        <source>%1 is here only through mise or asdf now, so nothing was sent</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 n’est plus là que par mise ou asdf&#xa0;: rien n’a été envoyé</translation>
-    </message>
-    <message>
-        <source>%1 is signed out: sign in to it, then try again</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 est déconnecté&#xa0;: connectez-vous-y, puis réessayez</translation>
-    </message>
-    <message>
-        <source>This version of %1 can’t be limited to a question, so nothing was sent</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>Cette version de %1 ne peut pas être limitée à une question&#xa0;: rien n’a été envoyé</translation>
-    </message>
-    <message>
-        <source>%1 could not be limited to a question, so it was stopped</source>
-        <comment>%1: a program&apos;s name</comment>
-        <translation>%1 n’a pas pu être limité à une question&#xa0;: il a été arrêté</translation>
-    </message>
-    <message>
-        <source>%1 is set up to send elsewhere than to %2, so nothing was sent</source>
-        <comment>%1: a program&apos;s name; %2: a company&apos;s</comment>
-        <translation>%1 est réglé pour envoyer ailleurs que chez %2&#xa0;: rien n’a été envoyé</translation>
-    </message>
-    <message>
-        <source>%1 refused the account of %2</source>
-        <comment>%1: a company&apos;s name; %2: a program&apos;s</comment>
-        <translation>%1 a refusé le compte de %2</translation>
-    </message>
-    <message>
-        <source>Your account at %1 has reached its limit for now</source>
-        <comment>%1: a company&apos;s name</comment>
-        <translation>Votre compte chez %1 a atteint sa limite pour l’instant</translation>
-    </message>
-    <message>
-        <source>%1 could not be reached</source>
-        <comment>%1: a company&apos;s name</comment>
-        <translation>%1 est injoignable</translation>
-    </message>
-    <message>
         <source>The answer took too long</source>
         <translation>La réponse a pris trop de temps</translation>
-    </message>
-    <message>
-        <source>%1 could not answer</source>
-        <comment>%1: a model&apos;s name</comment>
-        <translation>%1 n’a pas pu répondre</translation>
     </message>
 </context>
 <context>
@@ -32884,11 +32824,6 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Réessayer</translation>
     </message>
     <message>
-        <source>Ask</source>
-        <comment>a button: puts the sentence to the model as a question</comment>
-        <translation>Demander</translation>
-    </message>
-    <message>
         <source>Run</source>
         <translation>Exécuter</translation>
     </message>
@@ -32959,8 +32894,8 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Une autre fenêtre est devant maintenant&#xa0;: rien n’a été choisi.</translation>
     </message>
     <message>
-        <source>The model’s answer can’t be used, so nothing was run.</source>
-        <translation>La réponse du modèle est inutilisable&#xa0;: rien n’a été exécuté.</translation>
+        <source>José’s answer can’t be used, so nothing was run.</source>
+        <translation>La réponse de José est inutilisable, donc rien n’a été fait.</translation>
     </message>
     <message>
         <source>%1 (can’t be undone)</source>
@@ -33007,6 +32942,11 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Looking in the menus of the app in front…</source>
         <translation>Recherche dans les menus de l’app au premier plan…</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <comment>a button: puts the sentence to José as a question</comment>
+        <translation>Demander</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -33482,11 +33422,6 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Ce script ne peut pas s’exécuter&#xa0;: l’exécuteur de scripts n’est pas connecté</translation>
     </message>
     <message>
-        <source>%1. Shows the actions</source>
-        <comment>%1: On this computer, with a model&apos;s name; what the row does: nothing runs yet</comment>
-        <translation>%1. Montre les actions</translation>
-    </message>
-    <message>
         <source>When It Runs</source>
         <comment>a command that runs by itself</comment>
         <translation>Quand elle se lance</translation>
@@ -33540,11 +33475,6 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Ctrl+Backspace</source>
         <translation>Ctrl+Retour arrière</translation>
-    </message>
-    <message>
-        <source>A model can be wrong.</source>
-        <comment>under a whole answer</comment>
-        <translation>Un modèle peut se tromper.</translation>
     </message>
     <message>
         <source>Image</source>
@@ -33614,6 +33544,11 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>The list is full: finish one first.</source>
         <translation>La liste est pleine&#xa0;: terminez d’abord une tâche.</translation>
+    </message>
+    <message>
+        <source>%1. Shows the actions</source>
+        <comment>%1: On this computer, or Over the internet; what the row does: nothing runs yet</comment>
+        <translation>%1. Montre les actions</translation>
     </message>
     <message>
         <source>(%1 adds it)</source>
@@ -33821,6 +33756,11 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Réessayer</translation>
     </message>
     <message>
+        <source>José can be wrong.</source>
+        <comment>under a whole answer</comment>
+        <translation>José peut se tromper.</translation>
+    </message>
+    <message>
         <source>Search in a Folder with Files</source>
         <translation>Chercher dans un dossier avec Fichiers</translation>
     </message>
@@ -33862,8 +33802,8 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Recherche</translation>
     </message>
     <message>
-        <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web or to ask a model that is not on it.</source>
-        <translation>Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez reste sur cet ordinateur, sauf si vous choisissez de chercher sur Internet ou d’interroger un modèle qui n’y est pas.</translation>
+        <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web, or to have a service on the internet answer for José.</source>
+        <translation>Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez reste sur cet ordinateur, sauf si vous choisissez de chercher sur Internet, ou qu’un service sur Internet réponde pour José.</translation>
     </message>
     <message>
         <source>Show %1 in Search</source>
@@ -34133,6 +34073,10 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Tapez pour rechercher des apps, des fichiers, des calculs et des commandes</translation>
     </message>
     <message>
+        <source>Return puts the question to José with what is shown beside it</source>
+        <translation>Retour pose la question à José avec ce qui est affiché à côté</translation>
+    </message>
+    <message>
         <source>More</source>
         <translation>Plus</translation>
     </message>
@@ -34207,10 +34151,6 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Indented JSON</source>
         <translation>JSON indenté</translation>
-    </message>
-    <message>
-        <source>Return puts the question to the model with what is shown beside it</source>
-        <translation>Retour pose la question au modèle avec ce qui est affiché à côté</translation>
     </message>
     <message>
         <source>Name of the Command</source>
@@ -40394,8 +40334,13 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Ce que vous avez copié est marqué comme un mot de passe&#xa0;: il n’est pas lu.</translation>
     </message>
     <message>
-        <source>The copied text is too long: %1 characters, and a model gets %2 at most.</source>
-        <translation>Le texte copié est trop long&#xa0;: %1 caractères, et un modèle en reçoit %2 au plus.</translation>
+        <source>The copied text is too long: %1 characters, and José reads %2 at most.</source>
+        <translation>Le texte copié est trop long&#xa0;: %1 caractères, et José en lit %2 au plus.</translation>
+    </message>
+    <message>
+        <source>José gets this text when you choose, and nothing before.</source>
+        <comment>under the copied text, shown whole</comment>
+        <translation>José reçoit ce texte quand vous choisissez, et rien avant.</translation>
     </message>
     <message>
         <source>The copied text could not be read</source>
@@ -40404,11 +40349,6 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
-    </message>
-    <message>
-        <source>The model gets this text when you choose, and nothing before.</source>
-        <comment>under the copied text, shown whole</comment>
-        <translation>Le modèle reçoit ce texte quand vous choisissez, et rien avant.</translation>
     </message>
     <message>
         <source>Waiting for an answer…</source>
@@ -42633,11 +42573,6 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Ouvrir Wi-Fi</translation>
     </message>
     <message>
-        <source>Explain: %1</source>
-        <comment>the button Explain, then where the text goes, for example On this computer, with llama3.2</comment>
-        <translation>Expliquer&#xa0;: %1</translation>
-    </message>
-    <message>
         <source>Copy</source>
         <translation>Copier</translation>
     </message>
@@ -42646,18 +42581,21 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Expliquer</translation>
     </message>
     <message>
-        <source>%1 is reading the measures…</source>
-        <comment>a model&apos;s name</comment>
-        <translation>%1 lit les mesures…</translation>
-    </message>
-    <message>
         <source>Stop</source>
         <translation>Arrêter</translation>
     </message>
     <message>
-        <source>In plain words, by %1 (a model can be wrong)</source>
-        <comment>a model&apos;s name</comment>
-        <translation>En clair, par %1 (un modèle peut se tromper)</translation>
+        <source>Explain: %1</source>
+        <comment>the button Explain, then where the text goes, for example On this computer</comment>
+        <translation>Expliquer&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>José is reading the measures…</source>
+        <translation>José lit les mesures…</translation>
+    </message>
+    <message>
+        <source>In plain words, by José, who can be wrong</source>
+        <translation>En mots simples, par José, qui peut se tromper</translation>
     </message>
     <message>
         <source>Try Again</source>

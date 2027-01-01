@@ -1086,8 +1086,8 @@ The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-191 and Q
 - **The symbol** (`jose`, Grassfield Glyphs): her silhouette, in the colour of the text around it. It stands for José wherever a symbol does: the menu bar, Search, Help, the sidebar of Settings, the rows that ask her something. It is the one solid among the
   line symbols (ADR-0122); at 16 px it has a drawing of its own.
 - **A face, not a character.** She never speaks in the first person and has no mood. Her state is the horizon line and a word; her gesture only goes with them. No orb, no gradient, no sparkle, no picture beside each answer.
-- **Her panel** is the one Popover form (12.10), `jose.panelWidth` 520 wide so that an answer reads at 65 to 75 letters a line, at most `jose.panelMaxHeight` 600 tall, `jose.padding` 14 inside. At its head the portrait, "José" in the Title role and, under it,
-  the model that answers in Callout, or beside it the choice between them; the tools at the end. It hangs under her symbol and grows downwards, so the question stays in place while the answer comes; the field, its line and the buttons of the last answer
+- **Her panel** is the one Popover form (12.10), `jose.panelWidth` 520 wide so that an answer reads at 65 to 75 letters a line, at most `jose.panelMaxHeight` 600 tall, `jose.padding` 14 inside. At its head the portrait and "José" in the Title role; under it, in Callout, "Over the internet" when
+  a question leaves the computer, and nothing otherwise; the tools at the end. No model, company or program of AI is named in it, nor any setting: one button opens Settings when something is to be put right there (Q-193). It hangs under her symbol and grows downwards, so the question stays in place while the answer comes; the field and the buttons of the last answer
   never scroll away. Notification banners stand `jose.bannerGap` 6 under it.
 
 ## 13. Words

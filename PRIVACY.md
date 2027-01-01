@@ -31,12 +31,13 @@ there keeps no log of its own.
 - **Weather and World Clock**: the place, or your IP address when you gave no place, to wttr.in.
 - **Picture of the day**: Wikimedia Commons or NASA see which picture is asked for.
 - **Search the web**: the words you typed, to your browser's search engine, or to DuckDuckGo when it names none.
-- **Ask José, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
+- **Ask José, with Claude or Codex**: once you chose it in Settings > José, and until you choose another there, everything you ask her: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
   and your own account there. The earlier questions of the same conversation go with them, with their answers, when they went to that same
-  company: José's panel says how many. A text you give her with a question goes only after she showed it to you whole. When you
+  company. A text you give her with a question goes only after she showed it to you whole. When you
   tell her to do something, your sentence goes with the list of what she can do, and nothing of your computer. That program adds facts
-  about your system and a number that identifies your installation. Nothing goes there before you choose that service, by its row in Search or
-  by its name in José's panel: she never goes from your computer to a service by herself. Their own privacy rules apply.
+  about your system and a number that identifies your installation. Nothing goes there before you choose that service in
+  Settings: as installed, José answers on your computer, and she never goes from it to a service by herself. Her panel and Search say “Over the internet” while a service answers. Your memos, messages and notifications, a picture of the screen,
+  your day and the menus of your apps never go there, whatever you chose. Their own privacy rules apply.
 - **Ask José, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
   computer, the question goes through it: José then names that program before you ask.
 - **Agent Usage**: every fifteen minutes, Omarchy's own program asks each AI service you use what is left of your subscription. To do so it

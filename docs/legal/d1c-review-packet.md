@@ -73,7 +73,7 @@ charges, Q-152 to Q-160). What follows is kept for the day a reviewer is consult
   open, and a no takes the row out by a later change. An API key instead of a subscription is asked too.
 - **The same question for OpenAI's Codex** signed in with a ChatGPT plan (`codex exec`). OpenAI's pages were read in extracts
   only: the reviewer needs their full text.
-- **The names of other companies' products** in Settings and on the row ("Claude", "Codex", "Ollama", "Sent to Anthropic"):
+- **The names of other companies' products** in Settings ("Claude", "Codex", "Ollama"; no longer in Search nor in José's panel, Q-193):
   Anthropic does not allow "Claude Code" as a product or feature name; the feature is called Ask.
 
 ## Points added on 2026-12-27

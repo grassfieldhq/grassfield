@@ -3,12 +3,8 @@
 // Ask, with a model of a service (ADR-0094 D-2 and D-3, docs/specs/ask-services.md): what grassfield-ask says, read. Pure functions, unit-tested
 // (tests/unit/tst_searchaskservice.qml); AskService.qml runs the helper.
 
-// The services, in the order of their rows. `name`: the model's, as its maker writes it; `to`: who receives the question; `agent`: the program of the
-// person's that puts it. Names of others: never translated.
-const SERVICES = [
-    {id: "claude", name: "Claude", to: "Anthropic", agent: "Claude Code"},
-    {id: "codex", name: "Codex", to: "OpenAI", agent: "Codex"}
-];
+// The services. The shell knows them by their id alone: who they are, who receives a question and which program puts it are said in Settings, never beside an answer (Q-193).
+const SERVICES = [{id: "claude"}, {id: "codex"}];
 
 const STATES = ["found", "ready", "absent", "shim", "signed-out", "old", "elsewhere", "error"];
 const ENDS = ["done", "stopped", "unbounded", "absent", "shim", "signed-out", "old", "elsewhere", "error", "account", "limit", "network", "timeout", "long", "failed"];

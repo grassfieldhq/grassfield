@@ -56,7 +56,7 @@ TestCase {
     function test_promise() {
         const t = make();
         verify(t.page.headingDetail.indexOf("never leaves") < 0);
-        verify(/unless you choose to search the web or to ask a model that is not on it\.$/.test(t.page.headingDetail), t.page.headingDetail);
+        verify(/unless you choose to search the web, or to have a service on the internet answer for José\.$/.test(t.page.headingDetail), t.page.headingDetail);
     }
 
     function find(item, pred) {

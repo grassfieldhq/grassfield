@@ -1,8 +1,8 @@
 # ADR-0123: José, one place and one path
 
-Status: Accepted (Q-178 to Q-187) · Date: 2026-12-30, D-8 amended on 2026-12-31 · Amended by: ADR-0126 (D-1: her symbol in the bar in the place of her name; her own pane in Settings; Q-191) · Decider: owner (the place, the key, what may leave); the lead, by delegation, for the way ·
+Status: Accepted (Q-178 to Q-187, Q-193) · Date: 2026-12-30, D-8 amended and D-13 added on 2026-12-31 · Amended by: ADR-0126 (D-1: her symbol in the bar in the place of her name; her own pane in Settings; Q-191) · Decider: owner (the place, the key, what may leave); the lead, by delegation, for the way ·
 Amends: ADR-0094 (D-1, D-3, D-9, D-13, "Out of the 1.0") · Related: ADR-0067, ADR-0045 (OC-5), ADR-0052, ADR-0097 ·
-**Needs the dedicated security review (R12)** for D-2, D-3, D-5, D-6, D-8 and D-9 before it is merged
+**Needs the dedicated security review (R12)** for D-2, D-3, D-5, D-6, D-8, D-9 and D-13 before it is merged
 
 ## Context
 
@@ -37,7 +37,7 @@ What may go where is one table in `Models.js`, read by that one place and tested
 
 "Only through Ollama itself": when another program holds Ollama's port (`LocalModel.by`: ssh, a container), the text may leave this computer. The person's own affairs then go nowhere.
 
-A service answers only once the person pressed it in the session. The model of this computer is never replaced by one: when it stops, the panel says so and waits for a choice.
+A service answers only once the person chose it: in the session as first built, in Settings since D-13. The model of this computer is never replaced by one: when it stops, the panel says so.
 
 No API key is kept by Grassfield (Q-186).
 
@@ -98,6 +98,19 @@ Off as shipped, one switch for each. The calendar is not read: Grassfield had no
 
 ### D-12. A short answer (Q-185)
 The model of this computer now receives a fixed instruction to answer briefly, as the services already do. The promise of ADR-0067 D-4 becomes: the typed text and a fixed instruction.
+
+### D-13. José answers; Settings says who stands behind her (Q-193, 2026-12-31)
+The owner asked that José melt into the system: the choice of a model, its configuration and its name have no place in the conversation, nor in an answer.
+
+- **One setting, `jose.answersWith`**: `computer` as shipped, `claude` or `codex`. Search, the panel and the apps ask `Models.goes(kind)`, which gives the one that was chosen for what may go there (the table of D-2) and this computer for the rest.
+- **Nobody in the place of the one that was chosen.** It is signed out or has no model: José says that she can't answer for now, and opens Settings, where the reason is, by name.
+- **What is named, and where.** No model, company or program of AI in the panel, in Search or in an answer. Settings > José names them all, with what each receives, before the choice.
+- **What stays said**: that a question leaves the computer ("Over the internet"), that a program passes it on ("Through ssh"), that a given text leaves with Send, that José can be wrong. These are about the person's text, not about the model:
+  ADR-0094 D-2 (the destination in words before Return) holds in this form, and the receiver's name moves to Settings.
+- **A choice that lasts.** It was asked again at each session; it now holds until it is changed. The word under her name is what reminds of it at each question.
+- **An older settings file**: the two switches of a service are retired and not carried over. A switch meant "offer it"; the setting means "everything goes there", so the person says it once themselves.
+- Rejected: to keep a small mark or a menu in the panel (it is still a choice in the conversation); to say nothing when a question leaves (the person could not tell, and the cahier asks for it, Q-77); to fall back to this computer when the
+  service fails (an answer of another quality under the same name, with no word of it).
 
 ## Consequences
 - `shell/jose/` is new. No service, no daemon, no new dependency; speech-dispatcher is optional.

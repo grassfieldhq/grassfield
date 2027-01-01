@@ -34,7 +34,7 @@ QtObject {
             icon: "jose",
             title: qsTr("José"),
             text: [
-                qsTr("José answers questions and does what you ask, with a model of this computer, Claude or Codex. Click her face in the bar, or press her key."),
+                qsTr("José answers questions and does what you ask. Click her face in the bar, or press her key. Settings says who answers for her: this computer, or a service on the internet."),
                 qsTr("Select a text first, and she gets it with your question. Hold her key to speak."),
                 qsTr("She shows what she is about to do, and does nothing before you say so.")
             ],

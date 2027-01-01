@@ -85,7 +85,7 @@ ShellRoot {
     function run(query: string, title: string, then: var): void {
         search.show("");
         search.setQuery(query);
-        check(query + ": " + title, search.items.length > 0 && search.items[0].title === title && search.items[0].subtitle === "On this computer, with test:1b" && search.selected === 0);
+        check(query + ": " + title, search.items.length > 0 && search.items[0].title === title && search.items[0].subtitle === "On this computer" && search.selected === 0);
         search.activateSelected(false);
         when("the copied text", () => search.detail !== null && search.detail.id === "text" && search.detail.state !== "waiting", then);
     }

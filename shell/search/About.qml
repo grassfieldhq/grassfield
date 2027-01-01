@@ -54,7 +54,7 @@ Scope {
     readonly property var words: ({
             entry: qsTr("Ask About Text on the Screen…"),
             pictureEntry: qsTr("Ask About a Picture on the Screen…"),
-            draw: qsTr("Draw an area. %1", "%1: On this computer, with a model's name"),
+            draw: qsTr("Draw an area. %1", "%1: On this computer, or Through ssh"),
             title: qsTr("Text on the Screen"),
             pictureTitle: qsTr("Picture on the Screen"),
             nothingYet: qsTr("Nothing is sent before you ask."),
@@ -64,10 +64,10 @@ Scope {
             again: qsTr("Choose Another Area"),
             type: qsTr("Type a question about this text"),
             pictureType: qsTr("Type a question about this picture"),
-            describe: qsTr("Describe", "a button: the model says what a picture shows"),
-            misread: qsTr("A model can misread a picture. Escape shows it again."),
+            describe: qsTr("Describe", "a button: José says what a picture shows"),
+            misread: qsTr("José can misread a picture. Escape shows it again."),
             none: qsTr("No text was found there."),
-            long: qsTr("There is too much text there: %1 characters, and a model gets %2 at most."),
+            long: qsTr("There is too much text there: %1 characters, and José reads %2 at most."),
             tool: qsTr("Text recognition is not installed."),
             failed: qsTr("The screen could not be read.")
         })

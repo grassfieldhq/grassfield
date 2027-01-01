@@ -73,7 +73,7 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
 - **In Search, the row.** Group "Tell José" (Q-179; the id stays `say`), just before Ask, with a model that passed (`Say.PASSED`, by its name in Ollama's library; without a choice of the
   person's, one that passed is the model Search uses) and while Settings >
   Search shows System Commands. The query has two words or more, does not end with a question mark, and is not already a text command or the
-  diagnosis. Without such a model, a row for each service that is on and signed in (Q-187). Its title is the sentence, word for word; its subtitle says where it goes and that it shows the actions. Like Ask, it is never
+  diagnosis. With a service chosen in Settings, that service (Q-187, Q-193). Its title is the sentence, word for word; its subtitle says where it goes and that it shows the actions. Like Ask, it is never
   chosen for the person: ↓ then Return, or a click. It opens José's panel with the sentence (`docs/specs/jose.md`).
 - **In José's panel**, a sentence that would have this row shows Show Actions first, then Ask. With a service it is the other way round when the sentence has no word of an action (`Say.likely`): "explain the tides" is
   a question, and Show Actions stays beside Ask.

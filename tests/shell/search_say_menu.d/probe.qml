@@ -168,7 +168,7 @@ ShellRoot {
     function none(): void {
         shows("nothing in the menus either", "done", "", nothing, "ask");
         say("leave the garden", () => {
-            shows("a command that is not in the menus is refused", "failed", "", "The model’s answer can’t be used, so nothing was run.", "ask");
+            shows("a command that is not in the menus is refused", "failed", "", "José’s answer can’t be used, so nothing was run.", "ask");
             say("open the letter", () => {
                 shows("a file the application names, on this computer only", "done", "• File › Open Recent › secret divorce letter.odt (can’t be undone)", "Nothing has changed yet.", "run");
                 say("dark mode please", () => {
