@@ -1744,8 +1744,10 @@ QtObject {
     readonly property real settingsWallpaperAddIconTop: 7.5
     // Wallpaper pane: an add tile's name, its baseline below the tile's top, px; kept from the pane's first layout; a half pixel, off the grid at 1x [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/settings.md § Group 3: Desktop]
     readonly property real settingsWallpaperAddLabelBaseline: 58.5
-    // Least gap between two end labels when a longer language pushes one against the other; small enough that English keeps the measured places at the real 220 wide [ref: ADR-0024 spacing scale, spacingXs]
+    // a slider's labels under its track, px: a step of the spacing scale (docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density]
     readonly property int settingsDockSliderLabelGap: spacingXs
+    // R-8.5: the least room between two labels of a slider when a longer language pushes one against the other, px: more than the space between two words, so two labels are not read as one phrase (audit of January 2027, VQ-017: it was 4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/testing/ui-audit-2027-01.md]
+    readonly property int settingsSliderLabelGap: spacingMd
     // Desktop and Dock pane: the Screen Corners sheet's picture of the screen, px, 16:10; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsScreenCornersPictureWidth: 200
     // Desktop and Dock pane: the Screen Corners sheet's picture of the screen, px, 16:10; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Group 3: Desktop]
