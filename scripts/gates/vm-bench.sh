@@ -128,6 +128,12 @@ inside() { # <channel> <photos: download|placeholder>
   curl -fsS "https://keys.openpgp.org/vks/v1/by-fingerprint/$FPR" -o /tmp/omarchy.asc && quiet pacman-key --add /tmp/omarchy.asc &&
     quiet pacman-key --lsign-key "$FPR" || fail "Omarchy's public key from keys.openpgp.org"
   quiet pacman -Syuu --noconfirm omarchy-keyring git python || fail "pacman -Syuu on the $channel channel"
+  # Arch's current keyring: a package of the channel can be signed with a key newer than the channel's own keyring (the stable channel of
+  # 2027-01-01). A machine asks Arch for that key with gpg, which a proxy stops; the keyring package is signed, and checked, like any other.
+  printf '[options]\nArchitecture = auto\nDisableSandbox\nSigLevel = Required DatabaseOptional\n[core]\nServer = https://geo.mirror.pkgbuild.com/$repo/os/$arch\n' >/tmp/arch.conf
+  mkdir -p /tmp/arch-db /tmp/arch-pkg
+  quiet pacman --config /tmp/arch.conf --dbpath /tmp/arch-db --cachedir /tmp/arch-pkg -Sywdd --noconfirm archlinux-keyring &&
+    quiet pacman -U --noconfirm /tmp/arch-pkg/archlinux-keyring-*.pkg.tar.zst || fail "Arch's current keyring"
   # Before the kernel is installed: a boot image with the virtio drivers of the machine and no autodetection (the container
   # is not the machine); a locale, a clock and a console, so that systemd asks nothing at the first boot.
   printf 'MODULES=(virtio_blk virtio_pci virtio_gpu virtio_net virtio_input ext4)\nBINARIES=()\nFILES=()\nHOOKS=(base systemd modconf kms keyboard block filesystems fsck)\nCOMPRESSION="zstd"\n' >/etc/mkinitcpio.conf
