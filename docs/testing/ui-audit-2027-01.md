@@ -22,22 +22,25 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 
 29 constats : 0 P0, 0 P1, 10 P2, 19 P3.
 
-Sur les 222 cases du tableau qui s'appliquent, **83 % sont vérifiées** (185), et **81 % de celles-là étaient tenues**
-(149) avant correction. 37 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
+Sur les 222 cases du tableau qui s'appliquent, **86 % sont vérifiées** (190), et **81 % de celles-là étaient tenues**
+(154) avant correction. 37 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
 les étapes 3 et 4 du § 16.2, et la colonne Performance demande un vrai ordinateur.
+
+La ligne du démarrage vaut pour le démarrage et le verrou : l'écran de connexion et les demandes de mot de passe n'ont pas été vus dans une vraie
+session.
 
 `S`, `T` : tenu, avec sa preuve. Un **numéro** : un écart, le constat VQ du même numéro. `?` : non vérifié. `·` : sans objet.
 
 | Surface | Géométrie | Typographie | Couleur | Matière | Symboles | Composants | Mouvement | Interaction | Mots | Disposition | Performance | Session | Apps tierces | Son |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Barre des menus et ses menus | S T | S T | S T | S T | S T | **007** | T | S T | **024** | S T | ? | S | · | · |
-| Dock, ses menus, ses dossiers | S T | S T | S T | ? | **001** | **007** | T | S T | S T | S T | ? | S | · | T |
+| Dock, ses menus, ses dossiers | S T | S T | S T | S T | **001** | **007** | T | S T | S T | S T | ? | S | · | T |
 | Bureau et widgets | S T | S T | S T | **026** | S T | S T | T | T | S T | S T | ? | S | · | · |
-| Réglages rapides, menus Réseau et Son | **008** | S T | S T | ? | S T | **006** | T | S T | **024** | **009** | ? | · | · | T |
+| Réglages rapides, menus Réseau et Son | **008** | S T | S T | S T | S T | **006** | T | S T | **024** | **009** | ? | · | · | T |
 | Le Fil et bannières | S T | **005** | S T | **004** | S T | S T | T | T | S T | **005** | ? | · | · | T |
-| Recherche | S T | S T | S T | ? | **001** | S T | T | S T | S T | S T | ? | · | · | · |
-| Apps (le lanceur) | S T | S T | S T | ? | **001** | S T | T | S T | S T | S T | ? | · | · | · |
-| Vue d'ensemble, Plateaux, sélecteur | S T | S T | **028** | ? | S T | S T | T | T | S T | S T | ? | · | · | · |
+| Recherche | S T | S T | S T | S T | **001** | S T | T | S T | S T | S T | ? | · | · | · |
+| Apps (le lanceur) | S T | S T | S T | S T | **001** | S T | T | S T | S T | S T | ? | · | · | · |
+| Vue d'ensemble, Plateaux, sélecteur | S T | S T | **028** | S T | S T | S T | T | T | S T | S T | ? | · | · | · |
 | Volume, capture, alertes, aide | S T | S T | S T | **002** | S T | S T | T | S T | S T | S T | ? | · | · | T |
 | José | S T | S T | S T | ? | S T | S T | T | T | S T | S T | ? | · | · | · |
 | Réglages | **017, 020, 021** | S T | **015, 016** | · | **019** | **022, 023** | T | S T | **014, 018, 024** | S T | ? | · | · | T |
@@ -60,7 +63,7 @@ les étapes 3 et 4 du § 16.2, et la colonne Performance demande un vrai ordinat
 | Réglages | les 52 volets en clair ou en sombre ; 18 à Texte 1,3 en français, 8 en contraste renforcé | A |
 | Fichiers, Mots de passe, Terminal, Visionneuse, Activité, Mémos, Captures, À propos | clair et sombre | A |
 | Messages, Téléphone, Store | seulement l'état sans téléphone relié ou sans catalogue | A |
-| Bureau, Dock, menu du Dock, dossier du Dock, menu du bureau, menus Réseau et Son, Réglages rapides, Recherche, Apps, Le Fil, fenêtres de Fichiers, Réglages et Terminal (devant et derrière), Vue d'ensemble | clair, anglais, niveau Opaque, 1366 × 768 ; quelques-unes en Brume et en sombre | B |
+| Bureau, Dock, menu du Dock, dossier du Dock, menu du bureau, menus Réseau et Son, Réglages rapides, Recherche, Apps, Le Fil, fenêtres de Fichiers, Réglages et Terminal (devant et derrière), Vue d'ensemble | clair, anglais, niveaux Opaque et Brume, 1366 × 768 ; Réglages rapides et Apps aussi en sombre | B |
 | Verrou : au repos, en tapant, pendant la vérification, mot de passe faux, retour au bureau | sombre (le seul), anglais, 1366 × 768 | B |
 
 ## Constats
@@ -69,55 +72,60 @@ les étapes 3 et 4 du § 16.2, et la colonne Performance demande un vrai ordinat
 
 | N° | Niveau | Constat | Où | Correction | Vu | État |
 |---|---|---|---|---|---|---|
-| VQ-001 | P2 | **Cinq icônes d'app sont plus petites que les autres.** Terminal, Messages, Téléphone, Mots de passe et Connect gardent `viewBox="0 0 128 128"` : leur tuile fait 81 % du cadre, les huit autres 87,5 % (amendement du 24 décembre à l'ADR-0040). Cela se voit dans le Dock, Apps et Recherche. | `branding/icons/apps/org.grassfield.{Terminal,Messages,Phone,Passwords,Connect}.svg` | Le même `viewBox` que les autres, et un test qui le tient. | S M | À corriger |
-| VQ-002 | P3 | **Le liseré de la Brume s'arrête net.** En clair, le trait blanc du haut descend le long des deux côtés puis s'arrête d'un coup à la hauteur du coin : une cassure blanc / gris-vert sur chaque panneau, carte et bannière. | `ui/Grassfield/Ui/Material.qml` (`dewRim`) | Que le trait s'efface dans le coin. | S | À corriger |
-| VQ-003 | P3 | **Le champ du mot de passe a un texte indicatif plus sombre que les champs voisins.** | `ui/Grassfield/Ui/PasswordField.qml:27` | La couleur de `TextField`. Les demandes de mot de passe le dessinent : relecture R12. | S C | À corriger |
-| VQ-024 | P3 | **Mots : un même réglage a deux ou trois noms français** : « Mode Avion », « Mode avion », « mode Avion » ; « Mode Économie d'énergie » et « Mode économie d'énergie » ; « US Letter » dans Imprimantes, « Lettre US » à l'impression. | `translations/grassfield_fr.ts` | Un nom par chose. | T C | À corriger |
-| VQ-027 | P3 | **Dans une fenêtre en arrière-plan, la loupe de la barre d'outils reste noire** quand les boutons voisins pâlissent (Fichiers, Activité, Visionneuse, Terminal). | `ui/Grassfield/Ui/SearchField.qml` | Le champ d'une barre d'outils pâlit avec elle. | S C | À corriger |
+| VQ-001 | P2 | **Cinq icônes d'app sont plus petites que les autres.** Terminal, Messages, Téléphone, Mots de passe et Connect gardent `viewBox="0 0 128 128"` : leur tuile fait 81 % du cadre, les huit autres 87,5 % (amendement du 24 décembre à l'ADR-0040). Cela se voit dans le Dock, Apps et Recherche. | `branding/icons/apps/org.grassfield.{Terminal,Messages,Phone,Passwords,Connect}.svg` | Le même `viewBox` que les autres, et un test qui le tient. | S M | Corrigé (`cb902d4d`) |
+| VQ-002 | P3 | **Le liseré de la Brume s'arrête net.** En clair, le trait blanc du haut descend le long des deux côtés puis s'arrête d'un coup à la hauteur du coin : une cassure blanc / gris-vert sur chaque panneau, carte et bannière. | `ui/Grassfield/Ui/Material.qml` (`dewRim`) | Que le trait s'efface dans le coin. | S | Corrigé (`073973ae`) |
+| VQ-003 | P3 | **Le champ du mot de passe a un texte indicatif plus sombre que les champs voisins.** | `ui/Grassfield/Ui/PasswordField.qml:27` | La couleur de `TextField`. Les demandes de mot de passe le dessinent : relecture R12. | S C | Corrigé (`364f3cd7`) |
+| VQ-024 | P3 | **Mots : un même réglage a deux ou trois noms français** : « Mode Avion », « Mode avion », « mode Avion » ; « Mode Économie d'énergie » et « Mode économie d'énergie » ; « US Letter » dans Imprimantes, « Lettre US » à l'impression. | `translations/grassfield_fr.ts` | Un nom par chose. | T C | Corrigé (`e6c2cbba`) |
+| VQ-027 | P3 | **Dans une fenêtre en arrière-plan, la loupe de la barre d'outils reste noire** quand les boutons voisins pâlissent (Fichiers, Activité, Visionneuse, Terminal). | `ui/Grassfield/Ui/SearchField.qml` | Le champ d'une barre d'outils pâlit avec elle. | S C | Corrigé (`f5ffcfc2`) |
 
 ### Shell
 
 | N° | Niveau | Constat | Où | Correction | Vu | État |
 |---|---|---|---|---|---|---|
-| VQ-004 | P2 | **Le Fil : l'ombre des widgets est coupée au carré** à droite et en bas ; un coin sombre dépasse de la carte. Les autres cartes du Fil n'ont pas d'ombre. | `shell/widgets/WidgetHost.qml:91`, `shell/notifications/Feed.qml` | Pas d'ombre dans le Fil, comme ses autres cartes. | S | À corriger |
-| VQ-005 | P2 | **Le titre du Fil est tronqué en anglais** (« The Fe… ») dès que « Undo » et la croix sont là ensemble. | `shell/notifications/FeedHead.qml` | Le mot « Calm » cède la place, pas le titre. | S | À corriger |
-| VQ-006 | P3 | **Menu Réseau : deux filets l'un sous l'autre** quand la ligne d'état est masquée. | `shell/overlay/NetworkMenu.qml:44` | Un seul filet entre deux groupes, quel que soit ce qui est masqué. | S | À corriger |
-| VQ-007 | P3 | **La pointe du menu du Dock n'a pas de bord** : le filet du menu passe entre elle et lui. | `shell/overlay/DockMenu.qml` | Le bord du menu suit la pointe. | S | À corriger |
-| VQ-008 | P3 | **Menu Son : le titre, le haut-parleur et « Réglages du son… » ont chacun leur bord gauche.** | `shell/overlay/VolumeMenu.qml` | Le titre sur la colonne des lignes. | S C | À corriger |
-| VQ-009 | P3 | **Réglages rapides, Texte à 1,3 : « Mode Avion » passe sur deux lignes** et « Désactivé » touche le bas et le bord droit de la tuile. | `shell/overlay/controlcenter/RadioRow.qml` | La taille du texte tient compte de la hauteur de la tuile. | S | À corriger |
-| VQ-025 | P2 | **Un ordre du shell resté sans réponse est perdu.** Quand Hyprland est occupé plus d'une seconde, « flou coupé » n'est jamais renvoyé : en niveau Opaque, le flou continue d'être calculé. Cela arrive sur les ordinateurs sans carte graphique, ceux que ce réglage doit soulager (vu à deux démarrages sur deux de la machine virtuelle). | `shell/platform/Compositor.qml` (`requestSocket`) | Renvoyer l'ordre, avec plus de patience à chaque fois, tant qu'un plus récent ne l'a pas remplacé. | M C | À corriger |
-| VQ-026 | P2 | **Le menu du bureau porte un halo.** Le flou prend aussi son ombre : un grand rectangle arrondi plus clair, 30 px tout autour du menu, que l'on voit à chaque clic droit sur le bureau. La fiche « À propos de ce fond » passe par la même règle. | `config/hypr/grassfield/windows.lua` (`gf-desktop-menu-blur`) | Le seuil de la règle voisine, celle de la barre des menus : au-dessus de l'ombre, au-dessous de la Brume la plus claire. | S C | À corriger |
-| VQ-028 | P2 | **Vue d'ensemble : les anneaux de sélection n'ont jamais la couleur de la ligne d'horizon.** Le calcul du contraste reçoit un texte (« #27723F ») au lieu d'une couleur : aucun rapport n'est atteint. Les bureaux prennent toujours la couleur du texte, et les fenêtres toujours deux lignes, même sur un fond presque noir où une seule se voit (§ 12.13). Le test donnait de vraies couleurs à la fonction. | `shell/overview/DesktopRow.js` (`contrast`, `windowRing`) | Lire aussi une couleur écrite en texte ; le test passe les jetons tels quels. | S C | À corriger |
+| VQ-004 | P2 | **Le Fil : l'ombre des widgets est coupée au carré** à droite et en bas ; un coin sombre dépasse de la carte. Les autres cartes du Fil n'ont pas d'ombre. | `shell/widgets/WidgetHost.qml:91`, `shell/notifications/Feed.qml` | Pas d'ombre dans le Fil, comme ses autres cartes. | S | Corrigé (`ed713714`) |
+| VQ-005 | P2 | **Le titre du Fil est tronqué en anglais** (« The Fe… ») dès que « Undo » et la croix sont là ensemble. | `shell/notifications/FeedHead.qml` | Le mot « Calm » cède la place, pas le titre. | S | Corrigé (`2bfeeedb`) |
+| VQ-006 | P3 | **Menu Réseau : deux filets l'un sous l'autre** quand la ligne d'état est masquée. | `shell/overlay/NetworkMenu.qml:44` | Un seul filet entre deux groupes, quel que soit ce qui est masqué. | S | Corrigé (`c88232c8`) |
+| VQ-007 | P3 | **La pointe du menu du Dock n'a pas de bord** : le filet du menu passe entre elle et lui. | `shell/overlay/DockMenu.qml` | Le bord du menu suit la pointe. | S | Corrigé (`27bf7208`) |
+| VQ-008 | P3 | **Menu Son : le titre, le haut-parleur et « Réglages du son… » ont chacun leur bord gauche.** | `shell/overlay/VolumeMenu.qml` | Le titre sur la colonne des lignes. | S C | Corrigé (`ddd0b5ef`) |
+| VQ-009 | P3 | **Réglages rapides, Texte à 1,3 : « Mode Avion » passe sur deux lignes** et « Désactivé » touche le bas et le bord droit de la tuile. | `shell/overlay/controlcenter/RadioRow.qml` | La taille du texte tient compte de la hauteur de la tuile. | S | Corrigé (`01e87972`) |
+| VQ-025 | P2 | **Un ordre du shell resté sans réponse est perdu.** Quand Hyprland est occupé plus d'une seconde, « flou coupé » n'est jamais renvoyé : en niveau Opaque, le flou continue d'être calculé. Cela arrive sur les ordinateurs sans carte graphique, ceux que ce réglage doit soulager (vu à deux démarrages sur deux de la machine virtuelle). | `shell/platform/Compositor.qml` (`requestSocket`) | Renvoyer l'ordre, avec plus de patience à chaque fois, tant qu'un plus récent ne l'a pas remplacé. | M C | Corrigé (`37d25ec0`) |
+| VQ-026 | P2 | **Le menu du bureau porte un halo.** Le flou prend aussi son ombre : un grand rectangle arrondi plus clair, 30 px tout autour du menu, que l'on voit à chaque clic droit sur le bureau. La fiche « À propos de ce fond » passe par la même règle. | `config/hypr/grassfield/windows.lua` (`gf-desktop-menu-blur`) | Le seuil de la règle voisine, celle de la barre des menus : au-dessus de l'ombre, au-dessous de la Brume la plus claire. | S C | Corrigé (`4e6e9097`) |
+| VQ-028 | P2 | **Vue d'ensemble : les anneaux de sélection n'ont jamais la couleur de la ligne d'horizon.** Le calcul du contraste reçoit un texte (« #27723F ») au lieu d'une couleur : aucun rapport n'est atteint. Les bureaux prennent toujours la couleur du texte, et les fenêtres toujours deux lignes, même sur un fond presque noir où une seule se voit (§ 12.13). Le test donnait de vraies couleurs à la fonction. | `shell/overview/DesktopRow.js` (`contrast`, `windowRing`) | Lire aussi une couleur écrite en texte ; le test passe les jetons tels quels. | S C | Corrigé (`10afc639`) |
 
 ### Apps
 
 | N° | Niveau | Constat | Où | Correction | Vu | État |
 |---|---|---|---|---|---|---|
-| VQ-010 | P2 | **Fichiers, galerie : le panneau d'aperçu s'arrête avant ses boutons.** Ils sont sur une bande blanche, sans filet, sous un panneau vert pâle. | `apps/files/qml/PreviewPane.qml` (`actions`) | Le fond du panneau jusqu'en bas. | S | À corriger |
-| VQ-011 | P3 | **« Afficher plus » pâlit avec la fenêtre** quand une autre est au premier plan, alors que le reste du contenu ne change pas : presque illisible. | `apps/files/qml/PreviewPane.qml:348` | `dimsWithWindow: false` : ce n'est pas un bouton de la barre d'outils. | S C | À corriger |
-| VQ-012 | P3 | **Visionneuse : 12 px entre les groupes de sa barre d'outils et au bord**, 8 dans les autres apps. | `apps/preview/qml/Viewer.qml` | `window.itemsGap`. | M | À corriger |
-| VQ-013 | P3 | **Les barres latérales n'ont pas la même marge** : 18 px dans Réglages et Fichiers, 16 dans Mots de passe et Messages, 10 dans la Store. | `apps/store/qml/Sidebar.qml`, `apps/passwords/qml/Main.qml`, `apps/messages/qml/Main.qml` | Une seule marge, un seul jeton. | M | À corriger |
+| VQ-010 | P2 | **Fichiers, galerie : le panneau d'aperçu s'arrête avant ses boutons.** Ils sont sur une bande blanche, sans filet, sous un panneau vert pâle. | `apps/files/qml/PreviewPane.qml` (`actions`) | Le fond du panneau jusqu'en bas. | S | Corrigé (`4c08e9c7`) |
+| VQ-011 | P3 | **« Afficher plus » pâlit avec la fenêtre** quand une autre est au premier plan, alors que le reste du contenu ne change pas : presque illisible. | `apps/files/qml/PreviewPane.qml:348` | `dimsWithWindow: false` : ce n'est pas un bouton de la barre d'outils. | S C | Corrigé (`4c08e9c7`) |
+| VQ-012 | P3 | **Visionneuse : 12 px entre les groupes de sa barre d'outils et au bord**, 8 dans les autres apps. | `apps/preview/qml/Viewer.qml` | `window.itemsGap`. | M | Corrigé (`824727e4`) |
+| VQ-013 | P3 | **Les barres latérales n'ont pas la même marge** : 18 px dans Réglages et Fichiers, 16 dans Mots de passe et Messages, 10 dans la Store. | `apps/store/qml/Sidebar.qml`, `apps/passwords/qml/Main.qml`, `apps/messages/qml/Main.qml` | Une seule marge, un seul jeton. | M | Corrigé (`ac2551cc`) |
 
 ### Réglages
 
 | N° | Niveau | Constat | Où | Correction | Vu | État |
 |---|---|---|---|---|---|---|
-| VQ-014 | P2 | **Date et heure ne dit rien quand son service ne répond pas** : des lignes vides, des réglages grisés, aucune explication (`docs/specs/ui.md`, États). | `apps/settings/qml/DateTimePage.qml` | La phrase des autres volets. | S C | À corriger |
-| VQ-015 | P2 | **Deux cadres ont un filet noir (blanc en sombre)** au lieu du gris des séparateurs : « Essayez sur ce dossier » (Souris, Trackpad) et la feuille de disposition des écrans. | `apps/settings/qml/ClickGroup.qml:88`, `apps/settings/qml/ArrangeSheet.qml:181` | La couleur du séparateur avec son opacité, et un contrôle qui refuse la couleur seule. | S C | À corriger |
-| VQ-016 | P3 | **Curseur désactivé : ses deux étiquettes restent noires** alors que la ligne est grisée. | `apps/settings/qml/LabelledSlider.qml` | Les griser avec lui. | S | À corriger |
-| VQ-017 | P3 | **Clavier, en français : « Désactivée » et « Lente » se touchent presque** (4 px). | `apps/settings/qml/LabelledSlider.qml` | Un écart lisible entre deux étiquettes voisines. | S M | À corriger |
-| VQ-018 | P3 | **Un raccourci s'écrit de deux façons** : « Super + Alt + 9 » et « Super + F5 » ici, « Super+Alt+8 » partout ailleurs (R-7.6). | `AccessibilityDisplayPage.qml:91`, `AccessibilityScreenReaderPage.qml:77` | `shortcutKeys.keys()`, comme Zoom. | S C | À corriger |
-| VQ-019 | P3 | **Stockage ne prend pas les symboles de Fichiers** pour Bureau, Musique et Vidéos (R-4.9.2). | `apps/settings/qml/StoragePage.qml:62` | Les mêmes. | S C | À corriger |
-| VQ-020 | P3 | **Fond d'écran : l'aperçu et sa carte débordent de 4 px** de chaque côté de la colonne. | `apps/settings/qml/WallpaperPage.qml` | La marge des autres volets. | S M | À corriger |
-| VQ-021 | P3 | **Souris et Trackpad : le premier bloc est 12 px plus près du titre** que dans les autres volets. | `apps/settings/qml/` (`GestureHeader`) | L'écart commun. | M | À corriger |
-| VQ-022 | P3 | **VPN : une boîte grise vide** quand le service manque. | `apps/settings/qml/VpnPage.qml` | Ne pas montrer un groupe sans ligne. | S | À corriger |
-| VQ-023 | P3 | **Un service absent se dit sous quatre formes** : 13 px dans la colonne, 11 px sous un groupe, centré dans une boîte, note. | Réseau, Écrans, VPN, Imprimantes, Empreinte, Wi-Fi, Bluetooth | `StateMessage` en tête de colonne, partout. | S | À corriger |
+| VQ-014 | P2 | **Date et heure ne dit rien quand son service ne répond pas** : des lignes vides, des réglages grisés, aucune explication (`docs/specs/ui.md`, États). | `apps/settings/qml/DateTimePage.qml` | La phrase des autres volets. | S C | Corrigé (`8653e443`) |
+| VQ-015 | P2 | **Deux cadres ont un filet noir (blanc en sombre)** au lieu du gris des séparateurs : « Essayez sur ce dossier » (Souris, Trackpad) et la feuille de disposition des écrans. | `apps/settings/qml/ClickGroup.qml:88`, `apps/settings/qml/ArrangeSheet.qml:181` | La couleur du séparateur avec son opacité, et un contrôle qui refuse la couleur seule. | S C | Corrigé (`3cdd7319`) |
+| VQ-016 | P3 | **Curseur désactivé : ses deux étiquettes restent noires** alors que la ligne est grisée. | `apps/settings/qml/LabelledSlider.qml` | Les griser avec lui. | S | Corrigé (`23b818a9`) |
+| VQ-017 | P3 | **Clavier, en français : « Désactivée » et « Lente » se touchent presque** (4 px). | `apps/settings/qml/LabelledSlider.qml` | Un écart lisible entre deux étiquettes voisines. | S M | Corrigé (`23b818a9`) |
+| VQ-018 | P3 | **Un raccourci s'écrit de deux façons** : « Super + Alt + 9 » et « Super + F5 » ici, « Super+Alt+8 » partout ailleurs (R-7.6). | `AccessibilityDisplayPage.qml:91`, `AccessibilityScreenReaderPage.qml:77` | `shortcutKeys.keys()`, comme Zoom. | S C | Corrigé (`c87d9c76`) |
+| VQ-019 | P3 | **Stockage ne prend pas les symboles de Fichiers** pour Bureau, Musique et Vidéos (R-4.9.2). | `apps/settings/qml/StoragePage.qml:62` | Les mêmes. | S C | Corrigé (`c0df7079`) |
+| VQ-020 | P3 | **Fond d'écran : l'aperçu et sa carte débordent de 4 px** de chaque côté de la colonne. | `apps/settings/qml/WallpaperPage.qml` | La marge des autres volets. | S M | Corrigé (`ea353569`) |
+| VQ-021 | P3 | **Souris et Trackpad : le premier bloc est 12 px plus près du titre** que dans les autres volets. | `apps/settings/qml/` (`GestureHeader`) | L'écart commun. | M | Corrigé (`de82e74d`) |
+| VQ-022 | P3 | **VPN : une boîte grise vide** quand le service manque. | `apps/settings/qml/VpnPage.qml` | Ne pas montrer un groupe sans ligne. | S | Corrigé (`8653e443`) |
+| VQ-023 | P3 | **Un service absent se dit sous quatre formes** : 13 px dans la colonne, 11 px sous un groupe, centré dans une boîte, note. | Réseau, Écrans, VPN, Imprimantes, Empreinte, Wi-Fi, Bluetooth | `StateMessage` en tête de colonne, partout. | S | Corrigé (`8653e443`) |
 
 ### Session
 
 | N° | Niveau | Constat | Où | Correction | Vu | État |
 |---|---|---|---|---|---|---|
-| VQ-029 | P2 | **En 12 heures, quatre horloges affichent 24 heures.** Le verrou dit 17:44 quand la barre des menus dit 5:44 PM : Qt lit « h » de 0 à 23 dès que le format n'a pas AM/PM. Même chose pour l'écran de connexion, l'économiseur, sa vignette dans Réglages, et la barre des menus quand « Afficher AM/PM » est coupé. Le test vérifiait le format, pas l'heure écrite. | `ui/Grassfield/Ui/LockClock.qml`, `shell/menubar/MenuBar.qml`, `shell/saver/SaverView.qml`, `apps/settings/qml/SaverThumbnail.qml` | Une règle partagée écrit l'heure de 1 à 12 (`ClockHours.hour12`). Le verrou et la connexion la dessinent : relecture R12. | S T | À corriger |
+| VQ-029 | P2 | **En 12 heures, quatre horloges affichent 24 heures.** Le verrou dit 17:44 quand la barre des menus dit 5:44 PM : Qt lit « h » de 0 à 23 dès que le format n'a pas AM/PM. Même chose pour l'écran de connexion, l'économiseur, sa vignette dans Réglages, et la barre des menus quand « Afficher AM/PM » est coupé. Le test vérifiait le format, pas l'heure écrite. | `ui/Grassfield/Ui/LockClock.qml`, `shell/menubar/MenuBar.qml`, `shell/saver/SaverView.qml`, `apps/settings/qml/SaverThumbnail.qml` | Une règle partagée écrit l'heure de 1 à 12 (`ClockHours.hour12`). Le verrou et la connexion la dessinent : relecture R12. | S T | Corrigé (`a3a59c51`) |
+
+### Captures
+
+Avant et après, recadrées, dans `docs/testing/shots/ui-audit-2027-01/` : VQ-001, 004, 006, 007, 008, 014, 022, 026, 027, 028 et 029. Les autres
+constats ont un test qui échouait avant la correction.
 
 ### Regardé, et laissé tel quel
 
@@ -197,10 +205,23 @@ Lu pour trouver nos oublis ; aucune de ces valeurs n'entre dans un jeton.
   d'écran : le portable du propriétaire.
 - Le mouvement à sa vitesse, les apps GTK, Qt, Chromium et Firefox dans une session, Messages et Téléphone avec un téléphone relié, le
   Store avec son catalogue, le Dock à gauche et à droite.
-- Les corrections que le verrou et les demandes de mot de passe dessinent (VQ-002, 003, 029 : R12) : à relire par quelqu'un d'autre.
+- Le vrai flou sous José, le Terminal, la Visionneuse, le volume et la luminosité : vus sans lui.
 - L'écran de connexion, les demandes de mot de passe et l'alerte d'extinction dans une vraie session.
+- Ce que le verrou et les demandes de mot de passe dessinent après VQ-002, 003 et 029 (R12) : pas encore relu par quelqu'un d'autre.
+- Les tests qui demandent une session imbriquée (`just test` sans filtre), les suites C++, `check-secrets`.
+
+## Ce que le propriétaire doit regarder
+
+1. Les captures candidates : `tests/visual/matrix.sh --scales "1 1.25"`, puis comparer `.dev/visual/matrix/` avec la version
+   précédente. Les surfaces touchées : Dock et son menu, menus Réseau et Son, Réglages rapides, Le Fil, menu du bureau, Vue d'ensemble,
+   Réglages (Souris, Trackpad, Fond d'écran, Date et heure, Stockage, Bureau et Dock), Fichiers en galerie, barres latérales.
+2. La fluidité, sur secteur puis sur batterie : `just gate-frames --real`.
+3. Le verrou et une demande de mot de passe, en clair et en sombre : le texte indicatif du champ, l'heure sans AM/PM, le bord du panneau.
 
 ## Où on en est
 
-Parties 1 à 8 du mandat faites sur les deux bancs, avec les manques écrits ci-dessus. Partie 9 : les corrections, un commit par constat.
-Partie 10 : les captures du propriétaire.
+Parties 1 à 9 du mandat faites. Les constats sont tous corrigés, un commit par cause, chacun avec son test. Partie 10 : les captures candidates et
+la fluidité attendent la machine du propriétaire, et la relecture R12 (VQ-002, 003, 029) attend un autre lecteur. La pull request reste en
+brouillon jusque-là.
+
+Reprendre par : la relecture R12, puis « Ce que le propriétaire doit regarder ».
