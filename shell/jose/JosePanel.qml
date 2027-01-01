@@ -224,6 +224,7 @@ FocusScope {
         JosePortrait {
             id: face
             objectName: "josePortrait"
+            scarf: Settings.joseScarf
             x: root.pad
             doing: root.doing
             anchors.verticalCenter: parent.verticalCenter

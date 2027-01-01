@@ -251,6 +251,9 @@ public:
     Q_INVOKABLE void askShellForModels(const QString &tag);
     // The services Search can send a question to (docs/specs/ask-services.md section 4): `call search askServices`, the same way.
     Q_INVOKABLE void askShellForServices(const QString &tag);
+    // Settings > José: what she keeps, and some of it forgotten (`which`: its number, or "all"). Both answer with the list, as JSON (shell/jose/Jose.qml).
+    Q_INVOKABLE void askShellForKept(const QString &tag);
+    Q_INVOKABLE void askShellToForget(const QString &which, const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
     // Airplane Mode is the shell's (services/Connectivity.qml: it remembers which radios to bring back): it is asked to switch it,
     // as Quick Settings' tile does. The answer ("ok", "unavailable") comes as finished(tag, ...).

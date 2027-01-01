@@ -27,7 +27,8 @@ TestCase {
     function context(lang: string, apps: var): var {
         return {now: now, hours12: lang === "en", morning: 8, today: "2030-12-25", locale: Qt.locale(lang === "fr" ? "fr_FR" : "en_US"), apps: apps ?? fixtures.sentences.apps[lang],
             pages: Ui.SearchIndex.pages().concat(Ui.SearchIndex.places()), windows: [{address: "0x1", title: "Budget 2031.ods", app: "calc"}, {address: "0x2", title: "Letter.odt", app: "writer"}],
-            front: "0x2", volume: 50, louder: 10, given: false};
+            front: "0x2", volume: 50, louder: 10, given: false,
+            kept: [{id: 2, text: "Ma sœur s’appelle Awa", at: 2}, {id: 1, text: "My sister is called Awa", at: 1}]};
     }
     function short(item: var): string {
         if (item.do === "step") {
@@ -94,10 +95,25 @@ TestCase {
             ["fr", "montre mes rappels", "hours"],
             // What she keeps, shows, and how she looks.
             ["fr", "Retiens que le code du portail est 4512", "keep/Le code du portail est 4512"],
-            ["fr", "Oublie le code du portail", "forget/le code du portail"],
+            ["fr", "Oublie le code du portail", "forget/false/false/le code du portail"],
+            ["fr", "souviens-toi que ma sœur s’appelle Awa", "keep/Ma sœur s’appelle Awa"],
+            ["fr", "José, retiens : le train part du quai 4", "keep/Le train part du quai 4"],
+            ["en", "remember that my sister is called Awa", "keep/My sister is called Awa"],
+            ["en", "Remember I am allergic to peanuts", "keep/I am allergic to peanuts"],
+            ["en", "forget it", "forget/false/true/it"],
+            ["fr", "oublie tout", "forget/true/false/tout"],
+            ["en", "forget everything you know about me", "forget/true/false/everything you know about me"],
+            ["fr", "que sais-tu de moi ?", "kept"],
+            ["fr", "qu’as-tu retenu", "kept"],
+            ["fr", "Comment s’appelle ma sœur ?", "recall/2"],
+            ["en", "what is my sister called?", "recall/1"],
             ["en", "what do you know about me", "kept"],
             ["fr", "Change de foulard", "scarf/"],
             ["fr", "mets ton foulard bleu", "scarf/blue"],
+            ["fr", "un foulard vert", "scarf/green"],
+            ["fr", "mets un foulard doré", "scarf/gold"],
+            ["en", "put on a purple headscarf", "scarf/violet"],
+            ["en", "another headscarf", "scarf/"],
             ["en", "where can I change the mouse speed", "show/mouse"],
             ["en", "turn off the wifi", "show/wifi"],
             ["en", "what's the shortcut to lock the screen", "keys/lock the screen"],

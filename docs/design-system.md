@@ -1067,7 +1067,7 @@ What Discover is entered by (Q-143, ADR-0107; `apps/store/qml/CategoryMosaic.qml
 - **The cards of facts** and the Updates page's card are quiet groups (`groupFill`); Increase Contrast outlines them, as a group of Settings.
 
 ### 12.30 José
-The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-191 and Q-192; ADR-0123, ADR-0126; `docs/specs/jose.md`): a woman with a pink headscarf, its knot on the side, and gold hoops. One person, two drawings.
+The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-191 and Q-192; ADR-0123, ADR-0126; `docs/specs/jose.md`): a woman with a headscarf, pink unless the person chose another colour, its knot on the side, and gold hoops. One person, two drawings.
 
 - **The portrait** (`JosePortrait`, `branding/jose/build.py`): from the front, on one of two grounds that its size chooses. **On ndop**, the indigo cloth of the Grassfields, on the app icons' tile and the same in light and dark: among controls,
   `jose.portraitSize` 44 at the head of her panel, never under `jose.portraitMinSize` 32. **With nothing behind her**, from `jose.portraitLargeSize` 104 on: beside the heading of her pane in Settings and at the head of her page in Help. Always whole: never
@@ -1083,6 +1083,10 @@ The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-191 and Q
   | At rest, a failure, a refusal, a stop | Nothing | |
 
   The hoops and the ends of the scarf follow with a swing. Under Reduce Motion she is still, without a fade: the word and the horizon line say it already. Nothing runs between two poses.
+- **Her headscarf** has six colours (`jose.scarfPink`, `scarfCoral`, `scarfGold`, `scarfGreen`, `scarfBlue`, `scarfViolet`; D1a): only the cloth changes, with its two shades for the folds. They are a picture's colours: no control, no line and no state takes
+  one. Chosen in a row of swatches (`Swatch`), beside the portrait that wears it.
+- **When she shows a setting**, a horizon line runs along the foot of its row in Settings, and a plate of `radius.menu` under its end holds her portrait at `jose.portraitMinSize` and two to four words ("Here. Drag it."). It is opaque, takes no click, and goes
+  once the setting is used.
 - **The symbol** (`jose`, Grassfield Glyphs): her silhouette, in the colour of the text around it. It stands for José wherever a symbol does: the menu bar, Search, Help, the sidebar of Settings, the rows that ask her something. It is the one solid among the
   line symbols (ADR-0122); at 16 px it has a drawing of its own.
 - **A face, not a character.** She never speaks in the first person and has no mood. Her state is the horizon line and a word; her gesture only goes with them. No orb, no gradient, no sparkle, no picture beside each answer.

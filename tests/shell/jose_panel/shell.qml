@@ -181,6 +181,47 @@ ShellRoot {
             root.check("or that it is free: " + scene.hourText, scene.hourText.endsWith(", free"));
             Jose.clear();
         }},
+        {name: "scarf", set: () => {
+            root.say("put on a green headscarf");
+        }, look: () => {
+            root.check("her headscarf is green, in her portrait and in her head: " + Settings.joseScarf, Settings.joseScarf === "green" && root.named("joseScarfPortrait", null).worn === "green" && root.named("josePortrait", null).worn === "green");
+            root.named("joseScarves", null).chosen(5);
+            root.check("another one is a click away", Settings.joseScarf === "violet" && root.shows("joseScarves"));
+            Jose.since = 0;
+            Jose.run("undo");
+            root.check("and the pink one comes back", Settings.joseScarf === "pink" && Jose.last.lead === "As it was before");
+            Jose.clear();
+        }},
+        {name: "keep", set: () => {
+            root.say("remember that my sister is called Awa");
+        }, look: () => {
+            root.check("she keeps it, in the person's words: " + JSON.stringify(Jose.last), Jose.last.known && Jose.last.lead === "It is kept" && Kept.items.length === 1 && Kept.items[0].text === "My sister is called Awa");
+            root.say("what is my sister called?");
+            root.check("and says it again, without a model: " + Jose.last.lead, Jose.last.known && Jose.last.lead === "My sister is called Awa");
+            root.say("remember that my password is moon42");
+            root.check("a secret is not kept: " + Jose.last.lead, Kept.items.length === 1 && Jose.last.actions.length === 0);
+            Jose.clear();
+        }},
+        {name: "kept", set: () => {
+            root.say("remember that the code of the gate is 4512");
+            root.say("remember I am allergic to peanuts");
+            Jose.clear();
+            root.say("what do you know about me?");
+        }, look: () => {
+            root.check("all of it, the newest first: " + JSON.stringify(Jose.last.card), Jose.last.card.rows.map(x => x.title).join("|") === "I am allergic to peanuts|The code of the gate is 4512|My sister is called Awa");
+            Jose.since = 0;
+            Jose.run(Jose.last.card.rows[1].button.id);
+            root.check("one is forgotten at a press", Kept.items.length === 2 && Jose.last.text === "The code of the gate is 4512");
+            Jose.since = 0;
+            Jose.run("undo");
+            root.check("and comes back at its place", Kept.items.map(i => i.id).join() === "3,2,1");
+            root.say("forget everything");
+            root.check("all of it is asked first: " + Jose.last.lead, Kept.items.length === 3 && Jose.last.actions[0].id === "forgetAll");
+            Jose.since = 0;
+            Jose.run("forgetAll");
+            root.check("then forgotten", Kept.items.length === 0);
+            Jose.clear();
+        }},
         {name: "weather", set: () => {
             Jose.begin(root.exchange(root.weather));
         }, look: () => {
@@ -340,10 +381,19 @@ ShellRoot {
         implicitHeight: 768
         color: Appearance.colors.windowBackground
 
-        JosePanel {
-            id: panel
-            x: 400
-            y: Tokens.menubarHeight
+        // What a picture holds: the panel over a plain ground, as over a wallpaper.
+        Rectangle {
+            id: stage
+            x: 400 - Tokens.spacingLg
+            width: panel.width + 2 * Tokens.spacingLg
+            height: panel.height + Tokens.menubarHeight + Tokens.spacingLg
+            color: Appearance.dark ? Tokens.colorBrand.slate : Tokens.colorBrand.sage
+
+            JosePanel {
+                id: panel
+                x: Tokens.spacingLg
+                y: Tokens.menubarHeight
+            }
         }
     }
 
@@ -352,11 +402,11 @@ ShellRoot {
             then();
             return;
         }
-        const taken = panel.grabToImage(result => {
+        const taken = stage.grabToImage(result => {
             result.saveToFile(root.shots + "/" + root.at + "-" + name + ".png");
             root.shooting = false;
             then();
-        }, Qt.size(panel.width * 2, panel.height * 2));
+        }, Qt.size(stage.width * 2, stage.height * 2));
         root.shooting = taken;
         if (!taken)
             then();

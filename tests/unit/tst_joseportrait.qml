@@ -65,12 +65,24 @@ Item {
         function test_oneFrame() {
             const face = make({size: Tokens.josePortraitLargeSize});
             const all = layers(face);
-            compare(all.length, 12);
+            compare(all.length, 13);
             all.forEach(l => {
                 compare(l.width, face.side, l.name);
                 compare(l.height, face.side, l.name);
                 compare(l.sourceSize.width, face.devicePixels, l.name);
             });
+        }
+
+        // Her headscarf has the colour asked for, its turns and its knot; anything else is the pink one.
+        function test_scarf() {
+            const face = make({size: Tokens.josePortraitLargeSize, scarf: "green"});
+            verify(part(face, "scarf-green") && part(face, "knot-green"));
+            for (const n of Scarves.NAMES.concat(["orange"])) {
+                face.scarf = n;
+                const worn = n === "orange" ? "pink" : n;
+                verify(part(face, "scarf-" + worn) && part(face, "knot-" + worn), n);
+                tryVerify(() => face.ready, 5000, n);
+            }
         }
 
         function test_greetsThenRests() {

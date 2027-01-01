@@ -65,7 +65,9 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 
 - **What José does by herself**: a timer, a reminder, a task, a sum, your day, what you missed, the place of a setting. She reads your sentence by rules, on this computer: no model and no service gets it, and your agenda, your tasks and your
   notifications are read where they are. A timer, a reminder or a task is kept as when you make it yourself.
-- **What you say to José**: never on the disk. The conversation stays in memory until you start a new one or your session ends.
+- **What you tell José to keep** ("remember that my sister is called Awa"): these sentences, and no others, in a file that only your account reads and that is not encrypted. She refuses a password, a PIN and a card number.
+  They go with your questions to a model of this computer, never to a service on the internet. Settings > José shows all of them, and forgets one or all.
+- **What you say to José**: never on the disk, apart from what you tell her to keep. The conversation stays in memory until you start a new one or your session ends.
 - **The text you selected**: read when you open José with her key, and at no other time, so that you can ask about it. It stays in memory, and José
   shows it before anything is asked. A text that a password manager marks as secret is not read, and nothing is read while a password manager
   that Grassfield knows is in front. If one was in front since she last read a selection, the next text she finds may come from it: she does not take it by herself, and it goes only to a model of this computer.

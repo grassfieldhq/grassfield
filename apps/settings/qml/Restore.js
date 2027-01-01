@@ -24,7 +24,7 @@ var PANES = {
               "menubar.clockDate", "menubar.clockShowDayOfWeek", "menubar.clockHours", "menubar.clockShowAmPm", "menubar.clockFlashSeparators", "menubar.clockShowSeconds",
               "menubar.outputs"],
     search: ["search.showApps", "search.showDocuments", "search.showRecents", "search.showCalculator", "search.showConversions", "search.showSettings", "search.showCommands"],
-    jose: ["search.localModel.enabled", "search.localModel.model", "jose.answersWith", "jose.readAloud", "jose.looksIn.memos", "jose.looksIn.messages", "jose.looksIn.notifications"],
+    jose: ["search.localModel.enabled", "search.localModel.model", "jose.answersWith", "jose.scarf", "jose.readAloud", "jose.looksIn.memos", "jose.looksIn.messages", "jose.looksIn.notifications"],
     notifications: ["notifications.previews", "notifications.history", "notifications.appStyles", "notifications.appPreviews",
                     "day.card", "day.notice", "day.at", "day.meetings"],
     calm: ["calm.on", "calm.scheduled", "calm.from", "calm.until", "calm.days", "calm.allowedApps"],

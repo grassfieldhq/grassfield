@@ -83,6 +83,7 @@ SettingsPage {
         appliesToAll: qsTr("Size, Position and Automatically hide apply to every display that has no setting of its own.")
 
         SettingsRow {
+            place: "size"
             title: qsTr("Size")
             wide: true
 
@@ -112,6 +113,7 @@ SettingsPage {
         }
 
         SettingsRow {
+            place: "hide"
             title: qsTr("Automatically hide and show the Dock")
             Toggle {
                 accessibleName: qsTr("Automatically hide and show the Dock")

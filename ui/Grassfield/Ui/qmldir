@@ -17,6 +17,7 @@ LockFace 1.0 LockFace.js
 ClockHours 1.0 ClockHours.js
 Icon 1.0 Icon.qml
 JosePortrait 1.0 JosePortrait.qml
+Scarves 1.0 Scarves.js
 Glide 1.0 Glide.qml
 NavChevron 1.0 NavChevron.qml
 MenuItem 1.0 MenuItem.qml

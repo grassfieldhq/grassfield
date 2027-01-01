@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import "JoseGestures.js" as Gestures
+import "Scarves.js" as Scarves
 
 // José's face (ADR-0126, docs/design-system.md section 12.30; owner decisions Q-191 and Q-192): the portrait of the system's AI, in the layers that branding/jose/build.py writes.
 // Small, among controls, she stands on ndop, the cloth of the Grassfields, on the tile of the app icons; with a page to herself, nothing is behind her. Under
@@ -13,6 +14,9 @@ Item {
     // Her height.
     property real size: Tokens.josePortraitSize
     property bool cloth: root.size < Tokens.josePortraitLargeSize
+    // The colour of her headscarf (jose.scarf of the settings, Q-194): one of Scarves.NAMES, pink for anything else.
+    property string scarf: ""
+    readonly property string worn: Scarves.worn(root.scarf)
     // What goes on, for as long as it does: "listening", "waiting", "" for nothing.
     property string doing: ""
     // A picture beside her name says nothing more than the name: hidden from assistive technology unless a host names it.
@@ -25,7 +29,7 @@ Item {
     readonly property int devicePixels: PixelGrid.devicePixels(Math.max(Tokens.josePortraitMinSize, root.size) / (root.cloth ? 1 : root.figure.height), root.pixelRatio)
     readonly property real side: root.devicePixels / root.pixelRatio
     // The pictures are there (tests).
-    readonly property bool ready: [ground, leftHoop, rightHoop, whites, irises, face, lashes, lids, brows, mouth, smile, knot].every(p => p.status === Image.Ready)
+    readonly property bool ready: [ground, leftHoop, rightHoop, whites, irises, face, lashes, lids, brows, mouth, smile, turns, knot].every(p => p.status === Image.Ready)
 
     // ---- what she does -------------------------------------------------------------------------------------------------------------------
 
@@ -253,6 +257,11 @@ Item {
             }
 
             Layer {
+                id: turns
+                name: "scarf-" + root.worn
+            }
+
+            Layer {
                 id: lashes
                 name: "lashes"
                 opacity: 1 - lids.opacity
@@ -293,7 +302,7 @@ Item {
 
             Hanging {
                 id: knot
-                name: "knot"
+                name: "knot-" + root.worn
                 pivotX: 43.7
                 pivotY: 27.1
                 angle: root.lean - root.swing

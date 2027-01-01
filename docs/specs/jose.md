@@ -243,8 +243,23 @@ beside the field: that one is for a model.
 - **What she does not do is said at once**: turning off, emptying the Trash, closing a window, deleting, changing an event, choosing a song, buying, the house. One sentence, and the button that is the person's to press when there is one. Locking too has its button.
 - **Words**: a few, without "I". In French "vous" when the person has to be named.
 
+## 12. What she keeps, what she shows, her headscarf (ADR-0127 D-5, D-6, D-10; `shell/jose/Kept.js`, `Kept.qml`, `apps/settings/qml/Here.qml`, `ui/Grassfield/Ui/Scarves.js`)
+
+**What she keeps.** "Remember that my sister is called Awa": the sentence, in the person's words, without the words that asked for it.
+
+- **Nothing comes there by itself.** Only a sentence that a rule read as this request adds a line. No conversation, no model, no app and no agent adds one.
+- **Where**: `$stateDir/jose-kept.json`, 0600, written by the shell itself (what it says is on no command line), 200 lines of 300 characters at the most. The file is not encrypted, and Settings says so. A file that does not read as one is set aside as `.bak`.
+- **A secret is refused**: a password, a PIN, a code of a card, a key, the number of a card (Luhn). It is said why, and nothing is written. A code that is named otherwise ("the code of the gate") is kept: the words decide, not a guess at the digits.
+- **It is read again in two ways.** A question about something of the person's ("what is my sister called?") whose words a line holds all is answered with that line, by rule, and nothing goes to a model. Any other question that the person typed takes up to 12 lines or 1200 characters along, those that share most words with it first, **to a model of this computer alone**, held by Ollama itself: the rule of the kind `own` (section 3). A service on the internet never gets any, nor does a program that passes the port on. They go after the fixed instruction, as facts, and a question about a given text, a command on a text and a list of actions take none.
+- **"What do you know about me?"** lists them, each with **Forget**; "forget…" forgets the one it names, "forget it" the newest, and "forget everything" asks first. What was forgotten in the conversation comes back with **Undo** until the next question. Settings › José › What José Keeps shows all of them and forgets any (`qs ipc call jose kept`, `forget <number|all>`: the text is on no command line).
+
+**What she shows.** A question about where a setting is opens Settings there (section 11). When the setting has a place of its own (`SearchIndex.places`), a line runs along the foot of its row and José says "Here" in a small plate beside the control, with what to do of it when it is a switch or a slider. She is gone once the person has used that control, goes to another page or looks for something else. The person changes the setting: she only shows. The plate takes no click and no focus; its words have a name for a screen reader. Reduce Motion: the line is there at once. Settings gets it as `--section=<page>#<place>+jose`.
+
+**Her headscarf** has six colours: pink (hers), coral, gold, green, blue, violet (`jose.scarf`, tokens `jose.scarf…`). They are chosen in Settings › José, or by asking her: "another headscarf" shows them, "put on a green headscarf" changes it at once, with Undo. Every portrait follows. The symbol of the menu bar stays in one colour, and no control takes one of these.
+
 ## 15. Tests
 - `tests/unit/tst_joseknown.qml`: each sentence she reads by rule, in both languages, those she leaves to a model, and how a sentence is cut; `tests/unit/tst_countdowns.qml`: the hours and the days in words.
+- `tests/unit/tst_josekept.qml` (what she keeps: a secret, the end of the list, what goes with a question), `tests/unit/tst_settingshere.qml` (she shows a row), `tests/unit/tst_joseportrait.qml` (her gestures and her headscarf).
 - `tests/unit/tst_jose.qml` (what goes with a question, the heading of an answer, the three ideas), `tests/unit/tst_models.qml` (the table, every pair of kind and destination).
 - `tests/shell/search_ask.sh`, `search_ask_service.sh`, `search_say.sh`, `search_say_menu.sh`: the real Search, José and curl against stand-ins: the way from a row to the panel, whole request bodies, the follow-up, the lock,
   the port held by another program, Run, Undo All, Keep.

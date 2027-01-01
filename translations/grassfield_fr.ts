@@ -8095,6 +8095,10 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Auto</translation>
     </message>
     <message>
+        <source>Her headscarf</source>
+        <translation>Son foulard</translation>
+    </message>
+    <message>
         <source>%1: %2</source>
         <comment>a day; its weather</comment>
         <translation>%1&#xa0;: %2</translation>
@@ -16466,6 +16470,21 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>ForgetKeptSheet</name>
+    <message>
+        <source>Forget everything José keeps?</source>
+        <translation>Oublier tout ce que José retient&#xa0;?</translation>
+    </message>
+    <message>
+        <source>All that you told her to keep is deleted from this computer. This can’t be undone.</source>
+        <translation>Tout ce que vous lui avez dit de retenir est supprimé de cet ordinateur. C’est définitif.</translation>
+    </message>
+    <message>
+        <source>Forget Everything</source>
+        <translation>Tout oublier</translation>
+    </message>
+</context>
+<context>
     <name>ForgetNetworkSheet</name>
     <message>
         <source>Forget Wi-Fi network “%1”?</source>
@@ -20889,6 +20908,29 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>Here</name>
+    <message>
+        <source>Here. Drag it.</source>
+        <comment>José shows a setting: a slider</comment>
+        <translation>C’est ici. Faites glisser.</translation>
+    </message>
+    <message>
+        <source>Here. One click.</source>
+        <comment>José shows a setting: a switch</comment>
+        <translation>C’est ici. Un clic suffit.</translation>
+    </message>
+    <message>
+        <source>It is here.</source>
+        <comment>José shows a setting</comment>
+        <translation>C’est ici.</translation>
+    </message>
+    <message>
+        <source>José: %1</source>
+        <comment>what she says</comment>
+        <translation>José&#xa0;: %1</translation>
+    </message>
+</context>
+<context>
     <name>HeroCarousel</name>
     <message>
         <source>Featured</source>
@@ -22627,6 +22669,51 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>José les lit quand vous choisissez Mes affaires dans son panneau, et seulement là. Ce qu’elle trouve va à un modèle de cet ordinateur, jamais à un service sur Internet.</translation>
     </message>
     <message>
+        <source>What José Keeps</source>
+        <translation>Ce que José retient</translation>
+    </message>
+    <message>
+        <source>Only what you tell her to keep: “remember that my sister is called Awa”. It stays on this computer in a file that isn’t encrypted, and goes to a model of this computer alone, never to a service on the internet.</source>
+        <translation>Seulement ce que vous lui dites de retenir&#xa0;: «&#xa0;retiens que ma sœur s’appelle Awa&#xa0;». Cela reste sur cet ordinateur, dans un fichier non chiffré, et ne va qu’à un modèle de cet ordinateur, jamais à un service sur Internet.</translation>
+    </message>
+    <message>
+        <source>Nothing yet</source>
+        <comment>José was told to keep nothing</comment>
+        <translation>Rien pour l’instant</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n things you told her</source>
+        <translation>
+            <numerusform>%n chose que vous lui avez dite</numerusform>
+            <numerusform>%n choses que vous lui avez dites</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One thing you told her</source>
+        <translation>Une chose que vous lui avez dite</translation>
+    </message>
+    <message>
+        <source>Forget Everything…</source>
+        <translation>Tout oublier…</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>Oublier</translation>
+    </message>
+    <message>
+        <source>Forget “%1”</source>
+        <comment>what José was told to keep</comment>
+        <translation>Oublier «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Show All</source>
+        <translation>Tout afficher</translation>
+    </message>
+    <message>
+        <source>Her Headscarf</source>
+        <translation>Son foulard</translation>
+    </message>
+    <message>
         <source>Tell her, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run. They can be the wrong ones: read them.</source>
         <translation>Dites-lui, par exemple, «&#xa0;mode sombre et Fichiers à gauche&#xa0;». Vous voyez d’abord les actions, et rien n’est fait avant que vous choisissiez Exécuter. Ce ne sont pas toujours les bonnes&#xa0;: lisez-les.</translation>
     </message>
@@ -23956,6 +24043,98 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Something else changed it since</source>
         <translation>Cela a changé entre-temps</translation>
+    </message>
+    <message>
+        <source>Her headscarf</source>
+        <translation>Son foulard</translation>
+    </message>
+    <message>
+        <source>In six colours.</source>
+        <translation>En six couleurs.</translation>
+    </message>
+    <message>
+        <source>A new headscarf</source>
+        <translation>Un nouveau foulard</translation>
+    </message>
+    <message>
+        <source>A secret is not for José</source>
+        <translation>Un secret n’est pas pour José</translation>
+    </message>
+    <message>
+        <source>What she keeps is not encrypted. A password, a code or a card number belongs in a password manager.</source>
+        <translation>Ce qu’elle retient n’est pas chiffré. Un mot de passe, un code ou un numéro de carte a sa place dans un gestionnaire de mots de passe.</translation>
+    </message>
+    <message>
+        <source>Not kept</source>
+        <translation>Pas retenu</translation>
+    </message>
+    <message>
+        <source>The list is full: forget something first.</source>
+        <translation>La liste est pleine&#xa0;: faites-lui d’abord oublier quelque chose.</translation>
+    </message>
+    <message>
+        <source>It is kept</source>
+        <translation>C’est retenu</translation>
+    </message>
+    <message>
+        <source>All She Keeps</source>
+        <translation>Tout ce qu’elle retient</translation>
+    </message>
+    <message>
+        <source>Forget</source>
+        <translation>Oublier</translation>
+    </message>
+    <message>
+        <source>Nothing yet</source>
+        <translation>Rien pour l’instant</translation>
+    </message>
+    <message>
+        <source>José keeps only what you tell her to: “remember that my sister is called Awa”.</source>
+        <translation>José ne retient que ce que vous lui dites de retenir&#xa0;: «&#xa0;retiens que ma sœur s’appelle Awa&#xa0;».</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n things you told José</source>
+        <translation>
+            <numerusform>%n chose que vous avez dite à José</numerusform>
+            <numerusform>%n choses que vous avez dites à José</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One thing you told José</source>
+        <translation>Une chose que vous avez dite à José</translation>
+    </message>
+    <message>
+        <source>Show in Settings</source>
+        <translation>Voir dans Réglages</translation>
+    </message>
+    <message>
+        <source>You told José on %1.</source>
+        <comment>a date</comment>
+        <translation>Vous l’avez dit à José le %1.</translation>
+    </message>
+    <message>
+        <source>You told José</source>
+        <translation>Vous avez dit à José</translation>
+    </message>
+    <message>
+        <source>Nothing like that is kept</source>
+        <translation>Rien de tel n’est retenu</translation>
+    </message>
+    <message>
+        <source>Forget all of it?</source>
+        <translation>Tout oublier&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Forget Everything</source>
+        <translation>Tout oublier</translation>
+    </message>
+    <message>
+        <source>Which one?</source>
+        <translation>Laquelle&#xa0;?</translation>
+    </message>
+    <message>
+        <source>It is forgotten</source>
+        <translation>C’est oublié</translation>
     </message>
     <message>
         <source>It is %1</source>
@@ -25725,6 +25904,138 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>colour filters color blind blindness greyscale red green blue yellow</source>
         <translation>filtres de couleur daltonien daltonisme niveaux de gris rouge vert bleu jaune</translation>
+    </message>
+    <message>
+        <source>What José Keeps</source>
+        <translation>Ce que José retient</translation>
+    </message>
+    <message>
+        <source>josé keeps remembers memory forget what she knows about me</source>
+        <translation>josé retient mémoire oublier ce qu’elle sait de moi</translation>
+    </message>
+    <message>
+        <source>Her Headscarf</source>
+        <translation>Son foulard</translation>
+    </message>
+    <message>
+        <source>josé headscarf colour portrait face</source>
+        <translation>josé foulard couleur portrait visage</translation>
+    </message>
+    <message>
+        <source>Dock Size</source>
+        <translation>Taille du Dock</translation>
+    </message>
+    <message>
+        <source>dock size bigger smaller</source>
+        <translation>dock taille plus grand plus petit</translation>
+    </message>
+    <message>
+        <source>Hide the Dock Automatically</source>
+        <translation>Masquer automatiquement le Dock</translation>
+    </message>
+    <message>
+        <source>dock hide automatically show autohide</source>
+        <translation>dock masquer automatiquement cacher afficher</translation>
+    </message>
+    <message>
+        <source>Reduce Motion</source>
+        <translation>Réduire les animations</translation>
+    </message>
+    <message>
+        <source>reduce motion animations effects</source>
+        <translation>réduire les animations mouvements effets</translation>
+    </message>
+    <message>
+        <source>Increase Contrast</source>
+        <translation>Augmenter le contraste</translation>
+    </message>
+    <message>
+        <source>increase contrast borders readable</source>
+        <translation>augmenter le contraste bordures lisible</translation>
+    </message>
+    <message>
+        <source>Pointer Size</source>
+        <translation>Taille du pointeur</translation>
+    </message>
+    <message>
+        <source>pointer cursor size bigger</source>
+        <translation>pointeur curseur taille plus gros</translation>
+    </message>
+    <message>
+        <source>Night Light</source>
+        <translation>Éclairage nocturne</translation>
+    </message>
+    <message>
+        <source>night light warm colours evening blue light</source>
+        <translation>éclairage nocturne couleurs chaudes soir lumière bleue</translation>
+    </message>
+    <message>
+        <source>Refresh Rate</source>
+        <translation>Fréquence de rafraîchissement</translation>
+    </message>
+    <message>
+        <source>refresh rate hertz smooth</source>
+        <translation>fréquence de rafraîchissement hertz fluide</translation>
+    </message>
+    <message>
+        <source>Low Power Mode</source>
+        <translation>Mode économie d’énergie</translation>
+    </message>
+    <message>
+        <source>low power mode save battery last longer</source>
+        <translation>économie d’énergie économiser la batterie autonomie</translation>
+    </message>
+    <message>
+        <source>Require the Password After Inactivity</source>
+        <translation>Exiger le mot de passe après inactivité</translation>
+    </message>
+    <message>
+        <source>lock automatically password inactivity minutes</source>
+        <translation>verrouiller automatiquement mot de passe inactivité minutes</translation>
+    </message>
+    <message>
+        <source>Time Zone</source>
+        <translation>Fuseau horaire</translation>
+    </message>
+    <message>
+        <source>time zone city travel</source>
+        <translation>fuseau horaire ville voyage</translation>
+    </message>
+    <message>
+        <source>Language of the System</source>
+        <translation>Langue du système</translation>
+    </message>
+    <message>
+        <source>language system french english</source>
+        <translation>langue système français anglais</translation>
+    </message>
+    <message>
+        <source>Alert Sound</source>
+        <translation>Son d’alerte</translation>
+    </message>
+    <message>
+        <source>alert sound beep</source>
+        <translation>son d’alerte bip</translation>
+    </message>
+    <message>
+        <source>Tap to Click</source>
+        <translation>Toucher pour cliquer</translation>
+    </message>
+    <message>
+        <source>tap to click touchpad</source>
+        <translation>toucher pour cliquer pavé tactile</translation>
+    </message>
+    <message>
+        <source>Natural Scrolling</source>
+        <translation>Défilement naturel</translation>
+    </message>
+    <message>
+        <source>natural scrolling direction reverse touchpad</source>
+        <translation>défilement naturel sens inverser pavé tactile</translation>
+    </message>
+    <message>
+        <source>natural scrolling direction reverse wheel</source>
+        <translation>défilement naturel sens inverser molette</translation>
     </message>
     <message>
         <source>Text Size</source>
@@ -33592,6 +33903,33 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>It is already the one in use.</source>
         <translation>C’est déjà le choix en cours.</translation>
+    </message>
+</context>
+<context>
+    <name>Scarves</name>
+    <message>
+        <source>Pink</source>
+        <translation>Rose</translation>
+    </message>
+    <message>
+        <source>Coral</source>
+        <translation>Corail</translation>
+    </message>
+    <message>
+        <source>Gold</source>
+        <translation>Or</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Vert</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Bleu</translation>
+    </message>
+    <message>
+        <source>Violet</source>
+        <translation>Violet</translation>
     </message>
 </context>
 <context>

@@ -331,6 +331,7 @@
   },
   "jose": {
     "answersWith": "computer",
+    "scarf": "pink",
     "readAloud": false,
     "looksIn": {
       "memos": false,

@@ -212,6 +212,7 @@ Singleton {
     readonly property bool searchLocalModelEnabled: store.searchLocalModelEnabled
     readonly property string searchLocalModelModel: store.searchLocalModelModel
     readonly property string joseAnswersWith: store.joseAnswersWith
+    readonly property string joseScarf: store.joseScarf
     readonly property bool joseReadAloud: store.joseReadAloud
     readonly property bool joseLooksInMemos: store.joseLooksInMemos
     readonly property bool joseLooksInMessages: store.joseLooksInMessages
@@ -322,6 +323,10 @@ Singleton {
 
     function setAppearance(value: string): void {
         store.setAppearance(value);
+    }
+
+    function setJoseScarf(value: string): void {
+        store.setJoseScarf(value);
     }
 
     function setTransparency(value: real): void {

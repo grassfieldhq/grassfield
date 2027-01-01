@@ -74,6 +74,7 @@ SettingsPage {
         }
 
         GestureRow {
+            place: "scrolling"
             title: qsTr("Natural scrolling")
             subtitle: qsTr("Content tracks finger movement")
             gesture: "mouse-scroll"

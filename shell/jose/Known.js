@@ -6,6 +6,7 @@
 .import "../search/Units.js" as Units
 .import "../notifications/CountdownsLogic.js" as Hours
 .import "../services/TasksLogic.js" as Tasks
+.import "Kept.js" as Kept
 
 // What José knows without a model (ADR-0127 D-1; docs/specs/jose.md section 11): the sentences a rule can read, in English and in French whatever the session's language. Pure; Known.qml
 // does what is read here, and answers it from what the system holds. A sentence that is not read whole is not read at all: it goes to whoever answers for José, as before.
@@ -15,10 +16,10 @@
 //     | {do: "stop"}]}, a reminder with `event` when an appointment was asked for
 //   {what: "time", place} {what: "date", day | date, until} {what: "sum", asked, text} {what: "weather", day, weekend, place} {what: "day", day} {what: "next", join} {what: "missed"}
 //   {what: "latest"} {what: "playing"}
-//   {what: "keep", text} {what: "forget", words: "" for everything} {what: "kept"} {what: "hours": the timers and reminders} {what: "scarf", color} {what: "show", page} {what: "keys", words} {what: "message", to, text} {what: "call", to} {what: "find", words}
+//   {what: "keep", text} {what: "forget", all, last (the newest), words} {what: "kept"} {what: "recall", ids: those that answer the question} {what: "hours": the timers and reminders} {what: "scarf", color} {what: "show", page} {what: "keys", words} {what: "message", to, text} {what: "call", to} {what: "find", words}
 //   {what: "give", want: "file" | "screen" | "selection"} {what: "cannot", why}
 // `ctx`: {now, hours12, morning, today ("YYYY-MM-DD"), locale (Qt.locale()), apps (Search's records), pages (SearchIndex), windows ([{address, title, app}]), front (an address, "" for
-// none), volume (0 to 100), louder}.
+// none), volume (0 to 100), louder, kept (Kept.js)}.
 
 const MAX_LENGTH = 300;
 // The score from which a word is the name of an app or of a page: the start of one of its words.
@@ -60,7 +61,7 @@ function read(typed, ctx) {
     if (said.text === "")
         return null;
     const f = fold(said.text);
-    return _keep(said.text, f) ?? _about(said.text, f, ctx) ?? _doing(said.text, ctx) ?? _people(said.text, f) ?? _sum(said.text, f, ctx) ?? _setting(f, ctx) ?? _cannot(f) ?? _given(f, ctx);
+    return _keep(said.text, f, ctx) ?? _scarf(f) ?? _about(said.text, f, ctx) ?? _doing(said.text, ctx) ?? _people(said.text, f) ?? _sum(said.text, f, ctx) ?? _setting(f, ctx) ?? _cannot(f) ?? _given(f, ctx);
 }
 
 // ---- things to do -----------------------------------------------------------------------------------------------------------------------
@@ -446,14 +447,36 @@ function _date(f, ctx) {
 
 // ---- what she keeps ---------------------------------------------------------------------------------------------------------------------
 
-function _keep(text, f) {
-    const m = /^(?:retiens|retenez|souviens-toi|souvenez-vous|n'oublie pas|garde en memoire|remember|keep in mind|don't forget)(?: +(?:bien|ceci|this))? *(?:que +|qu'|that +)(.+)$/.exec(f);
+function _keep(text, f, ctx) {
+    const m = /^(?:(?:retiens|retenez|retenir|souviens-toi|souvenez-vous|garde en memoire|remember|keep in mind)(?: +(?:bien|ceci|cela|this))?(?: +(?:que +|that +)| +qu'| *[:,] *| +(?!to |de |d'|when |quand |how |comment |what |ce que ))|(?:n'oublie pas|don't forget)(?: +que +| +qu'| +that +| *: *))(.{3,})$/.exec(f);
     if (m !== null)
         return {what: "keep", text: _capital(text.slice(f.length - m[1].length))};
-    const lost = /^(?:oublie|oublier|oubliez|forget) +(?:que +|qu'|that +|about +)?(.+)$/.exec(f);
-    if (lost !== null)
-        return {what: "forget", words: /^(?:tout|everything|all)\b/.test(lost[1]) ? "" : text.slice(f.length - lost[1].length)};
-    return /^(?:qu'est-ce que (?:tu sais|tu as retenu|vous savez|tu retiens)|que sais-tu|ce que tu sais|what do you (?:know|remember))(?: (?:de|sur|about|of) (?:moi|me))?$|^(?:montre|show)(?:-moi| me)? (?:ce que tu (?:sais|as retenu)|what you (?:know|remember))\b.*$/.test(f) ? {what: "kept"} : null;
+    const lost = /^(?:oublie|oublier|oubliez|forget) +(?:ce que (?:je|tu) .*|(?:que +|qu'|that +|about +)?(.+))$/.exec(f);
+    if (lost !== null) {
+        const words = lost[1] ?? "";
+        // "Forget it": the last one.
+        return {what: "forget", all: words === "" || /^(?:tout|toutes?|everything|all)\b/.test(words), last: /^(?:ca|cela|it|that|this)$/.test(words), words: words === "" ? "" : text.slice(f.length - words.length)};
+    }
+    if (/^(?:qu'est-ce que (?:tu sais|tu as retenu|vous savez|tu retiens)|qu'as-tu retenu|que (?:sais-tu|retiens-tu)|ce que tu (?:sais|as retenu)|what (?:do you (?:know|remember|keep)|have you kept|did you keep))(?: (?:de|sur|about|of) (?:moi|me))?$/.test(f)
+        || /^(?:montre|montrer|show)(?:-moi| me)? (?:ce que tu (?:sais|as retenu|retiens)|what you (?:know|remember|keep))\b.*$/.test(f))
+        return {what: "kept"};
+    // A question about something of the person's that one of these sentences holds whole: they told her, she says it.
+    if (!/^(?:what|who|when|where|which|how|qui|que|quoi|quand|ou|quel|quelle|quels|quelles|comment|combien|c'est|qu'est-ce|dis-moi|tell me|do you|tu te|est-ce)\b/.test(f) || !/\b(?:mon|ma|mes|my|notre|nos|our)\b/.test(f))
+        return null;
+    const held = Kept.holding(ctx.kept ?? [], text);
+    return held.length > 0 ? {what: "recall", ids: held.slice(0, 3).map(i => i.id)} : null;
+}
+
+// ---- her headscarf ----------------------------------------------------------------------------------------------------------------------
+
+const SCARVES = {rose: "pink", pink: "pink", corail: "coral", coral: "coral", orange: "coral", or: "gold", dore: "gold", doree: "gold", gold: "gold", golden: "gold", jaune: "gold", yellow: "gold", vert: "green", green: "green",
+    bleu: "blue", blue: "blue", violet: "violet", mauve: "violet", purple: "violet"};
+
+function _scarf(f) {
+    if (!/\b(?:foulards?|(?:head)?scar(?:f|ves)|head ?wrap)\b/.test(f) || !/^(?:(?:mets|mettre|change|changer|choisis|choisir|porte|porter|essaie|prends|put on|put|wear|change|pick|choose|try|give)\b.*|(?:un |a |an |le |ton |the |your )?(?:autre |nouveau |another |new |other )?[a-z]* ?(?:foulard|(?:head)?scarf|headwrap)(?: [a-z]+)?)$/.test(f))
+        return null;
+    const named = f.split(/[^a-z]+/).map(w => SCARVES[w]).find(c => c !== undefined);
+    return {what: "scarf", color: named ?? ""};
 }
 
 // ---- people -----------------------------------------------------------------------------------------------------------------------------

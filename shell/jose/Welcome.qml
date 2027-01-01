@@ -76,6 +76,7 @@ Item {
     JosePortrait {
         id: face
         objectName: "joseWelcomePortrait"
+        scarf: Settings.joseScarf
         anchors.right: parent.right
         anchors.rightMargin: Tokens.spacingXs
         anchors.bottom: parent.bottom

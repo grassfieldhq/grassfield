@@ -25,7 +25,7 @@ Rectangle {
     Loader {
         id: content
         width: root.width
-        sourceComponent: ({rows: rows, timer: timer, appearance: appearance, weather: weather, day: day})[root.card?.type ?? ""] ?? null
+        sourceComponent: ({rows: rows, timer: timer, appearance: appearance, scarf: scarf, weather: weather, day: day})[root.card?.type ?? ""] ?? null
     }
 
     // ---- rows ----
@@ -244,6 +244,38 @@ Rectangle {
                 model: [{id: "light", text: qsTr("Light")}, {id: "dark", text: qsTr("Dark")}, {id: "auto", text: qsTr("Auto")}]
                 value: Settings.appearance
                 onPicked: id => Settings.setAppearance(id)
+            }
+        }
+    }
+
+    // ---- her headscarf ----
+
+    Component {
+        id: scarf
+
+        Item {
+            implicitHeight: who.height + 2 * Tokens.spacingLg
+
+            JosePortrait {
+                id: who
+                objectName: "joseScarfPortrait"
+                x: Tokens.spacingLg
+                y: Tokens.spacingLg
+                size: Tokens.josePortraitLargeSize
+                scarf: Settings.joseScarf
+            }
+
+            SwatchRow {
+                objectName: "joseScarves"
+                anchors.left: who.right
+                anchors.leftMargin: Tokens.spacingLg
+                anchors.verticalCenter: parent.verticalCenter
+                accessibleName: qsTr("Her headscarf")
+                exclusive: true
+                swatchSize: Tokens.joseScarfSwatchSize
+                caption: Scarves.title(Settings.joseScarf)
+                model: Scarves.NAMES.map(n => ({id: n, name: Scarves.title(n), color: Scarves.color(n, Tokens), state: n === Settings.joseScarf ? 2 : 0}))
+                onChosen: index => Settings.setJoseScarf(Scarves.NAMES[index])
             }
         }
     }

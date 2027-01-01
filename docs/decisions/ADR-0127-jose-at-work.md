@@ -25,7 +25,7 @@ Dock and next to a selection. The horizon line over the field says her state: a 
 
 **D-4. The day and what was missed** are drawn from the agenda, the tasks and The Feed by rule. Nothing of them goes to a model. The day is a landscape: a hill for each event, as high as it is long, and the sun where the hour is.
 
-**D-5. She keeps what she is told to keep, and nothing else.** "Remember that…" writes one line in `$stateDir/jose/kept.json` (0600, 200 at most). "What do you know about me?" shows them all, each with Forget. She never notes anything by herself. They go to a model of
+**D-5. She keeps what she is told to keep, and nothing else.** "Remember that…" writes one line in `$stateDir/jose-kept.json` (0600, 200 at most). "What do you know about me?" shows them all, each with Forget. She never notes anything by herself. They go to a model of
 this computer with a question, never to a service. No secret is asked for, and the page of Settings says that the file is not encrypted.
 
 **D-6. She shows where a setting is** instead of describing the way: Settings opens on the row, which is marked, and she says "Here" beside it until it is changed.

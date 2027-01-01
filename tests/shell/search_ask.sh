@@ -67,6 +67,8 @@ probe() { # PART OUT
     GRASSFIELD_TRANSLATIONS_DIR="$root/.dev/translations" QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
     XDG_RUNTIME_DIR="$rt" XDG_CACHE_HOME="$tmp/cache" QT_QPA_PLATFORM=offscreen ASK_PART=$1 timeout 60 qs -p "$tmp/cfg" --no-color >"$tmp/$2" 2>&1 || true
 }
+# What José was told to keep (ADR-0127 D-5): it goes with a question to Ollama itself, and nowhere else.
+echo '{"v":1,"items":[{"id":1,"text":"My sister is called Zqawa","at":1}]}' >"$tmp/state/jose-kept.json"
 stand_in ollama seen
 probe all out
 sleep 0.3 # the last closed connection reaches the log
@@ -74,12 +76,13 @@ desc="1 the probe: $(grep -o 'search-ask: .*' "$tmp/out" | head -n 1 || true)"
 check grep -q "search-ask: PASS" "$tmp/out"
 grep -q "search-ask: PASS" "$tmp/out" || tail -n 20 "$tmp/out"
 seen() { python3 -I - "$tmp/seen" "$1"; }
-desc="2 each question is the model's name, the text, what was said before to that same model, the fixed instruction and that it answers without reasoning first, nothing else"
+desc="2 each question is the model's name, the text, what was said before to that same model, the fixed instruction with what José was told to keep, and that it answers without reasoning first, nothing else"
 check seen questions <<'PY'
 import json, sys
 entries = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 bodies = [json.loads(e["body"]) for e in entries if e["at"] == "ollama" and e["body"]]
-brief = next(l for l in open("shell/search/LocalModel.js", encoding="utf-8") if l.startswith("const BRIEF = ")).split('"')[1]
+text = lambda name: json.loads('"' + next(l for l in open("shell/search/LocalModel.js", encoding="utf-8") if l.startswith("const " + name + " = ")).split('"')[1] + '"')
+brief = text("BRIEF") + text("KEPT") + "\n- My sister is called Zqawa"
 want = ["what is a lake?", "slow one", "slow one", "slow two", "slow three", "redirect me", "memory please", "cut here", "reason about a lake", "never stops reasoning", "a tale of a lake"]
 # The one that follows another takes what was said before along, and goes to the other address.
 later = [(e["path"], json.loads(e["body"])) for e in entries if e["at"] == "ollama" and '"messages"' in e["body"]]
@@ -97,7 +100,7 @@ check bash -c '[[ -s $1 ]] && ! grep -q "\"at\": \"elsewhere\"" "$1"' - "$tmp/se
 desc="5 Stop, a new conversation and a lock closed the connection"
 check test "$(grep -c '"at": "closed"' "$tmp/seen")" = 4
 desc="6 nothing of a question is in the shell's log"
-check bash -c '! grep -E "what is a lake|slow (one|two|three)|cut here" "$1"' - "$tmp/out"
+check bash -c '! grep -E "what is a lake|slow (one|two|three)|cut here|Zqawa" "$1"' - "$tmp/out"
 kill "$server" && wait "$server" 2>/dev/null || true
 stand_in ssh seen-passed
 probe passed out-passed
@@ -109,6 +112,8 @@ check python3 -I - "$tmp/seen-passed" <<'PY'
 import json, sys
 bodies = [json.loads(e["body"]) for e in map(json.loads, open(sys.argv[1], encoding="utf-8")) if e["body"]]
 seen = [b["prompt"] if "prompt" in b else b["messages"][-1]["content"] for b in bodies]
+if "Zqawa" in json.dumps(bodies):
+    sys.exit("what José keeps went through another program")
 long = "a long question " + "that goes on " * 20 + "to its end"
 # The summary and the question about the screen hold Grassfield's own words too: their text is looked for.
 want = [long, "turn into socat", "a short one", "turn into ssh"]

@@ -126,6 +126,7 @@ SettingsPage {
             : root.spokenText !== "" ? qsTr("Grassfield speaks %1. With another language, your other apps follow it and Grassfield is in English.").arg(root.spokenText) : ""
 
         SettingsRow {
+            place: "primary"
             title: qsTr("Primary language")
             subtitle: root.waiting ? qsTr("Changing the language…") : ""
             valueText: root.languages.length === 0 ? root.sessionLanguage : ""

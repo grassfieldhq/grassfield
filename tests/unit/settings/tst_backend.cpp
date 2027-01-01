@@ -852,6 +852,30 @@ TEST_F(BackendTest, TheShellIsAskedForItsServices)
     EXPECT_TRUE(recorded(QStringLiteral("qs")).at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call search askServices|")));
 }
 
+// José > What José Keeps (ADR-0127 D-5): the list, and one line or all of it forgotten; anything else than a number or "all" is asked of nobody.
+TEST_F(BackendTest, TheShellIsAskedForWhatJoseKeeps)
+{
+    EnvGuard env{"GRASSFIELD_DEV", "GRASSFIELD_SESSION", "GRASSFIELD_SHELL_DIR"};
+    writeRecorder(QStringLiteral("qs"), "[]");
+    Answers seen;
+    Backend backend;
+    seen.listen(backend);
+    const QString tag = QStringLiteral("jose.kept");
+    backend.askShellForKept(tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; }));
+    backend.askShellToForget(QStringLiteral("12"), tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 2; }));
+    backend.askShellToForget(QStringLiteral("all"), tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 3; }));
+    for (const char *no : {"", "0", "-1", "12 all", "all\n", "--help"})
+        backend.askShellToForget(QString::fromLatin1(no), tag);
+    const QStringList calls = recorded(QStringLiteral("qs"));
+    ASSERT_EQ(calls.size(), 3);
+    EXPECT_TRUE(calls.at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call jose kept|")));
+    EXPECT_TRUE(calls.at(1).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call jose forget 12|")));
+    EXPECT_TRUE(calls.at(2).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call jose forget all|")));
+}
+
 // Windows › Edit Layouts… asks the same shell to open the Layout Editor (docs/specs/tiling.md TL37).
 TEST_F(BackendTest, TheLayoutEditorIsAskedOfTheRunningShell)
 {

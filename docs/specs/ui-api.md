@@ -141,6 +141,7 @@ add ProfileRules
 add WorkGroupRules
 add QrCode
 add JosePortrait
+add Scarves
 add Artwork
 ```
 
@@ -501,3 +502,5 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
   `tests/shell/jose_panel`.
 - 2027-01-01 `TextArea.bare` (bool) and `TextArea.textSize` (int, px; docs/design-system.md section 12.30): the field without its box and its ring, its one line in the middle, for a surface whose whole foot it is; and the size
   of its text where a host reads as a page. José's panel uses both. Test: `tests/shell/jose_panel`.
+- 2027-01-01 `JosePortrait.scarf` (string, `jose.scarf` of the settings) and `add Scarves` (JS; ADR-0127 D-10, docs/design-system.md section 12.30): the six colours of her headscarf, their names and their order; pink for anything else. Tests:
+  `tests/unit/tst_joseportrait.qml`, `tests/unit/tst_josekept.qml`.

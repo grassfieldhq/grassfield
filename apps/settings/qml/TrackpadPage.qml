@@ -153,6 +153,7 @@ SettingsPage {
         }
 
         GestureRow {
+            place: "tap"
             title: qsTr("Tap to click")
             subtitle: qsTr("Tap with one finger")
             gesture: "tap"
@@ -171,6 +172,7 @@ SettingsPage {
         footnote: root.errorText
 
         GestureRow {
+            place: "scrolling"
             title: qsTr("Natural scrolling")
             subtitle: qsTr("Content tracks finger movement")
             gesture: "scroll"

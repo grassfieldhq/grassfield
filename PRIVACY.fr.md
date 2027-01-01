@@ -71,7 +71,9 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 
 - **Ce que José fait d'elle-même** : un minuteur, un rappel, une tâche, un calcul, votre journée, ce que vous avez manqué, l'endroit d'un réglage. Elle lit votre phrase avec des règles,
   sur cet ordinateur : aucun modèle ni aucun service ne la reçoit, et votre agenda, vos tâches et vos notifications sont lus là où ils sont. Un minuteur, un rappel ou une tâche est gardé comme quand vous le créez vous-même.
-- **Ce que vous dites à José** : jamais sur le disque. La conversation reste en mémoire jusqu'à ce que vous en commenciez une autre ou que votre
+- **Ce que vous dites à José de retenir** (« retiens que ma sœur s'appelle Awa ») : ces phrases, et aucune autre, dans un fichier que seul votre compte lit et qui n'est pas chiffré. Elle refuse un mot de passe, un code PIN et un numéro de carte.
+  Elles accompagnent vos questions vers un modèle de cet ordinateur, jamais vers un service sur Internet. Réglages > José les montre toutes, et en oublie une ou toutes.
+- **Ce que vous dites à José** : jamais sur le disque, sauf ce que vous lui dites de retenir. La conversation reste en mémoire jusqu'à ce que vous en commenciez une autre ou que votre
   session se termine.
 - **Le texte que vous avez sélectionné** : lu quand vous ouvrez José avec sa touche, et à aucun autre moment, pour que vous puissiez l'interroger.
   Il reste en mémoire, et José le montre avant toute question. Un texte qu'un gestionnaire de mots de passe marque comme secret n'est pas lu,

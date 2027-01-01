@@ -223,6 +223,7 @@ SettingsPage {
         caption: qsTr("Sound Effects")
 
         SettingsRow {
+            place: "alert"
             title: qsTr("Alert sound")
 
             ComboBox {

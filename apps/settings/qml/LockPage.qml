@@ -114,6 +114,7 @@ SettingsPage {
 
         // Grassfield locks after this much time without input, whether the displays are on or off (lock.idleMinutes).
         SettingsRow {
+            place: "after"
             title: qsTr("Require password after inactivity")
             ComboBox {
                 inline: true

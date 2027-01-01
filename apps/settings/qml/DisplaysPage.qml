@@ -676,6 +676,7 @@ SettingsPage {
         footnote: root.monitor !== null && !root.nameable ? qsTr("Grassfield can’t recognise this display the next time, so its settings aren’t kept.") : root.notice
 
         SettingsRow {
+            place: "refresh"
             visible: root.rates.length > 1
             title: qsTr("Refresh rate")
 
@@ -813,6 +814,7 @@ SettingsPage {
         visible: root.nightLight !== ""
 
         SettingsRow {
+            place: "night"
             title: qsTr("Night Light")
             subtitle: qsTr("Warmer colours, easier on the eyes in the evening.")
             symbol: "lightbulb"

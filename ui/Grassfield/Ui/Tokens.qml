@@ -4182,6 +4182,20 @@ QtObject {
     readonly property int joseFieldHeight: 54
     // José's portrait on the welcome of her panel, px tall: she stands on the field, as on the horizon, beside the ideas; twice the one of Settings [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int josePortraitWelcomeSize: 246
+    // one of the six colours of José's headscarf (Q-194), that of the portrait the owner approved, and the default; the two shades of its folds are made with it in branding/jose/build.py. A picture's colour: no control takes it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property string joseScarfPink: "#EC6C9E"
+    // one of the six colours of José's headscarf (Q-194), a warm one; the two shades of its folds are made with it in branding/jose/build.py. A picture's colour: no control takes it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property string joseScarfCoral: "#EE7F4B"
+    // one of the six colours of José's headscarf (Q-194), that of her hoops, lighter; the two shades of its folds are made with it in branding/jose/build.py. A picture's colour: no control takes it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property string joseScarfGold: "#E3B23C"
+    // one of the six colours of José's headscarf (Q-194), that of the hills; the two shades of its folds are made with it in branding/jose/build.py. A picture's colour: no control takes it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property string joseScarfGreen: "#3FA56A"
+    // one of the six colours of José's headscarf (Q-194), lighter than the cloth behind her; the two shades of its folds are made with it in branding/jose/build.py. A picture's colour: no control takes it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property string joseScarfBlue: "#5B93E6"
+    // one of the six colours of José's headscarf (Q-194), between the blue and the pink; the two shades of its folds are made with it in branding/jose/build.py. A picture's colour: no control takes it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property string joseScarfViolet: "#9C70D8"
+    // a colour of José's headscarf where it is chosen, px: a disc for a finger, six in a row of her card [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseScarfSwatchSize: 28
     // the heading of an answer of José's, px: between typography.titleSize and typography.headingSmall, so that the answer is read first and its details after [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseLeadSize: 20
     // the line height of the heading of an answer, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]

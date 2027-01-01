@@ -120,6 +120,7 @@ SettingsPage {
         root.findModels();
         root.findServices();
         root.findVoice();
+        root.findKept();
     }
     onChosenChanged: {
         if (root.shown)
@@ -134,12 +135,17 @@ SettingsPage {
         target: root.backend
 
         function onFinished(tag: string, ok: bool, output: string): void {
-            if (tag !== "jose.models" && tag !== "jose.services")
+            if (tag !== "jose.models" && tag !== "jose.services" && tag !== "jose.kept")
                 return;
             let answer = null;
             try {
                 answer = ok ? JSON.parse(output) : null;
             } catch (e) {}
+            if (tag === "jose.kept") {
+                if (Array.isArray(answer))
+                    root.kept = answer.filter(i => i?.id > 0 && typeof i.text === "string").map(i => ({id: i.id, text: i.text, at: Number(i.at) || 0}));
+                return;
+            }
             if (tag === "jose.services") {
                 const told = {};
                 for (const s of root.services) {
@@ -224,11 +230,29 @@ SettingsPage {
         onTriggered: root.askServicesAgain()
     }
 
+    // The sheet that asks first is the window's (Main.qml).
+    signal forgetAllRequested
+
+    function forgetKept(which: string): void {
+        root.backend.askShellToForget(which, "jose.kept");
+    }
+
+    // What the person told her to keep (ADR-0127 D-5): the shell says it, and forgets a line when it is asked here.
+    property var kept: []
+    property bool keptAll: false
+    readonly property var keptShown: root.keptAll ? root.kept : root.kept.slice(0, Tokens.joseRows)
+
+    function findKept(): void {
+        if (typeof root.backend?.askShellForKept === "function")
+            root.backend.askShellForKept("jose.kept");
+    }
+
     title: qsTr("José", "the name of the system's AI")
     headingMark: Component {
         JosePortrait {
             objectName: "josePagePortrait"
             size: Tokens.josePortraitLargeSize
+            scarf: root.store.value("jose.scarf")
         }
     }
     headingDetail: qsTr("The assistant of this computer. Ask her a question, or say what to do: from her face in the menu bar, with her keyboard shortcut, or from Search.")
@@ -358,7 +382,68 @@ SettingsPage {
         }
     }
 
+    // What she keeps: what the person told her to, and nothing else.
     SettingsGroup {
+        objectName: "joseKept"
+        caption: qsTr("What José Keeps")
+        captionDetail: qsTr("Only what you tell her to keep: “remember that my sister is called Awa”. It stays on this computer in a file that isn’t encrypted, and goes to a model of this computer alone, never to a service on the internet.")
+
+        SettingsRow {
+            place: "kept"
+            title: root.kept.length === 0 ? qsTr("Nothing yet", "José was told to keep nothing") : root.kept.length === 1 ? qsTr("One thing you told her") : qsTr("%n things you told her", "", root.kept.length)
+
+            Button {
+                visible: root.kept.length > 1
+                push: true
+                destructive: true
+                text: qsTr("Forget Everything…")
+                onClicked: root.forgetAllRequested()
+            }
+        }
+
+        Repeater {
+            model: root.keptShown
+
+            delegate: SettingsRow {
+                id: keptRow
+
+                required property var modelData
+
+                objectName: "joseKeptRow"
+                title: modelData.text
+                subtitle: modelData.at > 0 ? Qt.locale().toString(new Date(modelData.at), "d MMMM yyyy") : ""
+
+                Button {
+                    push: true
+                    text: qsTr("Forget")
+                    Accessible.name: qsTr("Forget “%1”", "what José was told to keep").arg(keptRow.modelData.text)
+                    onClicked: root.forgetKept(String(keptRow.modelData.id))
+                }
+            }
+        }
+
+        SettingsRow {
+            visible: root.kept.length > root.keptShown.length
+            activatable: true
+            title: qsTr("Show All")
+            onClicked: root.keptAll = true
+        }
+    }
+
+    SettingsGroup {
+        SettingsRow {
+            place: "scarf"
+            title: qsTr("Her Headscarf")
+
+            AccentPicker {
+                objectName: "joseScarfPicker"
+                accessibleName: qsTr("Her Headscarf")
+                model: Scarves.NAMES.map(n => ({name: Scarves.title(n), color: Scarves.color(n, Tokens)}))
+                currentIndex: Scarves.NAMES.indexOf(Scarves.worn(root.store.value("jose.scarf")))
+                onChosen: index => root.store.set("jose.scarf", Scarves.NAMES[index])
+            }
+        }
+
         SettingsRow {
             // Say (ADR-0094 D-10): with a model that passed its measure (docs/specs/say.md section 3), or with a service (Q-187).
             readonly property bool able: root.chosen !== "computer" || root.askOn && root.model?.say === true
@@ -426,6 +511,7 @@ SettingsPage {
         onReturned: {
             root.findModels();
             root.findServices();
+            root.findKept();
         }
     }
 }

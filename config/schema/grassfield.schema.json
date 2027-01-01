@@ -2249,6 +2249,19 @@
           "default": "computer",
           "description": "Who answers in the place of José, everywhere (Q-193; Settings > José): a model of this computer, or a service on the internet through the person's own agent (ADR-0094 D-2). A service gets nothing before it is chosen here, and its program is not run. What never leaves this computer (ADR-0123 D-2) stays with a model of this computer whatever is chosen."
         },
+        "scarf": {
+          "type": "string",
+          "enum": [
+            "pink",
+            "coral",
+            "gold",
+            "green",
+            "blue",
+            "violet"
+          ],
+          "default": "pink",
+          "description": "The colour of José's headscarf in her portrait (Q-194, ADR-0127 D-10; Settings > José, or by asking her)."
+        },
         "readAloud": {
           "type": "boolean",
           "default": false,

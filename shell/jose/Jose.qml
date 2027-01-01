@@ -437,6 +437,17 @@ Singleton {
         function about(path: string): void {
             root.askAbout(path);
         }
+
+        // Settings > José: what she keeps, as JSON, and one of them forgotten by its number, or all of them ("all").
+        function kept(): string {
+            return JSON.stringify(known.keptItems);
+        }
+
+        function forget(id: string): string {
+            if (!SessionState.refuses("jose"))
+                known.forgetKept(id);
+            return JSON.stringify(known.keptItems);
+        }
     }
 
     // ---- what the person gives her from the panel ------------------------------------------------------------------------------------------
@@ -681,8 +692,10 @@ Singleton {
         const turns = e.alone ? [] : Logic.carried(root.past, e.at);
         const sent = service !== null ? Logic.asText(turns, e.body) : e.body;
         root.patch({state: "waiting", text: "", message: root.words.waiting, actions: [{id: "stop", text: root.words.stop}], sent: e.given?.passages ? e.asked : e.body, turns: turns.length, quotes: [], command: ""});
-        const room = Math.max(Logic.room(turns, e.body), e.room);
-        asker.put(Object.assign({kind: e.kind, service: service, text: sent, by: e.by, quick: true, brief: e.brief, terminal: e.terminal, turns: turns}, room > 0 ? {room: room} : {}),
+        // What she keeps (Kept.qml) is the person's own: for a model of this computer alone, and where it goes is the one checked below (`by`).
+        const kept = e.brief && e.given === null && ModelsJs.allows("own", e.to, e.by) ? known.along(e.asked) : [];
+        const room = Math.max(Logic.room(turns, e.body + kept.join("")), e.room);
+        asker.put(Object.assign({kept: kept, kind: e.kind, service: service, text: sent, by: e.by, quick: true, brief: e.brief, terminal: e.terminal, turns: turns}, room > 0 ? {room: room} : {}),
             text => root.patch({text: Details.cleanText(text), message: ""}), (why, text, answer) => root.ended(why, Details.cleanText(text), answer, service));
     }
 

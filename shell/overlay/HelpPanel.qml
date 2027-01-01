@@ -264,6 +264,7 @@ Dialog {
                     // Her page shows who she is (Q-191).
                     JosePortrait {
                         objectName: "helpPortrait"
+                        scarf: Settings.joseScarf
                         visible: root.page.id === "jose"
                         size: Tokens.josePortraitLargeSize
                     }

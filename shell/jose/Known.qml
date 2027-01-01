@@ -21,7 +21,7 @@ import "../widgets/WorldClockLogic.js" as Clocks
 //
 // An answer is a patch of the exchange (Jose.js): {lead, text, card, message, actions, away (it came over the internet), state}. `card`: null or
 //   {type: "rows", rows: [{icon, title, detail, state ("", "doing", "done", "failed", "undone"), button: {id, text} or null}]}
-//   {type: "timer", id} {type: "appearance"} {type: "weather", …} {type: "day", day}
+//   {type: "timer", id} {type: "appearance"} {type: "scarf"} {type: "weather", …} {type: "day", day}
 Scope {
     id: root
 
@@ -55,7 +55,8 @@ Scope {
             front: root.front,
             volume: Math.round(Audio.deviceVolume * 100),
             louder: 10,
-            given: root.given
+            given: root.given,
+            kept: Kept.items
         });
     }
 
@@ -132,6 +133,16 @@ Scope {
             return root.show(r.page);
         case "give":
             return root.give(r.want);
+        case "scarf":
+            return root.scarf(r.color);
+        case "keep":
+            return root.keeps(r.text);
+        case "kept":
+            return root.kept();
+        case "recall":
+            return root.recall(r.ids);
+        case "forget":
+            return root.forgets(r);
         case "cannot":
             return root.cannot(r.why);
         }
@@ -166,7 +177,7 @@ Scope {
             root.find(r.words);
             return;
         case "show":
-            SettingsApp.openSection(r.page);
+            SettingsApp.openSection(r.page + "+jose");
             root.left();
             return;
         }
@@ -348,12 +359,100 @@ Scope {
                 Countdowns.remove(b.id);
             else if (b.kind === "task")
                 Tasks.remove(b.id);
+            else if (b.kind === "scarf")
+                Settings.setJoseScarf(b.color);
+            else if (b.kind === "keep")
+                Kept.remove([b.id]);
+            else if (b.kind === "forget")
+                Kept.restore(b.items);
             else
                 Brightness.setLevel(b.level);
         }
         root.back = [];
+        if (root.rows.length === 0) {
+            root.came({lead: qsTranslate("Known", "As it was before"), text: "", card: root.asked.what === "scarf" ? {type: "scarf"} : null, actions: []});
+            return;
+        }
         root.rows = root.rows.map((r, i) => r.state === "done" && (steps || !root.ranRows.includes(i)) ? Object.assign({}, r, {state: "undone"}) : r);
         root.came({lead: steps ? qsTranslate("Known", "As it was before") : qsTranslate("Known", "Something else changed it since"), text: "", card: {type: "rows", rows: root.rows}, actions: []});
+    }
+
+    // ---- her headscarf ----
+
+    readonly property var undoButton: ({id: "undo", text: qsTranslate("Known", "Undo")})
+
+    function scarf(color: string): var {
+        const before = Settings.joseScarf;
+        if (color === "")
+            return {lead: qsTranslate("Known", "Her headscarf"), text: qsTranslate("Known", "In six colours."), card: {type: "scarf"}};
+        if (color !== before) {
+            root.back = [{kind: "scarf", color: before}];
+            Settings.setJoseScarf(color);
+        }
+        return {lead: qsTranslate("Known", "A new headscarf"), card: {type: "scarf"}, actions: color !== before ? [root.undoButton] : []};
+    }
+
+    // ---- what she keeps (Kept.qml) ----
+
+    readonly property string keptCount: Kept.items.length === 1 ? qsTranslate("Known", "One thing you told José") : qsTranslate("Known", "%n things you told José", "", Kept.items.length)
+
+    function keeps(text: string): var {
+        if (Kept.secret(text))
+            return {lead: qsTranslate("Known", "A secret is not for José"), text: qsTranslate("Known", "What she keeps is not encrypted. A password, a code or a card number belongs in a password manager.")};
+        const item = Kept.add(text);
+        if (item === null)
+            return {lead: qsTranslate("Known", "Not kept"), text: Kept.full ? qsTranslate("Known", "The list is full: forget something first.") : ""};
+        root.back = [{kind: "keep", id: item.id}];
+        return {lead: qsTranslate("Known", "It is kept"), text: item.text, actions: [root.undoButton, {id: "settings:jose#kept", text: qsTranslate("Known", "All She Keeps")}]};
+    }
+
+    readonly property var keptItems: Kept.items
+
+    // One of them by its number, or "all".
+    function forgetKept(which: string): void {
+        Kept.remove(Kept.items.filter(i => which === "all" || i.id === Number(which)).map(i => i.id));
+    }
+
+    function along(question: string): var {
+        return Kept.along(question);
+    }
+
+    function keptRow(item: var): var {
+        return {icon: "pin", title: item.text, detail: Qt.locale().toString(new Date(item.at), new Date(item.at).getFullYear() === new Date().getFullYear() ? "d MMMM" : "d MMMM yyyy"), state: "",
+            button: {id: "forgetOne:" + item.id, text: qsTranslate("Known", "Forget")}};
+    }
+
+    function kept(): var {
+        const items = Kept.items;
+        if (items.length === 0)
+            return {lead: qsTranslate("Known", "Nothing yet"), text: qsTranslate("Known", "José keeps only what you tell her to: “remember that my sister is called Awa”.")};
+        return {lead: root.keptCount, text: "", card: {type: "rows", rows: items.slice(0, Tokens.joseRows).map(root.keptRow)},
+            actions: [{id: "settings:jose#kept", text: items.length > Tokens.joseRows ? qsTranslate("Known", "All She Keeps") : qsTranslate("Known", "Show in Settings")}]};
+    }
+
+    function recall(ids: var): var {
+        const items = Kept.items.filter(i => ids.includes(i.id));
+        if (items.length === 0)
+            return null;
+        return items.length === 1 ? {lead: items[0].text, text: qsTranslate("Known", "You told José on %1.", "a date").arg(root.keptRow(items[0]).detail)}
+            : {lead: qsTranslate("Known", "You told José"), card: {type: "rows", rows: items.map(root.keptRow)}};
+    }
+
+    function forgets(r: var): var {
+        const items = r.last ? Kept.items.slice(0, 1) : r.all ? [] : Kept.holding(r.words);
+        if (Kept.items.length === 0 || !r.all && items.length === 0)
+            return {lead: qsTranslate("Known", "Nothing like that is kept"), text: "", actions: Kept.items.length > 0 ? [{id: "settings:jose#kept", text: qsTranslate("Known", "All She Keeps")}] : []};
+        if (r.all)
+            return {lead: qsTranslate("Known", "Forget all of it?"), text: root.keptCount, actions: [{id: "forgetAll", text: qsTranslate("Known", "Forget Everything")}]};
+        if (items.length > 1)
+            return {lead: qsTranslate("Known", "Which one?"), card: {type: "rows", rows: items.slice(0, Tokens.joseRows).map(root.keptRow)}};
+        return root.forgotten(items);
+    }
+
+    function forgotten(items: var): var {
+        Kept.remove(items.map(i => i.id));
+        root.back = [{kind: "forget", items: items}];
+        return {lead: qsTranslate("Known", "It is forgotten"), text: items.length === 1 ? items[0].text : "", card: null, actions: [root.undoButton]};
     }
 
     // ---- the hour and the date ----
@@ -660,11 +759,15 @@ Scope {
             if (value === "")
                 return false;
             root.left();
-            SettingsApp.openSection(value);
+            SettingsApp.openSection(value + "+jose");
             return true;
         case "remove":
             Countdowns.remove(Number(value));
             root.came(root.hours());
+            return true;
+        case "forgetOne":
+        case "forgetAll":
+            root.came(root.forgotten(Kept.items.filter(i => name === "forgetAll" || i.id === Number(value))));
             return true;
         case "call":
             const p = root.found[Number(value)];

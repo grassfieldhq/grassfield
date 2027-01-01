@@ -125,7 +125,7 @@ Après un audit de ce que José sait faire (23 demandes de tous les jours sur 10
 |---|---|---|---|
 | 15 | **Ce qu'elle sait d'elle-même** : minuteurs, rappels, tâches, calculs, heure et dates, journée, météo, ce qui a été manqué, où est un réglage ; et ce qu'elle ne fait pas, dit tout de suite | chaque phrase a son essai, dans les deux langues | construit et essayé (`docs/specs/jose.md` § 11) |
 | 16 | **Le panneau refait** : l'accueil, la conversation, une seule forme de réponse, la ligne qui devient collines | les 24 états dessinés, en clair, en sombre et en français | construit et essayé (§ 2, § 10) ; reste à le voir sur un vrai écran |
-| 17 | **Retenir, Montrer, son foulard** | ce qu'elle retient se lit et s'oublie ligne par ligne | à faire |
+| 17 | **Retenir, Montrer, son foulard** | ce qu'elle retient se lit et s'oublie ligne par ligne | construit et essayé (§ 12) |
 | 18 | **Au texte sélectionné** : expliquer, traduire, corriger mot par mot | rien n'est lu avant un geste | à faire |
 | 19 | **De partout** : près du Dock, ce qu'on dépose, ranger, prévenir, un message | le message ne part que par le bouton | à faire |
 

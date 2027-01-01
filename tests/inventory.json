@@ -1346,6 +1346,8 @@
  {"path": "tests/unit/tst_josealoud.qml", "layer": "logic"},
  {"path": "tests/unit/tst_jose.qml", "layer": "headless"},
  {"path": "tests/unit/tst_joseknown.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_josekept.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_settingshere.qml", "layer": "headless"},
  {"path": "tests/unit/tst_deferredipc.qml", "layer": "headless"},
  {"path": "tests/unit/tst_searchsay.qml", "layer": "headless"},
  {"path": "tests/unit/tst_searchwhen.qml", "layer": "logic"},

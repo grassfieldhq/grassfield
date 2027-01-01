@@ -4,12 +4,13 @@
   python3 branding/jose/build.py            rewrite the files of ui/Grassfield/Ui/jose/
   python3 branding/jose/build.py --check    exit 1 when a file is not what this drawing gives
 
-An original drawing: a woman seen from the front, a pink headscarf with its knot on the side, gold hoops, a cowrie necklace, a yellow dress. Two grounds: `cloth`, the
+An original drawing: a woman seen from the front, a headscarf with its knot on the side (pink, or one of five other colours), gold hoops, a cowrie necklace, a yellow dress. Two grounds: `cloth`, the
 tile of the app icons (104 units, corner 23.4, section 10) in ndop, the indigo cloth of the Grassfields, its signs drawn here and copied from no piece of cloth; `bare`,
 nothing behind her, with `bare-dark` for the dark appearance, whose hair is lighter so that it does not melt into the window. Every file has the same frame, so the layers fall
 into place. Qt's SVG reader has no clip-path: what the tile and the eyes cut is cut here, exactly, and the files are filled outlines and nothing else. It needs skia-pathops,
 one of the packages of branding/glyphs/requirements.txt.
 """
+import json
 import math
 import re
 import sys
@@ -26,7 +27,10 @@ SCALE, LEFT, TOP = .0835, 7.8, 4.6
 INDIGO, SIGN, LIT = "#1E2C63", "#6F82C4", "#4E2C24"
 
 HAIR, SKIN, SHADE, WHITE = "#2A1512", "#B0683F", "#8F4E2E", "#FBF3EA"
-SCARF, FOLD, CREASE = "#EC6C9E", "#F695BC", "#CF4A80"
+# The headscarf: its colour is a token (jose.scarfPink…, ADR-0127 D-10), its lighter folds and its creases are made for each here.
+SCARF, FOLD, CREASE = "scarf", "fold", "crease"
+SHADES = {"pink": ("#F695BC", "#CF4A80"), "coral": ("#F7A982", "#C4572A"), "gold": ("#F0CF7C", "#B58318"), "green": ("#7BC798", "#27723F"), "blue": ("#93B8F2", "#3566B8"),
+          "violet": ("#BFA0EA", "#7649B4")}
 DRESS, PATTERN, HEM = "#EFB02B", "#B93A22", "#1F6B6B"
 GOLD, SHELL, SLIT = "#E2AE45", "#F7ECD9", "#C9A77C"
 LIPS, LOWER, MOUTH, LID = "#CC3A42", "#E0616A", "#7E1D24", "#A05B36"
@@ -161,7 +165,9 @@ def figure():
             (SHADE, both(lambda at: shape("M-48 2C-32 -34 18 -44 62 -16C40 -26 -14 -28 -48 2Z", at))),
             (SHADE, shape("M507 655C524 648 538 659 552 661C566 659 580 648 597 655C588 672 568 677 552 677C536 677 516 672 507 655Z")),
             (SHADE, joined([line("M502 622C490 638 493 655 509 658", 8), line("M602 622C614 638 611 655 595 658", 8)])),
-            # The turns of the headscarf round the head.
+        ],
+        # The turns of the headscarf round the head.
+        "scarf": [
             (SCARF, shape("M346 604C286 430 322 200 552 190C782 200 822 410 764 590C770 470 694 356 552 350C410 356 338 470 346 604Z")),
             (FOLD, shape("M764 590C770 470 694 356 552 350C500 352 456 366 420 392C520 306 700 300 794 446C792 496 780 544 764 590Z")),
             (CREASE, joined([line("M470 268C600 240 712 284 776 384", 9), line("M520 226C600 214 670 232 726 286", 9)])),
@@ -260,11 +266,17 @@ def files():
     """{name: text}"""
     parts, frame = figure(), tile()
     eyes = parts.pop("eyes")
-    parts["head"] = [(c, pathops.op(p, eyes, pathops.PathOp.DIFFERENCE)) for c, p in parts["head"]]
+    for name in ("head", "scarf"):
+        parts[name] = [(c, pathops.op(p, eyes, pathops.PathOp.DIFFERENCE)) for c, p in parts[name]]
     parts = {name: [(c, p.transform(SCALE, 0, 0, SCALE, LEFT, TOP)) for c, p in layers] for name, layers in parts.items()}
     cut_out = lambda layers: [(c, cut(p, frame)) for c, p in layers]
     hair, body = cut_out(parts.pop("hair")), cut_out(parts.pop("body"))
     out = {"cloth": ndop(frame) + hair + body, "bare": hair + body, "bare-dark": [(LIT, p) for _, p in hair] + body}
+    tokens = json.loads((ROOT / "ui/tokens/tokens.json").read_text(encoding="utf-8"))["jose"]
+    worn = {part: parts.pop(part) for part in ("scarf", "knot")}
+    for name, (fold, crease) in SHADES.items():
+        dye = {SCARF: tokens["scarf" + name.capitalize()]["value"], FOLD: fold, CREASE: crease}
+        out.update({f"{part}-{name}": [(dye[c], p) for c, p in layers] for part, layers in worn.items()})
     return {name: svg(layers) for name, layers in {**out, **parts}.items()}
 
 

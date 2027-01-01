@@ -58,6 +58,8 @@ json.dump({"told": {"--help": " ".join(claude), "auth status": json.dumps({"logg
                   "give it a tool": {"events": [{**init, "tools": ["Read"]}, words("x"), done]}}}, open(tmp + "/bin/says-claude", "w", encoding="utf-8"))
 PY
 : >"$tmp/bin/got"
+# What José was told to keep never goes to a service (ADR-0127 D-5): what the agents got is read whole below.
+echo '{"v":1,"items":[{"id":1,"text":"My sister is called Zqawa","at":1}]}' >"$tmp/state/jose-kept.json"
 echo '{"version": 1, "jose": {"answersWith": "codex"}}' >"$tmp/config/grassfield.json"
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS HOME="$tmp/home" \
   GRASSFIELD_DEV=1 GRASSFIELD_ASK_AGENT="$tmp/grassfield-ask" GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" GRASSFIELD_LANG=en \
@@ -91,5 +93,5 @@ desc="4 no agent is left"
 left=$(pgrep -f "^/usr/bin/python3 -I $tmp/bin/c" || true)
 check test -z "$left"
 desc="5 nothing of a question is in the shell's log"
-check bash -c '! grep -E "why is it blue|slow one|limit me|give it a tool|and now" "$1"' - "$tmp/out"
+check bash -c '! grep -E "why is it blue|slow one|limit me|give it a tool|and now|Zqawa" "$1"' - "$tmp/out"
 exit $fail
