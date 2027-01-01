@@ -1058,6 +1058,10 @@ ShellRoot {
     }
     // The Layout Strip of a drag (TL40): asked for by the plugin, drawn on the display the window is dragged on.
     LayoutStripHost {}
+    // The tab of the joined windows in use (TL44).
+    GroupTabHost {
+        covered: root.fullAttention
+    }
     // The live miniatures of windows, and the frame that chooses a part of one (docs/specs/window-tools.md § 2).
     MiniatureHost {}
     PartPickerHost {

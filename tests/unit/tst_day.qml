@@ -36,6 +36,24 @@ TestCase {
         compare([Logic.minutesLeft(event("a", 9.2), now), Logic.minutesLeft(event("a", 0.1), now)], [10, 1]);
     }
 
+    // The event of the menu bar: from the reminder's minutes to its start; one that began, only while one can still join it.
+    function test_theNextEvent() {
+        const join = 600000;
+        const at = (id, minutes, more) => event(id, minutes, Object.assign({end: now + (minutes + 60) * 60000, link: ""}, more));
+        const near = (events, lead) => (Logic.near(events, now, lead, join) ?? {id: ""}).id;
+        compare(near([at("later", 11), at("soon", 9)], 10), "soon");
+        compare(near([at("later", 11)], 10), "");
+        compare(near([at("day", 5, {allDay: true})], 10), "");
+        compare(near([at("begun", 0)], 10), "");
+        compare(near([at("call", -4, {link: "https://meet.example.org/a"})], 10), "call");
+        compare(near([at("call", -11, {link: "https://meet.example.org/a"})], 10), "");
+        // The next one comes before the one that began.
+        compare(near([at("call", -4, {link: "https://meet.example.org/a"}), at("soon", 2)], 10), "soon");
+        // No reminder asked for: nothing in the bar either.
+        compare(near([at("soon", 9)], 0), "");
+        compare(Logic.near([], now, 10, join), null);
+    }
+
     function test_theFile() {
         for (const text of ["", "null", "[]", "{", "{}", "7", '"x"', '{"said":4,"folded":"tomorrow","told":"x","model":"yes"}'])
             compare(Logic.parse(text), Logic.empty(), text);

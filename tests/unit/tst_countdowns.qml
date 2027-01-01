@@ -134,6 +134,34 @@ TestCase {
         compare(new Set(s.items.map(i => i.id)).size, Logic.MAX_ITEMS);
     }
 
+    // A timer waits where it was and goes on from there, over a restart too; nothing rings and nothing wakes meanwhile.
+    function test_pause(): void {
+        let s = Logic.added(Logic.empty(), {kind: "timer", ms: 600000, label: "A"}, now);
+        s = Logic.added(s, {kind: "reminder", at: now + 7200000, label: "B"}, now);
+        const id = s.items[0].id;
+        const held = Logic.paused(s, id, now + 200000);
+        compare(held.items.map(i => i.label), ["B", "A"]);
+        verify(Logic.isPaused(held.items[1]) && Logic.inBar(held.items[1], now));
+        compare(held.items[1].left, 400000);
+        compare(Logic.due(held, now + 3600000).length, 0);
+        compare(Logic.nextWait(held, now, 1e9), 3600000);
+        compare(Logic.restore(Logic.serialize(held), now + 5000000).items[1].left, 400000);
+        const again = Logic.resumed(held, id, now + 5000000);
+        compare(again.items[0].ends, now + 5400000);
+        // Its line goes on from where it was: a third is gone.
+        compare(again.items[0].started, now + 4800000);
+        verify(!Logic.isPaused(again.items[0]));
+        // Not a reminder, not twice, not one that is over; nor what is not paused.
+        compare(Logic.paused(s, s.items[1].id, now), s);
+        compare(Logic.paused(held, id, now), held);
+        compare(Logic.paused(s, id, now + 600000), s);
+        compare(Logic.resumed(s, id, now), s);
+        // A file that says more is left than there was: as if it ran.
+        const o = JSON.parse(Logic.serialize(held));
+        o.items[1].left = 600001;
+        verify(!Logic.restore(JSON.stringify(o), now).items.some(i => Logic.isPaused(i)));
+    }
+
     // After a restart: what was written comes back, a passed one too (it then rings, late); anything else is left out.
     function test_restore(): void {
         let s = Logic.added(Logic.empty(), {kind: "timer", ms: 600000, label: "Pâtes"}, now);

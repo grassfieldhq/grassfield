@@ -68,7 +68,7 @@ Singleton {
         return minutes < 60 ? qsTr("%1 min", "minutes").arg(minutes) : qsTr("%1 h %2", "hours and minutes, 1 h 05").arg(Math.floor(minutes / 60)).arg(String(minutes % 60).padStart(2, "0"));
     }
     function leftText(item: var, now: double): string {
-        const left = item.ends - now;
+        const left = Logic.isPaused(item) ? item.left : item.ends - now;
         return left <= 60000 ? Ongoing.duration(Math.ceil(left / 1000)) : root.minutesText(Math.ceil(left / 60000));
     }
     // "15:00", "tomorrow 09:00", or the date and the time.
@@ -102,6 +102,12 @@ Singleton {
     }
     function remove(id: int): void {
         root.apply(Logic.removed(root.state, id));
+    }
+    // A timer waits where it is, or goes on.
+    function hold(id: int, wait: bool): void {
+        const next = wait ? Logic.paused(root.state, id, Date.now()) : Logic.resumed(root.state, id, Date.now());
+        if (next !== root.state)
+            root.apply(next);
     }
 
     // ---- the hour ----
@@ -158,10 +164,11 @@ Singleton {
             n: i.id,
             kind: i.kind,
             title: root.titleOf(i.kind, i.label),
-            subtitle: i.kind === "timer" ? qsTr("Until %1").arg(root.hourText(i.ends)) : qsTr("For %1", "an hour").arg(root.hourText(i.ends)),
+            subtitle: Logic.isPaused(i) ? qsTr("Paused") : i.kind === "timer" ? qsTr("Until %1").arg(root.hourText(i.ends)) : qsTr("For %1", "an hour").arg(root.hourText(i.ends)),
             started: i.started,
             ends: i.ends,
-            actions: [{id: "stop", label: i.kind === "timer" ? qsTr("Stop") : qsTr("Delete")}]
+            left: Logic.isPaused(i) ? i.left : null,
+            actions: i.kind === "timer" ? [Logic.isPaused(i) ? {id: "resume", label: qsTr("Resume")} : {id: "pause", label: qsTr("Pause")}, {id: "stop", label: qsTr("Stop")}] : [{id: "stop", label: qsTr("Delete")}]
         }));
         // The same signs again are not told (each check runs once a minute).
         const key = JSON.stringify(signs);
@@ -176,11 +183,13 @@ Singleton {
         target: MenuBridge
 
         function onOwnAction(id: string, action: string): void {
-            if (action !== "stop")
-                return;
             const item = root.items.find(i => Ongoing.ownId(i.id) === id);
-            if (item)
+            if (!item)
+                return;
+            if (action === "stop")
                 root.remove(item.id);
+            else if (action === "pause" || action === "resume")
+                root.hold(item.id, action === "pause");
         }
     }
 

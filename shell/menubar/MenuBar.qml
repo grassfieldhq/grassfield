@@ -3,6 +3,7 @@ import qs.platform
 import qs.jose
 import qs.lib
 import qs.notifications
+import qs.osd
 import qs.platform.shortcuts
 import qs.services
 import QtQuick
@@ -13,6 +14,7 @@ import Quickshell.Wayland
 import Quickshell.Services.UPower
 import Grassfield.Ui
 import "BarHide.js" as BarHide
+import "../desktop/IconsLogic.js" as Icons
 import "../dock/AutoHide.js" as AutoHide
 import "StatusLogic.js" as Logic
 import "ClockFormat.js" as ClockFormat
@@ -332,6 +334,24 @@ Scope {
         }
     }
 
+    // ---- what a key or a cable just changed, in the capsule (ADR-0074 amendment 3, docs/specs/osd.md) ----
+    // The bar of the display it is about says whether its capsule can hold it: Osd's card shows it otherwise.
+    // Files dragged over a bar are told that they can stay there (HeldFiles).
+    property var dropBar: null
+    readonly property var messageBar: root.dropBar ?? bars.instances.find(b => b.outputName === Osd.screenName) ?? null
+    readonly property var message: root.dropBar !== null ? OngoingLogic.messageItem({kind: "drop", symbol: "download", title: qsTr("Drop Here to Keep"), level: -1, text: ""})
+        : Osd.capsuleShown ? OngoingLogic.messageItem({kind: Osd.kind, symbol: Osd.iconName, title: Osd.title, level: Osd.share, text: Osd.valueText}) : null
+    Binding {
+        target: Osd
+        property: "barTakes"
+        value: root.dropBar === null && root.messageBar !== null && root.messageBar.takesMessage
+    }
+    Binding {
+        target: Osd
+        property: "quiet"
+        value: Notifications.calm
+    }
+
     // ---- the In Progress capsule's moments (ADR-0074, owner decision Q-51) ----
     // One queue for the session (Ongoing.js: {shown, queue}): a moment of an activity (MenuBridge.ongoingMoment: done, stopped, a
     // timer's end, an incoming call) comes forward on the active display's bar (Q-22) for ongoing.momentMs, one at a time, at
@@ -590,8 +610,19 @@ Scope {
                     return qsTr("%1, stopped").arg(name);
                 return name;
             }
-            // The bar item of an activity (null when it is not in the bar).
+            // What the capsule can show here (ADR-0074 amendment 3): the activities, the track that plays, and what a key or a cable just
+            // changed (Osd).
+            readonly property var capsuleMusic: win.showNowPlaying && Media.title !== "" ? OngoingLogic.musicItem({title: Media.title, artist: Media.artist, app: "", position: Media.position, length: Media.length}) : null
+            readonly property var capsuleItems: (win.capsuleMusic ? [win.capsuleMusic] : []).concat(win.ongoingItems, root.message ? [root.message] : [])
+            function capsuleItem(id: string): var {
+                return win.capsuleItems.find(i => i.id === id) ?? null;
+            }
+            // The bar item an entry of the capsule falls from (null when it is not in the bar).
             function ongoingButton(id: string): Item {
+                if (id === OngoingLogic.MUSIC)
+                    return nowPlayingButton.visible && win.capsuleMusic ? nowPlayingButton : null; // a player that names nothing has no capsule
+                if (OngoingLogic.isMessage(id))
+                    return win.messageButton();
                 const kids = rightRow.children;
                 for (let i = 0; i < kids.length; i++) {
                     if (kids[i].objectName === "menubar-ongoing" && kids[i]["ongoingId"] === id)
@@ -612,7 +643,68 @@ Scope {
             property string hoveredOngoingId: ""
             property string restingOngoingId: ""
             readonly property string ringOngoingId: win.navButton !== null && win.navButton.objectName === "menubar-ongoing" ? String(win.navButton["ongoingId"]) : ""
-            readonly property var capsuleWanted: win.capsuleSuppressed ? null : OngoingLogic.capsuleOf(win.capsuleHere ? root.moments.shown : null, win.ringOngoingId !== "" ? win.ringOngoingId : win.restingOngoingId)
+            // The one a click opened (ADR-0074 amendment 3): it stays until a second click, Esc, or the pointer gone for
+            // ongoing.momentMs; it goes with its activity.
+            property string openOngoingId: ""
+            readonly property bool openAlive: win.openOngoingId === "" || win.capsuleItems.some(i => i.id === win.openOngoingId && i.ended !== true)
+            onOpenAliveChanged: {
+                if (!win.openAlive)
+                    Qt.callLater(win.closeCapsule);
+            }
+            readonly property var capsuleWanted: win.capsuleSuppressed ? null
+                : OngoingLogic.capsuleOf(win.capsuleHere ? root.moments.shown : null, win.ringOngoingId !== "" ? win.ringOngoingId : win.restingOngoingId, win.openOngoingId, root.message !== null && root.messageBar === win ? root.message.id : "")
+            onCapsuleSuppressedChanged: {
+                if (win.capsuleSuppressed)
+                    win.closeCapsule();
+            }
+            // A key's message comes here, unless a large capsule or a phone that rings has the place.
+            readonly property bool takesMessage: !win.capsuleSuppressed && win.openOngoingId === "" && !(win.capsuleHere && root.moments.shown !== null && OngoingLogic.rings(root.moments.shown.item))
+            // Files dragged over the bar or its capsule, then dropped there. Not those dragged out of it.
+            readonly property bool dropping: !win.capsuleSuppressed && !HeldFiles.dragging && (barDrop.containsDrag || capsule.dragOver)
+            onDroppingChanged: {
+                if (win.dropping) {
+                    dropLeft.stop();
+                    win.closeCapsule();
+                    root.dropBar = win;
+                } else {
+                    dropLeft.restart();
+                }
+            }
+            function holdFiles(drop: var): void {
+                const paths = Icons.draggedPaths(drop);
+                const refusal = HeldFiles.dragging ? "" : HeldFiles.refusal(paths);
+                const taken = !HeldFiles.dragging && HeldFiles.hold(paths); // put back where they were: held as before
+                drop.accept(taken ? Qt.CopyAction : Qt.IgnoreAction);
+                if (taken) {
+                    Qt.callLater(win.showHeld);
+                } else if (refusal !== "") {
+                    root.dropBar = null;
+                    Osd.showNotice(refusal, "download");
+                }
+            }
+            function showHeld(): void {
+                if (HeldFiles.entry !== "" && win.openOngoingId !== HeldFiles.entry)
+                    win.toggleCapsule(HeldFiles.entry);
+            }
+            // It falls from the item of what it is about, else from Quick Settings'.
+            function messageButton(): Item {
+                if (root.dropBar === win)
+                    return (HeldFiles.entry !== "" ? win.ongoingButton(HeldFiles.entry) : null) ?? ccButton;
+                const own = Osd.kind === "volume" || Osd.kind === "microphone" ? volumeButton : Osd.kind === "charge" ? batteryButton : null;
+                return own && own.visible ? own : ccButton;
+            }
+            // A click of the pointer on an item, on its capsule or on the drop beside it.
+            function toggleCapsule(id: string): void {
+                capsuleRest.stop();
+                win.restingOngoingId = "";
+                win.openOngoingId = win.openOngoingId === id ? "" : id;
+                capsuleLeft.restart();
+            }
+            function closeCapsule(): void {
+                win.openOngoingId = "";
+                win.restingOngoingId = "";
+                capsuleLeft.stop();
+            }
             // The shown moment is held while the pointer rests on the capsule or on the moment's own item.
             readonly property bool capsuleHolds: capsule.hovered || (root.moments.shown !== null && win.hoveredOngoingId === root.moments.shown.id)
             function ongoingHovered(id: string, on: bool): void {
@@ -633,10 +725,16 @@ Scope {
                 if (win.hoveredOngoingId === "" && !capsule.hovered) {
                     capsuleRest.stop();
                     win.restingOngoingId = "";
+                    if (win.openOngoingId !== "")
+                        capsuleLeft.restart();
                 }
             }
             // Esc in the bar's keyboard mode (shell/overlay/BarNav.qml): folds a moment shown here; false when there is none.
             function foldCapsule(): bool {
+                if (win.openOngoingId !== "") {
+                    win.closeCapsule();
+                    return true;
+                }
                 return win.capsuleHere && root.dismissMoment();
             }
             // Test hook data (MenuBar's IPC capsuleState).
@@ -647,9 +745,13 @@ Scope {
                     waiting: root.moments.queue.length,
                     wanted: win.capsuleWanted,
                     visible: capsule.visible,
+                    popupHeight: capsule.implicitHeight,
                     folding: capsule.folding,
-                    drawn: capsule.drawn ? {id: capsule.drawn.id, outcome: capsule.drawn.outcome} : null,
-                    grow: capsule.grow,
+                    drawn: capsule.drawn ? {id: capsule.drawn.id, outcome: capsule.drawn.outcome, large: capsule.large} : null,
+                    beside: capsule.otherDrawn ? capsule.otherDrawn.id : "",
+                    place: capsule.place,
+                    flow: capsule.flow,
+                    aside: capsule.aside,
                     fade: capsule.fade,
                     spoken: capsule.spoken,
                     title: capsule.title,
@@ -658,7 +760,7 @@ Scope {
                     x: capsule.capsuleX,
                     y: capsule.capsuleTop,
                     w: capsule.capsuleWidth,
-                    h: Tokens.ongoingCapsuleHeight,
+                    h: capsule.capsuleHeight,
                     itemX: b ? Math.round(b.mapToItem(null, 0, 0).x) : -1,
                     itemW: b ? Math.round(b.width) : -1
                 };
@@ -1989,13 +2091,17 @@ Scope {
                                 padding: Tokens.menubarStatusItemPadding
                                 visible: !win.hiddenStatus["ongoing" + modelData.id]
                                 accessibleName: win.ongoingName(modelData)
-                                active: win.isOpen("ongoing") && Popups.data.id === modelData.id
+                                active: win.isOpen("ongoing") && Popups.data.id === modelData.id || win.openOngoingId === modelData.id
                                 opensMenu: modelData.ended !== true
                                 onActivated: {
+                                    // With a menu open, its popover is the next menu; else its capsule, large. The keyboard opens the
+                                    // popover (openEntry), which takes the focus.
                                     if (ongoingButton.modelData.ended === true)
                                         root.dismissMoment();
-                                    else
+                                    else if (Popups.active)
                                         win.openOngoing(ongoingButton);
+                                    else
+                                        win.toggleCapsule(ongoingButton.ongoingId);
                                 }
                                 onEntered: {
                                     if (ongoingButton.modelData.ended !== true)
@@ -2264,8 +2370,15 @@ Scope {
                             padding: Tokens.menubarStatusItemPadding
                             visible: win.showNowPlaying && !win.hiddenStatus.nowplaying
                             accessibleName: Media.title !== "" ? qsTr("Now Playing: %1").arg(Media.title) : qsTr("Now Playing")
-                            active: win.isOpen("nowplaying")
-                            onActivated: win.popup("nowplaying")
+                            active: win.isOpen("nowplaying") || win.openOngoingId === OngoingLogic.MUSIC
+                            // As an activity in progress: the pointer opens its capsule, the keyboard its popover (openEntry).
+                            onActivated: {
+                                if (Popups.active || win.capsuleMusic === null)
+                                    win.popup("nowplaying");
+                                else
+                                    win.toggleCapsule(OngoingLogic.MUSIC);
+                            }
+                            onHoveredChanged: win.ongoingHovered(OngoingLogic.MUSIC, hovered)
                             opensMenu: true
                             onEntered: win.hoverSwitch("nowplaying")
 
@@ -2810,6 +2923,7 @@ Scope {
                 bar: win
                 wanted: win.capsuleWanted
                 suppressed: win.capsuleSuppressed
+                dropTarget: win.dropping
                 onHoveredChanged: {
                     if (!capsule.hovered)
                         Qt.callLater(win.leaveCapsule);
@@ -2818,20 +2932,53 @@ Scope {
                     root.skipMoment(id);
                     if (win.restingOngoingId === id)
                         win.restingOngoingId = "";
+                    if (win.openOngoingId === id)
+                        win.closeCapsule();
                 }
                 onClicked: id => {
-                    const b = win.ongoingButton(id);
-                    if (b && b.opensMenu)
-                        win.openOngoing(b);
+                    const item = win.capsuleItem(id);
+                    if (OngoingLogic.isMessage(id))
+                        Osd.hide();
+                    else if (item && item.ended !== true)
+                        win.toggleCapsule(id);
                     else
                         root.dismissMoment();
                 }
+                onFinished: win.closeCapsule()
+                onFilesDropped: drop => win.holdFiles(drop)
                 onActed: (id, action) => MenuBridge.ongoingAction(id, action)
             }
             Timer {
                 id: capsuleRest
                 interval: Tokens.controlTooltipDelay
                 onTriggered: win.restingOngoingId = win.hoveredOngoingId
+            }
+            // drop-ring-exempt: the bar; the capsule the files land in wears the ring (OngoingCapsule.dropTarget, DropRing)
+            DropArea {
+                id: barDrop
+                anchors.fill: parent
+                keys: ["text/uri-list"]
+                onDropped: drop => win.holdFiles(drop)
+            }
+            // The drag may cross from the bar to the capsule, which is another surface.
+            Timer {
+                id: dropLeft
+                interval: Tokens.motionNormal
+                onTriggered: {
+                    if (root.dropBar === win)
+                        root.dropBar = null;
+                }
+            }
+            // The pointer has gone from the large capsule: it folds after a moment's time, never under it.
+            Timer {
+                id: capsuleLeft
+                interval: Tokens.ongoingMomentMs
+                onTriggered: {
+                    if (HeldFiles.dragging)
+                        capsuleLeft.restart(); // the drag lives in it
+                    else if (win.hoveredOngoingId === "" && !capsule.hovered)
+                        win.closeCapsule();
+                }
             }
 
             // The screen-sharing indicator while the bar is away (pinnedShareOpacity, ADR-0035 7-14): the status item's glyph on

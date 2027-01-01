@@ -375,6 +375,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   needs `tiling-arrange`. A window of fixed size (the reply's `fixed`, read again when the menu opens): Zoom, Enter Full
   Screen, Full Screen Tile and the tiling rows greyed, as macOS greys them for a window that cannot be resized (Unzoom and
   Exit Full Screen stay, ADR-0040 step 1b); the tiling keys refuse it already (TL9: fixed on an axis).
+  After the layouts, for a window that is joined to others: Joined Windows › (TL44).
 - **TL26** Keyboard (T2 option A as amended by T2a and T2b): Super+Ctrl+arrows always give the half, as on macOS (the same
   key again does nothing); Super+Ctrl+U, I, J, K the top-left, top-right, bottom-left and bottom-right quarters, bound by
   key position (`code:` bindings, as `bindings.lua` does for the key above Tab) so they sit in the same place on AZERTY;
@@ -598,7 +599,7 @@ Each requirement says what is built. The payloads and the token values are fixed
   while the Dock hides was left under it once the Dock stayed, and one filled above the Dock kept the empty strip once it hid. The
   settings that count: hide automatically, position, size, form, all displays, the values of each display, and the menu bar's hiding.
   The shell says `tiles_follow()` with the change (feature `tiling-follow`; never for the values read at its start), which awaits a new
-  work area for 5 s, and 5 s more after each change of it (a Dock that takes its place in steps, on a busy computer, is followed to the last one). The plugin compares, at each frame of an output, the area with the one of the frame before (Hyprland says nothing,
+  work area for 15 s, and 15 s more after each change of it (a Dock that takes its place late or in steps, on a busy computer, is followed to the last one). The plugin compares, at each frame of an output, the area with the one of the frame before (Hyprland says nothing,
   TL1); once it has been still for 120 ms (core `AreaFollow`), the tiles of that output follow it, both ways. A side that its place, its zone or its
   extension puts on the area's edge goes to the new edge, wherever it is (a Dock that goes from the bottom to a side leaves one edge, then takes
   the other); a side between two tiles keeps its share of the span, by whole grid steps and the gap unchanged, so that a shared edge the
@@ -607,7 +608,40 @@ Each requirement says what is built. The payloads and the token values are fixed
   stage and a locked session wait as after a margins change (TL2), and a full-screen or minimized window takes its zone in the new area when it
   comes back. A Split View has the whole output and does not move; a Free window is not touched. Without the plugin nothing follows.
   An output whose mode, scale or place changes at the same time is not concerned.
-- **Tests.** `AreaFollowTest.cpp` (TL42: when), `TilingTest.cpp` (validation, 8 zones at every scale of TL3, spans, records on a changed or removed layout, a display that
+- **TL43** Windows brought side by side (1.0.0-rc24; owner decisions Q-190 and Q-191; ADR-0036 D80, ADR-0126). A window that a drag brings
+  within `tiling.joinReach` (40 px) of the side of another one, the two facing each other along 0.3 of the shorter side at least, grows a
+  bridge of Mist towards it; within `tiling.joinHold` (24 px) the bridge holds, and the release joins them: they take the same height (the
+  same width, one above the other), one margin between them, and make one tile group. The one at rest keeps its side; both get shorter only
+  as far as the work area asks, never under 240 px or their own minimum. A third window joins the group by one of its sides, 9 at most.
+  Never: over a window that covers the side, for two that already lie over each other by more than 6 px (they are being stacked), with a
+  window of fixed size, a dialog, a window in full screen, zoomed, or on a special workspace. A place of the screen (an edge, a zone, the
+  strip) comes first: the bridge shows only where nothing else would be taken. The bridge is the only drop shape outside the Dock and the
+  capsule; it is drawn between the two sides, over nothing, with the drop's program (`tiling.joinMist`), and it lasts as long as the hold.
+  Without the shader, with Reduce Transparency or with Increase Contrast it is a plain strip.
+  The record of each says `joined`, no place, no zone; TL10 holds: dragged away, tiled elsewhere or made Free, a window leaves the group, and
+  what no longer touches is no longer joined (core `partJoined`: a group cut in two makes two, a window left alone is Free). One of them taken
+  into use brings the others forward, unless "Bring tile groups forward together" is off. The shared
+  edge (TL30), the group brought forward (TL29), a changed area (TL42) and a display that goes away (TL11) work on the group as one; it is
+  made smaller as a whole when it does not fit (core `joinFitted`), a window in full screen or minimized keeping its part for when it comes
+  back. Where one of them would then be under 240 px or its own minimum, they are joined no more: each is brought inside on its own, Free
+  (core `joinWithin`). Setting: "Join windows brought side by side" (TL32), feature `tiling-join`.
+- **TL44** What one does with joined windows. The tab: a small plate of Mist above the middle of the group whose window has the keyboard
+  (`GroupTab`, below the group when there is no room above, over its titlebars when there is none at all), never over the Overview, Apps,
+  Search, a full screen or the lock, hidden while a window is dragged. In it:
+  - the grip moves the whole group (`group_move`: the plugin follows the pointer from the press to the release; the group stays within the
+    work area as far as it fits; a lock ends it where it is);
+  - **Save…** opens Save Mise en Place with these windows alone (window-tools.md WT21);
+  - the layout button shows the layouts in the tab's place, the plate as wide as before so it stays under the pointer: columns, a main window
+    and a column, and from three windows on a grid (a grid of two is two columns; `group_form`, in the box the group takes now; a layout the
+    area has no room for changes nothing);
+  - minimize.
+  Minimizing one of them, from anywhere, minimizes them all, each into the icon of its app, one after the other by `motion.joinStagger`
+  (55 ms; at once with Reduce Motion), and bringing one back brings them all back, still joined, the one asked for the last, so that it is in front and in use; the tab waits until
+  they are in place. Closing one leaves the others joined. The Window menu has the
+  same commands for the keyboard, **Joined Windows** (TL25): the same layouts, the one in use checked, and Save Mise en Place….
+  A mise en place keeps that windows were joined, and joins them again once they are all in place (`group_join`). Without the plugin, or an
+  older one, there is no bridge, no tab and no row.
+- **Tests.** `tst_grouptab.qml`, `tst_windowtiling.qml` (the tab, the groups of the reply), `JoinTest.cpp` (TL43, TL44: when a side joins, the places, the bridge, the layouts, a group that no longer touches), `AreaFollowTest.cpp` (TL42: when), `TilingTest.cpp` (validation, 8 zones at every scale of TL3, spans, records on a changed or removed layout, a display that
   returns), `ParserFuzzTest.cpp` (the `layouts` verb), a unit suite for the editor's split and merge, `tests/compositor/tiling.sh` (drag
   with Shift, the strip, unplug and replug, unload with the strip shown), `lock_surfaces.sh`, the soak. The shared edge's gate (ADR-0036
   D34 final) is measured with 8 windows.
@@ -615,7 +649,8 @@ Each requirement says what is built. The payloads and the token values are fixed
 ### Settings (step 5)
 - **TL32** Desktop & Dock > Windows, in this order: "Drag windows to left or right edge of screen to tile"
   (`windows.tilingEdges`, on), "Drag windows to menu bar to fill screen" (`windows.tilingMenuBar`, on), "Hold Alt key
-  while dragging windows to tile" (`windows.tilingOptionDrag`, on), "Hold Shift key while dragging windows to show the layout's zones"
+  while dragging windows to tile" (`windows.tilingOptionDrag`, on), "Join windows brought side by side" (`windows.tilingJoin`, on, TL43; pushed
+  with `tiling-join`), "Hold Shift key while dragging windows to show the layout's zones"
   (`windows.tilingShiftDrag`, on, TL39), "Show layouts when dragging windows to top of screen" (`windows.tilingStrip`, on, TL40; both
   since lot 8 and pushed with `tiling-drag-layouts`), "Tiled windows have margins" (`windows.tilingMargins`,
   on), then the switches of the features taken with the T3 names: "Show layouts when hovering over the zoom button" (the

@@ -32,14 +32,13 @@ Variants {
         readonly property int pad: Tokens.osdTopInset
 
         // The card is in view (shown, or fading out).
-        readonly property bool showing: Osd.shown || card.opacity > 0
+        readonly property bool showing: Osd.cardShown || card.opacity > 0
         // A full-screen window on this output: a mapped overlay surface, even an empty one, would keep the compositor from
         // scanning the window out directly (games, video), so the idle surface is unmapped there.
         readonly property bool fullscreenHere: modelData !== null && Compositor.fullscreenOn(modelData.name, Compositor.topologyRevision)
         // The level line's colour: the horizon line's (colors.accentLine) where it holds 3.5:1 on the card's Mist, else the text
         // colour, as every ring and line on the Mist falls back (docs/design-system.md section 11).
         readonly property color lineColor: Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
-        readonly property bool levelKind: ["inputsource", "layout", "microphone", "unfit", "notice"].indexOf(Osd.kind) < 0
 
 
         screen: modelData
@@ -78,7 +77,7 @@ Variants {
             y: Tokens.menubarHeight + Tokens.osdTopInset
             width: Tokens.osdWidth
             height: Tokens.osdHeight
-            opacity: Osd.shown ? 1 : 0
+            opacity: Osd.cardShown ? 1 : 0
             Accessible.role: Accessible.ProgressBar
             Accessible.name: Osd.kind === "notice" ? Osd.label : Osd.kind === "unfit" ? kindName.text : Osd.kind === "microphone" ? (Osd.muted ? qsTr("Microphone off") : qsTr("Microphone on")) : Osd.kind === "inputsource" ? qsTr("Input source %1").arg(Osd.label) : Osd.kind === "layout" ? qsTr("Active layout %1").arg(Osd.label) : Osd.kind === "keyboard" ? qsTr("Keyboard brightness %1%").arg(Math.round(Osd.level * 100)) : Osd.kind === "brightness" ? qsTr("Brightness %1%").arg(Math.round(Osd.level * 100)) : qsTr("Volume %1%").arg(Math.round(Osd.level * 100))
 
@@ -103,7 +102,7 @@ Variants {
             Item {
                 id: row
                 x: Tokens.spacingLg
-                y: win.levelKind ? Tokens.spacingMd : (card.height - height) / 2
+                y: Osd.leveled ? Tokens.spacingMd : (card.height - height) / 2
                 width: card.width - 2 * Tokens.spacingLg
                 height: Tokens.osdRowHeight
 
@@ -127,7 +126,7 @@ Variants {
                         verticalCenter: parent.verticalCenter
                     }
                     textFormat: Text.PlainText
-                    text: Osd.kind === "unfit" ? qsTr("%1 is too large for that place").arg(Osd.label) : Osd.kind === "inputsource" || Osd.kind === "layout" || Osd.kind === "notice" ? Osd.label : Osd.kind === "microphone" ? qsTr("Microphone") : Osd.kind === "keyboard" ? qsTr("Keyboard Brightness") : Osd.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
+                    text: Osd.title
 
                     maximumLineCount: 1
                     color: Appearance.colors.text
@@ -146,9 +145,9 @@ Variants {
                         right: parent.right
                         verticalCenter: parent.verticalCenter
                     }
-                    visible: Osd.kind === "microphone" || win.levelKind && !Osd.muted
+                    visible: text !== ""
                     textFormat: Text.PlainText
-                    text: Osd.kind === "microphone" ? (Osd.muted ? qsTr("Off") : qsTr("On")) : qsTr("%1%").arg(Math.round(Osd.level * 100))
+                    text: Osd.valueText
                     color: Appearance.colors.textSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCalloutSize
@@ -163,7 +162,7 @@ Variants {
             Item {
                 id: horizon
                 objectName: "osdHorizon"
-                visible: win.levelKind
+                visible: Osd.leveled
                 x: Tokens.spacingLg
                 width: card.width - 2 * Tokens.spacingLg
                 height: Tokens.osdLevelThickness

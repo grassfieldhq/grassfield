@@ -3040,6 +3040,26 @@
         <translation>Écran sans fil</translation>
     </message>
     <message>
+        <source>Joined Windows</source>
+        <translation>Fenêtres jointes</translation>
+    </message>
+    <message>
+        <source>Columns</source>
+        <translation>Colonnes</translation>
+    </message>
+    <message>
+        <source>Main Window and Column</source>
+        <translation>Fenêtre principale et colonne</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Grille</translation>
+    </message>
+    <message>
+        <source>Save Mise en Place…</source>
+        <translation>Enregistrer une mise en place…</translation>
+    </message>
+    <message>
         <source>Quarters</source>
         <translation>Quarts</translation>
     </message>
@@ -10218,12 +10238,24 @@
         <translation>Pour&#xa0;%1</translation>
     </message>
     <message>
+        <source>Paused</source>
+        <translation>En pause</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>Arrêter</translation>
     </message>
     <message>
         <source>Delete</source>
         <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <translation>Reprendre</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
     </message>
     <message>
         <source>Time is up: %1. It ended at %2.</source>
@@ -13071,6 +13103,16 @@
     <message>
         <source>%1, %2</source>
         <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Resume %1</source>
+        <comment>a timer</comment>
+        <translation>Reprendre %1</translation>
+    </message>
+    <message>
+        <source>Pause %1</source>
+        <comment>a timer</comment>
+        <translation>Mettre %1 en pause</translation>
     </message>
     <message>
         <source>Delete %1</source>
@@ -20516,6 +20558,84 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>GroupTab</name>
+    <message>
+        <source>Columns</source>
+        <translation>Colonnes</translation>
+    </message>
+    <message>
+        <source>Main Window and Column</source>
+        <translation>Fenêtre principale et colonne</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Grille</translation>
+    </message>
+    <message>
+        <source>Joined windows</source>
+        <translation>Fenêtres jointes</translation>
+    </message>
+    <message>
+        <source>Move the Group</source>
+        <translation>Déplacer le groupe</translation>
+    </message>
+    <message>
+        <source>Save…</source>
+        <translation>Enregistrer…</translation>
+    </message>
+    <message>
+        <source>Save Mise en Place…</source>
+        <translation>Enregistrer une mise en place…</translation>
+    </message>
+    <message>
+        <source>Group Layout</source>
+        <translation>Disposition du groupe</translation>
+    </message>
+    <message>
+        <source>Minimize the Group</source>
+        <translation>Réduire le groupe</translation>
+    </message>
+</context>
+<context>
+    <name>HeldFiles</name>
+    <message>
+        <source>Only Files on This Computer</source>
+        <translation>Fichiers de l’ordinateur seulement</translation>
+    </message>
+    <message>
+        <source>%1 Files at Most</source>
+        <translation>%1 fichiers au plus</translation>
+    </message>
+    <message>
+        <source>“%1” did not take them.</source>
+        <translation>«&#xa0;%1&#xa0;» ne les a pas pris.</translation>
+    </message>
+    <message>
+        <source>One of them is not there any more.</source>
+        <translation>L’un d’eux n’est plus là.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items kept</source>
+        <translation>
+            <numerusform>%n élément gardé</numerusform>
+            <numerusform>%n éléments gardés</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sending…</source>
+        <translation>Envoi…</translation>
+    </message>
+    <message>
+        <source>Send to %1</source>
+        <comment>a phone or a computer</comment>
+        <translation>Envoyer à %1</translation>
+    </message>
+    <message>
+        <source>Put Down</source>
+        <translation>Reposer</translation>
+    </message>
+</context>
+<context>
     <name>HelpPages</name>
     <message>
         <source>First steps</source>
@@ -26249,6 +26369,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Capture d’écran</translation>
     </message>
     <message>
+        <source>Drop Here to Keep</source>
+        <translation>Posez ici pour garder</translation>
+    </message>
+    <message>
         <source>Now Playing: %1</source>
         <translation>En cours de lecture&#xa0;: %1</translation>
     </message>
@@ -27648,6 +27772,37 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>NowPlayingDetails</name>
+    <message>
+        <source>Nothing playing</source>
+        <translation>Aucune lecture en cours</translation>
+    </message>
+    <message>
+        <source>Open the app that is playing</source>
+        <translation>Ouvrir l’app en cours de lecture</translation>
+    </message>
+    <message>
+        <source>Where the track stands</source>
+        <translation>Position dans la piste</translation>
+    </message>
+    <message>
+        <source>Previous track</source>
+        <translation>Piste précédente</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Lecture</translation>
+    </message>
+    <message>
+        <source>Next track</source>
+        <translation>Piste suivante</translation>
+    </message>
+</context>
+<context>
     <name>NowPlayingPopover</name>
     <message>
         <source>Now Playing</source>
@@ -27688,6 +27843,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>En cours</translation>
     </message>
     <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
@@ -27720,7 +27879,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
-    <name>OngoingPopover</name>
+    <name>OngoingDetails</name>
     <message>
         <source>In Progress</source>
         <translation>En cours</translation>
@@ -27728,6 +27887,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>In %1</source>
+        <comment>a number of minutes</comment>
+        <translation>Dans %1</translation>
+    </message>
+</context>
+<context>
+    <name>OngoingPopover</name>
+    <message>
+        <source>In Progress</source>
+        <translation>En cours</translation>
     </message>
 </context>
 <context>
@@ -28399,6 +28570,46 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>Osd</name>
     <message>
+        <source>Charging</source>
+        <translation>En charge</translation>
+    </message>
+    <message>
+        <source>Plugged In</source>
+        <translation>Branché</translation>
+    </message>
+    <message>
+        <source>%1 is too large for that place</source>
+        <translation>%1 est trop grand pour cette place</translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <translation>Micro</translation>
+    </message>
+    <message>
+        <source>Keyboard Brightness</source>
+        <translation>Luminosité du clavier</translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <translation>Luminosité</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Volume</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Coupé</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
         <source>Not available with Plateaus</source>
         <translation>Indisponible avec les Plateaux</translation>
     </message>
@@ -28428,38 +28639,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Microphone on</source>
         <translation>Micro activé</translation>
-    </message>
-    <message>
-        <source>Keyboard Brightness</source>
-        <translation>Luminosité du clavier</translation>
-    </message>
-    <message>
-        <source>Brightness</source>
-        <translation>Luminosité</translation>
-    </message>
-    <message>
-        <source>Volume</source>
-        <translation>Volume</translation>
-    </message>
-    <message>
-        <source>%1 is too large for that place</source>
-        <translation>%1 est trop grand pour cette place</translation>
-    </message>
-    <message>
-        <source>Microphone</source>
-        <translation>Micro</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%1&#xa0;%</translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation>Coupé</translation>
-    </message>
-    <message>
-        <source>On</source>
-        <translation>Activé</translation>
     </message>
     <message>
         <source>Active layout %1</source>
@@ -43242,6 +43421,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Animation de réduction des fenêtres</translation>
     </message>
     <message>
+        <source>Drop</source>
+        <translation>Goutte</translation>
+    </message>
+    <message>
         <source>Fold</source>
         <translation>Repli</translation>
     </message>
@@ -43324,6 +43507,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Needs the Grassfield window extension.</source>
         <translation>Nécessite l’extension de compositeur Grassfield.</translation>
+    </message>
+    <message>
+        <source>Join windows brought side by side</source>
+        <translation>Joindre les fenêtres qu’on rapproche</translation>
+    </message>
+    <message>
+        <source>They keep the same height, move together by the tab above them and go to the Dock together.</source>
+        <translation>Elles gardent la même hauteur, se déplacent ensemble par l’onglet au-dessus d’elles et vont ensemble dans le Dock.</translation>
     </message>
     <message>
         <source>Needs the Grassfield window extension. The Plateaus switch is also in Quick Settings.</source>

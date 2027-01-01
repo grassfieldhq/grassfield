@@ -4,3 +4,5 @@ LayoutEditorHost 1.0 LayoutEditorHost.qml
 LayoutEditorWindow 1.0 LayoutEditorWindow.qml
 LayoutStrip 1.0 LayoutStrip.qml
 LayoutStripHost 1.0 LayoutStripHost.qml
+GroupTab 1.0 GroupTab.qml
+GroupTabHost 1.0 GroupTabHost.qml

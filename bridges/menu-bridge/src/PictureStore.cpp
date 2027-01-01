@@ -50,9 +50,9 @@ namespace gf::menubridge::pictures {
         for (qsizetype i = 0; i < m_files.size(); ++i) {
             if (m_files.at(i).path != path)
                 continue;
-            m_bytes -= m_files.at(i).bytes;
-            m_files.removeAt(i);
-            QFile::remove(path);
+            const File gone = m_files.takeAt(i); // its own: `path` may be the name this very entry held (put, past the caps)
+            m_bytes -= gone.bytes;
+            QFile::remove(gone.path);
             return;
         }
     }

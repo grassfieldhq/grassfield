@@ -28,10 +28,15 @@ DST = UI / "Grassfield" / "Ui" / "Tokens.qml"
 PLUGIN_DST = UI.parent / "compositor" / "src" / "core" / "ThemeTokens.hpp"
 PLUGIN_GROUPS = ("titlebar", "window", "tiling")  # window: the capsule the apps draw (ADR-0015 P7, R-4.1.6); tiling: ADR-0036
 # Single tokens of other groups the plugin also reads: the fold's timing (cahier des charges R-4.3.1; core/Minimize.hpp) and the
-# sprout of a window opened from its Dock tile (owner decision Q-54; core/Sprout.hpp); the drop ring and the number of a zone shown
+# sprout of a window opened from its Dock tile (owner decision Q-54; core/Sprout.hpp); the drop that takes its place there (Q-191,
+# ADR-0126; core/Drop.hpp); the drop ring and the number of a zone shown
 # during a drag (ADR-0079, tiling.md TL39).
 PLUGIN_TOKENS = ("motion.foldDuration", "motion.foldTravel", "motion.restoreDuration", "motion.reducedMax", "motion.curveEnter",
-                 "motion.curveExit", "motion.slow", "motion.sproutFrom", "motion.sproutDuration", "motion.curveSprout", "drop.ringWidth", "drop.ringGap",
+                 "motion.curveExit", "motion.slow", "motion.sproutFrom", "motion.sproutDuration", "motion.curveSprout",
+                 "motion.dropOut", "motion.dropIn", "motion.curveDropRise", "motion.curveDropGrow", "motion.curveDropIn",
+                 "mist.tintLight", "mist.tintDark", "mist.classDockLight", "mist.classDockDark", "mist.saturation", "mist.edgeOpacityLight",
+                 "mist.edgeOpacityDark", "mist.grainLight", "mist.grainDark", "mist.grainStrengthLight", "mist.grainStrengthDark", "color.brand.forest", "shadow.menuOpacity",
+                 "drop.ringWidth", "drop.ringGap",
                  "typography.titleSize")
 PORTAL_DST = UI.parent / "apps" / "portal-settings" / "src" / "PaletteTokens.hpp"
 QT_THEME_DST = UI.parent / "packaging" / "qt-platform-theme" / "src" / "QtPaletteTokens.hpp"
@@ -293,10 +298,9 @@ def generate_plugin(data):
             out.append(f"    // {leaf['source']}")
             out.append(f"    {cpp_constant(group, name, leaf['value'])}")
     for path in PLUGIN_TOKENS:
-        group, name = path.split(".")
-        leaf = data.get(group, {}).get(name)
-        if not is_leaf(leaf):
-            raise SystemExit(f"tokens.json: plugin token {path} is missing")
+        first, *inner, name = path.split(".")
+        group = first + "".join(part[:1].upper() + part[1:] for part in inner)  # color.brand.forest: kColorBrandForest
+        leaf = leaf_at(data, path)
         out.append(f"    // {leaf['source']}")
         out.append(f"    {cpp_constant(group, name, leaf['value'])}")
     out.append("} // namespace gf::theme::tokens")

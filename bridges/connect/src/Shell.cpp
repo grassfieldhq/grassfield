@@ -88,6 +88,7 @@ namespace gf::connect {
             case Kind::Ring: m_engine.ring(request.device, answer(request.seq)); break;
             case Kind::SendClipboard: m_engine.sendClipboard(request.device, answer(request.seq)); break;
             case Kind::ChooseFiles: choose(request.device); break;
+            case Kind::SendFiles: m_sender.send(request.device, request.paths, answer(request.seq)); break;
             case Kind::Continue: m_sessions.continueOn(request.device, request.window, answer(request.seq)); break;
             case Kind::Page:
                 if (request.url.isEmpty()) {

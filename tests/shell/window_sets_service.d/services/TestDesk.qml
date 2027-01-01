@@ -111,7 +111,7 @@ Singleton {
         root.shown = Object.assign({}, root.shown, {[root.desktops[id]]: id});
         root.topologyRevision++;
     }
-    function unminimize(toplevel: var): void {
+    function restoreOne(toplevel: var): void {
         const w = root.of(toplevel);
         w.minimized = false;
         w.desktop = root.shown[root.desktops[w.desktop]]; // back on the desktop its display shows

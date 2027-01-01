@@ -77,7 +77,7 @@ Design system shared by the shell and (later) native apps: tokens, the Highland 
 | `windows.layouts` | list of `{id, name, zones}` (id: `user-1` to `user-9999`; name: one line of plain text, at most `tiling.layoutNameMax` 40 characters; zones: 1 to 8 `[x, y, w, h]` in 1/120 of the work area that tile it), at most 16 | `[]` (owned by the shell: written by the Layout Editor's Save) | The person's own window layouts (R-6.14.2; ADR-0079; `docs/specs/tiling.md` TL36): sent to the compositor plugin without the names |
 | `windows.activeLayouts.displays`, `windows.activeLayouts.desktops` | lists of `{display, layout}` (display: its identity, ADR-0044) and `{id, layout}` (id: a workspace id ≥ 1), at most 64 each | `[]` (owned by the shell) | The active layout of a display, and of a desktop that has its own (R-6.14.3; TL38) |
 | `desktops.names` | list of `{id, name}` (id: a workspace id ≥ 1; name: one line of plain text, at most `overview.desktopNameMax` 40 characters), in id order, at most 64 | `[]` (owned by the shell: renamed in place in the Overview; an entry goes with its desktop) | Named desktops (cahier des charges § 6.4; ADR-0070): the Overview, the menu bar, Move to Desktop, Send to Desktop, the Dock's menu (`services/Desktops.qml`). A list, not an object keyed by the id: `JsonSafety.js` refuses numeric object keys |
-| `dock.minimizeEffect` | `"fold"` \| `"shrink"` (the retired `"funnel"` reads as the default) | `"fold"` | Settings ("Minimized window animation": "Fold" \| "Shrink"); the shell pushes it to the compositor plugin (`config minimizeEffect`, `"fade"` under Reduce Motion): the fold of cahier des charges R-4.3.1 (docs/specs/compositor.md FR44, FR45) |
+| `windows.dockEffect` | `"drop"` \| `"fold"` \| `"shrink"` (`dock.minimizeEffect` before 1.0.0-rc24, read from it when absent, except `"fold"`, its default then, and the retired `"funnel"`) | `"drop"` | Settings ("Minimized window animation": "Drop" \| "Fold" \| "Shrink"); the shell pushes it to the compositor plugin (`config minimizeEffect`, `"fade"` under Reduce Motion): the drop of ADR-0126, the fold of cahier des charges R-4.3.1 (docs/specs/compositor.md FR44, FR45, FR67) |
 | `windows.controlsSide` | `"left"` \| `"right"` | `"left"` | The side of every window's capsule (cahier des charges R-4.1.5): Appearance.controlsSide in every process, the plugin's titlebars (`config controlsSide`), Settings > Desktop & Dock > Window controls |
 | `dock.endTask` | bool | false | Dock (End Task in an app's menu, ADR-0038 AM63), Settings ("Show “Stop” in Dock menus") |
 | `calm.on` | bool | false | Calm (Q-42; `notifications.dnd` before, read from it when absent): banners suppressed except critical and allowed apps, alert and notification sounds held, menu bar moon |
@@ -360,6 +360,18 @@ wallpaper's crossfade (no nested session; `qs ipc call wallpaper phase <dawn|day
 `GrassfieldMark` draw with `IconSoftware.qml` (Qt's own tinted image, loaded by its file's name so that a session with a driver never
 loads it), and `TintedIcon` draws the plain icon whatever the mode. The offscreen tests draw with this renderer: they see a symbol, a
 check mark and the mark's hills, not the shaders' own drawing (`tests/unit/tst_iconsoftware.qml`; `docs/testing/README.md`).
+
+## Drop (ADR-0126; docs/design-system.md section 8)
+
+The In Progress capsule's shape while it comes and goes (`docs/specs/menubar.md`); the windows' drop is the plugin's (`docs/specs/compositor.md`).
+
+- `DropPath.js`, pure: `shapeAt(to, from, place, curves, neck, aside)` gives the body, the foot under the bar, the neck (one, then its two ends) and how much of the content
+  shows, for a place between 0 (behind the bar) and 1 (the capsule, exactly); `placeAt` turns a share of the time into a place, `between` flows from one size to another.
+  `aside`: the small drop that leaves the large one's side. Tests: `tests/unit/tst_droppath.qml`.
+- `DropMist`: one `ShaderEffect` (`shaders/drop.frag`) that melts these parts into one distance field and fills it with the material's own tint, tone and edge, so the drop
+  and the resting capsule are the same Mist. It is drawn only while something moves and as the capsule's fill at rest; it bends no picture, and has no shine (section 3 of
+  the working rules: no refraction, no rim).
+- Reduce Motion never runs it: the content fades in place.
 
 ## Pixel grid (ADR-0073; docs/design-system.md section 16.1 Geometry; UI audit of 2026-12-12, C2 and P)
 

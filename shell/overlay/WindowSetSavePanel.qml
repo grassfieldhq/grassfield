@@ -5,11 +5,13 @@ import Quickshell
 import Grassfield.Ui
 
 // Keeps the windows on the desktops as a set of Mise en place, or renames a set (payload `id`): docs/specs/window-tools.md § 3 (WT21,
-// WT22). The windows of the desktops shown are checked at first; what is kept of each is its app and its place.
+// WT22). The windows of the desktops shown are checked at first, or with the payload `only` (addresses: a joined group, tiling.md TL44) those
+// alone; what is kept of each is its app and its place.
 Dialog {
     id: root
 
     readonly property string setId: Popups.data && Popups.data.id ? Popups.data.id : ""
+    readonly property var only: Popups.data && Array.isArray(Popups.data.only) ? Popups.data.only : null
     readonly property bool renames: root.setId !== ""
     // The windows that can be kept, the front one first, and the ones the person changed ({key: checked}).
     readonly property var windows: root.renames ? [] : WindowSets.windowsNow().reverse()
@@ -18,7 +20,7 @@ Dialog {
     readonly property bool canSave: field.text.trim() !== "" && (root.renames || (root.kept.length > 0 && WindowSets.canAdd))
 
     function isKept(window: var): bool {
-        return root.changed[window.key] ?? window.shown;
+        return root.changed[window.key] ?? (root.only ? root.only.indexOf(window.key) >= 0 : window.shown);
     }
 
     function toggle(window: var): void {

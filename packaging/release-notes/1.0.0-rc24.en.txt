@@ -1,0 +1,3 @@
+Windows leave the Dock and go back to it as a drop of Mist.
+Click the “In progress” capsule: it opens in place, with its commands.
+Bring two windows side by side: they join, move and minimize together.

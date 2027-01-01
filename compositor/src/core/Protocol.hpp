@@ -61,6 +61,11 @@ namespace gf::gfc {
     inline constexpr std::string_view kLuaMoveTo = "move_to";
     // hl.plugin.grassfield.group_front(address): the window's tile group comes forward with it (tiling.md TL29)
     inline constexpr std::string_view kLuaGroupFront = "group_front";
+    // hl.plugin.grassfield.group_move(address), group_form(address, form) and group_join(text): a joined group moved, set out again, or
+    // made of windows with their frames (tiling.md TL44)
+    inline constexpr std::string_view kLuaGroupMove = "group_move";
+    inline constexpr std::string_view kLuaGroupForm = "group_form";
+    inline constexpr std::string_view kLuaGroupJoin = "group_join";
     // hl.plugin.grassfield.split(address, side): Full Screen › Left or Right of Screen, a Split View Desktop (tiling.md TL33)
     inline constexpr std::string_view kLuaSplit = "split";
     // hl.plugin.grassfield.unsplit(address): Exit Full Screen of a window of a Split View Desktop (tiling.md TL33)
@@ -99,6 +104,9 @@ namespace gf::gfc {
     // separated by one space. Never sent under Reduce Motion.
     inline constexpr std::string_view kLuaSprout = "sprout";
     inline constexpr std::size_t      kSproutMaxIds = 4;
+    // hl.plugin.grassfield.homes(text): where each window goes when it closes, the icon of its app in the Dock (ADR-0126; core/Drop.hpp
+    // parseHomes). Replaces the list; "" empties it. Sent when it changes, only with the feature "drop" and the effect "drop".
+    inline constexpr std::string_view kLuaHomes = "homes";
     // `hyprctl grassfield-tiling`: the tiling state (the `tiling` event is only a change notice, ADR-0036).
     inline constexpr std::string_view kHyprctlTilingCommand = "grassfield-tiling";
 
@@ -128,8 +136,8 @@ namespace gf::gfc {
     // hl.plugin.grassfield.overview_focus(json): the shell names what gets the keyboard when the Overview closes; the plugin
     // focuses it once no Exclusive layer surface is left (docs/specs/overview.md "Close focus", owner decision batch 5).
     inline constexpr std::string_view kFeatureOverviewFocus = "overview-focus";
-    // hl.plugin.grassfield.config("minimizeEffect", "fold" | "shrink" | "fade") is accepted: the minimize animation follows
-    // Settings dock.minimizeEffect ("Minimize animation"), "fade" while Reduce Motion is on (the retired "funnel" is read
+    // hl.plugin.grassfield.config("minimizeEffect", "drop" | "fold" | "shrink" | "fade") is accepted ("drop": see kFeatureDrop): the minimize animation follows
+    // Settings windows.dockEffect ("Minimize animation"), "fade" while Reduce Motion is on (the retired "funnel" is read
     // as "fold" for one release, core/Minimize.hpp parseEffect). Advertised with minimize and config; a shell pushes the
     // key only when it sees this feature (older plugins reject the key).
     inline constexpr std::string_view kFeatureMinimizeEffect = "minimize-effect";
@@ -213,8 +221,15 @@ namespace gf::gfc {
     // A window launched from its Dock tile grows from it (verb sprout, ADR-0078): advertised while the verb is registered and the
     // plugin's open listener and frame hook are up.
     inline constexpr std::string_view kFeatureSprout = "sprout";
+    // The plugin draws the drop (ADR-0126): config("minimizeEffect", "drop") is accepted, and a window whose launch was announced (sprout)
+    // comes out of its tile as one. So are config("dropNeck", "true" | "false") ("false" in Low Power Mode) and config("dropPlain",
+    // "true" | "false") ("true" under Reduce Transparency). Advertised with minimize-effect.
+    inline constexpr std::string_view kFeatureDrop = "drop";
     // Tiled windows follow the work area when the person changes the Dock's or the menu bar's place (hl.plugin.grassfield.tiles_follow, TL42).
     inline constexpr std::string_view kFeatureTilingFollow = "tiling-follow";
+    // Windows brought together are joined (the config key tilingJoin, "joined" in the grassfield-tiling reply) and their group is moved and
+    // set out with hl.plugin.grassfield.group_move, group_form and group_join (TL43, TL44; owner decision Q-190).
+    inline constexpr std::string_view kFeatureTilingJoin = "tiling-join";
     // config("pointerClicks", "true" | "false") is accepted: while on, a `pointer-click` event (pointerClickJson) says where the
     // pointer was at each press, for the shell's Show Clicks (ADR-0066 slice D1, ADR-0079 section 5; core/PointerClicks.hpp).
     // Places only, never a key, nothing while locked. Advertised with config.
@@ -231,7 +246,7 @@ namespace gf::gfc {
     // tiling-shared-edge and tiling-split (each only together with tiling-arrange; tiling-split with tiling-split-rows and
     // tiling-split-titles), toplevel-drag, monitor-reapply, monitor-presented, capsule, tiling-custom-layouts (only together
     // with tiling-arrange), tiling-drag-layouts (only together with tiling-custom-layouts), keep-on-top, pointer-clicks
-    // and pointer-shake (together).
+    // and pointer-shake (together), sprout, tiling-follow and tiling-join (each only together with tiling-arrange).
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview = false, bool desktopFocus = false, bool stagesAvailable = false,
                                            bool stagesEnabled = false, bool cursorRefresh = false, bool overviewFocus = false, bool minimizeEffect = false,
                                            bool windowTiling = false, bool layerPointer = false, bool appearance = false, bool clientChrome = false,
@@ -239,7 +254,7 @@ namespace gf::gfc {
                                            bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false,
                                            bool monitorReapply = false, bool monitorPresented = false, bool capsule = false, bool customLayouts = false,
                                            bool dragLayouts = false, bool keepOnTop = false, bool pointerReports = false, bool sprout = false,
-                                           bool tilingFollow = false);
+                                           bool tilingFollow = false, bool tilingJoin = false);
 
     // Settings the shell pushes with hl.plugin.grassfield.config(key, value). Allowlist: this key, appearance (below),
     // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp), the tiling keys (core/Tiling.hpp), pointerClicks

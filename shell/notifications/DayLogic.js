@@ -29,6 +29,14 @@ function remindersDue(events, now, lead, told) {
     return events.filter(e => !e.allDay && e.start > now && e.start - now <= lead * 60000 && told.indexOf(eventKey(e)) < 0);
 }
 
+// The event to show in the menu bar at `now`: the first that starts within `lead` minutes, else one that began less than `join` ms ago and
+// has an address to join it at; null for none.
+function near(events, now, lead, join) {
+    const timed = events.filter(e => !e.allDay).sort((a, b) => a.start - b.start);
+    const soon = lead > 0 ? timed.find(e => e.start > now && e.start - now <= lead * 60000) : undefined;
+    return soon ?? timed.find(e => lead > 0 && e.link !== "" && e.start <= now && now - e.start < join && e.end > now) ?? null;
+}
+
 // The minutes left before `event`, never 0: it has not started.
 function minutesLeft(event, now) {
     return Math.max(1, Math.ceil((event.start - now) / 60000));

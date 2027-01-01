@@ -50,13 +50,15 @@ namespace gf::tiling {
 
     // Where a window was placed, or where a drag would place it: a place, the zones of layout `layout` it takes, or the sides an
     // edge double-click extended (TL20). `zone` is the first of its zones; `zones` the whole set (bit i: zone i) when it takes
-    // several, whose union is a rectangle (TL39), else 0.
+    // several, whose union is a rectangle (TL39), else 0. `joined`: beside another window it was brought to (TL43), at no place of the
+    // work area.
     struct Placement {
         std::optional<Place> place;
         std::string          layout;
         int                  zone  = -1;
         uint8_t              sides = 0;
         uint8_t              zones = 0;
+        bool                 joined = false;
 
         bool                 operator==(const Placement&) const = default;
     };
@@ -79,6 +81,7 @@ namespace gf::tiling {
         bool edges   = true; // "Drag windows to left or right edge of screen to tile"
         bool menuBar = true; // "Drag windows to menu bar to fill screen"
         bool altDrag = true; // "Hold Alt key while dragging windows to tile" (TL18)
+        bool join      = true; // "Join windows brought together" (TL43)
         bool shiftDrag = true; // "Hold Shift while dragging a window to show the zones" (TL39)
         bool strip     = true; // "Show layouts at the top of the screen while dragging a window" (TL40)
     };
@@ -517,6 +520,10 @@ namespace gf::tiling {
                                        // be placed, e.g. in an inactive stage); its box is still the plugin's, so it is checked
     };
 
+    // Two frames stand side by side: the gap between their facing sides is a margin at most (an output's grid moves each side by a few
+    // pixels), and they overlap along it (TL43).
+    bool touching(const Rect& a, const Rect& b);
+
     // The tile records of every window (TL10). A group lives while two of its members are Tiled, Resizing or Suspended.
     // `generation()` grows with every change (the tiling notice).
     class CTileBook {
@@ -575,6 +582,9 @@ namespace gf::tiling {
         void        changed();
         void        leaveGroup(TileRecord& r);
         void        dissolveIfSingle(uint64_t group);
+        // Joined windows (TL43) stay a group while they touch: each part that no longer does is a group of its own, and one left alone is
+        // Free where it is.
+        void        partJoined(uint64_t group);
 
         std::vector<TileRecord> m_records;
         uint64_t                m_nextGroup  = 1;
@@ -730,12 +740,14 @@ namespace gf::tiling {
     inline constexpr std::string_view kConfigAltDrag     = "tilingOptionDrag";  // Settings windows.tilingOptionDrag (TL18)
     inline constexpr std::string_view kConfigLayouts     = "tilingLayouts";     // the green button's hover event (TL22)
     inline constexpr std::string_view kConfigSuggestions = "tilingSuggestions"; // the suggestion after an arrangement (TL28)
+    inline constexpr std::string_view kConfigJoin        = "tilingJoin";        // a window brought to another one joins it (TL43)
     inline constexpr std::string_view kConfigShiftDrag   = "tilingShiftDrag";   // Shift during a move shows the zones (TL39)
     inline constexpr std::string_view kConfigStrip       = "tilingStrip";       // the Layout Strip (TL40)
     enum class Switch : uint8_t {
         Edges,
         MenuBar,
         AltDrag,
+        Join,
         ShiftDrag,
         Strip,
         Margins,

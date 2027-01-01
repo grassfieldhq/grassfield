@@ -26,7 +26,8 @@ Item {
         const types = DockModel.mimeTypesOf(root.path, data);
         return types.length > 0 ? types[0] : "";
     }
-    readonly property bool preview: !root.isDir && Stacks.hasPreview(root.mime)
+    // A picture that cannot be read has the icon of its type.
+    readonly property bool preview: !root.isDir && Stacks.hasPreview(root.mime) && ThemeIcons.fileState(root.path) !== "no"
     // The system theme's icon of the type (Qt searches only root-owned directories), else ThemeIcons' private copy of a
     // user icon of the first name, else the generic file icon.
     readonly property string themed: {

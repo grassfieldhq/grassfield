@@ -16,6 +16,21 @@ inline QString s(const char *text)
     return QString::fromUtf8(text);
 }
 
+// Where a pretend thing posts its answers: one that has not arrived when the thing goes, at the end of its test, never does. (Posted to
+// the application, it arrives in the next test, for what is not there any more.) A copy has its own.
+class Desk
+{
+public:
+    Desk() = default;
+    Desk(const Desk & /*unused*/) {}
+    Desk &operator=(const Desk & /*unused*/) { return *this; }
+    ~Desk() = default;
+    void later(std::function<void()> what) { QMetaObject::invokeMethod(&m_here, std::move(what), Qt::QueuedConnection); }
+
+private:
+    QObject m_here;
+};
+
 // Answers later, as the real one; counts what is read.
 class FakeVault : public Vault
 {
@@ -161,7 +176,9 @@ public:
     }
 
 private:
-    static void later(std::function<void()> what) { QMetaObject::invokeMethod(QCoreApplication::instance(), std::move(what), Qt::QueuedConnection); }
+    void later(std::function<void()> what) { m_desk.later(std::move(what)); }
+
+    Desk m_desk;
 };
 
 } // namespace passwords

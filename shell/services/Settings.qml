@@ -121,7 +121,7 @@ Singleton {
     // The Dock's lines and window counts tell the windows of the current desktop only (cahier des charges R-4.2.5).
     readonly property bool dockCurrentDesktopOnly: store.dockCurrentDesktopOnly
     readonly property bool dockEndTask: store.dockEndTask
-    readonly property string dockMinimizeEffect: store.dockMinimizeEffect
+    readonly property string dockEffect: store.dockEffect
 
     readonly property string accentColor: store.accentColor
     readonly property string accentHighlight: store.accentHighlight
@@ -178,6 +178,7 @@ Singleton {
     readonly property bool windowsTilingEdges: store.windowsTilingEdges
     readonly property bool windowsTilingMenuBar: store.windowsTilingMenuBar
     readonly property bool windowsTilingOptionDrag: store.windowsTilingOptionDrag
+    readonly property bool windowsTilingJoin: store.windowsTilingJoin
     readonly property bool windowsTilingShiftDrag: store.windowsTilingShiftDrag
     readonly property bool windowsTilingStrip: store.windowsTilingStrip
     readonly property bool windowsTilingMargins: store.windowsTilingMargins

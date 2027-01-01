@@ -136,6 +136,17 @@ namespace gf::tiler {
         // TL30: a drag of a shared edge's handle (the plugin's own: its press and release are cancelled on the bus). The
         // windows of the edge as they were at the press, the edge, the pointer at the press; the frames last applied, at most
         // one application per refresh of the output (the rest wait for the timer or the release).
+        // TL44: a joined group moved as one: its windows' frames when the grip of its tab was pressed at `press`. Applied once per frame of
+        // `monitor`, whose work area it stays on.
+        struct SGroupDrag {
+            uint64_t                       group = 0;
+            std::vector<tiling::JoinPlace> places;
+            tiling::Area                   area;
+            PHLMONITORREF                  monitor;
+            Vector2D                       press;
+            bool                           due = false; // a motion since the last frame
+        };
+
         struct SEdgeDrag {
             tiling::SharedEdge                          edge;
             std::vector<tiling::EdgeWindow>             windows;
@@ -193,6 +204,7 @@ namespace gf::tiler {
             PHLWINDOWREF                     memberDrag; // TL33 (step 6b): the member whose titlebar drag is under way (reconcile keeps it)
             std::optional<SExtend>           extend;
             std::optional<tiling::Suggestion> suggestion; // TL28: valid while the book is at its generation
+            std::optional<SGroupDrag>         group;           // TL44: a joined group being moved by its tab
             std::optional<SEdgeDrag>          edge;            // TL30: a shared edge being dragged
             SP<CEventLoopTimer>               edgeTimer;       // the frames that waited for the next refresh (code of this library: removed in stop())
             std::vector<tiling::Rect>         neighbourScratch; // snapFor's neighbour frames, kept between motions (WM-13)
@@ -536,11 +548,17 @@ namespace gf::tiler {
             return tiling::fitFrames(zones, frames, limits, area).front();
         }
 
+        tiling::Rect frameNow(const PHLWINDOW& w) {
+            return tiling::frameOf(toRect(w->layoutTarget()->position()), gf::chrome::bandOf(w));
+        }
+
         // The frame of a placement alone: its place, its zone of its layout, or its extended sides.
         std::optional<tiling::Rect> placementFrame(const PHLWINDOW& w, const tiling::Placement& where, const tiling::Area& area, std::string_view output,
                                                    int64_t workspace) {
             if (where.place)
                 return placeFrame(w, *where.place, area, output, workspace);
+            if (where.joined) // alone here: its group comes back as one in relayout
+                return tiling::joinFitted(std::array{tiling::JoinPlace{.id = idOf(w), .frame = frameNow(w)}}, area).front().frame;
             if (where.sides != 0) // TL20: the sides an edge double-click extended go to this area's edges, the others stay
                 return tiling::extendFrame(tiling::frameOf(toRect(w->layoutTarget()->position()), gf::chrome::bandOf(w)), where.sides, constraintsOf(w), area);
             const auto* layout = tiling::layoutById(where.layout);
@@ -652,6 +670,17 @@ namespace gf::tiler {
             return m && std::ranges::any_of(st().fresh, [&m](const SFreshOutput& f) { return f.name == m->m_name; });
         }
 
+        // The windows of a joined group that are in full screen, zoomed or minimized, at their boxes of the book on `output`.
+        std::vector<tiling::JoinWindow> joinedAway(uint64_t group, const std::string& output) {
+            std::vector<tiling::JoinWindow> out;
+            for (const auto& r : st().book.records()) {
+                const auto w = r.where.joined && r.group == group && r.state == tiling::TileState::Suspended && r.output == output ? windowById(r.id) : nullptr;
+                if (w)
+                    out.push_back(tiling::JoinWindow{.id = r.id, .frame = tiling::frameOf(r.box, r.band), .limits = constraintsOf(w)});
+            }
+            return out;
+        }
+
         // Places Tiled windows again from their placement on the work area now. Groups of an arrangement are fitted
         // together; halves come last (TL7 reads the others' new frames).
         void relayout(ERelayout why) {
@@ -664,6 +693,7 @@ namespace gf::tiler {
                 PHLWINDOW         w;
                 PHLMONITOR        m;
                 tiling::Placement where;
+                std::string       output; // the record's: its box is in that output's coordinates
                 uint64_t          group     = 0;
                 int64_t           workspace = 0;
                 bool              done      = false;
@@ -703,7 +733,7 @@ namespace gf::tiler {
                 }
                 if (why == ERelayout::OutputGone && awaitsMenuBar(m))
                     continue; // still marked: placed with the others of that output once its menu bar is there (TL41)
-                items.push_back(SItem{.id = r.id, .w = w, .m = m, .where = r.where, .group = r.group, .workspace = gf::compat::workspaceId(w->m_workspace)});
+                items.push_back(SItem{.id = r.id, .w = w, .m = m, .where = r.where, .output = r.output, .group = r.group, .workspace = gf::compat::workspaceId(w->m_workspace)});
             }
             for (const auto id : suspended)
                 s.book.markRelayout(id, true);
@@ -742,6 +772,38 @@ namespace gf::tiler {
                 const auto frames = fitted(zones, windows, areaFor(first.m, first.workspace));
                 for (size_t i = 0; i < members.size(); ++i)
                     place(*members[i], frames[i]);
+            }
+            // Joined windows (TL43): their group as it is, brought inside the work area as one.
+            for (auto& first : items) {
+                if (first.done || !first.where.joined || first.group == 0)
+                    continue;
+                std::vector<SItem*>             members;
+                std::vector<tiling::JoinWindow> windows;
+                for (auto& other : items) {
+                    if (other.done || other.group != first.group || other.m != first.m || other.workspace != first.workspace)
+                        continue;
+                    members.push_back(&other);
+                    windows.push_back(tiling::JoinWindow{.id = other.id, .frame = frameNow(other.w), .limits = constraintsOf(other.w)});
+                }
+                // One of them in full screen or minimized keeps its part: it comes back at its new box (resumeNow).
+                const auto away = joinedAway(first.group, first.output);
+                windows.insert(windows.end(), away.begin(), away.end());
+                const auto fitted = tiling::joinWithin(windows, areaFor(first.m, first.workspace));
+                if (!fitted) { // no room for all of them there: each on its own, inside
+                    for (auto* member : members) {
+                        if (const auto frame = placementFrame(member->w, member->where, areaFor(member->m, member->workspace), member->m->m_name, member->workspace))
+                            place(*member, *frame);
+                    }
+                    for (const auto& window : windows)
+                        s.book.forget(window.id);
+                    continue;
+                }
+                for (size_t i = 0; i < windows.size(); ++i) {
+                    if (i < members.size())
+                        place(*members[i], (*fitted)[i].frame);
+                    else
+                        s.book.setBox(windows[i].id, tiling::surfaceOf((*fitted)[i].frame, windows[i].limits.band), first.m->m_name);
+                }
             }
             // Single zones and places, halves last.
             for (const bool halves : {false, true}) {
@@ -788,7 +850,7 @@ namespace gf::tiler {
                 const auto limits = w ? constraintsOf(w) : tiling::Constraints{};
                 const auto frame  = tiling::carriedFrame(tiling::frameOf(r.box, limits.band), from, to, tiling::outerSides(r.where), r.where.sides == 0);
                 const bool plain  = limits.maxW <= 0 && limits.maxH <= 0 && limits.incW <= 0 && limits.incH <= 0;
-                if (!w || !placeable(w) || gf::deferredFocus::sessionLocked() || r.where.place == tiling::Place::Center || !plain || !tiling::fitsFrame(limits, frame)) {
+                if (!w || !placeable(w) || gf::deferredFocus::sessionLocked() || r.where.joined || r.where.place == tiling::Place::Center || !plain || !tiling::fitsFrame(limits, frame)) {
                     again.push_back(r.id);
                     if (r.group != 0)
                         groups.push_back(r.group);
@@ -1014,7 +1076,16 @@ namespace gf::tiler {
             std::optional<tiling::Rect> frame;
             if (r->output == m->m_name && !r->relayout)
                 frame = tiling::frameOf(r->box, r->band);
-            else
+            else if (where.joined && group != 0) { // the first of a group back there: the others get their boxes with it, and come back beside it
+                const auto windows = joinedAway(group, r->output);
+                const auto places  = tiling::joinWithin(windows, areaFor(m, workspace));
+                for (size_t i = 0; places && i < windows.size(); ++i) {
+                    if (windows[i].id == resume.id)
+                        frame = (*places)[i].frame;
+                    else
+                        s.book.setBox(windows[i].id, tiling::surfaceOf((*places)[i].frame, windows[i].limits.band), m->m_name);
+                }
+            } else
                 frame = placementFrame(w, where, areaFor(m, workspace), m->m_name, workspace);
             const auto strip = stripWindows();
             if (frame && (!resume.checkFree || s.book.zoneFree(*frame, m->m_name, workspace, resume.id, strip))) {
@@ -1104,6 +1175,8 @@ namespace gf::tiler {
 
         // A place, or a layout with its zones, for the log.
         std::string describe(const tiling::Placement& where) {
+            if (where.joined)
+                return "beside another window";
             if (where.place)
                 return std::string{tiling::nameOf(*where.place)};
             std::string zones;
@@ -1112,6 +1185,79 @@ namespace gf::tiler {
                     zones += std::format("{}{}", zones.empty() ? "" : "+", i);
             }
             return std::format("{} zone {}", where.layout, zones);
+        }
+
+        // The windows of the Desktop `desk` on `m` for a join, the frontmost first, without `moved`: those that may be joined are Free or
+        // joined already (a tile keeps its place), the others only cover what is behind them. The limits are read for those near `near`
+        // alone (WM-13: this runs at each step of a drag).
+        std::vector<tiling::JoinWindow> joinScene(const PHLWINDOW& moved, const PHLMONITOR& m, int64_t desk, const tiling::Rect& near) {
+            std::vector<tiling::JoinWindow> out;
+            const auto&                     s = st();
+            if (!Desktop::windowState() || tiling::splitOf(s.splits, desk))
+                return out;
+            const auto& all = Desktop::windowState()->windows(); // bottom to top
+            for (auto it = all.rbegin(); it != all.rend(); ++it) {
+                const auto& w = *it;
+                if (!w || w == moved || !gf::compat::mapped(w) || w->isHidden() || !w->m_workspace || gf::compat::workspaceId(w->m_workspace) != desk ||
+                    w->m_workspace->m_monitor.lock() != m || !w->layoutTarget() || gf::stager::inStripStage(w))
+                    continue;
+                tiling::JoinWindow item{.id = idOf(w), .frame = frameNow(w), .limits = {}, .group = 0, .still = false};
+                const auto*        r     = s.book.find(item.id);
+                const auto&        f     = item.frame;
+                const bool         close = f.x < near.x + near.w + tiling::kJoinReach && near.x < f.x + f.w + tiling::kJoinReach && f.y < near.y + near.h + tiling::kJoinReach &&
+                    near.y < f.y + f.h + tiling::kJoinReach;
+                const bool joined = r && r->state == tiling::TileState::Tiled && r->where.joined;
+                item.group        = joined ? r->group : 0;
+                if (close && (!r || joined)) {
+                    item.limits = constraintsOf(w);
+                    item.still  = placeable(w, &item.limits);
+                }
+                out.push_back(item);
+            }
+            return out;
+        }
+
+        // TL43: the window the drag holds is near the side of another one.
+        std::optional<Snap> joinSnap(const PHLWINDOW& w, const tiling::Constraints& limits, const PHLMONITOR& m, int64_t desk, const tiling::Area& area) {
+            const auto frame = frameNow(w);
+            auto       join  = tiling::joinAt(frame, limits, joinScene(w, m, desk, frame), area);
+            if (!join)
+                return std::nullopt;
+            const auto bridge = tiling::bridgeAt(join->still, join->moved, join->side).bounds;
+            return Snap{.where = {.place = {}, .layout = {}, .joined = true}, .frame = CBox{bridge.x, bridge.y, bridge.w, bridge.h}, .monitor = m, .join = std::move(join)};
+        }
+
+        void placeJoined(const PHLWINDOW& w, const tiling::Rect& frame, const PHLMONITOR& m, uint64_t group, const std::optional<CBox>& before) {
+            const CBox was     = w->layoutTarget()->position();
+            const auto band    = gf::chrome::bandOf(w);
+            const CBox surface = toCBox(tiling::surfaceOf(frame, band));
+            applySurface(w, surface);
+            followOutput(w);
+            st().book.placed(idOf(w), toRect(before.value_or(was)), toRect(surface), band, tiling::Placement{.place = {}, .layout = {}, .joined = true}, m->m_name,
+                             w->m_workspace ? gf::compat::workspaceId(w->m_workspace) : 0, group);
+        }
+
+        // Every window of a join at its place, in one group. The one at rest has not moved since the bridge was drawn, else nothing is done.
+        bool joinWindows(const PHLWINDOW& w, const Snap& snap, const std::optional<CBox>& before) {
+            if (!snap.join)
+                return false;
+            auto& s = st();
+            catchUp();
+            const auto& join = *snap.join;
+            const auto  m    = snap.monitor.lock();
+            const auto  mate = windowById(join.mate);
+            if (!g_layoutManager || !placeable(w) || !m || !m->m_enabled || showsSpecial(m) || !mate || !sameBox(toCBox(frameNow(mate)), toCBox(join.still)))
+                return false;
+            // One of them was closed, minimized or went full screen since the bridge was drawn: the drop only moves the window.
+            if (!std::ranges::all_of(join.places, [](const auto& place) { return place.id == 0 || placeable(windowById(place.id)); }))
+                return false;
+            const auto* r     = s.book.find(idOf(mate));
+            const auto  group = r && r->where.joined && r->group != 0 ? r->group : s.book.newGroup();
+            for (const auto& place : join.places)
+                placeJoined(place.id == 0 ? w : windowById(place.id), place.frame, m, group, place.id == 0 ? before : std::nullopt);
+            logRequest(Log::INFO, "join {:x}: {} window(s) in one group with {:x} on {}", idOf(w), join.places.size(), idOf(mate), m->m_name);
+            notify(tiling::Reason::Placed);
+            return true;
         }
 
         // The active layout of the Desktop `m` shows (TL38), as the shell sent it.
@@ -2226,6 +2372,77 @@ namespace gf::tiler {
             }
         }
 
+        // ---- a joined group (TL44) ----
+
+        // The members of the joined group of `id` on screen, their frames now, in their order from the left then the top; empty when it is
+        // in none, or when one of them is held by a drag.
+        std::vector<tiling::JoinPlace> joinedPlaces(uint64_t id) {
+            std::vector<tiling::JoinPlace> out;
+            const auto&                    book = st().book;
+            const auto*                    own  = book.find(id);
+            if (!own || !own->where.joined || own->group == 0 || own->state != tiling::TileState::Tiled)
+                return out;
+            for (const auto& r : book.records()) {
+                if (r.group != own->group || r.state == tiling::TileState::Suspended)
+                    continue;
+                const auto w = windowById(r.id);
+                if (r.state != tiling::TileState::Tiled || !placeable(w))
+                    return {};
+                out.push_back(tiling::JoinPlace{.id = r.id, .frame = frameNow(w)});
+            }
+            std::ranges::sort(out, [](const auto& a, const auto& b) { return std::pair{a.frame.x, a.frame.y} < std::pair{b.frame.x, b.frame.y}; });
+            return out;
+        }
+
+        // Every one of `places` at its frame, in the book too. `warp`: under the pointer, without the move's animation.
+        void applyJoined(std::span<const tiling::JoinPlace> places, uint64_t group, const std::string& output, bool warp) {
+            auto& s = st();
+            for (const auto& place : places) {
+                const auto  w = windowById(place.id);
+                const auto* r = s.book.find(place.id);
+                if (!w || !tiling::movable(factsOf(w)) || !r || r->state != tiling::TileState::Tiled || !r->where.joined || r->group != group)
+                    continue; // closed, minimized or placed elsewhere meanwhile
+                const CBox surface = toCBox(tiling::surfaceOf(place.frame, gf::chrome::bandOf(w)));
+                applySurface(w, surface);
+                if (warp)
+                    w->layoutTarget()->warpPositionSize();
+                s.book.setBox(place.id, toRect(surface), output);
+            }
+        }
+
+        void groupMoveApply() {
+            auto& s = st();
+            if (!s.group || !std::exchange(s.group->due, false) || !g_layoutManager || !g_pInputManager)
+                return;
+            const auto     m = s.group->monitor.lock();
+            const Vector2D p = g_pInputManager->getMouseCoordsInternal();
+            if (m && m->m_enabled)
+                applyJoined(tiling::joinMoved(s.group->places, p.x - s.group->press.x, p.y - s.group->press.y, s.group->area), s.group->group, m->m_name, true);
+        }
+
+        void groupMoveEnd(std::string_view why) {
+            auto& s = st();
+            if (!s.group)
+                return;
+            groupMoveApply();
+            logRequest(Log::DEBUG, "group_move: {} window(s) moved ({})", s.group->places.size(), why);
+            s.group.reset();
+            notify(tiling::Reason::Relaid, true); // moved or not: the shell gives the tab back with it
+        }
+
+        void groupMoveMotion() {
+            auto& s = st();
+            if (!s.group)
+                return;
+            const auto m = s.group->monitor.lock();
+            if (gf::deferredFocus::sessionLocked() || !m || !m->m_enabled) {
+                groupMoveEnd("the session locked, or its display went away");
+                return;
+            }
+            s.group->due = true;
+            m->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_ANIMATION);
+        }
+
         void edgeFrame(const PHLMONITOR& m); // below, with edgeMotion
 
         void armEdgeTimer(uint64_t ms) {
@@ -2358,6 +2575,7 @@ namespace gf::tiler {
         // TL34: the lock ends a drag at once (the frames its motions before the lock asked for, then Tiled, one `resized`),
         // and the handle's cursor goes, also a hover's (the lock surface shows its own). Its release stays cancelled.
         void edgeLocked() {
+            groupMoveEnd("the session locked");
             edgeEnd("the session locked");
             edgeCursor(std::nullopt);
         }
@@ -2394,6 +2612,7 @@ namespace gf::tiler {
         s.moveRelease.reset();
         s.border = {};
         s.extend.reset();
+        s.group.reset();
         s.edge.reset();
         s.edgeReleaseOwed = false;
         s.edgeCursor      = false;
@@ -2418,6 +2637,13 @@ namespace gf::tiler {
         l.push_back(ev.window.open.listen([](const PHLWINDOW& w) { gf::guarded("tiling window.open", [&] { rememberDesk(w); }); }));
         // TL42: the work area each frame sees.
         l.push_back(ev.render.preChecks.listen([](const PHLMONITOR& m) { gf::guarded("tiling work area frame", [&] { areaFrame(m); }); }));
+        // TL44: a joined group follows the pointer at its output's frames.
+        l.push_back(ev.render.preChecks.listen([](const PHLMONITOR& m) {
+            gf::guarded("tiling group frame", [&] {
+                if (st().group && st().group->monitor.lock() == m)
+                    groupMoveApply();
+            });
+        }));
         // TL30 (WM-04): a shared edge's drag is applied at its output's frames.
         l.push_back(ev.render.preChecks.listen([](const PHLMONITOR& m) {
             gf::guarded("tiling shared edge frame", [&] {
@@ -2535,6 +2761,7 @@ namespace gf::tiler {
                 g_pEventLoopManager->removeTimer(s.edgeTimer);
             s.edgeTimer.reset();
         }
+        s.group.reset();
         s.edge.reset();
         s.edgeReleaseOwed = false;
         s.edgeHoverScene  = {};
@@ -2560,7 +2787,7 @@ namespace gf::tiler {
         const bool  alt     = !shift && options.altDrag && altHeld();
         const auto& drag    = st().drag;
         const bool  strip   = !shift && drag.strip.open() && drag.stripBoxes && drag.window.lock() == w;
-        if (!w || (!options.edges && !options.menuBar && !alt && !shift && !strip))
+        if (!w || (!options.edges && !options.menuBar && !options.join && !alt && !shift && !strip))
             return std::nullopt;
         const auto limits = constraintsOf(w);
         if (!placeable(w, &limits))
@@ -2579,12 +2806,12 @@ namespace gf::tiler {
             const auto zone = tiling::stripZoneAt(*drag.stripBoxes, pointer.x, pointer.y);
             return zone ? zoneSnap(limits, *zone, area, m, true, unfit) : std::nullopt;
         }
-        const auto           place = tiling::dragPlace(pointer.x, pointer.y, output, area.box, options, alt);
+        const auto           place = options.edges || options.menuBar || alt ? tiling::dragPlace(pointer.x, pointer.y, output, area.box, options, alt) : std::nullopt;
         // TL7: the tiled neighbours are those of the Desktop the drop lands on. Over another output the window is still on
         // its own Desktop until the release (followOutput): that output's shown Desktop then.
         const int64_t desk = monitorOf(w) != m && m->m_activeWorkspace ? gf::compat::workspaceId(m->m_activeWorkspace) : gf::compat::workspaceId(w->m_workspace);
         if (!place)
-            return std::nullopt;
+            return options.join ? joinSnap(w, limits, m, desk, area) : std::nullopt; // TL43
         if (*place == tiling::Place::Center)
             return Snap{.where = {.place = place, .layout = {}}, .frame = toCBox(tiling::centerFrame(toRect(w->layoutTarget()->position()), limits.band, area)), .monitor = m};
         auto& near = st().neighbourScratch;
@@ -2629,7 +2856,7 @@ namespace gf::tiler {
             d.zones = std::move(zones);
         }
         // Zones show at once: with Shift every one is on screen, on the strip the shell lights the one under the pointer.
-        const bool atOnce = (where && !where->layout.empty()) || tiling::showsAtOnce(place, m && topFree(m), altHeld());
+        const bool atOnce = (where && (where->joined || !where->layout.empty())) || tiling::showsAtOnce(place, m && topFree(m), altHeld());
         d.dwell.update(where, m ? std::string_view{m->m_name} : std::string_view{}, now, atOnce);
         d.candidate      = std::move(next);
         const auto after = shownOf(d);
@@ -2673,6 +2900,11 @@ namespace gf::tiler {
         if (!w || s.drag.window.lock() != w)
             return std::nullopt;
         return shownOf(s.drag);
+    }
+
+    std::optional<Snap> landingOf(const PHLWINDOW& w) {
+        auto shown = previewOf(w);
+        return shown && shown->join && !shown->join->holds ? std::nullopt : shown;
     }
 
     const ZonesShown* zonesShownFor(const PHLWINDOW& w) {
@@ -2736,6 +2968,8 @@ namespace gf::tiler {
     bool drop(const PHLWINDOW& w, const Snap& snap, const std::optional<CBox>& before) {
         if (snap.where.place)
             return tile(w, *snap.where.place, snap.monitor.lock(), before);
+        if (snap.join)
+            return joinWindows(w, snap, before);
         if (!placeable(w) || !g_layoutManager)
             return false;
         auto& s = st();
@@ -2946,7 +3180,7 @@ namespace gf::tiler {
         const auto         r        = s.book.find(idOf(w));
         std::optional<tiling::Placement> where;
         std::optional<tiling::Rect>      tiled;
-        if (r && r->state == tiling::TileState::Tiled && placeable(w)) {
+        if (r && r->state == tiling::TileState::Tiled && !r->where.joined && placeable(w)) { // a joined window leaves its group: Free there
             where = r->where; // a copy: the book changes below
             if (where->sides != 0)
                 tiled = tiling::extendFrame(relative, where->sides, constraintsOf(w), toArea);
@@ -3078,6 +3312,108 @@ namespace gf::tiler {
         }
         if (!tile(window, *place))
             logRequest(Log::INFO, "tile {:x}: not tileable (tiling.md TL9)", address);
+    }
+
+    namespace {
+        // The window a joined group's request names, with its group's places; nullptr when it is refused (logged and said).
+        PHLWINDOW joinedRequest(std::string_view verb, std::string_view addressText, std::vector<tiling::JoinPlace>& places) {
+            if (gf::deferredFocus::sessionLocked()) {
+                logRequest(Log::INFO, "{}: refused: the session is locked", verb);
+                notify(tiling::Reason::Locked);
+                return nullptr;
+            }
+            const uint64_t address = minimize::parseAddress(addressText).value_or(0); // 0 is never a window
+            auto           w       = address != 0 ? windowById(address) : nullptr;
+            catchUp();
+            places = w ? joinedPlaces(idOf(w)) : std::vector<tiling::JoinPlace>{};
+            if (places.size() >= 2 && g_layoutManager)
+                return w;
+            logRequest(Log::INFO, "{}: rejected: not a window of a joined group", verb);
+            notify(tiling::Reason::Invalid);
+            return nullptr;
+        }
+    } // namespace
+
+    void groupMoveRequest(std::string_view addressText) {
+        auto&                          s = st();
+        std::vector<tiling::JoinPlace> places;
+        const auto                     w = joinedRequest("group_move", addressText, places);
+        const auto                     m = w ? monitorOf(w) : nullptr;
+        if (!w)
+            return; // said already
+        // Nothing to follow (the button is up again already, a click on the grip; another drag): the shell gives the tab back.
+        if (!m || s.group || s.edge || s.drag.window.lock() || !g_pInputManager || !g_pInputManager->hasHeldButtons()) {
+            notify(tiling::Reason::Relaid, true);
+            return;
+        }
+        const Vector2D press = s.press.value_or(g_pInputManager->getMouseCoordsInternal());
+        s.group = SGroupDrag{.group = s.book.find(idOf(w))->group, .places = std::move(places), .area = areaFor(m, gf::compat::workspaceId(w->m_workspace)), .monitor = m, .press = press, .due = true};
+        groupMoveMotion();
+    }
+
+    void groupJoinRequest(std::string_view text) {
+        auto&      s      = st();
+        auto       places = tiling::parseJoinPlaces(text);
+        if (gf::deferredFocus::sessionLocked() || !places || !g_layoutManager) {
+            logRequest(Log::INFO, "group_join: refused: {}", places ? "the session is locked" : "not two windows or more with their frames");
+            notify(places ? tiling::Reason::Locked : tiling::Reason::Invalid);
+            return;
+        }
+        catchUp();
+        const auto first = windowById(places->front().id);
+        const auto m     = first ? monitorOf(first) : nullptr;
+        for (auto& place : *places) {
+            const auto  w = windowById(place.id);
+            const auto* r = s.book.find(place.id);
+            if (!m || showsSpecial(m) || !placeable(w) || w->m_workspace != first->m_workspace || (r && r->state != tiling::TileState::Tiled) ||
+                tiling::splitOf(s.splits, gf::compat::workspaceId(w->m_workspace))) {
+                logRequest(Log::INFO, "group_join: refused: a window is not there, or not on the same Desktop");
+                notify(tiling::Reason::Invalid);
+                return;
+            }
+            place.frame = tiling::frameOf(place.frame, gf::chrome::bandOf(w));
+        }
+        std::vector<tiling::JoinWindow> windows;
+        windows.reserve(places->size());
+        for (const auto& place : *places)
+            windows.push_back(tiling::JoinWindow{.id = place.id, .frame = place.frame, .limits = constraintsOf(windowById(place.id))});
+        const auto within = tiling::joinWithin(windows, areaFor(m, gf::compat::workspaceId(first->m_workspace)));
+        if (!within) {
+            logRequest(Log::INFO, "group_join: refused: the windows do not fit together on {}", m->m_name);
+            notify(tiling::Reason::Unfit);
+            return;
+        }
+        const auto group = s.book.newGroup();
+        for (const auto& place : *within)
+            placeJoined(windowById(place.id), place.frame, m, group, std::nullopt);
+        logRequest(Log::INFO, "group_join: {} window(s) in one group on {}", places->size(), m->m_name);
+        notify(tiling::Reason::Placed);
+    }
+
+    void groupFormRequest(std::string_view addressText, std::string_view formText) {
+        std::vector<tiling::JoinPlace> places;
+        const auto                     form = tiling::parseJoinForm(formText);
+        const auto                     w    = joinedRequest("group_form", form ? addressText : std::string_view{}, places);
+        const auto                     m    = w ? monitorOf(w) : nullptr;
+        if (!m || !form || st().group)
+            return;
+        if (*form == tiling::JoinForm::Main) { // the window in use is the large one
+            if (const auto own = std::ranges::find(places, idOf(w), &tiling::JoinPlace::id); own != places.end())
+                std::rotate(places.begin(), own, own + 1);
+        }
+        std::vector<tiling::JoinWindow> windows;
+        windows.reserve(places.size());
+        for (const auto& p : places)
+            windows.push_back(tiling::JoinWindow{.id = p.id, .frame = p.frame, .limits = constraintsOf(windowById(p.id))});
+        const auto formed = tiling::joinFormed(*form, windows, areaFor(m, gf::compat::workspaceId(w->m_workspace)));
+        if (!formed) {
+            logRequest(Log::INFO, "group_form {:x}: refused: the windows do not fit as {}", idOf(w), formText);
+            notify(tiling::Reason::Unfit);
+            return;
+        }
+        applyJoined(*formed, st().book.find(idOf(w))->group, m->m_name, false);
+        logRequest(Log::DEBUG, "group_form {:x}: {} window(s) as {}", idOf(w), formed->size(), formText);
+        notify(tiling::Reason::Relaid);
     }
 
     void groupFrontRequest(std::string_view addressText) {
@@ -3729,6 +4065,10 @@ namespace gf::tiler {
             edgeTimed(edgeMotion); // TL30: the plugin's own drag (Hyprland has none)
             return;
         }
+        if (s.group) {
+            groupMoveMotion(); // TL44
+            return;
+        }
         const auto& drag = g_layoutManager->dragController();
         if (!drag || !hyprlandDrag(drag->mode())) {
             if (s.resizing.lock())
@@ -3762,6 +4102,8 @@ namespace gf::tiler {
         // TL30: the shared edge's handle takes a plain left press and its release (both cancelled: Hyprland's held-button
         // state stays as it was, ADR-0015 P6). A left press while a release is still owed means that release was lost (a
         // device gone): the drag ends and nothing more is cancelled for it.
+        if (button == BTN_LEFT) // the shell's grip has the press, and gets its release
+            groupMoveEnd(pressed ? "its release was not seen" : "released");
         if (button == BTN_LEFT && pressed && std::exchange(s.edgeReleaseOwed, false))
             edgeEnd("its release was not seen");
         if (button == BTN_LEFT && !pressed && std::exchange(s.edgeReleaseOwed, false)) {
@@ -3794,7 +4136,7 @@ namespace gf::tiler {
         if (mode == MBIND_MOVE) {
             // TL16: tiled once Hyprland ended the drag; the top clamp leaves the window to it (the tile lies below the menu
             // bar), as it does a tiled window put back in its tile.
-            const auto shown = previewOf(w);
+            const auto shown = landingOf(w);
             const auto r     = s.book.find(idOf(w));
             if (shown || (r && r->state == tiling::TileState::Tiled))
                 gf::topClamp::skip(w);

@@ -47,6 +47,8 @@ HorizonProgress 1.0 HorizonProgress.qml
 HorizonPager 1.0 HorizonPager.qml
 SproutScale 1.0 SproutScale.qml
 SproutPath 1.0 SproutPath.js
+DropPath 1.0 DropPath.js
+DropMist 1.0 DropMist.qml
 Spinner 1.0 Spinner.qml
 QrCode 1.0 QrCode.qml
 StateMessage 1.0 StateMessage.qml

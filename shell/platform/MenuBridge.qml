@@ -182,7 +182,7 @@ Singleton {
     property var own: ({})
     property int ownCount: 0
 
-    // Shows an entry ({title, subtitle, actions, kind}) and returns its id; `act` runs on its button.
+    // Shows an entry ({title, subtitle, actions, kind, ends, symbol, text}) and returns its id; `act(action)` runs on one of its buttons.
     function showOwn(entry: var, act: var): string {
         root.ownCount++;
         const item = Ongoing.agreementItem(Object.assign({
@@ -215,7 +215,7 @@ Singleton {
     function ongoingAction(id: string, action: string): bool {
         if (Ongoing.isOwnId(id) && !SessionState.locked) {
             if (root.own[id] !== undefined)
-                root.own[id]();
+                root.own[id](action);
             else
                 root.ownAction(id, action);
             return true;

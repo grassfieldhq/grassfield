@@ -477,6 +477,38 @@ Singleton {
         dispatchRequest(Minimized.sproutCall(entry.id, entry.startupClass, rect));
     }
 
+    // Where the windows go when they close, by Dock (Minimized.homesText): the plugin is told once per change, however many Docks and
+    // tiles moved with it, and again when it announces itself. Only while windows leave as drops.
+    readonly property bool wantsHomes: Capabilities.has("drop") && root.minimizeEffect === "drop"
+    property var dockHomes: ({})
+    property string sentHomes: ""
+
+    // `homes`: [{address, rect}], the windows whose icon is in the Dock of that display.
+    function setHomes(screenName: string, homes: var): void {
+        const text = Minimized.homesText(homes);
+        if ((root.dockHomes[screenName] || "") === text)
+            return;
+        if (text === "")
+            delete root.dockHomes[screenName];
+        else
+            root.dockHomes[screenName] = text;
+        Qt.callLater(root.pushHomes);
+    }
+
+    // A plugin that announces itself starts with none.
+    function sendHomesAgain(): void {
+        root.sentHomes = "";
+        Qt.callLater(root.pushHomes);
+    }
+
+    function pushHomes(): void {
+        const call = Capabilities.has("drop") ? Minimized.homesCall(Object.keys(root.dockHomes).sort().map(name => root.dockHomes[name])) : "";
+        if (call === root.sentHomes)
+            return;
+        root.sentHomes = call;
+        dispatchRequest(call);
+    }
+
     // Name of the monitor a window is on ("" if unknown).
     function windowScreenName(top: var): string {
         return top && top.workspace && top.workspace.monitor ? top.workspace.monitor.name : "";
@@ -491,14 +523,24 @@ Singleton {
     // Minimize a window. With the plugin ("minimize" capability) the plugin hides it with an
     // animation toward the Dock; otherwise it is parked on special:minimized. Both use the same
     // hidden state, so the shell records it either way and rebuilds the record from it.
+    // The windows joined to it go with it (TL43).
     function minimize(toplevel: var): bool {
-        return doMinimize(toplevel, false);
+        return minimizeJoined(toplevel, false);
     }
 
     // A click on an app's Dock tile: the window goes into the app icon, no tile is added, so the Dock does not move under the
     // pointer and the next click on the same spot brings it back. Other minimizes follow dock.minimizeIntoApp.
     function minimizeIntoAppIcon(toplevel: var): bool {
-        return doMinimize(toplevel, true);
+        return minimizeJoined(toplevel, true);
+    }
+
+    function minimizeJoined(toplevel: var, intoApp: bool): bool {
+        joinSteps.finish();
+        const others = root.joinedWith(toplevel, t => !isMinimized(t));
+        if (!doMinimize(toplevel, intoApp))
+            return false;
+        joinSteps.add(others.map(t => () => root.doMinimize(t, intoApp)));
+        return true;
     }
 
     // Slot of a record among the minimized tiles the Dock shows (records minimized into the app icon have none).
@@ -583,7 +625,22 @@ Singleton {
     // now (owner decision D-1), never on the display of the Dock that was clicked. The plugin moves, focuses and
     // animates it itself (and gives its frame back); activating it here too would race the plugin (a focus request for a
     // window still on special:minimized opens that workspace).
+    // The windows joined to it that are in the Dock come back with it (TL44), it the last: the one in use and in front at the end, without
+    // an activation that could overtake its own return.
     function unminimize(toplevel: var): void {
+        joinSteps.finish();
+        const all = root.joinedWith(toplevel, t => isMinimized(t)).concat([toplevel]);
+        root.restoreOne(all[0]);
+        if (all.length === 1)
+            return;
+        joinReturn.restart();
+        joinSteps.add(all.slice(1).map(t => () => {
+                root.restoreOne(t);
+                joinReturn.restart();
+            }));
+    }
+
+    function restoreOne(toplevel: var): void {
         const rec = root.minimized.find(r => r.toplevel === toplevel);
         if (!rec)
             return;
@@ -608,9 +665,12 @@ Singleton {
     // capabilities event, e.g. a reloaded plugin) and whenever they change. Fill (TL32) needs the plugin's arrangements
     // (feature "tiling-arrange"): without them the double-click zooms, the default (ADR-0036 D36).
     readonly property string titlebarDoubleClick: Minimized.doubleClickAction(Settings.titlebarDoubleClick, Capabilities.has("tiling-arrange"))
-    // The minimize animation (Settings dock.minimizeEffect); Reduce Motion replaces it with a quick fade in place, as
+    // The minimize animation (Settings windows.dockEffect); Reduce Motion replaces it with a quick fade in place, as
     // CLAUDE.md §4 asks (a fade of at most 100 ms). Without the plugin the fallback minimize has no animation at all.
-    readonly property string minimizeEffect: Settings.reduceMotion ? "fade" : Settings.dockMinimizeEffect
+    // The drop needs a plugin that draws it (feature "drop", ADR-0126): the fold with an older one.
+    readonly property string minimizeEffect: Minimized.windowEffect(Settings.dockEffect, Settings.reduceMotion, Capabilities.has("drop"))
+    readonly property bool dropNeck: !Battery.lowPower
+    readonly property bool dropPlain: Settings.reduceTransparency
     // Window tiling (Desktop & Dock > Windows, docs/specs/tiling.md TL32; Settings windows.tiling*): the plugin tiles
     // titlebar drags at the edges, corners and menu bar, with Alt anywhere, with or without margins; it posts the green
     // button's hover and keeps the suggestion after an arrangement only while the switch is on (Minimized.tilingSwitches).
@@ -898,12 +958,16 @@ Singleton {
         }
     }
 
-    onTitlebarDoubleClickChanged: pushPluginConfig()
-    onMinimizeEffectChanged: pushPluginConfig()
-    onTilingConfigChanged: pushPluginConfig()
-    onChromeAppearanceChanged: pushPluginConfig()
-    onControlsSideChanged: pushPluginConfig()
-    onAccentColorsChanged: pushPluginConfig()
+    // Once, when everything that depends on a change is settled: each request has a socket of its own, and two values sent one after the
+    // other may reach a busy compositor the other way round. (A plugin that came got "fold", then "drop", and kept the fold.)
+    onTitlebarDoubleClickChanged: Qt.callLater(root.pushPluginConfig)
+    onMinimizeEffectChanged: Qt.callLater(root.pushPluginConfig)
+    onDropNeckChanged: Qt.callLater(root.pushPluginConfig)
+    onDropPlainChanged: Qt.callLater(root.pushPluginConfig)
+    onTilingConfigChanged: Qt.callLater(root.pushPluginConfig)
+    onChromeAppearanceChanged: Qt.callLater(root.pushPluginConfig)
+    onControlsSideChanged: Qt.callLater(root.pushPluginConfig)
+    onAccentColorsChanged: Qt.callLater(root.pushPluginConfig)
     onOwnLayoutsChanged: pushLayouts()
     onStagesFlagChanged: pushStagesFlag()
     onStagesAvailableChanged: pushStagesFlag()
@@ -931,6 +995,10 @@ Singleton {
             console.info("grassfield: compositor setting titlebarDoubleClick =", root.titlebarDoubleClick);
         if (Capabilities.has("minimize-effect") && dispatchRequest(Minimized.configCall("minimizeEffect", root.minimizeEffect)))
             console.info("grassfield: compositor setting minimizeEffect =", root.minimizeEffect);
+        if (Capabilities.has("drop")) {
+            dispatchRequest(Minimized.configCall("dropNeck", String(root.dropNeck)));
+            dispatchRequest(Minimized.configCall("dropPlain", String(root.dropPlain)));
+        }
         if (Capabilities.has("appearance") && dispatchRequest(Minimized.configCall("appearance", root.chromeAppearance)))
             console.info("grassfield: compositor setting appearance =", root.chromeAppearance);
         if (Capabilities.has("capsule")) {
@@ -1219,6 +1287,47 @@ Singleton {
         return root.tile(toplevel, "fill");
     }
 
+    // Joined windows (TL43, TL44; owner decision Q-190): they go to the Dock and come back together, one after the other, and their group
+    // is moved, set out and made again by the plugin.
+    readonly property bool canJoin: Capabilities.has("tiling-join")
+
+    // The joined group of `toplevel` (WindowTiling.parseJoined), or null.
+    function joinedGroup(toplevel: var): var {
+        const own = root.canJoin && toplevel ? addressOf(toplevel) : "";
+        return own !== "" ? WindowTiling.joinedOf(TilingLink.joined, own) : null;
+    }
+
+    // Its other windows, those `wanted(toplevel)` says yes to.
+    function joinedWith(toplevel: var, wanted: var): var {
+        const own = addressOf(toplevel), group = root.joinedGroup(toplevel);
+        return group ? group.members.filter(m => m.address !== Minimized.normalizeAddress(own)).map(m => toplevelByAddress(m.address)).filter(t => t && wanted(t)) : [];
+    }
+
+    // What is still to do for the others, a step each motion.joinStagger.
+    StepQueue {
+        id: joinSteps
+        gap: Appearance.reduceMotion ? 0 : Tokens.motionJoinStagger
+    }
+    // They are on their way back from the Dock: their tab waits for them.
+    readonly property bool joinReturning: joinReturn.running
+    Timer {
+        id: joinReturn
+        interval: Appearance.duration(Tokens.motionDropOut)
+    }
+
+    function groupMove(address: string): bool {
+        return root.canJoin && !SessionState.refuses("joined group move") && dispatchRequest(Minimized.groupMoveCall(address));
+    }
+
+    function groupForm(address: string, form: string): bool {
+        return root.canJoin && !SessionState.refuses("joined group layout") && dispatchRequest(Minimized.groupFormCall(address, form));
+    }
+
+    // `windows`: [{address, frame}] in layout coordinates.
+    function groupJoin(windows: var): bool {
+        return root.canJoin && !SessionState.refuses("joined group") && dispatchRequest(Minimized.groupJoinCall(windows));
+    }
+
     // Tile groups (TL29): a window brought forward from the Dock, its menu, the menu bar's Window menu, the app switcher or
     // the Overview brings its tile group forward; the Dock menu's Show Tile Group; an Overview drop moves the group
     // (TilingLink.groups). Nothing without the capability, nothing while locked.
@@ -1399,11 +1508,13 @@ Singleton {
         target: Capabilities
 
         function onFeaturesChanged(): void {
-            root.pushPluginConfig();
+            Qt.callLater(root.pushPluginConfig);
+            root.sendHomesAgain();
         }
 
         function onPluginPresentChanged(): void {
-            root.pushPluginConfig();
+            Qt.callLater(root.pushPluginConfig);
+            root.sendHomesAgain();
             if (!Capabilities.pluginPresent)
                 root.titlebarReveals = []; // a plugin gone (unloaded, Hyprland restarted) reveals nothing any more
         }

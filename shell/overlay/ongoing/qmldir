@@ -1,0 +1,5 @@
+module qs.overlay.ongoing
+OngoingDetails 1.0 OngoingDetails.qml
+NowPlayingDetails 1.0 NowPlayingDetails.qml
+HeldFilesRow 1.0 HeldFilesRow.qml
+CallControls 1.0 CallControls.qml

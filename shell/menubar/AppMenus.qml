@@ -147,6 +147,7 @@ Singleton {
             canArrange: Compositor.canArrange,
             canLayouts: Compositor.canLayouts,
             layouts: Layouts.menuOf(Compositor.focusedScreenName, focusedHere ? Compositor.spaceOf(focusedHere) : 0),
+            joined: focusedHere ? Compositor.joinedGroup(focusedHere) : null,
             canSplit: Compositor.canSplit,
             splitBlocked: Compositor.splitBlocked,
             splittable: focusedHere ? Compositor.fitsHalf(focusedHere) : true,
@@ -232,6 +233,12 @@ Singleton {
         case "arrange":
             Compositor.arrange(ctx.focusedWindow, item.layout);
             break;
+        case "joinedForm":
+            Compositor.groupForm(Compositor.addressOf(ctx.focusedWindow), item.form);
+            break;
+        case "joinedSave": // the question takes this menu's place
+            Popups.openCentered("windowsetsave", {only: ctx.joined.members.map(m => m.address)}, Popups.screenName);
+            return;
         case "moveToOutput":
             Compositor.moveToOutput(ctx.focusedWindow, item.output);
             break;

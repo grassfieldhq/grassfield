@@ -1,10 +1,14 @@
 #include "Sprout.hpp"
 
+#include "CapturePrivacy.hpp"
+#include "DropDraw.hpp"
+#include "Minimize.hpp"
 #include "Outputs.hpp"
 #include "Overview.hpp"
 #include "Plugin.hpp"
 #include "Stages.hpp"
 #include "WindowTransform.hpp"
+#include "core/Drop.hpp"
 #include "core/Overview.hpp"
 #include "core/Sprout.hpp"
 #include "core/ThemeTokens.hpp"
@@ -23,6 +27,7 @@
 
 namespace sp = gf::sprout;
 namespace tf = gf::transform;
+namespace dp = gf::drop;
 
 namespace {
     class CSproutTransformer final : public gf::compat::CTransformerBase {
@@ -40,6 +45,11 @@ namespace {
         int64_t             startMs     = 0;
         sp::Box             rect;    // where its surface box is drawn this frame (layout)
         sp::Box             damaged; // last damaged visual box (layout, with every decoration)
+        // As a drop (ADR-0126), when it can be drawn on its display and the tile's; no backdrop: the sprout of ADR-0078.
+        SP<gf::dropper::CBackdrop> backdrop;
+        dp::Shape                  shape;
+        dp::LateFrames             late;
+        int64_t                    lastMs = 0;
     };
 
     struct SState {
@@ -81,10 +91,47 @@ namespace {
         return sp::boxAt(surface, sp::origin(g.tile, surface), sp::scaleAt(t));
     }
 
+    // The window with these extents, where it is drawn.
+    sp::Box boxOf(const PHLWINDOW& w, uint64_t extents) {
+        CBox box = w->getWindowMainSurfaceBox();
+        box.addExtents(w->getWindowExtentsUnified(extents));
+        const auto off = tf::renderOffset(w);
+        return sp::Box{box.x + off.x, box.y + off.y, box.w, box.h};
+    }
+
+    // What the person sees as the window (surface and titlebar).
+    sp::Box frameOf(const PHLWINDOW& w) {
+        return boxOf(w, Desktop::View::RESERVED_EXTENTS);
+    }
+
+    // That frame with everything the window draws around it (its shadow).
+    sp::Box wholeOf(const PHLWINDOW& w) {
+        return boxOf(w, Desktop::View::FULL_EXTENTS | Desktop::View::RESERVED_EXTENTS);
+    }
+
+    // One step: the drop's shape or the sprout's box. True at its end.
+    bool step(SGrowing& g, const PHLWINDOW& w, int64_t now) {
+        if (!g.backdrop) {
+            const double t = progress(g, now);
+            g.rect         = rectAt(g, w, t);
+            return t >= 1;
+        }
+        // The drop brings the window's picture in itself: Hyprland's fade, which it starts after the opening is told, would make the drop
+        // itself transparent.
+        if (auto& fade = gf::compat::alpha(w, Desktop::View::WINDOW_ALPHA_FADE); fade && fade->value() < 1.F)
+            fade->setValueAndWarp(1.F);
+        const auto elapsed = static_cast<double>(now - g.startMs);
+        const bool hurry   = g.lastMs > 0 && g.late.late(static_cast<double>(now - g.lastMs));
+        g.lastMs           = now;
+        g.shape            = dp::shapeAt(frameOf(w), gf::compat::rounding(w), g.tile, dp::placeAt(dp::Way::Out, elapsed), gf::dropper::style().neck, wholeOf(w));
+        return hurry || elapsed >= dp::durationMs(dp::Way::Out);
+    }
+
     void damage(SGrowing& g, const PHLWINDOW& w) {
         if (!g_pHyprRenderer)
             return;
-        const sp::Box box = tf::visualBox(w, g.rect);
+        // Until the drop has its backdrop, its whole way is repainted: the copy is of a finished picture.
+        const sp::Box box = !g.backdrop ? tf::visualBox(w, g.rect) : g.backdrop->taken ? g.shape.bounds : dp::pathBounds(frameOf(w), g.tile, wholeOf(w));
         for (const auto& b : gf::overview::damageStep(g.damaged, box))
             g_pHyprRenderer->damageBox(tf::toCBox(b));
         g.damaged = box;
@@ -127,11 +174,14 @@ namespace {
         w->sizeAnimation()->warp();
         tf::use(tf::EUser::Sprout); // its output buffers (WindowTransform.cpp)
         auto*    raw = gf::compat::attachTransformer<CSproutTransformer>(w);
-        SGrowing g{.window = w, .address = addressOf(w), .transformer = raw, .tile = launch->tile, .startMs = now, .rect = {}, .damaged = {}};
-        g.rect = rectAt(g, w, 0);
+        SGrowing g{.window = w, .address = addressOf(w), .transformer = raw, .tile = launch->tile, .startMs = now, .rect = {}, .damaged = {}, .backdrop = {}, .shape = {}, .late = {}};
+        const auto dock = gf::outputs::at(Vector2D{g.tile.x + (g.tile.w / 2), g.tile.y + (g.tile.h / 2)});
+        if (gf::minimizer::effect() == gf::minimize::Effect::Drop && gf::dropper::usableOn(w->m_monitor.lock()) && gf::dropper::usableOn(dock))
+            g.backdrop = makeShared<gf::dropper::CBackdrop>();
+        (void)step(g, w, now);
         damage(g, w);
-        s.growing.push_back(g);
-        gf::logRequest(Log::INFO, "sprout {:x}: from the tile at ({:.0f}, {:.0f})", g.address, g.tile.x, g.tile.y);
+        gf::logRequest(Log::INFO, "{} {:x}: from the tile at ({:.0f}, {:.0f})", g.backdrop ? "drop" : "sprout", g.address, g.tile.x, g.tile.y);
+        s.growing.push_back(std::move(g));
     }
 
     void onClose(const PHLWINDOW& w) {
@@ -157,12 +207,10 @@ namespace {
                 g.transformer = nullptr;
                 return true;
             }
-            const double t = progress(g, now);
-            if (t >= 1) {
+            if (step(g, w, now)) {
                 detach(g);
                 return true;
             }
-            g.rect = rectAt(g, w, t);
             damage(g, w);
             return false;
         });
@@ -173,12 +221,32 @@ namespace {
         gf::compat::STransformOutput same{.fb = in.fb, .box = in.box};
         if (!in.fb || !tf::monitorFrame())
             return same;
-        const auto& all = S().growing;
+        auto&       all = S().growing;
         const auto  it  = std::ranges::find_if(all, [self](const SGrowing& g) { return g.transformer == self; });
         if (it == all.end())
             return same;
         const auto w = it->window.lock();
-        if (!w || !in.monitor || gf::overviewer::transforms(w) || !tf::hasArea(it->rect))
+        if (!w || !in.monitor || gf::overviewer::transforms(w))
+            return same;
+        if (it->backdrop) {
+            if (!gf::dropper::usableOn(in.monitor)) { // refused since it started: the window as it is
+                it->backdrop.reset();
+                return same;
+            }
+            const auto&  m     = in.monitor;
+            const double scale = m->m_scale;
+            return gf::dropper::drawTransformed(
+                gf::dropper::SDrop{.shape         = it->shape,
+                                   .window        = frameOf(w),
+                                   .picture       = in.fb,
+                                   .pictureBox    = sp::Box{m->m_position.x + (in.box.x / scale), m->m_position.y + (in.box.y / scale), in.fb->m_size.x / scale, in.fb->m_size.y / scale},
+                                   .snapshot      = false,
+                                   .noScreenShare = gf::capturePrivacy::protectedWindow(w),
+                                   .path          = dp::pathBounds(frameOf(w), it->tile, wholeOf(w)),
+                                   .backdrop      = it->backdrop},
+                in, S().warnedNoBuffer, it->address);
+        }
+        if (!tf::hasArea(it->rect))
             return same;
         return tf::drawFitted(w, it->rect, in, S().warnedNoBuffer, it->address);
     }
@@ -197,7 +265,12 @@ namespace {
             if (it == all.end())
                 return;
             const auto w = it->window.lock();
-            if (w && !gf::overviewer::transforms(w) && tf::hasArea(it->rect))
+            if (w && !gf::overviewer::transforms(w) && it->backdrop) {
+                if (const auto mon = w->m_monitor.lock(); mon) {
+                    const auto& b = it->shape.bounds;
+                    out           = CBox{b.x - mon->m_position.x, b.y - mon->m_position.y, b.w, b.h}.expand(1.0);
+                }
+            } else if (w && !gf::overviewer::transforms(w) && tf::hasArea(it->rect))
                 out = tf::fittedExtents(w, it->rect, w->m_monitor.lock(), currentBox);
         });
         return out;
@@ -232,6 +305,10 @@ namespace gf::sprouter {
 
     bool ready() {
         return S().ready;
+    }
+
+    bool growing(const PHLWINDOW& w) {
+        return std::ranges::any_of(S().growing, [&w](const SGrowing& g) { return g.window.lock() == w; });
     }
 
     bool announce(std::span<const std::string_view> appIds, const gf::minimize::Box& tile) {

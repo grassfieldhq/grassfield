@@ -17,7 +17,7 @@ namespace gf::areaFollow {
 
     // How long an announced change is awaited. Each change of the area that comes in time starts it again: a Dock that takes its
     // place in several steps on a busy computer is followed to the last one.
-    inline constexpr uint64_t kAwaitMs = 5000;
+    inline constexpr uint64_t kAwaitMs = 15000;
     // The Dock's surface may be there before the announcement: a change this recent is the announced one.
     inline constexpr uint64_t kFirstMs = 2000;
     // The tiles move once the area has been still for this long (a slider that is dragged, a Dock that goes from an edge to another).

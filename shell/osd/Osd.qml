@@ -34,8 +34,36 @@ Singleton {
     // Where the card shows: `output` while it is connected, else the active display (Compositor.activeScreenName).
     readonly property string screenName: root.output !== "" && Screens.list.some(s => s.name === root.output) ? root.output : Compositor.activeScreenName
 
-    readonly property string iconName: kind === "microphone" ? (muted ? "microphone-off" : "microphone") : kind === "unfit" ? "window" : kind === "notice" ? noticeSymbol : kind === "layout" ? "overview" : kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
+    readonly property string iconName: kind === "microphone" ? (muted ? "microphone-off" : "microphone") : kind === "charge" ? "battery-charging" : kind === "headset" ? "headphones" : kind === "unfit" ? "window" : kind === "notice" ? noticeSymbol : kind === "layout" ? "overview" : kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
 
+
+    // Whether it is a level: a line and a number, not words alone.
+    readonly property bool leveled: ["inputsource", "layout", "microphone", "unfit", "notice", "headset"].indexOf(root.kind) < 0
+    // How much of the line it fills (-1: no line).
+    readonly property real share: root.kind === "charge" ? Battery.percent / 100 : !root.leveled ? -1 : root.muted ? 0 : root.level / root.full
+    // Its words, and its value at their end ("" for none): the card's and the capsule's.
+    readonly property string title: root.kind === "charge" ? (Battery.chargePower !== "" ? qsTr("Charging") : qsTr("Plugged In")) : root.kind === "headset" ? root.label : root.kind === "unfit" ? qsTr("%1 is too large for that place").arg(root.label) : root.kind === "inputsource" || root.kind === "layout" || root.kind === "notice" ? root.label : root.kind === "microphone" ? qsTr("Microphone") : root.kind === "keyboard" ? qsTr("Keyboard Brightness") : root.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
+    readonly property string valueText: {
+        if (root.kind === "charge")
+            return [Battery.percentText, Battery.chargePower].filter(w => w !== "").join(" · ");
+        if (root.kind === "headset") {
+            const d = root.headsets.find(h => h.name === root.label);
+            return d && d.battery >= 0 ? qsTr("%1%").arg(Math.round(d.battery * 100)) : "";
+        }
+        if (root.kind === "microphone")
+            return root.muted ? qsTr("Off") : qsTr("On");
+        return root.leveled && !root.muted ? qsTr("%1%").arg(Math.round(root.level * 100)) : "";
+    }
+
+    // The menu bar's capsule says it instead of the card (ADR-0074 amendment 3): what a key or a cable changed, while the bar of that
+    // display can hold it (`barTakes`, which that bar sets). The charger or a headset is said there or not at all, and never in Calm
+    // (`quiet`, set with it): nobody waits for it.
+    property bool barTakes: false
+    property bool quiet: false
+    readonly property bool plugged: root.kind === "charge" || root.kind === "headset"
+    readonly property bool forCapsule: root.plugged || ["volume", "brightness", "keyboard", "microphone"].indexOf(root.kind) >= 0
+    readonly property bool capsuleShown: root.shown && root.forCapsule && root.barTakes
+    readonly property bool cardShown: root.shown && !root.capsuleShown && !root.plugged
 
     // Changes before this are start-up noise (initial volume read), not user actions.
     property bool armed: false
@@ -212,6 +240,37 @@ Singleton {
 
     }
 
+    // The charger was plugged in ("charge"), or a headset or a speaker came ("headset", `name`).
+    function showPlugged(what: string, name: string): void {
+        if (root.quiet || !root.barTakes)
+            return;
+        root.kind = what;
+        root.label = name;
+        root.level = 0;
+        root.muted = false;
+        root.output = "";
+        root.shown = true;
+        root.lastEventMs = root.clock.elapsedMs();
+        hideTimer.restart();
+    }
+    Connections {
+        target: Battery
+
+        function onOnBatteryChanged(): void {
+            if (root.armed && Battery.present && !Battery.onBattery)
+                root.showPlugged("charge", "");
+        }
+    }
+    // The sound devices connected without a wire: one that was not there comes.
+    readonly property var headsets: BluetoothState.devices.filter(d => d.connected && d.dev && String(d.dev.icon).startsWith("audio-"))
+    property var headsetsKnown: []
+    onHeadsetsChanged: {
+        const came = root.headsets.find(d => root.headsetsKnown.indexOf(d.dev.address) < 0);
+        root.headsetsKnown = root.headsets.map(d => d.dev.address);
+        if (came && root.armed)
+            root.showPlugged("headset", came.name);
+    }
+
     function showVolume(): void {
         if (Audio.ready)
             showValue("volume", Audio.volume, Audio.muted);
@@ -285,7 +344,7 @@ Singleton {
     Timer {
         id: hideTimer
         // Words nobody waited for take longer to read than a level.
-        interval: root.kind === "unfit" || root.kind === "notice" ? Tokens.osdSentenceDelay : Tokens.osdHideDelay
+        interval: root.kind === "unfit" || root.kind === "notice" || root.plugged ? Tokens.osdSentenceDelay : Tokens.osdHideDelay
         onTriggered: root.shown = false
     }
 

@@ -347,7 +347,7 @@ for site in 'shell/overview/MiniDesktop.qml:ThemeIcons.appIcon(Apps.lookup(card.
   'shell/dock/StackIcon.qml:ThemeIcons.appIcon(names.length > 0 ? names[0] : ""' 'shell/plateaus/Plateaus.qml:ThemeIcons.appIcon(tier.entry ? tier.entry.icon' \
   'shell/desktop/DesktopIcon.qml:ThemeIcons.fileSource(root.filePath' \
   'shell/widgets/builtin/nowplaying/NowPlaying.qml:source: root.hasTrack ? ThemeIcons.artSource(Media.artShown) : ""' \
-  'shell/overlay/controlcenter/NowPlaying.qml:source: ThemeIcons.artSource(Media.artShown)' 'shell/services/Media.qml:onTriggered: root.artShown = root.artUrl' \
+  'shell/overlay/controlcenter/Artwork.qml:source: ThemeIcons.artSource(Media.artShown)' 'shell/services/Media.qml:onTriggered: root.artShown = root.artUrl' \
   'shell/security/lock/Lock.qml:Machine.avatarSource(Machine.accountsIconPath(loginName), facePath, path => avatar.sourceOf(path), path => avatar.stateOf(path))' \
   'shell/security/lock/LockAvatar.qml:readonly property string helper: Quickshell.shellPath("services/image-copy.py")' \
   'shell/security/lock/LockAvatar.qml:maker.command = ["/usr/bin/timeout", "-k", "2", "20", "/usr/bin/setpriv", "--pdeathsig", "KILL", "--", "/usr/bin/python3", "-I", root.helper, "file", path, String(root.maxBytes), out];' \

@@ -2,6 +2,7 @@
 
 #include "Plugin.hpp"
 #include "Titlebar.hpp"
+#include "core/ThemeTokens.hpp"
 #include "core/WindowRim.hpp"
 #include "core/WindowShadow.hpp"
 
@@ -120,8 +121,9 @@ PHLWINDOW CGrassfieldShadow::window() const {
 
 SDecorationPositioningInfo CGrassfieldShadow::getPositioningInfo() {
     // Outside the window on every side, as Hyprland's drop shadow (its extents are the larger of the two elevations); nothing
-    // reserved, so the layout ignores it.
-    const auto                 e = shadow::extents();
+    // reserved, so the layout ignores it. The titlebar's height always: it comes and goes without this being asked again, and a
+    // window without one is repainted a little higher than needed.
+    const auto                 e = shadow::surfaceExtents(gf::theme::kTitlebarHeight);
     SDecorationPositioningInfo info;
     info.policy         = DECORATION_POSITION_ABSOLUTE;
     info.desiredExtents = SBoxExtents{.topLeft = {e.left, e.top}, .bottomRight = {e.right, e.bottom}};

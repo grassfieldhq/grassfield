@@ -2,6 +2,7 @@ module qs.dock
 Dock 1.0 Dock.qml
 StackHelper 1.0 StackHelper.qml
 StackIcon 1.0 StackIcon.qml
+StackItemArea 1.0 StackItemArea.qml
 TileGraphView 1.0 TileGraphView.qml
 DockDissolve 1.0 DockDissolve.qml
 ProgressLine 1.0 ProgressLine.qml

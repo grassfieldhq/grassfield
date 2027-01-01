@@ -1,0 +1,3 @@
+Les fenêtres sortent du Dock et y retournent en goutte de Brume.
+Cliquez la capsule « En cours » : elle s’ouvre sur place, avec ses commandes.
+Rapprochez deux fenêtres : elles se joignent, bougent et se réduisent ensemble.

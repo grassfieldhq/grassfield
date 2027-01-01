@@ -124,7 +124,10 @@ TestCase {
             // The stack opens in a Mist panel (cahier des charges R-4.2.3) with a panel's corner (R-4.5.1): its rows hug that corner.
             {tag: "the stack's back row, concentric", path: "shell/overlay/StackPopup.qml", line: "radius: Tokens.radiusPanel - backRow.x"},
             {tag: "the stack's Open row, concentric", path: "shell/overlay/StackPopup.qml", line: "radius: Tokens.radiusPanel - openRow.x"},
-            {tag: "Quick Settings' cover art", path: "shell/overlay/controlcenter/NowPlaying.qml", line: "radius: Tokens.radiusArtwork"},
+            // One cover art for Quick Settings and for the capsule of what goes on.
+            {tag: "the shell's cover art", path: "shell/overlay/controlcenter/Artwork.qml", line: "radius: Tokens.radiusArtwork"},
+            {tag: "Quick Settings' cover art", path: "shell/overlay/controlcenter/NowPlaying.qml", line: "Artwork {"},
+            {tag: "the capsule's cover art", path: "shell/overlay/ongoing/NowPlayingDetails.qml", line: "Artwork {"},
             {tag: "the Now Playing widget's art", path: "shell/widgets/builtin/nowplaying/NowPlaying.qml", line: "radius: Tokens.radiusArtwork"},
             {tag: "a notification's icon tile", path: "shell/notifications/NotificationContent.qml", line: "radius: Tokens.notificationIconRadius"},
             {tag: "a tiling suggestion's thumbnail", path: "shell/overlay/TilingSuggestions.qml", line: "radius: Tokens.tilingSuggestThumbRadius"}

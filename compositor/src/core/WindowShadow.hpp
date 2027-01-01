@@ -85,6 +85,10 @@ namespace gf::shadow {
     };
     Extents extents();
 
+    // The extents as Hyprland counts them, from the window's surface: the frame starts a titlebar higher. Without it the top of the
+    // shadow is not repainted when Hyprland damages a window that moves or resizes.
+    Extents surfaceExtents(double titlebarHeight);
+
     // The frame grown by the extents (logical), the box to damage.
     Box damageBox(const Box& frame);
 

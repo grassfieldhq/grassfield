@@ -993,6 +993,42 @@ namespace gf::tiling {
         const uint64_t old = r.group;
         r.group            = 0;
         dissolveIfSingle(old);
+        partJoined(old);
+    }
+
+    bool touching(const Rect& a, const Rect& b) {
+        const auto facing = [](double a0, double a1, double b0, double b1) {
+            const double gap = std::max(a0, b0) - std::min(a1, b1); // negative: they overlap on this axis
+            return std::pair{gap >= -1 && gap <= kMargin + 4, gap < -1};
+        };
+        const auto [besideX, overX] = facing(a.x, a.x + a.w, b.x, b.x + b.w);
+        const auto [besideY, overY] = facing(a.y, a.y + a.h, b.y, b.y + b.h);
+        return (besideX && overY) || (besideY && overX);
+    }
+
+    void CTileBook::partJoined(uint64_t group) {
+        std::vector<TileRecord*> left;
+        for (auto& r : m_records) {
+            if (group != 0 && r.group == group && r.where.joined && r.state != TileState::Moving)
+                left.push_back(&r);
+        }
+        for (bool first = true; !left.empty(); first = false) {
+            std::vector<TileRecord*> part{left.back()};
+            left.pop_back();
+            for (size_t i = 0; i < part.size(); ++i) {
+                const Rect frame = frameOf(part[i]->box, part[i]->band);
+                std::erase_if(left, [&](TileRecord* o) {
+                    if (!touching(frame, frameOf(o->box, o->band)))
+                        return false;
+                    part.push_back(o);
+                    return true;
+                });
+            }
+            const uint64_t id = part.size() < 2 ? 0 : first ? group : newGroup();
+            for (auto* r : part)
+                r->group = id;
+        }
+        std::erase_if(m_records, [](const TileRecord& r) { return r.where.joined && r.group == 0 && r.state != TileState::Moving; });
     }
 
     // A group of one dissolves (the last member's group goes back to none). Only a member leaving calls it: a group being
@@ -1027,9 +1063,10 @@ namespace gf::tiling {
         r->workspace = workspace;
         r->relayout  = false;
         r->deferred  = false;
-        if (r->group != group) {
-            leaveGroup(*r);
-            r->group = group;
+        if (const uint64_t old = r->group; old != group) {
+            r->group = group; // in its new group before the old one is looked at again
+            dissolveIfSingle(old);
+            partJoined(old);
         }
         changed();
         return *get(id);
@@ -1039,10 +1076,11 @@ namespace gf::tiling {
         TileRecord* r = get(id);
         if (!r || r->state != TileState::Tiled)
             return std::nullopt;
-        r->state = TileState::Moving;
+        r->state          = TileState::Moving;
+        const Rect before = r->before; // the group it leaves may drop a record, and `r` with it
         leaveGroup(*r);
         changed();
-        return r->before;
+        return before;
     }
 
     void CTileBook::endMove(uint64_t id) {
@@ -1063,8 +1101,12 @@ namespace gf::tiling {
         TileRecord* r = get(id);
         if (!r || r->state != TileState::Resizing)
             return;
-        r->state = TileState::Tiled;
-        r->box   = box;
+        r->state             = TileState::Tiled;
+        r->box               = box;
+        const uint64_t joined = r->where.joined ? r->group : 0;
+        // A side pulled away from the others. A shared edge resizes several of them, told one by one: the last one compares.
+        if (std::ranges::none_of(m_records, [joined](const TileRecord& o) { return joined != 0 && o.group == joined && o.state == TileState::Resizing; }))
+            partJoined(joined);
         changed();
     }
 
@@ -1114,6 +1156,7 @@ namespace gf::tiling {
         const uint64_t group = r->group;
         std::erase_if(m_records, [id](const TileRecord& o) { return o.id == id; });
         dissolveIfSingle(group);
+        partJoined(group);
         changed();
     }
 
@@ -1213,6 +1256,8 @@ namespace gf::tiling {
             return Switch::MenuBar;
         if (key == kConfigAltDrag)
             return Switch::AltDrag;
+        if (key == kConfigJoin)
+            return Switch::Join;
         if (key == kConfigShiftDrag)
             return Switch::ShiftDrag;
         if (key == kConfigStrip)
@@ -1992,6 +2037,8 @@ namespace gf::tiling {
                     }
                     out += "],";
                 }
+                if (r->where.joined) // beside others (TL43); its titlebar is that high above its box
+                    out += std::format(R"("joined":true,"band":{},)", num(r->band));
                 out += std::format(R"("sides":"{}","group":{},"x":{},"y":{},"w":{},"h":{}}})", sidesName(r->where.sides), r->group, num(r->box.x), num(r->box.y),
                                    num(r->box.w), num(r->box.h));
             }

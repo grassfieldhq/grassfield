@@ -736,6 +736,18 @@ TestCase {
     // R-4.2.5 and the cahier des charges § 6.4: an app's windows in its Dock menu, grouped under their desktops' names when they
     // are on several (or always with dock.currentDesktopOnly), in the Overview's order; a window on no desktop (minimized,
     // hidden) with the current desktop, where it comes back.
+    // ADR-0126: a window goes to its icon when it closes only when the icon stays.
+    function test_homeWindows() {
+        const app = (pinned, windows) => ({kind: "app", pinned: pinned, windows: windows});
+        const items = [{kind: "files", windows: ["f"]}, app(true, ["a"]), app(false, ["b"]), app(false, ["c", "d"]), app(true, []), {kind: "separator"},
+            {kind: "minimized", windows: ["m"]}, {kind: "trash"}];
+        const text = leftOut => DockModel.homeWindows(items, leftOut).map(h => h.index + h.window).join(",");
+        compare(text([]), "0f,1a,3c,3d", "Files, a kept app, an app with another window; not the last window of an app that leaves");
+        compare(text([false, true]), "0f,3c,3d", "nor a tile this Dock does not show");
+        compare(text(undefined), "0f,1a,3c,3d");
+        compare(DockModel.homeWindows(null, null).length, 0);
+    }
+
     function test_windowsByDesktop() {
         const desktops = [{id: 1, label: "Desktop 1"}, {id: 4, label: "Mail"}, {id: 6, label: "Desktop 3"}];
         const r = (title, desktop) => ({title: title, desktop: desktop});

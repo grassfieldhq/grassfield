@@ -249,6 +249,30 @@ namespace gf::transform {
         return {.fb = sc->fb, .box = gf::compat::monitorPixels(mon)};
     }
 
+    Output drawCustom(const Box& box, const Input& in, bool& warnedNoBuffer, uint64_t address, const std::function<void(gf::compat::RenderContext&)>& draw) {
+        const auto mon = in.monitor;
+        if (!in.fb || !g_pHyprRenderer || !mon)
+            return drawNothing(in);
+        const Box px{((box.x - mon->m_position.x) * mon->m_scale) - 1.0, ((box.y - mon->m_position.y) * mon->m_scale) - 1.0, (box.w * mon->m_scale) + 2.0,
+                     (box.h * mon->m_scale) + 2.0};
+        const Box drawn = outward(intersection(px, Box{0, 0, mon->m_transformedSize.x, mon->m_transformedSize.y}));
+        SScratch* sc    = scratchFor(mon);
+        if (!sc) {
+            if (!warnedNoBuffer)
+                gf::log(Log::WARN, "window transform: no free work buffer; window {:x} not drawn this frame", address);
+            warnedNoBuffer = true;
+            return drawNothing(in);
+        }
+        clearScratch(*sc, hasArea(drawn) ? drawn : Box{});
+        if (hasArea(drawn)) {
+            auto&                          ctx = gf::compat::currentContext();
+            const gf::compat::CCanvasScope canvas{ctx, sc->fb, CRegion{toCBox(drawn)}};
+            draw(ctx);
+            sc->dirty = toCBox(drawn);
+        }
+        return {.fb = sc->fb, .box = gf::compat::monitorPixels(mon)};
+    }
+
     Output drawNothing(const Input& in) {
         if (!in.fb || !g_pHyprRenderer)
             return {.fb = in.fb, .box = in.box};

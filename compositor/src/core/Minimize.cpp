@@ -1,5 +1,7 @@
 #include "Minimize.hpp"
 
+#include "Within.hpp"
+
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -233,6 +235,8 @@ namespace gf::minimize {
     std::optional<Effect> parseEffect(std::string_view key, std::string_view value) {
         if (key != kConfigMinimizeEffect)
             return std::nullopt;
+        if (value == "drop")
+            return Effect::Drop;
         if (value == "fold" || value == "funnel") // "funnel": the retired default an older shell still sends (one release)
             return Effect::Fold;
         if (value == "shrink")
@@ -272,10 +276,10 @@ namespace gf::minimize {
     Box fitFrame(const Box& frame, const Box& usable, double titlebarHeight) {
         if (!isFinite(frame) || !isFinite(usable) || !std::isfinite(titlebarHeight) || usable.w < 1.0 || usable.h - titlebarHeight < 1.0)
             return frame;
-        const double w    = std::clamp(frame.w, 1.0, usable.w);
-        const double h    = std::clamp(frame.h, 1.0, usable.h - titlebarHeight);
+        const double w    = within(frame.w, 1.0, usable.w);
+        const double h    = within(frame.h, 1.0, usable.h - titlebarHeight);
         const double minY = usable.y + titlebarHeight;
-        return Box{std::clamp(frame.x, usable.x, usable.x + usable.w - w), std::clamp(frame.y, minY, usable.y + usable.h - h), w, h};
+        return Box{within(frame.x, usable.x, usable.x + usable.w - w), within(frame.y, minY, usable.y + usable.h - h), w, h};
     }
 
     namespace {

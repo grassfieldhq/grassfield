@@ -15,7 +15,6 @@ AppMenu 1.0 AppMenu.qml
 TrayMenu 1.0 TrayMenu.qml
 NowPlayingPopover 1.0 NowPlayingPopover.qml
 OngoingPopover 1.0 OngoingPopover.qml
-CallControls 1.0 CallControls.qml
 VolumeMenu 1.0 VolumeMenu.qml
 NetworkMenu 1.0 NetworkMenu.qml
 BatteryMenu 1.0 BatteryMenu.qml
@@ -23,7 +22,6 @@ QuickSettings 1.0 QuickSettings.qml
 DockMenu 1.0 DockMenu.qml
 ExclusiveSurfaces 1.0 ExclusiveSurfaces.qml
 ExitCover 1.0 ExitCover.qml
-StackItemArea 1.0 StackItemArea.qml
 StackPopup 1.0 StackPopup.qml
 TilingPopover 1.0 TilingPopover.qml
 TilingSuggestions 1.0 TilingSuggestions.qml

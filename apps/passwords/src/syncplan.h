@@ -134,6 +134,7 @@ private:
     bool isThere(const QString &uuid) const;
     QString accountOf(const FileLogin &login) const;
     static bool isLater(const FileLogin &a, const FileLogin &b);
+    QString newestFor(const Here &here) const;
     QByteArray asInFile(Here &here, const QByteArray &secret);
     void meet(Here &here, const QByteArray &secret);
     void edit(kdbx::Node &entry, const Entry &item, const QByteArray &secret, qint64 when);
@@ -154,6 +155,7 @@ private:
     QMap<QString, QString> m_newest; // name -> the entry that stands for all that have it
     QHash<QString, kdbx::Place> m_places; // every entry, those of the recycle bin too
     QHash<QString, qint64> m_gone; // what the file said was deleted, when it came
+    QSet<QString> m_left; // the entries whose login has another name here, which the file does not know yet
     QSet<QString> m_several; // the names that are more than one account of a site
     QMultiHash<QString, Pair> m_begun; // by entry, and by item; more than one when several runs did not end
     QSet<qint64> m_added; // the dates of those whose login was to be a new one

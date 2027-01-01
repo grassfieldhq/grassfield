@@ -80,6 +80,9 @@ namespace gf {
         bool                               luaTilePopoverRegistered   = false;
         bool                               luaMoveToRegistered        = false;
         bool                               luaGroupFrontRegistered    = false;
+        bool                               luaGroupMoveRegistered     = false;
+        bool                               luaGroupFormRegistered     = false;
+        bool                               luaGroupJoinRegistered     = false;
         bool                               luaSplitRegistered         = false;
         bool                               luaUnsplitRegistered       = false;
         bool                               luaWindowSizeRegistered    = false;
@@ -91,6 +94,7 @@ namespace gf {
         bool                               luaSettleRegistered         = false;
         bool                               luaMonitorsReapplyRegistered = false;
         bool                               luaCapturePointerRegistered  = false;
+        bool                               luaHomesRegistered           = false;
         bool                               luaSproutRegistered          = false;
 
         // Settings pushed by the shell (hl.plugin.grassfield.config).

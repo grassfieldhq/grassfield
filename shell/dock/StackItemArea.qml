@@ -9,8 +9,14 @@ import Grassfield.Ui
 MouseArea {
     id: root
 
-    // The item's file: URI.
+    // The item's file: URI (several, a line each: they are taken together).
     property string uri: ""
+    // false in the menu bar's capsule (HeldFilesRow), which is no panel of the overlay: nothing leaves for the drag.
+    property bool inOverlay: true
+    // The drag runs, from the picture's grab to where it ended.
+    property bool out: false
+    // The drag ended where they were wanted.
+    signal taken
     // The item's icon, the picture that follows the pointer.
     property Item picture: null
 
@@ -24,7 +30,7 @@ MouseArea {
         enabled: root.uri !== ""
         onActiveChanged: {
             if (!active) {
-                if (!Popups.dragOut)
+                if (!root.inOverlay || !Popups.dragOut)
                     proxy.Drag.active = false;
                 return;
             }
@@ -36,7 +42,9 @@ MouseArea {
                 proxy.Drag.imageSource = result.url;
                 proxy.Drag.hotSpot = Qt.point(root.picture.width / 2, root.picture.height / 2);
                 proxy.Drag.mimeData = {"text/uri-list": root.uri + "\r\n"};
-                Popups.dragOut = true;
+                if (root.inOverlay)
+                    Popups.dragOut = true;
+                root.out = true;
                 proxy.Drag.active = true;
             });
         }
@@ -49,6 +57,12 @@ MouseArea {
         Drag.dragType: Drag.Automatic
         Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
         Drag.proposedAction: Qt.CopyAction
-        Drag.onDragFinished: Popups.endDragOut()
+        Drag.onDragFinished: action => {
+            if (root.inOverlay)
+                Popups.endDragOut();
+            root.out = false;
+            if (action !== Qt.IgnoreAction)
+                root.taken();
+        }
     }
 }

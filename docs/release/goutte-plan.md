@@ -1,9 +1,9 @@
 # Le plan de la goutte
 
-**Une proposition, demandée par le propriétaire le 31 décembre 2026 (Q-190).** Il veut trois choses dans un seul plan : l'effet de goutte pour les apps du
+**Demandé par le propriétaire le 31 décembre 2026 (Q-190), pour la rc24 (Q-191).** Il veut trois choses dans un seul plan : l'effet de goutte pour les apps du
 Dock, à l'ouverture et à la fermeture ; les fenêtres qui se tiennent en groupe ; et une capsule « En cours » qui en montre plus. **La goutte leur est réservée** : le même jour, il
-a écarté les menus et tout ce qui s'ouvre ailleurs, où ce serait trop. Rien n'est construit. Tant que le propriétaire n'a pas choisi le moment, Q-163 vaut : c'est pour après la 1.0.
-Les règles restent celles du cahier ; le § 5 dit celles qu'il faudra changer.
+a écarté les menus et tout ce qui s'ouvre ailleurs, où ce serait trop. La rc23 ne porte que des corrections ; ce chantier est seul dans la rc24, une exception à Q-163.
+Les règles sont dans le cahier ; le § 5 dit celles qui changent.
 
 Deux vidéos montrent l'habitude que le propriétaire aime, sur d'autres systèmes : des fenêtres qui se rejoignent comme deux gouttes, et une île en haut de l'écran. On en garde
 **quoi**, jamais **comment**. La maquette « La goutte de Brume » montre notre forme.
@@ -30,8 +30,10 @@ Sans source visible, il n'y a pas de goutte, comme aujourd'hui (Q-54) : une fen�
 Le socle existe : les fenêtres rangées ensemble (`docs/specs/tiling.md` TL29), leur bord commun (TL30) et les Plateaux.
 
 - Deux fenêtres qu'on rapproche se rejoignent par un pont de Brume, le temps de se joindre, puis partagent une hauteur et un bord. On les sépare en tirant sur l'une.
-- Le groupe se réduit en une seule goutte et une seule vignette ; il revient entier.
-- On peut garder un groupe, lui donner un nom et l'ouvrir d'un geste.
+- Au-dessus du groupe, un petit onglet : une poignée pour tout déplacer, « Enregistrer… », la disposition (colonnes, fenêtre principale et
+  colonne, grille) et la réduction.
+- Réduire le groupe envoie chaque fenêtre dans l'icône de son app, l'une après l'autre ; il revient entier.
+- On peut garder un groupe dans une mise en place, et il se rejoint quand on l'ouvre.
 
 ## 4. La capsule « En cours », élargie
 
@@ -70,8 +72,9 @@ L'effet ne coûte rien à la personne : il n'attend pas et ne fait pas attendre.
 - **350 ms au plus à l'ouverture**, et on peut l'interrompre : un geste contraire repart de là où elle en est.
 - **Une seule forme calculée à la fois**, par la carte graphique, dans la zone du mouvement et jamais sur tout l'écran. Rien ne tourne au repos (P1).
 - **Le flou est déjà prêt** : la goutte réutilise celui du fond et ne le recalcule pas à chaque image.
-- **Si deux images de suite sont en retard**, la goutte saute à sa fin. Elle ne traîne jamais.
-- **Batterie et économie d'énergie** : le même geste, avec le pont plus simple. Le seuil est le même que sur secteur (Q-164).
+- **Si deux images de suite prennent 50 ms ou plus** (moins de 20 par seconde), la goutte saute à sa fin. Elle ne traîne jamais. Une seule image en retard,
+  fréquente quand une app démarre, ne se voit pas.
+- **Batterie et économie d’énergie** : le même geste, sans le fil. Le seuil est le même que sur secteur (Q-164).
 - **Réduire les animations** : un fondu de 100 ms au plus. **Réduire la transparence** : une forme pleine.
 
 ## 7. Les étapes

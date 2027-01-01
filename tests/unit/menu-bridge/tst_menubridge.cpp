@@ -2146,6 +2146,13 @@ TEST(Diagnostics, CodeMatchesTheVersionedXml) {
     EXPECT_TRUE(xml.contains(QStringLiteral("org.grassfield.MenuBridge1")));
 }
 
+// Under -fsanitize=address, freed memory is filled: Qt is not built with the checker, which therefore does not see Qt read a text of ours
+// after its end. Filled, such a text says nothing, and the test that needs it fails each time (tst_pictures.cpp, the 257th picture)
+// instead of now and then.
+extern "C" const char* __asan_default_options() {
+    return "max_free_fill_size=4096";
+}
+
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
     ::testing::InitGoogleTest(&argc, argv);
