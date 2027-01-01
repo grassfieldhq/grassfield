@@ -33,6 +33,7 @@
 #include <atomic>
 #include <QTest>
 
+#include <algorithm>
 #include <functional>
 
 using namespace grassfield::portal;
@@ -56,6 +57,7 @@ public:
     QVariantMap answer;
     bool hold = false; // keep the call open (until a Close)
     QDBusMessage held;
+    QList<QDBusMessage> everyHeld;
     QDBusConnection *bus = nullptr;
 
 public Q_SLOTS:
@@ -66,6 +68,7 @@ public Q_SLOTS:
         if (hold) {
             message.setDelayedReply(true);
             held = message;
+            everyHeld << message;
             return 0;
         }
         results = answer;
@@ -164,6 +167,9 @@ protected:
 
     void TearDown() override
     {
+        // No test ends on a call nobody answered (tst_print.cpp, TearDown).
+        EXPECT_TRUE(waitFor([&] { return std::all_of(sent.cbegin(), sent.cend(), [](const auto &reply) { return reply->done; }); }))
+            << "a call the test made was never answered";
         backendBus->unregisterService(QString::fromLatin1(kService));
         gtkBus->unregisterService(QString::fromLatin1(kFakeGtk));
         // QtDBus closes a connection on a thread of its own and still reaches for what is registered on it: the double leaves first.
@@ -182,6 +188,7 @@ protected:
         m << QVariant::fromValue(QDBusObjectPath(handle)) << QStringLiteral("org.example.App") << QStringLiteral("wayland:token") << title
           << options;
         auto reply = std::make_shared<Reply>();
+        sent.append(reply);
         auto *w = new QDBusPendingCallWatcher(frontendBus->asyncCall(m, std::numeric_limits<int>::max()));
         QObject::connect(w, &QDBusPendingCallWatcher::finished, w, [reply](QDBusPendingCallWatcher *watcher) {
             watcher->deleteLater();
@@ -218,6 +225,8 @@ protected:
     FakeGtk gtk;
     QList<QPair<int, QVariantMap>> opened;
     QList<int> closed;
+    // The answers of the calls made with call().
+    QList<std::shared_ptr<Reply>> sent;
 };
 
 QList<Filter> filters()
@@ -699,6 +708,12 @@ TEST_F(FileChooserTest, RequestsAreBounded)
     ASSERT_TRUE(waitFor([&] { return again->done; }));
     EXPECT_EQ(again->response, 2u);
     EXPECT_FALSE(replies.first()->done);
+    // The sixteen end, whether their panel is still waited for or x-d-p-gtk has them already (a loaded machine).
+    gtk.hold = false;
+    for (const auto &panel : std::as_const(opened))
+        chooser->answer(panel.first, 1);
+    for (const QDBusMessage &message : std::as_const(gtk.everyHeld))
+        gtkBus->send(message.createReply(QVariantList{QVariant::fromValue(1u), QVariantMap()}));
 }
 
 TEST_F(FileChooserTest, IdleOnlyWithoutRequests)
