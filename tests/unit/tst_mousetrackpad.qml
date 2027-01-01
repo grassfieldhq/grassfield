@@ -214,6 +214,9 @@ TestCase {
         const cards = find(pad, i => i.cardWidth !== undefined);
         compare(cards.mapToItem(pad, 0, 0).x, padClicks.mapToItem(pad, 0, 0).x);
         fuzzyCompare(2 * cards.cardWidth + Tokens.settingsGestureCardGap, padClicks.width, 0.01);
+        // They start where every pane's first group does, under the heading (audit of January 2027, VQ-021: 12 px closer).
+        compare(cards.mapToItem(pad.contentItem, 0, 0).y, pad.groupsTop);
+        verify(!cards.children.some(c => c.visible && c.y < 0), "nothing drawn above its own top");
     }
 
     // The gesture's picture plays a few times, then rests: nothing is drawn on a page left open (report of 2026-12-28).

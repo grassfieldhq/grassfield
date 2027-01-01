@@ -2112,15 +2112,15 @@ QtObject {
     readonly property int settingsInputReloadMs: 500
     // Keyboard Shortcuts...: how long the field waits for the new keys before it gives up, ms, so that the session's own shortcuts are never left aside for long; no person's hold or search for a key takes more [ref: docs/cahier-des-charges.md; docs/decisions/ADR-0079-custom-layouts-and-built-in-tools.md; docs/specs/shortcuts.md § Functional requirements]
     readonly property int settingsChordRecordMs: 10000
-    // Mouse and Trackpad: the two cards at the pane's top, 142 tall (window 52-194) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
+    // Mouse and Trackpad: the two cards, 142 tall [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureCardHeight: 142
     // the device card and the gesture's picture 10 apart [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureCardGap: 10
     // the picture role (docs/design-system.md section 6.1): a gesture's small picture [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsGesturePreviewRadius: radiusControl
-    // the tabs' top 158 below the pane's top (window 210) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
+    // the tabs' top, px below the cards' top: the cards (142) and a gap of the scale (16) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureTabsY: 158
-    // the first group's top 200 below the pane's top (window 252), 18 under the tabs [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
+    // the first group's top, px below the cards' top: 18 under the tabs [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureFirstGroupY: 200
     // estimate: a pane without tabs (Grassfield's Mouse) puts its first group where the tabs would be [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureNoTabsGroupY: 158
