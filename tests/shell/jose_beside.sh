@@ -81,7 +81,7 @@ PY
 desc="3 Replace writes what is on the screen, the word that was put back included, with the space that stood after it"
 check test "$(cat "$tmp/clip/replaced" 2>/dev/null; echo .)" = "Salut, j’arrive en retar ."
 desc="4 the place is asked once for each time she comes, and only then"
-check bash -c '[[ $(sort "$1/places" | uniq -c | tr -s " " | tr "\n" ";") == " 4 activewindow -j; 5 cursorpos -j;" ]]' - "$tmp/clip"
+check bash -c '[[ $(sort "$1/places" | uniq -c | tr -s " " | tr "\n" ";") == " 5 activewindow -j; 5 cursorpos -j;" ]]' - "$tmp/clip"
 desc="5 the proxy, any other place and the company saw nothing"
 check bash -c '[[ -s $1 && ! -e $2 ]] && ! grep -qE "\"at\": \"(proxy|elsewhere)\"" "$1"' - "$tmp/seen" "$tmp/clip/left"
 desc="6 nothing that was selected is in the shell's log"

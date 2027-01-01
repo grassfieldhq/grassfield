@@ -217,6 +217,9 @@ ShellRoot {
             named("capsule_explain").clicked();
             check("she thinks, and the line says it", Jose.near.asked === "explain" && Jose.waiting && named("besideLine").waiting && named("besideCapsule").doing === "waiting");
             when("the answer", () => !Jose.waiting, () => {
+                check("which text it is about: " + said("besideAbout"), named("besideAbout").visible && said("besideAbout") === Jose.near.given.start && said("besideAbout").length > 8);
+                Jose.near = Object.assign({}, Jose.near, {writes: null});
+                check("what explains a text does not take its place", !Jose.last.replaces);
                 check("the answer stands under the button that asked: " + Jose.last.text, Jose.last.state === "done" && named("capsule_explain").chosen && named("besideAnswer").visible && named("besideCopy").visible);
                 check("nothing to put in the place of the text without a window to write in: " + Jose.last.actions.map(a => a.id), Jose.last.actions.map(a => a.id).join() === "copy");
                 shoot("explain", () => {
@@ -280,8 +283,16 @@ ShellRoot {
     function corrected(): void {
         Jose.askBeside("paint", 1, 2, 3, true);
         check("an app asks what she knows, and nothing else", Jose.shownAs === "");
+        // Something waits in her panel.
+        Jose.draft = "half a question";
+        Jose.given = {kind: "given", near: false, from: "x", text: "Another text", name: "Selected text", words: 2, start: "Another text"};
+        const waiting = Jose.given;
         Jose.askBeside("correct", 40, 120, 90, true);
         when("the capsule", () => Jose.beside, () => {
+            check("and it is the same one, never read again", Jose.given === waiting && !Jose.lent);
+            check("what waits in her panel waits there still: " + JSON.stringify([Jose.draft, Jose.given]), Jose.draft === "half a question" && Jose.given?.text === "Another text" && Jose.last.given.text !== "Another text");
+            Jose.draft = "";
+            Jose.given = null;
             check("where the one of the app was: " + [Popups.anchorX, Popups.anchorY], Popups.anchorX === 140 && Popups.anchorY === 170 - Tokens.spacingXs);
             check("it is asked at once, and the keys are on no button: " + Jose.near.asked, Jose.near.asked === "correct" && Jose.waiting && !named("capsule_correct").activeFocus);
             check("a text that can be written in is corrected, not explained", Jose.near.actions.map(a => a.id).join() === "correct,soften");
@@ -356,8 +367,26 @@ ShellRoot {
                 Jose.press();
                 check("and her panel opens as the key goes down", Jose.open);
                 Jose.release();
-                when("the text", () => Jose.given !== null, finish);
+                when("the text", () => Jose.given !== null, () => {
+                    Popups.close();
+                    passwords();
+                });
             });
         }));
+    }
+
+    // The app turns out to be a password manager once she is there: she goes, and the text with her.
+    function passwords(): void {
+        Clipboard.protectedClasses = ["org.keepassxc.KeePassXC"];
+        select("moon42", () => {
+            Jose.clear();
+            Jose.askBeside("explain", 40, 120, 90, false);
+            when("the capsule", () => Jose.beside, () => {
+                Jose.near = Object.assign({}, Jose.near, {given: Object.assign({}, Jose.near.given, {from: ""})});
+                Jose.frontAppId = "org.keepassxc.KeePassXC";
+                check("nothing of it stays: " + JSON.stringify([Jose.near, Jose.last, Jose.given]), Jose.near === null && Jose.last === null && Jose.given === null && !Jose.beside && !Jose.waiting);
+                finish();
+            });
+        });
     }
 }

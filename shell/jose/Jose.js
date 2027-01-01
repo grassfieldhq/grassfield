@@ -20,24 +20,37 @@ const ROOMS = [4096, 8192, 16384, 32768];
 // The apps whose texts are the person's own affairs: they go to no service (Q-184, ADR-0123 D-2).
 const OWN_APPS = ["org.grassfield.Memos", "org.grassfield.Messages"];
 
+// "%1, by “%2”" with both at once: `.arg(a).arg(b)` would read the "%2" that a name or a title holds.
+function fill(pattern, values) {
+    return pattern.replace(/%([1-9])/g, (mark, n) => values[n - 1] ?? mark);
+}
+
 // An exchange: {asked (as it was typed), given ({name, words, text, passages (Passages.choose, for a file)}, null for none), act (its actions were asked, not an answer), alone (a text
 // command: nothing said before goes with it), to (a service, "" for this computer), at (the destination, Models.js), state ("waiting", "review", "done", "failed"),
 // text, message, actions, sent (what a later question carries of it), quotesTitle, quotes (the passages under an answer), command (what the answer says to type)}.
 
 // What was said before that goes to `at` with a new question: [{asked, answered}], oldest first. Only whole answers of that very destination: a conversation held on this
-// computer does not leave it because the next question is for a service. A list of actions is not a part of it.
-function carried(exchanges, at) {
+// computer does not leave it because the next question is for a service. A list of actions is not a part of it; nor is what she answered with something that the person made her forget since (`forgotAt`).
+function carried(exchanges, at, forgotAt) {
+    return _carried(exchanges, at, forgotAt ?? 0)
+        // The numbers of the passages it cites mean nothing beside those of another question.
+        .map(e => ({asked: e.sent, answered: e.given !== null && e.given.passages ? e.text.replace(/\s*\[\d{1,3}(?:\s*[,;]\s*\d{1,3})*\]/g, "") : e.text}));
+}
+// Whether something she keeps is in what goes along: what is answered with it knows it too.
+function knew(exchanges, at, forgotAt) {
+    return _carried(exchanges, at, forgotAt ?? 0).some(e => e.knew === true);
+}
+function _carried(exchanges, at, forgotAt) {
     const out = [];
     let chars = 0;
     for (let i = exchanges.length - 1; i >= 0 && out.length < MAX_TURNS; i--) {
         const e = exchanges[i];
-        if (e === null || e.act || e.at !== at || e.state !== "done" || e.text === "" || !e.sent)
+        if (e === null || e.act || e.at !== at || e.state !== "done" || e.text === "" || !e.sent || e.knew === true && e.began <= forgotAt)
             continue;
         chars += e.sent.length + e.text.length;
         if (chars > MAX_CHARS)
             break;
-        // The numbers of the passages it cites mean nothing beside those of another question.
-        out.unshift({asked: e.sent, answered: e.given !== null && e.given.passages ? e.text.replace(/\s*\[\d{1,3}(?:\s*[,;]\s*\d{1,3})*\]/g, "") : e.text});
+        out.unshift(e);
     }
     return out;
 }
@@ -110,6 +123,12 @@ function commands(text, locale, terminal) {
 
 // What an app can ask of a selection, by the buttons of its capsule.
 const BESIDE = ["explain", "translate", "correct", "soften"];
+
+// Whether an answer beside a text can take its place, before Copy: the text written better, where nothing says that it cannot be written in (`writes` is false); a translation only where it can. What
+// explains a text never does.
+function replaces(what, writes) {
+    return what === "correct" || what === "soften" ? writes !== false : what === "translate" && writes === true;
+}
 // From that many words on, a text is summed up rather than explained.
 const LONG_WORDS = 80;
 
@@ -191,12 +210,23 @@ function oneLine(text) {
 
 // The longest first line that is drawn as the heading of an answer.
 const MAX_LEAD = 72;
+// The blocks that are drawn one by one.
+const MAX_BLOCKS = 120;
+// The rows of tables that an answer draws, all together: a longer table stays as it was written.
+const MAX_ROWS = 60;
 
 // An answer as it is drawn: {lead, blocks: [{mark, text}]}, `mark` the sign of a list ("•", "1.") or "". A short first line, with more after it, is the heading when there is none (`lead`). Nothing is left out and nothing is added.
 function parts(lead, text) {
     const blocks = [];
     let open = false;
-    for (const line of String(text).split("\n")) {
+    const lines = String(text).split("\n");
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        // (a list without an end: what is left is one text, or every piece that comes would be drawn a thousand times)
+        if (blocks.length === MAX_BLOCKS) {
+            blocks.push({mark: "", text: lines.slice(i).join("\n").trim()});
+            break;
+        }
         const item = /^\s*([•\-*–]|\d{1,2}[.)])\s+(\S.*)$/.exec(line);
         if (line.trim() === "") {
             open = false;
@@ -230,7 +260,9 @@ const NUMBER = "[+-]?\\d{1,3}(?:[ \u00a0\u202f.,']\\d{3})+(?:[.,]\\d{1,2})?|[+-]
 const UNIT = "[\u20ac$\u00a3\u20a6\u20b5\u00a5%]|FCFA|F ?CFA|XAF|XOF|EUR|USD|GBP|NGN|CHF|kg|km|cm|mm|m\u00b2|m2|ml|cl|Go|Mo|GB|MB|TB|kWh|min|minutes?|g|m|l|L";
 const AMOUNT = new RegExp("^(?:([\u20ac$\u00a3\u20a6\u20b5\u00a5]) ?)?(" + NUMBER + ")(?:[ \u00a0\u202f]?(" + UNIT + "))?$");
 
-// "13 500", "13,500", "1.234,50" and "12.5" as numbers. Where one sign stands before three digits alone, they are thousands.
+const MONEY = /^(?:[\u20ac$\u00a3\u20a6\u20b5\u00a5]|fcfa|xaf|xof|eur|usd|gbp|ngn|chf)$/;
+
+// "13 500", "13,500", "1.234,50" and "12.5" as numbers. Where one sign stands before three digits alone, they are thousands (`_settled` looks at the others first).
 function _number(text) {
     let s = text.replace(/[ \u00a0\u202f']/g, "");
     const dot = s.lastIndexOf("."), comma = s.lastIndexOf(","), last = Math.max(dot, comma);
@@ -248,7 +280,23 @@ function _amount(text) {
         return null;
     const unit = (m[1] ?? m[3] ?? "").toLowerCase().replace("f cfa", "fcfa").replace(/^minutes?$/, "min").replace("m2", "m\u00b2");
     const value = _number(m[2]);
-    return isFinite(value) ? {value: value, unit: unit, sign: m[1] ?? m[3] ?? "", text: text.trim()} : null;
+    return isFinite(value) ? {value: value, unit: unit, sign: m[1] ?? m[3] ?? "", text: text.trim(), number: m[2].replace(/[ \u00a0\u202f']/g, "")} : null;
+}
+
+// "1.500 kg" is one kilo and a half, or a tonne and a half: the other numbers of the list say which, and money has no thousandths. The entries with their values, null when nothing says it: then nothing is
+// compared and nothing is added up.
+function _settled(entries) {
+    const numbers = entries.map(e => e.amount.number);
+    const unclear = numbers.map(n => /^[+-]?[1-9]\d{0,2}([.,])\d{3}$/.exec(n)?.[1] ?? "");
+    const marks = unclear.filter((m, i) => m !== "" && unclear.indexOf(m) === i);
+    if (marks.length === 0)
+        return entries;
+    const mark = marks[0], other = mark === "." ? "," : ".";
+    const ends = (n, sign) => n.lastIndexOf(sign) > n.lastIndexOf(sign === "." ? "," : ".") && n.split(sign).length === 2 && !new RegExp("^[+-]?[1-9]\\d{0,2}\\" + sign + "\\d{3}$").test(n);
+    const decimal = numbers.some(n => ends(n, mark)), thousands = numbers.some(n => ends(n, other) || n.split(mark).length > 2);
+    if (marks.length > 1 || decimal && thousands || !decimal && !thousands && !MONEY.test(entries[0].amount.unit) || decimal && MONEY.test(entries[0].amount.unit))
+        return null;
+    return !decimal ? entries : entries.map((e, i) => unclear[i] === "" ? e : Object.assign({}, e, {amount: Object.assign({}, e.amount, {value: Number(numbers[i].replace(mark, "."))})}));
 }
 
 // One line: a name, then its amount at the end ("Cotton: 13 500 FCFA", "Cotton (3 m) \u2014 13 500 FCFA"); null otherwise.
@@ -264,12 +312,16 @@ function _entry(name, note, amount) {
 }
 
 // The entries of a list as a drawing: {rows: [{name, note, text, share (0 to 1, -1 for none), total, named (the heading speaks of it), minutes}], sum: "" | "right" | the sum of the lines, unit, before}; null when they are not amounts of one kind.
-function amounts(entries, lead) {
-    if (entries.length < MIN_AMOUNTS || entries.length > MAX_AMOUNTS || entries.some(e => e === null))
+function amounts(read, lead) {
+    if (read.length < MIN_AMOUNTS || read.length > MAX_AMOUNTS || read.some(e => e === null))
         return null;
-    const unit = entries[0].amount.unit, last = entries[entries.length - 1];
-    if (unit === "" || entries.some(e => e.amount.unit !== unit))
+    const unit = read[0].amount.unit;
+    if (unit === "" || read.some(e => e.amount.unit !== unit))
         return null;
+    const entries = _settled(read);
+    if (entries === null)
+        return null;
+    const last = entries[entries.length - 1];
     const totals = entries.filter(e => TOTAL.test(e.name));
     if (totals.length > 1 || totals.length === 1 && totals[0] !== last)
         return null;
@@ -293,22 +345,28 @@ function _cells(line) {
     return t.length > 2 && t.startsWith("|") && t.endsWith("|") ? t.slice(1, -1).split("|").map(c => c.replace(/\*\*|__|`/g, "").trim()) : null;
 }
 
-// A table: its amounts when its last column holds them, else its lines as rows [{title, cells: [[the head of its column, what it says]]}]; null when it is not one.
+// The line under the heads of a table.
+function _rule(line) {
+    return (_cells(line) ?? [""]).every(c => /^:?-{2,}:?$/.test(c));
+}
+
+// A table: its amounts with the heads of its columns ({head: [of the names, of the amounts]}) when it has a name and an amount on each line, else its lines as rows [{title, cells: [[the head of its
+// column, what it says]]}], where each thing keeps the head that says what it is; null when it is not one.
 function table(lines, lead) {
     const all = lines.map(_cells);
-    if (all.length < 3 || all.some(c => c === null || c.length !== all[0].length) || all[0].length < 2 || !all[1].every(c => /^:?-{2,}:?$/.test(c)))
+    if (all.length < 3 || all.some(c => c === null || c.length !== all[0].length) || all[0].length < 2 || !_rule(lines[1]))
         return null;
     const head = all[0], body = all.slice(2);
     // (a unit that stands once, in the head of its column: "Price (FCFA)")
     const unit = /\(([^()]+)\)$/.exec(head[head.length - 1]);
-    const figures = amounts(body.map(c => _entry(c[0], c.slice(1, -1).filter(x => x !== "").join(", "), c[c.length - 1])), lead)
-        ?? (unit !== null ? amounts(body.map(c => _entry(c[0], c.slice(1, -1).filter(x => x !== "").join(", "), c[c.length - 1] + " " + unit[1])), lead) : null);
-    return figures !== null ? {figures: figures} : {rows: body.map(c => ({title: c[0], cells: c.slice(1).map((x, i) => [head[i + 1], x]).filter(x => x[1] !== "")}))};
+    const figures = head.length > 2 ? null : amounts(body.map(c => _entry(c[0], "", c[1])), lead) ?? (unit !== null ? amounts(body.map(c => _entry(c[0], "", c[1] + " " + unit[1])), lead) : null);
+    return figures !== null ? {figures: Object.assign(figures, {head: head})} : {rows: body.map(c => ({title: c[0], cells: c.slice(1).map((x, i) => [head[i + 1], x]).filter(x => x[1] !== "")}))};
 }
 
 // The blocks of an answer (`parts`) with its amounts and its tables drawn, once it is whole: a block {mark, text} or {mark: "", text: "", figures} or {mark: "", text: "", rows}.
 function drawn(blocks, lead) {
     const out = [];
+    let room = MAX_ROWS;
     for (let i = 0; i < blocks.length; i++) {
         const b = blocks[i];
         if (b.mark !== "") {
@@ -334,13 +392,19 @@ function drawn(blocks, lead) {
             let end = at;
             while (end < lines.length && _cells(lines[end]) !== null)
                 end++;
-            const found = end - at >= 3 ? table(lines.slice(at, end), lead) : null;
-            if (found === null) {
+            // The lines in a row that have cells are read once: a table of them begins one line before its rule, and what is none is text, whole.
+            const rule = lines.slice(at, end).findIndex((l, i) => i > 0 && _rule(l)), from = rule > 0 ? at + rule - 1 : end;
+            const found = end - from >= 3 && end - from - 2 <= room ? table(lines.slice(from, end), lead) : null;
+            // (one at a time: a list made again for each line of a long answer takes seconds and gigabytes)
+            for (const upTo = found !== null ? from : Math.max(end, at + 1); at < upTo; at++)
                 text.push(lines[at]);
+            if (found === null) {
+                at--;
                 continue;
             }
             say();
             out.push(Object.assign({mark: "", text: ""}, found));
+            room -= end - from - 2;
             at = end - 1;
         }
         say();
@@ -361,10 +425,13 @@ function timed(asked) {
 function minutes(blocks) {
     const out = [];
     for (const b of blocks) {
-        const found = /(\d+ ?(?:-|\u2013|\u00e0|a|to|ou|or|et|and) ?)?\b(\d{1,3}) ?(?:minutes?|mins?|mn)\b/gi;
+        // (an hour before them is a part of the wait, and "7,5" is not 5)
+        const found = /(^|[^\d.,\/])(\d{1,3} ?(?:-|\u2013|\u00e0|a|to|ou|or|et|and) ?)?(?:(\d{1,2}) ?(?:h|hrs?|hours?|heures?)(?: (?:and|et))? ?)?(\d{1,3}) ?(?:minutes?|mins?|mn)\b/gi;
         for (let m = found.exec(b.text); m !== null; m = found.exec(b.text)) {
-            const n = Number(m[2]);
-            if (m[1] === undefined && n >= 1 && n <= 180 && !out.includes(n))
+            const n = 60 * Number(m[3] ?? 0) + Number(m[4]), before = b.text.slice(Math.max(0, m.index - 12), m.index + m[1].length);
+            // ("1 hr. 20 min", "1 hour + 20 minutes", "3:30 minutes", "20 \u2014 25 minutes": a part of something; "Step 2: 10 minutes" is whole)
+            const part = /(?:^|[^a-z])(?:h|hrs?|hours?|heures?)[^a-z\d\n]{0,4}(?:(?:a|to|ou|or|et|and|plus)[^a-z\d\n]{1,3})?$/i.test(before) || /\d *[^\w\s.:)\]]+ *$|\d:$/.test(before);
+            if (m[2] === undefined && n >= 1 && n <= 180 && !part && !out.includes(n))
                 out.push(n);
         }
     }

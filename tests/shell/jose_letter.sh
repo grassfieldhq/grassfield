@@ -48,7 +48,7 @@ check python3 -I - "$tmp/told" <<'PY'
 import json, sys
 told = [json.loads(line) for line in open(sys.argv[1], encoding="utf-8")]
 wrote = [(m["device"], m["number"], m["text"]) for m in told if m["type"] == "write"]
-want = [("0123456789abcdef0123456789abcdef", "699 12 34 56", "Ten minutes late"), ("AA:BB:CC:DD:EE:10", "kofi@example.org", "silent"), ("AA:BB:CC:DD:EE:10", "kofi@example.org", "gone")]
+want = [("0123456789abcdef0123456789abcdef", "699 12 34 56", "Ten minutes late"), ("AA:BB:CC:DD:EE:10", "kofi@example.org", "silent"), ("AA:BB:CC:DD:EE:10", "kofi@example.org", "gone"), ("AA:BB:CC:DD:EE:10", "kofi@example.org", "It is slow")]
 if wrote != want:
     sys.exit("wrote: %r" % wrote)
 PY

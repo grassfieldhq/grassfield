@@ -4,6 +4,7 @@ import qs.services
 import QtQuick
 import Grassfield.Ui
 import "../notifications/CountdownsLogic.js" as Hours
+import "Jose.js" as Logic
 import "../platform/Ongoing.js" as Ongoing
 
 // The drawing under the heading of an answer (Known.qml gives it; ADR-0127 D-2, docs/design-system.md section 12.30): things in rows, a timer that runs, the appearance, the weather, a day. Each shows the thing itself, so what changes
@@ -58,6 +59,8 @@ Rectangle {
         id: line
 
         property var entry: null
+        // To whom something goes: all of it, however long.
+        property bool whole: false
         property bool first: false
         readonly property string state_: line.entry?.state ?? ""
         readonly property string picture: line.entry?.app ? ThemeIcons.appIcon(Apps.lookup(line.entry.app)?.icon ?? "", "") : ""
@@ -108,7 +111,7 @@ Rectangle {
             Words {
                 width: parent.width
                 text: line.entry?.title ?? ""
-                maximumLineCount: 2
+                maximumLineCount: line.whole ? 1000 : 2
                 elide: Text.ElideRight
                 font.weight: Tokens.typographyTitleWeight
                 color: line.state_ === "undone" ? Appearance.colors.textSecondary : Appearance.colors.text
@@ -120,20 +123,21 @@ Rectangle {
                 visible: text !== ""
                 small: true
                 quiet: true
-                maximumLineCount: 2
+                maximumLineCount: line.whole ? 1000 : 2
                 elide: Text.ElideRight
                 text: line.entry?.detail ?? ""
                 Accessible.ignored: true
             }
         }
 
-        Button {
+        Outward {
             id: button
+            outward: (line.entry?.button?.id ?? "").startsWith("call:")
+            byReturn: true
             anchors.right: parent.right
             anchors.rightMargin: Tokens.spacingMd
             anchors.verticalCenter: parent.verticalCenter
             visible: (line.entry?.button ?? null) !== null
-            push: true
             text: line.entry?.button?.text ?? ""
             Accessible.description: line.entry?.title ?? ""
             onClicked: root.pressed(line.entry.button.id)
@@ -247,22 +251,25 @@ Rectangle {
             readonly property string words: mail.entry?.text ?? ""
             readonly property bool open: mail.entry !== null && Letter.open(mail.number)
             readonly property string phone: mail.entry?.to.phone ?? ""
-            readonly property string told: ({sending: qsTr("Sending…"), sent: qsTr("Handed to “%1”, which sends it.").arg(mail.phone), dropped: qsTr("Nothing was sent."),
-                unknown: qsTr("“%1” is not connected any more. Nothing was sent.").arg(mail.phone), invalid: qsTr("“%1” cannot send this.").arg(mail.phone),
-                failed: qsTr("“%1” did not say that it took it. Look in Messages before you send it again.").arg(mail.phone)})[mail.entry?.phase ?? ""] ?? ""
+            readonly property string told: mail.entry === null ? "" : Letter.told(mail.number)
 
             topPadding: Tokens.spacingXs
             bottomPadding: Tokens.spacingMd
             spacing: Tokens.spacingSm
             onToldChanged: if (mail.told !== "")
                 root.Accessible.announce(mail.told)
-            // To somebody, without a word yet: the words are what is missing.
-            Component.onCompleted: if (mail.open && mail.words === "")
-                field.focusField(Qt.OtherFocusReason)
+            // To somebody, without a word yet: the words are what is missing. Once: a card that is built again takes the keyboard from nobody.
+            Component.onCompleted: {
+                if (mail.open && mail.words === "" && !mail.entry.met)
+                    field.focusField(Qt.OtherFocusReason);
+                if (mail.entry !== null)
+                    Letter.change(mail.number, {met: true});
+            }
 
             Row_ {
                 width: root.width
                 first: true
+                whole: true
                 entry: ({app: "org.grassfield.Messages", icon: "message", title: root.card?.name ?? "", detail: root.card?.number ?? ""})
             }
 
@@ -321,16 +328,12 @@ Rectangle {
                     }
 
                     // (Return is for the default button of a surface: nobody sends a message by it)
-                    Button {
-                        id: go
+                    Outward {
                         objectName: "joseLetterSend"
-                        push: true
                         primary: true
-                        enabled: field.text.trim() !== ""
+                        ready: field.text.trim() !== ""
                         text: qsTr("Send")
-                        Accessible.description: qsTr("To %1, by “%2”", "a person; the phone that sends the message").arg(root.card?.name ?? "").arg(mail.phone)
-                        Keys.onReturnPressed: event => event.accepted = true
-                        Keys.onEnterPressed: event => event.accepted = true
+                        Accessible.description: Logic.fill(qsTr("To %1, by “%2”", "a person; the phone that sends the message"), [root.card?.name ?? "", mail.phone])
                         onClicked: Letter.send(mail.number)
                     }
                 }
@@ -502,7 +505,7 @@ Rectangle {
                             elide: Text.ElideRight
                             maximumLineCount: 1
                             font.weight: one.modelData.on ? Tokens.typographyTitleWeight : Tokens.typographyMenuWeight
-                            text: qsTr("%1: %2", "a day; its weather").arg(one.modelData.title).arg(one.modelData.name)
+                            text: Logic.fill(qsTr("%1: %2", "a day; its weather"), [one.modelData.title, one.modelData.name])
                         }
                         Words {
                             id: temps

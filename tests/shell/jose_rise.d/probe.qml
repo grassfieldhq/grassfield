@@ -5,6 +5,7 @@ import Grassfield.Ui
 import Quickshell
 import qs.jose
 import qs.notifications
+import qs.platform
 import qs.search
 import qs.services
 
@@ -242,7 +243,7 @@ ShellRoot {
                 check("nothing is asked before Return", !Jose.riseDone && Jose.last.asked !== "What is a lake" && shown("riseAsks"));
                 named("riseField").accepted();
                 check("the Return the tool ends with sends nothing", Jose.rises && !Jose.open);
-                shoot("asks", () => after(Tokens.searchDictationRestMs + 50, () => {
+                shoot("asks", () => after(Tokens.panelAlertArmMs + 50, () => {
                     named("riseField").accepted();
                     check("the person's own goes on in her panel", Jose.open && !Jose.rises && Jose.last.asked === "What is a lake" && Jose.last.state === "waiting");
                     when("its answer", () => !Jose.waiting, () => {
@@ -258,9 +259,74 @@ ShellRoot {
     function escapes(): void {
         Jose.release();
         named("riseField").editor.insert(0, "S");
-        Jose.giveUp();
+        typist.keyClick(Qt.Key_Escape);
         check("Escape takes her and the words away", !Jose.rises && Jose.draft === "" && Jose.voice.phase !== "listening");
-        when("the microphone to be closed", () => Jose.voice.phase === "", () => hold(silent));
+        // What the tool still writes, and its Return, reach neither the window behind nor her panel.
+        check("the keyboard is kept until the tool has ended", Jose.riseHolds && Jose.riseGuards && FocusReturn.anyOpen() && root.rise.present);
+        for (const key of ["r", "m", Qt.Key_Return])
+            typist.keyClick(key);
+        check("and its words are nobody's: " + Jose.draft, Jose.draft === "" && named("riseField").text === "");
+        when("the microphone to be closed", () => Jose.voice.phase === "", () => when("the keyboard to go back", () => !Jose.riseHolds, () => {
+            check("to the window", !FocusReturn.anyOpen());
+            hold(elsewhere);
+        }));
+    }
+
+    // A press anywhere else; once more, and the keyboard is the window's whatever the tool does.
+    function elsewhere(): void {
+        const ground = loader;
+        typist.mouseClick(ground, 4, 4);
+        check("a press elsewhere sends her away", !Jose.rises && Jose.riseHolds);
+        Jose.release();
+        typist.mouseClick(ground, 4, 4);
+        check("once more, and the keyboard goes back at once", !Jose.riseHolds && !FocusReturn.anyOpen());
+        when("the microphone to be closed", () => Jose.voice.phase === "", () => hold(() => {
+            // On another display: her surface gets it, far outside of it.
+            typist.mouseClick(ground, -900, 4);
+            check("a press on another display sends her away", !Jose.rises);
+            Jose.release();
+            when("the keyboard to go back", () => Jose.voice.phase === "" && !Jose.riseHolds, () => {
+                toolSays("transcribing");
+                after(300, () => hold(stuck));
+            });
+        }));
+    }
+
+    function toolSays(state: string): void {
+        Quickshell.execDetached(["sh", "-c", "mkdir -p \"$XDG_RUNTIME_DIR/voxtype\" && printf %s \"$1\" >\"$XDG_RUNTIME_DIR/voxtype/state\"", "-", state]);
+    }
+
+    // The tool stopped as it wrote, and its file says for ever that it writes: the keyboard goes back all the same.
+    function stuck(): void {
+        Jose.release();
+        Jose.riseGuardMost = 1500;
+        typist.keyClick(Qt.Key_Escape);
+        check("the keyboard is kept for what the tool writes", !Jose.rises && Jose.riseGuards);
+        const from = Date.now();
+        after(700, () => {
+            check("and it is no shorter than the tool has to write", Jose.riseGuards);
+            when("the keyboard to go back from a tool that never ends", () => !Jose.riseHolds && !FocusReturn.anyOpen(), () => {
+                check("in time: " + (Date.now() - from), Date.now() - from < 4000);
+                Jose.riseGuardMost = Tokens.joseVoiceWriteMs;
+                toolSays("idle");
+                when("the microphone to be closed", () => Jose.voice.phase === "", () => after(500, () => hold(idle)));
+            });
+        });
+    }
+
+    // Nobody presses Return: she does not stay with the keyboard.
+    function idle(): void {
+        say("What is a pond", () => when("the words to be read", () => Jose.riseHeard, () => {
+            typist.mouseClick(named("riseBubble"), 4, 4);
+            check("a press on her words is not one elsewhere", Jose.rises);
+            Jose.riseIdleMs = 300;
+            when("her to go", () => !Jose.rises && !Jose.riseHolds, () => {
+                check("and the words wait in her panel: " + Jose.draft, Jose.draft === "What is a pond");
+                Jose.draft = "";
+                Jose.riseIdleMs = Tokens.joseRiseIdleMs;
+                hold(silent);
+            });
+        }));
     }
 
     function silent(): void {
@@ -312,6 +378,9 @@ ShellRoot {
                 Notifications.expireBanner(key);
                 after(50, () => {
                     check("and she leaves nothing in the Feed", Notifications.entryFor(key) === null && Jose.noteKey === "");
+                    const other = Notifications.addInternal("Hello", "", 1, [], "José");
+                    check("a note is hers because she wrote it, not by its name", Notifications.entryFor(other).appName === "José" && !Notifications.isJoses(other));
+                    Notifications.clear(other);
                     behind(true);
                 });
             });

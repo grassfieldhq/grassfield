@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import qs.platform
+import qs.lib
 import qs.services
 import QtQuick
 import Grassfield.Ui
@@ -12,7 +13,7 @@ FocusScope {
     // How far the line she stands on is from the foot of the display: the top of the Dock, 0 where there is none.
     property real base: 0
     // The surface is needed: she is there, or still going.
-    readonly property bool present: Jose.rises || root.level > 0
+    readonly property bool present: Jose.rises || Jose.riseGuards || root.level > 0
     // Where her words are, for the surface: what takes the pointer, and what is blurred.
     readonly property Item plate: bubble
     readonly property rect drawn: {
@@ -29,7 +30,7 @@ FocusScope {
     property bool done: false
     // (not in the turn it is built: she would be there without having come)
     property bool built: false
-    readonly property bool up: root.built && Jose.rises
+    readonly property bool up: root.built && (Jose.rises || Jose.riseGuards)
     readonly property bool listening: root.up && Jose.voice.phase === "listening"
     readonly property bool waiting: root.done && root.exchange?.state === "waiting"
     readonly property var buttons: root.done ? (root.exchange?.actions ?? []).filter(a => !["stop", "quiet", "copy"].includes(a.id)) : []
@@ -72,6 +73,10 @@ FocusScope {
         function onRiseAnsweredChanged(): void {
             root.follow();
         }
+        function onRiseGuardsChanged(): void {
+            if (Jose.riseGuards)
+                deaf.forceActiveFocus();
+        }
         function onLastChanged(): void {
             root.follow();
         }
@@ -101,6 +106,26 @@ FocusScope {
     Accessible.role: Accessible.Window
     Accessible.name: qsTr("José", "the name of the system's AI")
     Keys.onEscapePressed: Jose.giveUp()
+
+    // Everywhere else, while the keyboard is hers: a press there sends her away. The compositor gives her surface the presses on the other displays too, at a place outside it
+    // (compositor/src/core/DeferredFocus.hpp, PressContext): so this is as large as all of them around.
+    MouseArea {
+        objectName: "riseElsewhere"
+        parent: root.parent
+        anchors.fill: parent
+        anchors.margins: -Screens.list.reduce((s, d) => s + d.width + d.height, 0)
+        z: -1
+        enabled: Jose.riseHolds && !(Jose.rises && Jose.riseDone)
+        acceptedButtons: Qt.AllButtons
+        onPressed: Jose.giveUp()
+    }
+
+    // It has the keys that nobody is to have: those of a dictation that is not wanted any more, or a Return after it.
+    Item {
+        id: deaf
+        objectName: "riseDeaf"
+        Keys.onPressed: event => event.accepted = event.key !== Qt.Key_Escape
+    }
 
     // ---- the hills, and her on them --------------------------------------------------------------------------------------------------------------
 
@@ -168,6 +193,12 @@ FocusScope {
             id: hover
         }
 
+        // (a press beside her words is not one elsewhere)
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+        }
+
         // What is heard, as the dictation tool writes it: it can be put right before Return.
         Column {
             id: hears
@@ -190,7 +221,7 @@ FocusScope {
                 placeholderText: Jose.voice.phase === "writing" ? Jose.voice.said : qsTr("Speak: José is listening.")
                 accessibleName: qsTr("Ask José")
                 onTextChanged: {
-                    if (root.done)
+                    if (root.done || !Jose.rises)
                         return;
                     Jose.voice.wrote(field.text.length - Jose.draft.length);
                     Jose.draft = field.text;
@@ -258,6 +289,7 @@ FocusScope {
                 width: parent.width
                 visible: root.exchange !== null
                 exchange: root.exchange
+                tellsAway: true
                 onPressed: id => Jose.run(id)
             }
 

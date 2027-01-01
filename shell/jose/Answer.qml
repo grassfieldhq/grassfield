@@ -8,6 +8,8 @@ Column {
     id: root
 
     property var exchange: null
+    // Its host says nowhere else that it came over the internet.
+    property bool tellsAway: false
     readonly property string text: root.exchange?.text ?? ""
     readonly property var parts: Logic.parts(root.exchange?.lead ?? "", root.text)
     // Its amounts and its tables are drawn once it is whole: a list that is still coming is text. So is a text that was written again or translated: it is read as it will be written.
@@ -39,17 +41,18 @@ Column {
         spacing: Tokens.spacingSm
 
         Repeater {
-            model: root.blocks
+            // (by their number: a piece that comes changes the block it is in, and the others are not built again)
+            model: root.blocks.length
 
             Item {
                 id: block
 
-                required property var modelData
                 required property int index
+                readonly property var modelData: root.blocks[block.index] ?? ({mark: "", text: ""})
                 readonly property bool item: block.modelData.mark !== ""
                 // Its amounts, or the lines of a table with the heads of its columns.
                 readonly property var figures: block.modelData.figures ?? (block.modelData.rows === undefined ? null : ({
-                        rows: block.modelData.rows.map(r => ({name: r.title, text: "", share: -1, total: true, minutes: 0, note: r.cells.map(c => c[0] === "" ? c[1] : qsTr("%1: %2", "the head of a column of a table; what it says").arg(c[0]).arg(c[1])).join(", ")})),
+                        rows: block.modelData.rows.map(r => ({name: r.title, text: "", share: -1, total: true, minutes: 0, note: r.cells.map(c => c[0] === "" ? c[1] : Logic.fill(qsTr("%1: %2", "the head of a column of a table; what it says"), c)).join(", ")})),
                         sum: ""
                     }))
 
@@ -128,6 +131,25 @@ Column {
             width: cardHost.width
             card: root.exchange?.card ?? null
             onPressed: id => root.pressed(id)
+        }
+    }
+
+    // It came over the internet, and nobody chose a service for it: said under it (a row that opens a page says it itself).
+    Row {
+        objectName: "joseAway"
+        visible: root.tellsAway && root.exchange?.away === true && root.exchange.state === "done" && root.exchange.card?.type !== "rows"
+        spacing: Tokens.spacingXs
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            size: Tokens.controlToolIconCompactSize
+            name: "globe"
+            color: Appearance.colors.textSecondary
+        }
+        Words {
+            small: true
+            quiet: true
+            text: qsTr("Over the internet")
         }
     }
 

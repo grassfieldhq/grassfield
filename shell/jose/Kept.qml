@@ -15,6 +15,7 @@ Singleton {
     property var items: []
     property bool loaded: false
     readonly property string path: Mode.stateDir + "/jose-kept.json"
+    readonly property string aside: root.path + ".bak"
     readonly property bool full: root.items.length >= Logic.MAX_ITEMS
 
     function secret(text: string): bool {
@@ -37,9 +38,16 @@ Singleton {
     }
     function remove(ids: var): void {
         const next = root.items.filter(i => !ids.includes(i.id));
-        if (next.length !== root.items.length)
+        if (next.length !== root.items.length) {
+            root.forgotAt = Date.now();
             root.keep(next);
+        }
+        // Nothing is kept any more: nor is a file that could not be read, set aside by `restored`.
+        if (root.loaded && next.length === 0)
+            Quickshell.execDetached(["rm", "-f", "--", root.aside]);
     }
+    // When something was taken away last: what was answered with it goes with no later question (Jose.js `carried`).
+    property double forgotAt: 0
     // What was taken away comes back (Undo), at its place.
     function restore(items: var): void {
         const back = items.filter(i => !root.items.some(k => k.id === i.id || Logic.fold(k.text) === Logic.fold(i.text)));
@@ -69,7 +77,7 @@ Singleton {
         const read = Logic.parse(text);
         if (!read.ok) {
             console.warn("jose: " + root.path + " is not what she kept; set aside as jose-kept.json.bak");
-            Quickshell.execDetached(["cp", "-p", root.path, root.path + ".bak"]);
+            Quickshell.execDetached(["cp", "-p", root.path, root.aside]);
         }
         root.items = read.items;
         root.loaded = true;

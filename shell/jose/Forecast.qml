@@ -34,13 +34,8 @@ Scope {
             return;
         }
         const url = WeatherSampler.baseUrl === "" ? "" : Weather.reportUrl(WeatherSampler.baseUrl, Weather.locationQuery({name: root.place, latitude: null, longitude: null}));
-        const args = url === "" ? null : Weather.fetchArgs(url, Tokens.widgetWeatherFetchSeconds, Tokens.widgetWeatherMaxBytes);
-        if (args === null) {
+        if (!fetcher.ask(url, Tokens.widgetWeatherFetchSeconds, Tokens.widgetWeatherMaxBytes))
             Qt.callLater(root.end, null, "silent");
-            return;
-        }
-        fetcher.command = args;
-        fetcher.running = true;
     }
 
     function drop(): void {
@@ -77,7 +72,7 @@ Scope {
         }
     }
 
-    Process {
+    PlaceFetch {
         id: fetcher
         stdout: StdioCollector {
             id: said

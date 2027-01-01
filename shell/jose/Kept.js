@@ -42,12 +42,74 @@ function holding(items, text) {
     return asked.length === 0 ? [] : items.filter(i => _shared(asked, i) === asked.length);
 }
 
-// A password, a code or the number of a card has no place in a plain file, nor in front of a model.
+// A password, a code or the number of a card has no place in a plain file, nor in front of a model. These are the ones she recognises: by what the sentence calls them, in English and in French, and by
+// their shape. Folded, a hyphen is a space: "mot-de-passe".
+const _SECRET = new RegExp("\\b(?:" + [
+    "mots? de passes?", "mdps?", "pass ?words?", "passwds?", "pwds?", "pass ?codes?", "pass ?phrases?", "phrases? secretes?", "(?:my|mon) pass(?=(?: (?:is|est)| c'est)(?! (?:valid|expired|lost|active|ready|not|good|valable|valide|perdu|expire|actif|pas|in|at|on|for|from|a|the|dans|pour|sur|en|le|un)\\b)| ?[:=])",
+    "(?:recovery|seed|backup) (?:phrases?|codes?|keys?|words)", "(?:phrases?|mots) de (?:recuperation|secours|restauration)", "cb codes?",
+    "codes? (?:de |d')?(?:la |ma |mon |notre )?(?:cb|visa|mastercard|box)", "codes? (?:of|for) (?:my|the|our) (?:visa|mastercard|atm|router)", "box codes?", "codes? (?:d'acces|de l'alarme)", "(?:access|alarm|safe) (?:codes?|combinations?)",
+    "codes? (?:to|pour) (?:unlock|deverrouiller)", "combinaisons? (?:du|de mon|de notre) coffre", "pass ?keys?", "security answers?", "reponses? secretes?", "cles? (?:de|du) (?:recuperation|(?:la |ma |notre )?box|routeur)",
+    "(?:my|mes) (?:12|24|twelve|twenty four|douze|vingt quatre) (?:secret )?(?:words|mots)(?= (?:are|sont)\\b| ?[:=])", "(?:my|mon|our|notre)(?: [a-z']+){0,2} pin(?: (?:is|est)| c'est| ?[:=])", "(?:security|secret|unlock|bank|banking|card) codes?", "codes? (?:of|for|to) (?:my|the|our) (?:(?:credit|bank|debit) )?(?:card|phone|account|bank|safe)",
+    "codes? (?:pin|secrets?|confidentiels?|bancaires?|personnels?|banque|sim)", "codes? (?:de |d')?(?:la |ma |mon |notre )?(?:carte|recuperation|secours|securite|deverrouillage|compte|banque|telephone|coffre)",
+    "codes? du (?:compte|telephone|coffre)", "cvv2?", "cvc2?", "cryptogrammes?", "cles? (?:privees?|secretes?|api|ssh|wep|wpa2?)", "(?:private|api|secret|access|encryption|ssh|wep|wpa2?) keys?",
+    "(?:api|access|auth|bearer|refresh|secret) tokens?", "jetons? (?:d'acces|api|secrets?)",
+    "(?:my|mon|the|le|his|her|son|our|notre|card|carte|sim|numero|number|code) pin"
+].join("|") + ")\\b");
+
+// What has one of these words and is no secret.
+const _PLAIN = /\bpins? (?:boards?|badges?|ups?)\b|\b(?:safety|drawing|hair|rolling|bowling) pins?\b|\bcodes? (?:of|de) (?:conduct|conduite|practice|ethics|honou?r|deontologie|la route)\b/g;
+// "My code is 4521", "mon pass c'est lune42", "my phone code: 4521": the person's own, and what it is right after. The code of a gate or of a letter box is another thing.
+const _IS = "(?:,? ?\\b(?:is|est|c'est)\\b(?: (?:now|maintenant|le|the)\\b)?| ?[:=])";
+const _VALUE = " ?[\"'(\u00ab\u201c]? ?(?=(?!802\\.)[^ ]*\\d)(?:[^ ]{3,}|\\d+(?: \\d+)+)";
+const _OWN = new RegExp("\\b(?:my|our|her|his|mon|ma|notre|son|sa)((?: [a-z0-9']+){0,2}) (?:codes?|pass|pws?|login|cb)(?:((?: [a-z]+)?(?: (?:of|for|on|de|d'|du|des|pour|sur)(?: [a-z']+){1,3})?)" + _IS + ")?" + _VALUE
+    // (and the other way round: "4521 is my code")
+    + "|(?:^| )(?=[^ ]*\\d)[^ ]{3,} (?:is|est|c'est) (?:my|our|her|his|mon|ma|notre|son|sa)((?: [a-z0-9']+){0,2}) (?:codes?|pass|pws?|login)\\b((?: (?:of|for|on|de|d'|du|des|pour|sur)(?: [a-z']+){1,3})?)");
+// "Pass lune42", "the pass for gmail is lune42".
+const _PASS = /\b(?:pass|pws?)(?: (?:for|of|de|du|pour)(?: [a-z']+){1,2})?(?: ?(?:is|est|c'est|:|=))? ?["'(\u00ab\u201c]? ?(?=[^ ]*\d)(?=[^ ]*[a-z])[^ ]{5,}/;
+// "Pin 45 21", "my PUK is 12345678"; a pine of 300 cm is none.
+const _PIN = /\b(?:pins?|puks?)\b.*?\d(?: ?\d){2,}(?!\d| ?(?:cm|m|km|mm|g|kg|ans|years?|euros?|francs?|grams?|grammes?|\u20ac|\$)\b)/;
+const _ELSEWHERE = /\b(?:flight|vol|booking|reservation|order|commande|office|bureau|exam|examen|course|cours|tracking|suivi|product|produit|invitation|error|erreur|metro|bus|train|tram|ski|boarding|navigo|museum|season|culture|postal|post|zip|area|country|promo|discount|dress|source|gate|building|door|entry|entree|immeuble|portail|porte|garage|locker|classe?|lycee|ecole)\b/;
+
 function secret(text) {
-    const f = fold(text);
-    if (/\b(?:mots? de passe|mdp|passwords?|passwd|passcode|passphrase|phrase secrete|recovery phrase|seed phrase|code (?:pin|secret|confidentiel|de (?:la |ma )?carte)|pin(?: code| is|:)|cvv|cvc|cle (?:privee|wifi|api)|private key|api key|secret key)\b/.test(f))
+    const plain = String(text).normalize("NFKC"), f = fold(plain).replace(/[-_\u2010-\u2015]+/g, " ").replace(/\s+/g, " ").replace(_PLAIN, " ");
+    const own = _OWN.exec(f);
+    return _SECRET.test(f)
+        || own !== null && !_ELSEWHERE.test(own.slice(1).join(" "))
+        || _PASS.test(f) && !_ELSEWHERE.test(f) || _PIN.test(f)
+        // The one of a wireless network, whatever it is called.
+        || /\bwi ?fi\b/.test(f) && (/\b(?:cles?|codes?|keys?|pass)\b/.test(f) || /\bwi ?fi(?: [a-z']+){0,3}?(?: (?:is|est|c'est)| ?[:=]) ?["'(\u00ab\u201c]? ?(?!802\.)(?=[^ ]*\d)(?=[^ ]*[a-z])[^ ]{5,}/.test(f))
+        || _key(plain) || _card(plain);
+}
+
+// What a program signs in with: letters and figures without a space, as no name or number of a customer is.
+function _key(text) {
+    return /(?:^|[^A-Za-z0-9])(?:gh[opsur]_|github_pat_|glpat-|xox[abeprs]-|sk-|sk_|pk_|rk_|AKIA|ASIA|AIza|hf_|npm_|eyJ)[A-Za-z0-9_-]{10,}/.test(text)
+        // (the number of an invoice has capitals alone, and the name of a street is made of words)
+        || text.split(/[\s"'“”«»()<>,;]+/).some(w => w.length >= 20 && /^[A-Za-z0-9_+=-]+$/.test(w) && /\d/.test(w) && /[a-z]/i.test(w) && (w.length >= 32 || /[a-z]/.test(w) && /[A-Z]/.test(w)) && new Set(w).size >= 8
+            && w.split("-").some(p => /\d/.test(p) && /[A-Za-z]/.test(p)));
+}
+
+// The number of a payment card, written in one go or in groups, with its date after it or not.
+function _card(written) {
+    const text = written.replace(/\s+/g, " ");
+    // In the groups that stand on a card, whatever is between them: "4242/4242/4242/4242".
+    const four = /(?:^|[^\d])(\d{4})([^\dA-Za-z]{1,3})(?:(\d{4})\2(\d{4})\2(\d{4})|(\d{6})\2(\d{5}))(?!\d)/.exec(text);
+    if (four !== null && _luhn(four[1] + (four[3] ?? four[6]) + (four[4] ?? four[7]) + (four[5] ?? "")))
         return true;
-    return (String(text).match(/\d(?:[ -]?\d){12,18}/g) ?? []).some(n => _luhn(n.replace(/\D/g, "")));
+    for (const run of text.match(/\d+(?:[\s.-]{1,3}\d+)*/g) ?? []) {
+        const groups = run.split(/\D+/);
+        // (two phone numbers side by side are pairs of digits: those are a card only when they are all of it)
+        const pairs = groups.length > 1 && groups.every(g => g.length < 4);
+        for (let from = 0; from < (pairs ? 1 : groups.length); from++) {
+            let digits = "";
+            for (let to = from; to < groups.length && digits.length < 19; to++) {
+                digits += groups[to];
+                if ((!pairs || to === groups.length - 1) && [13, 14, 15, 16, 19].includes(digits.length) && /^[2-6]/.test(digits) && _luhn(digits))
+                    return true;
+            }
+        }
+    }
+    return false;
 }
 
 function _luhn(digits) {

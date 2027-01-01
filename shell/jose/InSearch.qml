@@ -33,6 +33,11 @@ Scope {
         return true;
     }
 
+    // For the row that asks: a rule answers it from the internet, whoever is chosen in Settings.
+    function goesOut(text: string): bool {
+        return Jose.goesOut(text);
+    }
+
     function told(): var {
         const e = Jose.last;
         const own = (e.actions ?? []).filter(a => !["quiet", "replace", "copyCommand", "pasteCommand"].includes(a.id));

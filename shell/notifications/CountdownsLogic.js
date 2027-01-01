@@ -43,6 +43,14 @@ const TIMER_LAST = new RegExp("^(.*[0-9a-z]) +(?:" + TIMER_WORDS + ")$");
 // "A 10 minute timer for the tea", "20 min de minuteur pour le riz".
 const TIMER_WITHIN = new RegExp("^" + LEAD + "(.*?[0-9a-z]) +(?:de +)?(?:" + TIMER_WORDS + ")(?: +(?:for|pour) +(.+))?$");
 const REMINDER_FIRST = new RegExp("^" + LEAD + "(?:" + REMINDER_WORDS + ")(?![a-z])");
+// What comes after the kind or the time and says that nothing is asked for, or not now: "a timer for 12 minutes, no", "… unless it rains", "the alarm went off at 7".
+const TAKEN_BACK = /^[ :,;.-]*(?:n'(?!oublie)|ne(?! pas oublier)(?![a-z])|(?:non|no|not|did|does|nope|never ?mind|forget it|actually|en fait|laisse tomber|or|ou|has|had|hasn't|won't|pas|plus|sauf|except|unless|but|mais|if|si|s'ils?|whether|when|whenever|quand|lorsque|only|seulement|instead|plutot|annule|cancel|stop|arrete|never|jamais|wait|attends|is|isn't|est|was|wasn't|etait|went|goes|rang|rings|didn't|doesn't|a sonne|sonne)(?![a-z]))/;
+// "12 to 15 minutes": which one is the person's to say.
+const RANGE = /\b\d{1,4} ?(?:to|a|or|ou|-|\u2013|\u2014) ?\d{1,4} ?(?:s|secs?|seconds?|secondes?|mn|mins?|minutes?|h|hrs?|hours?|heures?)(?![a-z])/;
+// The same at the end of the sentence: "a timer for 12 minutes for the rice, never mind".
+const NEVER_MIND = /(?:[ ,;.-]+(?:never ?mind|forget it|actually no|(?:en fait|finalement|ah),? non|please don't|laisse tomber|oublie (?:ca|cela))|[,;.-] *(?:no|non|nope|cancel(?: (?:that|it))?|annule))[ .!]*$/;
+// For somebody else: "remind her to call me", "rappelle à Awa de venir".
+const SOMEBODY = /^(?:(?:remind) +(?!(?:to|that|about|at|on|in|today|tonight|tomorrow)(?![a-z]))[a-z]|(?:rappelle|rappeler)(?:[- ]+(?:lui|leur|nous)(?![a-z])| +(?:a|au|aux) +[a-z]+ +(?:de(?![a-z])|d'|que(?![a-z])|qu')))/;
 // The small words between the kind, the time and what it is for.
 const JOIN = /^(?:[ :,;-]+|(?:de|for|of|pour|pendant)(?![a-z])|d')+/;
 
@@ -249,20 +257,26 @@ function parse(text, nowMs, o) {
             at += m[0].length;
     };
     const within = TIMER_WITHIN.exec(f.trim());
+    const timer = TIMER_FIRST.exec(f.slice(at));
+    const reminder = timer ? null : REMINDER_FIRST.exec(f.slice(at));
+    if ((within || timer || reminder) && NEVER_MIND.test(f) || (within || timer) && RANGE.test(f))
+        return null;
     if (within !== null) {
         const said = within[1].replace(/(\d)-(?=[a-z])/g, "$1 ");
         const length = readLength(said, true, true);
         if (length !== null && length.length === said.length && length.ms >= SECOND && length.ms <= TIMER_MAX)
             return {kind: "timer", ms: length.ms, label: within[2] === undefined ? "" : labelOf(typed.trim(), f.trim().length - within[2].length)};
     }
-    const timer = TIMER_FIRST.exec(f.slice(at));
-    const reminder = timer ? null : REMINDER_FIRST.exec(f.slice(at));
     let kind = timer ? "timer" : reminder ? "reminder" : "";
     if (kind !== "") {
-        at += (timer || reminder)[0].length;
+        const word = (timer || reminder)[0];
+        if (TAKEN_BACK.test(f.slice(at + word.length)) || reminder && SOMEBODY.test(/(?:remind|rappelle|rappeler)$/.exec(word)?.[0] + f.slice(at + word.length)))
+            return null;
+        at += word.length;
         skip();
     } else {
-        const last = TIMER_LAST.exec(f.trim());
+        // (in a whole sentence, "cancel the 10 minute timer" asks for none)
+        const last = opts.field ? TIMER_LAST.exec(f.trim()) : null;
         if (last) {
             kind = "timer";
             f = " ".repeat(at) + last[1];
@@ -280,6 +294,8 @@ function parse(text, nowMs, o) {
     // The field alone: "15 h" is an hour of the day, "2 h" a length.
     const hourLike = kind === "" && !inWord && length !== null && length.ms >= 6 * HOUR;
     if (length !== null && length.ms > 0 && !hourLike) {
+        if (kind !== "" && TAKEN_BACK.test(f.slice(from + length.length)))
+            return null;
         const label = labelOf(typed.slice(0, f.length), from + length.length);
         if (kind === "reminder" || length.ms > TIMER_MAX)
             return length.ms <= REMINDER_MAX && kind !== "timer" ? {kind: "reminder", at: Math.ceil((nowMs + length.ms) / SECOND) * SECOND, label: label} : null;
@@ -288,7 +304,7 @@ function parse(text, nowMs, o) {
     const morning = opts.morning > 0 ? opts.morning : 9;
     const first = kind === "timer" ? null : readMoment(f, at, opts.hours12 === true);
     if (first !== null && (first.hour !== null || first.day !== null))
-        return {kind: "reminder", at: momentOf(nowMs, first.day, first.hour, morning), label: labelOf(typed, first.at)};
+        return kind !== "" && TAKEN_BACK.test(f.slice(first.at)) ? null : {kind: "reminder", at: momentOf(nowMs, first.day, first.hour, morning), label: labelOf(typed, first.at)};
     // What it is for comes first, its time last.
     const last = kind === "" ? null : timeLast(f, at, true, kind === "reminder", opts.hours12 === true);
     if (last === null)
@@ -373,6 +389,14 @@ function longer(state, id, ms) {
 
 function removed(state, id) {
     return {items: state.items.filter(i => i.id !== id)};
+}
+
+// One that was taken out comes back as it was: it still ends at its hour.
+function putBack(state, item) {
+    if (state.items.length >= MAX_ITEMS)
+        return state;
+    const id = state.items.some(i => i.id === item.id) ? state.items.reduce((m, i) => Math.max(m, i.id), 0) + 1 : item.id;
+    return {items: sorted(state.items.concat([Object.assign({}, item, {id: id})]))};
 }
 
 // The ones whose hour has come, the oldest first.

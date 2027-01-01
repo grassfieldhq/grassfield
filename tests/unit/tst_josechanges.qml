@@ -60,5 +60,10 @@ TestCase {
         compare(Changes.text(c.parts, []), after.join(" "));
         // Too long to be compared: shown whole.
         verify(Changes.between(words(3000).join(" "), words(3000).reverse().join(" ")).whole);
+        // Words without an end are compared whole.
+        const long = c => Array.from({length: 20}, (x, i) => String(c + i).repeat(400).slice(0, 980)).join(" ");
+        const from = Date.now();
+        Changes.between("a " + long("a") + " b", "a " + long("b") + " b");
+        verify(Date.now() - from < 1000, (Date.now() - from) + " ms");
     }
 }

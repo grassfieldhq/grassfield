@@ -2858,6 +2858,10 @@ Son visage est dessiné à sa mémoire.</translation>
         <source>Start a Timer: %1 min</source>
         <translation>Lancer un minuteur&#xa0;: %1 min</translation>
     </message>
+    <message>
+        <source>Over the internet</source>
+        <translation>Par Internet</translation>
+    </message>
 </context>
 <context>
     <name>AppAboutPanel</name>
@@ -5283,6 +5287,11 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Ask Something Else</source>
         <translation>Demander autre chose</translation>
+    </message>
+    <message>
+        <source>About: %1</source>
+        <comment>the first words of the text an answer is about</comment>
+        <translation>À propos de&#xa0;: %1</translation>
     </message>
     <message>
         <source>Copied</source>
@@ -8157,30 +8166,6 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Timer</source>
         <translation>Minuteur</translation>
-    </message>
-    <message>
-        <source>Sending…</source>
-        <translation>Envoi…</translation>
-    </message>
-    <message>
-        <source>Handed to “%1”, which sends it.</source>
-        <translation>Remis à «&#xa0;%1&#xa0;», qui l’envoie.</translation>
-    </message>
-    <message>
-        <source>Nothing was sent.</source>
-        <translation>Rien n’a été envoyé.</translation>
-    </message>
-    <message>
-        <source>“%1” is not connected any more. Nothing was sent.</source>
-        <translation>«&#xa0;%1&#xa0;» n’est plus connecté. Rien n’a été envoyé.</translation>
-    </message>
-    <message>
-        <source>“%1” cannot send this.</source>
-        <translation>«&#xa0;%1&#xa0;» ne peut pas envoyer ceci.</translation>
-    </message>
-    <message>
-        <source>“%1” did not say that it took it. Look in Messages before you send it again.</source>
-        <translation>«&#xa0;%1&#xa0;» n’a pas dit l’avoir pris. Regardez dans Messages avant de le renvoyer.</translation>
     </message>
     <message>
         <source>Your message</source>
@@ -22800,6 +22785,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Traduire</translation>
     </message>
     <message>
+        <source>Your message to %1</source>
+        <comment>a person</comment>
+        <translation>Votre message à %1</translation>
+    </message>
+    <message>
         <source>A File…</source>
         <translation>Un fichier…</translation>
     </message>
@@ -23228,10 +23218,6 @@ Son visage est dessiné à sa mémoire.</translation>
         <source>With %1 (%2)</source>
         <comment>%1: the text that went with a question, for example Selected text; %2: how long, for example 52 words</comment>
         <translation>Avec %1 (%2)</translation>
-    </message>
-    <message>
-        <source>Over the internet</source>
-        <translation>Par Internet</translation>
     </message>
     <message>
         <source>In progress</source>
@@ -24428,20 +24414,52 @@ Son visage est dessiné à sa mémoire.</translation>
         </translation>
     </message>
     <message>
+        <source>Over the internet</source>
+        <translation>Par Internet</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
         <source>Pause the Timer</source>
         <translation>Mettre le minuteur en pause</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
     </message>
     <message>
         <source>Resume the Timer</source>
         <translation>Reprendre le minuteur</translation>
     </message>
     <message>
+        <source>Resume</source>
+        <translation>Reprendre</translation>
+    </message>
+    <message>
+        <source>Which timer?</source>
+        <translation>Quel minuteur&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Several timers go with these words</source>
+        <translation>Plusieurs minuteurs vont avec ces mots</translation>
+    </message>
+    <message>
         <source>No timer is paused</source>
         <translation>Aucun minuteur n’est en pause</translation>
     </message>
     <message>
+        <source>No timer goes with these words</source>
+        <translation>Aucun minuteur ne va avec ces mots</translation>
+    </message>
+    <message>
         <source>The timer is paused</source>
         <translation>Le minuteur est en pause</translation>
+    </message>
+    <message>
+        <source>Taken back, but not all of it</source>
+        <translation>Annulé, mais pas en entier</translation>
     </message>
     <message>
         <source>One thing you told José</source>
@@ -24732,6 +24750,10 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>En pause</translation>
     </message>
     <message>
+        <source>Playing now</source>
+        <translation>En cours de lecture</translation>
+    </message>
+    <message>
         <source>Nobody has this name</source>
         <translation>Personne ne porte ce nom</translation>
     </message>
@@ -24764,6 +24786,10 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Write</source>
         <translation>Écrire</translation>
+    </message>
+    <message>
+        <source>More people have this name: with their last name, José finds them.</source>
+        <translation>D’autres personnes portent ce nom&#xa0;: avec leur nom de famille, José les trouve.</translation>
     </message>
     <message>
         <source>A message to %1</source>
@@ -25286,6 +25312,37 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Window layouts</source>
         <translation>Dispositions de fenêtres</translation>
+    </message>
+</context>
+<context>
+    <name>Letter</name>
+    <message>
+        <source>Sending…</source>
+        <translation>Envoi…</translation>
+    </message>
+    <message>
+        <source>Handed to “%1”, which sends it.</source>
+        <translation>Remis à «&#xa0;%1&#xa0;», qui l’envoie.</translation>
+    </message>
+    <message>
+        <source>On its way to “%1”. Messages shows it once the phone has sent it.</source>
+        <translation>En route vers «&#xa0;%1&#xa0;». Messages le montre une fois que le téléphone l’a envoyé.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent.</source>
+        <translation>Rien n’a été envoyé.</translation>
+    </message>
+    <message>
+        <source>“%1” is not connected any more. Nothing was sent.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est plus connecté. Rien n’a été envoyé.</translation>
+    </message>
+    <message>
+        <source>“%1” cannot send this.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas envoyer ceci.</translation>
+    </message>
+    <message>
+        <source>“%1” did not say that it took it. Look in Messages before you send it again.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas dit l’avoir pris. Regardez dans Messages avant de le renvoyer.</translation>
     </message>
 </context>
 <context>

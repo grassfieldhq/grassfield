@@ -86,6 +86,7 @@ FocusScope {
     }
 
     Component.onCompleted: {
+        Letter.moved();
         field.text = Jose.draft;
         root.typing();
         Qt.callLater(root.toLast);
@@ -326,7 +327,12 @@ FocusScope {
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
         onMovementStarted: root.follows = false
-        onContentHeightChanged: Qt.callLater(root.toLast)
+        // What slides under the pointer is not pressed by what was meant for something else.
+        onContentYChanged: Letter.moved()
+        onContentHeightChanged: {
+            Letter.moved();
+            Qt.callLater(root.toLast);
+        }
         onHeightChanged: Qt.callLater(root.toLast)
 
         Column {
@@ -430,17 +436,19 @@ FocusScope {
             Repeater {
                 model: root.buttons.length
 
-                Button {
+                Outward {
                     required property int index
                     readonly property var entry: root.buttons[index] ?? null
 
                     objectName: "joseButton" + index
-                    push: true
+                    // A text that goes to a service.
+                    outward: entry !== null && entry.id === "send"
+                    byReturn: true
                     text: entry === null ? "" : Jose.copied && entry.id === Jose.copiedBy ? qsTr("Copied") : entry.text
                     // What Return presses while nothing is typed.
                     primary: index === 0 && root.lead !== null && field.text.trim() === ""
                     // Where it would go may have closed since the answer.
-                    enabled: Clipboard.pasteReady || entry === null || (entry.id !== "paste" && entry.id !== "pasteCommand")
+                    ready: Clipboard.pasteReady || entry === null || (entry.id !== "paste" && entry.id !== "pasteCommand")
                     onClicked: if (entry !== null)
                         Jose.run(entry.id)
                 }
@@ -540,7 +548,7 @@ FocusScope {
                     width: parent.width - givenIcon.width - dropGiven.width - 2 * parent.spacing
                     anchors.verticalCenter: parent.verticalCenter
                     small: true
-                    text: Jose.given === null ? "" : Jose.reading ? qsTr("%1: %2", "%1: the name of a file; %2: what is done with it, for example Reading the file…").arg(Jose.given.name).arg(Jose.given.start) : qsTr("%1 (%2): %3", "%1: what the text is, for example Selected text; %2: how long, for example 52 words; %3: its start")
+                    text: Jose.given === null ? "" : Jose.reading ? Logic.fill(qsTr("%1: %2", "%1: the name of a file; %2: what is done with it, for example Reading the file…"), [Jose.given.name, Jose.given.start]) : qsTr("%1 (%2): %3", "%1: what the text is, for example Selected text; %2: how long, for example 52 words; %3: its start")
                         .arg(Jose.given.name).arg(Jose.counted(Jose.given.words)).arg(Jose.given.start)
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
@@ -642,6 +650,16 @@ FocusScope {
             height: hills.level * Tokens.joseHillsHeight
             visible: !root.home && height > 0
         }
+    }
+
+    // What is said is written where the keyboard is: in her field, or in the text of a message that has it. Never on a button or in a menu, which a Space or a Return of it would press.
+    onListeningChanged: {
+        if (!root.listening)
+            return;
+        if (menu.active)
+            root.closeMenu();
+        else if ((root.Window.activeFocusItem as TextEdit) === null)
+            field.focusField(Qt.OtherFocusReason);
     }
 
     // What the microphone does, by the person's own tool, or why it did nothing.
@@ -867,28 +885,10 @@ FocusScope {
             objectName: one.live ? "joseText" : ""
             width: parent.width
             exchange: one.exchange
+            tellsAway: true
             onPressed: id => {
                 if (one.live)
                     Jose.run(id);
-            }
-        }
-
-        // It came over the internet, without her being asked about it by the person's choice of a service: said under it.
-        Row {
-            objectName: one.live ? "joseAway" : ""
-            visible: one.exchange?.away === true && one.exchange.state === "done"
-            spacing: Tokens.spacingXs
-
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                size: Tokens.controlToolIconCompactSize
-                name: "globe"
-                color: Appearance.colors.textSecondary
-            }
-            Words {
-                small: true
-                quiet: true
-                text: qsTr("Over the internet")
             }
         }
 

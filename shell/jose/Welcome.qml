@@ -67,7 +67,7 @@ Item {
         if (Jose.given !== null)
             return Jose.able ? qsTr("Ask something about this text, or choose:") : "";
         if (e !== null)
-            return qsTr("%1, %2", "what comes next in the calendar; its hours").arg(Agenda.titleOf(e)).arg(Agenda.hoursText(e));
+            return Logic.fill(qsTr("%1, %2", "what comes next in the calendar; its hours"), [Agenda.titleOf(e), Agenda.hoursText(e)]);
         if (Tasks.pressing.length > 0)
             return Tasks.pressing.length === 1 ? qsTr("One task for today: %1", "%1: the task").arg(Tasks.pressing[0].text) : qsTr("%n tasks for today", "", Tasks.pressing.length);
         return Agenda.present ? qsTr("Nothing is planned today.") : "";

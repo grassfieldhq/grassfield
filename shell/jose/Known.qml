@@ -9,6 +9,7 @@ import QtQuick
 import Quickshell
 import Grassfield.I18n
 import Grassfield.Ui
+import "Jose.js" as Names
 import "Known.js" as Logic
 import "../search/Steps.js" as StepsJs
 import "../notifications/CountdownsLogic.js" as Hours
@@ -46,13 +47,18 @@ Scope {
 
     // ---- reading ----
 
+    // What a rule read, and whether it goes over the internet: the weather, and a page that the browser opens.
+    function goesOut(read: var): bool {
+        return read !== null && (read.what === "weather" || read.what === "do" && read.items.some(i => i.do === "web"));
+    }
+
     // A message is read and changed before it is sent: in her panel, wherever it was asked.
     function forPanel(text: string): bool {
         return root.read(text)?.what === "message";
     }
 
     function read(text: string): var {
-        return Logic.read(text, {
+        const r = Logic.read(text, {
             now: Date.now(),
             hours12: Countdowns.hours12,
             morning: Tokens.notificationCalmTomorrowHour,
@@ -67,6 +73,19 @@ Scope {
             given: root.given,
             kept: Kept.items
         });
+        // (what she would not answer after all is not hers: it goes where the panel says, which has to say it before)
+        return r !== null && root.answers(r) ? r : null;
+    }
+    function answers(r: var): bool {
+        switch (r.what) {
+        case "time":
+            return r.place === "" || (TimeZones.now(TimeZones.lookup(r.place, root.locale).id ?? "", root.locale)?.valid ?? false);
+        case "recall":
+            return Kept.items.some(i => r.ids.includes(i.id));
+        case "show":
+            return StepWords.pages.some(p => p.id === r.page);
+        }
+        return true;
     }
 
     function windows(): var {
@@ -77,21 +96,26 @@ Scope {
     // ---- answering: `answer` says what the panel shows at once, `go` then does it ----
 
     property var asked: null
-    // What an undo takes back besides the steps: [{kind, id | level}].
+    // What an undo takes back besides the steps: [{kind, row (of what was done, -1 for none), id | level | …}].
     property var back: []
-    property bool stepped: false
+    // The list of steps that ran for it, as Steps keeps it, and the rows of those that can be put back. Another list that ran since is somebody else's: its undo is not this one's.
+    property var ran: null
+    readonly property bool stepped: root.ran !== null && root.ranRows.length > 0
     // The rows of what is being done, and those of the steps, in their order.
     property var rows: []
     property var stepRows: []
-    // Those of the last list that ran: what something else changed since does not go back.
     property var ranRows: []
+    // The rows of the steps that changed nothing: it was so already, and it still is after an undo.
+    property var sameRows: []
     // The list may end before `Steps.run` gives back.
     property bool starting: false
 
     function forget(): void {
         root.asked = null;
         root.back = [];
-        root.stepped = false;
+        root.ran = null;
+        root.ranRows = [];
+        root.sameRows = [];
         root.rows = [];
         root.stepRows = [];
         forecast.drop();
@@ -111,7 +135,7 @@ Scope {
     function first(r: var): var {
         switch (r.what) {
         case "do":
-            return root.toDo(r.items);
+            return root.which(r.items) ?? root.toDo(r.items);
         case "time":
             return root.time(r.place);
         case "date":
@@ -166,7 +190,9 @@ Scope {
             return;
         switch (r.what) {
         case "do":
-            root.does(r.items);
+            // (none when it asks which one first)
+            if (root.rows.length > 0)
+                root.does(r.items);
             return;
         case "weather":
             forecast.ask(r.place);
@@ -215,22 +241,50 @@ Scope {
         case "task":
             return root.rowOf("tasks", item.text, Tasks.askedText(item) || qsTranslate("Known", "In your tasks"));
         case "stop":
-            return root.rowOf("clock", qsTranslate("Known", "Stop the Timer"), "");
         case "wait":
-            return root.rowOf("clock", qsTranslate("Known", "Pause the Timer"), "");
         case "resume":
-            return root.rowOf("clock", qsTranslate("Known", "Resume the Timer"), "");
+            const which = root.timersFor(item);
+            return root.rowOf("clock", root.timerWords[item.do].whole, which.length === 1 ? root.timerText(which[0]) : "");
         case "light":
             return root.rowOf("sun", item.to !== undefined ? qsTranslate("Known", "Set Brightness to %1%").arg(item.to) : item.by > 0 ? qsTranslate("Known", "Brighter") : qsTranslate("Known", "Dimmer"), "");
         case "web":
-            return root.rowOf("globe", qsTranslate("Known", "Open %1", "an address of the web").arg(item.url.replace(/^https?:\/\//i, "")), "");
+            return root.rowOf("globe", qsTranslate("Known", "Open %1", "an address of the web").arg(item.url.replace(/^https?:\/\//i, "")), qsTranslate("Known", "Over the internet"));
         }
         return root.rowOf(root.icons[item.step.action] ?? "wrench", StepWords.describe(item.step), "");
     }
 
     function toDo(items: var): var {
         root.rows = items.map(root.rowFor);
-        return {lead: "", card: {type: "rows", rows: root.rows}};
+        return {lead: "", card: {type: "rows", rows: root.rows}, away: items.some(i => i.do === "web")};
+    }
+
+    // ---- a timer that runs: which one ----
+
+    readonly property var timerWords: ({
+            stop: {whole: qsTranslate("Known", "Stop the Timer"), button: qsTranslate("Known", "Stop")},
+            wait: {whole: qsTranslate("Known", "Pause the Timer"), button: qsTranslate("Known", "Pause")},
+            resume: {whole: qsTranslate("Known", "Resume the Timer"), button: qsTranslate("Known", "Resume")}
+        })
+    function timerText(t: var): string {
+        return t.label !== "" ? t.label : Countdowns.lengthText(t.ends - t.started);
+    }
+    // Those that `item` can mean: by its name or by its length when it is said, by its number once it was chosen.
+    function timersFor(item: var): var {
+        const all = Countdowns.items.filter(t => t.kind === "timer" && (item.do === "stop" || Hours.isPaused(t) === (item.do === "resume")));
+        if (item.id !== undefined)
+            return all.filter(t => t.id === item.id);
+        const of = item.of ?? "";
+        if (of === "")
+            return all;
+        const length = Hours.readLength(of, false, false);
+        return all.filter(t => length !== null && length.length === of.length ? t.ends - t.started === length.ms : SearchIndex.words(of).every(w => SearchIndex.words(t.label).some(l => l.startsWith(w))));
+    }
+    // "Stop the timer" with several of them: none is taken for another.
+    function which(items: var): var {
+        const item = items.length === 1 && root.timerWords[items[0].do] !== undefined ? items[0] : null;
+        const found = item !== null ? root.timersFor(item) : [];
+        return found.length < 2 ? null : {lead: qsTranslate("Known", "Which timer?"), card: {type: "rows", rows: found.slice(0, Tokens.joseRows).map(t => ({icon: "clock", title: Countdowns.titleOf("timer", t.label),
+                        detail: Hours.isPaused(t) ? qsTranslate("Known", "Paused") : root.capital(Countdowns.hourText(t.ends)), state: "", button: {id: item.do + "Timer:" + t.id, text: root.timerWords[item.do].button}}))}};
     }
 
     function mark(at: int, state: string, detail: string): void {
@@ -247,7 +301,7 @@ Scope {
                 steps.push(item.step);
                 at.push(i);
             } else {
-                const why = root.one(item);
+                const why = root.one(item, i);
                 root.mark(i, why === "" ? "done" : "failed", why);
             }
         });
@@ -264,6 +318,7 @@ Scope {
         });
         // At once: what follows it is listened to from here on.
         root.stepRows = waits;
+        root.ran = run;
         root.starting = true;
         if (run.length > 0 && !Steps.run(run))
             root.stepRows.forEach(i => root.mark(i, "failed", ""));
@@ -281,7 +336,7 @@ Scope {
         })
 
     // One thing that is not of the closed list: "" when it is done, else why not.
-    function one(item: var): string {
+    function one(item: var, row: int): string {
         if (SessionState.refuses("jose"))
             return qsTranslate("Known", "The screen is locked");
         switch (item.do) {
@@ -289,28 +344,29 @@ Scope {
         case "reminder":
             if (!Countdowns.add(item.do === "timer" ? {kind: "timer", ms: item.ms, label: item.label} : {kind: "reminder", at: item.at, label: item.label}))
                 return qsTranslate("Known", "The list is full: delete one first");
-            root.back = root.back.concat([{kind: "countdown", id: Math.max(...Countdowns.items.map(i => i.id))}]);
+            root.back = root.back.concat([{kind: "countdown", row: row, id: Math.max(...Countdowns.items.map(i => i.id))}]);
             return "";
         case "task":
             if (!Tasks.add({text: item.text, day: item.day, first: item.first}))
                 return qsTranslate("Known", "The list is full: finish one first");
             if (Tasks.loaded)
-                root.back = root.back.concat([{kind: "task", id: Math.max(...Tasks.items.map(i => i.id))}]);
+                root.back = root.back.concat([{kind: "task", row: row, id: Math.max(...Tasks.items.map(i => i.id))}]);
             return "";
         case "stop":
-            const timers = Countdowns.items.filter(i => i.kind === "timer");
-            if (timers.length === 0)
-                return qsTranslate("Known", "No timer is running");
-            Countdowns.remove(timers[timers.length - 1].id);
-            return "";
         case "wait":
         case "resume":
-            const wait = item.do === "wait";
-            const held = Countdowns.items.find(i => i.kind === "timer" && Hours.isPaused(i) !== wait);
-            if (!held)
-                return wait ? qsTranslate("Known", "No timer is running") : qsTranslate("Known", "No timer is paused");
-            Countdowns.hold(held.id, wait);
-            root.back = root.back.concat([{kind: "hold", id: held.id, wait: !wait}]);
+            const which = root.timersFor(item);
+            if (which.length > 1)
+                return qsTranslate("Known", "Several timers go with these words");
+            if (which.length === 0)
+                return (item.of ?? "") !== "" ? qsTranslate("Known", "No timer goes with these words") : item.do === "resume" ? qsTranslate("Known", "No timer is paused") : qsTranslate("Known", "No timer is running");
+            if (item.do === "stop") {
+                root.back = root.back.concat([{kind: "stopped", row: row, item: which[0]}]);
+                Countdowns.remove(which[0].id);
+            } else {
+                root.back = root.back.concat([{kind: "hold", row: row, id: which[0].id, wait: item.do === "resume"}]);
+                Countdowns.hold(which[0].id, item.do === "wait");
+            }
             return "";
         case "light":
             if (!Brightness.available)
@@ -318,7 +374,7 @@ Scope {
             const before = Brightness.level;
             if (!(item.to !== undefined ? Brightness.setLevel(item.to / 100) : Brightness.setLevel(Math.max(0, Math.min(1, before + item.by * Tokens.joseLightStep)))))
                 return qsTranslate("Known", "Not possible on this computer now");
-            root.back = root.back.concat([{kind: "light", level: before}]);
+            root.back = root.back.concat([{kind: "light", row: row, level: before}]);
             return "";
         case "web":
             Apps.openDetached(["xdg-open", item.url]);
@@ -332,11 +388,12 @@ Scope {
         enabled: root.asked?.what === "do" && root.stepRows.length > 0
 
         function onEnded(results: var): void {
-            if (results.length !== root.stepRows.length)
+            // (a list of somebody else's may end first)
+            if (root.ran === null || results[0].step !== root.ran[0])
                 return;
             results.forEach((r, i) => root.mark(root.stepRows[i], r.done ? "done" : "failed", r.done ? "" : root.missing.computer));
-            root.stepped = Steps.undoable.length > 0;
-            root.ranRows = root.stepRows;
+            root.ranRows = root.stepRows.filter((row, i) => results[i].back);
+            root.sameRows = root.stepRows.filter((row, i) => results[i].same);
             root.stepRows = [];
             if (!root.starting)
                 root.tell();
@@ -351,7 +408,9 @@ Scope {
         const rows = root.rows;
         const failed = rows.filter(r => r.state === "failed").length;
         const only = items.length === 1 ? items[0] : null;
-        const patch = {card: {type: "rows", rows: rows}, message: "", actions: root.undoes ? [{id: "undo", text: items.length > 1 ? qsTranslate("Known", "Undo All") : qsTranslate("Known", "Undo")}] : []};
+        // "All" when it takes back all that was done: a memo that was written and a page that was opened stay.
+        const all = rows.every((r, i) => r.state !== "done" || root.ranRows.includes(i) || root.sameRows.includes(i) || root.back.some(b => b.row === i));
+        const patch = {card: {type: "rows", rows: rows}, message: "", actions: root.undoes ? [{id: "undo", text: items.length > 1 && all ? qsTranslate("Known", "Undo All") : qsTranslate("Known", "Undo")}] : []};
         if (failed === rows.length)
             patch.lead = qsTranslate("Known", "That could not be done");
         else if (failed > 0)
@@ -381,13 +440,18 @@ Scope {
     function undo(): void {
         if (!root.undoes || SessionState.refuses("jose"))
             return;
-        const steps = !root.stepped || Steps.undo();
-        root.stepped = false;
+        // Another list ran since, or the steps were put back already: what this one did stays.
+        const steps = root.stepped && Steps.last[0] === root.ran[0] && Steps.undo();
+        const rows = (steps ? root.ranRows : []).concat(root.back.map(b => b.row));
+        const changed = root.stepped && !steps;
+        root.ran = null;
         for (const b of root.back.slice().reverse()) {
             if (b.kind === "countdown")
                 Countdowns.remove(b.id);
             else if (b.kind === "hold")
                 Countdowns.hold(b.id, b.wait);
+            else if (b.kind === "stopped")
+                Countdowns.putBack(b.item);
             else if (b.kind === "task")
                 Tasks.remove(b.id);
             else if (b.kind === "scarf")
@@ -404,8 +468,11 @@ Scope {
             root.came({lead: qsTranslate("Known", "As it was before"), text: "", card: root.asked.what === "scarf" ? {type: "scarf"} : null, actions: []});
             return;
         }
-        root.rows = root.rows.map((r, i) => r.state === "done" && (steps || !root.ranRows.includes(i)) ? Object.assign({}, r, {state: "undone"}) : r);
-        root.came({lead: steps ? qsTranslate("Known", "As it was before") : qsTranslate("Known", "Something else changed it since"), text: "", card: {type: "rows", rows: root.rows}, actions: []});
+        // Each row says what became of it.
+        root.rows = root.rows.map((r, i) => r.state === "done" && rows.includes(i) ? Object.assign({}, r, {state: "undone"}) : r);
+        const stays = root.rows.some((r, i) => r.state === "done" && !root.sameRows.includes(i));
+        root.came({lead: !stays ? qsTranslate("Known", "As it was before") : rows.length > 0 ? qsTranslate("Known", "Taken back, but not all of it") : qsTranslate("Known", "Something else changed it since"),
+            text: stays && rows.length > 0 && changed ? qsTranslate("Known", "Something else changed it since") : "", card: {type: "rows", rows: root.rows}, actions: []});
     }
 
     // ---- her headscarf ----
@@ -438,6 +505,7 @@ Scope {
     }
 
     readonly property var keptItems: Kept.items
+    readonly property double forgotAt: Kept.forgotAt
 
     // One of them by its number, or "all".
     function forgetKept(which: string): void {
@@ -471,6 +539,8 @@ Scope {
 
     function forgets(r: var): var {
         const items = r.last ? Kept.items.slice(0, 1) : r.all ? [] : Kept.holding(r.words);
+        if (r.all && Kept.items.length === 0)
+            Kept.remove([]);
         if (Kept.items.length === 0 || !r.all && items.length === 0)
             return {lead: qsTranslate("Known", "Nothing like that is kept"), text: "", actions: Kept.items.length > 0 ? [{id: "settings:jose#kept", text: qsTranslate("Known", "All She Keeps")}] : []};
         if (r.all)
@@ -609,7 +679,7 @@ Scope {
             : coming.length === 1 ? Agenda.titleOf(coming[0]) : qsTranslate("Known", "%n events", "", coming.length);
         // The first task of the day has its place in the longest time that is free: a reminder there, at a press.
         const first = tasks.find(t => Days.isOpen(t) && !Countdowns.items.some(i => i.label === t.text)) ?? null;
-        root.holds = gap === null || first === null ? null : {at: gap.from, label: first.text, asked: qsTranslate("Known", "%1 at %2", "a task, an hour").arg(first.text).arg(Appearance.timeText(new Date(gap.from)))};
+        root.holds = gap === null || first === null ? null : {at: gap.from, label: first.text, asked: Names.fill(qsTranslate("Known", "%1 at %2", "a task, an hour"), [first.text, Appearance.timeText(new Date(gap.from))])};
         const hold = root.holds === null ? [] : [{id: "hold", text: root.holds.asked.length <= Tokens.joseButtonChars ? root.holds.asked : qsTranslate("Known", "A Reminder at %1", "an hour").arg(Appearance.timeText(new Date(gap.from)))}];
         return {lead: lead, text: parts.join(" "), card: events.length > 0 || tasks.length > 0 ? {type: "day", day: day} : null, actions: Agenda.present ? hold : [{id: "settings:agenda", text: qsTranslate("Known", "Connect a Calendar…")}]};
     }
@@ -649,7 +719,7 @@ Scope {
             else
                 apps.push({name: e.appName, entries: [e]});
         }
-        const several = a => ({icon: "message", app: a.entries[0].desktop, picture: a.entries[0].appIcon, title: qsTranslate("Known", "%1 (%2)", "an app, how many notifications it sent").arg(a.name).arg(a.entries.length),
+        const several = a => ({icon: "message", app: a.entries[0].desktop, picture: a.entries[0].appIcon, title: Names.fill(qsTranslate("Known", "%1 (%2)", "an app, how many notifications it sent"), [a.name, a.entries.length]),
                 detail: Notifications.previewShown(a.name) ? a.entries.slice(0, 2).map(e => e.summary).filter(t => t !== "").join(", ") : "", state: "", button: null});
         return {
             lead: entries.length === 1 ? qsTranslate("Known", "One notification") : qsTranslate("Known", "%n notifications", "", entries.length),
@@ -669,7 +739,8 @@ Scope {
     function playing(): var {
         if (!Media.available || Media.title === "")
             return {lead: qsTranslate("Known", "Nothing is playing"), text: qsTranslate("Known", "José knows a song when an app of this computer plays it.")};
-        return {lead: Media.title, text: Media.artist};
+        // The app's words, and a page of the web can write them: never as José's own.
+        return {lead: qsTranslate("Known", "Playing now"), card: {type: "rows", rows: [{icon: "music-note", title: Logic.ofAnother(Media.title), detail: Logic.ofAnother(Media.artist), state: "", button: null}]}};
     }
 
     // ---- timers and reminders ----
@@ -737,7 +808,7 @@ Scope {
         else if (root.found.length === 1)
             root.letter(root.found[0]);
         else
-            root.came({state: "done", message: "", lead: qsTranslate("Known", "Who is it for?"), card: {type: "rows", rows: root.found.map((p, i) => ({icon: "person", title: p.name, detail: qsTranslate("Known", "%1, by “%2”", "a number; the phone that sends the message").arg(p.number).arg(p.phone), state: "", button: {id: "write:" + i, text: qsTranslate("Known", "Write")}}))}});
+            root.came({state: "done", message: "", lead: qsTranslate("Known", "Who is it for?"), text: answer.more && root.found.length === answer.people.length ? qsTranslate("Known", "More people have this name: with their last name, José finds them.") : "", card: {type: "rows", rows: root.found.map((p, i) => ({icon: "person", title: p.name, detail: Names.fill(qsTranslate("Known", "%1, by “%2”", "a number; the phone that sends the message"), [p.number, p.phone]), state: "", button: {id: "write:" + i, text: qsTranslate("Known", "Write")}}))}});
     }
     function letter(p: var): void {
         root.came({state: "done", message: "", lead: qsTranslate("Known", "A message to %1", "a person").arg(p.name), card: {type: "message", id: Letter.write(p, root.asked.text), name: p.name, number: p.number}});
@@ -833,6 +904,12 @@ Scope {
                 return false;
             root.left();
             SettingsApp.openSection(value + "+jose");
+            return true;
+        case "stopTimer":
+        case "waitTimer":
+        case "resumeTimer":
+            if (root.asked !== null)
+                root.asks(root.timerWords[name.slice(0, -5)].whole, {what: "do", items: [{do: name.slice(0, -5), id: Number(value)}]});
             return true;
         case "remove":
             Countdowns.remove(Number(value));

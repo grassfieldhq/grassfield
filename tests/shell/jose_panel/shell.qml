@@ -20,6 +20,7 @@ ShellRoot {
     property bool opened: false
     readonly property string shots: Quickshell.env("JOSE_SHOTS") ?? ""
 
+    property bool wasDark: false
     function check(name: string, ok: bool): void {
         if (!ok)
             root.failures.push(name);
@@ -181,13 +182,15 @@ ShellRoot {
             Countdowns.remove(item.id);
         }},
         {name: "three", set: () => {
+            root.wasDark = Appearance.dark;
             root.say("remind me at 5 pm to call Ana, add bread to my tasks and switch to dark mode");
         }, look: () => {
             root.check("three things in one sentence, each with how it went: " + JSON.stringify(Jose.last.card), Jose.last.card?.rows?.length === 3 && Jose.last.card.rows.every(x => x.state === "done"));
             root.check("they go back together", root.named("joseButton0", null).text === "Undo All");
             Jose.since = 0;
             Jose.run("undo");
-            root.check("and the three are undone: " + JSON.stringify(Jose.last.card), Jose.last.card.rows.every(x => x.state === "undone") && Countdowns.items.length === 0);
+            // (in the dark already, the third changed nothing, and it still is so)
+            root.check("and all that changed is undone: " + [Jose.last.lead, JSON.stringify(Jose.last.card)], Jose.last.lead === "As it was before" && Jose.last.card.rows.slice(0, 2).every(x => x.state === "undone") && Jose.last.card.rows[2].state === (root.wasDark ? "done" : "undone") && Countdowns.items.length === 0);
             Jose.clear();
         }},
         {name: "sum", set: () => {

@@ -425,13 +425,14 @@ Singleton {
         internalActions[key] = activate;
         if (button !== null)
             internalButtons[key] = button.run;
+        root.joses = Object.assign({}, root.joses, {[key]: true});
         return key;
     }
     readonly property string josesName: "José"
-    // The shell wrote it, not an application of that name.
+    property var joses: ({})
+    // The shell wrote it in this session. Neither its name nor its number says so: an application can take the one, and a note that was closed or read again from the file has no other number.
     function isJoses(key: string): bool {
-        const e = entryFor(key);
-        return e !== null && e.nid < 0 && e.appName === root.josesName;
+        return root.joses[key] === true && entryFor(key) !== null;
     }
     // For her portrait, "" for anybody else's.
     function josesScarf(key: string): string {
@@ -1306,6 +1307,7 @@ Singleton {
     function finishLive(key: string): void {
         delete internalActions[key];
         delete internalButtons[key];
+        delete root.joses[key];
         const n = liveByKey[key];
         if (n) {
             delete liveByKey[key];
@@ -1318,6 +1320,7 @@ Singleton {
     function dropLive(key: string): void {
         delete internalActions[key];
         delete internalButtons[key];
+        delete root.joses[key];
         const n = liveByKey[key];
         if (n) {
             delete liveByKey[key];

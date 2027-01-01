@@ -3,6 +3,7 @@ import qs.services
 import QtQuick
 import QtQuick.Shapes
 import Grassfield.Ui
+import "Jose.js" as Logic
 import "Ridge.js" as Ridge
 import "../services/TasksLogic.js" as Days
 
@@ -33,7 +34,7 @@ Item {
     readonly property string hourText: {
         const minutes = Math.round(root.hour * 12) * 5;
         const text = Appearance.timeText(new Date(2001, 0, 1, Math.floor(minutes / 60), minutes % 60));
-        return root.under !== null ? qsTr("%1, %2", "an hour; what is planned then").arg(text).arg(root.under.title) : qsTr("%1, free", "an hour when nothing is planned").arg(text);
+        return root.under !== null ? Logic.fill(qsTr("%1, %2", "an hour; what is planned then"), [text, root.under.title]) : qsTr("%1, free", "an hour when nothing is planned").arg(text);
     }
 
     property real shown: root.span.from

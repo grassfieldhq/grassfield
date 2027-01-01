@@ -4248,6 +4248,10 @@ QtObject {
     readonly property int joseRiseMs: 7000
     // the words of a dictation tool that have not changed for that long are all there, ms: it writes them in one go, or key after key without a pause [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseRiseRestMs: 700
+    // how long José beside the Dock keeps the keyboard with no word and no key coming, ms: the time to read a long sentence again before Return; then the window has it back, and the words wait in her panel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseRiseIdleMs: 30000
+    // how long the keys are still kept from the window behind once she has answered, ms, when the dictation tool never says that it has ended: the Return it ends with comes well before [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseRiseGuardMs: 1000
     // an answer that came after that long in a folded panel is told by a note, ms: a shorter one comes while the person still looks at the menu bar [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseAnnounceMs: 5000
     // the longest text of a button that holds the person's own words (a task and its hour), in letters: longer, the button says what it does without them, so that it stays on one line of the panel in French too [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]

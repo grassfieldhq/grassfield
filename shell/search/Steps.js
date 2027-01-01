@@ -198,6 +198,11 @@ function leavesUndo(record) {
     return record.woke === true || !holds(record.step, record.before);
 }
 
+// Whether `record` set what was there already: nothing of it is left to put back.
+function changedNothing(record) {
+    return undoable(record.step) && record.step.action !== "place" && record.step.action !== "arrange" && !leavesUndo(record);
+}
+
 // The value that sets `state` again (the steps with values of their own words).
 function valueOf(action, state) {
     switch (action) {

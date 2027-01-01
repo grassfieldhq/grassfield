@@ -22,6 +22,7 @@ Format: one section per version, newest first.
 - **She comes to the text.** Select a text in Memos, Messages or Viewer: Explain and Translate stand beside it, with Correct and Softer where you can write, and a correction shows each word it changes. Her key does the same in the other apps.
 - **From anywhere.** Hold her key and she rises beside the Dock to listen. Drop a file on her symbol to ask about it. Ask her to write to somebody: she prepares the message, and only your press on Send sends it, from your phone.
 - **The words of a notification whose previews are off** no longer show in what José says you missed: its app is named, and nothing else.
+- **The place of your weather** no longer shows in the list of programs of your computer while the weather is asked for, in the Weather widget, the World Clock and José.
 
 ## 1.0.0-rc24 (release candidate, 2026-12-31)
 

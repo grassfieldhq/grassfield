@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Jose.js" as Logic
 
 // The amounts of an answer, or the lines of its table (Jose.js `drawn`; docs/design-system.md section 12.30): a name and its amount, in lines; the horizon line under each as long as its share of the largest, when they are to be compared; a total under its
 // rule, which was added up again here.
@@ -10,6 +11,7 @@ Rectangle {
     property var figures: null
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     readonly property string sum: root.figures?.sum ?? ""
+    readonly property var head: root.figures?.head ?? []
     readonly property bool named: (root.figures?.rows ?? []).some(r => r.named === true)
 
     implicitHeight: lines.implicitHeight
@@ -23,6 +25,35 @@ Rectangle {
         width: parent.width
         topPadding: Tokens.spacingXs
         bottomPadding: Tokens.spacingXs
+
+        // The heads of a table: what its amounts are.
+        Item {
+            objectName: "figuresHead"
+            width: root.width
+            implicitHeight: Math.max(headOfNames.implicitHeight, headOfAmounts.implicitHeight) + Tokens.spacingSm
+            visible: root.head.some(h => h !== "")
+
+            Words {
+                id: headOfNames
+                x: Tokens.spacingMd
+                y: Tokens.spacingSm
+                width: Math.max(0, headOfAmounts.x - x - Tokens.spacingMd)
+                small: true
+                quiet: true
+                text: root.head[0] ?? ""
+            }
+            Words {
+                id: headOfAmounts
+                anchors.right: parent.right
+                anchors.rightMargin: Tokens.spacingMd
+                y: Tokens.spacingSm
+                width: Math.min(implicitWidth, root.width / 2)
+                horizontalAlignment: Text.AlignRight
+                small: true
+                quiet: true
+                text: root.head[1] ?? ""
+            }
+        }
 
         Repeater {
             model: root.figures?.rows ?? []
@@ -38,7 +69,7 @@ Rectangle {
                 width: root.width
                 implicitHeight: Math.max(names.implicitHeight, amount.implicitHeight) + 2 * Tokens.spacingSm + (one.compared ? line.height + Tokens.spacingXs : 0)
                 Accessible.role: Accessible.ListItem
-                Accessible.name: qsTr("%1: %2", "a thing; its amount").arg([one.modelData.name, one.modelData.text === "" ? "" : one.modelData.note].filter(t => t !== "").join(", ")).arg(one.modelData.text === "" ? one.modelData.note : one.modelData.text)
+                Accessible.name: Logic.fill(qsTr("%1: %2", "a thing; its amount"), [[one.modelData.name, one.modelData.text === "" ? "" : one.modelData.note].filter(t => t !== "").join(", "), one.modelData.text === "" ? one.modelData.note : one.modelData.text])
 
                 Rectangle {
                     x: Tokens.spacingMd

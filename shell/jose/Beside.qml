@@ -103,7 +103,7 @@ FocusScope {
     }
 
     width: root.asked ? Math.max(Tokens.joseBesideWidth, offers.implicitWidth + more.width) : offers.implicitWidth + more.width
-    height: answer.y + (root.says ? answer.height + Tokens.spacingSm : 0) + root.foot
+    height: answer.y + (root.says ? answer.height + Tokens.spacingSm : about.visible ? Tokens.spacingXs : 0) + root.foot
     Accessible.role: Accessible.Window
     Accessible.name: qsTr("José", "the name of the system's AI")
 
@@ -144,11 +144,28 @@ FocusScope {
         accessibleName: root.exchange?.message ?? ""
     }
 
+    // Which text it is about: its first words. A correction shows the text itself.
+    Words {
+        id: about
+        objectName: "besideAbout"
+        x: Tokens.spacingMd
+        y: offers.height + (root.asked && !root.waiting || root.says || about.visible ? Tokens.spacingSm : 0)
+        width: root.width - 2 * x
+        visible: root.asked && root.exchange !== null && !root.exchange.fixes && text !== ""
+        small: true
+        quiet: true
+        wrapMode: Text.NoWrap
+        maximumLineCount: 1
+        elide: Text.ElideRight
+        text: root.near?.given?.start ?? ""
+        Accessible.name: qsTr("About: %1", "the first words of the text an answer is about").arg(text)
+    }
+
     Flickable {
         id: answer
         objectName: "besideAnswer"
         x: Tokens.spacingMd
-        y: offers.height + (root.asked && !root.waiting || root.says ? Tokens.spacingSm : 0)
+        y: about.y + (about.visible ? about.height + Tokens.spacingXs : 0)
         width: root.width - 2 * x
         height: Math.min(Tokens.joseBesideHeight, said.height)
         visible: root.says

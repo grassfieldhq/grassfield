@@ -123,6 +123,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   the Feed on that field. A timer lasts a second to 24 hours, a reminder is at most a year away, 24 wait at most. An hour that has passed
   today is tomorrow's; "at 3" where hours are said twice a day is read in the daytime. A day without an hour is the morning
   (`notification.calmTomorrowHour`).
+  Words that take it back, ask about it or leave the length open set nothing: "timer 12 minutes, never mind", "minuteur 12 minutes, non",
+  "timer 12 or 15 minutes" (`TAKEN_BACK`, `NEVER_MIND`).
 - **Seen**: a timer is an activity in progress of the menu bar (`menubar.md`, 6c: glyph, time, capsule, details with Pause and Stop); it counts
   whole minutes, the seconds in the last one, and always the seconds where the capsule or the popover shows it. A reminder joins the bar
   in its last hour; before, it is in the Feed's card, which lists everything that waits, each with an x.

@@ -1237,6 +1237,7 @@
  {"path": "tests/shell/system_stats/shell.qml", "layer": "headless"},
  {"path": "tests/shell/jose_panel/shell.qml", "layer": "headless"},
  {"path": "tests/shell/jose_drawn.sh", "layer": "headless"},
+ {"path": "tests/shell/jose_done.sh", "layer": "headless"},
  {"path": "tests/shell/jose_letter.sh", "layer": "headless"},
  {"path": "tests/shell/jose_rise.sh", "layer": "headless"},
  {"path": "tests/unit/tst_capturefrozen.qml", "layer": "headless"},

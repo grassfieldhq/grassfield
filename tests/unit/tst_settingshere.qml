@@ -17,6 +17,7 @@ TestCase {
         SettingsQml.SettingsPage {
             id: page
             property alias toggle: toggle
+            property alias next: next
             width: 508
             height: 400
             title: "A page"
@@ -42,6 +43,12 @@ TestCase {
                 SettingsQml.SettingsRow {
                     place: "two"
                     title: "Two"
+                    Toggle {
+                        id: next
+                        accessibleName: "Two"
+                        property int clicks: 0
+                        onToggled: next.clicks++
+                    }
                 }
             }
         }
@@ -70,12 +77,26 @@ TestCase {
         const page = createTemporaryObject(pageComponent, testCase);
         const here = findChild(page, "josesHere");
         verify(page.showPlace("two", true));
-        compare(here.text, "It is here.");
+        compare(here.text, "Here. One click.");
         // A search leads elsewhere: the mark, without her.
         verify(page.showPlace("one"));
         verify(!here.visible);
         verify(!page.showPlace("none", true));
         verify(!here.visible);
+    }
+
+    // Her words hide the setting that comes after: a press on them changes nothing, and puts her away.
+    function test_through(): void {
+        const page = createTemporaryObject(pageComponent, testCase);
+        const here = findChild(page, "josesHere"), plate = findChild(here, "herePlate");
+        for (const at of [0.1, 0.5, 0.9]) {
+            verify(page.showPlace("one", true));
+            tryVerify(() => here.visible);
+            mouseClick(plate, plate.width * at, plate.height / 2);
+            tryVerify(() => !here.visible);
+            compare(page.next.clicks, 0);
+            verify(!page.next.checked);
+        }
     }
 
     // Reduce Motion: the line is there at once.

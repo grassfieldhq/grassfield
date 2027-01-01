@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Grassfield.Ui
 import "Changes.js" as Changes
+import "Jose.js" as Logic
 
 // A corrected text, each change a button that puts the person's own words back (ADR-0127 D-7; docs/design-system.md section 12.30). What is new stands on the horizon line, in the weight of a title:
 // never told by its colour alone. A long text shows its changes alone, with the words around them.
@@ -65,7 +66,7 @@ Flow {
                     hoverEnabled: true
                     focusPolicy: Qt.TabFocus
                     Accessible.role: Accessible.Button // button-ok: words of the text itself, which put the ones they replace back
-                    Accessible.name: button.mine ? qsTr("%1, as you wrote it. Press to correct it: %2").arg(button.now).arg(button.was) : qsTr("%1, corrected. Press to put yours back: %2").arg(button.now).arg(button.was)
+                    Accessible.name: Logic.fill(button.mine ? qsTr("%1, as you wrote it. Press to correct it: %2") : qsTr("%1, corrected. Press to put yours back: %2"), [button.now, button.was])
                     Accessible.onPressAction: if (button.enabled && button.visible)
                         button.clicked()
                     Keys.onPressed: event => {

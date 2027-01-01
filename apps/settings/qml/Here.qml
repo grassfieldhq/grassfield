@@ -3,7 +3,8 @@ import QtQuick
 import Grassfield.Ui
 
 // José shows where a setting is (ADR-0127 D-6, docs/specs/jose.md section 12): under the row she was asked for, a line runs along its foot and she says "Here" in a small plate by its control. The
-// person changes it themselves; then she is gone. SettingsPage places it over its rows. Display only, and out of the way of the pointer: what is under it stays within reach.
+// person changes it themselves; then she is gone. SettingsPage places it over its rows. The row stays within reach of the pointer. The plate does not let a press through: it hides what is under it, which is
+// another setting. A press on it puts her away.
 Item {
     id: root
 
@@ -85,7 +86,6 @@ Item {
     }
 
     visible: root.shown
-    enabled: false
     Accessible.role: Accessible.StaticText
     Accessible.name: root.shown ? qsTr("José: %1", "what she says").arg(root.text) : ""
 
@@ -117,6 +117,12 @@ Item {
         y: root.height + Tokens.spacingXs
         width: words.x + words.implicitWidth + Tokens.spacingLg
         height: face.height + 2 * Tokens.spacingXs
+
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: root.row = null
+        }
 
         // What is under it is a page of controls: none shows through her words.
         Rectangle {

@@ -41,7 +41,11 @@ Singleton {
     // A text that goes with the next question, null for none: {kind (Models.js), text, name, words, start}, and for a file {path, file (its passages, Passages.js; null while it is read)}.
     // The person's own affairs (Affairs.qml) are such a file, with no path.
     property var given: null
+    // Another text stands there for the time of one request: what waits is not gone, and its file is read on.
+    property bool lent: false
     onGivenChanged: {
+        if (root.lent)
+            return;
         if (root.given === null || root.given.path === undefined)
             fileText.stop();
         if (!root.ofAffairs)
@@ -62,6 +66,8 @@ Singleton {
         root.turn = 0;
         if (root.riseWrites)
             resting.restart();
+        if (idle.running)
+            idle.restart();
     }
     readonly property string chosenTitle: root.chosen === null ? "" : fileText.told(root.given.file, root.chosen.how, root.words)
     // What stands under it: nothing for a file that goes whole, whose name says it all.
@@ -102,10 +108,10 @@ Singleton {
     readonly property bool able: Models.takes(root.subject, root.to)
     readonly property string at: ModelsJs.destination(root.to, Models.local.by)
     // What the panel says of it, under her name: that a text leaves this computer. "" when it does not.
-    readonly property string place: !root.able ? "" : root.to !== "" ? Models.servicePlace : Models.away
+    readonly property string place: root.understood !== null ? (known.goesOut(root.understood) ? Models.servicePlace : "") : !root.able ? "" : root.to !== "" ? Models.servicePlace : Models.away
     readonly property string way: root.able ? root.at : ""
     // The earlier questions that would go with the next one.
-    readonly property var turns: Logic.carried(Logic.shown(root.past, root.last), root.at)
+    readonly property var turns: Logic.carried(Logic.shown(root.past, root.last), root.at, known.forgotAt)
     // Since when it goes that way: a text does not go to a place that has just been written there.
     property double placeSince: 0
     onWayChanged: root.placeSince = Date.now()
@@ -219,6 +225,18 @@ Singleton {
     // A text that was read before its app was known is that of the app once it is, and is let go when that one holds passwords.
     onFrontAppIdChanged: {
         const early = t => t !== null && t.from === "";
+        // Beside it, before her app was known.
+        if (root.near !== null && early(root.near.given) && root.frontAppId !== "") {
+            if (ClipboardLogic.isProtectedClass(root.frontAppId, root.passwordApps)) {
+                asker.drop();
+                if (root.near.asked !== "")
+                    root.last = null;
+                root.near = null;
+                Popups.close();
+                return;
+            }
+            root.near = Object.assign({}, root.near, {given: Object.assign({}, root.near.given, {from: root.frontAppId, kind: root.near.given.near === true ? "own" : Logic.kindOf(root.frontAppId)})});
+        }
         // (not `overPasswords`, which may not have followed yet)
         if (root.open && ClipboardLogic.isProtectedClass(root.frontAppId, root.passwordApps) && (early(root.given) || early(root.offered))) {
             if (early(root.given))
@@ -319,9 +337,10 @@ Singleton {
             root.show();
             if (!root.open || want === null || want.given === null)
                 return;
-            root.given = want.given;
             if (want.what !== "")
-                root.commandOf(want);
+                root.commandOn(want.given, want, true);
+            else
+                root.given = want.given;
         });
     }
 
@@ -347,10 +366,31 @@ Singleton {
 
     // Read whole before a company gets it (Q-183), or with nobody to read it: her panel has the room to say so.
     function onlyInPanel(given: var): bool {
+        const waits = root.given;
+        root.lent = true;
         root.given = given;
         const only = !root.able || ModelsJs.shownFirst(root.subject, root.to, Models.local.by, false);
-        root.given = null;
+        root.given = waits;
+        root.lent = false;
         return only;
+    }
+
+    // A command on `given`, in her panel when `opens`. What waits there, a text, a file or some words, waits there still; with nothing there the text stays beside the field.
+    function commandOn(given: var, act: var, opens: bool): void {
+        const waits = root.given, draft = root.draft;
+        root.lent = waits !== null;
+        root.given = given;
+        if (!opens || root.open && root.able) {
+            root.commandOf(act);
+        } else if (root.open && waits !== null) {
+            // (the text that was pressed does not stand there: that nobody can answer does)
+            root.draft = root.besideWords[act.what] ?? "";
+            root.nobody();
+        }
+        if (!opens || waits !== null)
+            root.given = waits;
+        root.lent = false;
+        root.draft = draft;
     }
 
     // One of her buttons there. `pressed`: in the app already, so the press is not one that was meant for what the capsule covers.
@@ -361,15 +401,12 @@ Singleton {
         if (root.onlyInPanel(n.given)) {
             root.near = null;
             root.show();
-            root.given = n.given;
-            if (root.open && root.able)
-                root.commandOf(act);
+            root.commandOn(n.given, act, true);
             return;
         }
         root.near = Object.assign({}, n, {asked: id});
-        root.given = n.given;
-        root.commandOf(act);
-        root.patch({replaces: n.writes !== false && !root.terminal});
+        root.commandOn(n.given, act, false);
+        root.patch({replaces: !root.terminal && Logic.replaces(id, n.writes)});
     }
 
     function commandOf(act: var): void {
@@ -571,7 +608,7 @@ Singleton {
 
     Voice {
         id: microphone
-        panel: root.open || root.rises
+        panel: root.open || root.rises || root.riseGuards
         // Said at once when the tool is done; the draft follows the field (`wrote` comes before it).
         onPhaseChanged: if (phase === "")
             Qt.callLater(root.heard)
@@ -591,12 +628,17 @@ Singleton {
     property bool riseAnswered: false
     // What was written was read once: what the person changes in it waits for Return.
     property bool riseHeard: false
+    // She is done, and the dictation tool may not be: it can still write, or end with its Return. The keys reach nobody until it has ended, and never the window behind.
+    property bool riseGuards: false
+    // The keyboard of the session is hers (RiseWindow.qml).
+    readonly property bool riseHolds: root.rises && !root.riseDone || root.riseGuards
 
     function rise(): void {
         if (SessionState.refuses("jose rise") || SessionState.refusesUnderSheet("jose rise"))
             return;
         nearer.forget();
         Popups.close();
+        root.riseGuards = false;
         root.forgetNote();
         root.offered = null;
         root.note = "";
@@ -616,12 +658,67 @@ Singleton {
         if (!root.rises)
             return;
         if (!root.riseDone)
-            FocusReturn.closed(root.kind, true);
+            root.letGo(true);
         root.rises = false;
     }
 
-    // Escape: what was said is not wanted.
+    // The keyboard goes back to the window, once the dictation tool has ended; at once when another surface takes it. `leaves`: what it writes is not wanted any more, and she stays until it has ended.
+    function letGo(leaves: bool): void {
+        if (microphone.holdsReturn() && !root.riseTaken()) {
+            if (leaves)
+                microphone.cancel();
+            root.riseGuards = true;
+            return;
+        }
+        root.freeKeys();
+    }
+    function freeKeys(): void {
+        root.riseGuards = false;
+        FocusReturn.closed(root.kind, true);
+    }
+    function riseTaken(): bool {
+        return root.open || Popups.active || SessionState.sheetOpen || SessionState.locked;
+    }
+    // Another surface has the keyboard.
+    function makeRoom(): void {
+        root.sink();
+        if (root.riseGuards)
+            root.freeKeys();
+    }
+    Timer {
+        interval: Tokens.joseRiseGuardMs / 20
+        repeat: true
+        running: root.riseGuards
+        onTriggered: if (!microphone.holdsReturn())
+            root.freeKeys()
+    }
+    // It never says that it has ended (its program stopped as it wrote): it is told to, and the keyboard goes back in every case.
+    Timer {
+        interval: root.riseDone ? Tokens.joseRiseGuardMs : root.riseGuardMost
+        running: root.riseGuards
+        onTriggered: {
+            microphone.cancel();
+            root.freeKeys();
+        }
+    }
+    // Nobody speaks and nobody types: she does not keep the keyboard of the session for that.
+    property int riseIdleMs: Tokens.joseRiseIdleMs
+    // How long the keys reach nobody after Escape, at the most: as long as a dictation tool has to write.
+    property int riseGuardMost: Tokens.joseVoiceWriteMs
+    Timer {
+        id: idle
+        interval: root.riseIdleMs
+        running: root.rises && !root.riseDone && microphone.phase === ""
+        onTriggered: root.sink()
+    }
+
+    // Escape, or a press anywhere else: what was said is not wanted. Once more, and the window has the keyboard, whatever the dictation tool still writes.
     function giveUp(): void {
+        if (!root.rises) {
+            if (root.riseGuards)
+                root.freeKeys();
+            return;
+        }
         root.sink();
         if (!root.riseAnswered)
             root.draft = "";
@@ -637,6 +734,8 @@ Singleton {
             return;
         }
         root.riseHeard = true;
+        // (where it goes shows from now on)
+        root.placeSince = Date.now();
         if (known.forPanel(root.draft.trim()))
             root.riseOn();
         else if (root.know())
@@ -646,7 +745,7 @@ Singleton {
     function settle(answered: bool): void {
         root.riseAnswered = answered;
         root.riseDone = true;
-        FocusReturn.closed(root.kind, true);
+        root.letGo(false);
     }
 
     // Return, or the button: the place it goes to stands beside it.
@@ -657,7 +756,9 @@ Singleton {
             root.settle(true);
             return;
         }
-        root.riseOn();
+        // (a Return that was on its way when the place it goes to was written there)
+        if (!root.tooSoon(root.placeSince))
+            root.riseOn();
     }
 
     // It goes on in her panel.
@@ -685,7 +786,7 @@ Singleton {
 
         function onActiveChanged(): void {
             if (Popups.active)
-                root.sink();
+                root.makeRoom();
         }
     }
     Connections {
@@ -693,7 +794,7 @@ Singleton {
 
         function onSurfaceOpened(name: string): void {
             if (name !== root.kind)
-                root.sink();
+                root.makeRoom();
         }
     }
     Connections {
@@ -701,7 +802,11 @@ Singleton {
 
         function onSheetOpenChanged(): void {
             if (SessionState.sheetOpen)
-                root.sink();
+                root.makeRoom();
+        }
+        function onLockedChanged(): void {
+            if (SessionState.locked)
+                root.makeRoom();
         }
     }
 
@@ -728,6 +833,17 @@ Singleton {
                 return;
             root.noteKey = "";
             Qt.callLater(Notifications.clear, key);
+        }
+    }
+
+    // A message that did not leave is said where the person is, once its card is not under their eyes, and stays among the notifications until it is read.
+    Connections {
+        target: Letter
+
+        function onEnded(id: int, gone: bool): void {
+            const it = Letter.all[id];
+            if (!gone && (!root.open || it.left))
+                Notifications.postJose(qsTr("Your message to %1", "a person").arg(it.to.name), Letter.told(id), null, root.show, true);
         }
     }
 
@@ -826,14 +942,15 @@ Singleton {
             root.askBeside(what, x, y, top, writes);
         }
 
-        // Settings > José: what she keeps, as JSON, and one of them forgotten by its number, or all of them ("all").
+        // Settings > José: what she keeps, as JSON, and one of them forgotten by its number, or all of them ("all"). "locked" under the lock: nothing of it is said there.
         function kept(): string {
-            return JSON.stringify(known.keptItems);
+            return SessionState.refuses("jose kept") ? "locked" : JSON.stringify(known.keptItems);
         }
 
         function forget(id: string): string {
-            if (!SessionState.refuses("jose"))
-                known.forgetKept(id);
+            if (SessionState.refuses("jose forget"))
+                return "locked";
+            known.forgetKept(id);
             return JSON.stringify(known.keptItems);
         }
     }
@@ -889,7 +1006,12 @@ Singleton {
     // Whether the button that sends does something with what is typed.
     readonly property bool sends: root.knows || !root.able && !Models.looking && root.asks && !root.reading || root.able && root.asks && !root.reading && root.chosen?.how !== "none"
     // José knows it by herself (Known.qml): nothing else is offered for it.
-    readonly property bool knows: root.given === null && root.draft.trim() !== "" && known.read(root.draft.trim()) !== null
+    readonly property var understood: root.given === null && root.draft.trim() !== "" ? known.read(root.draft.trim()) : null
+    readonly property bool knows: root.understood !== null
+    // The row of Search that would ask it says so too (InSearch.qml).
+    function goesOut(sentence: string): bool {
+        return known.goesOut(known.read(sentence.trim()));
+    }
 
     // Return in the field: what José knows by herself, else the actions of a sentence that asks for some, else its answer.
     function submit(): void {
@@ -927,7 +1049,7 @@ Singleton {
     function timer(minutes: int, name: string): void {
         if (root.waiting || root.tooSoon(root.since) || SessionState.refuses(root.kind))
             return;
-        const asked = name === "" ? qsTranslate("Jose", "Timer: %1 min").arg(minutes) : qsTranslate("Jose", "Timer: %1 min, %2", "a number of minutes; what it is for").arg(minutes).arg(name);
+        const asked = name === "" ? qsTranslate("Jose", "Timer: %1 min").arg(minutes) : Logic.fill(qsTranslate("Jose", "Timer: %1 min, %2", "a number of minutes; what it is for"), [minutes, name]);
         if (root.replies(asked, {what: "do", items: [{do: "timer", ms: minutes * 60000, label: name}]}))
             known.go();
     }
@@ -1091,6 +1213,8 @@ Singleton {
             fixes: false, changes: null, replaces: false,
             // What José answered by herself (Known.qml): its heading, what it shows, and whether it came over the internet.
             known: false, lead: "", card: null, away: false,
+            // Something she keeps went with it.
+            knew: false,
             // When it was asked.
             began: Date.now()};
     }
@@ -1137,11 +1261,12 @@ Singleton {
         aloud.stop();
         const e = root.last;
         const service = Models.serviceOf(e.to);
-        const turns = e.alone ? [] : Logic.carried(root.past, e.at);
+        const turns = e.alone ? [] : Logic.carried(root.past, e.at, known.forgotAt);
         const sent = service !== null ? Logic.asText(turns, e.body) : e.body;
         root.patch({state: "waiting", text: "", message: root.words.waiting, actions: [{id: "stop", text: root.words.stop}], sent: e.given?.passages ? e.asked : e.body, turns: turns.length, quotes: [], command: ""});
         // What she keeps (Kept.qml) is the person's own: for a model of this computer alone, and where it goes is the one checked below (`by`).
         const kept = e.brief && e.given === null && ModelsJs.allows("own", e.to, e.by) ? known.along(e.asked) : [];
+        root.patch({knew: kept.length > 0 || !e.alone && Logic.knew(root.past, e.at, known.forgotAt)});
         const room = Math.max(Logic.room(turns, e.body + kept.join("")), e.room);
         asker.put(Object.assign({kept: kept, kind: e.kind, service: service, text: sent, by: e.by, quick: true, brief: e.brief, terminal: e.terminal, turns: turns}, room > 0 ? {room: room} : {}),
             text => root.patch({text: Details.cleanText(text), message: ""}), (why, text, answer) => root.ended(why, Details.cleanText(text), answer, service));
@@ -1301,6 +1426,8 @@ Singleton {
             root.know();
             return;
         }
+        if (id.startsWith("call:") && (Letter.early(0) || microphone.holdsReturn() || SessionState.refusesUnderSheet("jose call")))
+            return;
         if (e.known && known.press(id))
             return;
         if (id === "web") {

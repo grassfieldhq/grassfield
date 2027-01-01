@@ -4,6 +4,7 @@ import QtTest
 import Grassfield.Ui
 import Quickshell
 import qs.jose
+import qs.notifications
 import qs.services
 
 // A message José prepares, in her REAL panel, against a stand-in for the service of the phones (tests/shell/jose_letter.sh). Prints "jose-letter: PASS" or the failures.
@@ -186,11 +187,48 @@ ShellRoot {
         field.editor.text = "  ";
         check("without a word there is nothing to send", !send.enabled);
         field.editor.text = "Ten minutes late";
+        // Words that a dictation types, a Space among them, where the button has the keyboard.
+        send.forceActiveFocus(Qt.TabFocusReason);
+        for (const key of ["o", "n", Qt.Key_Space, "m", "y", Qt.Key_Space])
+            typist.keyClick(key);
+        check("the spaces of a sentence press nothing", root.entry.phase === "draft");
+        spoken(field, send);
+    }
+
+    // The microphone: the keyboard is in her field, and the button does not answer.
+    function spoken(field: var, send: var): void {
+        Jose.voice.phase = "listening";
+        check("no button has the keyboard while she listens", named("joseField").fieldFocused && !send.activate());
+        Jose.voice.phase = "writing";
+        send.forceActiveFocus(Qt.TabFocusReason);
         typist.keyClick(Qt.Key_Space);
-        check("Space presses the button that has the keyboard, as any other", root.entry.phase === "sending" || root.entry.phase === "sent");
-        when("the phone", () => root.entry.phase === "sent", () => {
-            check("it is said: " + named("joseLetterTold")?.text, named("joseLetterTold").text === "Handed to “Pixel”, which sends it." && named("joseLetterSend") === null && named("joseLetterText") === null);
-            shoot("sent", many);
+        check("nor is it pressed while the words are written", root.entry.phase === "draft" && !send.activate());
+        Jose.voice.phase = "";
+        field.focusField(Qt.OtherFocusReason);
+        Jose.voice.phase = "listening";
+        check("the text of the message keeps the keyboard it had", field.fieldFocused);
+        Jose.voice.phase = "";
+        moved(field, send);
+    }
+
+    // What is under the pointer has just changed: a press was for something else.
+    function moved(field: var, send: var): void {
+        Letter.moved();
+        send.clicked();
+        check("a press as the conversation moves is not for it", root.entry.phase === "draft");
+        after(Tokens.panelAlertArmMs + 50, () => {
+            SessionState.sheetOpen = true;
+            send.clicked();
+            SessionState.sheetOpen = false;
+            check("nor one under the sheet of a password", root.entry.phase === "draft");
+            send.forceActiveFocus(Qt.TabFocusReason);
+            typist.keyClick(Qt.Key_Space);
+            check("Space presses the button that has the keyboard, as any other", root.entry.phase !== "draft");
+            when("the phone", () => root.entry.phase === "given", () => {
+                check("it is said, without more than is known: " + named("joseLetterTold")?.text, named("joseLetterTold").text === "On its way to “Pixel”. Messages shows it once the phone has sent it." && named("joseLetterSend") === null
+                    && named("joseLetterText") === null);
+                shoot("sent", many);
+            });
         });
     }
 
@@ -240,11 +278,46 @@ ShellRoot {
                     shoot("empty", () => {
                         Jose.clear();
                         check("a new conversation forgets them", Object.keys(Letter.all).length === 0);
-                        elsewhere();
+                        names();
                     });
                 }));
             });
         });
+    }
+
+    // A name that holds a mark of the sentences' own, and more people than are shown.
+    function names(): void {
+        say("text Nia that it rains");
+        when("the two", () => root.card?.type === "rows", () => {
+            check("each with its number and its phone: " + JSON.stringify(root.card.rows.map(r => [r.title, r.detail])), root.card.rows[0].title === "Nia %2" && root.card.rows[0].detail === "699000009, by “Pixel”" && Jose.last.text === "");
+            after(Tokens.panelAlertArmMs + 50, () => {
+                Jose.run("write:0");
+                check("the button says to whom: " + named("joseLetterSend").Accessible.description, named("joseLetterSend").Accessible.description === "To Nia %2, by “Pixel”");
+                say("text Oumar that it rains");
+                when("the first five", () => Jose.last.lead === "Who is it for?" && root.card.rows.length === 5, () => {
+                    check("and that there are more: " + Jose.last.text, /More people have this name/.test(Jose.last.text));
+                    unseen();
+                });
+            });
+        });
+    }
+
+    // One that did not leave is said, whatever became of her panel and of the conversation.
+    function unseen(): void {
+        say("text Kofi that it is slow");
+        when("who", () => Jose.last.asked.endsWith("slow") && root.card?.type === "rows", () => after(Tokens.panelAlertArmMs + 50, () => {
+            Jose.run("write:1");
+            after(Tokens.panelAlertArmMs + 50, () => {
+                press("joseLetterSend");
+                Jose.clear();
+                check("what is on its way is not forgotten", Object.values(Letter.all).map(l => l.phase).join() === "sending");
+                when("its end", () => Object.keys(Letter.all).length === 0, () => {
+                    const note = Notifications.history.find(n => n.summary === "Your message to Kofi");
+                    check("it is said in a note: " + JSON.stringify(note ?? null), /did not say that it took it/.test(note?.body ?? ""));
+                    elsewhere();
+                });
+            });
+        }));
     }
 
     // From Search and from her key: in her panel, where it can be read.

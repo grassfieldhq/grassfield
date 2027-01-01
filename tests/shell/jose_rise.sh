@@ -69,7 +69,9 @@ if asked != ["What is a lake", "What is a river"] or any(e["at"] != "ollama" for
     sys.exit("asked: %r" % asked)
 PY
 desc="3 the microphone opens once for each time she rises, and is closed each time"
-check bash -c '[[ $(grep -c "^start$" "$1") == $(grep -cE "^(stop|cancel)$" "$1") ]]' - "$tmp/clip/dictation"
+# (a tool that never says that it has ended is told once more)
+check awk '$1 == "start" { if (open) exit bad = 1; open = 1; n++ } /^(stop|cancel)$/ { open = 0 } END { exit bad || open || n < 8 }' "$tmp/clip/dictation"
+[[ $fail == 0 ]] || tr '\n' ' ' <"$tmp/clip/dictation"
 desc="4 nothing that was said is in the shell's log"
 check bash -c '! grep -E "What is a|minutes" "$1"' - "$tmp/out"
 exit $fail

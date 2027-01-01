@@ -135,5 +135,5 @@ Après un audit de ce que José sait faire (23 demandes de tous les jours sur 10
 - Le détail de l'assistant de macOS 27 : des extraits d'articles, qui ne disent pas tous la même chose, et aucune page ouverte.
 - Le texte sélectionné et la touche maintenue dans une vraie session Hyprland.
 - Les étapes 15 à 20 ailleurs que sur un écran simulé, avec des outils factices : sa place près du Dock, un fichier déposé depuis une vraie app, le panneau Ouvrir, un message envoyé par un vrai téléphone, et ce qu'un vrai modèle corrige ou écrit.
-- La relecture de sécurité (R12) des étapes 15 à 20 : elle reste à faire avant la fusion (ADR-0127).
+- La relecture de sécurité (R12) des étapes 15 à 20 a été faite le 1er janvier par des agents autres que l'auteur, **pas par une personne** : 38 défauts (aucun critique, 5 graves, 12 moyens, 21 légers), corrigés le même jour, puis les corrections relues par un cinquième agent : 29 tenaient entièrement, 9 en partie, aucune n’avait échoué, et 11 défauts de plus (1 grave, 2 moyens, 8 légers), corrigés eux aussi ; une dernière relecture de ces corrections a encore trouvé 1 défaut moyen et 6 légers, réparés le jour même et que personne d’autre que l’auteur n’a relus (ADR-0127, « Security review »).
 - La vitesse et la justesse de Claude et de Codex pour « Dire à José ».

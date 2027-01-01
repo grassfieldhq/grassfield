@@ -13,7 +13,7 @@
 //
 // `read(text, ctx)`: null, or
 //   {what: "do", items: [{do: "timer" | "reminder", ms | at, label} | {do: "task", text, day, first} | {do: "step", step (Steps.js)} | {do: "light", to | by} | {do: "web", url}
-//     | {do: "stop" | "wait" | "resume"}]}, a reminder with `event` when an appointment was asked for
+//     | {do: "stop", of (its name or its length as it was said, "")} | {do: "wait" | "resume"}]}, a reminder with `event` when an appointment was asked for
 //   {what: "time", place} {what: "date", day | date, until} {what: "sum", asked, text} {what: "weather", day, weekend, place} {what: "day", day} {what: "next", join} {what: "missed"}
 //   {what: "latest"} {what: "playing"}
 //   {what: "keep", text} {what: "forget", all, last (the newest), words} {what: "kept"} {what: "recall", ids: those that answer the question} {what: "hours": the timers and reminders} {what: "scarf", color} {what: "show", page} {what: "keys", words} {what: "message", to, text} {what: "call", to} {what: "find", words}
@@ -36,22 +36,29 @@ function plain(text) {
     return Hours.plain(text);
 }
 
+// Words that another program wrote (a song's title, which a page of the web gives): one line, no sign that hides or turns it, and an end.
+function ofAnother(text) {
+    return plain(text).slice(0, 160);
+}
+
 // What people say around a request, which asks for nothing by itself.
 const BEFORE = new RegExp("^(?:(?:hey|ok|dis-moi|hello|hi|salut|bonjour)[ ,]+|(?:dis|say) *, *)?(?:jose[ ,:]+)?(?:(?:please|s'il (?:te|vous) plait|stp|svp)[ ,]+)?"
     + "(?:(?:est-ce que (?:tu peux|vous pouvez)|(?:tu peux|vous pouvez|peux-tu|pouvez-vous|pourrais-tu|pourriez-vous)|(?:can|could|would|will) you|i (?:want|need|would like|'d like)(?: you)? to"
     + "|je (?:veux|voudrais)(?: que tu)?|il faut)(?: (?:please|me))?[ ,]+)?(?:(?:please|stp|svp)[ ,]+)?");
+// "Can you open Firefox?" asks for it; "open Firefox?" asks whether.
+const CAN_YOU = /\b(?:peux-tu|pouvez-vous|pourrais-tu|pourriez-vous|tu peux|vous pouvez|can you|could you|would you|will you)\b/;
 const AFTER = /(?:[ ,]+(?:please|s'il (?:te|vous) plait|stp|svp|merci|thanks|thank you))*[ .!]*$/;
 
-// The sentence without these words, as it was typed: {text, asks (it ends with a question mark)}.
+// The sentence without these words, as it was typed: {text, doubts (it ends with a question mark, and asks nobody to do it)}.
 function bare(typed) {
     let text = plain(typed);
     const asks = /[?？]\s*$/.test(text);
     text = text.replace(/[\s?？]+$/, "");
-    const before = BEFORE.exec(fold(text))[0].length;
+    const before = BEFORE.exec(fold(text))[0];
     // "Peux-tu me rappeler": the verb that is asked keeps its person.
-    text = text.slice(before);
+    text = text.slice(before.length);
     const after = AFTER.exec(fold(text));
-    return {text: text.slice(0, after.index).trim(), asks: asks};
+    return {text: text.slice(0, after.index).trim(), doubts: asks && !CAN_YOU.test(before)};
 }
 
 function read(typed, ctx) {
@@ -61,7 +68,7 @@ function read(typed, ctx) {
     if (said.text === "")
         return null;
     const f = fold(said.text);
-    return _keep(said.text, f, ctx) ?? _scarf(f) ?? _about(said.text, f, ctx) ?? _doing(said.text, ctx) ?? _people(said.text, f) ?? _sum(said.text, f, ctx) ?? _setting(f, ctx) ?? _cannot(f) ?? _given(f, ctx);
+    return _keep(said.text, f, ctx, said.doubts) ?? _scarf(f) ?? _about(said.text, f, ctx) ?? _file(said.text, f, ctx) ?? (said.doubts ? null : _doing(said.text, ctx)) ?? _people(said.text, f) ?? _sum(said.text, f, ctx) ?? _setting(f, ctx) ?? _cannot(f) ?? _given(f, ctx);
 }
 
 // ---- things to do -----------------------------------------------------------------------------------------------------------------------
@@ -69,6 +76,19 @@ function read(typed, ctx) {
 const AND = /\s*(?:,\s*(?:et|puis|and|then)?|\s(?:et|puis|and then|then|and))\s+/gi;
 
 function _doing(text, ctx) {
+    // What is dictated to a memo is a text, whatever it holds: nothing of it is done. ("Note a meeting tomorrow at 3 pm", and nothing else, is an appointment.)
+    const noted = _noted(text, fold(text));
+    AND.lastIndex = 0;
+    if (noted !== "" && (AND.test(text) || _event(text, fold(text), ctx) === null))
+        return {what: "do", items: [{do: "step", step: {action: "memo", value: noted.slice(0, MAX_LENGTH)}}]};
+    // (each part is read once, however many ways there are to cut the sentence)
+    const done = new Map();
+    const _one = (part, c, before) => {
+        const key = (before === null ? "0" : "1" + (before.open === true) + JSON.stringify(before.slice(-1)) + (_opened(before)?.step.value ?? "")) + "|" + part;
+        if (!done.has(key))
+            done.set(key, _request(part, c, before));
+        return done.get(key);
+    };
     const one = _one(text, ctx, null);
     const cuts = [];
     AND.lastIndex = 0;
@@ -83,7 +103,7 @@ function _doing(text, ctx) {
     // A part that holds another request is not one thing ("call Ana, add bread to my tasks"): then there is one cut more.
     for (const strict of [true, false]) {
         for (let count = 1; count <= cuts.length; count++) {
-            const items = _cut(text, cuts, 0, count, ctx, [], strict);
+            const items = _cut(text, cuts, 0, count, ctx, [], strict, _one);
             if (items !== null)
                 return items.length <= Steps.MAX_STEPS ? {what: "do", items: items} : null;
         }
@@ -92,7 +112,7 @@ function _doing(text, ctx) {
 }
 
 // `text` in `count` + 1 parts, at the cuts from the `first` one on, after the items `before`: the items of all of them, null when one is not read.
-function _cut(text, cuts, first, count, ctx, before, strict) {
+function _cut(text, cuts, first, count, ctx, before, strict, _one) {
     const from = first === 0 ? 0 : cuts[first - 1].to;
     const holds = last => {
         for (let i = first; strict && i < last; i++)
@@ -108,22 +128,36 @@ function _cut(text, cuts, first, count, ctx, before, strict) {
     }
     for (let i = first; i <= cuts.length - count; i++) {
         const head = holds(i) ? null : _one(text.slice(from, cuts[i].from), ctx, before);
-        const all = head !== null ? _cut(text, cuts, i + 1, count - 1, ctx, before.concat(head), strict) : null;
+        const asked = head !== null ? before.concat(head) : null;
+        if (asked !== null)
+            asked.open = _runsOn(text.slice(from, cuts[i].from), asked[asked.length - 1]);
+        const all = asked !== null ? _cut(text, cuts, i + 1, count - 1, ctx, asked, strict, _one) : null;
         if (all !== null)
             return all;
     }
     return null;
 }
 
+// Whether `item`, a thing to remember, is said up to the end of `part`: what comes after an "and" may be more of it. "Remind me to call Ana at 5" ends with its hour, "add bread to my tasks" with its list.
+function _runsOn(part, item) {
+    const words = item.do === "reminder" ? item.label : item.do === "task" ? item.text : "";
+    return words !== "" && fold(part).trim().endsWith(fold(words).trim());
+}
+
+// "Cancel the 10 minute timer", "arrête le minuteur des pâtes": which one, when it is said.
+const STOP_TIMER = /^(?:annule|annuler|arrete|arreter|stoppe|supprime|enleve|cancel|stop|end|delete|remove)(?: +(?:le|mon|the|my))? +(?:(?:minuteur|minuterie|compte a rebours|timer|countdown)(?: +(?:d'|(?:de la|de|des|du|pour|of|for) +)(?:(?:les?|la|the) +)?(.+))?|(.+) +(?:timer|countdown))$/;
+
 // One request: its items, null when it is not read. `before`: null when the sentence is this request alone, else what was asked before it in the sentence, which gives the
 // words that are left out ("open Firefox and Terminal", "open the terminal and put it on the right").
-function _one(text, ctx, before) {
+function _request(text, ctx, before) {
+    const f = fold(text).trim();
+    const stop = STOP_TIMER.exec(f);
+    // "Remind me to take the rice out and stop the timer" is one thing to remember.
+    if (stop !== null)
+        return before?.open === true || /\b(?:and|et)\b/.test(stop[1] ?? stop[2] ?? "") ? null : [{do: "stop", of: stop[1] ?? stop[2] ?? ""}];
     const hours = Hours.parse(text, ctx.now, {hours12: ctx.hours12, morning: ctx.morning});
     if (hours !== null)
         return [hours.kind === "timer" ? {do: "timer", ms: hours.ms, label: hours.label} : {do: "reminder", at: hours.at, label: hours.label}];
-    const f = fold(text).trim();
-    if (/^(?:annule|annuler|arrete|arreter|stoppe|supprime|cancel|stop|end)(?: +(?:le|mon|the|my))? +(?:minuteur|minuterie|compte a rebours|timer|countdown)$/.test(f))
-        return [{do: "stop"}];
     const timer = "(?:(?:le|mon|the|my) +)?(?:minuteur|minuterie|compte a rebours|timer|countdown)";
     if (new RegExp("^(?:mets +" + timer + " +en +pause|(?:mets +en +pause|suspends|pause|hold|put +on +hold) +" + timer + ")$").test(f))
         return [{do: "wait"}];
@@ -138,11 +172,36 @@ function _one(text, ctx, before) {
     const light = _light(f);
     if (light !== null)
         return [light];
-    const web = /^(?:ouvre|ouvrir|va sur|montre|open|go to|visit|show) +(?:(?:le site|the (?:web)?site) +)?((?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,24}(?:\/[^ ]*)?)$/i.exec(text);
-    if (web !== null)
-        return [{do: "web", url: /^https?:/i.test(web[1]) ? web[1] : "https://" + web[1]}];
+    const web = _web(text, ctx);
+    if (web !== "")
+        return [{do: "web", url: web}];
     const step = _step(text, f, ctx, before);
     return step !== null ? [{do: "step", step: step}] : null;
+}
+
+const GO_TO = /^(?:ouvre|ouvrir|va sur|montre|open|go to|visit|show) +((?:le site|the (?:web)?site) +)?((?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z][a-z0-9]{1,23}(?:\/[^ ]*)?)$/i;
+// The ends of a name that are a site's for everyone. The others can be a file's as well ("report.zip", "script.py"), and a stranger can own the site of that name.
+const SITE = /\.(?:com|org|net|edu|gov|info|eu|africa|io|tv|fr|be|ch|ca|lu|cm|sn|ci|bj|tg|ga|cg|ma|dz|tn|ng|gh|ke|za|uk|ie|us|au|nz|de|at|nl|es|pt|it|se|dk|fi|jp|br|mx|in)$/i;
+
+// The address that is asked for whole, "" for none: written as an address (https, www, "the site", a path) or with an end that only a site has. An app of that name goes before.
+function _web(text, ctx) {
+    const m = GO_TO.exec(text);
+    if (m === null)
+        return "";
+    const host = m[2].replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+    if (!/^https?:|^www\.|\//i.test(m[2]) && m[1] === undefined && (!SITE.test(host) || _appNamed(host, ctx)) || !/\.[a-z]{2,24}$/i.test(host))
+        return "";
+    return /^https?:/i.test(m[2]) ? m[2] : "https://" + m[2];
+}
+
+function _appNamed(name, ctx) {
+    return (ctx.apps ?? []).some(a => fold(a.name ?? "") === fold(name));
+}
+
+// "Open report.pdf": a file of the person's, which Search finds. Never the site of that name.
+function _file(text, f, ctx) {
+    const m = /^(?:ouvre|ouvrir|montre|montrer|affiche|lis|open|show|read)(?:-moi| me)? +((?:(?:le|la|mon|ma|the|my) +)?(?:fichier|document|file)? *)(\S(?:.*\S)?\.[a-z][a-z0-9]{1,9})$/i.exec(text);
+    return m !== null && !/[\/@:]/.test(m[2]) && _web(text, ctx) === "" && !_appNamed(m[2], ctx) ? {what: "find", words: m[2]} : null;
 }
 
 // An appointment: the Agenda is only read here, so it is a reminder, and she says so.
@@ -190,7 +249,8 @@ function _capital(text) {
 
 const ON = "(?:active|activer|allume|allumer|passe|passer|mets|mettre|bascule|lance|demarre|turn on|switch on|switch to|switch|enable|start|set|go|use|put|make it|turn|change to|begin)";
 const OFF = "(?:desactive|desactiver|arrete|arreter|coupe|couper|eteins|eteindre|enleve|quitte|stoppe|turn off|switch off|disable|stop|end|leave|exit|fin d[eu])";
-const SMALL = "(?:(?:le|la|l'|les|en|au|a|dans|sur|the|to|in|into|on|my|mon|ma|mode|apparence|appearance|theme|l'apparence|l'ecran|tout|everything|it|ecran|screen) *)*";
+// (one way only to read each of them: with two, a long run of them takes for ever)
+const SMALL = "(?:(?:le|la|les|en|au|a|dans|sur|the|to|in|into|on|my|mon|ma|mode|apparence|appearance|theme|tout|everything|it|ecran|screen)(?: +|$)|l' *)*";
 const DARK = "sombre|noir|nuit|dark|night", LIGHT = "clair|jour|light|day", AUTO = "automatique|auto|automatic";
 const QUIET = /^(?:ne me derange (?:pas|plus)|ne laisse rien me deranger|do not disturb me|don't disturb me|(?:pas de|aucune|plus de|no|no more) notifications?)(?: +(?:(pendant|pour|for) +(?:une heure|1 ?h(?:eure)?|an hour|one hour|1 hour|the next hour)|((?:jusqu'a|avant) demain|(?:until|before) tomorrow)))?$/;
 const CALM = "calme|silence|silencieux|ne pas deranger|calm|do not disturb|dnd|quiet";
@@ -199,9 +259,6 @@ const SOUND = "volume|son|sound";
 
 // A state to set, an app, a window, a folder, a capture, a memo: a step of the closed list (Steps.js), null for none.
 function _step(text, f, ctx, before) {
-    const noted = Say.noted(text) || _noted(text, f);
-    if (noted !== "")
-        return {action: "memo", value: noted.slice(0, 300)};
     let m = new RegExp("^(?:" + ON + " +)?" + SMALL + "(" + [DARK, LIGHT, AUTO].join("|") + ")(?: +(?:mode|appearance|theme))?$").exec(f);
     if (m !== null && (f !== m[1] || before !== null))
         return {action: "appearance", value: new RegExp("^(?:" + DARK + ")$").test(m[1]) ? "dark" : new RegExp("^(?:" + LIGHT + ")$").test(m[1]) ? "light" : "auto"};
@@ -234,6 +291,9 @@ function _step(text, f, ctx, before) {
 }
 
 function _noted(text, f) {
+    const said = Say.noted(text);
+    if (said !== "")
+        return said;
     const m = /^(?:note[rz]?|prends? (?:en )?note|ecris (?:quelque part|dans (?:un|mes) memos?)|cree (?:un |une )?(?:memo|note)|nouveau memo|take a note|make a note|note down|write down|jot down|new memo)(?: +(?:que|qu'|de|that|of|pour dire que|:))?\s+(\S.*)$/.exec(f);
     return m === null || /^(?:de|sur|moi)$/.test(m[1]) ? "" : text.slice(f.length - m[1].length).replace(/^(?:que|qu['’]|that|:)\s*/i, "").trim();
 }
@@ -326,9 +386,14 @@ function _window(text, f, ctx, before) {
     return null;
 }
 
+// The app that was opened last before this, in the same sentence.
+function _opened(before) {
+    return (before ?? []).filter(b => b.do === "step" && b.step.action === "open").pop();
+}
+
 // The window a person's words mean: the one in front, an app's, or the one window whose title holds them. {window} or {app}, null for none or several.
 function _windowOf(words, folded, ctx, before) {
-    const opened = (before ?? []).filter(b => b.do === "step" && b.step.action === "open").pop();
+    const opened = _opened(before);
     if (opened !== undefined && /^(?:it|le|la)$/.test(folded))
         return {app: opened.step.value};
     if (THIS.test(folded))
@@ -377,10 +442,81 @@ function _dayOf(f, ctx, fallback) {
     return named !== null ? Tasks.dayNamed(named[1], ctx.today) : fallback;
 }
 
-// The town a question names at its end, "" for here.
-function _placeOf(text, f) {
-    const m = /^(.*?) (?:a|au|aux|en|in|at) ((?!demain|ce |cet|the |this |moment|ce week)[a-z][a-z' -]{1,40}?)(?: (?:aujourd'hui|demain|ce week-?end|today|tomorrow|this week-?end|now|maintenant))*$/.exec(f);
-    return m === null || /^(?:week-?end|morning|matin|maison|home|exterieur|general|degrees?|degres|celsius)/.test(m[2]) ? "" : text.substr(f.indexOf(m[2], m[1].length), m[2].length);
+// ---- the weather ------------------------------------------------------------------------------------------------------------------------
+// The one thing she does by herself that asks the internet, and the town goes with it: so it is read only when the whole sentence asks for it. "The layoffs forecast in Project
+// Bluebird", "did I leave my umbrella at the clinic" hold its words and are not about it: they go on to what else she knows, and to the model.
+
+const _ASK = "(?:(?:quel(?:le)?s? (?:est|sont)|c'est quoi|donne(?:-moi)?|dis(?:-moi)?|montre(?:-moi)?|affiche|what(?:'s| is)|how(?:'s| is)|show(?: me)?|give me|tell me|check) )?(?:(?:la|les|the|today's|tomorrow's) )?";
+const _GO = "(?:tres |trop |assez |very |too |really )?";
+// How such a sentence begins; `of`: a town may follow "de", "for" or nothing ("la météo de Douala", "weather Paris").
+const WEATHER = [
+    {of: true, is: new RegExp("^" + _ASK + "(?:meteo|previsions? meteo|weather(?: forecast| report)?)(?: (?:sera|be|going to be))?(?: like)?(?= |$)")},
+    {of: true, is: /^(?:what|how) (?:will|is) the weather (?:be|going to be)(?: like)?(?= |$)/},
+    // Alone, these are also said of sales or of staff: a day may follow, and no town.
+    {day: true, is: new RegExp("^" + _ASK + "(?:previsions?|forecast)(?= |$)")},
+    {is: /^(?:quel temps|il fait quel temps|quelle temperature|il fait combien|combien fait-il)(?: (?:fait-il|fera-t-il|il fait|il fera|fait|fera|sera|qu'il fait|qu'il fera))?(?= |$)/},
+    {is: /^(?:what(?:'s| is)|what will) (?:the )?temperature(?: be)?(?= |$)/},
+    {is: new RegExp("^how " + "(?:hot|cold|warm) (?:is it|will it be|is it going to be)(?= |$)")},
+    {is: new RegExp("^(?:est-ce qu'(?:il|elle) (?:va |risque de )?|va-t-il |risque-t-il de |il va |il )(?:pleuvoir|pleut|pleuvra|pleut-il|neiger|neige|neigera|(?:faire|fait|fera) " + _GO + "(?:chaud|froid|beau|doux|gris))(?= |$)")},
+    {is: /^(?:pleut-il|pleuvra-t-il|neige-t-il|neigera-t-il)(?= |$)/},
+    {is: new RegExp("^(?:will it|is it going to|is it|does it|it will) (?:rain(?:ing)?|snow(?:ing)?|be " + _GO + "(?:hot|cold|sunny|warm|windy|rainy)|" + _GO + "(?:hot|cold|sunny|warm|windy))(?= |$)")},
+    {is: /^(?:(?:est-ce que )?(?:je dois|dois-je|faut-il|il faut|ai-je besoin d'|j'ai besoin d')(?: ?(?:prendre|emporter|sortir|avoir))?|je prends|est-ce que je prends) ?(?:un |mon |le )?parapluie(?= |$)/},
+    {is: /^(?:do i need|will i need|should i (?:take|bring|have|carry)) (?:an |my )?umbrella(?= |$)/}
+];
+const _DAYS = [].concat(...Tasks.WEEKDAYS).join("|");
+// A day, an hour, or "outside": what may stand before the town and after it.
+const _WHEN = "(?:du jour|de la journee|of the day|(?:pour|for|on|de|d'|ce|this|next|le)? ?(?:" + _DAYS + ")(?: prochain| matin| apres-midi| soir| morning| afternoon| evening| night)?|(?:pour |for |de |d')?(?:aujourd'hui|(?:apres-)?demain(?: matin| soir| apres-midi)?|today|(?:the )?day after tomorrow"
+    + "|tomorrow(?: morning| afternoon| evening| night)?|tonight|ce (?:matin|soir|week-?end)|cet(?:te)? (?:apres-midi|nuit|semaine)|la semaine prochaine|le week-?end(?: prochain)?|this (?:morning|afternoon|evening|week-?end|week)|(?:the |next )?week-?end|next week|(?:the )?(?:week|semaine))"
+    + "|maintenant|en ce moment|now|right now|at the moment|actuellement|currently|dehors|outside|ici|here|later|plus tard|dans la (?:journee|matinee|soiree)|in the (?:morning|afternoon|evening)|at night|la nuit|le (?:matin|soir)"
+    + "|dans (?:une|\\d{1,2}) (?:heures?|minutes?)|in (?:an|\\d{1,2}) (?:hours?|minutes?)|(?:a|vers|at|around) \\d{1,2}(?: ?h ?\\d{0,2}|:\\d{2})?(?: ?[ap]\\.?m\\.?)?)";
+const WHEN_FIRST = new RegExp("^[ ,]+" + _WHEN + "(?=[ ,]|$)");
+const WHEN_LAST = new RegExp("[ ,]+" + _WHEN + "$");
+// No town: a month, a season, a unit, a place that is the person's own.
+const NO_TOWN = /^(?:jan(?:uary|vier)|feb(?:ruary)?|fevrier|mar(?:s|ch)|a(?:pril|vril)|ma[iy]|jui?n(?:e)?|jui?l(?:y|let)|a(?:ugust|out)|sept(?:embre|ember)|octo(?:bre|ber)|nov(?:embre|ember)|dec(?:embre|ember)|winter|summer|spring|autumn|fall|hiver|ete|printemps|automne|(?:degr[a-z]*|celsius|fahrenheit)|home|maison|work|general|deg|hospital|clinic|school|church|court|prison|jail|bed|class|classe|cours|town|ville|salle|therapy|rehab|surgery|college|university|bureau|chambre|cuisine|cave|voiture|dialyse|dialysis|chemo|chimio|radiotherapie|reanimation|psychiatrie|pediatrie|maternite|cancerologie|oncology)(?: |$)/;
+const AU = /^(?:cameroun|maroc|senegal|mali|niger|nigeria|tchad|gabon|congo|benin|togo|burkina(?: faso)?|ghana|kenya|rwanda|burundi|mozambique|soudan|caire|cap(?: vert)?|canada|quebec|mexique|bresil|perou|chili|japon|liban|qatar|koweit|pakistan|vietnam|portugal|danemark|luxembourg|royaume-uni|mans|havre|touquet|etats-unis|emirats(?: arabes unis)?|pays-bas|philippines|seychelles|comores)$/;
+const _JOINS = /(?:^| )(?:and|et|or|ou|but|mais|that|que|qui|who|if|si|when|quand|because|car|with|avec|my|mon|ma|mes|your|ton|ta|tes|votre|vos|his|her|son|sa|ses|our|notre|nos|their|leur|leurs|this|ce|cet|cette|an?|une?)(?: |$)/;
+const TOWN_WORDS = 4;
+const TOWN_CHARS = 41;
+
+function _isCapital(text, at) {
+    const c = text.charAt(at);
+    return c !== c.toLowerCase();
+}
+
+// What is left of the sentence once the question and the days are off it: a town, "" for here, null for something else.
+function _town(text, f, of) {
+    if (f === "")
+        return "";
+    const m = /^ (?:(a|au|aux|en|in|at)|(de|du|for|pour|of)) | (d')/.exec(f);
+    const named = m !== null && m.index === 0 && (m[1] !== undefined || of);
+    const at = named ? m[0].length : 1;
+    const town = f.slice(at);
+    const typed = text.slice(at);
+    // Without a word before it ("weather Paris"), and for an article ("La Rochelle"), its capital says that it is a name.
+    if (!named && !(of && _isCapital(typed, 0)))
+        return null;
+    if (!/^[a-z][a-z'. -]*$/.test(town) || town.length > TOWN_CHARS || town.split(" ").length > TOWN_WORDS || NO_TOWN.test(town) || _JOINS.test(town)
+        || /^(?:the|l[ae]s?|los|el) /.test(town) && !_isCapital(typed, town.indexOf(" ") + 1) || /^l'/.test(town) && !_isCapital(typed, 2)
+        // "Au Caire" is a town; "au bureau", "au service de…" are not, and a country has no need of its capital. Nor is what is somebody's ("Sophie's office").
+        || /^(?:au|aux|du)$/.test(m?.[1] ?? m?.[2] ?? "") && !_isCapital(typed, 0) && !AU.test(town) || /'s /.test(town) && !_isCapital(typed, town.indexOf("'s ") + 3))
+        return null;
+    return typed;
+}
+
+function _weather(text, f, ctx) {
+    const asked = WEATHER.find(w => w.is.test(f));
+    if (asked === undefined)
+        return null;
+    let from = asked.is.exec(f)[0].length;
+    let to = f.length;
+    for (let m = WHEN_FIRST.exec(f.slice(from, to)); m !== null; m = WHEN_FIRST.exec(f.slice(from, to)))
+        from += m[0].length;
+    for (let m = WHEN_LAST.exec(f.slice(from, to)); m !== null; m = WHEN_LAST.exec(f.slice(from, to)))
+        to -= m[0].length;
+    const place = _town(text.slice(from, to), f.slice(from, to), asked.of === true);
+    if (place === null || asked.day === true && place !== "")
+        return null;
+    return {what: "weather", day: _dayOf(f, ctx, ctx.today), weekend: /\bweek-?end\b/.test(f), place: place};
 }
 
 const FEASTS = [[/\b(?:noel|christmas)\b/, 11, 25], [/\b(?:nouvel an|jour de l'an|new year(?:'s day)?)\b/, 0, 1], [/\b(?:saint-valentin|valentine'?s(?: day)?)\b/, 1, 14], [/\bhalloween\b/, 9, 31]];
@@ -397,9 +533,9 @@ function _about(text, f, ctx) {
         if (day !== "")
             return {what: "date", day: day, until: !/^(?:quel|what)/.test(f)};
     }
-    if (/\b(?:meteo|weather|forecast|previsions?)\b/.test(f) || /^(?:quel(?:le)? )?(?:temps|temperature)(?: (?:fait-il|fera-t-il|il (?:fait|fera)|fait|fera|qu'il (?:fait|fera)|sera|est))/.test(f)
-        || /^(?:est-ce qu'il (?:va )?|va-t-il |il va |will it |is it going to |does it )(?:pleuvoir|pleut|neiger|faire (?:chaud|froid|beau)|rain|snow|be (?:hot|cold|sunny|warm))/.test(f) || /\b(?:parapluie|umbrella)\b/.test(f))
-        return /\b(?:widget|reglages|settings)\b/.test(f) ? null : {what: "weather", day: _dayOf(f, ctx, ctx.today), weekend: /\bweek-?end\b/.test(f), place: _placeOf(text, f)};
+    const weather = _weather(text, f, ctx);
+    if (weather !== null)
+        return weather;
     if (/^(?:quand (?:est|a lieu) |when(?:'s| is) |(?:quel(?:le)? est |what(?:'s| is) )?)(?:mon |ma |my |le |la |the )(?:prochaine?|next) (?:rendez-vous|reunion|evenement|meeting|event|appointment)$/.test(f))
         return {what: "next", join: false};
     if (/^(?:rejoins|rejoindre|join|go to|ouvre|open) (?:a |ma |la |my |the )?(?:prochaine |next )?(?:reunion|visio|meeting|(?:video )?call)$/.test(f))
@@ -416,7 +552,7 @@ function _about(text, f, ctx) {
     if (/^(?:qu'est-ce que j'ai (?:manque|rate|loupe)|j'ai (?:manque|rate|loupe) (?:quoi|quelque chose)|qu'ai-je (?:manque|rate)|what (?:did|have) i miss(?:ed)?|did i miss (?:anything|something)|catch me up|quoi de neuf|what(?:'s| is) new|rattrape-moi)\b.*$/.test(f))
         return {what: "missed"};
     if (/\b(?:foulard|headscarf|head scarf|scarf)\b/.test(f) && /\b(?:jose|ton|son|votre|her|your|autre|change|changer|mets|couleur|colou?r|un|another|different)\b/.test(f))
-        return {what: "scarf", color: _scarf(f)};
+        return {what: "scarf", color: _colorOf(f)};
     m = /^(?:(?:quel(?:le)? est|c'est quoi|what(?:'s| is)) )?(?:(?:le|la|the) )?(?:raccourci(?: clavier)?|touche|(?:keyboard )?shortcut|key)s? (?:pour|de|du|des|d'|for|to|of) *(.+)$/.exec(f) ?? /^(?:raccourci(?: clavier)?|(?:keyboard )?shortcut) +(.+)$/.exec(f) ?? /^(?:avec )?quelle touche (?:pour|ouvre|fait|lance) +(.+)$/.exec(f);
     if (m !== null)
         return {what: "keys", words: text.slice(f.length - m[1].length)};
@@ -424,12 +560,6 @@ function _about(text, f, ctx) {
     if (m !== null)
         return {what: "find", words: text.slice(f.length - m[1].length).replace(/^(?:le|la|les|l['’]|mon|ma|mes|une?|the|my|an?)\s*/i, "").replace(/^(?:fichier|document|file)s?\s+(?=\S)/i, "")};
     return null;
-}
-
-function _scarf(f) {
-    const names = [["pink", /\b(?:rose|pink)\b/], ["coral", /\b(?:corail|orange|coral)\b/], ["gold", /\b(?:jaune|ocre|or|dore|yellow|gold|golden)\b/], ["green", /\b(?:vert|verte|green)\b/], ["blue", /\b(?:bleu|bleue|blue)\b/],
-        ["violet", /\b(?:violet|violette|mauve|purple)\b/]];
-    return names.find(n => n[1].test(f))?.[0] ?? "";
 }
 
 // A day said as a date, a feast, a name or "tomorrow": "YYYY-MM-DD", the next one; "" for none.
@@ -452,8 +582,11 @@ function _date(f, ctx) {
 
 // ---- what she keeps ---------------------------------------------------------------------------------------------------------------------
 
-function _keep(text, f, ctx) {
+// `doubts`: it is a question ("forget my sister?"), so nothing is written and nothing is forgotten for it.
+function _keep(text, f, ctx, doubts) {
     const m = /^(?:(?:retiens|retenez|retenir|souviens-toi|souvenez-vous|garde en memoire|remember|keep in mind)(?: +(?:bien|ceci|cela|this))?(?: +(?:que +|that +)| +qu'| *[:,] *| +(?!to |de |d'|when |quand |how |comment |what |ce que ))|(?:n'oublie pas|don't forget)(?: +que +| +qu'| +that +| *: *))(.{3,})$/.exec(f);
+    if (doubts && (m !== null || /^(?:oublie|oublier|oubliez|forget) /.test(f)))
+        return null;
     if (m !== null)
         return {what: "keep", text: _capital(text.slice(f.length - m[1].length))};
     const lost = /^(?:oublie|oublier|oubliez|forget) +(?:ce que (?:je|tu) .*|(?:que +|qu'|that +|about +)?(.+))$/.exec(f);
@@ -474,14 +607,17 @@ function _keep(text, f, ctx) {
 
 // ---- her headscarf ----------------------------------------------------------------------------------------------------------------------
 
-const SCARVES = {rose: "pink", pink: "pink", corail: "coral", coral: "coral", orange: "coral", or: "gold", dore: "gold", doree: "gold", gold: "gold", golden: "gold", jaune: "gold", yellow: "gold", vert: "green", green: "green",
-    bleu: "blue", blue: "blue", violet: "violet", mauve: "violet", purple: "violet"};
+const SCARVES = {rose: "pink", pink: "pink", corail: "coral", coral: "coral", orange: "coral", or: "gold", dore: "gold", doree: "gold", gold: "gold", golden: "gold", jaune: "gold", yellow: "gold", vert: "green", verte: "green", green: "green",
+    bleu: "blue", bleue: "blue", blue: "blue", violet: "violet", violette: "violet", ocre: "gold", mauve: "violet", purple: "violet"};
 
 function _scarf(f) {
     if (!/\b(?:foulards?|(?:head)?scar(?:f|ves)|head ?wrap)\b/.test(f) || !/^(?:(?:mets|mettre|change|changer|choisis|choisir|porte|porter|essaie|prends|put on|put|wear|change|pick|choose|try|give)\b.*|(?:un |a |an |le |ton |the |your )?(?:autre |nouveau |another |new |other )?[a-z]* ?(?:foulard|(?:head)?scarf|headwrap)(?: [a-z]+)?)$/.test(f))
         return null;
-    const named = f.split(/[^a-z]+/).map(w => SCARVES[w]).find(c => c !== undefined);
-    return {what: "scarf", color: named ?? ""};
+    return {what: "scarf", color: _colorOf(f)};
+}
+
+function _colorOf(f) {
+    return f.split(/[^a-z]+/).map(w => SCARVES[w]).find(c => c !== undefined) ?? "";
 }
 
 // ---- people -----------------------------------------------------------------------------------------------------------------------------

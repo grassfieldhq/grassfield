@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 31 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 1er janvier 2027, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -71,8 +71,10 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 
 - **Ce que José fait d'elle-même** : un minuteur, un rappel, une tâche, un calcul, votre journée, ce que vous avez manqué, l'endroit d'un réglage. Elle lit votre phrase avec des règles,
   sur cet ordinateur : aucun modèle ni aucun service ne la reçoit, et votre agenda, vos tâches et vos notifications sont lus là où ils sont. Un minuteur, un rappel ou une tâche est gardé comme quand vous le créez vous-même.
-- **Ce que vous dites à José de retenir** (« retiens que ma sœur s'appelle Awa ») : ces phrases, et aucune autre, dans un fichier que seul votre compte lit et qui n'est pas chiffré. Elle refuse un mot de passe, un code PIN et un numéro de carte.
-  Elles accompagnent vos questions vers un modèle de cet ordinateur, jamais vers un service sur Internet. Réglages > José les montre toutes, et en oublie une ou toutes.
+- **Ce que vous dites à José de retenir** (« retiens que ma sœur s'appelle Awa ») : ces phrases, et aucune autre, dans un fichier que seul votre compte lit et qui n'est pas chiffré. Elle refuse un mot de passe, un code PIN, un numéro de carte et une clé
+  quand elle les reconnaît : ce qui ne dit pas que c'est un secret est gardé comme le reste.
+  Elles accompagnent vos questions vers un modèle de cet ordinateur, jamais vers un service sur Internet. Réglages > José les montre toutes, et en oublie une ou toutes. Si ce fichier n'a pas
+  pu être lu un jour, il est mis de côté près de lui (`jose-kept.json.bak`), et supprimé dès que plus rien n'est retenu.
 - **Ce que vous dites à José** : jamais sur le disque, sauf ce que vous lui dites de retenir. La conversation reste en mémoire jusqu'à ce que vous en commenciez une autre ou que votre
   session se termine. Une note sous son symbole peut montrer les premiers mots de votre question une fois la réponse prête : en mémoire aussi, jamais sur l'écran verrouillé.
 - **Le texte que vous avez sélectionné** : lu quand vous appuyez sur la touche de José, ou sur l'un de ses boutons à côté du texte dans les Mémos, Messages et la Visionneuse, et à aucun autre moment.
@@ -97,7 +99,8 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   jusqu'à ce que vous choisissiez Nouvelle conversation ou que votre session se termine, même une fois l'interrupteur éteint.
 - **Une réponse lue à voix haute** : éteint au départ. La voix est une voix de cet ordinateur, et rien de la réponse n'en sort pour cela.
 - **Votre voix** : Grassfield ne l'entend pas. Pendant que vous tenez la touche de José, l'outil de dictée que vous avez choisi écoute et écrit. Ce qu'elle sait faire
-  seule, comme un minuteur, est fait quand vous relâchez la touche ; toute autre phrase attend Retour et ne va nulle part avant.
+  seule, comme un minuteur, est fait quand vous relâchez la touche : la météo est alors demandée, par Internet, et un site que vous nommez s'ouvre dans votre navigateur. Toute autre phrase
+  attend Retour et ne va nulle part avant.
   Où cet outil envoie ce qu'il entend est écrit dans ses propres règles. Quand le panneau de José se ferme avant que les mots n'y soient, ou que vous appuyez sur Échap pendant qu'ils s'écrivent, il est
   demandé à cet outil de les abandonner. Voxtype (ses versions récentes) et Hex savent le faire, Hex tant que vous tenez la touche ; un autre peut encore les écrire là où
   se trouve alors le clavier.

@@ -1,6 +1,6 @@
 # Privacy
 
-What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 31 December 2026, for version 1.0.0.
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 1 January 2027, for version 1.0.0.
 
 Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
 written here can be checked in its source code.
@@ -65,8 +65,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 
 - **What José does by herself**: a timer, a reminder, a task, a sum, your day, what you missed, the place of a setting. She reads your sentence by rules, on this computer: no model and no service gets it, and your agenda, your tasks and your
   notifications are read where they are. A timer, a reminder or a task is kept as when you make it yourself.
-- **What you tell José to keep** ("remember that my sister is called Awa"): these sentences, and no others, in a file that only your account reads and that is not encrypted. She refuses a password, a PIN and a card number.
-  They go with your questions to a model of this computer, never to a service on the internet. Settings > José shows all of them, and forgets one or all.
+- **What you tell José to keep** ("remember that my sister is called Awa"): these sentences, and no others, in a file that only your account reads and that is not encrypted. She refuses a password, a PIN, a card number and a key when she recognises them: what does not say that it is a secret is kept like the rest.
+  They go with your questions to a model of this computer, never to a service on the internet. Settings > José shows all of them, and forgets one or all. If that file could not be read one day, it is set aside beside it (`jose-kept.json.bak`), and deleted once nothing is kept any more.
 - **What you say to José**: never on the disk, apart from what you tell her to keep. The conversation stays in memory until you start a new one or your session ends. A note under her symbol can show the first words of your question once its answer is ready: in memory too, never on the locked screen.
 - **The text you selected**: read when you press José's key, or one of her buttons beside the text in Memos, Messages and Viewer, and at no other time. It stays in memory. Nothing of it goes to a model before you
   press a button or ask a question; a service on the internet gets it only once José has shown you the whole of it and you have chosen Send. Settings > José turns the buttons off. A text that a password manager marks as secret is not read, and nothing is read while a password manager
@@ -85,7 +85,7 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   hold the words of your question are shown, and go with it to the model of this computer, never to a service on the internet. Nothing of them is written on the disk. The passages that went with a question stay in
   the conversation, in memory, until you choose New Conversation or your session ends, even once you turned the switch off.
 - **An answer read aloud**: off at first. The voice is one of this computer, and nothing of the answer leaves it for that.
-- **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. What she knows how to do by herself, such as a timer, is done as you let go; any other sentence waits for Return and goes nowhere before. Where that tool sends
+- **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. What she knows how to do by herself, such as a timer, is done as you let go: the weather is asked for then, over the internet, and a site you name opens in your browser. Any other sentence waits for Return and goes nowhere before. Where that tool sends
   what it hears is written in its own rules. When José's panel closes before the words are there, or you press Escape as they are written, that tool is told to drop them. Voxtype (its
   recent versions) and Hex can, Hex while you still hold the key; another one may still write them where the keyboard is by then.
 - **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never

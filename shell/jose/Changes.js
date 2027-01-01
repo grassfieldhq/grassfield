@@ -10,6 +10,8 @@ const MOST = 1000;
 const KEPT = 0.3;
 const SPELLED = 0.65;
 const ALIKE = 0.4;
+// A longer word is compared whole.
+const LONG = 60;
 // A longer text shows its changes alone, with this many words on each side.
 const SHOWN = 160;
 const AROUND = 4;
@@ -100,7 +102,7 @@ function between(before, after) {
 
 // Words that stand one for one, each spelled otherwise, are as many changes.
 function _apart(before, after) {
-    return before.length === after.length && before.every((w, i) => _alike(w.word, after[i].word) >= ALIKE) ? before.map((w, i) => ({before: [w], after: [after[i]]})) : [{before: before, after: after}];
+    return before.length === after.length && before.every((w, i) => Math.max(w.word.length, after[i].word.length) <= LONG && _alike(w.word, after[i].word) >= ALIKE) ? before.map((w, i) => ({before: [w], after: [after[i]]})) : [{before: before, after: after}];
 }
 
 // A word that was only added, or only taken away, leans on the word beside it: there is always something to read and to press.

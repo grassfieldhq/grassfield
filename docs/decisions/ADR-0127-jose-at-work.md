@@ -4,7 +4,7 @@ Status: Accepted (asked by the owner, Q-194: "launch the whole of it", after an 
 Decider: owner (the whole of it, before the public 1.0); the lead, by delegation, for the way · Amends: ADR-0123 (D-2, D-6, D-9, D-11), ADR-0094 (section 3: what is run without being shown first), ADR-0128 (6: the sizes, one more pose) ·
 Related: ADR-0111 (calls), ADR-0113 (agenda), ADR-0116 (the day), ADR-0045 OC-14 (the weather), ADR-0034 (paste)
 
-Security review: R12, before the merge. What it has to read: what is written on the disk (D-5), what leaves this computer (D-3), what is typed in another application (D-7), what is sent to somebody (D-8).
+Security review: R12, made on 2027-01-01 by agents other than the author, **not by a person**; what it found is at the end. It read what is written on the disk (D-5), what leaves this computer (D-3), what is typed in another application (D-7), what is sent to somebody (D-8).
 
 ## Context
 
@@ -61,3 +61,36 @@ When what was asked shows itself (windows placed, an app opened), the panel fold
 - **Running at once what a model understood**: Q-81. One wrong in twenty is one too many for something nobody read.
 - **Guessing what to remember**: a memory nobody asked for is a file about somebody.
 - **A capsule on the selection of every application**: it would need to read each selection as it is made.
+
+## Security review (R12, 2027-01-01)
+
+Four agents that wrote none of this read it on the same day, one part each, and had to show what they said by running it: the message (D-8); what leaves the computer and what is kept (D-3, D-5); what a rule does at once and what is drawn of a text from outside (D-1, D-2); how she is reached (D-7, D-9).
+No person has read it. They found 38 defects: none critical, 5 high, 12 medium, 21 low. All were worked on the same day, each with a test where one can be written; the second reading below says what still held only in part.
+
+The five high ones, and what is the rule since:
+1. **A message could leave without the button being meant**: Space pressed it when a dictated sentence came while the button had the keyboard. A button that reaches somebody (Send of a message, Call, Send to a service) never keeps the keyboard after a click, and none answers while the dictation tool listens or writes (`Outward.qml`).
+2. **"Handed to your phone" was said when the phone had said nothing.** The service tells an iPhone's yes, an Android phone that has said nothing yet, and a silence apart, and the card says each.
+3. **The name of a file opened a site**: "open report.pdf". Only an address with a scheme or a known ending is a site.
+4. **A sentence of 85 characters could stop the whole shell for a second, one of 137 for half a minute.** Each part of a sentence is read once, and a test holds the time.
+5. **Beside the Dock she kept the keyboard of the whole session without an end.** She goes at a press elsewhere, at Escape, and after `jose.riseIdleMs`; and the keyboard goes back to the window only once the dictation tool has ended, so that its last Return reaches nobody.
+
+Of the others, those that made a decision above more precise:
+- D-1: a refusal, a question or a cancelling sets no timer; "stop the timer" names it, asks which one when there are several, and is taken back with Undo; a memo keeps its whole text, and nothing of it is done; Undo says what it did not take back.
+- D-2: an amount is compared or added up only when it is one without a doubt.
+- D-3: only a sentence about the weather asks for it, with a place written as a name, never "at the office" or "at Sophie's". "Over the internet" stands beside the Dock and in Search too. The place is on no command line (`PlaceFetch.qml`).
+- D-5: more forms of a secret are recognised, and what is not is said (`docs/specs/jose.md` section 12). What is forgotten goes with no later question, and the spare file goes with it.
+- D-7: a text that turned out to be over an application that holds passwords is let go; only a better text replaces the one that is selected; the first words of the text stand under the capsule. Return presses Replace once the correction stands there, and so writes on the clipboard: the lead keeps it, as the one place where Return does, since a better text was asked for by a press and is on the screen.
+- D-8: a message that did not leave is told by a note when its card is not in view. People of the same name are never left out without a word.
+
+**The fixes were read again the same day** by a fifth agent that had written neither: 29 of the 38 held whole, 9 in part, and none failed. It found 11 more defects, 1 high, 2 medium and 8 low, three of them brought in by the fixes:
+- High, and older than the fixes: **a long table with a cell missing froze the whole shell** (two seconds for 800 lines, and four times as long for twice as many). The lines are read once now, and an answer draws 60 rows at the most.
+- Medium: a sentence that a rule reads and that José has no answer to ("what time is it in" a place she does not know) went to the chosen service without "Over the internet" beside it; and after Escape the keyboard had no end when the dictation tool's file said for ever that it writes. Both have a test.
+- Low: a press on another display did not send her away from beside the Dock; some secrets were kept ("my code is 4521", a card written with slashes) and some harmless lines refused; "at the psychiatrist's office" went out as a place of the weather; "remind me to call Ana at 5 and stop the timer" lost its hour; a timer taken back in the same breath was started; "forget my sister?" forgot; the button of an application's capsule took away what waited in her panel; a wait was offered short of its hours.
+
+The symbol's drawings and the program that writes them were read in the same pass: nothing was found.
+**The fixes of those eleven were read once more**, by the same fifth agent: 6 held, 1 held for what had been reported, 4 held in part. One had brought in a medium defect (an answer of thousands of very short lines took seconds and gigabytes to read), and six low ones were left or new: a town with "d'" in its name, a French reminder that says "n'oublie pas",
+"never mind" at the end of a longer sentence, harmless codes refused (a flight, a booking), a possessive in small letters, and a text that went without a word when nobody can answer. They were repaired the same day with their tests. **Those last repairs were read by their author alone.**
+
+Known, and left so: a secret that does not say that it is one is kept ("my login is bob moon42", a number of social security, an IBAN); a line about a pine or about the key of a shop's Wi-Fi may be refused; "is it cold in rehab" and the like are told from a town by a list of words.
+
+**Not checked by anybody**: a real Hyprland session (which window gets a key as she comes and goes), a real phone, a real dictation tool, the answers of a real model, what the program of a chosen service sends when it is asked how it is, a screen reader.

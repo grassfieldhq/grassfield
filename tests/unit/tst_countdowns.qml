@@ -92,9 +92,21 @@ TestCase {
         compare(r.label, d.label);
     }
 
+    // "Do not forget" takes nothing back.
+    function test_do_not_forget(): void {
+        for (const s of ["Rappel : n\u2019oublie pas la r\u00e9union demain \u00e0 9 h", "Rappelle-moi : n\u2019oublie pas d\u2019appeler Ana \u00e0 17 h", "rappelle-moi demain \u00e0 9 h n\u2019oublie pas le pain", "rappel : ne pas oublier le pain \u00e0 17 h"]) {
+            const r = Logic.parse(s, now, {hours12: false, morning: 8});
+            verify(r !== null && r.kind === "reminder", s);
+        }
+    }
+
     // Words that ask for neither: Search answers something else.
     function test_nothing_data() {
-        return ["10 min", "15 h", "minuteur", "rappel", "timeline 10", "timers.txt", "rappels", "minuteur 0 min", "minuteur 48 h", "rappel 32 h", "remind", "10 min en s", "rappel appeler Awa", "rappel 1.5.2027", "", "   "].map(t => ({tag: t}));
+        return ["10 min", "15 h", "minuteur", "rappel", "timeline 10", "timers.txt", "rappels", "minuteur 0 min", "minuteur 48 h", "rappel 32 h", "remind", "10 min en s", "rappel appeler Awa", "rappel 1.5.2027", "", "   ",
+            // Taken back in the same breath, or not one length.
+            "minuteur 12 minutes n'a pas sonn\u00e9", "timer 12 minutes, actually no", "timer for 12 minutes for the rice, never mind", "timer 12 minutes forget it", "minuteur 12 minutes, en fait non", "minuteur de 12 minutes pour le riz, laisse tomber",
+            "set a 12 minute timer for the rice, never mind", "timer 12 minutes, please don't", "minuteur 12 minutes, ah non", "minuteur 12 minutes, finalement non", "timer 12 to 15 minutes", "set a 12 to 15 minute timer", "minuteur 12 \u00e0 15 minutes",
+            "alarm at 7 did not ring", "timer 12 or 15 minutes", "minuteur 12 ou 15 minutes", "rappel demain \u00e0 9 h appeler Awa, annule"].map(t => ({tag: t}));
     }
     function test_nothing(d) {
         compare(Logic.parse(d.tag, now, {hours12: false, morning: 8}), null);

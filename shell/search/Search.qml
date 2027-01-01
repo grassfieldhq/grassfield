@@ -619,7 +619,7 @@ Scope {
     // The row that asks (ADR-0094): what is sent, word for word, and whether it leaves this computer. José answers, and Settings says who that is (Q-193).
     function mkAsk(text: string): var {
         const to = Models.goes("typed");
-        return {kind: "ask", key: "ask", to: to, title: text.replace(/\s+/g, " "), text: text, subtitle: Models.placeOf(to), glyph: "jose"};
+        return {kind: "ask", key: "ask", to: to, title: text.replace(/\s+/g, " "), text: text, subtitle: josesPlace?.goesOut(text) === true ? Models.servicePlace : Models.placeOf(to), glyph: "jose"};
     }
 
     // The row that turns a sentence into actions, null when it is no request, or when the one that answers is not offered them (Say.js).
@@ -1167,7 +1167,7 @@ Scope {
     // computer; `act`: the actions of the sentence are wanted. `by`: the way the row said; `whole`: it showed all of the text.
     signal jose(text: string, to: string, act: bool, by: string, whole: bool)
     // José's answer in the view beside the results (shell/jose/InSearch.qml, which knows her: this module does not): {ask(text, to, by), false when it is for her panel; act(id of a button); answer, what
-    // draws it}. Null: every question goes to her panel.
+    // draws it; goesOut(text), whether a rule of hers answers it from the internet}. Null: every question goes to her panel.
     property var josesPlace: null
     readonly property string josesLevel: "jose"
 

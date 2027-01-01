@@ -3,7 +3,7 @@
 José is the system's AI (Q-179): a name and a face, not a character (Q-195, ADR-0128; `docs/design-system.md` 12.30). This page is what the person sees of her and how the shell asks a model. The decisions are in ADR-0123, the rules in the
 cahier des charges § 6.15, the order of work in `docs/release/jose-plan.md`. What she can do is in `docs/specs/say.md`, what a service gets in `docs/specs/ask-services.md`.
 
-**Needs the dedicated security review (R12)** before it is merged: the path to a model, the earlier questions, the text that goes with one.
+**Security review (R12)**: made on 2027-01-01 by four agents that wrote none of this code, then by a fifth on their fixes; **not by a person**. What they read is ADR-0127's whole; what they found and what became of it is in ADR-0127, "Security review".
 
 Files: `shell/jose/` (`Jose.qml` the conversation, `Jose.js` pure, `Known.js` and `Known.qml` what she knows by herself, `Forecast.qml` the weather, `JosePanel.qml` the panel, with `Welcome.qml`, `Answer.qml`, `Card.qml`, `Scene.qml`, `Line.qml`, `Hills.qml`), `shell/search/` (`Models.qml` and `Models.js` where a text may go, `Asking.qml` one question
 at a time, `StepWords.qml` the words of an action), `shell/menubar/MenuBar.qml` (`joseButton`), `shell/overlay/Overlay.qml` (`josePanel`), `ui/Grassfield/Ui/JosePortrait.qml` (her portrait, its layers written by
@@ -27,7 +27,7 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 - **The head**, once there is a conversation: her portrait on ndop, her name, and under it what goes on ("Waiting for an answer…", "Asking for the weather…", "Listening…"), nothing at rest. She looks up when the panel opens, leans her head while the microphone is
   open, looks to one side and to the other while an answer is awaited, nods when a whole answer is there. A failure, a refusal and a stop move nothing. The line and the words say all of it without her; under Reduce Motion she is still (Q-192).
   **New Conversation** and **Fold into the Menu Bar** are at its end.
-- **Where it goes**: "Over the internet" over the field while a service answers, or "Through ssh" when another program holds Ollama's port and passes the questions on. Nothing is written there when the answer is made on this computer.
+- **Where it goes**: "Over the internet" over the field while a service answers (also for a sentence that a rule reads and José has no answer to, as the hour of a place she does not know), or "Through ssh" when another program holds Ollama's port and passes the questions on. Nothing is written there when the answer is made on this computer.
 - **José answers, whoever stands behind her** (Q-193, ADR-0123 D-13). No word of the panel, of Search or of an answer names a model, a company or its program, and none offers a choice or a setting: that is Settings > José
   (`jose.answersWith`), which **Open Settings…** opens when what is missing is put right there (`Models.settled`).
   - **As shipped, this computer answers.** Nothing goes to a service before it was chosen in Settings.
@@ -47,6 +47,7 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 | Nobody can answer | What she knows by herself is done all the same. For the rest: "José can’t answer this one for now", with Open Settings… (Settings > José) and Search the Web. The sentence stays in the conversation. |
 | Return in the field | What José knows by herself is done or answered (section 11); else the question goes, or the actions are asked (section 4). The Return a dictation tool types at the end of its text is not the person's (`Dictation.qml`). |
 | Return in the empty field | The first button, when it goes on with what was asked: Run, Send (to the service, a text that was read), Try Again, Open Settings…, Join. Never one that copies, pastes, takes something back or sends to somebody. |
+| Any key on a button that reaches somebody (`Outward.qml`: Send of a message, Call, Send to a service) | A click leaves the keyboard where it was. A Space among typed letters is a word's, not a press. None of them answers while the dictation tool listens or writes: the keyboard is then in a text, never on a button or in a menu. |
 | Esc | Closes the menu, the microphone, stops the answer that is being written or read; else folds the panel. |
 | Another menu opens, or a click outside | The panel folds and the answer goes on. |
 | A notification comes | Its banner stands under the panel (`Popups.panelFoot`, `jose.bannerGap`), never over it. |
@@ -225,8 +226,8 @@ What a card shows is the thing itself: a timer that is stopped elsewhere ends th
 - **Amounts**: a list, or the last column of a table, of 2 to 8 lines that each are a name and an amount in one same unit (money, %, weights, lengths, volumes, sizes, energy, minutes). Each line holds its name and, at the end, its amount. They are compared by a horizon line under each, as long as its share
   of the largest, or of a hundred for parts of a hundred. The one that the heading names, when it names one alone, stands out by its weight and the accent.
 - **A total** in the last line makes it a bill: no lines to compare, the total in the title weight, and under it "The total is right." or what the lines add up to. José adds them up herself; the model is not asked.
-- **Any other table** is a group of rows: the first cell, then the others after the head of their column.
-- **Minutes**, when the question is about a wait (to cook, to steep…) and not about a journey: a list of up to four becomes large numbers that each start their timer, under its name; one to three said in a sentence become buttons. "3 to 4 minutes" is none: which one is the person's to say. Nothing starts before a press, and Undo takes it
+- **Any other table** is a group of rows: the first cell, then the others after the head of their column. An answer draws 60 rows at the most, all its tables together (`MAX_ROWS`); a longer table, and one whose lines do not have the same cells, stay as they were written. The lines of an answer are read once, however long it is.
+- **Minutes**, when the question is about a wait (to cook, to steep…) and not about a journey: a list of up to four becomes large numbers that each start their timer, under its name; one to three said in a sentence become buttons. "3 to 4 minutes" is none: which one is the person's to say. Nor is a part of a longer wait ("1 hr. 20 min", "3:30 minutes"). Nothing starts before a press, and Undo takes it
   back.
 - **A passage it cites** opens its file in the Viewer where it stands (`Apps.openPassage`, `docs/specs/preview.md` P1): its page, with its first words in the search field and found. The words go in the Viewer's environment, never on its command line. The person's own affairs are no file, and do not open.
 
@@ -237,13 +238,14 @@ beside the field: that one is for a model.
 | Asked | What she does |
 |---|---|
 | A timer, a reminder, a task ("remind me on December 5th at 9 to call the bank", "ajoute du pain à mes tâches") | Sets it (`Countdowns`, `Tasks`). An appointment becomes a reminder, and she says that the calendars are only read |
-| "Pause the timer", "reprends le minuteur", "stop the timer" | Does it, and shows the timer. A paused one says so in every card, with **Resume** in the place of **+1 min** |
+| "Pause the timer", "reprends le minuteur", "stop the pasta timer" | Does it, and names the timer. Several go with the words: she asks which one. Stopped, **Undo** brings it back with the hour it had. A paused one says so in every card, with **Resume** in the place of **+1 min**. A refusal ("don't set a timer", "the cake timer is for Ana") sets none |
 | The closed list of Search (`Steps.js`): dark mode, volume, media, Calm, windows, an app, a folder, a memo, a capture | Runs it |
-| Brightness, an address of the web | `jose.lightStep` up or down, or the level; opens it |
+| Brightness | `jose.lightStep` up or down, or the level |
+| A page of the web ("open example.org") | Opens it, and says "Over the internet". Only an address with a scheme, or a name that ends as sites do (a closed list, `Known.js` `SITE`): "open report.pdf" is a file, and is looked for on this computer |
 | Several of these in one sentence | All of them, in rows. "And" cuts only where each side is a request by itself |
 | The hour, here or in a city; the date, how many days until | Answers |
 | A sum, a percentage, a conversion | `Calculator.js`, what Search answers |
-| The weather, now or on a day, here or in a town | One request to the service of the Weather widget, then, and only then (`docs/specs/widgets.md`). "Here" is the place of the widget; the answer says "Over the internet" |
+| The weather, now or on a day, here or in a town | One request to the service of the Weather widget, then, and only then (`docs/specs/widgets.md`). "Here" is the place of the widget. "Over the internet" stands beside the sentence before Return and under the answer, in her panel, beside the Dock and in Search. Only a sentence that is about the weather, and a place that is one: "is it cold in the fridge" is for a model |
 | The day, what comes next, "am I free…" | The day (section 10) and the longest free stretch, with a button that puts a reminder for the first open task of that day at its start ("Sewing at 10:00"); **Join** for a meeting that has a link |
 | What was missed, the last notifications | Each in a row with **Open** when it leads somewhere (what a click on its card of the Feed does), by app when there are more than `jose.rows`; **Open The Feed**. An app whose previews are off shows its name alone |
 | What is playing, the timers, a keyboard shortcut | Answers |
@@ -252,14 +254,18 @@ beside the field: that one is for a model.
 | A message ("text Ana that I am on my way", « écris à Amina que j'arrive ») | Prepares it: below |
 | A file, a document | Search, with the words |
 
-- **Done at once, and taken back with one button.** What a rule understood runs without being shown first; **Undo** (or **Undo All**) puts back a timer, a reminder, a task, the brightness and the steps of Search. What a model understood is still shown first (`docs/specs/say.md`, Q-81).
+- **Done at once, and taken back with one button.** What a rule understood runs without being shown first; **Undo** puts back a timer, a reminder, a task, the brightness and the steps of Search. It says **Undo All** only when all of it can go back; when a part cannot, that row stays "Done" and the heading says "Taken back, but not all
+  of it". When something else ran since, nothing is taken back and it is said. What a model understood is still shown first (`docs/specs/say.md`, Q-81).
+- **A memo is its whole text**: after "note that…", nothing of it is cut at an "and", and nothing of it is done.
+- **Reading a sentence is bounded**: each part is read once, and no expression goes back over what it read (`tst_joseknown.qml` `test_quick`).
 - **What she does not do is said at once**: turning off, emptying the Trash, closing a window, deleting, changing an event, choosing a song, buying, the house. One sentence, and the button that is the person's to press when there is one. Locking too has its button.
 - **A message is prepared, and the person sends it** (ADR-0127 D-8; `shell/jose/Letter.qml`; `docs/specs/connect.md` `contacts` and `write`). It is the one thing here that leaves for somebody else, so it is the one that is not done at once.
-  - She looks in the contacts of the phones that give their messages to this computer. A name that is somebody's whole name or one of its words wins over the names that only begin like it. Two ways to write, or two people: a row for each, with the number and the phone, and **Write**.
+  - She looks in the contacts of the phones that give their messages to this computer. A name that is somebody's whole name or one of its words comes before the names that only begin like it, and hides them. Two ways to write, or two people: a row for each, with the number and the phone, and **Write**; five at most, and when more people have the name, she says so.
   - The card then holds the name, the number and the words, which can be changed. With no words yet, the keyboard is in it. **Discard** forgets them.
   - **Only the button Send sends it**, by the pointer, by Space on it or by an assistive technology. Return adds a line in the message and does nothing on the button; no answer of José, no voice, no model and no list of steps reaches it: `Letter.send` is called from the card alone. A press within
-    `panel.alertArmMs` of the card's coming is not for it.
-  - What became of it stands on the card: handed to the phone, which sends it; not connected any more, so nothing was sent; or the phone did not say that it took it, and Messages is where to look before sending it again. She never says that it arrived: this computer does not know it.
+    `panel.alertArmMs` of the card's coming, or of a move of the conversation under the pointer, is not for it, nor is one under the sheet of a password. The number and the phone are shown whole, however long.
+  - What became of it stands on the card: handed to the phone, which sends it (an iPhone said that it took it); on its way to the phone (an Android phone has said nothing yet, and Messages shows it once it was sent); not connected any more, so nothing was sent; or the phone did not say that it took it,
+    and Messages is where to look before sending it again. She never says that it arrived: this computer does not know it. When it did not leave and its card is not in view any more, or its conversation is over, a note says it and stays in the Feed.
   - Asked in Search, or said beside the Dock, it opens in her panel, where it can be read whole. It stays in memory with the conversation, and is in no log and on no command line.
 - **Words**: a few, without "I". In French "vous" when the person has to be named.
 
@@ -268,12 +274,13 @@ beside the field: that one is for a model.
 **What she keeps.** "Remember that my sister is called Awa": the sentence, in the person's words, without the words that asked for it.
 
 - **Nothing comes there by itself.** Only a sentence that a rule read as this request adds a line. No conversation, no model, no app and no agent adds one.
-- **Where**: `$stateDir/jose-kept.json`, 0600, written by the shell itself (what it says is on no command line), 200 lines of 300 characters at the most. The file is not encrypted, and Settings says so. A file that does not read as one is set aside as `.bak`.
-- **A secret is refused**: a password, a PIN, a code of a card, a key, the number of a card (Luhn). It is said why, and nothing is written. A code that is named otherwise ("the code of the gate") is kept: the words decide, not a guess at the digits.
-- **It is read again in two ways.** A question about something of the person's ("what is my sister called?") whose words a line holds all is answered with that line, by rule, and nothing goes to a model. Any other question that the person typed takes up to 12 lines or 1200 characters along, those that share most words with it first, **to a model of this computer alone**, held by Ollama itself: the rule of the kind `own` (section 3). A service on the internet never gets any, nor does a program that passes the port on. They go after the fixed instruction, as facts, and a question about a given text, a command on a text and a list of actions take none.
+- **Where**: `$stateDir/jose-kept.json`, 0600, written by the shell itself (what it says is on no command line), 200 lines of 300 characters at the most. The file is not encrypted, and Settings says so. A file that does not read as one is set aside as `jose-kept.json.bak`, and goes once nothing is kept any more.
+- **A secret that she recognises is refused** (`Kept.js` `secret`): by what the sentence calls it, in English and in French (a password, a PIN, a code of a card, a phone or an account, a recovery code, a key, the code of a wireless network), by the number of a card (Luhn, in groups or not, with its date or not), and by the shape of a key of a program.
+  "My code is 4521", "my phone code…", "my pass is…", "pin…", "the wifi is…" are secrets when a value with a figure follows. It is said why, and nothing is written. A code of a place ("the code of the gate", "the door code") is kept, and a question ("forget my sister?") keeps and forgets nothing. What does not say that it is a secret ("moon42 is for the bank") is not recognised: Settings says that the file is not encrypted.
+- **It is read again in two ways.** A question about something of the person's ("what is my sister called?") whose words a line holds all is answered with that line, by rule, and nothing goes to a model. Any other question that the person typed takes up to 12 lines or 1200 characters along, those that share most words with it first, **to a model of this computer alone**, held by Ollama itself: the rule of the kind `own` (section 3). A service on the internet never gets any, nor does a program that passes the port on. They go after the fixed instruction, as facts, and a question about a given text, a command on a text and a list of actions take none. Once something is forgotten, what she answered with one of them goes along with no later question.
 - **"What do you know about me?"** lists them, each with **Forget**; "forget…" forgets the one it names, "forget it" the newest, and "forget everything" asks first. What was forgotten in the conversation comes back with **Undo** until the next question. Settings › José › What José Keeps shows all of them and forgets any (`qs ipc call jose kept`, `forget <number|all>`: the text is on no command line).
 
-**What she shows.** A question about where a setting is opens Settings there (section 11). When the setting has a place of its own (`SearchIndex.places`), a line runs along the foot of its row and José says "Here" in a small plate beside the control, with what to do of it when it is a switch or a slider. She is gone once the person has used that control, goes to another page or looks for something else. The person changes the setting: she only shows. The plate takes no click and no focus; its words have a name for a screen reader. Reduce Motion: the line is there at once. Settings gets it as `--section=<page>#<place>+jose`.
+**What she shows.** A question about where a setting is opens Settings there (section 11). When the setting has a place of its own (`SearchIndex.places`), a line runs along the foot of its row and José says "Here" in a small plate beside the control, with what to do of it when it is a switch or a slider. She is gone once the person has used that control, goes to another page or looks for something else. The person changes the setting: she only shows. The plate takes no focus; a press on it puts it away and reaches nothing under it. Its words have a name for a screen reader. Reduce Motion: the line is there at once. Settings gets it as `--section=<page>#<place>+jose`.
 
 **Her headscarf** has six colours: pink (hers), coral, gold, green, blue, violet (`jose.scarf`, tokens `jose.scarf…`). They are chosen in Settings › José, or by asking her: "another headscarf" shows them, "put on a green headscarf" changes it at once, with Undo. Every portrait follows. The symbol of the menu bar stays in one colour, and no control takes one of these.
 
@@ -300,7 +307,10 @@ selection say has not come in `jose.besideWaitMs` (250). The arrows go from one 
 them, so that there is always something to press. A text that was written again (fewer than 3 words in 10 stay, and fewer than 65 letters in 100) is shown as it is; one of more than 160 words shows its changes with four words around each.
 
 **Replace** writes what is on the screen, the words that were put back included, with the space that stood around the selection: it is copied, the capsule closes, and it is pasted over the selection of the window she stood over (ADR-0034), which its own Undo takes back. It is
-there when the correction is whole and there is a window to paste in, never over a terminal and never for a text that can only be read. In a memo, the words that are replaced lose their bold or italic. Return presses it once the answer is there. Copy is always there.
+there when the text was written better (Correct, Softer) or, where it is known that one can write, translated; the answer is whole and there is a window to paste in; never over a terminal, never for a text that can only be read, and never for an explanation. In a memo, the words that are replaced lose their bold or
+italic. Return presses it once the answer is there: here it writes, and so uses the clipboard, because a better text was asked for, by a press, and stands on the screen. Copy is always there. Under the capsule, the first words of the text say which one an explanation or a translation is about.
+
+What waits in her panel, a text, a file that is being read or some words, waits there still, wherever the answer is written. When the app turns out to hold passwords once she is there, she goes, and the text and its answer with her.
 
 The exchange is one of the conversation: her panel, opened after, has it. Closed while an answer is being written, the answer is stopped.
 
@@ -311,9 +321,11 @@ The exchange is one of the conversation: her panel, opened after, has it. Closed
 **Her key held** brings her up where the person is, without the panel: her bust stands on a horizon line at the top of the Dock, hills under her while the microphone is open, and a bubble beside her with the words as the tool writes them. On the display in front; at the foot of
 the screen over a full-screen window.
 - **What a rule reads whole** (section 11) is done as the tool has written it, and the bubble answers in the one form (section 10), with its buttons. She goes by herself `jose.riseMs` (7 s) after, unless the pointer is over her, and the exchange is in the conversation.
-- **Everything else waits for Return**: the sentence is there, can be put right, and the line under it says where it goes ("Over the internet") or that Return asks. Return goes on in her panel, where the answer comes.
-- Nothing heard is said, and she goes. Escape, a click elsewhere, another panel, the lock and the sheet of a password take her away, and give up what the tool is writing. The surface holds the keyboard only until the words are there, so that the tool writes to her and not in the
-  window behind.
+- **Everything else waits for Return**: the sentence is there, can be put right, and the line under it says where it goes ("Over the internet") or that Return asks. Return goes on in her panel, where the answer comes; not within `panel.alertArmMs` of that line's coming.
+- Nothing heard is said, and she goes. Escape, a press anywhere else, on another display too, another panel, the lock and the sheet of a password take her away, and give up what the tool is writing.
+- **The keyboard is hers until the words are there** (`riseHolds`), so that the tool writes to her and not in the window behind, and never without an end: with no word and no key for `jose.riseIdleMs` (30 s) she goes, and the words wait in her panel.
+- **It goes back to the window once the tool has ended** (`riseGuards`): what it still writes after Escape, and the Return it ends with, reach nobody. After an answer that is `jose.riseGuardMs` (1 s) at most, when the tool never says that it has ended; after Escape she stays, saying that it writes, until it has (`jose.voiceWriteMs`, 20 s, at most, whatever the tool's own file says), and a second
+  Escape or a press elsewhere gives the keyboard back at once. Another surface that takes the keyboard, the lock and the sheet of a password have it at once.
 - Without a display that the compositor names, without Dictation, and while locked, she does not rise: a tap's panel is the way.
 
 **A file is given to her** by dropping it on her symbol in the menu bar or in her panel. (Anywhere else on the bar, files wait there: `docs/specs/menubar.md`.) It is what Ask José… does (section 7): the file is read on this computer and stands beside the question, and nothing is asked before Return. One file at a time; two are refused, with the no-entry
@@ -330,7 +342,8 @@ up). It opens no file itself.
 **Not verified:** her place over a real Dock, the keyboard while she listens, a drag from a real application and the portal's own panel, in a real Hyprland session.
 
 ## 15. Tests
-- `tests/shell/jose_rise.sh`: her key held against stand-ins for the dictation tool and Ollama: a timer done as the key is let go and taken back, a question that waits for Return, the note of what was done and its Undo, under Calm too, the note of a long answer and its click;
+- `tests/shell/jose_done.sh`: what a rule does, its name and its undo: a file's name that opens no site, a memo that stays whole, the timer that is meant and its return, an undo of a part, another list that ran since; the place of a weather question on no command line; nothing left once everything is forgotten.
+- `tests/shell/jose_rise.sh`: her key held against stand-ins for the dictation tool and Ollama: a timer done as the key is let go and taken back, a question that waits for Return, the note of what was done and its Undo, under Calm too, the note of a long answer and its click, the keyboard until the tool has ended, a press elsewhere, nobody who presses Return;
   what went to a model and what did not. `tests/shell/menubar_jose.sh`: a file held over her symbol, one dropped, two refused. `tests/unit/portal/tst_choosefile.cpp`: the Open panel, against a portal of the test's own. `JOSE_SHOTS=DIR` writes pictures.
 - `tests/unit/tst_josechanges.qml` (a correction word by word), `tests/unit/tst_joseselection.qml` (the capsule in an application: when, what, where), `tests/unit/tst_jose.qml` (what is offered, and where it stands on the screen), `tests/shell/jose_beside.sh`: her key over a text, the
   button of an app, a word put back, Replace, a memo, a company chosen, turned off; against stand-ins for hyprctl, wl-paste, wl-copy and Ollama, with what each was asked. `JOSE_SHOTS=DIR` writes pictures.
@@ -340,7 +353,7 @@ up). It opens no file itself.
 - `tests/shell/search_ask.sh` (her answer in Search included), `search_ask_service.sh`, `search_say.sh`, `search_say_menu.sh`: the real Search, José and curl against stand-ins: the way from a row to the panel, whole request bodies, the follow-up, the lock,
   the port held by another program, Run, Undo All, Keep.
 - `tests/shell/menubar_jose.sh`: the menu bar's item, at rest, waiting, and with an answer ready, whose words the bar counts in its width. `tests/unit/tst_settingsjose.qml`: her pane in Settings.
-- `tests/shell/jose_letter.sh`: a message, from the sentence to the phone, against a stand-in for `grassfield-connect`: whom it is for, Return that never sends, what the service was told, word for word, a phone that goes or says nothing, nothing in the log or on the disk, and that one button alone sends.
+- `tests/shell/jose_letter.sh`: a message, from the sentence to the phone, against a stand-in for `grassfield-connect`: whom it is for, Return that never sends, what the service was told, word for word, the spaces of a dictated sentence on Send, a phone that goes or says nothing, a failure after the conversation is over, nothing in the log or on the disk, and that one button alone sends.
 - `tests/shell/jose_drawn.sh`: what is drawn of an answer: a bill and its total, quotes, a table, minutes and their timer, a journey that is none, a passage and what the Viewer is given. `tests/unit/tst_jose.qml`: which lists are amounts and which are not. `tests/unit/tst_previewfind.qml`: the Viewer on a passage
   of a text and of a real PDF, and on one that is not there.
 - `tests/shell/jose_panel`: the panel in every state, at 1366 × 768: the welcome, each card, three things in one sentence and back, a day with its hills, nobody to answer; `JOSE_SHOTS=DIR` writes a picture of each.
