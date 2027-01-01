@@ -6,7 +6,8 @@ section 13, Q-42; Stages is **Plateaus** (fr « Plateaux », R-4.8.2). A long ti
 tile (two lines at most) at its own size; only a single word wider than the tile, which a larger Text Size makes ("Apparence" at
 1.3), is drawn smaller, as large as the tile lets it and never under the smallest text (Caption, 11, at Text Size 1) (`RadioRow.fittedSize`), and past that ends in
 an ellipsis (GF-097); the state line follows the same rule and wraps to two lines too: only a device or network name
-longer than that ends in an ellipsis (`tests/unit/tst_cclabels.qml`); the accessible name stays "name, state".
+longer than that ends in an ellipsis. Lines that would together touch the tile's edges at a larger Text Size are drawn smaller, never under
+their size at 1 (`RadioRow.fit`) (`tests/unit/tst_cclabels.qml`); the accessible name stays "name, state".
 
 Identifiers (R-4.8.3). Lot 6 reworked the module, so its own components lost the old name: `shell/overlay/QuickSettings.qml`
 (was `ControlCenter.qml`), `controlcenter/Tile.qml` (was `Module.qml`), `controlcenter/ToggleTile.qml` (new),

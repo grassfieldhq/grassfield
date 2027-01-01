@@ -97,7 +97,7 @@ TestCase {
             {tag: "Appearance", title: "Appearance", state: "Automatic"},
             {tag: "Apparence", title: "Apparence", state: "Automatique"},
             {tag: "Éclairage nocturne", title: "Éclairage nocturne", state: "Désactivé"},
-            {tag: "Mode Avion", title: "Mode Avion", state: "Désactivé"},
+            {tag: "Mode avion", title: "Mode avion", state: "Désactivé"},
             {tag: "Bluetooth", title: "Bluetooth", state: "Non connecté"},
             {tag: "Plateaux", title: "Plateaux", state: "Désactivé"}
         ];
@@ -109,6 +109,9 @@ TestCase {
         const shown = createTemporaryObject(rowComponent, this, {title: row.title, subtitle: row.state, iconName: "moon"});
         const title = findChild(shown, "toggleTitle");
         verify(title.font.pixelSize >= 13, "never smaller than at Text Size 1: " + title.font.pixelSize);
+        const room = Tokens.quicksettingsCell - 2 * Tokens.spacingXs;
+        tryVerify(() => title.parent.height > 0, 1000, "laid out");
+        verify(title.parent.height <= room, "the lines stay off the tile's edges: " + title.parent.height + " in " + room);
         shown.width = 400;
         compare(title.font.pixelSize, Tokens.typographyHeadlineSize, "the role's own size where the word fits");
     }
@@ -116,7 +119,7 @@ TestCase {
     function test_frenchTitles() {
         check_row("Silence", "Désactivé");
         check_row("Plateaux", "Activé");
-        check_row("Mode Avion", "Activé");
+        check_row("Mode avion", "Activé");
         check_row("Apparence", "Automatique");
     }
 }
