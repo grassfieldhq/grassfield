@@ -82,6 +82,11 @@ function isNumber(number) {
     return typeof number === "string" && /^(?:\+?[0-9]{3,17}|1[0-9])$/.test(number);
 }
 
+// Who is written to: a number as the contacts write it, or for an iPhone an email address. The service checks it again, by the phone's own rules.
+function isAddress(number) {
+    return typeof number === "string" && /^[^\s\u0000-\u001f\u007f][^\u0000-\u001f\u007f]{1,319}$/.test(number);
+}
+
 // The phones a call can be placed with: [{phone, name, contacts}] (how many people it knows: a change is a reason to ask again).
 function callers(value) {
     return (Array.isArray(value) ? value.slice(0, limits.devices) : []).filter(c => c && isPhone(c.phone)).map(c => ({phone: c.phone, name: Bridge.plainText(c.name, limits.name), contacts: Number.isInteger(c.contacts) ? c.contacts : 0})).filter(c => c.name !== "");
@@ -144,7 +149,7 @@ function opening(msg) {
     return out;
 }
 
-// One line -> {type: "state", devices, callers} | {type: "people", seq, people: [{name, number, phone}]} | {type: "ongoing", msg} (the raw object, for Ongoing.js parse) | {type: "ongoing-end", id}
+// One line -> {type: "state", devices, callers} | {type: "people", seq, people: [{name, number, phone}]} | {type: "contacts", seq, phones, people: [{name, number, device, phone}]} | {type: "ongoing", msg} (the raw object, for Ongoing.js parse) | {type: "ongoing-end", id}
 // | {type: "answer", seq, error} | {type: "windows", id} (what is open here is asked for) | {type: "session", device, id, desktops}
 // | {type: "open", opening}, or null.
 function parse(line) {
@@ -182,6 +187,13 @@ function parse(line) {
             type: "people",
             seq: msg.seq,
             people: msg.people.slice(0, callees).filter(p => p && isPhone(p.phone) && isNumber(p.number)).map(p => ({name: Bridge.plainText(p.name, limits.name), number: p.number, phone: p.phone})).filter(p => p.name !== "")
+        } : null;
+    case "contacts":
+        return Number.isInteger(msg.seq) && msg.seq > 0 && Number.isInteger(msg.phones) && Array.isArray(msg.people) ? {
+            type: "contacts",
+            seq: msg.seq,
+            phones: msg.phones,
+            people: msg.people.slice(0, callees).filter(p => p && (isDevice(p.device) || isPhone(p.device)) && isAddress(p.number)).map(p => ({name: Bridge.plainText(p.name, limits.name), number: p.number, device: p.device, phone: Bridge.plainText(p.phone, limits.name)})).filter(p => p.name !== "")
         } : null;
     case "answer":
         return Number.isInteger(msg.seq) && msg.seq > 0 ? {type: "answer", seq: msg.seq, error: typeof msg.error === "string" ? msg.error : "failed"} : null;
@@ -221,4 +233,9 @@ function deviceLine(type, id, seq, more) {
 
 function callLine(phone, number, seq) {
     return isPhone(phone) && isNumber(number) ? line("call", {phone: phone, number: number, seq: seq}) : "";
+}
+
+// A message to one person, by the phone `device`.
+function writeLine(device, number, text, seq) {
+    return (isDevice(device) || isPhone(device)) && isAddress(number) && typeof text === "string" && text.trim() !== "" ? line("write", {device: device, number: number, text: text, seq: seq}) : "";
 }

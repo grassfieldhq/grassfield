@@ -87,6 +87,8 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   fois au-dessus d'une autre app, c'est un texte comme un autre : un service que vous avez choisi peut le recevoir, une fois qu'elle vous l'a montré en entier et que vous avez choisi Envoyer.
 - **Les menus de l'app au premier plan** : quand vous dites à José de faire une chose qu'elle n'a pas dans sa liste, les noms de ces menus, où peuvent se trouver ceux de vos documents, partent avec votre phrase vers le modèle
   de cet ordinateur, et vers lui seul. Jamais vers un service sur internet, ni par un autre programme. Rien n'en est gardé.
+- **Un message que vous demandez à José d'écrire** : elle cherche la personne dans les contacts que votre téléphone a donnés, et montre le message avec le numéro. Il ne part que lorsque vous appuyez sur Envoyer : votre téléphone l'envoie, comme
+  depuis Messages. Aucun modèle et aucun service ne le reçoit, et José n'en garde rien une fois la conversation finie.
 - **Un mémo que vous demandez à José d'écrire** : va d'elle aux Mémos sur cet ordinateur, et y est gardé comme les autres.
 - **Une commande que vous gardez** : son nom, ce qu'elle fait, et l'heure ou l'écran qu'elle attend quand elle se lance toute seule. Aucun modèle
   n'est interrogé quand elle se lance.

@@ -37,6 +37,21 @@ TestCase {
         compare(Logic.callLine("pixel", "112", 0), "");
     }
 
+    // Who can be written to, and the message: to a phone of the engine's or an iPhone, by the number as the contacts write it (ADR-0127 D-8).
+    function test_a_message(): void {
+        const pixel = "AA:BB:CC:DD:EE:0F";
+        const contacts = (people, more) => Logic.parse(JSON.stringify(Object.assign({type: "contacts", seq: 3, phones: 2, people: people}, more)));
+        const ana = {name: "Ana", number: "699 12 34 56", device: pixel, phone: "Pixel"};
+        compare(contacts([ana, {name: "", number: "112", device: pixel, phone: ""}, {name: "Nobody", number: "112", device: "../x", phone: ""}, {name: "Line", number: "1\n12", device: pixel, phone: ""}, null]),
+            {type: "contacts", seq: 3, phones: 2, people: [ana]});
+        compare(contacts(Array(9).fill(ana)).people.length, 5);
+        compare(contacts([], {seq: 0}), null);
+        compare(contacts([], {phones: "2"}), null);
+        compare(JSON.parse(Logic.writeLine(pixel, "ana@example.org", "On my way\nten minutes", 4)), {type: "write", device: pixel, number: "ana@example.org", text: "On my way\nten minutes", seq: 4});
+        for (const bad of [["../x", "112", "Hi"], [pixel, "", "Hi"], [pixel, "1\n12", "Hi"], [pixel, "112", " \n"], [pixel, "112", null]])
+            compare(Logic.writeLine(bad[0], bad[1], bad[2], 4), "", JSON.stringify(bad));
+    }
+
     function test_state() {
         compare(stateOf([device()]).devices[0], device());
         compare(stateOf([]).devices, [], "no device paired");

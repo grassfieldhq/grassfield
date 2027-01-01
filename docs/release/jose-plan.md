@@ -19,7 +19,7 @@ de nouveau commence par un ADR et finit par une relecture de sécurité (R12). L
 | Q-192 | Deux fonds selon le cas (31 décembre) : du ndop là où elle est petite, rien là où elle est grande. Elle bouge quand il se passe quelque chose, jamais au repos (ADR-0126). |
 
 **Ce qui ne change pas** : pas d'écoute permanente, donc pas de mot d'appel ; pas de lecture continue de l'écran ; la destination est écrite et le texte visible avant
-l'envoi ; jamais de suppression, d'envoi de message, de changement de réseau ni d'extinction ; rien ne tourne au repos (P1).
+l'envoi ; jamais de suppression, d'envoi de message (elle le prépare, la personne l'envoie : ADR-0127 D-8), de changement de réseau ni d'extinction ; rien ne tourne au repos (P1).
 
 ## 2. L'interface de José
 
@@ -127,7 +127,7 @@ Après un audit de ce que José sait faire (23 demandes de tous les jours sur 10
 | 16 | **Le panneau refait** : l'accueil, la conversation, une seule forme de réponse, la ligne qui devient collines | les 24 états dessinés, en clair, en sombre et en français | construit et essayé (§ 2, § 10) ; reste à le voir sur un vrai écran |
 | 17 | **Retenir, Montrer, son foulard** | ce qu'elle retient se lit et s'oublie ligne par ligne | construit et essayé (§ 12) |
 | 18 | **Au texte sélectionné** : expliquer, traduire, corriger mot par mot | rien n'est lu avant un geste | construit et essayé (§ 13) ; à voir dans une vraie session |
-| 19 | **De partout** : près du Dock, ce qu'on dépose, ranger, prévenir, un message | le message ne part que par le bouton | près du Dock, le dépôt, les notes, la réponse dans la Recherche : construit et essayé (§ 14, § 4) ; le message : à faire |
+| 19 | **De partout** : près du Dock, ce qu'on dépose, ranger, prévenir, un message | le message ne part que par le bouton | près du Dock, le dépôt, les notes, la réponse dans la Recherche : construit et essayé (§ 14, § 4) ; le message, qui ne part que par son bouton : construit et essayé contre un faux téléphone (§ 11) |
 
 ## 7. Ce qui n'est pas vérifié
 

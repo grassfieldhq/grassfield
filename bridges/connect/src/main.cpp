@@ -212,7 +212,7 @@ int main(int argc, char** argv) {
 
     const QString socket = dev ? qEnvironmentVariable("GRASSFIELD_CONNECT_SOCKET") : qEnvironmentVariable("XDG_RUNTIME_DIR") + QStringLiteral("/grassfield/connect.sock");
     ShellLink     link(socket);
-    Shell         shell(bus, engine, link, activities, transfers, sender, notices, calls, sessions);
+    Shell         shell(bus, engine, link, activities, transfers, sender, notices, calls, sessions, texts, phoneTexts);
     if (!socket.isEmpty() || !dev) {
         // Connect still works from Settings and Files without it.
         if (const QString error = link.listen(); !error.isEmpty())

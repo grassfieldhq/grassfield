@@ -179,6 +179,7 @@ given.
   `XDG_CURRENT_DESKTOP=Grassfield:Hyprland` and the link `grassfield-portals.conf` (FileChooser `grassfield;gtk`); the owner's
   journal from 2026-10-24 to 2026-11-07 shows the backend drew 6 panels (1489 to 3364 ms from the call, the first load included)
   and forwarded none to x-d-p-gtk.
+- **The shell itself**: `grassfield-portal --choose-file TITLE` asks the portal of the session for one file and prints its path: exit status 0, 1 when it failed, 2 for a wrong command, 3 when the person gave up. José's "Choose a File…" runs it (`docs/specs/jose.md` section 14). Test: `tests/unit/portal/tst_choosefile.cpp`.
 - **Callers that reach the panel:** GTK 3 apps through `GtkFileChooserNative` with `GTK_USE_PORTAL=1` (present in the
   environment of the session's processes, the browser's included); GTK 4 (4.24 uses the portal by default; it has only a
   `no-portals` debug key, so `GDK_DEBUG=portals` changes nothing there any more); Chromium and Electron (the portal dialog

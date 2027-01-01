@@ -4238,6 +4238,8 @@ QtObject {
     readonly property int joseRiseRestMs: 700
     // an answer that came after that long in a folded panel is told by a note, ms: a shorter one comes while the person still looks at the menu bar [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseAnnounceMs: 5000
+    // the words of a message that she prepares, px: seven lines of jose.textLineHeight show whole, a longer message scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseLetterMaxHeight: 168
     // the tile of a symbol or of an app at the start of a row of an answer, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseTileSize: 34
     // the round button that sends what is typed to José, px: the one disc of her panel, in the accent [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]

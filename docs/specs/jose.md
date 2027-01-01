@@ -215,6 +215,7 @@ The same component wherever she answers. From the top: a **heading** that answer
 | `rows` | Things in rows: a symbol or the app's icon, a name, a detail, and how it went ("Done", "Not done" with why, "Undone") or a button |
 | `timer` | What is left, in the largest heading, its end, the horizon line; +1 min, Stop |
 | `appearance` | Light, Dark, Auto: the setting itself |
+| `message` | To whom and the number, the words, which can be changed, then Discard and **Send** (section 11) |
 | `weather` | Now and the next five hours, or the days that the service tells |
 | `day` | The landscape of the day (`Scene.qml`): a hill for each event, as wide and as high as it is long; the sun stands at the hour, and the pointer or the arrows move it over the day, which says the hour and whether it is free. Under it, the events and the tasks in rows, which say the same |
 
@@ -238,10 +239,18 @@ beside the field: that one is for a model.
 | What is playing, the timers, a keyboard shortcut | Answers |
 | Where a setting is | Opens Settings there |
 | A call | Looks in the contacts of the phone; a button for each number (ADR-0111) |
+| A message ("text Ana that I am on my way", « écris à Amina que j'arrive ») | Prepares it: below |
 | A file, a document | Search, with the words |
 
 - **Done at once, and taken back with one button.** What a rule understood runs without being shown first; **Undo** (or **Undo All**) puts back a timer, a reminder, a task, the brightness and the steps of Search. What a model understood is still shown first (`docs/specs/say.md`, Q-81).
 - **What she does not do is said at once**: turning off, emptying the Trash, closing a window, deleting, changing an event, choosing a song, buying, the house. One sentence, and the button that is the person's to press when there is one. Locking too has its button.
+- **A message is prepared, and the person sends it** (ADR-0127 D-8; `shell/jose/Letter.qml`; `docs/specs/connect.md` `contacts` and `write`). It is the one thing here that leaves for somebody else, so it is the one that is not done at once.
+  - She looks in the contacts of the phones that give their messages to this computer. A name that is somebody's whole name or one of its words wins over the names that only begin like it. Two ways to write, or two people: a row for each, with the number and the phone, and **Write**.
+  - The card then holds the name, the number and the words, which can be changed. With no words yet, the keyboard is in it. **Discard** forgets them.
+  - **Only the button Send sends it**, by the pointer, by Space on it or by an assistive technology. Return adds a line in the message and does nothing on the button; no answer of José, no voice, no model and no list of steps reaches it: `Letter.send` is called from the card alone. A press within
+    `panel.alertArmMs` of the card's coming is not for it.
+  - What became of it stands on the card: handed to the phone, which sends it; not connected any more, so nothing was sent; or the phone did not say that it took it, and Messages is where to look before sending it again. She never says that it arrived: this computer does not know it.
+  - Asked in Search, or said beside the Dock, it opens in her panel, where it can be read whole. It stays in memory with the conversation, and is in no log and on no command line.
 - **Words**: a few, without "I". In French "vous" when the person has to be named.
 
 ## 12. What she keeps, what she shows, her headscarf (ADR-0127 D-5, D-6, D-10; `shell/jose/Kept.js`, `Kept.qml`, `apps/settings/qml/Here.qml`, `ui/Grassfield/Ui/Scarves.js`)
@@ -321,6 +330,7 @@ up). It opens no file itself.
 - `tests/shell/search_ask.sh` (her answer in Search included), `search_ask_service.sh`, `search_say.sh`, `search_say_menu.sh`: the real Search, José and curl against stand-ins: the way from a row to the panel, whole request bodies, the follow-up, the lock,
   the port held by another program, Run, Undo All, Keep.
 - `tests/shell/menubar_jose.sh`: the menu bar's item, at rest, waiting, and with an answer ready, whose words the bar counts in its width. `tests/unit/tst_settingsjose.qml`: her pane in Settings.
+- `tests/shell/jose_letter.sh`: a message, from the sentence to the phone, against a stand-in for `grassfield-connect`: whom it is for, Return that never sends, what the service was told, word for word, a phone that goes or says nothing, nothing in the log or on the disk, and that one button alone sends.
 - `tests/shell/jose_panel`: the panel in every state, at 1366 × 768: the welcome, each card, three things in one sentence and back, a day with its hills, nobody to answer; `JOSE_SHOTS=DIR` writes a picture of each.
 - `tests/shell/jose_key.sh`: the key, against stand-ins for wl-paste, the dictation tool and Ollama: a tap, a long press, a text that is new, one that is not, a password, and that nothing of them is in the log.
   `tests/shell/bindings_inprocess.sh`: what the binds send, with the shipped keys and with the person's own.

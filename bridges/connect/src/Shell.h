@@ -7,9 +7,11 @@
 #include "Calls.h"
 #include "Engine.h"
 #include "Notices.h"
+#include "PhoneTexts.h"
 #include "Sender.h"
 #include "Sessions.h"
 #include "ShellLink.h"
+#include "Texts.h"
 #include "Transfers.h"
 
 #include <QDBusObjectPath>
@@ -21,7 +23,7 @@ namespace gf::connect {
         Q_OBJECT
 
       public:
-        Shell(const QDBusConnection& bus, Engine& engine, ShellLink& link, Activities& activities, Transfers& transfers, Sender& sender, Notices& notices, Calls& calls, Sessions& sessions, QObject* parent = nullptr);
+        Shell(const QDBusConnection& bus, Engine& engine, ShellLink& link, Activities& activities, Transfers& transfers, Sender& sender, Notices& notices, Calls& calls, Sessions& sessions, Texts& texts, PhoneTexts& phoneTexts, QObject* parent = nullptr);
 
         static constexpr int kStateMs = 100;
 
@@ -37,6 +39,8 @@ namespace gf::connect {
         // The desktop's own file chooser (the portal), then the files go to `device`.
         void choose(const QString& device);
         Engine::Done answer(int seq);
+        // Who can be written to and goes with the words, and how many phones give their messages.
+        QJsonObject contactsFor(int seq, const QString& words);
 
         QDBusConnection          m_bus;
         Engine&                  m_engine;
@@ -47,6 +51,8 @@ namespace gf::connect {
         Sender&                  m_sender;
         Calls&                   m_calls;
         Sessions&                m_sessions;
+        Texts&                   m_texts;
+        PhoneTexts&              m_phoneTexts;
         QTimer                   m_state;
         QJsonObject              m_told;
         QHash<QString, QString>  m_choosing; // the portal's request -> the device

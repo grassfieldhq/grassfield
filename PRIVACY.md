@@ -77,6 +77,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   a text was selected. If you select one in Memos or Messages, then open her for the first time over another app, it is a text like any other: a service you chose can get it, once she showed it to you whole and you chose Send.
 - **The menus of the app in front**: when you tell José to do something she has no action for, the names in those menus, which can include your documents', go with your sentence to the model of this computer, and only to it.
   They never go to a service on the internet, nor through another program. Nothing of them is kept.
+- **A message you ask José to write**: she looks for the person in the contacts your phone gave, and shows the message with the number. It leaves only when you press Send: your phone sends it, as from Messages. No model and no service gets it, and José
+  keeps nothing of it once the conversation is over.
 - **A memo you ask José to write**: goes from her to Memos on this computer, and is kept there like any other.
 - **A command you keep**: its name, what it does, and the time or the display it waits for when it runs by itself. No model is asked when it runs.
 - **Your memos, messages and notifications**: José looks through them only if you allow it, one switch for each, off at first, and only when you choose My Things in her panel. They are read on this computer, at that moment. The passages that

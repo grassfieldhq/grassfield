@@ -8119,6 +8119,52 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Minuteur</translation>
     </message>
     <message>
+        <source>Sending…</source>
+        <translation>Envoi…</translation>
+    </message>
+    <message>
+        <source>Handed to “%1”, which sends it.</source>
+        <translation>Remis à «&#xa0;%1&#xa0;», qui l’envoie.</translation>
+    </message>
+    <message>
+        <source>Nothing was sent.</source>
+        <translation>Rien n’a été envoyé.</translation>
+    </message>
+    <message>
+        <source>“%1” is not connected any more. Nothing was sent.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est plus connecté. Rien n’a été envoyé.</translation>
+    </message>
+    <message>
+        <source>“%1” cannot send this.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas envoyer ceci.</translation>
+    </message>
+    <message>
+        <source>“%1” did not say that it took it. Look in Messages before you send it again.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas dit l’avoir pris. Regardez dans Messages avant de le renvoyer.</translation>
+    </message>
+    <message>
+        <source>Your message</source>
+        <translation>Votre message</translation>
+    </message>
+    <message>
+        <source>Message to %1</source>
+        <comment>a person</comment>
+        <translation>Message pour %1</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Abandonner</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Envoyer</translation>
+    </message>
+    <message>
+        <source>To %1, by “%2”</source>
+        <comment>a person; the phone that sends the message</comment>
+        <translation>À %1, par «&#xa0;%2&#xa0;»</translation>
+    </message>
+    <message>
         <source>Appearance</source>
         <translation>Apparence</translation>
     </message>
@@ -24497,6 +24543,32 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Call</source>
         <translation>Appeler</translation>
+    </message>
+    <message>
+        <source>No phone sends messages from here</source>
+        <translation>Aucun téléphone n’envoie de messages d’ici</translation>
+    </message>
+    <message>
+        <source>A phone connected to this computer sends them, once you let it.</source>
+        <translation>Un téléphone connecté à cet ordinateur les envoie, dès que vous l’y autorisez.</translation>
+    </message>
+    <message>
+        <source>Who is it for?</source>
+        <translation>Pour qui&#xa0;?</translation>
+    </message>
+    <message>
+        <source>%1, by “%2”</source>
+        <comment>a number; the phone that sends the message</comment>
+        <translation>%1, par «&#xa0;%2&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Write</source>
+        <translation>Écrire</translation>
+    </message>
+    <message>
+        <source>A message to %1</source>
+        <comment>a person</comment>
+        <translation>Un message pour %1</translation>
     </message>
     <message>
         <source>In Settings, %1.</source>

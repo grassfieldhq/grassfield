@@ -25,7 +25,7 @@ Rectangle {
     Loader {
         id: content
         width: root.width
-        sourceComponent: ({rows: rows, timer: timer, appearance: appearance, scarf: scarf, weather: weather, day: day})[root.card?.type ?? ""] ?? null
+        sourceComponent: ({rows: rows, timer: timer, appearance: appearance, scarf: scarf, weather: weather, day: day, message: letter})[root.card?.type ?? ""] ?? null
     }
 
     // ---- rows ----
@@ -222,6 +222,111 @@ Rectangle {
                 thickness: Tokens.horizonPagerThickness
                 value: run.entry === null ? 1 : 1 - run.remaining / Math.max(1, run.entry.ends - run.entry.started)
                 accessibleName: qsTr("Timer")
+            }
+        }
+    }
+
+    // ---- a message, before it is sent ----
+
+    Component {
+        id: letter
+
+        Column {
+            id: mail
+            objectName: "joseLetter"
+
+            readonly property int number: root.card?.id ?? 0
+            readonly property var entry: Letter.all[mail.number] ?? null
+            readonly property string words: mail.entry?.text ?? ""
+            readonly property bool open: mail.entry !== null && Letter.open(mail.number)
+            readonly property string phone: mail.entry?.to.phone ?? ""
+            readonly property string told: ({sending: qsTr("Sending…"), sent: qsTr("Handed to “%1”, which sends it.").arg(mail.phone), dropped: qsTr("Nothing was sent."),
+                unknown: qsTr("“%1” is not connected any more. Nothing was sent.").arg(mail.phone), invalid: qsTr("“%1” cannot send this.").arg(mail.phone),
+                failed: qsTr("“%1” did not say that it took it. Look in Messages before you send it again.").arg(mail.phone)})[mail.entry?.phase ?? ""] ?? ""
+
+            topPadding: Tokens.spacingXs
+            bottomPadding: Tokens.spacingMd
+            spacing: Tokens.spacingSm
+            onToldChanged: if (mail.told !== "")
+                root.Accessible.announce(mail.told)
+            // To somebody, without a word yet: the words are what is missing.
+            Component.onCompleted: if (mail.open && mail.words === "")
+                field.focusField(Qt.OtherFocusReason)
+
+            Row_ {
+                width: root.width
+                first: true
+                entry: ({app: "org.grassfield.Messages", icon: "message", title: root.card?.name ?? "", detail: root.card?.number ?? ""})
+            }
+
+            // Return adds a line, and nothing here sends but the button under it.
+            TextArea {
+                id: field
+                objectName: "joseLetterText"
+                x: Tokens.spacingMd
+                width: root.width - 2 * Tokens.spacingMd
+                visible: mail.open
+                textSize: Tokens.joseTextSize
+                maximumHeight: Tokens.joseLetterMaxHeight
+                placeholderText: qsTr("Your message")
+                accessibleName: qsTr("Message to %1", "a person").arg(root.card?.name ?? "")
+                text: mail.words
+                onTextChanged: if (mail.open && text !== mail.words)
+                    Letter.change(mail.number, {text: text})
+            }
+
+            Words {
+                x: Tokens.spacingLg
+                width: root.width - 2 * Tokens.spacingLg
+                visible: !mail.open && text !== ""
+                text: mail.words
+            }
+
+            Item {
+                x: Tokens.spacingMd
+                width: root.width - 2 * Tokens.spacingMd
+                implicitHeight: Math.max(buttons.visible ? buttons.height : 0, how.visible ? how.implicitHeight : 0)
+
+                Words {
+                    id: how
+                    objectName: "joseLetterTold"
+                    x: Tokens.spacingXs
+                    width: (buttons.visible ? buttons.x - Tokens.spacingMd : parent.width) - x
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: text !== ""
+                    small: true
+                    quiet: true
+                    text: mail.told
+                }
+
+                Row {
+                    id: buttons
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: mail.open
+                    spacing: Tokens.spacingSm
+
+                    Button {
+                        objectName: "joseLetterDrop"
+                        push: true
+                        text: qsTr("Discard")
+                        onClicked: Letter.drop(mail.number)
+                    }
+
+                    // (Return is for the default button of a surface: nobody sends a message by it)
+                    Button {
+                        id: go
+                        objectName: "joseLetterSend"
+                        push: true
+                        primary: true
+                        enabled: field.text.trim() !== ""
+                        text: qsTr("Send")
+                        Accessible.description: qsTr("To %1, by “%2”", "a person; the phone that sends the message").arg(root.card?.name ?? "").arg(mail.phone)
+                        Keys.onReturnPressed: event => event.accepted = true
+                        Keys.onEnterPressed: event => event.accepted = true
+                        onClicked: Letter.send(mail.number)
+                    }
+                }
             }
         }
     }

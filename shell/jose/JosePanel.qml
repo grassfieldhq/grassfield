@@ -107,13 +107,18 @@ FocusScope {
             Jose.run(root.lead.id);
     }
 
+    // The last exchange stays in view as it grows: from its question, or its end when it all fits. Not once the person moved the conversation, until the next question.
+    property bool follows: true
     function toLast(): void {
-        talk.contentY = Math.max(0, Math.min(current.y, talk.contentHeight - talk.height));
+        if (root.follows)
+            talk.contentY = Math.max(0, Math.min(current.y, talk.contentHeight - talk.height));
     }
 
     function toPassages(): void {
-        if (passages.visible)
-            talk.contentY = Math.max(0, Math.min(passages.y, talk.contentHeight - talk.height));
+        if (!passages.visible)
+            return;
+        root.follows = false;
+        talk.contentY = Math.max(0, Math.min(passages.y, talk.contentHeight - talk.height));
     }
 
     // The notification banners come under the panel.
@@ -137,6 +142,7 @@ FocusScope {
         }
 
         function onPastChanged(): void {
+            root.follows = true;
             Qt.callLater(root.toLast);
         }
 
@@ -319,6 +325,9 @@ FocusScope {
         visible: !root.home
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
+        onMovementStarted: root.follows = false
+        onContentHeightChanged: Qt.callLater(root.toLast)
+        onHeightChanged: Qt.callLater(root.toLast)
 
         Column {
             id: said
@@ -377,6 +386,8 @@ FocusScope {
         visible: talk.visible
         orientation: Qt.Vertical
         flickable: talk
+        onPressedChanged: if (pressed)
+            root.follows = false
     }
 
     // More of it under the foot.

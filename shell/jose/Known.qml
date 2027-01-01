@@ -43,6 +43,11 @@ Scope {
 
     // ---- reading ----
 
+    // A message is read and changed before it is sent: in her panel, wherever it was asked.
+    function forPanel(text: string): bool {
+        return root.read(text)?.what === "message";
+    }
+
     function read(text: string): var {
         return Logic.read(text, {
             now: Date.now(),
@@ -128,6 +133,8 @@ Scope {
             return {state: "waiting", message: qsTranslate("Known", "Looking at the shortcuts…")};
         case "call":
             return root.call();
+        case "message":
+            return {state: "waiting", message: qsTranslate("Known", "Looking in your contacts…")};
         case "find":
             return {lead: qsTranslate("Known", "Search is looking for it"), text: r.words};
         case "show":
@@ -173,6 +180,9 @@ Scope {
             return;
         case "call":
             Connect.people(r.to, found => root.people(r, found));
+            return;
+        case "message":
+            Connect.contacts(r.to, found => root.readers(r, found));
             return;
         case "find":
             root.find(r.words);
@@ -680,6 +690,25 @@ Scope {
             : {state: "done", message: "", lead: qsTranslate("Known", "Call %1?", "a person").arg(found[0].name), card: {type: "rows", rows: found.map((p, i) => ({icon: "phone", title: p.name, detail: p.number, state: "", button: {id: "call:" + i, text: qsTranslate("Known", "Call")}}))}});
     }
 
+    // ---- a message: she prepares it, and the button of its card sends it (Letter.qml) ----
+
+    function readers(r: var, answer: var): void {
+        if (root.asked !== r)
+            return;
+        root.found = Logic.named(answer.people, r.to);
+        if (answer.phones === 0)
+            root.came({state: "done", message: "", lead: qsTranslate("Known", "No phone sends messages from here"), text: qsTranslate("Known", "A phone connected to this computer sends them, once you let it."), actions: [{id: "settings:connect", text: qsTranslate("Known", "Connect a Phone…")}]});
+        else if (root.found.length === 0)
+            root.came({state: "done", message: "", lead: qsTranslate("Known", "Nobody has this name"), text: r.to});
+        else if (root.found.length === 1)
+            root.letter(root.found[0]);
+        else
+            root.came({state: "done", message: "", lead: qsTranslate("Known", "Who is it for?"), card: {type: "rows", rows: root.found.map((p, i) => ({icon: "person", title: p.name, detail: qsTranslate("Known", "%1, by “%2”", "a number; the phone that sends the message").arg(p.number).arg(p.phone), state: "", button: {id: "write:" + i, text: qsTranslate("Known", "Write")}}))}});
+    }
+    function letter(p: var): void {
+        root.came({state: "done", message: "", lead: qsTranslate("Known", "A message to %1", "a person").arg(p.name), card: {type: "message", id: Letter.write(p, root.asked.text), name: p.name, number: p.number}});
+    }
+
     // ---- where a setting is, what has to be given, what she cannot do ----
 
     function show(page: string): var {
@@ -776,6 +805,10 @@ Scope {
                 Connect.call(p.phone, p.number);
                 root.left();
             }
+            return true;
+        case "write":
+            if (root.asked?.what === "message" && root.found[Number(value)])
+                root.letter(root.found[Number(value)]);
             return true;
         }
         return false;

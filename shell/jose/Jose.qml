@@ -637,7 +637,9 @@ Singleton {
             return;
         }
         root.riseHeard = true;
-        if (root.know())
+        if (known.forPanel(root.draft.trim()))
+            root.riseOn();
+        else if (root.know())
             root.settle(true);
     }
 
@@ -651,10 +653,15 @@ Singleton {
     function riseEnter(): void {
         if (!root.rises || root.riseDone || root.draft.trim() === "" || microphone.holdsReturn())
             return;
-        if (root.know()) {
+        if (!known.forPanel(root.draft.trim()) && root.know()) {
             root.settle(true);
             return;
         }
+        root.riseOn();
+    }
+
+    // It goes on in her panel.
+    function riseOn(): void {
         root.show();
         if (!root.open)
             return;
@@ -971,7 +978,7 @@ Singleton {
     // A question of Search that is answered there (InSearch.qml), when the one that answers is still where the row said. False when something waits in her panel already.
     property bool inSearch: false
     function answerHere(text: string, to: string, by: string): bool {
-        if (root.waiting || root.given !== null || root.draft !== "" || SessionState.refuses("jose search"))
+        if (root.waiting || root.given !== null || root.draft !== "" || known.forPanel(text.trim()) || SessionState.refuses("jose search"))
             return false;
         root.sink();
         root.opened();
@@ -1353,6 +1360,7 @@ Singleton {
         asker.drop();
         acting.forget();
         known.forget();
+        Letter.forget();
         root.past = [];
         root.last = null;
         root.given = null;

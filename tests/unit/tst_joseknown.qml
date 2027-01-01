@@ -172,6 +172,17 @@ TestCase {
         verify(read >= 75, "a rule reads " + read + " of them");
     }
 
+    // "Ana" is not Anabelle when there is an Ana; without one, whoever begins like it.
+    function test_whom(): void {
+        const people = ["Anabelle Roy", "Ana Ruiz", "Ana Costa", "Zo\u00e9"].map(n => ({name: n}));
+        const named = (name, from) => Known.named(from ?? people, name).map(p => p.name).join();
+        compare(named("ana"), "Ana Ruiz,Ana Costa");
+        compare(named("Ruiz Ana"), "Ana Ruiz");
+        compare(named("anab", [people[0]]), "Anabelle Roy");
+        compare(named("zoe"), "Zo\u00e9");
+        compare(named("ana", []), "");
+    }
+
     // What is read is what the closed list takes: nothing José does by rule is outside it.
     function test_closed_list(): void {
         for (const say of ["mode sombre", "volume à 30", "coupe le son", "mets la chanson suivante", "ne me dérange pas", "active l'éclairage nocturne", "montre-moi mes photos", "fais une capture d'écran"]) {

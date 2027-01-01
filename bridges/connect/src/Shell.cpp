@@ -17,8 +17,8 @@ namespace gf::connect {
     }
 
     Shell::Shell(const QDBusConnection& bus, Engine& engine, ShellLink& link, Activities& activities, Transfers& transfers, Sender& sender, Notices& notices, Calls& calls,
-                 Sessions& sessions, QObject* parent)
-        : QObject(parent), m_bus(bus), m_engine(engine), m_notices(notices), m_link(link), m_activities(activities), m_transfers(transfers), m_sender(sender), m_calls(calls), m_sessions(sessions) {
+                 Sessions& sessions, Texts& texts, PhoneTexts& phoneTexts, QObject* parent)
+        : QObject(parent), m_bus(bus), m_engine(engine), m_notices(notices), m_link(link), m_activities(activities), m_transfers(transfers), m_sender(sender), m_calls(calls), m_sessions(sessions), m_texts(texts), m_phoneTexts(phoneTexts) {
         m_state.setSingleShot(true);
         m_state.setInterval(kStateMs);
         connect(&m_state, &QTimer::timeout, this, &Shell::sendState);
@@ -110,6 +110,15 @@ namespace gf::connect {
                 else
                     answer(request.seq)(QStringLiteral("unknown"));
                 break;
+            case Kind::Contacts: m_link.send(contactsFor(request.seq, request.words)); break;
+            case Kind::Write:
+                if (!m_engine.unlocked())
+                    answer(request.seq)(QStringLiteral("unknown"));
+                else if (PhoneTexts::isOne(request.device))
+                    m_phoneTexts.write(request.device, {request.words}, request.text, answer(request.seq));
+                else
+                    m_texts.write(request.device, {request.words}, request.text, answer(request.seq));
+                break;
             case Kind::AskSession: m_sessions.ask(request.device, answer(request.seq)); break;
             case Kind::Take: m_sessions.take(request.device, request.id, request.items); break;
             case Kind::Windows: m_sessions.windows(request.id, request.desktops); break;
@@ -122,6 +131,34 @@ namespace gf::connect {
                 break;
             }
         }
+    }
+
+    QJsonObject Shell::contactsFor(int seq, const QString& words) {
+        QJsonArray out;
+        int        phones = 0;
+        const auto look   = [&](const QString& id, const QString& phone, const QJsonArray& people) {
+            QStringList taken;
+            ++phones;
+            for (const QJsonValue& value : people) {
+                const QString name = value.toObject().value(QStringLiteral("name")).toString(), number = value.toObject().value(QStringLiteral("number")).toString();
+                if (out.size() >= Calls::kMaxCallees)
+                    return;
+                if (!goesWith(words, name, number) || std::any_of(taken.cbegin(), taken.cend(), [&number](const QString& n) { return sameNumber(n, number); }))
+                    continue;
+                taken.append(number);
+                out.append(QJsonObject{{QStringLiteral("name"), name}, {QStringLiteral("number"), number}, {QStringLiteral("device"), id}, {QStringLiteral("phone"), phone}});
+            }
+        };
+        if (m_engine.unlocked()) {
+            for (const Device& device : m_engine.devices()) {
+                if (m_engine.may(device.id, QStringLiteral("messages")))
+                    look(device.id, device.name, m_texts.people(device.id));
+            }
+            const QMap<QString, QString> own = m_phoneTexts.phones();
+            for (auto phone = own.cbegin(); phone != own.cend(); ++phone)
+                look(phone.key(), *phone, m_phoneTexts.people(phone.key()));
+        }
+        return {{QStringLiteral("type"), QStringLiteral("contacts")}, {QStringLiteral("seq"), seq}, {QStringLiteral("phones"), phones}, {QStringLiteral("people"), out}};
     }
 
     void Shell::sendState() {

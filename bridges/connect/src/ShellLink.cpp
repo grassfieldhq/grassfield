@@ -13,6 +13,8 @@
 namespace gf::connect {
 
     namespace {
+        constexpr int kMaxAddress = 320; // an email address's
+
         OpenWindow openWindow(const QJsonObject& object) {
             return {object.value(QStringLiteral("app")).toString().left(128), cleanText(object.value(QStringLiteral("name")).toString(), 64),
                     object.value(QStringLiteral("title")).toString().left(1000), object.value(QStringLiteral("pid")).toInteger(), object.value(QStringLiteral("url")).toString().left(8192)};
@@ -29,7 +31,8 @@ namespace gf::connect {
                                                 {QStringLiteral("continue"), Kind::Continue},            {QStringLiteral("page"), Kind::Page},
                                                 {QStringLiteral("ask-session"), Kind::AskSession},
                                                 {QStringLiteral("take"), Kind::Take},                    {QStringLiteral("windows"), Kind::Windows},
-                                                {QStringLiteral("people"), Kind::People},                {QStringLiteral("call"), Kind::Call}};
+                                                {QStringLiteral("people"), Kind::People},                {QStringLiteral("call"), Kind::Call},
+                                                {QStringLiteral("contacts"), Kind::Contacts},            {QStringLiteral("write"), Kind::Write}};
         static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[0-9a-f]{16}")));
         const QJsonObject object = QJsonDocument::fromJson(line).object();
         const auto        kind   = kinds.constFind(object.value(QStringLiteral("type")).toString());
@@ -61,12 +64,21 @@ namespace gf::connect {
                     return std::nullopt;
                 break;
             }
-            case Kind::People: request.words = object.value(QStringLiteral("words")).toString().left(64); break;
+            case Kind::People:
+            case Kind::Contacts: request.words = object.value(QStringLiteral("words")).toString().left(64); break;
             case Kind::Call:
                 request.phone = object.value(QStringLiteral("phone")).toString();
                 request.words = object.value(QStringLiteral("number")).toString();
                 // Cut, it would be another number.
                 if (!PhoneTexts::isOne(request.phone) || request.words.size() > 64)
+                    return std::nullopt;
+                break;
+            case Kind::Write:
+                request.device = object.value(QStringLiteral("device")).toString();
+                request.words  = object.value(QStringLiteral("number")).toString();
+                request.text   = object.value(QStringLiteral("text")).toString();
+                // Cut, it would be somebody else's, or another message: the phone's own rules say the rest (Texts, PhoneTexts).
+                if ((!isDeviceId(request.device) && !PhoneTexts::isOne(request.device)) || request.words.size() > kMaxAddress)
                     return std::nullopt;
                 break;
             case Kind::Windows: {

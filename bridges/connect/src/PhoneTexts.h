@@ -40,6 +40,8 @@ namespace gf::connect {
 
         bool  allowed(const QString& address) const { return m_grants.texts().contains(address); }
         State state(const QString& address) const;
+        // Those that can be written from now, by their address, with their names.
+        QMap<QString, QString> phones() const;
         // False when it could not be written.
         bool setAllowed(const QString& address, bool on);
         // Somebody is adding a phone: it has to see at once what it gives its messages to.

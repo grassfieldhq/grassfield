@@ -492,6 +492,14 @@ function _people(text, f) {
     return m !== null && !/\b(?:taxi|video)\b/.test(m[1]) ? {what: "call", to: text.slice(f.length - m[1].length)} : null;
 }
 
+// Of the contacts that go with a name, those whose whole words it is, when there are: "Ana" is not Anabelle when there is an Ana.
+function named(people, name) {
+    const words = t => fold(t).split(/[^a-z0-9]+/).filter(w => w !== "");
+    const wanted = words(name);
+    const exact = people.filter(p => wanted.every(w => words(p.name).includes(w)));
+    return exact.length > 0 ? exact : people;
+}
+
 // ---- sums -------------------------------------------------------------------------------------------------------------------------------
 
 const DIGITS = {zero: 0, un: 1, une: 1, one: 1, deux: 2, two: 2, trois: 3, three: 3, quatre: 4, four: 4, cinq: 5, five: 5, six: 6, sept: 7, seven: 7, huit: 8, eight: 8, neuf: 9, nine: 9, dix: 10, ten: 10,

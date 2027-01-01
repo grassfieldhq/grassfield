@@ -83,6 +83,15 @@ namespace gf::connect {
         return State::Waiting;
     }
 
+    QMap<QString, QString> PhoneTexts::phones() const {
+        QMap<QString, QString> out;
+        for (const QString& address : m_grants.texts()) {
+            if (state(address) == State::Ready)
+                out.insert(address, m_bluetooth.name(address));
+        }
+        return out;
+    }
+
     bool PhoneTexts::setAllowed(const QString& address, bool on) {
         if (!m_grants.setTexts(address, on))
             return false;
