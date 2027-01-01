@@ -37,6 +37,8 @@ its page), the shell (`shell/services/PhoneCamera.qml`, `PhoneCameraLogic.js`, `
 | with a phone | what the phone does: the camera is on and under which name; no picture comes; pages received; files saved |
 | over | why, and "New Code" |
 
+- The buttons end with the action, as in every sheet: "Close" first, then "New Code" or "Open Connect Settings"; "Disconnect", then "Done", with a phone
+  (visual audit 2027-01, VQ-037).
 - Closed before a phone came, the panel ends the program; when the page was sent to a paired phone, it waits for it. With a phone, it goes on.
 - Whether the firewall lets the phone in: `grassfield-connect-set`, which reads ufw's rules. It does not read them while Connect's engine is not installed: then ufw being on (`/etc/ufw/ufw.conf`) counts as closed. Another firewall than ufw
   is named, with the port.

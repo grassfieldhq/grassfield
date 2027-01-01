@@ -301,6 +301,12 @@ Dialog {
             }
         },
         Button {
+            objectName: "close"
+            visible: !root.joined
+            text: qsTr("Close")
+            onClicked: Popups.close()
+        },
+        Button {
             objectName: "again"
             visible: root.now.phase === "ended" || (root.waiting && root.now.camera === "" && !root.scans)
             text: qsTr("New Code")
@@ -318,9 +324,10 @@ Dialog {
             }
         },
         Button {
-            objectName: "close"
-            text: root.joined ? qsTr("Done") : qsTr("Close")
-            primary: root.joined
+            objectName: "done"
+            visible: root.joined
+            text: qsTr("Done")
+            primary: true
             onClicked: Popups.close()
         }
     ]
