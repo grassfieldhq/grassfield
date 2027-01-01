@@ -66,4 +66,14 @@ TestCase {
         Changes.between("a " + long("a") + " b", "a " + long("b") + " b");
         verify(Date.now() - from < 1000, (Date.now() - from) + " ms");
     }
+
+    // Nor do many spaces, in the text or at its end, hold up the shell; each of them stays.
+    function test_manySpaces_data(): var {
+        return [{tag: "inside", text: "a" + " ".repeat(19000) + "b"}, {tag: "at the end", text: "a b" + " ".repeat(19000)}, {tag: "lines at the end", text: "a b" + "\n".repeat(1000) + " ".repeat(18000)}];
+    }
+    function test_manySpaces(d): void {
+        const from = Date.now(), c = Changes.between(d.text, d.text.replace("b", "c"));
+        compare(Changes.text(c.parts, []), d.text.replace("b", "c"));
+        verify(Date.now() - from < 300, (Date.now() - from) + " ms");
+    }
 }

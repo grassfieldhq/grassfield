@@ -88,6 +88,26 @@ TestCase {
         const e = said({sent: "what is the rent", text: "640 € [1], on the fifth [2, 3].", given: {name: "a.pdf", words: 3, text: "", passages: {passages: []}}});
         compare(Jose.carried([e], "local"), [{asked: "what is the rent", answered: "640 €, on the fifth."}]);
         compare(Jose.carried([said({text: "see [1]", given: {name: "Selected text", words: 1, text: "x"}})], "local")[0].answered, "see [1]", "only a file's");
+        const passages = {name: "a.pdf", words: 3, text: "", passages: {passages: []}};
+        compare(Jose.carried([said({text: "[1] One \n [2] [3; 4]  two [5] ", given: passages})], "local")[0].answered, " One  two ");
+        compare(Jose.carried([said({text: "a [b] [12345]", given: passages})], "local")[0].answered, "a [b] [12345]");
+    }
+
+    // An answer that is mostly spaces or empty lines, which a small model can write without an end, does not hold up the shell.
+    function test_many_spaces_data() {
+        return [{tag: "spaces", run: " "}, {tag: "lines", run: "\n"}, {tag: "both", run: " \n"}];
+    }
+    function test_many_spaces(d): void {
+        const run = n => d.run.repeat(n / d.run.length), passages = {name: "a.pdf", words: 3, text: "", passages: {passages: []}};
+        let from = Date.now();
+        const command = "ls" + run(60000) + "b";
+        Jose.command("```\n" + command + "\n```", command);
+        verify(Date.now() - from < 300, "a command: " + (Date.now() - from) + " ms");
+        from = Date.now();
+        const text = "a" + run(20000) + "b";
+        for (let i = 0; i < 4; i++)
+            compare(Jose.carried([said({text: text, given: passages})], "local")[0].answered, text);
+        verify(Date.now() - from < 300, "what goes along: " + (Date.now() - from) + " ms");
     }
 
     function test_kindOf() {

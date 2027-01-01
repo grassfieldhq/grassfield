@@ -34,7 +34,12 @@ function fill(pattern, values) {
 function carried(exchanges, at, forgotAt) {
     return _carried(exchanges, at, forgotAt ?? 0)
         // The numbers of the passages it cites mean nothing beside those of another question.
-        .map(e => ({asked: e.sent, answered: e.given !== null && e.given.passages ? e.text.replace(/\s*\[\d{1,3}(?:\s*[,;]\s*\d{1,3})*\]/g, "") : e.text}));
+        // (cut at the numbers, then the space before each: one pattern for both reads a long run of spaces again from each of them)
+        .map(e => ({asked: e.sent, answered: e.given !== null && e.given.passages ? e.text.split(/\[\d{1,3}(?:\s*[,;]\s*\d{1,3})*\]/).map((t, i, all) => i < all.length - 1 ? _ended(t) : t).join("") : e.text}));
+}
+// `text` without the space at its end. (The engine of Qt has no trimEnd.)
+function _ended(text) {
+    return ("." + text).trim().slice(1);
 }
 // Whether something she keeps is in what goes along: what is answered with it knows it too.
 function knew(exchanges, at, forgotAt) {
@@ -195,7 +200,7 @@ function command(answer, read) {
     const found = blocks.length > 0 ? blocks : alone;
     if (block !== null || found.length !== 1)
         return "";
-    const text = found[0].replace(/^\s*\n|\s+$/g, "");
+    const text = _ended(found[0].replace(/^\s*\n/, ""));
     const said = text.indexOf("\n") < 0 ? text.trim().replace(/^[$#]\s+/, "") : text;
     return read.indexOf(said) >= 0 ? said : "";
 }
