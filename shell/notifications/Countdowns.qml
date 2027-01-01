@@ -100,6 +100,9 @@ Singleton {
         root.apply(next);
         return true;
     }
+    function more(id: int, ms: int): void {
+        root.apply(Logic.longer(root.state, id, ms));
+    }
     function remove(id: int): void {
         root.apply(Logic.removed(root.state, id));
     }

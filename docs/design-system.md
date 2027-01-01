@@ -1086,9 +1086,21 @@ The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-191 and Q
 - **The symbol** (`jose`, Grassfield Glyphs): her silhouette, in the colour of the text around it. It stands for José wherever a symbol does: the menu bar, Search, Help, the sidebar of Settings, the rows that ask her something. It is the one solid among the
   line symbols (ADR-0122); at 16 px it has a drawing of its own.
 - **A face, not a character.** She never speaks in the first person and has no mood. Her state is the horizon line and a word; her gesture only goes with them. No orb, no gradient, no sparkle, no picture beside each answer.
-- **Her panel** is the one Popover form (12.10), `jose.panelWidth` 520 wide so that an answer reads at 65 to 75 letters a line, at most `jose.panelMaxHeight` 600 tall, `jose.padding` 14 inside. At its head the portrait and "José" in the Title role; under it, in Callout, "Over the internet" when
-  a question leaves the computer, and nothing otherwise; the tools at the end. No model, company or program of AI is named in it, nor any setting: one button opens Settings when something is to be put right there (Q-193). It hangs under her symbol and grows downwards, so the question stays in place while the answer comes; the field and the buttons of the last answer
-  never scroll away. Notification banners stand `jose.bannerGap` 6 under it.
+- **Her panel** is the one Popover form (12.10), `jose.panelWidth` 448 wide, at most `jose.panelMaxHeight` 600 tall. It hangs under her symbol and grows downwards. Two states and one foot (Q-194, ADR-0127):
+  - **At rest, a welcome** `jose.welcomeHeight` 308 tall: a greeting in the page role, what comes next in one line under it, three things to ask at most in rows of `jose.ideaHeight` 44, and the portrait without a ground, `jose.portraitWelcomeSize` 246, standing on
+    the line of the field at the end side. The rows never go under her face.
+  - **In a conversation, a head** of `jose.headHeight` 58: the portrait on ndop, "José", and under it a word when something goes on (Listening, Looking). At its end New Conversation and Fold. The newest question is at the top of what shows, in a bubble of the quiet
+    fill at the end side, `jose.bubbleShare` 0.78 of the width at most; her answer has no bubble.
+  - **The foot**: the buttons of the last answer, one of them prominent at most; "Over the internet" with its globe where a question leaves the computer, and nothing otherwise; the horizon line across the whole width; the field, bare, `jose.fieldHeight` 54, with Give (+) before
+    it and one disc of `jose.sendSize` 32 after it: the microphone, an arrow once something is typed, a square to stop. The foot never scrolls away.
+  - No model, company or program of AI is named in it, nor any setting: one button opens Settings when something is to be put right there (Q-193).
+- **The line is her state.** The horizon line over the field sweeps while she looks for an answer, turns to dots while something comes from the internet, and becomes hills while the microphone is open (`jose.hillsHeight` 96, round in `jose.hillsMs`): three hills in the scenes' colours, which
+  follow no voice, since Grassfield does not hear it. Under Reduce Motion each stands still. A word always says the same.
+- **One form of answer**, wherever she gives one: a heading of a few words in `jose.leadSize` 20; the text in `jose.textSize` 14 on `jose.textLineHeight` 21; at most one card. A card is a group of `radius.group` on the quiet fill: rows of `jose.rowHeight` 54 with a tile of `jose.tileSize` 34; a
+  timer and the weather with their number in the clock role, the one place of the panel for it; the appearance as the system's own control; the day.
+- **The day is a landscape** (`jose.sceneHeight` 170, from `jose.sceneFrom` 8 to `jose.sceneTo` 20 h, more when an event is outside): the sky and the hills of the scenes (14), one hill for each event, as wide and as high as it is long, the sun where the hour is. The pointer and the arrows move
+  the sun, and the hour it shows is said with what is there. The same events stand in rows under it, so the picture is never the only way to read them.
+- **Under her panel**, notification banners stand `jose.bannerGap` 6 away.
 
 ## 13. Words
 

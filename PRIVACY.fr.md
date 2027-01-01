@@ -30,7 +30,8 @@ programme qui y répond ne tient aucun journal.
 
 ## Envoyé seulement si vous l'activez, ou quand vous le demandez
 
-- **Météo et horloge mondiale** : le lieu, ou votre adresse IP si vous n'avez pas donné de lieu, à wttr.in.
+- **Météo et horloge mondiale** : le lieu, ou votre adresse IP si vous n'avez pas donné de lieu, à wttr.in. José de même, une fois,
+  chaque fois que vous lui demandez la météo, avec le lieu que vous dites ou celui du widget Météo, et à aucun autre moment.
 - **Image du jour** : Wikimedia Commons ou la NASA voient quelle image est demandée.
 - **Rechercher sur le web** : les mots tapés, au moteur de recherche de votre navigateur, ou à DuckDuckGo s'il n'en indique aucun.
 - **Demander à José, avec Claude ou Codex** : une fois que vous l'avez choisi dans Réglages > José, et jusqu'à ce que vous y choisissiez autre chose, tout ce que vous lui demandez : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
@@ -68,6 +69,8 @@ programme qui y répond ne tient aucun journal.
 
 Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à votre compte ; Grassfield ne les chiffre pas lui-même.
 
+- **Ce que José fait d'elle-même** : un minuteur, un rappel, une tâche, un calcul, votre journée, ce que vous avez manqué, l'endroit d'un réglage. Elle lit votre phrase avec des règles,
+  sur cet ordinateur : aucun modèle ni aucun service ne la reçoit, et votre agenda, vos tâches et vos notifications sont lus là où ils sont. Un minuteur, un rappel ou une tâche est gardé comme quand vous le créez vous-même.
 - **Ce que vous dites à José** : jamais sur le disque. La conversation reste en mémoire jusqu'à ce que vous en commenciez une autre ou que votre
   session se termine.
 - **Le texte que vous avez sélectionné** : lu quand vous ouvrez José avec sa touche, et à aucun autre moment, pour que vous puissiez l'interroger.
@@ -84,7 +87,7 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Un mémo que vous demandez à José d'écrire** : va d'elle aux Mémos sur cet ordinateur, et y est gardé comme les autres.
 - **Une commande que vous gardez** : son nom, ce qu'elle fait, et l'heure ou l'écran qu'elle attend quand elle se lance toute seule. Aucun modèle
   n'est interrogé quand elle se lance.
-- **Vos mémos, messages et notifications** : José n'y cherche que si vous le permettez, un interrupteur pour chacun, éteint au départ, et seulement quand vous appuyez sur Chercher dans mes affaires. Ils sont lus sur cet ordinateur, à ce
+- **Vos mémos, messages et notifications** : José n'y cherche que si vous le permettez, un interrupteur pour chacun, éteint au départ, et seulement quand vous choisissez Mes affaires dans son panneau. Ils sont lus sur cet ordinateur, à ce
   moment-là. Les passages qui ont les mots de votre question sont montrés, et partent avec elle vers le modèle de cet ordinateur, jamais vers un service sur internet. Rien n'en est écrit sur le disque. Les passages partis avec une question restent dans la conversation, en mémoire,
   jusqu'à ce que vous choisissiez Nouvelle conversation ou que votre session se termine, même une fois l'interrupteur éteint.
 - **Une réponse lue à voix haute** : éteint au départ. La voix est une voix de cet ordinateur, et rien de la réponse n'en sort pour cela.

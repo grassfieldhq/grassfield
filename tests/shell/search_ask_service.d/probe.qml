@@ -183,7 +183,7 @@ ShellRoot {
             Jose.draft = "summarize it";
             Jose.placeSince = 0;
             Jose.submit();
-            check("so nothing is asked", root.last === null);
+            check("so nothing is asked, and it is said", root.last.at === "known" && root.last.to === "" && root.last.actions.map(a => a.id).join(" ") === "settings web");
             Jose.clear();
             slow();
         });
@@ -230,14 +230,14 @@ ShellRoot {
         check("nor does a sentence that is asked after all", root.last.state === "failed" && Jose.draft === "limit me" && Jose.note === "José answers another way now, so nothing was sent.");
         Jose.clear();
         search.show("");
-        search.setQuery("dark mode and show my downloads");
+        search.setQuery("get everything dark and show my downloads");
         search.activate(root.says[0], false);
         check("the row asks the service it names: " + JSON.stringify(root.last), root.last.state === "waiting" && root.last.to === "claude" && root.last.at === "claude");
         when("the list", ended, () => {
             check("its answer in a code fence is read, and shown: " + JSON.stringify(root.last), root.last.state === "done" && root.last.text.split("\n").length === 2 && root.last.text.startsWith("• Dark Appearance\n• ") && root.last.text.endsWith("(can’t be undone)"));
             check("the same service answers in the panel", Jose.to === "claude");
             Jose.clear();
-            Jose.draft = "dark mode and show my downloads";
+            Jose.draft = "get everything dark and show my downloads";
             check("and José offers it first for what is typed there", Jose.acts && Jose.actsFirst);
             Jose.draft = "explain the tides to me";
             check("but second to an answer without a word of an action", Jose.acts && !Jose.actsFirst);

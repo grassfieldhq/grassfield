@@ -117,7 +117,19 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 
 Le détail technique est dans l'ADR-0123.
 
-## 6. Ce qui n'est pas vérifié
+## 6. José à l'œuvre (1er janvier, Q-194)
+
+Après un audit de ce que José sait faire (23 demandes de tous les jours sur 100) et de son allure, puis une maquette de vingt scènes, le propriétaire a demandé **tout, avant la 1.0**. Le détail est dans l'ADR-0127.
+
+| # | Étape | Finie quand | État |
+|---|---|---|---|
+| 15 | **Ce qu'elle sait d'elle-même** : minuteurs, rappels, tâches, calculs, heure et dates, journée, météo, ce qui a été manqué, où est un réglage ; et ce qu'elle ne fait pas, dit tout de suite | chaque phrase a son essai, dans les deux langues | construit et essayé (`docs/specs/jose.md` § 11) |
+| 16 | **Le panneau refait** : l'accueil, la conversation, une seule forme de réponse, la ligne qui devient collines | les 24 états dessinés, en clair, en sombre et en français | construit et essayé (§ 2, § 10) ; reste à le voir sur un vrai écran |
+| 17 | **Retenir, Montrer, son foulard** | ce qu'elle retient se lit et s'oublie ligne par ligne | à faire |
+| 18 | **Au texte sélectionné** : expliquer, traduire, corriger mot par mot | rien n'est lu avant un geste | à faire |
+| 19 | **De partout** : près du Dock, ce qu'on dépose, ranger, prévenir, un message | le message ne part que par le bouton | à faire |
+
+## 7. Ce qui n'est pas vérifié
 
 - Le détail de l'assistant de macOS 27 : des extraits d'articles, qui ne disent pas tous la même chose, et aucune page ouverte.
 - Le texte sélectionné et la touche maintenue dans une vraie session Hyprland.

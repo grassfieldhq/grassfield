@@ -39,6 +39,8 @@ const TIMER_WORDS = "timer|countdown|minuteur|minuterie|compte a rebours";
 const REMINDER_WORDS = "reminder|remind me|remind|rappelle[- ]moi|rappelle|rappeler|rappel|alarm|alarme|reveille[- ]moi|reveil|wake me up|wake me";
 const TIMER_FIRST = new RegExp("^" + LEAD + "(?:" + TIMER_WORDS + ")(?![a-z])");
 const TIMER_LAST = new RegExp("^(.*[0-9a-z]) +(?:" + TIMER_WORDS + ")$");
+// "A 10 minute timer for the tea", "20 min de minuteur pour le riz".
+const TIMER_WITHIN = new RegExp("^" + LEAD + "(.*?[0-9a-z]) +(?:de +)?(?:" + TIMER_WORDS + ")(?: +(?:for|pour) +(.+))?$");
 const REMINDER_FIRST = new RegExp("^" + LEAD + "(?:" + REMINDER_WORDS + ")(?![a-z])");
 // The small words between the kind, the time and what it is for.
 const JOIN = /^(?:[ :,;-]+|(?:de|for|of|pour|pendant)(?![a-z])|d')+/;
@@ -49,6 +51,13 @@ const UNIT = {
     h: "h|hr|hrs|hour|hours|heure|heures",
     d: "d|day|days|j|jour|jours"
 };
+// The numbers people say in words, as far as a length goes: "ten minutes", "deux heures".
+const COUNTS = {
+    un: 1, une: 1, one: 1, deux: 2, two: 2, trois: 3, three: 3, quatre: 4, four: 4, cinq: 5, five: 5, six: 6, sept: 7, seven: 7, huit: 8, eight: 8, neuf: 9, nine: 9, dix: 10, ten: 10,
+    onze: 11, eleven: 11, douze: 12, twelve: 12, quinze: 15, fifteen: 15, vingt: 20, twenty: 20, "vingt-cinq": 25, "twenty-five": 25, trente: 30, thirty: 30, quarante: 40, forty: 40,
+    "quarante-cinq": 45, "forty-five": 45, cinquante: 50, fifty: 50, soixante: 60, sixty: 60, "quatre-vingt-dix": 90, ninety: 90
+};
+const COUNT = "\\d{1,5}(?:[.,]\\d{1,2})?|(?:" + Object.keys(COUNTS).sort((a, b) => b.length - a.length).join("|") + ")(?= )";
 const NAMED = [
     [/^(?:une? +)?demi[- ]heure(?![a-z])/, 30 * MINUTE],
     [/^half +an +hour(?![a-z])/, 30 * MINUTE],
@@ -77,10 +86,10 @@ function readLength(f, clock, bare) {
     let ms = 0;
     let last = "";
     for (const u of ["d", "h", "m", "s"]) {
-        const m = new RegExp("^( *(?:(?:and|et) +)?)(\\d{1,5}(?:[.,]\\d{1,2})?) *(?:" + UNIT[u] + ")(?![a-z])").exec(f.slice(at));
+        const m = new RegExp("^( *(?:(?:and|et) +)?)(" + COUNT + ") *(?:" + UNIT[u] + ")(?![a-z])").exec(f.slice(at));
         if (!m)
             continue;
-        ms += Number(m[2].replace(",", ".")) * ({d: DAY, h: HOUR, m: MINUTE, s: SECOND})[u];
+        ms += (COUNTS[m[2]] ?? Number(m[2].replace(",", "."))) * ({d: DAY, h: HOUR, m: MINUTE, s: SECOND})[u];
         at += m[0].length;
         last = u;
     }
@@ -101,17 +110,30 @@ function readLength(f, clock, bare) {
     return n ? {ms: Number(n[1]) * MINUTE, length: n[0].length} : null;
 }
 
+const MONTHS = ["january|janvier", "february|fevrier", "march|mars", "april|avril", "may|mai", "june|juin", "july|juillet", "august|aout", "september|septembre", "october|octobre",
+    "november|novembre", "december|decembre"];
+const MONTH = MONTHS.join("|");
 const WEEKDAYS = ["sunday|dimanche", "monday|lundi", "tuesday|mardi", "wednesday|mercredi", "thursday|jeudi", "friday|vendredi", "saturday|samedi"];
 
-// A day at the start of `f`: {days (from today, -1: a weekday), weekday, length}, or null.
+// A day at the start of `f`: {days (from today, -1: a weekday, or a date), weekday, date ({day, month, year: 0 for the next one}), length}, or null.
 function readDay(f) {
+    const date = new RegExp("^(?:le +|on +|the +)?(?:(\\d{1,2})(?:er|st|nd|rd|th)? +(?:of +)?(" + MONTH + ")|(" + MONTH + ") +(?:the +)?(\\d{1,2})(?:st|nd|rd|th)?)(?:,? +(20\\d\\d))?(?![a-z\\d])").exec(f);
+    if (date) {
+        const day = Number(date[1] ?? date[4]), name = date[2] ?? date[3];
+        const month = MONTHS.findIndex(m => m.split("|").indexOf(name) >= 0);
+        if (day >= 1 && day <= new Date(2000, month + 1, 0).getDate())
+            return {days: -1, weekday: -1, date: {day: day, month: month, year: Number(date[5] ?? 0)}, evening: false, length: date[0].length};
+    }
+    const after = /^(apres-demain|the day after tomorrow)(?![a-z])(?: +(?:matin|soir|morning|evening)(?![a-z]))?/.exec(f);
+    if (after)
+        return {days: 2, weekday: -1, evening: /soir|evening/.test(after[0]), length: after[0].length};
     const m = /^(today|aujourd'hui|tonight|ce soir|tomorrow|demain)(?![a-z])(?: +(?:matin|soir|morning|evening)(?![a-z]))?/.exec(f);
     if (m)
         return {days: m[1] === "tomorrow" || m[1] === "demain" ? 1 : 0, weekday: -1, evening: /soir|evening|tonight/.test(m[0]), length: m[0].length};
     for (let i = 0; i < 7; i++) {
-        const w = new RegExp("^(?:on +|le +|next +)?(?:" + WEEKDAYS[i] + ")(?: +prochain)?(?![a-z])").exec(f);
+        const w = new RegExp("^(?:on +|le +|next +)?(?:" + WEEKDAYS[i] + ")(?: +prochain)?(?: +(?:matin|soir|morning|evening))?(?![a-z])").exec(f);
         if (w)
-            return {days: -1, weekday: i, evening: false, length: w[0].length};
+            return {days: -1, weekday: i, evening: / (?:soir|evening)$/.test(w[0]), length: w[0].length};
     }
     return null;
 }
@@ -143,6 +165,10 @@ function momentOf(nowMs, day, hour, morning) {
     const h = !hour ? (evening ? 20 : morning) : evening && hour.h < 12 ? hour.h + 12 : hour.half && hour.h < 7 ? hour.h + 12 : hour.h;
     const today = [at(0, h)].concat(hour && hour.half && h < 12 ? [at(0, h + 12)] : []);
     const next = today.find(t => t > nowMs);
+    if (day !== null && day.date !== undefined) {
+        const on = year => new Date(year, day.date.month, day.date.day, h, hour ? hour.min : 0, 0, 0).getTime();
+        return day.date.year > 0 || on(d.getFullYear()) > nowMs ? on(day.date.year || d.getFullYear()) : on(d.getFullYear() + 1);
+    }
     if (day !== null && day.weekday >= 0) {
         const ahead = (day.weekday - d.getDay() + 7) % 7;
         return ahead > 0 ? at(ahead, h) : next !== undefined ? next : at(7, h);
@@ -150,6 +176,57 @@ function momentOf(nowMs, day, hour, morning) {
     if (day !== null && day.days > 0)
         return at(day.days, h);
     return next !== undefined ? next : at(1, h);
+}
+
+// A day and an hour from `at` on, in either order: {day, hour, at (where they end)}, each null when it is not said.
+function readMoment(f, at, hours12) {
+    let day = null;
+    let hour = null;
+    for (let i = 0; i < 3; i++) {
+        const joined = /^(?:[ ,]+|(?:at|a|vers|pour|for|on)(?= +[\d a-z]) +)+/.exec(f.slice(at));
+        const next = at + (joined ? joined[0].length : 0);
+        const said = joined !== null && /(?:at|a|vers) +$/.test(joined[0]);
+        const d = day === null ? readDay(f.slice(next)) : null;
+        if (d) {
+            day = d;
+            at = next + d.length;
+            continue;
+        }
+        const h = hour === null ? readHour(f.slice(next), said, hours12) : null;
+        if (!h)
+            break;
+        hour = h;
+        at = next + h.length;
+    }
+    return {day: day, hour: hour, at: at};
+}
+
+// Where a sentence says its time at its end ("call Awa tomorrow at 10", "les pâtes, 10 min"): {from (where the time begins), length or day and hour}, null when its end is no time.
+// The longest time that goes to the end.
+function timeLast(f, at, length, moment, hours12) {
+    const ends = i => /^[ .!]*$/.test(f.slice(i));
+    const starts = /(?:^|[ ,])(?=[^ ,])/g;
+    starts.lastIndex = at;
+    for (let m = starts.exec(f); m !== null; m = starts.exec(f)) {
+        const i = m.index + m[0].length;
+        starts.lastIndex = i + 1;
+        if (i <= at)
+            continue;
+        if (length) {
+            const word = /^(?:in|dans|for|pour|pendant|de|of) +/.exec(f.slice(i));
+            const from = i + (word ? word[0].length : 0);
+            const l = readLength(f.slice(from), false, false);
+            // "Dans": what is left of a reminder; a timer is as long as it says.
+            if (l !== null && l.ms > 0 && ends(from + l.length) && (!moment || word !== null && /^(?:in|dans)/.test(word[0])))
+                return {from: i, length: l};
+        }
+        if (moment) {
+            const w = readMoment(f, i, hours12);
+            if ((w.day !== null || w.hour !== null) && ends(w.at))
+                return {from: i, length: null, day: w.day, hour: w.hour};
+        }
+    }
+    return null;
 }
 
 function labelOf(typed, from) {
@@ -170,6 +247,13 @@ function parse(text, nowMs, o) {
         if (m)
             at += m[0].length;
     };
+    const within = TIMER_WITHIN.exec(f.trim());
+    if (within !== null) {
+        const said = within[1].replace(/(\d)-(?=[a-z])/g, "$1 ");
+        const length = readLength(said, true, true);
+        if (length !== null && length.length === said.length && length.ms >= SECOND && length.ms <= TIMER_MAX)
+            return {kind: "timer", ms: length.ms, label: within[2] === undefined ? "" : labelOf(typed.trim(), f.trim().length - within[2].length)};
+    }
     const timer = TIMER_FIRST.exec(f.slice(at));
     const reminder = timer ? null : REMINDER_FIRST.exec(f.slice(at));
     let kind = timer ? "timer" : reminder ? "reminder" : "";
@@ -200,31 +284,20 @@ function parse(text, nowMs, o) {
             return length.ms <= REMINDER_MAX && kind !== "timer" ? {kind: "reminder", at: Math.ceil((nowMs + length.ms) / SECOND) * SECOND, label: label} : null;
         return length.ms >= SECOND ? {kind: "timer", ms: length.ms, label: label} : null;
     }
+    const morning = opts.morning > 0 ? opts.morning : 9;
+    const first = kind === "timer" ? null : readMoment(f, at, opts.hours12 === true);
+    if (first !== null && (first.hour !== null || first.day !== null))
+        return {kind: "reminder", at: momentOf(nowMs, first.day, first.hour, morning), label: labelOf(typed, first.at)};
+    // What it is for comes first, its time last.
+    const last = kind === "" ? null : timeLast(f, at, true, kind === "reminder", opts.hours12 === true);
+    if (last === null)
+        return null;
+    const label = labelOf(typed.slice(0, last.from).replace(/[ ,;]+$/, ""), at);
     if (kind === "timer")
-        return null;
-
-    // A day and an hour, in either order.
-    let day = null;
-    let hour = null;
-    for (let i = 0; i < 3; i++) {
-        const joined = /^(?:[ ,]+|(?:at|a|vers|pour|for|on)(?= +[\d a-z]) +)+/.exec(f.slice(at));
-        const next = at + (joined ? joined[0].length : 0);
-        const said = joined !== null && /(?:at|a|vers) +$/.test(joined[0]);
-        const d = day === null ? readDay(f.slice(next)) : null;
-        if (d) {
-            day = d;
-            at = next + d.length;
-            continue;
-        }
-        const h = hour === null ? readHour(f.slice(next), said, opts.hours12 === true) : null;
-        if (!h)
-            break;
-        hour = h;
-        at = next + h.length;
-    }
-    if (hour === null && day === null)
-        return null;
-    return {kind: "reminder", at: momentOf(nowMs, day, hour, opts.morning > 0 ? opts.morning : 9), label: labelOf(typed, at)};
+        return last.length.ms >= SECOND && last.length.ms <= TIMER_MAX ? {kind: "timer", ms: last.length.ms, label: label} : null;
+    if (last.length !== null)
+        return last.length.ms <= REMINDER_MAX ? {kind: "reminder", at: Math.ceil((nowMs + last.length.ms) / SECOND) * SECOND, label: label} : null;
+    return {kind: "reminder", at: momentOf(nowMs, last.day, last.hour, morning), label: label};
 }
 
 // ---- the state ------------------------------------------------------------------------------------------------------
@@ -273,6 +346,11 @@ function added(state, asked, nowMs) {
     const id = state.items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
     const ends = asked.kind === "timer" ? nowMs + asked.ms : asked.at;
     return {items: sorted(state.items.concat([{id: id, kind: asked.kind, label: asked.label, started: nowMs, ends: ends}]))};
+}
+
+// A timer that lasts `ms` more.
+function longer(state, id, ms) {
+    return {items: sorted(state.items.map(i => i.id === id && i.kind === "timer" ? Object.assign({}, i, {ends: i.ends + ms}) : i))};
 }
 
 function removed(state, id) {

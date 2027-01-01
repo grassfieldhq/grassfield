@@ -147,3 +147,59 @@ function command(answer, read) {
 function oneLine(text) {
     return text !== "" && !/[\u0000-\u001f\u007f-\u00a0\u00ad\u034f\u061c\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200f\u2028-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufffb]/.test(text);
 }
+
+// ---- how an answer reads ------------------------------------------------------------------------------------------------------------------
+
+// The longest first line that is drawn as the heading of an answer.
+const MAX_LEAD = 72;
+
+// An answer as it is drawn: {lead, blocks: [{mark, text}]}, `mark` the sign of a list ("•", "1.") or "". A short first line, with more after it, is the heading when there is none (`lead`). Nothing is left out and nothing is added.
+function parts(lead, text) {
+    const blocks = [];
+    let open = false;
+    for (const line of String(text).split("\n")) {
+        const item = /^\s*([•\-*–]|\d{1,2}[.)])\s+(\S.*)$/.exec(line);
+        if (line.trim() === "") {
+            open = false;
+        } else if (item !== null) {
+            blocks.push({mark: /\d/.test(item[1]) ? item[1].replace(")", ".") : "•", text: item[2]});
+            open = true;
+        } else if (open && blocks[blocks.length - 1].mark === "") {
+            blocks[blocks.length - 1].text += "\n" + line;
+        } else {
+            blocks.push({mark: "", text: line});
+            open = true;
+        }
+    }
+    if (lead !== "")
+        return {lead: lead, blocks: blocks};
+    const at = blocks.length > 0 && blocks[0].mark === "" ? blocks[0].text.indexOf("\n") : -1;
+    const first = at > 0 ? blocks[0].text.slice(0, at) : blocks.length > 1 && blocks[0].mark === "" ? blocks[0].text : "";
+    if (first === "" || first.length > MAX_LEAD)
+        return {lead: "", blocks: blocks};
+    return {lead: first.replace(/\s*[:：]$/, ""), blocks: (at > 0 ? [{mark: "", text: blocks[0].text.slice(at + 1)}] : []).concat(blocks.slice(1))};
+}
+
+// ---- before anything is asked ----------------------------------------------------------------------------------------------------------------
+
+const MAX_IDEAS = 3;
+
+// What the welcome of the panel offers, by rule and from what is there now, never from what was asked before: names of ideas, the three most useful. `f`: {meeting (one can be joined), missed (how many notifications),
+// events (today has some left), timers, tasks, dark, evening}. What each says is the panel's.
+function ideas(f) {
+    const out = [];
+    if (f.meeting)
+        out.push("join");
+    if (f.missed > 0)
+        out.push("missed");
+    if (f.events || f.tasks)
+        out.push("day");
+    if (f.timers)
+        out.push("timers");
+    if (f.evening && !f.dark)
+        out.push("dark");
+    for (const more of ["remind", "timer", "weather"])
+        if (out.length < MAX_IDEAS && out.indexOf(more) < 0)
+            out.push(more);
+    return out.slice(0, MAX_IDEAS);
+}

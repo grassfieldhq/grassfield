@@ -342,7 +342,7 @@ SettingsPage {
             place: "affairs"
             key: "jose.looksIn.memos"
             title: qsTr("Look Through My Memos")
-            subtitle: qsTr("José reads them when you press Look Through My Things in her panel, and only then. What she finds goes to a model of this computer, never to a service on the internet.")
+            subtitle: qsTr("José reads them when you choose My Things in her panel, and only then. What she finds goes to a model of this computer, never to a service on the internet.")
         }
 
         ThingsRow {

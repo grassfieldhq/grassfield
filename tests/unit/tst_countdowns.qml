@@ -17,6 +17,9 @@ TestCase {
     function test_timers_data() {
         return [
             {tag: "minuteur 10 min", ms: 600000, label: ""},
+            {tag: "a 10 minute timer for the tea", ms: 600000, label: "The tea"},
+            {tag: "set a 10-minute timer", ms: 600000, label: ""},
+            {tag: "10 minutes de minuteur pour le riz", ms: 600000, label: "Le riz"},
             {tag: "Minuteur 10", ms: 600000, label: ""},
             {tag: "minuteur de 10 minutes pour les pâtes", ms: 600000, label: "Les pâtes"},
             {tag: "minuterie 1 h 30", ms: 5400000, label: ""},
@@ -32,7 +35,11 @@ TestCase {
             {tag: "10 min timer", ms: 600000, label: ""},
             {tag: "set a timer for 1 hour and 5 minutes", ms: 3900000, label: ""},
             {tag: "timer 10 min tea", ms: 600000, label: "Tea"},
-            {tag: "timer half an hour", ms: 1800000, label: ""}
+            {tag: "timer half an hour", ms: 1800000, label: ""},
+            {tag: "set a timer for ten minutes", ms: 600000, label: ""},
+            {tag: "mets un minuteur de deux heures", ms: 7200000, label: ""},
+            {tag: "minuteur pour les pâtes, 10 min", ms: 600000, label: "Les pâtes"},
+            {tag: "minuteur quarante-cinq minutes", ms: 2700000, label: ""}
         ];
     }
     function test_timers(d) {
@@ -63,7 +70,18 @@ TestCase {
             {tag: "reminder in 2 days pay the rent", at: at(27, 14, 0), label: "Pay the rent"},
             {tag: "remind me at 3 to call Awa", at: at(25, 15, 0), label: "Call Awa", half: true},
             {tag: "remind me at 8 to eat", at: at(25, 20, 0), label: "Eat", half: true},
-            {tag: "remind me tomorrow at 3 to call Awa", at: at(26, 15, 0), label: "Call Awa", half: true}
+            {tag: "remind me tomorrow at 3 to call Awa", at: at(26, 15, 0), label: "Call Awa", half: true},
+            // What it is for first, its time last.
+            {tag: "rappelle-moi de sortir les poubelles ce soir à 20 h", at: at(25, 20, 0), label: "Sortir les poubelles"},
+            {tag: "rappelle-moi d’appeler Awa demain à 10 h", at: at(26, 10, 0), label: "Appeler Awa"},
+            {tag: "rappelle-moi d’acheter 3 kilos de riz vendredi soir à 7 h", at: at(27, 19, 0), label: "Acheter 3 kilos de riz"},
+            {tag: "rappelle-moi de payer le loyer dans deux heures", at: at(25, 16, 0), label: "Payer le loyer"},
+            {tag: "rappel dentiste le 3 décembre à 9 h", at: new Date(2031, 11, 3, 9, 0).getTime(), label: "Dentiste"},
+            {tag: "rappel impôts le 2 janvier", at: new Date(2031, 0, 2, 8, 0).getTime(), label: "Impôts"},
+            {tag: "remind me to call the bank at 3pm", at: at(25, 15, 0), label: "Call the bank"},
+            {tag: "remind me to call mom the day after tomorrow at 9 am", at: at(27, 9, 0), label: "Call mom"},
+            {tag: "remind me of the concert on December 5th at 8 pm", at: new Date(2031, 11, 5, 20, 0).getTime(), label: "The concert"},
+            {tag: "wake me up at 7 tomorrow", at: at(26, 7, 0), label: ""}
         ];
     }
     function test_reminders(d) {

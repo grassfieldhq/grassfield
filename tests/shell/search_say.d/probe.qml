@@ -201,7 +201,7 @@ ShellRoot {
             check("commands turned off in Settings: no row", row("say") === null);
             search.showCommands = true;
             search.setQuery("");
-            say("dark, louder and paper left", listed);
+            say("at work: dark, louder and paper left", listed);
         });
     }
 
@@ -228,14 +228,14 @@ ShellRoot {
             check("said so: " + root.last.message, root.last.message === "Undone, except what you changed since." && ids() === "done");
             press("done");
             check("Done folds the panel", !Jose.open);
-            say("open paper then this window left", front);
+            say("at work: open paper then this window left", front);
         });
     }
 
     function front(): void {
         shows("no window in front: nothing runs", "• Open Paper (can’t be undone)\n• No window is in front", "Nothing runs until every line can.", "");
         root.over = {address: "a1"};
-        say("open paper then this window left", () => {
+        say("at work: open paper then this window left", () => {
             shows("what cannot be undone says so", "• Open Paper (can’t be undone)\n• Move Window: Left", "Nothing has changed yet.", "run");
             read(() => {
                 // The window closes before Return.
@@ -245,7 +245,7 @@ ShellRoot {
                 say("two apps", () => {
                     shows("an app that is not there, two that answer, a thing this computer lacks",
                         "• No app is called “Zebra”\n• “Pap” can be several apps: Papaya, Paper\n• Arrange Windows: Left & Right (not on this computer now)", "Nothing runs until every line can.", "");
-                    say("empty the trash", refused);
+                    say("at work: empty the trash", refused);
                 });
             });
         });

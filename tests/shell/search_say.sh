@@ -53,11 +53,11 @@ printf '{"version": 1, "appearance": "light"}\n' >"$tmp/config/grassfield.json"
 
 cat >"$tmp/answers.json" <<'J'
 {
-  "dark, louder and paper left": {"possible": true, "actions": [{"action": "appearance", "value": "dark"}, {"action": "volume", "value": "up"},
+  "at work: dark, louder and paper left": {"possible": true, "actions": [{"action": "appearance", "value": "dark"}, {"action": "volume", "value": "up"},
     {"action": "place", "value": "left", "app": "Paper"}]},
-  "open paper then this window left": {"possible": true, "actions": [{"action": "open", "value": "paper"}, {"action": "place", "value": "left", "app": ""}]},
+  "at work: open paper then this window left": {"possible": true, "actions": [{"action": "open", "value": "paper"}, {"action": "place", "value": "left", "app": ""}]},
   "two apps": {"possible": true, "actions": [{"action": "open", "value": "Zebra"}, {"action": "open", "value": "Pap"}, {"action": "arrange", "value": "left-right", "app": "Paper"}]},
-  "empty the trash": {"possible": false, "actions": []},
+  "at work: empty the trash": {"possible": false, "actions": []},
   "an unknown action": {"possible": true, "actions": [{"action": "appearance", "value": "dark"}, {"action": "shutdown", "value": "on"}]},
   "no json here": "Sure! Dark mode is on.",
   "work mode: dark": {"possible": true, "actions": [{"action": "appearance", "value": "dark"}]},
@@ -94,7 +94,7 @@ if {b["prompt"] for b in says} != known:
     problems.append("the sentences: %r" % sorted(b["prompt"] for b in says))
 # Two requests: the first one, and the one with the actions in Grassfield's apps for a sentence that may be about them (Say.js `forApps`).
 longer = [b for b in says if "\n- folder, " in b["system"]]
-if {b["prompt"] for b in says if b not in longer} != {"dark, louder and paper left", "open paper then this window left", "work mode: dark", "work mode: light"}:
+if {b["prompt"] for b in says if b not in longer} != {"at work: dark, louder and paper left", "at work: open paper then this window left", "work mode: dark", "work mode: light"}:
     problems.append("the sentences of the longer request: %r" % sorted({b["prompt"] for b in longer}))
 for which in (longer, [b for b in says if b not in longer]):
     if len({json.dumps({k: v for k, v in b.items() if k != "prompt"}, sort_keys=True) for b in which}) != 1:

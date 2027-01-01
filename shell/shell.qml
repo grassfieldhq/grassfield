@@ -953,6 +953,10 @@ ShellRoot {
         function onKeep(text: string): void {
             root.searchNow()?.keepLast(text);
         }
+        // What she is asked to find is looked for in Search.
+        function onFind(words: string): void {
+            root.searchNow()?.show(words);
+        }
     }
     // Search built now, for a request that must be answered at once (the Settings app's commands.json requests): null while a
     // dev session holds it (`deferred`).

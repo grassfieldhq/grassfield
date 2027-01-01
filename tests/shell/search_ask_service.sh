@@ -79,12 +79,12 @@ ABOUT = ABOUT.replace("<text>\n", "<text>\nSome selected words").replace("The re
 got = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 sent = [g["text"] for g in got if "text" in g]
 # What José's request for actions holds: the closed list, the sentence and nothing of this computer.
-says = [t for t in sent if "The request: dark mode and show my downloads" in t]
+says = [t for t in sent if "The request: get everything dark and show my downloads" in t]
 if len(says) != 1 or not says[0].startswith("\nYou turn") or "\n- folder, " not in says[0] or re.search("/home|zqx|menus:", says[0]):
     sys.exit("the request for actions: %r" % says)
 sent = ["\nSAY" if t in says else t for t in sent]
 want = ["\n" + t for t in ("why is it blue?", "first line\nthe rest of it", ABOUT, "slow one", "slow one", "slow one", "limit me", "SAY", "give it a tool", "and now?")]
-if sent != want or [g["name"] for g in got if "text" in g] != ["claude"] * 9 + ["codex"] or any(w.strip()[:60] in " ".join(g["args"]) for g in got for w in want + ["dark mode and show my downloads"]):
+if sent != want or [g["name"] for g in got if "text" in g] != ["claude"] * 9 + ["codex"] or any(w.strip()[:60] in " ".join(g["args"]) for g in got for w in want + ["get everything dark and show my downloads"]):
     sys.exit("got: %r" % sent)
 PY
 desc="4 no agent is left"

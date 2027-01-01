@@ -68,6 +68,11 @@ ShellRoot {
         }
     }
 
+    function shown(name: string): bool {
+        const item = named(name);
+        return item !== null && item.visible;
+    }
+
     function named(name: string): var {
         const items = [root.panel];
         while (items.length > 0) {
@@ -129,12 +134,12 @@ ShellRoot {
     }
 
     function again(): void {
-        check("what was selected the last time is offered, not taken", Jose.given === null && named("joseOffered").visible && named("joseOffered").text === "Use the Selected Text (10 words)");
+        check("what was selected the last time is offered, not taken", Jose.given === null && shown("joseOffered") && named("joseOffered").text === "Use the Selected Text (10 words)");
         named("joseOffered").clicked();
-        check("until the person takes it", Jose.given !== null && Jose.given.text === root.poem && !named("joseOffered").visible);
+        check("until the person takes it", Jose.given !== null && Jose.given.text === root.poem && !shown("joseOffered"));
         when("the model", () => Jose.able, () => {
             named("joseField").text = "make it shorter";
-            check("beside a text the answer comes first, the actions second", !named("joseAct").visible || named("joseAsk").primary && !named("joseAct").primary);
+            check("beside a text the answer comes first, the actions second", !Jose.actsFirst && !shown("joseAsk"));
             Jose.placeSince = 0;
             Jose.submit();
             when("the answer", () => Jose.last !== null && Jose.last.state !== "waiting", () => {
@@ -171,16 +176,16 @@ ShellRoot {
         Jose.press();
         check("the microphone waits for a long press", Jose.voice.phase === "");
         when("the microphone", () => Jose.voice.phase !== "", () => {
-            check("listening, in words, with the line: " + named("joseVoice").text, Jose.voice.phase === "listening" && named("joseVoiceLine").visible && named("joseVoice").text.startsWith("Listening."));
+            check("listening, in words, with the hills: " + named("joseField").placeholderText, Jose.voice.phase === "listening" && named("joseHills").up && named("joseField").placeholderText === "Listening…");
             check("she listens", named("josePortrait").doing === "listening");
             // Before the tool has started.
             Jose.release();
-            check("let go, it writes", Jose.voice.phase === "writing" && named("joseVoice").text === "Writing what was said…" && Jose.open);
+            check("let go, it writes", Jose.voice.phase === "writing" && named("joseField").placeholderText === "Writing what was said…" && Jose.open);
             check("and listens no more", named("josePortrait").doing === "");
             after(500, () => {
                 const field = named("joseField");
                 field.editor.insert(0, "What is a lake");
-                check("the words are in the field, and it is over", Jose.draft === "What is a lake" && Jose.voice.phase === "" && !named("joseVoiceLine").visible);
+                check("the words are in the field, and it is over", Jose.draft === "What is a lake" && Jose.voice.phase === "" && !shown("joseLine"));
                 const asked = Jose.last;
                 Jose.placeSince = 0;
                 panel.enter();
@@ -352,7 +357,7 @@ ShellRoot {
                 shell("touch \"$1/broken\"", () => {
                     Jose.press();
                     when("a tool that does not start", () => Jose.voice.why !== "", () => {
-                        check("a failure is said: " + named("joseVoice").text, Jose.voice.phase === "" && named("joseVoice").text === "The dictation tool did not start.");
+                        check("a failure is said: " + named("joseVoice").text, Jose.voice.phase === "" && named("joseVoice").text.startsWith("The dictation tool did not start."));
                         Jose.release();
                         after(200, stuck);
                     });

@@ -2,6 +2,18 @@ module qs.jose
 singleton Jose 1.0 Jose.qml
 Affairs 1.0 Affairs.qml
 Aloud 1.0 Aloud.qml
+Answer 1.0 Answer.qml
+Card 1.0 Card.qml
+Forecast 1.0 Forecast.qml
+Give 1.0 Give.qml
+Hills 1.0 Hills.qml
+Idea 1.0 Idea.qml
 JosePanel 1.0 JosePanel.qml
+Known 1.0 Known.qml
+Line 1.0 Line.qml
+Quotes 1.0 Quotes.qml
+Scene 1.0 Scene.qml
 Selected 1.0 Selected.qml
 Voice 1.0 Voice.qml
+Welcome 1.0 Welcome.qml
+Words 1.0 Words.qml

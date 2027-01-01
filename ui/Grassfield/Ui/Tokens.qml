@@ -4172,8 +4172,46 @@ QtObject {
     // the selected tab's indicator of GTK 3.24.52 Adwaita and GTK 4.24.1 Default (box-shadow inset 4 px): the generated GTK themes recolour it, never resize it [ref: docs/decisions/ADR-0035-system-dialogs.md D-8]
     readonly property int gtkTabIndicatorWidth: 4
 
-    // José's panel, px: an answer reads at 65 to 75 letters a line, and the panel leaves more than half of a 1366 px display to the windows (Q-181) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
-    readonly property int josePanelWidth: 520
+    // José's panel, px: a line of her answers holds 55 to 65 letters, and two thirds of a 1366 px display stay to the windows (Q-181, Q-194) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int josePanelWidth: 448
+    // what José's panel shows before anything is asked, px tall over the field: a greeting, a sentence, three ideas, and her portrait from the shoulders up [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseWelcomeHeight: 308
+    // the head of José's panel while a conversation is there, px: her portrait (jose.portraitSize) and the room round it; the conversation scrolls under it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseHeadHeight: 58
+    // José's field with one line, px: the targets at its ends keep their room, and it reads as the foot of the panel, not as a box in it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseFieldHeight: 54
+    // José's portrait on the welcome of her panel, px tall: she stands on the field, as on the horizon, beside the ideas; twice the one of Settings [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int josePortraitWelcomeSize: 246
+    // the heading of an answer of José's, px: between typography.titleSize and typography.headingSmall, so that the answer is read first and its details after [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseLeadSize: 20
+    // the line height of the heading of an answer, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseLeadLineHeight: 26
+    // the text of a conversation with José, px: it is read as a page, not as the label of a control [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseTextSize: 14
+    // the line height of a conversation with José, px: half as much again as its letters [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseTextLineHeight: 21
+    // the widest a question is drawn, over the width of the conversation: the room on its left says who speaks, in every language [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property real joseBubbleShare: 0.78
+    // an idea on the welcome of José's panel, px tall: one target for a finger, one line of text [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseIdeaHeight: 44
+    // the ideas on the welcome of José's panel, px wide: they stop before her face [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseIdeasWidth: 238
+    // a row of an answer of José's, px: a name and a detail under it, beside a tile (jose.tileSize) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseRowHeight: 54
+    // the tile of a symbol or of an app at the start of a row of an answer, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseTileSize: 34
+    // the round button that sends what is typed to José, px: the one disc of her panel, in the accent [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseSendSize: 32
+    // the hills that rise from José's field while the microphone is open, px tall at the most [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseHillsHeight: 96
+    // one swell of these hills, ms: a slow breath. Grassfield does not hear the microphone, so they do not pretend to follow the voice [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseHillsMs: 2600
+    // the landscape of a day in an answer of José's, px tall: a name and an hour stand over the highest hill [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseSceneHeight: 170
+    // the first hour of that landscape when nothing starts before it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseSceneFrom: 8
+    // the last hour of that landscape when nothing ends after it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseSceneTo: 20
     // José's panel at its tallest, px: above the Dock at 1366 x 768 (CLAUDE.md section 4); a longer conversation scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
     readonly property int josePanelMaxHeight: 600
     // the inset of the content of José's panel: the menu bar's popovers read as one family [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
@@ -4200,6 +4238,10 @@ QtObject {
     readonly property int joseVoiceMaxMs: 120000
     // how long José says that the dictation tool is writing when the tool does not say so itself, ms: a sentence recognised on a processor alone (estimate) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
     readonly property int joseVoiceWriteMs: 20000
+    // the most rows an answer of José's own shows, as apps, notifications or reminders: more is read where they live, which its button opens [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseRows: 5
+    // what "brighter" and "dimmer" change when José is asked, over the whole range: two presses of the brightness key, as "louder" is two of the volume key [ref: docs/cahier-des-charges.md; docs/specs/jose.md § 11. What José knows by herself; ADR-0127]
+    readonly property real joseLightStep: 0.1
     // between José's open panel and the notification banners, which come under it, px [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
     readonly property int joseBannerGap: panelPopupMargin
 

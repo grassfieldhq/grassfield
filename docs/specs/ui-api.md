@@ -141,6 +141,7 @@ add ProfileRules
 add WorkGroupRules
 add QrCode
 add JosePortrait
+add Artwork
 ```
 
 ## Property changes of public types
@@ -496,3 +497,7 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
   joins the modules of a row and stays inside the module.
 - 2026-12-31 `add JosePortrait` (ADR-0126, docs/design-system.md section 12.30): the portrait of the system's AI, for the shell and Settings. `size` in px, `jose.portraitMinSize` at least; `accessibleName`, empty where her name stands beside it; `ready` once
   it is drawn. `cloth`, her ground, follows `size`; `doing` is "listening", "waiting" or ""; `greet()` and `nod()` are gestures that end by themselves (Q-192). Tests: `tests/unit/tst_joseportrait.qml`, `tests/unit/tst_settingsjose.qml`.
+- 2027-01-01 `add Artwork` (JS; ADR-0127, docs/design-system.md section 12.30): the scenes' drawing rules and colours, for the day's landscape and the hills of José's panel. `scenePalette(Tokens, dark, increaseContrast)` is what the shell takes from it. Test:
+  `tests/shell/jose_panel`.
+- 2027-01-01 `TextArea.bare` (bool) and `TextArea.textSize` (int, px; docs/design-system.md section 12.30): the field without its box and its ring, its one line in the middle, for a surface whose whole foot it is; and the size
+  of its text where a host reads as a page. José's panel uses both. Test: `tests/shell/jose_panel`.

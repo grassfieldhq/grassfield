@@ -19,6 +19,10 @@ Item {
     property string accessibleDescription: ""
     // In small text, for a card.
     property bool small: false
+    // Without the box and the ring: the field of a surface whose whole foot it is, as Search's (its caret says where the keys go).
+    property bool bare: false
+    // The text's size, px: the small or the body size, unless a host reads as a page.
+    property int textSize: root.small ? Tokens.typographyCaptionSize : Tokens.typographyBodySize
     property real minimumHeight: Tokens.controlFieldHeight
     property real maximumHeight: Infinity
     // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
@@ -43,9 +47,10 @@ Item {
 
     FieldFrame {
         anchors.fill: parent
+        visible: !root.bare
         pixelRatio: root.pixelRatio
         fieldRadius: root.small ? Tokens.radiusControl : Tokens.radiusGroup
-        ringShown: edit.activeFocus
+        ringShown: edit.activeFocus && !root.bare
     }
 
     Flickable {
@@ -74,6 +79,8 @@ Item {
             objectName: "textAreaEdit"
             width: flick.width
             height: Math.max(implicitHeight, flick.height)
+            // A bare field is a bar: one line stands in its middle.
+            verticalAlignment: root.bare ? TextEdit.AlignVCenter : TextEdit.AlignTop
             textFormat: TextEdit.PlainText
             wrapMode: TextEdit.Wrap
             // Read-only while hidden or disabled too, as TextField: the accessibility text write is refused with the keys.
@@ -86,7 +93,7 @@ Item {
             selectionColor: Appearance.highlight
             selectedTextColor: Appearance.highlightText
             font.family: Appearance.fontFamily
-            font.pixelSize: root.small ? Tokens.typographyCaptionSize : Tokens.typographyBodySize
+            font.pixelSize: root.textSize
             font.weight: Tokens.typographyMenuWeight
             Accessible.role: Accessible.EditableText
             Accessible.multiLine: true
@@ -125,6 +132,7 @@ Item {
             Text {
                 visible: edit.text === "" && edit.preeditText === "" && root.placeholderText !== ""
                 width: parent.width
+                anchors.verticalCenter: root.bare ? parent.verticalCenter : undefined
                 text: root.placeholderText
                 textFormat: Text.PlainText
                 elide: Text.ElideRight

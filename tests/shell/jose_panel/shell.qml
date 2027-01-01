@@ -3,6 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import Quickshell
 import qs.jose
+import qs.notifications
 import qs.search
 import qs.services
 import "search/Passages.js" as Passages
@@ -40,9 +41,20 @@ ShellRoot {
         return item !== null && item.visible ? item.text : "";
     }
 
+    function shows(name: string): bool {
+        const item = root.named(name, null);
+        return item !== null && item.visible;
+    }
+
+    // The sentence typed, then Return: what José knows by herself answers at once.
+    function say(sentence: string): void {
+        Jose.draft = sentence;
+        Jose.submit();
+    }
+
     function exchange(over: var): var {
         return Object.assign({asked: "What is a lake?", given: null, act: false, to: "", at: "local", by: "", state: "done", text: "A lake is still water, with land around it.",
-            message: Jose.words.wrong, actions: [{id: "copy", text: "Copy"}], sent: "What is a lake?", kind: "typed", body: "What is a lake?"}, over);
+            message: Jose.words.wrong, actions: [{id: "copy", text: "Copy"}], sent: "What is a lake?", kind: "typed", body: "What is a lake?", known: false, lead: "", card: null, away: false}, over);
     }
 
     // Every word the panel shows now.
@@ -74,21 +86,27 @@ ShellRoot {
     // Each step: what it sets, then, once drawn, what it checks.
     readonly property var steps: [
         {name: "nobody", set: () => {}, look: () => {
-            root.check("without a model it says why: " + root.visibleText("joseNobody"), root.visibleText("joseNobody") === "José can’t answer for now. Settings says what she needs.");
-            root.check("and leads to Settings", root.named("joseSettings", null).visible && !root.named("joseAsk", null).visible);
-            root.check("the field cannot be typed in", !root.named("joseField", null).enabled);
+            root.check("before anything is asked, a greeting and ideas: " + root.visibleText("joseHello"), root.visibleText("joseHello") !== "" && root.shows("joseIdeas") && root.named("joseIdeas", null).children.filter(c => c.visible && c.text).length === 3);
+            root.check("her portrait stands on the horizon, without a ground", root.named("joseWelcomePortrait", null).ready && !root.named("joseWelcomePortrait", null).cloth);
+            root.check("the field takes words without a model", root.named("joseField", null).enabled && root.named("joseField", null).editor.activeFocus);
+            root.say("explain the tides");
+            root.check("what she cannot answer says so, with Settings and the web: " + Jose.last.lead, Jose.last.state === "done" && Jose.last.actions.map(a => a.id).join() === "settings,web");
+        }},
+        {name: "nobody-said", set: () => {}, look: () => {
+            root.check("Settings is the first button, which Return presses", root.named("joseButton0", null).primary && root.named("joseButton0", null).text === "Open Settings…");
+            Jose.clear();
         }},
         {name: "service", set: () => {
             Models.chosen = "claude";
             Models.claude.state = "ready";
             Jose.draft = "What is a lake?";
         }, look: () => {
-            root.check("chosen in Settings, it answers, and what leaves is said: " + root.visibleText("josePlace"), Jose.able && Jose.to === "claude" && root.visibleText("josePlace") === "Over the internet" && root.named("joseAsk", null).enabled);
+            root.check("chosen in Settings, it answers, and what leaves is said: " + root.visibleText("josePlace"), Jose.able && Jose.to === "claude" && root.visibleText("josePlace") === "Over the internet");
             Jose.placeSince = Date.now();
             Jose.submit();
             root.check("a Return as the way changes sends nothing", Jose.last === null && Jose.draft === "What is a lake?");
             Models.claude.state = "signed-out";
-            root.check("it is signed out: nobody answers, and Settings is one button away", !Jose.able && root.visibleText("josePlace") === "" && root.visibleText("joseNobody") !== "" && root.named("joseSettings", null).visible);
+            root.check("it is signed out: nobody answers", !Jose.able && root.visibleText("josePlace") === "");
             Models.local.found = root.oneModel;
             root.check("nor does this computer in its place, in silence", !Jose.able && Jose.to === "claude");
             Models.claude.state = "ready";
@@ -102,47 +120,109 @@ ShellRoot {
             Models.local.found = Object.assign({by: "ssh"}, root.oneModel);
             root.check("a program that passes it on is named: " + root.visibleText("josePlace"), root.visibleText("josePlace") === "Through ssh");
             Models.local.found = root.oneModel;
-            root.check("on this computer there is nothing to say of it", Jose.able && Jose.to === "" && root.visibleText("josePlace") === "" && !root.named("joseSettings", null).visible);
-            root.check("her face is at the head, and nothing goes on", root.named("josePortrait", null).ready && root.named("josePortrait", null).cloth && root.named("josePortrait", null).doing === "");
-            root.check("the field has the keyboard", root.named("joseField", null).editor.activeFocus);
-            root.check("Ask waits for a question", !root.named("joseAsk", null).enabled);
+            root.check("on this computer there is nothing to say of it", Jose.able && Jose.to === "" && root.visibleText("josePlace") === "");
+            const send = root.named("joseSend", null);
+            root.check("nothing is typed: the disc is the microphone", send.text === "Speak to José" && !send.filled);
             Jose.draft = "a";
-            root.check("one letter is no question: Ask waits still, and Return sends nothing", root.named("joseField", null).text === "a" && !root.named("joseAsk", null).enabled);
+            root.check("one letter is no question: it cannot be sent, and Return sends nothing", root.named("joseField", null).text === "a" && send.text === "Send to José" && !send.enabled);
             Jose.submit();
+            Jose.draft = "why is the sky blue?";
+            root.check("a question can", send.enabled && send.filled);
             Jose.draft = "";
-            root.check("nothing was said, so nothing is new", !root.named("joseNew", null).visible);
-            root.check("it is short (" + panel.height + ")", panel.height < 200);
+            root.check("nothing was said, so nothing is new", !root.shows("joseNew"));
+            root.check("it is the welcome, and no taller (" + panel.height + ")", panel.home && panel.height === Tokens.joseWelcomeHeight + Tokens.horizonThickness + Tokens.joseFieldHeight);
+        }},
+        {name: "timer", set: () => {
+            root.say("a 10 minute timer for the tea");
+        }, look: () => {
+            root.check("a timer is set at once, by rule, without a model: " + JSON.stringify(Jose.last.card), Jose.last.known && Jose.last.state === "done" && Jose.last.card.type === "timer" && Countdowns.items.length === 1);
+            root.check("her face is at the head, and nothing goes on", root.named("josePortrait", null).ready && root.named("josePortrait", null).cloth && root.named("josePortrait", null).doing === "");
+            root.check("Undo is there, and Return does not press it", root.named("joseButton0", null).text === "Undo" && !root.named("joseButton0", null).primary);
+            Jose.since = 0;
+            Jose.run("undo");
+            root.check("which takes it back", Countdowns.items.length === 0 && Jose.last.lead === "As it was before");
+        }},
+        {name: "three", set: () => {
+            root.say("remind me at 5 pm to call Ana, add bread to my tasks and switch to dark mode");
+        }, look: () => {
+            root.check("three things in one sentence, each with how it went: " + JSON.stringify(Jose.last.card), Jose.last.card?.rows?.length === 3 && Jose.last.card.rows.every(x => x.state === "done"));
+            root.check("they go back together", root.named("joseButton0", null).text === "Undo All");
+            Jose.since = 0;
+            Jose.run("undo");
+            root.check("and the three are undone: " + JSON.stringify(Jose.last.card), Jose.last.card.rows.every(x => x.state === "undone") && Countdowns.items.length === 0);
+            Jose.clear();
+        }},
+        {name: "sum", set: () => {
+            root.say("what is 15% of 240?");
+        }, look: () => {
+            root.check("a sum: " + Jose.last.lead, Jose.last.lead === "36" && Jose.last.card === null);
+            Jose.clear();
+        }},
+        {name: "day", set: () => {
+            Tasks.add({text: "Water the plants", day: Tasks.today, first: false});
+            root.say("what's my day like?");
+        }, look: () => {
+            root.check("her day: " + JSON.stringify(Jose.last), Jose.last.known && Jose.last.state === "done");
+            Jose.clear();
+        }},
+        {name: "scene", set: () => {
+            const at = (h, m) => new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 1, h, m).getTime();
+            const event = (title, from, to, place) => ({title: title, start: from, end: to, allDay: false, place: place, link: "", calendar: "", colour: "", firstDay: Agenda.tomorrow, lastDay: Agenda.tomorrow, id: title});
+            Agenda.present = true;
+            Agenda.months = {[Agenda.tomorrow.slice(0, 7)]: [event("Delivery", at(9, 0), at(10, 0), "Workshop"), event("Fitting", at(14, 30), at(16, 0), "")]};
+            root.say("what do I have tomorrow?");
+        }, look: () => {
+            const scene = root.named("joseScene", null);
+            root.check("tomorrow as a landscape: " + JSON.stringify(Jose.last), scene !== null && scene.hills.length === 2 && Jose.last.card.type === "day");
+            root.check("the longest free stretch is the answer: " + Jose.last.lead, Jose.last.lead.startsWith("Free from"));
+            scene.chosen = 15;
+            root.check("the sun says the hour and what is there: " + scene.hourText, scene.hourText.startsWith("3:00") && scene.hourText.endsWith(", Fitting"));
+            scene.chosen = 12;
+            root.check("or that it is free: " + scene.hourText, scene.hourText.endsWith(", free"));
+            Jose.clear();
+        }},
+        {name: "weather", set: () => {
+            Jose.begin(root.exchange(root.weather));
+        }, look: () => {
+            root.check("the weather says that it came over the internet", root.shows("joseAway"));
+        }},
+        {name: "asking-weather", set: () => {
+            Jose.begin(root.exchange({asked: "Will it rain in Dschang?", known: true, away: true, state: "waiting", text: "", message: "Asking for the weather…", actions: []}));
+        }, look: () => {
+            root.check("while it is asked, the line is dots, and the head says it", root.shows("joseDots") && !root.shows("joseLine") && root.visibleText("joseState") === "Asking for the weather…");
         }},
         {name: "waiting", set: () => {
             Models.chosen = "";
-            Jose.draft = "";
+            Jose.clear();
             Jose.last = root.exchange({state: "waiting", text: "", message: "Waiting for an answer…", actions: [{id: "stop", text: "Stop"}]});
         }, look: () => {
-            root.check("the horizon line, never alone", root.named("joseLine", null).visible && root.visibleText("joseMessage") === "Waiting for an answer…");
-            root.check("Stop", root.named("joseButton0", null).text === "Stop");
+            root.check("the horizon line, never alone", root.shows("joseLine") && root.visibleText("joseState") === "Waiting for an answer…");
+            root.check("the disc stops it", root.named("joseSend", null).text === "Stop" && root.named("joseSend", null).enabled);
             root.check("she looks for it", root.named("josePortrait", null).doing === "waiting");
         }},
         {name: "answer", set: () => {
             Jose.past = [root.exchange({})];
-            Jose.last = root.exchange({asked: "And why is it blue?", text: "It mirrors the sky, and water takes a little of the red out of the light.", sent: "And why is it blue?"});
+            Jose.last = root.exchange({asked: "And why is it blue?", text: "The water and the sky\nIt mirrors the sky, and water takes a little of the red out of the light.\n\n• On a grey day, it is grey.\n• Over sand, it is green.", sent: "And why is it blue?"});
         }, look: () => {
             root.check("both are there", said().height > 0 && root.visibleText("joseAsked") === "And why is it blue?");
-            root.check("the line is gone", !root.named("joseLine", null).visible);
+            root.check("a short first line is the heading", root.named("joseText", null).parts.lead === "The water and the sky" && root.named("joseText", null).parts.blocks.length === 3);
+            root.check("the line is gone", !root.shows("joseLine"));
             const face = root.named("josePortrait", null);
             root.check("nothing goes on any more", face.doing === "" && face.gesture !== "nodding");
             Jose.answered();
             root.check("a whole answer: she nods", face.gesture === "nodding");
             root.check("both go along with the next one", Jose.turns.length === 2);
-            root.check("that she can be wrong is said once, under the last answer", root.words().split("José can be wrong.").length === 3 && root.visibleText("joseMessage") === "José can be wrong.");
-            root.check("a new conversation can start", root.named("joseNew", null).visible);
+            root.check("that she can be wrong is said once, under the last answer", root.words().split("José can be wrong.").length === 3 && root.visibleText("joseWrong") === "José can be wrong.");
+            root.check("a new conversation can start", root.shows("joseNew"));
+            root.check("the whole answer can be copied", root.shows("joseCopy"));
         }},
         {name: "paste", set: () => {
             Clipboard.watchTarget("0xabc");
             Jose.last = root.exchange({actions: [{id: "copy", text: "Copy"}, {id: "paste", text: "Paste"}]});
         }, look: () => {
-            root.check("Paste has a window to go to", root.named("joseButton1", null).enabled);
+            root.check("Paste has a window to go to", root.named("joseButton0", null).enabled && root.named("joseButton0", null).text === "Paste");
             Clipboard.pasteTargetClosed = true;
-            root.check("which closed: Paste waits, Copy does not", !root.named("joseButton1", null).enabled && root.named("joseButton0", null).enabled);
+            root.check("which closed: Paste waits, Copy does not", !root.named("joseButton0", null).enabled && root.named("joseCopy", null).enabled);
             Clipboard.watchTarget("");
             Jose.last = Jose.past[0];
         }},
@@ -162,7 +242,7 @@ ShellRoot {
             const talk = root.named("joseTalk", null);
             root.check("the whole text is there to be read", root.visibleText("joseText") === root.long);
             root.check("a long one scrolls, and the panel stays on the display (" + panel.height + ")", talk.contentHeight > talk.height && panel.height <= Tokens.josePanelMaxHeight && panel.height + Tokens.menubarHeight <= 768);
-            root.check("with Send in view", root.named("joseButton0", null).mapToItem(panel, 0, 0).y < panel.height - Tokens.josePadding);
+            root.check("with Send in view", root.named("joseButton0", null).mapToItem(panel, 0, 0).y < panel.height - Tokens.joseFieldHeight);
             root.check("that it leaves is said beside Send: " + root.visibleText("joseMessage"), root.named("joseButton0", null).text === "Send" && root.visibleText("joseMessage") === "This text leaves your computer when you choose Send, and not before.");
         }},
         {name: "list", set: () => {
@@ -205,15 +285,26 @@ ShellRoot {
             Jose.last = null;
             Jose.given = {kind: "given", text: root.long, name: "Selected text", words: 252, start: "A lake is a large body of still water with land around it. Rain, rivers and…"};
         }, look: () => {
-            root.check("what can be done with a text, without a word to type: " + JSON.stringify(Jose.commands), root.named("joseCommands", null).visible && root.named("joseCommand_summarize", null).visible);
+            root.check("what can be done with a text, without a word to type: " + JSON.stringify(Jose.commands), panel.home && root.shows("joseCommands") && root.shows("joseCommand_summarize"));
         }},
         {name: "listening", set: () => {
             Jose.given = null;
             Jose.voice.phase = "listening";
         }, look: () => {
-            root.check("the microphone is open, in words and with the line", root.named("joseVoiceLine", null).visible && root.visibleText("joseVoice").startsWith("Listening"));
+            root.check("the microphone is open: the field says it, the hills rise, and she leans", root.named("joseField", null).placeholderText === "Listening…" && root.named("joseHills", null).up && root.named("joseWelcomePortrait", null).doing === "listening");
+            root.check("the disc closes it", root.named("joseSend", null).text === "Stop Listening");
+        }},
+        {name: "listening-said", set: () => {
+            Jose.past = [];
+            Jose.last = root.exchange({});
+        }, look: () => {
+            root.check("under a conversation the hills have their own room", root.visibleText("joseState") === "Listening…");
         }}
     ]
+
+    readonly property var weather: ({asked: "Will it rain today?", known: true, away: true, lead: "Rain around 4:00 PM", text: "", message: "", actions: [], card: {type: "weather", place: "Bamenda",
+        now: {symbol: "cloud-sun", temp: "22°", name: "Partly Cloudy", range: "17° to 24°"}, days: [],
+        hours: [["1:00 PM", "cloud-sun", "23°"], ["2:00 PM", "cloud-sun", "24°"], ["3:00 PM", "cloud", "23°"], ["4:00 PM", "cloud-rain", "20°"], ["5:00 PM", "cloud-rain", "19°"]].map(h => ({text: h[0], symbol: h[1], temp: h[2]}))}})
 
     // A file of thirty pages, as FileText gives it.
     function lease(): var {
@@ -261,16 +352,19 @@ ShellRoot {
             then();
             return;
         }
-        root.shooting = true;
-        panel.grabToImage(result => {
+        const taken = panel.grabToImage(result => {
             result.saveToFile(root.shots + "/" + root.at + "-" + name + ".png");
             root.shooting = false;
             then();
         }, Qt.size(panel.width * 2, panel.height * 2));
+        root.shooting = taken;
+        if (!taken)
+            then();
     }
 
     Timer {
-        interval: 120
+        // Longer than the panel takes to grow.
+        interval: Tokens.motionNormal + 80
         repeat: true
         running: true
         property bool set: false
@@ -289,9 +383,13 @@ ShellRoot {
                 set = true;
                 return;
             }
-            root.silent(step.name);
-            step.look();
             root.shoot(step.name, () => {
+                try {
+                    root.silent(step.name);
+                    step.look();
+                } catch (e) {
+                    root.failures.push(step.name + ": " + e);
+                }
                 set = false;
                 root.at++;
             });

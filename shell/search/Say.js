@@ -281,7 +281,7 @@ function likely(text) {
 }
 
 // The folder that `word` is, as a person says it ("my pictures", "le dossier images"): "" for a word that says more, or another thing.
-function _folderOf(word) {
+function folderOf(word) {
     const bare = word.toLowerCase().replace(/^(?:the|my|le|la|les|mon|ma|mes)\s+/, "").replace(/^dossier\s+|\s+folder$/, "");
     return /^\S+$/.test(bare) ? APP_VALUES.folder.find(f => _names(f, bare)) ?? "" : "";
 }
@@ -349,7 +349,7 @@ function steps(actions, ctx) {
             if (page !== undefined)
                 return {step: {action: "settings", value: page}};
             // "Open my pictures" can come back as an app too, where the request knows the folders.
-            const folder = ctx.inApps === true ? _folderOf(word) : "";
+            const folder = ctx.inApps === true ? folderOf(word) : "";
             if (folder !== "")
                 return {step: {action: "folder", value: folder}};
         }

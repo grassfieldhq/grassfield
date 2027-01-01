@@ -28,7 +28,7 @@ there keeps no log of its own.
 
 ## Sent only if you turn it on, or when you ask
 
-- **Weather and World Clock**: the place, or your IP address when you gave no place, to wttr.in.
+- **Weather and World Clock**: the place, or your IP address when you gave no place, to wttr.in. So does José, once, each time you ask her for the weather, with the place you said or the one of the Weather widget, and at no other time.
 - **Picture of the day**: Wikimedia Commons or NASA see which picture is asked for.
 - **Search the web**: the words you typed, to your browser's search engine, or to DuckDuckGo when it names none.
 - **Ask José, with Claude or Codex**: once you chose it in Settings > José, and until you choose another there, everything you ask her: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
@@ -63,6 +63,8 @@ there keeps no log of its own.
 
 Nothing in this list is sent to Grassfield. These files belong to your user account; Grassfield does not encrypt them itself.
 
+- **What José does by herself**: a timer, a reminder, a task, a sum, your day, what you missed, the place of a setting. She reads your sentence by rules, on this computer: no model and no service gets it, and your agenda, your tasks and your
+  notifications are read where they are. A timer, a reminder or a task is kept as when you make it yourself.
 - **What you say to José**: never on the disk. The conversation stays in memory until you start a new one or your session ends.
 - **The text you selected**: read when you open José with her key, and at no other time, so that you can ask about it. It stays in memory, and José
   shows it before anything is asked. A text that a password manager marks as secret is not read, and nothing is read while a password manager
@@ -75,7 +77,7 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   They never go to a service on the internet, nor through another program. Nothing of them is kept.
 - **A memo you ask José to write**: goes from her to Memos on this computer, and is kept there like any other.
 - **A command you keep**: its name, what it does, and the time or the display it waits for when it runs by itself. No model is asked when it runs.
-- **Your memos, messages and notifications**: José looks through them only if you allow it, one switch for each, off at first, and only when you press Look Through My Things. They are read on this computer, at that moment. The passages that
+- **Your memos, messages and notifications**: José looks through them only if you allow it, one switch for each, off at first, and only when you choose My Things in her panel. They are read on this computer, at that moment. The passages that
   hold the words of your question are shown, and go with it to the model of this computer, never to a service on the internet. Nothing of them is written on the disk. The passages that went with a question stay in
   the conversation, in memory, until you choose New Conversation or your session ends, even once you turned the switch off.
 - **An answer read aloud**: off at first. The voice is one of this computer, and nothing of the answer leaves it for that.

@@ -111,6 +111,15 @@ Singleton {
     readonly property var words: ({
             waiting: qsTr("Waiting for an answer…"),
             stop: qsTr("Stop"),
+            nobodyLead: qsTr("José can’t answer this one for now"),
+            nobodyText: qsTr("She sets timers and reminders, does sums and tells your day by herself. To talk, explain and translate, she needs something more: Settings says what."),
+            web: qsTr("Search the Web"),
+            oneWord: qsTr("1 word"),
+            partOfScreen: qsTr("Part of the screen"),
+            chooseFile: qsTr("Choose a file for José", "the title of the Open panel"),
+            noText: qsTr("No text was found there."),
+            noTool: qsTr("Text recognition is not installed."),
+            notRead: qsTr("It could not be read."),
             quiet: qsTr("Stop Reading", "a button: the answer is being read aloud"),
             noVoice: qsTr("The answer could not be read aloud: no voice answered."),
             again: qsTr("Try Again"),
@@ -141,6 +150,11 @@ Singleton {
             empty: qsTr("There is nothing there yet."),
             late: qsTr("A phone did not say everything in time: some messages may be missing.")
         })
+
+    function counted(words: int): string {
+        return words === 1 ? root.words.oneWord : root.manyWords.arg(Number(words).toLocaleString(Qt.locale(), "f", 0));
+    }
+    readonly property string manyWords: qsTr("%1 words", "how long a text is")
 
     // ---- opening and folding -----------------------------------------------------------------------------------------------------------
 
@@ -351,6 +365,15 @@ Singleton {
 
     readonly property alias voice: microphone
 
+    // The microphone of the panel: it opens it, and closes it when it is open.
+    function speak(): void {
+        aloud.stop();
+        if (microphone.phase === "listening")
+            microphone.stop();
+        else
+            microphone.start();
+    }
+
     Voice {
         id: microphone
         panel: root.open
@@ -416,15 +439,111 @@ Singleton {
         }
     }
 
+    // ---- what the person gives her from the panel ------------------------------------------------------------------------------------------
+
+    readonly property var gives: [
+        {id: "file", text: qsTr("A File…"), iconName: "document", enabled: gift.chooser !== ""},
+        {id: "screen", text: qsTr("A Part of the Screen…"), iconName: "capture-selection", enabled: gift.screenReady},
+        {id: "selection", text: qsTr("The Selected Text"), iconName: "clipboard"}
+    ].concat(root.looksThrough ? [{separator: true}, {id: "affairs", text: qsTr("My Things", "memos, messages and notifications the person lets José look through"), iconName: "search"}] : [])
+
+    function give(what: string): void {
+        if (SessionState.refuses("jose give"))
+            return;
+        root.note = "";
+        if (what === "file") {
+            gift.file_(root.words.chooseFile);
+        } else if (what === "screen") {
+            Popups.close();
+            gift.screen();
+        } else if (what === "selection") {
+            if (root.overPasswords)
+                root.note = root.words.holdsPasswords;
+            else
+                selected.read(true);
+        } else if (what === "affairs") {
+            root.lookThrough();
+        }
+    }
+
+    Give {
+        id: gift
+        onFile: path => root.askAbout(path)
+        onText: text => {
+            root.show();
+            if (!root.open)
+                return;
+            root.offered = null;
+            root.given = {kind: "given", from: "?", text: text, name: root.words.partOfScreen, words: Logic.words(text), start: Logic.start(text)};
+        }
+        onNothing: why => {
+            if (why === "")
+                return;
+            root.show();
+            root.note = why === "none" ? root.words.noText : why === "tool" ? root.words.noTool : why === "long" ? root.words.tooLong.arg(Number(Texts.MAX_TEXT).toLocaleString(Qt.locale(), "f", 0)) : root.words.notRead;
+        }
+    }
+
     // ---- asking ------------------------------------------------------------------------------------------------------------------------
 
-    // Return in the field: the actions of a sentence that asks for some, else its answer.
+    // Whether the button that sends does something with what is typed.
+    readonly property bool sends: root.knows || !root.able && !Models.looking && root.asks && !root.reading || root.able && root.asks && !root.reading && root.chosen?.how !== "none"
+    // José knows it by herself (Known.qml): nothing else is offered for it.
+    readonly property bool knows: root.given === null && root.draft.trim() !== "" && known.read(root.draft.trim()) !== null
+
+    // Return in the field: what José knows by herself, else the actions of a sentence that asks for some, else its answer.
     function submit(): void {
-        if (root.actsFirst)
+        if (root.know())
+            return;
+        if (!root.able && !Models.looking && root.asks && !root.waiting && !root.reading && !SessionState.refuses(root.kind))
+            root.nobody();
+        else if (root.actsFirst)
             root.act();
         else
             root.ask();
     }
+
+    // What is typed is read by rule first (Known.qml, ADR-0127 D-1): no model, nothing sent. False when it is not read: a model may answer. Not for a sentence about a text that is given.
+    function know(): bool {
+        if (root.draft.trim() === "" || root.given !== null || root.waiting || SessionState.refuses(root.kind))
+            return false;
+        const asked = root.draft.trim();
+        const read = known.read(asked);
+        const answer = read !== null ? known.answer(read) : null;
+        if (answer === null)
+            return false;
+        root.draft = "";
+        root.offered = null;
+        root.begin(Object.assign(root.exchange(asked, false), {at: "known", to: "", by: "", known: true, sent: ""}, answer));
+        known.go();
+        return true;
+    }
+
+    // Nobody answers: it is said in the conversation, where the question stays.
+    function nobody(): void {
+        const asked = root.draft.trim();
+        root.draft = "";
+        root.begin(Object.assign(root.exchange(asked, false), {at: "known", to: "", by: "", sent: "", state: "done", lead: root.words.nobodyLead, text: root.words.nobodyText, message: "",
+            actions: [{id: "settings", text: root.words.settings}, {id: "web", text: root.words.web}]}));
+    }
+
+    Known {
+        id: known
+        front: root.front
+        given: root.given !== null
+        onCame: patch => {
+            if (root.last?.known === true)
+                root.patch(patch);
+        }
+        onFind: words => {
+            Popups.close();
+            root.find(words);
+        }
+        onLeft: Popups.close()
+        onWanted: what => root.give(what)
+    }
+    // Search opens with these words (shell.qml).
+    signal find(words: string)
 
     // Whether what is typed asks for actions, and the one it goes to is offered them (Say.js).
     readonly property bool acts: acting.wants(root.draft)
@@ -440,6 +559,8 @@ Singleton {
             return;
         root.given = null;
         root.draft = text;
+        if (root.know())
+            return;
         root.toAsk = act ? "" : text;
         root.placeSince = Date.now();
         if (root.waiting || root.to !== to || Models.local.by !== by || (to !== "" || by !== "") && !whole)
@@ -518,13 +639,18 @@ Singleton {
         return {asked: asked, given: null, act: act, to: root.to, at: root.at, by: Models.local.by, state: "waiting", text: "", message: root.words.waiting,
             actions: [{id: "stop", text: root.words.stop}], sent: "", kind: "typed", body: asked, brief: true, alone: false, room: 0, terminal: root.terminal, quotesTitle: "", quotes: [], command: "",
             // The language of the answer when it is known ("" otherwise): a translation.
-            tongue: ""};
+            tongue: "",
+            // What José answered by herself (Known.qml): its heading, what it shows, and whether it came over the internet.
+            known: false, lead: "", card: null, away: false};
     }
 
     function begin(e: var): void {
         aloud.stop();
         asker.drop();
         acting.forget();
+        // (an answer of her own forgets the one before by itself)
+        if (!e.known)
+            known.forget();
         root.past = Logic.shown(root.past, root.last);
         root.last = e;
         if (root.movedNote) {
@@ -615,6 +741,13 @@ Singleton {
         aloud.stop();
     }
 
+    // Read aloud when the person asks for it, whatever the setting says. Not beside a screen reader, which says it already.
+    readonly property bool canRead: !Settings.screenReader && aloud.program !== "" && root.last !== null && root.last.state === "done" && !root.last.act && root.last.text !== ""
+    function readLast(): void {
+        if (root.canRead)
+            aloud.read([root.last.lead, root.last.text].filter(t => t !== "").join("\n"), root.last.tongue || Texts.written(root.last.text) || Texts.own(Qt.locale().name));
+    }
+
     Aloud {
         id: aloud
         onFailedChanged: if (failed)
@@ -681,7 +814,7 @@ Singleton {
     // A button of the last exchange, by a click or by Return in the empty field.
     function run(id: string): void {
         const e = root.last;
-        if (e === null || !e.actions.some(a => a.id === id))
+        if (e === null || !e.actions.some(a => a.id === id) && !(e.card?.rows ?? []).some(x => x.button?.id === id))
             return;
         if (id === "stop") {
             asker.stop();
@@ -693,6 +826,19 @@ Singleton {
         }
         if (root.tooSoon(root.since) || SessionState.refuses(root.kind))
             return;
+        if (e.known && id === "again") {
+            root.last = null;
+            root.draft = e.asked;
+            root.know();
+            return;
+        }
+        if (e.known && known.press(id))
+            return;
+        if (id === "web") {
+            Popups.close();
+            Apps.searchWeb(e.asked);
+            return;
+        }
         if (id === "settings") {
             root.openSettings();
             return;
@@ -770,6 +916,7 @@ Singleton {
         aloud.stop();
         asker.drop();
         acting.forget();
+        known.forget();
         root.past = [];
         root.last = null;
         root.given = null;
