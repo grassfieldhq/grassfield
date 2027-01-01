@@ -20,7 +20,7 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 
 ## Résultat
 
-41 constats : 0 P0, 0 P1, 18 P2, 23 P3.
+42 constats : 0 P0, 0 P1, 19 P2, 23 P3.
 
 Sur les 234 cases du tableau qui s'appliquent, **88 % sont vérifiées** (206), et **78 % de celles-là étaient tenues**
 (161) avant correction. 26 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
@@ -85,6 +85,7 @@ renforcé, transparence réduite, Texte 1,3, densité Dense. Banc A, sauf mentio
 | VQ-027 | P3 | **Dans une fenêtre en arrière-plan, la loupe de la barre d'outils reste noire** quand les boutons voisins pâlissent (Fichiers, Activité, Visionneuse, Terminal). | `ui/Grassfield/Ui/SearchField.qml` | Le champ d'une barre d'outils pâlit avec elle. | S C | Corrigé (`f5ffcfc2`) |
 | VQ-032 | P2 | **Une app trop haute pour l'écran a sa barre de titre sous la barre des menus** (1366 × 768) : on ne peut plus ni la déplacer ni la fermer à la souris. Une app GTK 4 dit sa hauteur minimale après son ouverture ; Hyprland l'agrandit autour de son milieu (FR56). | `compositor/src/Tiling.cpp`, `ClientChrome.cpp`, `core/TopClamp.*` | L'extension tient le haut de la fenêtre sous la barre quand la hauteur minimale grandit. | S M | Corrigé (`096d555a`) |
 | VQ-036 | P2 | **Le même mot change de français selon le chemin.** Ouvertes depuis la barre, les Statistiques système disent « CPU » ; ouvertes depuis le menu « … » d'un petit écran, « Processeur », coupé en « Proce… ». Un texte relu pendant le clic d'un contrôle partagé prend la traduction d'un autre fichier : 32 textes du shell peuvent ainsi changer (« En charge » → « Charge », « Dégagé » → « Transparent »). | `ui/i18n/translationloader.h` ; 47 fichiers de `shell/` | Ces textes nomment leur fichier ; `just check-i18n` refuse le prochain qui ne le fait pas. | S C | Corrigé (`792404b1`) |
+| VQ-042 | P2 | **Barre de titre hors d'atteinte, l'autre cas.** À 1366 × 768, une app GTK 3 qui demande 733 px de haut (place libre : 671) s'ouvre avec sa barre de titre sous la barre de menus. Ni poignée, ni fermeture. | `compositor/src/ClientChrome.cpp` (`onLeastHeight`), `config/hypr/grassfield/placement.lua` (`fit`) | La place libre est donnée, puis Hyprland rend à la fenêtre sa hauteur minimale autour de son milieu. Le plugin la retient aussi dans ce cas. | C | À corriger |
 
 ### Shell
 
