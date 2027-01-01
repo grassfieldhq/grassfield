@@ -17,7 +17,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 
 ## Le Fil and the banners (lot 6: cahier des charges § 6.7, R-4.8.5, R-7.3, R-7.7, R-8.4; docs/design-system.md 4.3, 8, 12.11)
 - **Banners** keep their behaviour: they come in from the right edge at the top right under the menu bar, their top where the
-  Feed's column starts (`notification.centerInset` below the bar), `notification.bannerWidth` wide, Mist of the notification
+  Feed's column starts (`notification.centerInset` below the bar; lower while the OSD's card or the menu bar's capsule hangs over their
+  column: `docs/specs/osd.md` O14, audit of January 2027, VQ-035), `notification.bannerWidth` wide, Mist of the notification
   class with the notification shadow, `radius.banner`; app icon at the leading edge, bold title, the sender's name before the time (below), body up to 4 lines (Body's line
   height, `typography.bodyLineHeight`; a longer body ends in an ellipsis and shows whole in the shared tooltip, `ElidedText`: UI
   audit of 2026-12-12, T7 and T11), relative

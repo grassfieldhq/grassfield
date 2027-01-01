@@ -35,6 +35,10 @@ Singleton {
     // The foot of a panel that the notification banners come under instead of over it (José's, shell/jose/JosePanel.qml), 0 when there is none.
     property real panelFoot: 0
 
+    // Where the In Progress capsule hangs under a bar: {screen, left, right, foot}, null when there is none (shell/menubar/MenuBar.qml). The
+    // banners come under it where it hangs over their column (visual audit of January 2027, VQ-035).
+    property var capsuleHang: null
+
     // The popup leaving by its fade after it closed (docs/design-system.md section 8, "Menus: instant; 120 ms fade out"): a
     // menu, a status menu or a dialog (PopupKinds.fadesOut). Its kind, and the output whose Overlay draws the fade; `data` keeps
     // its payload meanwhile, so it fades as it was. The Overlay ends it (leaveDone); any open() ends it first, so a new popup

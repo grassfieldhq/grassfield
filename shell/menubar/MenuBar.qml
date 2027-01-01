@@ -352,6 +352,12 @@ Scope {
         value: Notifications.calm
     }
 
+    Binding {
+        target: Popups
+        property: "capsuleHang"
+        value: bars.instances.find(b => b.capsuleHang !== null)?.capsuleHang ?? null
+    }
+
     // ---- the In Progress capsule's moments (ADR-0074, owner decision Q-51) ----
     // One queue for the session (Ongoing.js: {shown, queue}): a moment of an activity (MenuBridge.ongoingMoment: done, stopped, a
     // timer's end, an incoming call) comes forward on the active display's bar (Q-22) for ongoing.momentMs, one at a time, at
@@ -657,6 +663,8 @@ Scope {
                 if (win.capsuleSuppressed)
                     win.closeCapsule();
             }
+            // Where the capsule hangs, from its first picture to its last: the banners make room for it (Popups.capsuleHang).
+            readonly property var capsuleHang: capsule.visible ? {screen: win.outputName, left: capsule.capsuleX, right: capsule.capsuleX + capsule.capsuleWidth, foot: capsule.capsuleTop + capsule.capsuleHeight} : null
             // A key's message comes here, unless a large capsule or a phone that rings has the place.
             readonly property bool takesMessage: !win.capsuleSuppressed && win.openOngoingId === "" && !(win.capsuleHere && root.moments.shown !== null && OngoingLogic.rings(root.moments.shown.item))
             // Files dragged over the bar or its capsule, then dropped there. Not those dragged out of it.

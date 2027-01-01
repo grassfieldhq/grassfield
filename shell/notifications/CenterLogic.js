@@ -101,3 +101,12 @@ function clickPlan(c) {
         return {stay: c.feed === true, run: false, show: ""};
     return {stay: false, run: c.action === true, show: c.windows > 0 ? "window" : c.action ? "" : "launch"};
 }
+
+// How far the banners go down to come under the In Progress capsule (Popups.capsuleHang {screen, left, right, foot}, null without one): 0 when
+// it hangs on another display or clear of their column (columnWidth from the display's right edge), else to `gap` under its foot, from `top`, where
+// they would rest.
+function underCapsule(hang, screen, columnWidth, top, gap) {
+    if (!hang || !screen || hang.screen !== screen.name || hang.right <= screen.width - columnWidth)
+        return 0;
+    return Math.max(0, hang.foot + gap - top);
+}

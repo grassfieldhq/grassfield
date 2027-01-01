@@ -8,6 +8,7 @@ import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
+import "CenterLogic.js" as CenterLogic
 
 // Banner stack, top-right under the menu bar, on ONE screen: the active display (Compositor.activeScreenName, cahier des
 // charges R-4.2.7 and owner decision Q-22; ADR-0044 had the main display). A single window and a single view, so there is exactly one set of
@@ -45,6 +46,9 @@ PanelWindow {
     // José's open panel hangs where the banners come: they come under it, so an answer being read is never covered.
     readonly property real panelOffset: Popups.panelFoot > 0 && targetScreen !== null && targetScreen.name === Popups.screenName
         ? Math.max(0, Popups.panelFoot + Tokens.joseBannerGap - Tokens.menubarHeight - Tokens.notificationCenterInset - win.osdOffset) : 0
+    // The In Progress capsule (the volume, a download that ends, a call) hangs over the banners' column when its item is at the bar's end: they
+    // come under it there, as under the OSD's card, so neither is read through the other (visual audit of January 2027, VQ-035).
+    readonly property real capsuleOffset: CenterLogic.underCapsule(Popups.capsuleHang, targetScreen, win.implicitWidth - stack.sideRoom, Tokens.menubarHeight + Tokens.notificationCenterInset + win.osdOffset, Tokens.osdGap)
     readonly property int bannerCount: Notifications.bannerCount
 
     screen: targetScreen
@@ -114,6 +118,6 @@ PanelWindow {
         anchors.fill: parent
         screenWidth: win.targetScreen ? win.targetScreen.width : 0
         osdOffset: win.osdOffset
-        panelOffset: win.panelOffset
+        panelOffset: Math.max(win.panelOffset, win.capsuleOffset)
     }
 }

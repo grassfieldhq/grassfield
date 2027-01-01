@@ -127,8 +127,9 @@ on a 4K display at scale 2.
 14. O14 **The bar's capsule says it instead of the card** (ADR-0074, amendment of 2026-12-31; owner decision Q-190), on a display whose bar can show it (`Osd.barTakes`,
     set by `MenuBar.qml`): the volume, the brightness, the keyboard's light and the microphone, with the same glyph, name and value (`Osd.title`, `valueText`, `share`), the
     level as the capsule's horizon line, for `osd.hideDelay`. The card stays for what is a sentence (O12, the notices), for a layout's name (O9, O11), under the lock, over
-    a full-screen window, with a hidden bar, and while a menu or another capsule is open: `Osd.cardShown` and `capsuleShown` are never both true, and the banners make
-    room for the card alone. Two messages are the capsule's only: "Charging" or "Plugged In" when the mains come (`Battery.onBattery`; the charge as the line) and the name of
+    a full-screen window, with a hidden bar, and while a menu or another capsule is open: `Osd.cardShown` and `capsuleShown` are never both true. The banners make
+    room for the card, and for the capsule where it hangs over their column (`Popups.capsuleHang`, `CenterLogic.underCapsule`: under its foot by `osd.gap`, as long as it is
+    drawn, whatever it says; its item far from the bar's end moves nothing). Two messages are the capsule's only: "Charging" or "Plugged In" when the mains come (`Battery.onBattery`; the charge as the line) and the name of
     headphones that connect (`BluetoothState`). Calm (`Osd.quiet`) keeps these two out; what a key asked for is always said.
 
 ## Acceptance criteria

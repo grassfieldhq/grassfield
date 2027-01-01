@@ -223,6 +223,23 @@ TestCase {
     }
 
     // The window comes forward once the Feed's layer is gone (Hyprland refuses it the focus before), the Feed closed first.
+    // Visual audit of January 2027, VQ-035: the volume's capsule hung over a banner's title, one read through the other.
+    function test_theBannersComeUnderTheCapsule() {
+        const laptop = {name: "eDP-1", width: 1366};
+        const hang = {screen: "eDP-1", left: 1092, right: 1332, foot: 64};
+        compare(CenterLogic.underCapsule(hang, laptop, 360, 40, 8), 32, "a gap under its foot");
+        compare(CenterLogic.underCapsule(null, laptop, 360, 40, 8), 0);
+        compare(CenterLogic.underCapsule(hang, null, 360, 40, 8), 0);
+        compare(CenterLogic.underCapsule(hang, {name: "HDMI-A-1", width: 1920}, 360, 40, 8), 0, "on another display");
+        compare(CenterLogic.underCapsule({screen: "eDP-1", left: 500, right: 800, foot: 64}, laptop, 360, 40, 8), 0, "clear of their column");
+        compare(CenterLogic.underCapsule(hang, laptop, 360, 108, 8), 0, "they are lower already");
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/notifications/Banners.qml"), false);
+        xhr.send();
+        verify(xhr.responseText.indexOf("CenterLogic.underCapsule(Popups.capsuleHang, targetScreen,") > 0, "the window asks it");
+        verify(xhr.responseText.indexOf("panelOffset: Math.max(win.panelOffset, win.capsuleOffset)") > 0, "and the stack moves by it");
+    }
+
     function test_clickWaitsForTheFeed() {
         const xhr = new XMLHttpRequest();
         xhr.open("GET", Qt.resolvedUrl("../../shell/notifications/Notifications.qml"), false);
