@@ -79,7 +79,7 @@ WallpaperConfig 1.0 WallpaperConfig.js
 DisplayRole 1.0 DisplayRole.js
 DisplayScope 1.0 DisplayScope.js
 TimeOfDay 1.0 TimeOfDay.js
-Artwork 1.0 Artwork.js
+ArtworkLogic 1.0 Artwork.js
 GrassfieldArtwork 1.0 GrassfieldArtwork.qml
 DevicePicture 1.0 DevicePicture.qml
 MenuPlace 1.0 MenuPlace.js

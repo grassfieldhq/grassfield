@@ -10,7 +10,7 @@ Item {
     id: root
 
     property bool up: false
-    readonly property var colours: Artwork.scenePalette(Tokens, Appearance.dark, Appearance.increaseContrast).hills
+    readonly property var colours: ArtworkLogic.scenePalette(Tokens, Appearance.dark, Appearance.increaseContrast).hills
 
     property real level: root.up ? 1 : 0
     Behavior on level {

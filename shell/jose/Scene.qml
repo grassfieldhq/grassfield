@@ -22,7 +22,7 @@ Item {
     readonly property double dawn: new Date(Days.dateOf(root.day).setHours(0, 0, 0, 0)).getTime()
     readonly property var hills: root.events.map(e => ({title: Agenda.titleOf(e), from: e.start, start: Math.max(0, (e.start - root.dawn) / 3600000), end: Math.min(24, (e.end - root.dawn) / 3600000)})).filter(e => e.end >= 0 && e.start < 24)
     readonly property var span: Ridge.span(root.hills, Tokens.joseSceneFrom, Tokens.joseSceneTo)
-    readonly property var colours: Artwork.scenePalette(Tokens, Appearance.dark, Appearance.increaseContrast)
+    readonly property var colours: ArtworkLogic.scenePalette(Tokens, Appearance.dark, Appearance.increaseContrast)
     readonly property real ground: root.height - hours.height
     readonly property real room: root.ground * 0.52
 

@@ -485,7 +485,7 @@ SettingsPage {
         SettingsRow {
             place: "attext"
             title: qsTr("Beside a Selected Text")
-            subtitle: qsTr("In Grassfield’s own applications, and with her key in the others. Nothing is read before you press a button or the key.")
+            subtitle: qsTr("In Grassfield’s own apps, and with her key in the others. Nothing is read before you press a button or the key.")
 
             Toggle {
                 objectName: "joseAtText"

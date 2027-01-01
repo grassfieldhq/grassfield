@@ -23094,8 +23094,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>À côté d’un texte sélectionné</translation>
     </message>
     <message>
-        <source>In Grassfield’s own applications, and with her key in the others. Nothing is read before you press a button or the key.</source>
-        <translation>Dans les applications de Grassfield, et avec sa touche dans les autres. Rien n’est lu avant que vous appuyiez sur un bouton ou sur la touche.</translation>
+        <source>In Grassfield’s own apps, and with her key in the others. Nothing is read before you press a button or the key.</source>
+        <translation>Dans les apps Grassfield, et avec sa touche dans les autres. Rien n’est lu avant que vous appuyiez sur un bouton ou sur la touche.</translation>
     </message>
     <message>
         <source>Show in Menu Bar</source>
