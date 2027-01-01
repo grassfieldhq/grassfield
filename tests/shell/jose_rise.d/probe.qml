@@ -78,6 +78,26 @@ ShellRoot {
         property: "dark"
         value: Settings.dark
     }
+    Binding {
+        target: Appearance
+        property: "reduceTransparency"
+        value: Settings.reduceTransparency
+    }
+    Binding {
+        target: Appearance
+        property: "reduceMotion"
+        value: Settings.reduceMotion
+    }
+    Binding {
+        target: Appearance
+        property: "increaseContrast"
+        value: Settings.increaseContrast
+    }
+    Binding {
+        target: Appearance
+        property: "textScale"
+        value: Settings.textSize
+    }
 
     FloatingWindow {
         implicitWidth: 1366

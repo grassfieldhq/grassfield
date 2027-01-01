@@ -27,6 +27,17 @@ Item {
         function cleanup() {
             Appearance.reduceMotion = false;
             Appearance.dark = false;
+            Appearance.textScale = 1;
+        }
+
+        // What she says follows Text Size, as the small texts under it do: it stays the larger of the two.
+        function test_herWordsFollowTextSize() {
+            for (const scale of [1, 1.15, 1.3]) {
+                Appearance.textScale = scale;
+                compare(Tokens.joseTextSize, Math.round(14 * scale));
+                verify(Tokens.joseTextSize > Tokens.typographyCalloutSize && Tokens.joseLeadSize > Tokens.typographyTitleSize, scale);
+                verify(Tokens.joseTextLineHeight > Tokens.typographyCalloutLineHeight && Tokens.joseLeadLineHeight > Tokens.joseLeadSize, scale);
+            }
         }
 
         function make(properties) {

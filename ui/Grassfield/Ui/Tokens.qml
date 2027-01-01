@@ -4197,13 +4197,13 @@ QtObject {
     // a colour of José's headscarf where it is chosen, px: a disc for a finger, six in a row of her card [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseScarfSwatchSize: 28
     // the heading of an answer of José's, px: between typography.titleSize and typography.headingSmall, so that the answer is read first and its details after [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
-    readonly property int joseLeadSize: 20
+    readonly property int joseLeadSize: Math.round(20 * Appearance.textScale)
     // the line height of the heading of an answer, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
-    readonly property int joseLeadLineHeight: 26
+    readonly property int joseLeadLineHeight: Math.round(26 * Appearance.textScale)
     // the text of a conversation with José, px: it is read as a page, not as the label of a control [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
-    readonly property int joseTextSize: 14
+    readonly property int joseTextSize: Math.round(14 * Appearance.textScale)
     // the line height of a conversation with José, px: half as much again as its letters [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
-    readonly property int joseTextLineHeight: 21
+    readonly property int joseTextLineHeight: Math.round(21 * Appearance.textScale)
     // the widest a question is drawn, over the width of the conversation: the room on its left says who speaks, in every language [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property real joseBubbleShare: 0.78
     // an idea on the welcome of José's panel, px tall: one target for a finger, one line of text [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
@@ -4243,7 +4243,7 @@ QtObject {
     // the horizon line of the amounts that the heading of an answer does not speak of: the secondary text colour at this opacity, so that the one it speaks of stands out in both appearances and every line still holds 3:1 (A2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property real joseOtherLineOpacity: 0.75
     // the words of a message that she prepares, px: seven lines of jose.textLineHeight show whole, a longer message scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
-    readonly property int joseLetterMaxHeight: 168
+    readonly property int joseLetterMaxHeight: Math.round(168 * Appearance.textScale)
     // the tile of a symbol or of an app at the start of a row of an answer, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseTileSize: 34
     // the round button that sends what is typed to José, px: the one disc of her panel, in the accent [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
