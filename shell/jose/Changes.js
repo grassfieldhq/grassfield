@@ -18,11 +18,14 @@ const AROUND = 4;
 
 // The words of a text, each with the space before it. A line break is a word of its own, and the space at the very end is an empty one.
 function _words(text) {
-    const out = [], re = /([^\S\n]*)(\n|\S+)/g;
-    for (let m = re.exec(text); m !== null; m = re.exec(text))
+    // (the space at the end is found from the end: a pattern that looks for it reads a long run of spaces again from each of them)
+    let end = text.length;
+    while (end > 0 && text[end - 1] !== "\n" && text[end - 1].trim() === "")
+        end--;
+    const out = [], said = text.slice(0, end), re = /([^\S\n]*)(\n|\S+)/g;
+    for (let m = re.exec(said); m !== null; m = re.exec(said))
         out.push({lead: m[1], word: m[2]});
-    const end = /[^\S\n]+$/.exec(text);
-    return end === null ? out : out.concat([{lead: end[0], word: ""}]);
+    return end === text.length ? out : out.concat([{lead: text.slice(end), word: ""}]);
 }
 
 function _joined(words) {
@@ -70,7 +73,7 @@ function _alike(a, b) {
 
 // `after` with the space that stood around `before`: a selection often takes the space after its last word, and a model gives none back.
 function within(before, after) {
-    return before.trim() === "" ? after : /^\s*/.exec(before)[0] + after.trim() + /\s*$/.exec(before)[0];
+    return before.trim() === "" ? after : /^\s*/.exec(before)[0] + after.trim() + before.slice(("." + before).trim().length - 1);
 }
 
 // {parts, whole}: what stays ({words}) and what changes ({before, after}, two lists of words, neither empty). `whole`: too much is new for it to be told word by word, and there are no parts.

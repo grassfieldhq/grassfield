@@ -58,8 +58,8 @@ const _SECRET = new RegExp("\\b(?:" + [
 
 // What has one of these words and is no secret.
 const _PLAIN = /\bpins? (?:boards?|badges?|ups?)\b|\b(?:safety|drawing|hair|rolling|bowling) pins?\b|\bcodes? (?:of|de) (?:conduct|conduite|practice|ethics|honou?r|deontologie|la route)\b/g;
-// "My code is 4521", "mon pass c'est lune42", "my phone code: 4521": the person's own, and what it is right after. The code of a gate or of a letter box is another thing.
-const _IS = "(?:,? ?\\b(?:is|est|c'est)\\b(?: (?:now|maintenant|le|the)\\b)?| ?[:=])";
+// "My code is 4521", "my code's 4521", "mon pass c'est lune42", "my phone code: 4521": the person's own, and what it is right after. The code of a gate or of a letter box is another thing.
+const _IS = "(?:'s\\b|,? ?\\b(?:is|est|c'est)\\b(?: (?:now|maintenant|le|the)\\b)?| ?[:=])";
 const _VALUE = " ?[\"'(\u00ab\u201c]? ?(?=(?!802\\.)[^ ]*\\d)(?:[^ ]{3,}|\\d+(?: \\d+)+)";
 const _OWN = new RegExp("\\b(?:my|our|her|his|mon|ma|notre|son|sa)((?: [a-z0-9']+){0,2}) (?:codes?|pass|pws?|login|cb)(?:((?: [a-z]+)?(?: (?:of|for|on|de|d'|du|des|pour|sur)(?: [a-z']+){1,3})?)" + _IS + ")?" + _VALUE
     // (and the other way round: "4521 is my code")

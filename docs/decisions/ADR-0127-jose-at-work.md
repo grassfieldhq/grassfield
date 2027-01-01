@@ -89,7 +89,10 @@ Of the others, those that made a decision above more precise:
 
 The symbol's drawings and the program that writes them were read in the same pass: nothing was found.
 **The fixes of those eleven were read once more**, by the same fifth agent: 6 held, 1 held for what had been reported, 4 held in part. One had brought in a medium defect (an answer of thousands of very short lines took seconds and gigabytes to read), and six low ones were left or new: a town with "d'" in its name, a French reminder that says "n'oublie pas",
-"never mind" at the end of a longer sentence, harmless codes refused (a flight, a booking), a possessive in small letters, and a text that went without a word when nobody can answer. They were repaired the same day with their tests. **Those last repairs were read by their author alone.**
+"never mind" at the end of a longer sentence, harmless codes refused (a flight, a booking), a possessive in small letters, and a text that went without a word when nobody can answer. They were repaired the same day with their tests.
+
+**Those last repairs were read by another agent than their author**, still on 2027-01-01 and after the merge, with what sends (the message, the call, the text for a service), the keyboard beside the Dock, the voice, and what is kept. 23,000 sentences made of the words of the rules, 300 characters long, were read by
+`Known.js` in 37 ms at the most, and 168,000 by `Kept.js` in 8 ms. Two low defects were found and repaired, each with a test: an answer, or a selected text, with tens of thousands of spaces or empty lines in a row held up the shell for up to a second and a half (`Jose.js`, `Changes.js`); and "my code's 4521" was kept.
 
 Known, and left so: a secret that does not say that it is one is kept ("my login is bob moon42", a number of social security, an IBAN); a line about a pine or about the key of a shop's Wi-Fi may be refused; "is it cold in rehab" and the like are told from a town by a list of words.
 
