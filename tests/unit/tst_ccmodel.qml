@@ -3,6 +3,15 @@ import QtTest
 import "../../shell/overlay/controlcenter/Model.js" as Model
 
 TestCase {
+    // One rule between two groups of a menu, whatever is hidden between them (audit of January 2027, VQ-006).
+    function test_oneRuleBetweenTwoGroups() {
+        const words = rows => Model.oneRule(rows.map(r => r === "-" ? {separator: true} : {id: r})).map(r => r.separator ? "-" : r.id).join("");
+        compare(words(["a", "-", "-", "b"]), "a-b", "the state line between two rules is hidden");
+        compare(words(["-", "a", "-", "b", "-", "-"]), "a-b", "none first or last");
+        compare(words(["a", "-", "b"]), "a-b");
+        compare(words([]), "");
+    }
+
     name: "ControlCenterModel"
 
     function net(name, strength, extra) {

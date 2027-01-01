@@ -184,3 +184,8 @@ function closingCols(cells) {
     const left = COLUMNS - cells % COLUMNS;
     return left === 1 ? COLUMNS : left;
 }
+
+// A menu's rows with one rule between two groups, whatever is hidden between them, and none first or last.
+function oneRule(items) {
+    return items.filter((item, at) => !item.separator || (at > 0 && !items[at - 1].separator && items.slice(at).some(next => !next.separator)));
+}
