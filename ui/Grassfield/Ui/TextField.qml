@@ -32,6 +32,8 @@ T.TextField {
     // fill there (colors.fieldPlaceholder, UI audit 2026-11-05 U4); on glass it keeps the material's secondary text, and
     // Increase Contrast makes it the text colour (textSecondary then is).
     placeholderTextColor: Appearance.windowSurface && !Appearance.increaseContrast ? Appearance.colors.fieldPlaceholder : Appearance.colors.textSecondary
+    // A share of that colour (SearchField, in the toolbar of a window in the background).
+    property real placeholderOpacity: 1
     selectionColor: Appearance.highlight
     selectedTextColor: Appearance.highlightText
     font.family: Appearance.fontFamily
@@ -78,6 +80,7 @@ T.TextField {
         text: root.placeholderText
         font: root.font
         color: root.placeholderTextColor
+        opacity: root.placeholderOpacity
         verticalAlignment: root.verticalAlignment
         horizontalAlignment: root.horizontalAlignment
         elide: Text.ElideRight

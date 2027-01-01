@@ -234,6 +234,11 @@
     {"file": "ui/Grassfield/Ui/TextArea.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "ui/Grassfield/Ui/TextField.qml", "class": "opacity-dynamic", "count": 2}
   ]},
+  {"id": "the symbol of a toolbar's search field (pale with its window)", "fg": "colors.textSecondary", "opacity": ["window.inactiveTextOpacityLight"], "backdrop": "window", "kind": "icon",
+   "exempt": "inactive component: a window in the background, as the buttons beside it (ToolButton.windowInactive); in the window in front it is colors.textSecondary whole",
+   "sites": [
+    {"file": "ui/Grassfield/Ui/SearchField.qml", "class": "alpha", "count": 1}
+  ]},
   {"id": "disabled text in the text colour", "fg": "colors.text", "opacity": ["material.disabledOpacity"], "backdrop": "material", "kind": "text",
    "exempt": "disabled or inactive component: exempt from WCAG 1.4.3 (a menu row, the tiling popover's disabled layouts and rows)",
    "sites": [

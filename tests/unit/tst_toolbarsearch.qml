@@ -104,6 +104,60 @@ TestCase {
         compare(search.text, "", "the clear button clears");
     }
 
+    Component {
+        id: otherWindow
+        Window {
+            visible: true
+            width: 100
+            height: 60
+        }
+    }
+
+    Window {
+        id: back
+        width: 300
+        height: 60
+
+        SearchField {
+            id: toolbarSearch
+            toolbar: true
+            width: 150
+        }
+
+        SearchField {
+            id: sidebarSearch
+            x: 150
+            width: 150
+        }
+
+        ToolButton {
+            id: beside
+            y: 30
+            iconName: "chevron-right"
+            accessibleName: "Forward"
+        }
+    }
+
+    // In the toolbar of a window in the background the search's symbol and hint go pale, as the buttons beside it (audit of January 2027,
+    // VQ-027); in a sidebar they stay, and so does what is typed.
+    function test_theToolbarFieldPalesWithItsWindow() {
+        back.show();
+        back.requestActivate();
+        tryVerify(() => back.active);
+        const glyph = findChild(toolbarSearch, "searchGlyph");
+        tryCompare(findChild(toolbarSearch, "placeholder"), "opacity", 1);
+        const full = glyph.color.a;
+        const front = createTemporaryObject(otherWindow, null);
+        front.requestActivate();
+        tryVerify(() => beside.windowInactive);
+        fuzzyCompare(glyph.color.a, full * Appearance.inactiveTextOpacity, 0.01);
+        fuzzyCompare(findChild(toolbarSearch, "placeholder").opacity, Appearance.inactiveTextOpacity, 0.01);
+        compare(toolbarSearch.color.a, 1);
+        fuzzyCompare(findChild(sidebarSearch, "searchGlyph").color.a, full, 0.01);
+        front.close();
+        back.close();
+    }
+
     function test_aPlaceholderShowsWhileEmpty_data() {
         return [{tag: "a search field", control: search, hint: "Search"}, {tag: "a text field", control: field, hint: "~/Documents"}];
     }
