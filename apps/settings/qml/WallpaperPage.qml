@@ -771,15 +771,12 @@ SettingsPage {
             width: parent.width
             height: line.y + line.height
 
-            // The block is wallpaperHeaderInset from the pane's edges, a little wider than the groups below.
-            readonly property real outset: Tokens.settingsContentMargin - Tokens.settingsWallpaperHeaderInset
             // Narrow (a 560 px window, a large Text Size: fluid layout, R-8.5): the options go under the preview, at the groups'
             // width, when beside it they would not keep two label columns.
-            readonly property bool narrow: header.width + header.outset - (Tokens.settingsWallpaperGroupX - header.outset) < 2 * Tokens.settingsGroupLabelWidth
+            readonly property bool narrow: header.width - Tokens.settingsWallpaperGroupX < 2 * Tokens.settingsGroupLabelWidth
 
             Item {
                 id: preview
-                x: -header.outset
                 y: Tokens.settingsWallpaperHeaderTop
                 width: Tokens.settingsWallpaperPreviewWidth
                 height: Tokens.settingsWallpaperPreviewHeight
@@ -868,7 +865,7 @@ SettingsPage {
                 id: options
                 x: header.narrow ? 0 : preview.x + Tokens.settingsWallpaperGroupX
                 y: header.narrow ? preview.y + preview.height + Tokens.settingsWallpaperButtonsGap : Tokens.settingsWallpaperHeaderTop
-                width: header.narrow ? header.width : header.width + header.outset - x
+                width: header.narrow ? header.width : header.width - x
 
                 // The wallpaper's name and what the shell says about it, with the whole width for them (audit 2, A2b-15), or its colour.
                 SettingsRow {

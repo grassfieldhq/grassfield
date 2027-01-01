@@ -1704,12 +1704,10 @@ QtObject {
     readonly property real settingsWallpaperTileWidth: 107.5
     // Wallpaper pane: a wallpaper thumbnail's height, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperTileHeight: 71
-    // Wallpaper pane: the top block's distance from the pane's edges, px: on the spacing scale (16, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsWallpaperHeaderInset: spacingLg
     // Wallpaper pane: the preview and its group below the content's top, px: on the spacing scale (4, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperHeaderTop: 4
-    // Wallpaper pane: the top group's left edge from the preview's, px: the preview's width and a gap; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
-    readonly property int settingsWallpaperGroupX: 170
+    // Wallpaper pane: the top group's left edge from the preview's, px: the preview's width (160) and a gap of the scale (8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
+    readonly property int settingsWallpaperGroupX: 168
     // Wallpaper pane: the push buttons (Screen Saver..., Clock Appearance...) under the top group, px; off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
     readonly property int settingsWallpaperButtonsGap: 10
     // Wallpaper pane: the gap between two push buttons, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/settings.md § Group 3: Desktop]
