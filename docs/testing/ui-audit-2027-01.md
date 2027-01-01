@@ -207,7 +207,7 @@ Lu pour trouver nos oublis ; aucune de ces valeurs n'entre dans un jeton.
   Store avec son catalogue, le Dock à gauche et à droite.
 - Le vrai flou sous José, le Terminal, la Visionneuse, le volume et la luminosité : vus sans lui.
 - L'écran de connexion, les demandes de mot de passe et l'alerte d'extinction dans une vraie session.
-- Ce que le verrou et les demandes de mot de passe dessinent après VQ-002, 003 et 029 (R12) : pas encore relu par quelqu'un d'autre.
+- Ce que le verrou et les demandes de mot de passe dessinent après VQ-002, 003, 027 et 029 (R12) : pas encore relu par quelqu'un d'autre.
 - Les tests qui demandent une session imbriquée (`just test` sans filtre), les suites C++, `check-secrets`.
 
 ## Ce que le propriétaire doit regarder
@@ -221,7 +221,7 @@ Lu pour trouver nos oublis ; aucune de ces valeurs n'entre dans un jeton.
 ## Où on en est
 
 Parties 1 à 9 du mandat faites. Les constats sont tous corrigés, un commit par cause, chacun avec son test. Partie 10 : les captures candidates et
-la fluidité attendent la machine du propriétaire, et la relecture R12 (VQ-002, 003, 029) attend un autre lecteur. La pull request reste en
+la fluidité attendent la machine du propriétaire, et la relecture R12 (VQ-002, 003, 027, 029) attend un autre lecteur. La pull request reste en
 brouillon jusque-là.
 
 Reprendre par : la relecture R12, puis « Ce que le propriétaire doit regarder ».
