@@ -37,6 +37,9 @@ PKGBUILD = ROOT / "packaging" / "arch" / "PKGBUILD"
 TOKENS = ROOT / "ui" / "tokens" / "tokens.json"
 
 TWO_STEP_IMAGES = ("lock.png", "box.png", "entry.png", "bullet.png", "watermark.png")
+# The modes of the two-step module (its plugin.c): in each, without UseEndAnimation=false, the throbber's images are taken for the
+# animation of the end, and nothing shows while the person waits (visual audit 2027-01, VQ-043).
+MODES = ("boot-up", "shutdown", "reboot", "updates", "system-upgrade", "firmware-upgrade", "system-reset")
 ACTIVATES = ("/etc", "install=", "hook", "plymouth-set-default-theme", "mkinitcpio", "systemctl", "pam.d")
 
 
@@ -49,8 +52,11 @@ def check_plymouth(conf_text, build_text, ground):
         conf.read_string(conf_text)
     except configparser.Error as e:
         return ["grassfield.plymouth is not a key file (%s)" % e]
-    if set(conf.sections()) != {"Plymouth Theme", "two-step"}:
-        problems.append("grassfield.plymouth sections are %s, expected [Plymouth Theme] and [two-step]" % conf.sections())
+    if set(conf.sections()) != {"Plymouth Theme", "two-step", *MODES}:
+        problems.append("grassfield.plymouth sections are %s, expected [Plymouth Theme], [two-step] and its modes" % conf.sections())
+    for mode in MODES:
+        if conf.get(mode, "UseEndAnimation", fallback="") != "false":
+            problems.append("[%s] does not say UseEndAnimation=false: the busy arc would not show" % mode)
     if conf.get("Plymouth Theme", "ModuleName", fallback="") != "two-step":
         problems.append("grassfield.plymouth does not name the two-step module")
     for section in conf.sections():
@@ -200,6 +206,8 @@ def selftest():
         "a script file": (conf.replace("[two-step]\n", "[two-step]\nScriptFile=/tmp/x.script\n"), build),
         "another image folder": (conf.replace("ImageDir=/usr/share/plymouth/themes/grassfield", "ImageDir=/tmp"), build),
         "another ground": (conf.replace("BackgroundStartColor=0x2f6d5f", "BackgroundStartColor=0x000000"), build),
+        "the busy arc taken for the end's animation": (conf.replace("[boot-up]\nUseEndAnimation=false", "[boot-up]"), build),
+        "a mode left out": (conf.replace("[shutdown]\nUseEndAnimation=false\n", ""), build),
         "no lock image": (conf, build.replace('"$out/lock.png"', '"$out/padlock.png"')),
         "no box image": (conf, build.replace('"$out/box.png"', '"$out/backdrop.png"')),
         "no throbber": (conf, build.replace("throbber-%04d.png", "spinner-%04d.png")),

@@ -160,3 +160,12 @@ installation stopped there on its last step ("No presets found").
 - With Plymouth, the boot images are rebuilt with `omarchy-boot-rebuild` for the boot loader Omarchy manages, as `grassfield-update-helper startup-files`
   does; `limine-mkinitcpio` and `mkinitcpio -P` stay for the others. This replaces the choice of ADR-0043's step 7.
 - The start screen of these computers is therefore Omarchy's until the owner decides otherwise (Q-142).
+
+## Amendment, 2027-01-01: the theme seen on a screen (visual audit 2027-01)
+
+The theme was drawn by Plymouth 26.134.222 itself for the first time, in the bench's virtual machine (`plymouthd` on its first console, the picture read
+from the virtual screen).
+
+- **The busy arc never showed (VQ-043).** The two-step module looks for the images of an animation of the end; when a theme has none it takes
+  `throbber-*.png` for it and shows nothing while one waits (its `plugin.c`, `view_load_end_animation`). `grassfield.plymouth` says
+  `UseEndAnimation=false` in each of the module's seven modes, so the arc turns from the first moment, and the end waits for no last turn.
