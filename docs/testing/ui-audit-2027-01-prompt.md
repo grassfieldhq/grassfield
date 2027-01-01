@@ -30,6 +30,16 @@ sévère : un composant peut marcher et rester médiocre, un écran peut être b
 - Une refonte. On corrige des écarts aux règles écrites ; on ne redessine pas ce qui les respecte.
 - Une occasion d'ajouter (Q-163). Une idée va au § 5 du plan, pour après la 1.0.
 
+## Une seule branche
+Tout l'audit, corrections comprises, se fait sur claude/visual-audit-2027-01, quelle que soit la session. C'est ma décision ; pour ce
+travail, elle passe avant « une pull request par changement » (CLAUDE.md § 5).
+- Si ta session t'a donné une autre branche, laisse-la : tu as ma permission de pousser sur celle-ci. Si elle existe déjà, récupère-la
+  et continue dessus ; sinon, crée-la depuis main.
+- Une seule session à la fois. Si une autre y a poussé pendant que tu travaillais, fusionne son travail avant le tien et dis-le-moi.
+- Une seule pull request, en brouillon, ouverte au premier envoi. Tu ne la fusionnes pas. Son texte suit les parties et les constats.
+- Un commit par cause, avec son VQ dans le message : c'est ce qui permet de relire, ou d'enlever une correction sans toucher aux autres.
+- Fusionne main dans la branche au début de chaque session, puis relance les contrôles. Jamais de rebase ni de push forcé.
+
 ## D'où tu pars
 Six audits ont déjà regardé Grassfield. Lis leur méthode et l'état de leurs constats avant d'en écrire un :
 - docs/testing/ui-audit-2026-12-09.md et ui-audit-2026-12-12.md : géométrie, pixels, composants, mouvement ;
@@ -85,7 +95,8 @@ portable Intel à 60 Hz : rien ne se dit de 90 ou 120 Hz, d'une carte AMD ou NVI
 
 # LES PARTIES
 
-Dans l'ordre. Ne corrige rien avant la partie 9, sauf un P0, qui part seul. Chaque partie finit par un commit du document.
+Dans l'ordre. Ne corrige rien avant la partie 9, sauf un P0 : tout de suite, dans son commit, et tu me
+préviens. Chaque partie finit par un commit du document.
 
 1. L'INVENTAIRE
    Une ligne par surface, avec un nom stable. Pars de tests/visual/a11y-surfaces.txt (surfaces du shell, pages de Réglages, apps,
@@ -156,20 +167,24 @@ Dans l'ordre. Ne corrige rien avant la partie 9, sauf un P0, qui part seul. Chaq
    Finie quand : le tableau est plein, et les constats de même cause sont réunis.
 
 9. CORRIGER
-   Dans cet ordre : jetons, composants partagés, shell, apps, mouvement. Une cause, une pull request.
-   - Revérifie le constat sur main. S'il ne tient plus : « déjà résolu », avec la preuve.
+   Dans cet ordre : jetons, composants partagés, shell, apps, mouvement. Une cause, un commit.
+   - Revérifie le constat sur la branche à jour. S'il ne tient plus : « déjà résolu », avec la preuve.
    - Un test qui échouait avant, inscrit dans tests/inventory.json. Aucun test affaibli ni sauté.
-   - Avant et après, selon .github/pull_request_template.md. Puis revois les autres surfaces qui utilisent ce que tu as changé.
-   - La spec, et la ligne du § 16.3, changent dans la même pull request.
-   - R12 : shell/security/, l'invite, la connexion, la police et les symboles vont dans une pull request à part, signalée dans
-     son titre.
+   - Des captures avant et après, comme le demande .github/pull_request_template.md. Puis revois les autres surfaces qui utilisent
+     ce que tu as changé.
+   - La spec, et la ligne du § 16.3, changent dans le même commit.
+   - R12 : ce qui touche shell/security/, l'invite, la connexion, la police ou les symboles a ses propres commits, marqués « (R12) ».
+     La pull request le dit dans son titre et en donne la liste ; elle n'est pas prête avant leur relecture par quelqu'un d'autre que
+     toi.
+   - `just check` (ou `just check-quick` si compositor/ n'a pas changé) et `just test` passent avant chaque envoi d'une correction. Ce
+     que ton banc ne permet pas de lancer est « non vérifié » ; la CI de la pull request le dira.
    La 1.0 attend les P0 et P1. Un P2 est corrigé ou accepté par moi, par écrit. Un P3 se corrige s'il est simple, sinon il reste noté.
    Finie quand : c'est vrai de chaque constat.
 
 10. CLORE
    Refais les captures des surfaces touchées. Mets à jour § 16.3, police, symboles et nouvelles surfaces comprises. Prépare les
-   captures candidates (tests/visual/matrix.sh) et la liste de ce que je dois regarder. Une surface n'est « finie » qu'après les
-   quatre étapes du § 16.2 : la troisième et la quatrième sont à moi.
+   captures candidates (tests/visual/matrix.sh) et la liste de ce que je dois regarder. Une fois la relecture R12 faite, sors la pull
+   request du brouillon. Une surface n'est « finie » qu'après les quatre étapes du § 16.2 : la troisième et la quatrième sont à moi.
 
 # LE RÉSULTAT
 
@@ -179,17 +194,17 @@ vérifiées, et parmi elles la part tenue. Donne toujours les deux ensemble.
 
 Un seul document : docs/testing/ui-audit-2027-01.md, en français, sur le modèle de ui-audit-2026-12-25.md : méthode, résultat,
 couverture, constats, ce qui n'a pas pu être vérifié, où on en est. Ni nouveau dossier à la racine, ni rapport par thème.
-- Ajoute au plan, après l'étape 9, une ligne qui y renvoie, pour que les autres sessions le voient.
+- Ajoute au plan, après l'étape 9, une ligne qui y renvoie.
 - Les captures vont dans .dev/visual/, que git ignore et qu'une session cloud perd. Garde dans
   docs/testing/shots/ui-audit-2027-01/ celles qui prouvent un constat, recadrées et légères. Aucune donnée personnelle dedans.
 - Les mesures des portes vont dans docs/testing/runs/, par `just gate-archive`. Les outils vont dans tests/visual/.
 
 # COMMENT TU TRAVAILLES
 
-- Au début : lis « où on en est » dans le document, les pull requests ouvertes et les branches récentes. Ce qu'une autre session a pris
-  n'est pas pour toi. Écris en dix lignes au plus la partie que tu prends, ton banc, ce qui te bloque. Puis commence.
-- Avance sans me demander à chaque pas. Tu as ma permission de pousser des branches claude/visual-<sujet> et d'ouvrir des pull
-  requests pour ce travail. Tu ne fusionnes rien. Au plus trois en attente : au-delà, continue l'audit et dis-le.
+- Au début : récupère la branche, lis « où on en est » dans le document, puis les autres pull requests ouvertes. Ce qu'un autre
+  chantier est en train de changer n'est pas pour toi : note-le. Écris en dix lignes au plus la partie que tu prends, ton banc, ce qui te
+  bloque. Puis commence.
+- Avance sans me demander à chaque pas.
 - Arrête-toi pour demander, en une seule fois et avec ta recommandation : changer une forme décidée, une règle du cahier, un seuil de
   porte ; ajouter une dépendance, un service ; approuver une capture de référence.
 - Pas de date limite. Mais ne refais pas ce qui est fait, et pousse souvent : ta machine peut disparaître.
