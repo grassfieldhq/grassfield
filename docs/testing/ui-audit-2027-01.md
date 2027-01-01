@@ -20,7 +20,7 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 
 ## Résultat
 
-39 constats : 0 P0, 0 P1, 17 P2, 22 P3.
+40 constats : 0 P0, 0 P1, 17 P2, 23 P3.
 
 Sur les 222 cases du tableau qui s'appliquent, **86 % sont vérifiées** (190), et **81 % de celles-là étaient tenues**
 (154) avant correction. 37 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
@@ -98,7 +98,7 @@ session.
 | VQ-035 | P2 | **Le volume recouvre le titre d'une bannière.** La capsule de la barre tombe à la place de la première bannière ; on lit l'une à travers l'autre. L'ancienne carte, elle, faisait descendre les bannières. | `shell/notifications/Banners.qml`, `shell/menubar/MenuBar.qml` | Les bannières descendent sous la capsule, puis remontent. | S | Corrigé (`7b49f269`) |
 | VQ-037 | P3 | **Téléphone comme caméra : le bouton principal n'est pas au bout.** « Nouveau code » puis « Fermer », quand toutes les autres feuilles finissent par l'action. | `shell/overlay/PhoneCameraPanel.qml` | « Fermer » d'abord, l'action au bout. | S C | Corrigé (`e2ecb360`) |
 | VQ-038 | P3 | **Réglages rapides : « undefined » sous les tuiles** en session de développement, à la place de « dév. : non appliqué ». | `shell/overlay/QuickSettings.qml` (`showDevNote`) | La phrase, quand l'appel n'en donne pas. | S C | Corrigé (`3949148d`) |
-| VQ-039 | P2 | **Dock masquée automatiquement : sa ligne ne se voit plus.** En apparence claire sur le fond de nuit, dès qu'une fenêtre est ouverte, la Dock qui revient trace sa ligne, ses repères et ses séparateurs en vert sombre sur du presque noir. On ne sait plus quelles apps sont ouvertes. Elle ignore ce qu'elle a dessous et suit l'apparence du système. | `shell/dock/Dock.qml` (`wallpaperOnly`) | Regarder si une fenêtre passe vraiment dessous ; sinon, la teinte se règle sur le fond d'écran, comme pour la Dock fixe. | S C | À corriger |
+| VQ-039 | P2 | **Dock masquée automatiquement : sa ligne ne se voit plus.** En apparence claire sur le fond de nuit, dès qu'une fenêtre est ouverte, la Dock qui revient trace sa ligne, ses repères et ses séparateurs en vert sombre sur du presque noir. On ne sait plus quelles apps sont ouvertes. Elle ignore ce qu'elle a dessous et suit l'apparence du système. | `shell/dock/Dock.qml` (`wallpaperOnly`) | Regarder si une fenêtre passe vraiment dessous ; sinon, la teinte se règle sur le fond d'écran, comme pour la Dock fixe. | S C | Corrigé (`8b00a7f7`) |
 
 ### Apps
 
@@ -131,6 +131,7 @@ session.
 |---|---|---|---|---|---|---|
 | VQ-029 | P2 | **En 12 heures, quatre horloges affichent 24 heures.** Le verrou dit 17:44 quand la barre des menus dit 5:44 PM : Qt lit « h » de 0 à 23 dès que le format n'a pas AM/PM. Même chose pour l'écran de connexion, l'économiseur, sa vignette dans Réglages, et la barre des menus quand « Afficher AM/PM » est coupé. Le test vérifiait le format, pas l'heure écrite. | `ui/Grassfield/Ui/LockClock.qml`, `shell/menubar/MenuBar.qml`, `shell/saver/SaverView.qml`, `apps/settings/qml/SaverThumbnail.qml` | Une règle partagée écrit l'heure de 1 à 12 (`ClockHours.hour12`). Le verrou et la connexion la dessinent : relecture R12. | S T | Corrigé (`a3a59c51`, `1312d023`) |
 | VQ-034 | P2 | **Ce qui s'efface floute ce qui l'entoure.** Une demande de mot de passe qui se ferme floute tout l'écran un instant ; une bannière et le sélecteur d'apps s'entourent d'un halo gris de 20 px. Hyprland fond l'image de la surface partie et floute aussi son ombre et son voile. | `config/hypr/grassfield/windows.lua` (`gf-shell-blur`) | Un seuil entre l'ombre et la Brume la plus claire ; un autre pour les demandes de mot de passe, à cause de leur voile. | S C | Corrigé (`62bec283`) |
+| VQ-040 | P3 | **Impression, en français : l'état des imprimantes est coupé.** « Les imprimantes ne réponden… » : le mot qui dit ce qui ne va pas manque. | `translations/grassfield_fr.ts` (`PrintSheet`) | « Imprimantes injoignables » ; un test mesure les choix français de la feuille dans leur champ. | S M | À corriger |
 
 ### Captures
 
