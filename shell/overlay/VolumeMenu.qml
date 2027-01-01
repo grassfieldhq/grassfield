@@ -11,6 +11,8 @@ FocusScope {
     id: root
 
     readonly property var devices: Audio.sinks
+    // One left edge for the menu's words: after the check column when there are devices to choose from (MenuHeader's two insets).
+    readonly property bool checkColumn: root.devices.length > 0
 
     width: Tokens.panelStatusPopupWidth
     height: column.implicitHeight + 2 * Tokens.menuPadding
@@ -43,8 +45,9 @@ FocusScope {
 
         // The menu's own title (the status menu's name, bold, in the label colour), a row tall.
         Text {
+            objectName: "soundTitle"
             textFormat: Text.PlainText
-            x: Tokens.menuItemPadding
+            x: root.checkColumn ? Tokens.menuCheckInset : Tokens.menuItemPadding
             height: Tokens.menuItemHeight
             verticalAlignment: Text.AlignVCenter
             text: qsTr("Sound")
@@ -136,6 +139,7 @@ FocusScope {
             width: parent.width
             visible: apps.visible
             text: qsTr("Apps")
+            checkColumn: root.checkColumn
         }
 
         AppVolumeList {
@@ -250,7 +254,7 @@ FocusScope {
                 id: settingsItem
                 anchors.fill: parent
                 text: qsTr("Sound Settings…")
-                checkColumn: true
+                checkColumn: root.checkColumn
                 highlighted: settingsRow.activeFocus && (!settingsRow.pointerFocus || settingsHover.hovered)
                 onClicked: settingsRow.open()
                 onHovered: if (!settingsRow.activeFocus) {

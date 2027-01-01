@@ -26,6 +26,11 @@ desc="the sound menu titles its Output section with MenuHeader, after the check 
 check bash -c 'awk "/MenuHeader \\{/,/\\}/" "$0" | grep -q "text: qsTr(\"Output\")" \
   && awk "/MenuHeader \\{/,/\\}/" "$0" | grep -q "checkColumn: true"' shell/overlay/VolumeMenu.qml
 
+desc="the sound menu's words start at one left edge: after the check column when there are devices to choose from (audit of January 2027, VQ-008)"
+check bash -c 'grep -q "readonly property bool checkColumn: root.devices.length > 0" "$0" \
+  && grep -q "x: root.checkColumn ? Tokens.menuCheckInset : Tokens.menuItemPadding" "$0" \
+  && [[ $(grep -c "checkColumn: root.checkColumn$" "$0") == 2 ]]' shell/overlay/VolumeMenu.qml
+
 desc="the sound menu's rows have no gap between them"
 check bash -c '! awk "/id: column/,/^        [A-Z]/" "$0" | grep -q "spacing:"' shell/overlay/VolumeMenu.qml
 
