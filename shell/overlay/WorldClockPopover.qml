@@ -420,7 +420,7 @@ FocusScope {
                                     visible: !cityRow.row.here
                                     compact: true
                                     iconName: "minus"
-                                    accessibleName: qsTr("Remove %1").arg(cityRow.row.city)
+                                    accessibleName: qsTranslate("WorldClockPopover", "Remove %1").arg(cityRow.row.city)
                                     onClicked: WorldClock.remove(cityRow.row.zone)
                                 }
                             }

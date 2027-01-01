@@ -84,7 +84,7 @@ FocusScope {
                 activeFocusOnTab: true
                 focus: Audio.ready
                 Accessible.role: Accessible.Button  // button-ok: a menu's first control, its ring by how the menu opened
-                Accessible.name: Audio.muted ? qsTr("Unmute") : qsTr("Mute")
+                Accessible.name: Audio.muted ? qsTr("Unmute") : qsTranslate("VolumeMenu", "Mute")
                 Accessible.onPressAction: Audio.toggleMute()
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Space || event.key === Qt.Key_Return) {

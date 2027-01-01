@@ -2832,7 +2832,7 @@ Scope {
                                     // dock.tooltipMaxWidth: a longer label ends in an ellipsis, its accessible name keeps it whole (R-8.5).
                                     // A progress the app shows on its tile follows, in words (Q-53).
                                     readonly property string appLabel: tile.trade !== "" ? qsTr("%1 · %2", "an app's name, then what kind of app it is").arg(tile.label).arg(tile.trade) : tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("%1 · %2", "an app's name, then how many windows it has"), tile.windowCount === 1 ? qsTr("1 window") : qsTr("%n windows", "", tile.windowCount)) : tile.label
-                                    text: tile.dragging ? qsTr("Remove") : tile.progressText !== "" ? qsTr("%1 · %2", "a Dock item's label, then its progress").arg(tooltip.appLabel).arg(tile.progressText) : tooltip.appLabel
+                                    text: tile.dragging ? qsTranslate("Dock", "Remove") : tile.progressText !== "" ? qsTr("%1 · %2", "a Dock item's label, then its progress").arg(tooltip.appLabel).arg(tile.progressText) : tooltip.appLabel
                                     maxWidth: Tokens.dockTooltipMaxWidth
                                     delay: (tile.dragging || (tile.activeFocus && root.keyboardMode) || win.tipsWarm) ? 0 : Tokens.dockTooltipDelay
                                     // One turn of the event loop later: `delay` reads tipsWarm and visibleNow reads delay, so setting it from this

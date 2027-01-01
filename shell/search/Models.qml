@@ -82,7 +82,7 @@ Singleton {
     function endText(why: string, empty: bool, place: string): string {
         const told = {
             done: empty ? qsTr("José gave no answer") : "",
-            stopped: qsTr("Stopped"),
+            stopped: qsTranslate("Models", "Stopped"),
             long: empty ? qsTr("José gave no answer") : qsTr("The answer is too long: this is its start"),
             absent: qsTr("José can’t answer for now. Settings says what she needs."),
             moved: qsTr("Nothing was sent, because it would go another way than it was said: %1", "%1: for example Through ssh").arg(place),
@@ -103,7 +103,7 @@ Singleton {
             return ["shim", "old", "elsewhere"].indexOf(why) >= 0 ? qsTr("Nothing was sent: José can’t answer for now. Settings says what she needs.") : qsTr("José can’t answer for now. Settings says what she needs.");
         const told = {
             done: empty ? qsTr("José gave no answer") : "",
-            stopped: qsTr("Stopped"),
+            stopped: qsTranslate("Models", "Stopped"),
             long: empty ? qsTr("José gave no answer") : qsTr("The answer is too long: this is its start"),
             limit: qsTr("Your account has reached its limit for now"),
             network: qsTr("José could not be reached over the internet"),

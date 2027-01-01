@@ -23,7 +23,7 @@ Singleton {
     property double until: 0
     readonly property string untilText: root.until > 0 ? Qt.locale().toString(new Date(root.until), Qt.locale().timeFormat(Locale.ShortFormat)) : ""
     // The state in a few words, as Quick Settings and the menu bar's menu say it.
-    readonly property string stateText: !root.on ? qsTr("Off") : root.until > 0 ? qsTr("Until %1").arg(root.untilText) : qsTr("Until turned off")
+    readonly property string stateText: !root.on ? qsTranslate("StayAwake", "Off") : root.until > 0 ? qsTr("Until %1").arg(root.untilText) : qsTr("Until turned off")
 
     readonly property var durations: ({halfHour: Tokens.stayAwakeHalfHourMs, hour: Tokens.stayAwakeHourMs, twoHours: Tokens.stayAwakeTwoHoursMs})
     readonly property int batteryStep: Logic.batteryStep(Battery.present, Battery.source, Battery.level)

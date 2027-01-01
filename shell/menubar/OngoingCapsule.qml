@@ -194,7 +194,7 @@ PopupWindow {
         return {x: b.x - root.frame.left, y: b.y, w: b.w, h: b.h, r: b.r};
     }
     function textOf(t: var): string {
-        return !t ? "" : t.kind === "time" ? t.text : t.kind === "percent" ? qsTr("%1%").arg(t.value) : t.kind === "minutes" ? Countdowns.minutesText(t.value) : t.kind === "word" ? qsTr("Stopped") : "";
+        return !t ? "" : t.kind === "time" ? t.text : t.kind === "percent" ? qsTr("%1%").arg(t.value) : t.kind === "minutes" ? Countdowns.minutesText(t.value) : t.kind === "word" ? qsTranslate("OngoingCapsule", "Stopped") : "";
     }
 
     // Another size, or another activity: the capsule flows from what it was. A width that only follows its words changes at once, as the

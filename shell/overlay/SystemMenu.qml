@@ -32,7 +32,7 @@ PopupMenu {
         {id: "restart", text: qsTr("Restart…")},
         {id: "shutdown", text: qsTr("Shut Down…")},
         {separator: true},
-        {id: "lock", text: qsTr("Lock Screen"), shortcut: SessionConfig.menuShortcut("Lock screen", "SUPER + CTRL + Q", qsTr("Super+Ctrl+Q"))},
+        {id: "lock", text: qsTranslate("SystemMenu", "Lock Screen"), shortcut: SessionConfig.menuShortcut("Lock screen", "SUPER + CTRL + Q", qsTr("Super+Ctrl+Q"))},
         // Only where the lock offers it too: two accounts or more, and Grassfield's login screen (ADR-0096).
         ...(SessionState.changeUserOffered ? [{id: "changeuser", text: qsTr("Change User…")}] : []),
         {id: "logout", text: qsTr("Log Out…")}

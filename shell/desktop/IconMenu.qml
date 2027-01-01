@@ -72,7 +72,7 @@ PopupMenu {
         const items = [
             {
                 id: "open",
-                text: qsTr("Open"),
+                text: qsTranslate("IconMenu", "Open"),
                 shortcut: showKeyHints ? "Ctrl+O" : ""
             }
         ];
@@ -142,7 +142,7 @@ PopupMenu {
         return [
             {
                 id: "open",
-                text: qsTr("Open"),
+                text: qsTranslate("IconMenu", "Open"),
                 shortcut: showKeyHints ? "Ctrl+O" : ""
             },
             {
@@ -169,7 +169,7 @@ PopupMenu {
         return [
             {
                 id: "open",
-                text: groupOpen ? qsTr("Close") : qsTr("Open"),
+                text: groupOpen ? qsTr("Close") : qsTranslate("IconMenu", "Open"),
                 shortcut: showKeyHints ? qsTr("Return") : ""
             },
             {
@@ -261,7 +261,7 @@ PopupMenu {
         }, groupKindsRow(), {
             id: "iconSizeMenu",
             text: qsTr("Icon Size"),
-            submenu: [["small", qsTr("Small")], ["medium", qsTr("Medium")], ["large", qsTr("Large")]].map(row => ({
+            submenu: [["small", qsTranslate("IconMenu", "Small")], ["medium", qsTranslate("IconMenu", "Medium")], ["large", qsTranslate("IconMenu", "Large")]].map(row => ({
                         id: "iconSize:" + row[0],
                         text: row[1],
                         checked: iconSize === row[0]

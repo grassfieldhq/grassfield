@@ -967,7 +967,7 @@ Scope {
                 if (hidden.worldclock)
                     out.push({text: qsTr("World Clock"), iconName: "globe", run: () => win.openFor("worldclock", moreButton, "right", {})});
                 if (hidden.search)
-                    out.push({text: qsTr("Search"), iconName: "search", run: () => root.searchRequested()});
+                    out.push({text: qsTranslate("MenuBar", "Search"), iconName: "search", run: () => root.searchRequested()});
                 return out;
             }
             onMoreStatusChanged: {

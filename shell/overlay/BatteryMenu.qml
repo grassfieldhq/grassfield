@@ -14,7 +14,7 @@ PopupMenu {
     model: Battery.present ? [{id: "level", text: qsTr("Battery: %1").arg(Battery.percentText), enabled: false},
         ...Battery.stateLines.map((line, i) => ({id: "state" + i, text: line, enabled: false})),
         {separator: true},
-        {id: "lowpower", text: qsTr("Low Power Mode"), checked: Battery.lowPower},
+        {id: "lowpower", text: qsTranslate("BatteryMenu", "Low Power Mode"), checked: Battery.lowPower},
         {separator: true},
         {id: "settings", text: qsTr("Battery Settings…")}
     ] : []

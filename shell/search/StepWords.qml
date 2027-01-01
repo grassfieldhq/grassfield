@@ -50,14 +50,14 @@ Singleton {
     }
 
     readonly property var places: ({
-            "left": qsTr("Left"), "right": qsTr("Right"), "top": qsTr("Top"), "bottom": qsTr("Bottom"),
+            "left": qsTr("Left"), "right": qsTranslate("StepWords", "Right"), "top": qsTr("Top"), "bottom": qsTr("Bottom"),
             "top-left": qsTr("Top Left"), "top-right": qsTr("Top Right"), "bottom-left": qsTr("Bottom Left"), "bottom-right": qsTr("Bottom Right"),
             "fill": qsTr("Fill"), "center": qsTr("Centre"), "previous": qsTr("Return to Previous Size")
         })
 
     readonly property var words: ({
             darkAppearance: qsTr("Dark Appearance"), lightAppearance: qsTr("Light Appearance"), autoAppearance: qsTr("Automatic Appearance"),
-            volumeSetFmt: qsTr("Set Volume to %1%"), mute: qsTr("Mute"), unmute: qsTr("Unmute"),
+            volumeSetFmt: qsTr("Set Volume to %1%"), mute: qsTranslate("StepWords", "Mute"), unmute: qsTr("Unmute"),
             play: qsTr("Play"), pause: qsTr("Pause"), nextTrack: qsTr("Next Track"), previousTrack: qsTr("Previous Track"),
             tileFmt: qsTr("Move Window: %1"),
             arrangeFmt: qsTr("Arrange Windows: %1"),

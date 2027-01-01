@@ -1059,7 +1059,7 @@ Variants {
                                 dimsWithWindow: false
                                 focusPolicy: Qt.NoFocus
                                 iconName: "close-glyph"
-                                accessibleName: qsTr("Remove %1").arg(tile.tileLabel)
+                                accessibleName: qsTranslate("OverviewWindow", "Remove %1").arg(tile.tileLabel)
                                 onClicked: win.removeDesktop(tile.index)
                             }
                         }

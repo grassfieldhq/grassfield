@@ -71,7 +71,7 @@ Item {
             portrait.nod();
     }
     onCopiedChanged: if (root.copied)
-        root.Accessible.announce(qsTr("Copied"))
+        root.Accessible.announce(qsTranslate("DetailPane", "Copied"))
 
     function say(): void {
         Qt.callLater(root.sayNow);
@@ -341,7 +341,7 @@ Item {
                 readonly property var entry: root.actions[index] ?? null
 
                 objectName: "detailAction" + index
-                text: entry === null ? "" : (root.copied && entry.id === "copy" ? qsTr("Copied") : entry.text)
+                text: entry === null ? "" : (root.copied && entry.id === "copy" ? qsTranslate("DetailPane", "Copied") : entry.text)
                 primary: index === 0 && !root.waiting // the one Return presses
                 focusPolicy: Qt.NoFocus
                 Accessible.focused: ring.visible

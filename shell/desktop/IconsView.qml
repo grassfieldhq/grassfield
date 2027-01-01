@@ -291,7 +291,7 @@ FocusScope {
         case "archive":
             return qsTr("Archives");
         }
-        return qsTr("Other");
+        return qsTranslate("IconsView", "Other");
     }
 
     // Opens a group in place, or closes it; the cursor stays on its tile. The files that were selected in it are no longer.

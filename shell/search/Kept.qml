@@ -120,7 +120,7 @@ Scope {
             none: () => qsTr("Type a name for this command"),
             keep: () => qsTr("Keep “%1”").arg(v.name),
             replace: () => qsTr("Replace “%1”").arg(v.name),
-            rename: () => qsTr("Rename to “%1”").arg(v.name),
+            rename: () => qsTranslate("Kept", "Rename to “%1”").arg(v.name),
             taken: () => qsTr("“%1” is already a command").arg(v.name)
         };
         return {kind: "keep", key: "keep", title: title[v.does](), subtitle: root.titles(root.naming.steps).join(", "), glyph: "pin"};

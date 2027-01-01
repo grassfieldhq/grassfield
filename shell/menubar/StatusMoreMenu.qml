@@ -33,7 +33,7 @@ PopupMenu {
 
     // The rows before an application's own in its submenu: "Open" and a separator where a click on the icon opens the application.
     function lead(tray: var): var {
-        return Logic.clickAction(tray, "left") === "activate" ? [{text: qsTr("Open"), tray: tray}, {separator: true}] : [];
+        return Logic.clickAction(tray, "left") === "activate" ? [{text: qsTranslate("StatusMoreMenu", "Open"), tray: tray}, {separator: true}] : [];
     }
 
     function pictureOf(tray: var): string {

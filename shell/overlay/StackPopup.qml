@@ -41,7 +41,7 @@ FocusScope {
     readonly property int gridRows: Math.max(1, Math.min(Tokens.dockStackGridMaxRows, Math.ceil(entries.length / columns)))
     readonly property real iconSize: Tokens.dockStackIconSize
     // The last row: the folder in Files; for one that is gone, out of the Dock (or back, from a folder inside it).
-    readonly property string openText: !root.gone ? qsTr("Open in Files") : root.nested ? qsTr("Back") : qsTr("Remove from Dock")
+    readonly property string openText: !root.gone ? qsTr("Open in Files") : root.nested ? qsTranslate("StackPopup", "Back") : qsTr("Remove from Dock")
     // What the panel says in the place of the items, "" when it has some.
     readonly property string emptyText: root.gone ? qsTr("This folder is no longer there.") : root.loaded && root.entries.length === 0 ? qsTr("This folder is empty.") : ""
 

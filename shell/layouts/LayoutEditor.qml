@@ -68,7 +68,7 @@ FocusScope {
     function begin(layouts: var, id: string, starter: var): void {
         let next = WindowLayouts.openSession(layouts, id);
         if (next.layouts.length === 0)
-            next = Object.assign(WindowLayouts.added(next, qsTr("My Layout"), starter ? WindowLayouts.fromTwelfths(starter.zones) : [[0, 0, WindowLayouts.GRID, WindowLayouts.GRID]], qsTr("%1 %2"), Tokens.tilingLayoutNameMax), {past: []});
+            next = Object.assign(WindowLayouts.added(next, qsTr("My Layout"), starter ? WindowLayouts.fromTwelfths(starter.zones) : [[0, 0, WindowLayouts.GRID, WindowLayouts.GRID]], qsTranslate("LayoutEditor", "%1 %2"), Tokens.tilingLayoutNameMax), {past: []});
         root.resume(next, JSON.stringify(next.layouts));
     }
 
@@ -157,7 +157,7 @@ FocusScope {
     }
 
     function newLayout(name: string, zones: var): void {
-        if (root.apply(WindowLayouts.added(root.session, name, zones, qsTr("%1 %2"), Tokens.tilingLayoutNameMax)))
+        if (root.apply(WindowLayouts.added(root.session, name, zones, qsTranslate("LayoutEditor", "%1 %2"), Tokens.tilingLayoutNameMax)))
             root.showZone(0);
     }
 
@@ -187,7 +187,7 @@ FocusScope {
     }
 
     function rename(text: string): void {
-        root.apply(WindowLayouts.renamed(root.session, text, qsTr("%1 %2"), Tokens.tilingLayoutNameMax));
+        root.apply(WindowLayouts.renamed(root.session, text, qsTranslate("LayoutEditor", "%1 %2"), Tokens.tilingLayoutNameMax));
     }
 
     function save(): void {

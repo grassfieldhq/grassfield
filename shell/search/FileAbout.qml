@@ -60,7 +60,7 @@ Scope {
             ask: qsTr("Ask", "a button: puts the question typed in the field"),
             more: qsTr("Next Passages", "a button: shows the passages of a file that come after these for the same question"),
             stop: qsTr("Stop"),
-            open: qsTr("Open"),
+            open: qsTranslate("FileAbout", "Open"),
             allFirst: qsTr("The whole file goes with your question. Nothing is sent before you ask."),
             someFirst: qsTr("Type a question: what the file says about it shows here, and goes with it. Nothing is sent before you ask.")
         })

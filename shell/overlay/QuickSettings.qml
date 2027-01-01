@@ -121,7 +121,7 @@ FocusScope {
     }
 
     function showDevNote(text: string): void {
-        noteText = text ? text : qsTr("dev: not applied");
+        noteText = text ? text : qsTranslate("QuickSettings", "dev: not applied");
         devNote = true;
         noteTimer.restart();
     }
@@ -133,7 +133,7 @@ FocusScope {
         case "bluetooth":
             return qsTr("Bluetooth");
         case "connect":
-            return qsTr("Connect");
+            return qsTranslate("QuickSettings", "Connect");
         case "sound":
             return qsTr("Sound");
         case "appearance":
@@ -367,10 +367,10 @@ FocusScope {
                         id: wifi
                         iconName: Connectivity.wifiEnabled && Connectivity.wifiIconName === "wifi-off" ? "wifi-3" : Connectivity.wifiIconName
                         title: qsTr("Wi-Fi")
-                        subtitle: !Connectivity.wifiEnabled ? qsTr("Off")
+                        subtitle: !Connectivity.wifiEnabled ? qsTranslate("QuickSettings", "Off")
                             : Connectivity.wifiConnected && Connectivity.signInNeeded ? qsTr("Sign-in needed")
                             : Connectivity.wifiConnected ? Connectivity.wifiConnected.name
-                            : Connectivity.wiredConnected ? qsTr("Wired network") : qsTr("Not connected")
+                            : Connectivity.wiredConnected ? qsTr("Wired network") : qsTranslate("QuickSettings", "Not connected")
                         toggleOn: Connectivity.wifiEnabled && Connectivity.wifiDevice !== null
                         // Without the network service or a Wi-Fi adapter the tile is hidden, never shown dead: Settings › Wi-Fi
                         // explains why (docs/specs/controlcenter.md, States).
@@ -400,7 +400,7 @@ FocusScope {
                         id: calm
                         iconName: "moon"
                         title: qsTr("Calm")
-                        subtitle: Notifications.calm ? qsTr("On") : qsTr("Off")
+                        subtitle: Notifications.calm ? qsTr("On") : qsTranslate("QuickSettings", "Off")
                         toggleOn: Notifications.calm
                         onToggled: Notifications.setCalm(!Notifications.calm)
                     }
@@ -413,7 +413,7 @@ FocusScope {
                         // Not a switch: the tile opens the Appearance detail and says so (role Button).
                         switches: false
                         title: qsTr("Appearance")
-                        subtitle: Model.appearanceLabel(Settings.appearance, {light: qsTr("Light"), dark: qsTr("Dark"), auto: qsTr("Auto")})
+                        subtitle: Model.appearanceLabel(Settings.appearance, {light: qsTranslate("QuickSettings", "Light"), dark: qsTr("Dark"), auto: qsTranslate("QuickSettings", "Auto")})
                         // Not a switch: the disk and the text open the Appearance detail.
                         expandable: true
                         expanded: root.expanded === "appearance"
@@ -427,7 +427,7 @@ FocusScope {
                         iconName: ProfileRules.symbolOf(Profiles.profile)
                         switches: false
                         title: qsTr("Profile")
-                        subtitle: Profiles.profile !== null ? ProfileRules.nameOf(Profiles.profile) : qsTr("None", "no profile is on")
+                        subtitle: Profiles.profile !== null ? ProfileRules.nameOf(Profiles.profile) : qsTranslate("QuickSettings", "None", "no profile is on")
                         toggleOn: Profiles.profile !== null
                         available: Profiles.list.length > 0
                         expandable: true
@@ -444,7 +444,7 @@ FocusScope {
                         iconName: "phone"
                         switches: false
                         title: qsTr("Connect")
-                        subtitle: here.count === 0 ? qsTr("Not connected") : here.count === 1 ? here.name : qsTr("%1 devices").arg(here.count)
+                        subtitle: here.count === 0 ? qsTranslate("QuickSettings", "Not connected") : here.count === 1 ? here.name : qsTr("%1 devices").arg(here.count)
                         available: Connect.devices.length > 0
                         expandable: true
                         expanded: root.expanded === "connect"
@@ -461,7 +461,7 @@ FocusScope {
                         id: airplane
                         iconName: "airplane"
                         title: qsTr("Airplane Mode")
-                        subtitle: Connectivity.airplane ? qsTr("On") : qsTr("Off")
+                        subtitle: Connectivity.airplane ? qsTr("On") : qsTranslate("QuickSettings", "Off")
                         toggleOn: Connectivity.airplane
                         available: Connectivity.airplaneAvailable
                         onToggled: Connectivity.setAirplane(!Connectivity.airplane)
@@ -476,7 +476,7 @@ FocusScope {
                         id: nightLight
                         iconName: "lightbulb"
                         title: qsTr("Night Light")
-                        subtitle: NightShift.on ? qsTr("On") : qsTr("Off")
+                        subtitle: NightShift.on ? qsTr("On") : qsTranslate("QuickSettings", "Off")
                         toggleOn: NightShift.on
                         available: NightShift.available
                         onToggled: NightShift.setOn(!NightShift.on)
@@ -487,7 +487,7 @@ FocusScope {
                         id: onScreenKeyboard
                         iconName: "keyboard"
                         title: qsTr("On-Screen Keyboard")
-                        subtitle: Settings.onScreenKeyboard ? qsTr("On") : qsTr("Off")
+                        subtitle: Settings.onScreenKeyboard ? qsTr("On") : qsTranslate("QuickSettings", "Off")
                         toggleOn: Settings.onScreenKeyboard
                         available: OnScreenKeyboard.installed
                         onToggled: Settings.setOnScreenKeyboard(!Settings.onScreenKeyboard)
@@ -499,7 +499,7 @@ FocusScope {
                         id: rotationLock
                         iconName: "rotate-left"
                         title: qsTr("Rotation Lock")
-                        subtitle: Settings.rotationLocked ? qsTr("On") : qsTr("Off")
+                        subtitle: Settings.rotationLocked ? qsTr("On") : qsTranslate("QuickSettings", "Off")
                         toggleOn: Settings.rotationLocked
                         available: PanelRotation.available
                         onToggled: Settings.setRotationLocked(!Settings.rotationLocked)
@@ -512,7 +512,7 @@ FocusScope {
                         iconName: "display"
                         switches: false
                         title: qsTr("Wireless Display")
-                        subtitle: WirelessDisplay.busy ? WirelessDisplay.name : qsTr("Not connected")
+                        subtitle: WirelessDisplay.busy ? WirelessDisplay.name : qsTranslate("QuickSettings", "Not connected")
                         toggleOn: WirelessDisplay.on
                         available: WirelessDisplay.installed && Model.spareTile(toggles.others, root.Screen.height >= Tokens.quicksettingsRoomyHeight)
                         onToggled: WirelessDisplay.open()
@@ -523,7 +523,7 @@ FocusScope {
                         id: lowPower
                         iconName: "battery"
                         title: qsTr("Low Power Mode")
-                        subtitle: Battery.lowPower ? qsTr("On") : qsTr("Off")
+                        subtitle: Battery.lowPower ? qsTr("On") : qsTranslate("QuickSettings", "Off")
                         toggleOn: Battery.lowPower
                         available: Battery.present
                         onToggled: Battery.setLowPower(!Battery.lowPower)
@@ -664,7 +664,7 @@ FocusScope {
                                 width: soundRow.leadWidth
                                 height: width
                                 ringRadius: width / 2
-                                accessibleName: Audio.muted ? qsTr("Unmute") : qsTr("Mute")
+                                accessibleName: Audio.muted ? qsTr("Unmute") : qsTranslate("QuickSettings", "Mute")
                                 onActivated: Audio.toggleMute()
 
                                 Icon {

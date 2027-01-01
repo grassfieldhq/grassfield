@@ -103,7 +103,7 @@ Singleton {
 
     // Keeps `windows` (of windowsNow) as a new set.
     function save(name: string, windows: var): bool {
-        const next = Sets.added(root.sets, name, windows.map(w => w.place), qsTr("%1 %2"), Tokens.overviewDesktopNameMax);
+        const next = Sets.added(root.sets, name, windows.map(w => w.place), qsTranslate("WindowSets", "%1 %2"), Tokens.overviewDesktopNameMax);
         if (next === root.sets)
             return false;
         Settings.setWindowSets(next);
@@ -111,7 +111,7 @@ Singleton {
     }
 
     function rename(id: string, name: string): void {
-        const next = Sets.renamed(root.sets, id, name, qsTr("%1 %2"), Tokens.overviewDesktopNameMax);
+        const next = Sets.renamed(root.sets, id, name, qsTranslate("WindowSets", "%1 %2"), Tokens.overviewDesktopNameMax);
         Settings.setWindowSets(next);
         const set = Sets.find(next, id);
         if (set !== null)

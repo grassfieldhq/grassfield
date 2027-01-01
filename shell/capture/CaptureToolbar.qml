@@ -241,12 +241,12 @@ Variants {
             clipboard: qsTr("Clipboard"),
             preview: qsTr("Viewer"),
             timer: qsTr("Delay"),
-            none: qsTr("None"),
+            none: qsTranslate("CaptureToolbar", "None"),
             three: qsTr("3 Seconds"),
             five: qsTr("5 Seconds"),
             ten: qsTr("10 Seconds"),
-            microphone: qsTr("Microphone"),
-            micNone: qsTr("None"),
+            microphone: qsTranslate("CaptureToolbar", "Microphone"),
+            micNone: qsTranslate("CaptureToolbar", "None"),
             // The default input by the name the sound settings give it.
             micDefault: Audio.source ? (Audio.sources.length > 1 ? qsTr("Default Input (%1)").arg(Audio.describe(Audio.source)) : Audio.describe(Audio.source)) : qsTr("Default Input"),
             options: qsTr("Options"),
@@ -830,7 +830,7 @@ Variants {
                         primary: true
                         push: true
                         focusPolicy: Qt.NoFocus
-                        text: win.recordMode ? qsTr("Record") : qsTr("Capture")
+                        text: win.recordMode ? qsTr("Record") : qsTranslate("CaptureToolbar", "Capture")
                         enabled: !win.recordMode || root.controller.canRecord
                         onClicked: win.act()
                     }

@@ -544,7 +544,7 @@ Variants {
             if (!info || !info.clip)
                 return "";
             if (root.controller.clipCopiedKey === info.key)
-                return qsTr("Copied");
+                return qsTranslate("SearchPanel", "Copied");
             const entry = info.clip;
             let kind;
             switch (ClipView.kindKey(entry)) {
@@ -570,7 +570,7 @@ Variants {
         // When the item was copied: the time alone today ("Copied 11:23"), the date and time before (the locale's short formats).
         function clipTime(ms: real): string {
             if (!(ms > 0))
-                return qsTr("Copied");
+                return qsTranslate("SearchPanel", "Copied");
             const at = new Date(ms);
             const now = new Date();
             if (at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate())
@@ -655,7 +655,7 @@ Variants {
             height: restHeight
             opacity: win.panelMotion.opacity
             Accessible.role: Accessible.Pane
-            Accessible.name: win.clipView ? qsTr("Clipboard") : qsTr("Search")
+            Accessible.name: win.clipView ? qsTr("Clipboard") : qsTranslate("SearchPanel", "Search")
 
 
             // Under Reduce Motion the results take their height at once (ADR-0039 step 5).
@@ -695,7 +695,7 @@ Variants {
                 // The Clipboard view shows the clipboard symbol in the field (M-3).
                 glyph: win.clipView ? "clipboard" : root.controller.timing ? "clock" : root.controller.naming ? "pin" : root.controller.askingFile ? "document" : root.controller.askingPicture ? "capture-selection" : root.controller.asking ? "capture-text" : "search"
                 // What the field is for, by name.
-                readonly property var names: ({clipboard: qsTr("Clipboard"), naming: qsTr("Name of the Command"), timing: qsTr("When It Runs", "a command that runs by itself"), file: qsTr("Ask About This File"), picture: qsTr("Ask About This Picture"), text: qsTr("Ask About This Text"), search: qsTr("Search")})
+                readonly property var names: ({clipboard: qsTr("Clipboard"), naming: qsTr("Name of the Command"), timing: qsTr("When It Runs", "a command that runs by itself"), file: qsTr("Ask About This File"), picture: qsTr("Ask About This Picture"), text: qsTr("Ask About This Text"), search: qsTranslate("SearchPanel", "Search")})
                 readonly property string what: names[win.clipView ? "clipboard" : root.controller.timing ? "timing" : root.controller.naming ? "naming" : root.controller.askingFile ? "file" : root.controller.askingPicture ? "picture" : root.controller.asking ? "text" : "search"]
                 placeholderText: what
                 accessibleName: what

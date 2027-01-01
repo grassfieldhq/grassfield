@@ -444,7 +444,7 @@ FocusScope {
                     // A text that goes to a service.
                     outward: entry !== null && entry.id === "send"
                     byReturn: true
-                    text: entry === null ? "" : Jose.copied && entry.id === Jose.copiedBy ? qsTr("Copied") : entry.text
+                    text: entry === null ? "" : Jose.copied && entry.id === Jose.copiedBy ? qsTranslate("JosePanel", "Copied") : entry.text
                     // What Return presses while nothing is typed.
                     primary: index === 0 && root.lead !== null && field.text.trim() === ""
                     // Where it would go may have closed since the answer.
@@ -463,7 +463,7 @@ FocusScope {
                 objectName: "joseCopy"
                 compact: true
                 iconName: Jose.copied && Jose.copiedBy === "copy" ? "checkmark" : "copy"
-                accessibleName: Jose.copied && Jose.copiedBy === "copy" ? qsTr("Copied") : Jose.words.copy
+                accessibleName: Jose.copied && Jose.copiedBy === "copy" ? qsTranslate("JosePanel", "Copied") : Jose.words.copy
                 onClicked: Jose.run("copy")
             }
 

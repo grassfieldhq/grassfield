@@ -118,7 +118,7 @@ PopupMenu {
     // setting when it has one), Dock Settings….
     function dockModel(): var {
         const rows = Launch.dockMenuRows(Settings.dockForScreen(info.screen));
-        const names = {left: qsTr("Left"), bottom: qsTr("Bottom"), right: qsTr("Right")};
+        const names = {left: qsTr("Left"), bottom: qsTr("Bottom"), right: qsTranslate("DockMenu", "Right")};
         return [
             {id: "dockAutohide", text: qsTr("Automatically Hide and Show the Dock"), checked: rows.autohide},
             {separator: true},
@@ -135,7 +135,7 @@ PopupMenu {
             return dockModel();
         // Trash menu: Open, Empty Trash… (disabled while the Trash is empty).
         if (isTrash)
-            return [{id: "trashOpen", text: qsTr("Open")}, {id: "trashEmpty", text: qsTr("Empty Trash…"), enabled: !Trash.empty}];
+            return [{id: "trashOpen", text: qsTranslate("DockMenu", "Open")}, {id: "trashEmpty", text: qsTr("Empty Trash…"), enabled: !Trash.empty}];
         const items = [];
         // An app that does not respond says so first, greyed out.
         if (notResponding.length > 0)
@@ -159,7 +159,7 @@ PopupMenu {
                 items.push({id: "recentDocument", path: d.path, text: DisplayName.text(Stacks.baseName(d.path)), enabled: entry !== null});
             items.push({separator: true});
         }
-        items.push(info.running ? {id: "new", text: qsTr("New Window"), enabled: entry !== null} : {id: "open", text: qsTr("Open"), enabled: entry !== null});
+        items.push(info.running ? {id: "new", text: qsTr("New Window"), enabled: entry !== null} : {id: "open", text: qsTranslate("DockMenu", "Open"), enabled: entry !== null});
         if (desktopActions.length > 0) {
             items.push({separator: true});
             for (let i = 0; i < desktopActions.length; i++)
@@ -215,7 +215,7 @@ PopupMenu {
             if (rows.remove)
                 items.push({id: "remove", text: qsTr("Remove from Dock")});
         }
-        items.push({id: "login", text: qsTr("Open at Login"), checked: autostart, enabled: entry !== null});
+        items.push({id: "login", text: qsTranslate("DockMenu", "Open at Login"), checked: autostart, enabled: entry !== null});
         if (info.fixed !== true)
             items.push({id: "reveal", text: qsTr("Show in Files"), enabled: entry !== null});
         return items;

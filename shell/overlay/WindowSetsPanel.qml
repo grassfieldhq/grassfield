@@ -35,7 +35,7 @@ Dialog {
 
     function remove(): void {
         if (root.current)
-            Popups.confirm(qsTr("Remove “%1”?").arg(root.current.name), qsTr("Its windows are not closed."), qsTr("Remove"), "removewindowset", {id: root.current.id}, true, Popups.screenName);
+            Popups.confirm(qsTr("Remove “%1”?").arg(root.current.name), qsTr("Its windows are not closed."), qsTranslate("WindowSetsPanel", "Remove"), "removewindowset", {id: root.current.id}, true, Popups.screenName);
     }
 
     onRejected: Popups.close()

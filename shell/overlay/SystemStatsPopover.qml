@@ -280,7 +280,7 @@ FocusScope {
                 // headers): the column it is sorted by has the heavier weight, the text colour and the chevron of its
                 // direction.
                 Repeater {
-                    model: (root.showGpuShare ? [{title: qsTr("CPU"), key: "cpu"}, {title: qsTr("GPU"), key: "gpu"}] : [{title: qsTr("CPU"), key: "cpu"}])
+                    model: (root.showGpuShare ? [{title: qsTranslate("SystemStatsPopover", "CPU"), key: "cpu"}, {title: qsTr("GPU"), key: "gpu"}] : [{title: qsTranslate("SystemStatsPopover", "CPU"), key: "cpu"}])
                         .concat([{title: qsTr("RAM"), key: "memory"}])
 
                     delegate: Item {

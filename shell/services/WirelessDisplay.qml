@@ -522,7 +522,7 @@ Singleton {
             subtitle: root.phase === "on" ? (root.mode === "extend" ? qsTr("“%1” · one more display").arg(root.name) : qsTr("“%1” · same picture").arg(root.name))
                 : root.phase === "ending" ? qsTr("Disconnecting from “%1”…").arg(root.name)
                 : root.phase === "pairing" ? qsTr("“%1” asks for a code").arg(root.name) : qsTr("Connecting to “%1”…").arg(root.name),
-            actions: root.phase === "ending" ? [] : [{id: "disconnect", label: root.phase === "on" ? qsTr("Disconnect") : qsTr("Cancel")}]
+            actions: root.phase === "ending" ? [] : [{id: "disconnect", label: root.phase === "on" ? qsTranslate("WirelessDisplay", "Disconnect") : qsTr("Cancel")}]
         }, () => root.disconnectNow());
     }
 

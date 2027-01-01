@@ -286,7 +286,7 @@ Item {
             }
             detail: {
                 if (root.copied)
-                    return qsTr("Copied");
+                    return qsTranslate("FrozenTool", "Copied");
                 // The logical size, where it is not the same.
                 if (root.tool === "color" || !root.measure || (root.unitX === 1 && root.unitY === 1))
                     return "";

@@ -125,7 +125,7 @@ QtObject {
 
     readonly property var placeNames: ({
             "left": qsTr("Left"),
-            "right": qsTr("Right"),
+            "right": qsTranslate("AppMenuModel", "Right"),
             "top": qsTr("Top"),
             "bottom": qsTr("Bottom"),
             "top-left": qsTr("Top Left"),

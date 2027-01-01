@@ -10,7 +10,7 @@ Scope {
 
         function onWritten(paths: var): void {
             const name = paths[0].slice(paths[0].lastIndexOf("/") + 1);
-            Notifications.postInternalChoice(paths.length === 1 ? qsTr("The document is in Downloads") : qsTr("%n document(s) in Downloads", "", paths.length), name, qsTr("Open"), () => PhoneCamera.openDocument(paths[0]));
+            Notifications.postInternalChoice(paths.length === 1 ? qsTr("The document is in Downloads") : qsTr("%n document(s) in Downloads", "", paths.length), name, qsTranslate("PhoneCameraNotices", "Open"), () => PhoneCamera.openDocument(paths[0]));
         }
 
         function onLost(why: string): void {

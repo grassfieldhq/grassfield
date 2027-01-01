@@ -123,9 +123,9 @@ inline QHash<QByteArray, QByteArray> catalogContexts(const QString &path)
 
 // Grassfield's catalog. The QML engine gives a qsTr() the context of the first file of the call stack whose address it can read, and
 // Quickshell's addresses (qs:…) are none it can read: a text evaluated again because a shared control was clicked was therefore
-// looked up under that control's name ("Button"), not found, and turned back into English under the user's eyes. The catalog has one
-// French per English text (docs/specs/i18n.md), so a text its context does not have is looked up under the one that has it. Qt's
-// own texts (the contexts of its classes, QFileDialog…) are left to Qt's catalogs.
+// looked up under that control's name ("Button"), not found, and turned back into English under the user's eyes. A text its context
+// does not have is looked up under the first one that has it. A text with several French names its own file where it is written
+// (`just check-i18n`, part h). Qt's own texts (the contexts of its classes, QFileDialog…) are left to Qt's catalogs.
 class Catalog : public QTranslator
 {
 public:

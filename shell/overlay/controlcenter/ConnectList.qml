@@ -55,7 +55,7 @@ Column {
             readonly property var info: root.rows[index] ?? null
             readonly property string deviceId: info ? info.id : ""
             readonly property bool here: info !== null && info.reachable
-            readonly property string status: !here ? qsTr("Not connected") : info.battery >= 0 ? qsTr("%1%").arg(info.battery) : qsTr("Connected")
+            readonly property string status: !here ? qsTranslate("ConnectList", "Not connected") : info.battery >= 0 ? qsTr("%1%").arg(info.battery) : qsTr("Connected")
             readonly property bool asked: Connect.last !== null && Connect.last.device === device.deviceId
 
             objectName: "device"

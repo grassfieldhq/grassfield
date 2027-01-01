@@ -76,7 +76,7 @@ Column {
         Control {
             objectName: "callMute"
             iconName: "microphone"
-            text: root.muted ? qsTr("Muted") : qsTr("Mute")
+            text: root.muted ? qsTranslate("CallControls", "Muted") : qsTranslate("CallControls", "Mute")
             checked: root.muted
             onActivated: Audio.muteCall(root.phone, !root.muted)
         }

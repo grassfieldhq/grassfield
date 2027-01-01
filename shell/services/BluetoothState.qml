@@ -64,7 +64,7 @@ Singleton {
         if (!available)
             return qsTr("No adapter");
         if (!enabled)
-            return qsTr("Off");
+            return qsTranslate("BluetoothState", "Off");
         if (connectedCount === 1)
             return devices.find(d => d.connected).name;
         return connectedCount > 1 ? qsTr("%n devices", "", connectedCount) : qsTr("On");
