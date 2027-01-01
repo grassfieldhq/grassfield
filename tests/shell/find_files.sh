@@ -2,7 +2,7 @@
 # Test for shell/search/find-files.py, the files Search offers (docs/specs/search.md, S5): a real tree and, where plocate is installed, a
 # real database of it made before the last file was saved. Checks: accents and the order of the words do not count (S1-09), a
 # file saved after the nightly index is found (A4-23), folders are told from files, nothing hidden, outside the home folder or gone,
-# the walk's bounds, and that no process is left when `timeout` is stopped.
+# the walk's bounds, that each answer is given as soon as it is there, and that no process is left when `timeout` is stopped.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 mkdir -p "$root/.dev"
@@ -34,7 +34,8 @@ export PATH=$tmp/bin:$PATH
 rm "$home/Documents/parti.txt"
 touch "$home/Documents/Devis toiture 2026.txt"
 
-ask() { python3 -I "$script" "${db[@]}" --dir "$home/Documents" --dir "$home/Images" "$home" "$1" | cut -f1,3 | sed "s|$home/||" | sort; }
+# An empty line ends a part of the answer.
+ask() { python3 -I "$script" "${db[@]}" --dir "$home/Documents" --dir "$home/Images" "$home" "$1" | sed '/^$/d' | cut -f1,3 | sed "s|$home/||" | sort; }
 f() { printf 'f\t%s' "$1"; }
 
 check "accents do not count" "$(ask resume)" "$(f 'Documents/Résumé école.pdf')"
@@ -78,7 +79,7 @@ out = io.StringIO()
 with contextlib.redirect_stdout(out):
     for q in ("resume", "budget rapport", "coeur", "l'ete", "a[1]", "devis"):
         m.main(["--db", sys.argv[2], sys.argv[3], q])
-print(" ".join(line.rsplit("/", 1)[1] for line in out.getvalue().splitlines()))
+print(" ".join(line.rsplit("/", 1)[1] for line in out.getvalue().splitlines() if line))
 PY
   )
   check "the index alone, accents and order aside" "$only" "Résumé école.pdf Rapport annuel budget 2026.odt cœur.txt l’été.txt a[1].png"
@@ -91,6 +92,21 @@ printf '#!/bin/sh\nexec sleep 20\n' >"$tmp/bin/localsearch"
 t0=$(date +%s)
 check "a source that hangs holds nothing up" "$(ask devis)" "$(f 'Documents/Devis toiture 2026.txt')"
 (($(date +%s) - t0 < 10)); check "...and is given up" $? 0
+# What is there does not wait for what is not (ADR-0027, amendment 1): the first part is read while the program still waits for the source
+# that takes its time, whose own answer comes after it, without what was said.
+printf '#!/bin/sh\nsleep 0.8\necho "file://%s/projets/a/b/c%%C5%%93ur.txt"\necho "file://%s/Documents/Devis%%20toiture%%202026.txt"\n' "$home" "$home" >"$tmp/bin/localsearch"
+parts=$(python3 -I - "$script" "$home" <<'PY'
+import subprocess, sys
+child = subprocess.Popen([sys.executable, "-I", sys.argv[1], sys.argv[2], "devis"], stdout=subprocess.PIPE, text=True, encoding="utf-8")
+part = []
+while (line := child.stdout.readline().rstrip("\n")):
+    part.append(line.rsplit("/", 1)[1])
+running = child.poll() is None
+rest = [line.rsplit("/", 1)[1] if line else "." for line in child.stdout.read().splitlines()]
+print(part, "before its end" if running else "at its end", rest)
+PY
+)
+check "what is there is given before the source that takes its time" "$parts" "['Devis toiture 2026.txt'] before its end ['cœur.txt', '.']"
 printf '#!/bin/sh\nexit 1\n' >"$tmp/bin/localsearch"
 
 # The parts that need no program: localsearch's answer, the walk's bounds and its order.
@@ -116,6 +132,36 @@ check("the newest first", [os.path.basename(p) for _, p in m.walk(home, [], ["20
 check("the walk leaves what a program made by itself", m.walk(home, [], ["paquet"]), [])
 ticks = iter(range(1000))
 check("the walk stops when its time is over", m.walk(home, [], ["2026"], clock=lambda: next(ticks)), [])
+# While it walks, what it found so far can be given: it says so at the time asked for, and goes on.
+ticks = iter(range(1000))
+calls = []
+m.walk(home, [home + "/Documents"], ["2026"], clock=lambda: next(ticks) / 1024, meanwhile=lambda now, hits: calls.append((now * 1024, len(hits))) or now + 3 / 1024)
+check("the walk says what it has as it goes on", (min(b[0] - a[0] for a, b in zip(calls, calls[1:])), calls[0][1], calls[-1][1]), (3.0, 0, 2))
+# A walk that goes on does not hold the index's names back: they are given with what it found, and not said again.
+import contextlib, io, threading, time
+class Ready:
+    def __init__(self, argv, end, answered):
+        self.text = home + "/Documents/l’été.txt\n" if argv[0] == "plocate" else ""
+        self.done, self.taken = threading.Event(), False
+        self.done.set()
+        answered.set()
+m.Source = Ready
+out = io.StringIO()
+said = []
+def long_walk(_home, _dirs, _words, meanwhile):
+    now = time.monotonic()
+    hits = [(2.0, home + "/Documents/parti.txt"), (1.0, home + "/Images")]
+    while now < 1e12:
+        now = meanwhile(now, hits)
+        said.append(out.getvalue())
+    return hits + [(0.5, home + "/projets")]
+short, m.walk = m.walk, long_walk
+with contextlib.redirect_stdout(out):
+    m.main([home, "ete"])
+m.walk = short
+names = lambda text: [line.rsplit("/", 1)[1] if line else "." for line in text.splitlines()]
+check("the index's names do not wait for the end of the walk", names(said[-1]), ["Images", "l’été.txt", "."])
+check("...which says the rest, once", names(out.getvalue()[len(said[-1]):]), ["projets", "."])
 # The disk to its end (--whole, R-6.13.4): what a program made by itself too, last; its end said only when it was reached.
 found, ended = m.walk_whole(home, [], ["paquet"])
 check("the whole folder has what a program made by itself", [os.path.basename(p) for _, p in found], ["paquet.js"])

@@ -45,6 +45,18 @@ ShellRoot {
         }
     }
 
+    // What the list showed of a query's files, each time it was made again: their number, and whether a source was still to answer.
+    property var shown: []
+
+    Connections {
+        target: search
+
+        function onItemsChanged(): void {
+            if (root.files() > 0)
+                root.shown.push([root.files(), search.liveSearches.length > 0 && !search.liveSearches[0].whole]);
+        }
+    }
+
     // As the field does on a key.
     function key(text: string): void {
         search.keyStartMs = Date.now();
@@ -63,9 +75,11 @@ ShellRoot {
     readonly property var steps: [() => {
         search.show("");
         console.log("probe: found");
+        shown = [];
         key("report");
     }, () => {
         check("three files", files() === 3);
+        check("the same files are not drawn again when the whole disk was read " + JSON.stringify(shown), shown.length === 1);
         check("nothing waits once they are shown", search.filesKeyMs === 0 && search.filesListed === "");
         console.log("probe: replaced");
         key("repo");
@@ -76,6 +90,12 @@ ShellRoot {
         key("nothinghasthisname");
     }, () => {
         check("no file", files() === 0 && search.filesListed === "");
+        console.log("probe: slow");
+        shown = [];
+        key("three");
+    }, () => {
+        // By its name at once, then the one that answers by what it holds, from a source that takes a second.
+        check("a file is shown while a source is still to answer " + JSON.stringify(shown), shown.length === 2 && shown[0][0] === 1 && shown[0][1] && shown[1][0] === 2);
         console.log("probe: untyped");
         search.setQuery("report");
     }, () => {

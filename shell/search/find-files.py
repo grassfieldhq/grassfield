@@ -11,16 +11,20 @@ and stops after WALK_SECONDS or WALK_ENTRIES names. Hidden files and folders are
 --whole completes that answer (ADR-0027, amendment 1; R-6.13.4: what exists is found): the home folder alone, read to its end, the folders
 a program fills by itself last, for WHOLE_SECONDS at a low priority. It prints "whole" last when it reached the end.
 
-Prints one line per result: "d" (a folder) or "f", a tab, the time of its last change in seconds, a tab, the path. Search runs it under
+Prints one line per result: "d" (a folder) or "f", a tab, the time of its last change in seconds, a tab, the path. Each answer is given as
+soon as it is there (ADR-0027, amendment 1), in parts that an empty line ends: what the index names and the walk found in FIRST_SECONDS,
+then what the walk found to its end, then the source that took longer. A result is in one part only. Search runs it under
 `timeout`, which ends its children with it: nothing is left when the query changes. Nothing is written; no name goes to the journal.
 """
 import heapq
 import itertools
+import math
 import os
 import re
 import stat
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 from urllib.parse import unquote
@@ -28,6 +32,9 @@ from urllib.parse import unquote
 WALK_SECONDS = 0.25
 WALK_ENTRIES = 30000
 WALK_DEPTH = 7
+# The first part waits this long for the walk, which starts with the person's own folders: a file saved a moment ago is among the first ones,
+# and in a small home folder everything is.
+FIRST_SECONDS = 0.04
 SOURCE_SECONDS = 1.5  # the most plocate and localsearch are waited for; what the others found is given all the same
 WHOLE_SECONDS = 2.0
 WHOLE_DEPTH = 32
@@ -36,6 +43,8 @@ KEEP = 60  # results kept of each source; the ranking (Ranking.js) chooses among
 INDEX_LINES = 20000
 # Folders a program fills by itself: walked by no one (the ranking puts them last when the index names them).
 GENERATED = {"node_modules", "__pycache__", "site-packages", "venv", "target", "bower_components"}
+# What would break the lines this prints, or is no text.
+UNPRINTABLE = re.compile("[\n\r\t\ud800-\udfff]")
 # The letters a plain letter stands for in a file's name (plocate compares letters as they are).
 VARIANTS = {"a": "aàâäáãåā", "c": "cçćč", "e": "eéèêëēėę", "i": "iîïíìī", "n": "nñń", "o": "oôöóòõøō", "s": "sśš", "u": "uùûüúū", "y": "yÿý",
             "z": "zžźż"}
@@ -43,6 +52,8 @@ VARIANTS = {"a": "aàâäáãåā", "c": "cçćč", "e": "eéèêëēėę", "i":
 
 def fold(text):
     """Lower case, without accents; a ligature is its two letters."""
+    if text.isascii():  # most names: there is nothing else to do
+        return text.lower()
     text = unicodedata.normalize("NFD", text.lower())
     text = "".join(c for c in text if not unicodedata.combining(c))
     return text.replace("œ", "oe").replace("æ", "ae").replace("’", "'")
@@ -65,7 +76,7 @@ def pattern(word):
 
 
 def printable(path):
-    return not any(c in path for c in "\n\r\t") and not re.search("[\ud800-\udfff]", path)
+    return not UNPRINTABLE.search(path)
 
 
 def visible(path, home):
@@ -78,11 +89,16 @@ def visible(path, home):
 
 def names_from_index(text, words, home):
     hits = []
+    under = home + "/"
     for line in text.split("\n"):
-        path = visible(line, home)
+        if not line.startswith(under):
+            continue
+        # Nearly every line: a path as it should be, with nothing hidden.
+        plain = line.find("/.", len(home)) < 0 and line.find("//", len(home)) < 0 and printable(line)
+        path = line if plain else visible(line, home)
         if path == "":
             continue
-        name = fold(os.path.basename(path))
+        name = fold(path[path.rindex("/") + 1:])
         if all(w in name for w in words):
             hits.append((0 if name.startswith(words[0]) else 1, len(path), path))
     return [h[2] for h in heapq.nsmallest(2 * KEEP, hits)]
@@ -98,9 +114,10 @@ def names_from_localsearch(text, home):
     return out[:KEEP]
 
 
-def walk(home, dirs, words, clock=time.monotonic):
-    """The newest names of the home folder that answer, [(time, path)], within the bounds above."""
-    return read(home, dirs, words, clock, WALK_SECONDS, WALK_ENTRIES, WALK_DEPTH, KEEP, False)[0]
+def walk(home, dirs, words, clock=time.monotonic, meanwhile=None):
+    """The newest names of the home folder that answer, [(time, path)], within the bounds above. `meanwhile` is called as the walk goes on,
+    with the time and the names found so far, and says when to call it again."""
+    return read(home, dirs, words, clock, WALK_SECONDS, WALK_ENTRIES, WALK_DEPTH, KEEP, False, meanwhile)[0]
 
 
 def walk_whole(home, dirs, words, clock=time.monotonic):
@@ -108,8 +125,9 @@ def walk_whole(home, dirs, words, clock=time.monotonic):
     return read(home, dirs, words, clock, WHOLE_SECONDS, sys.maxsize, WHOLE_DEPTH, WHOLE_KEEP, True)
 
 
-def read(home, dirs, words, clock, seconds, entries_max, depth_max, keep, generated):
+def read(home, dirs, words, clock, seconds, entries_max, depth_max, keep, generated, meanwhile=None):
     end = clock() + seconds
+    call = -math.inf if meanwhile else math.inf
     order = itertools.count()
     queue = []
     device = None
@@ -136,9 +154,12 @@ def read(home, dirs, words, clock, seconds, entries_max, depth_max, keep, genera
         with entries:
             for e in entries:
                 seen += 1
-                if seen >= entries_max or clock() >= end:
+                now = clock()
+                if seen >= entries_max or now >= end:
                     ended = False
                     break
+                if now >= call:
+                    call = meanwhile(now, hits)
                 if e.name.startswith(".") or not printable(e.name):
                     continue
                 try:
@@ -158,35 +179,57 @@ def read(home, dirs, words, clock, seconds, entries_max, depth_max, keep, genera
     return heapq.nlargest(keep, hits), ended
 
 
-def started(argv):
-    try:
-        return subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    except OSError:
-        return None
+class Source:
+    """A program asked beside the walk: its answer is read on a thread of its own, so that it never waits for its reader."""
 
-
-def answer(child, end):
-    if not child:
-        return ""
-    try:
-        out = child.communicate(timeout=max(0.05, end - time.monotonic()))[0]
-    except subprocess.TimeoutExpired:
-        child.kill()
-        return ""
-    return out.decode("utf-8", "surrogateescape")
-
-
-def show(paths):
-    seen = set()
-    for path in paths:
-        if path in seen:
-            continue
-        seen.add(path)
+    def __init__(self, argv, end, answered):
+        self.text = ""
+        self.done = threading.Event()
+        self.taken = False
+        self.end = end
+        self.answered = answered
         try:
-            info = os.stat(path)
+            self.child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         except OSError:
-            continue
-        print("d" if stat.S_ISDIR(info.st_mode) else "f", int(info.st_mtime), path, sep="\t")
+            self.done.set()
+            return
+        threading.Thread(target=self.listen, daemon=True).start()
+
+    def listen(self):
+        try:
+            out = self.child.communicate(timeout=max(0.05, self.end - time.monotonic()))[0]
+            self.text = out.decode("utf-8", "surrogateescape")
+        except subprocess.TimeoutExpired:
+            self.child.kill()
+        finally:
+            self.done.set()
+            self.answered.set()
+
+
+class Answer:
+    """What is printed: each path once."""
+
+    def __init__(self):
+        self.seen = set()
+
+    def show(self, paths):
+        """Prints these results; whether there was one."""
+        any_new = False
+        for path in paths:
+            if path in self.seen:
+                continue
+            self.seen.add(path)
+            try:
+                info = os.stat(path)
+            except OSError:
+                continue
+            print("d" if stat.S_ISDIR(info.st_mode) else "f", int(info.st_mtime), path, sep="\t")
+            any_new = True
+        return any_new
+
+    def part(self, paths):
+        if self.show(paths):
+            print(flush=True)
 
 
 def main(argv):
@@ -211,17 +254,50 @@ def main(argv):
     if whole:
         os.nice(10)
         hits, ended = walk_whole(home, dirs, words)
-        show(path for _, path in hits)
+        Answer().show(path for _, path in hits)
         if ended:
             print("whole")
         return 0
-    end = time.monotonic() + SOURCE_SECONDS
+    began = time.monotonic()
+    answered = threading.Event()
     # Never -f: since localsearch 3.12 it answers by the names only.
-    contents = started(["localsearch", "search", "-l", str(KEEP), "--", query.strip()])
-    index = started(["plocate", "-i", "-b", "-l", str(INDEX_LINES)] + (["-d", db] if db else []) + ["--"] + [pattern(w) for w in words])
-    fresh = [path for _, path in walk(home, dirs, words)]
-    known = names_from_index(answer(index, end), words, home)
-    show(fresh + names_from_localsearch(answer(contents, end), home) + known)
+    contents = Source(["localsearch", "search", "-l", str(KEEP), "--", query.strip()], began + SOURCE_SECONDS, answered)
+    index = Source(["plocate", "-i", "-b", "-l", str(INDEX_LINES)] + (["-d", db] if db else []) + ["--"] + [pattern(w) for w in words],
+                   began + SOURCE_SECONDS, answered)
+    answer = Answer()
+    found = []
+
+    def take():
+        """Reads the sources that answered since the last time."""
+        for source, names in ((contents, lambda text: names_from_localsearch(text, home)), (index, lambda text: names_from_index(text, words, home))):
+            if source.done.is_set() and not source.taken:
+                source.taken = True
+                found.extend(names(source.text))
+
+    def tell(fresh):
+        """Gives what was found and not said yet."""
+        take()
+        answer.part([path for _, path in fresh] + found)
+        found.clear()
+
+    def meanwhile(now, hits):
+        if not index.taken:
+            take()
+            return now + 0.002
+        if now < began + FIRST_SECONDS:
+            return began + FIRST_SECONDS
+        tell(heapq.nlargest(KEEP, hits))
+        return math.inf
+
+    fresh = walk(home, dirs, words, meanwhile=meanwhile)
+    # The walk ended before the first part was given: what comes within its time is given with it.
+    for source in (index, contents):
+        source.done.wait(max(0, began + FIRST_SECONDS - time.monotonic()))
+    tell(fresh)
+    while not (contents.taken and index.taken):
+        answered.wait()
+        answered.clear()
+        tell([])
     return 0
 
 
