@@ -615,10 +615,8 @@ stopped, a timer's end, an incoming call) for `ongoing.momentMs` 4 s, one at a t
 moment (`ongoing.fileSize` 48). One object with one form, whatever it says. Never centred,
 never black, never a pill, never shaped round anything: the habit of glancing at what is going on, in Grassfield's form.
 
-**José** (ADR-0123, owner decision Q-181; `docs/specs/jose.md`). A word in the bar, not a glyph: the system's AI has a name and no face, no orb, no gradient, no sparkle. Its sign is the horizon line under the
-name (12.22), which moves while an answer is awaited; a word always says the same. Its panel is the one Popover form (12.10), `jose.panelWidth` 520 wide so that an answer reads at 65 to 75 letters a line, at most
-`jose.panelMaxHeight` 600 tall, `jose.padding` 14 inside. It hangs under the name and grows downwards, so the question stays in place while the answer comes; the field, its line and the buttons of the last answer never
-scroll away. Notification banners stand `jose.bannerGap` 6 under it.
+**José** (ADR-0123, ADR-0128, owner decisions Q-181 and Q-195; `docs/specs/jose.md`). Her symbol, `jose`, at the size and the weight of the status glyphs. Its horizon line (12.22), under it, moves while an answer is awaited; the words "Answer ready" beside
+it say that one came, and her accessible name always says the same. Her panel is described in 12.30.
 
 ### 12.6 Menus and context menus
 Mist menu class, radius 12, rows 24 px, highlight radius 7 in `accent` with `accentText`, shortcuts right-aligned (⌘
@@ -1079,6 +1077,57 @@ What Discover is entered by (Q-143, ADR-0107; `apps/store/qml/CategoryMosaic.qml
   colours stay the window's.
 - **The cards of facts** and the Updates page's card are quiet groups (`groupFill`); Increase Contrast outlines them, as a group of Settings.
 
+### 12.30 José
+The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-192 and Q-195; ADR-0123, ADR-0128; `docs/specs/jose.md`): a woman with a headscarf, pink unless the person chose another colour, its knot on the side, and gold hoops. One person, two drawings.
+
+- **The portrait** (`JosePortrait`, `branding/jose/build.py`): from the front, on one of two grounds that its size chooses. **On ndop**, the indigo cloth of the Grassfields, on the app icons' tile and the same in light and dark: among controls,
+  `jose.portraitSize` 44 at the head of her panel, never under `jose.portraitMinSize` 32. **With nothing behind her**, from `jose.portraitLargeSize` 104 on: beside the heading of her pane in Settings and at the head of her page in Help. Always whole: never
+  cropped to the face, tinted, dimmed, drawn on another ground or used as a button.
+- **She moves when something happens**, and at no other time (`JoseGestures.js`; the head and what hangs from it in `motion.panel`, the rest in `motion.normal`):
+
+  | When | What she does | For how long |
+  |---|---|---|
+  | She comes into view | Once the panel is there, she looks up and smiles | `jose.gestureMs` |
+  | The microphone is open | Her head leans by `jose.listenAngle` 4°, her eyebrows rise | as long as it is |
+  | An answer is awaited | She looks to one side, then to the other, then rests | `jose.lookMs` each, `jose.lookRestMs` between two |
+  | A whole answer is there | A nod and a smile | `jose.gestureMs` |
+  | A file is brought over her panel | Her eyes follow it, her head leans after them, by quarters of a turn | as long as it is there |
+  | At rest, a failure, a refusal, a stop | Nothing | |
+
+  The hoops and the ends of the scarf follow with a swing. Under Reduce Motion she is still, without a fade: the word and the horizon line say it already. Nothing runs between two poses.
+- **Her headscarf** has six colours (`jose.scarfPink`, `scarfCoral`, `scarfGold`, `scarfGreen`, `scarfBlue`, `scarfViolet`; D1a): only the cloth changes, with its two shades for the folds. They are a picture's colours: no control, no line and no state takes
+  one. Chosen in a row of swatches (`Swatch`), beside the portrait that wears it.
+- **When she shows a setting**, a horizon line runs along the foot of its row in Settings, and a plate of `radius.menu` under its end holds her portrait at `jose.portraitMinSize` and two to four words ("Here. Drag it."). It is opaque, takes no click, and goes
+  once the setting is used.
+- **The symbol** (`jose`, Grassfield Glyphs): her silhouette, in the colour of the text around it. It stands for José wherever a symbol does: the menu bar, Search, Help, the sidebar of Settings, the rows that ask her something. It is the one solid among the
+  line symbols (ADR-0122); at 16 px it has a drawing of its own.
+- **A face, not a character.** She never speaks in the first person and has no mood. Her state is the horizon line and a word; her gesture only goes with them. No orb, no gradient, no sparkle, no picture beside each answer.
+- **Her panel** is the one Popover form (12.10), `jose.panelWidth` 448 wide, at most `jose.panelMaxHeight` 600 tall. It hangs under her symbol and grows downwards. Two states and one foot (Q-194, ADR-0127):
+  - **At rest, a welcome** `jose.welcomeHeight` 308 tall: a greeting in the page role, what comes next in one line under it, three things to ask at most in rows of `jose.ideaHeight` 44, and the portrait without a ground, `jose.portraitWelcomeSize` 246, standing on
+    the line of the field at the end side. The rows never go under her face.
+  - **In a conversation, a head** of `jose.headHeight` 58: the portrait on ndop, "José", and under it a word when something goes on (Listening, Looking). At its end New Conversation and Fold. The newest question is at the top of what shows, in a bubble of the quiet
+    fill at the end side, `jose.bubbleShare` 0.78 of the width at most; her answer has no bubble.
+  - **The foot**: the buttons of the last answer, one of them prominent at most; "Over the internet" with its globe where a question leaves the computer, and nothing otherwise; the horizon line across the whole width; the field, bare, `jose.fieldHeight` 54, with Give (+) before
+    it and one disc of `jose.sendSize` 32 after it: the microphone, an arrow once something is typed, a square to stop. The foot never scrolls away.
+  - No model, company or program of AI is named in it, nor any setting: one button opens Settings when something is to be put right there (Q-193).
+- **The line is her state.** The horizon line over the field sweeps while she looks for an answer, turns to dots while something comes from the internet, and becomes hills while the microphone is open (`jose.hillsHeight` 96, round in `jose.hillsMs`): three hills in the scenes' colours, which
+  follow no voice, since Grassfield does not hear it. Under Reduce Motion each stands still. A word always says the same.
+- **One form of answer**, wherever she gives one: a heading of a few words in `jose.leadSize` 20; the text in `jose.textSize` 14 on `jose.textLineHeight` 21, all of them following Text Size; at most one card. A card is a group of `radius.group` on the quiet fill: rows of `jose.rowHeight` 54 with a tile of `jose.tileSize` 34; a
+  timer and the weather with their number in the clock role, the one place of the panel for it; the appearance as the system's own control; the day; a message, in a field of `jose.letterMaxHeight` 168 at most, with its own two buttons on the card, since what leaves for somebody else is pressed where it is read.
+- **Amounts in an answer** stand on the same quiet fill: the name, and its amount at the end in figures that line up. To compare them, a horizon line under each, as long as its share; the one that the heading speaks of takes the title weight and the accent, and the others the second ink at `jose.otherLineOpacity` 0.75.
+  A bill has hairlines, its total in the title weight and a word that says whether it is right. **Minutes to wait** stand side by side in the clock role, a hairline between two, each over what it is for: a press starts its timer. **A passage** that opens its document has a chevron and the hover fill.
+- **In Search** the same answer stands in the view beside the results, under her portrait on ndop and her name, with the horizon line between the two while it is awaited.
+- **The day is a landscape** (`jose.sceneHeight` 170, from `jose.sceneFrom` 8 to `jose.sceneTo` 20 h, more when an event is outside): the sky and the hills of the scenes (14), one hill for each event, as wide and as high as it is long, the sun where the hour is. The pointer and the arrows move
+  the sun, and the hour it shows is said with what is there. The same events stand in rows under it, so the picture is never the only way to read them.
+- **Beside a selected text** (`JoseCapsule`; ADR-0127 D-7): the Popover form again, one line of `jose.besideButtonHeight` 36: her portrait on ndop at `jose.tileSize` 34, then two to four words in the text's own size, without a symbol. The one that was pressed keeps the hover fill and
+  takes the title weight. The answer comes under it, `jose.besideWidth` 390 wide and at most `jose.besideHeight` 260 tall, and the capsule stays where it was: it grows away from the text. The horizon line between the two sweeps while she thinks. In a corrected text each new word stands on
+  the horizon line, in the title weight; put back, it stands on a hairline in the second ink. Inside an application the capsule is over the window's paper, like the other popovers there.
+- **Beside the Dock** (ADR-0127 D-9): her bust without a ground, `jose.riseHeight` 190 tall, comes from behind a horizon line that lies on the top of the Dock, on `motion.panel`; the hills of the field rise under her while the microphone is open. At her start side a
+  bubble in the Popover form, `jose.riseWidth` 390 wide, its foot `jose.riseLift` 76 over the line, grows from her mouth: the words as they are written, then the one form of answer. Under Reduce Motion both fade.
+- **Her note** is a notification like any other, with her portrait on ndop in the place of the app's icon and one button at most.
+- **A file brought to her** puts the drop ring (12.19) round her panel, or round her symbol, under which the horizon line fills until the panel opens.
+- **Under her panel**, notification banners stand `jose.bannerGap` 6 away.
+
 ## 13. Words
 
 Interface words are part of the design (cahier R-4.8.5). FR / EN:
@@ -1117,7 +1166,7 @@ column are not shown any more. `tests/ci/ui_names.py` (`HOUSE`) refuses those th
 
 | Thing | French | English | Not |
 |---|---|---|---|
-| The system's AI (Q-179) | José ; Demander à José, Dire à José | José; Ask José, Tell José | l'assistant, l'IA ; never the name of the model or of the service that answers, which is said beside it |
+| The system's AI (Q-179), "she" (Q-195) | José ; Demander à José, Dire à José ; « elle » | José; Ask José, Tell José; "she" | l'assistant, l'IA ; never the name of the model or of the service that answers, which is said beside it |
 | A program | app | app | application (but the folder « Applications » of the disk keeps its name) |
 | Sleep | mettre en veille, la veille, la mise en veille | sleep | suspendre l’activité, suspension |
 | Open and close a session | ouvrir / fermer la session, l’ouverture de session | log in, log out | se connecter, déconnexion |

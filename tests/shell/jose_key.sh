@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# José's key end to end (ADR-0123 D-5 and D-6, docs/specs/jose.md section 6): the real Jose, his panel, copied-text.sh, LocalModel and the real curl, offscreen, against
+# José's key end to end (ADR-0123 D-5 and D-6, docs/specs/jose.md section 6): the real Jose, her panel, copied-text.sh, LocalModel and the real curl, offscreen, against
 # stand-ins for wl-paste, the dictation tool (jose_key.d) and Ollama (search_ask.d/ollama.py): a tap, a long press, the selected text, the words that are said. Then what each was asked
 # is read. The network as in jose_key.sh. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
@@ -42,7 +42,8 @@ cp tests/shell/jose_key.d/probe.qml "$tmp/cfg/shell.qml"
 
 mkdir -p "$tmp/clip" "$tmp/bin"
 cp tests/shell/jose_key.d/wl-paste "$tmp/bin/"
-printf '{"version": 1}' >"$tmp/config/grassfield.json"
+# Beside a text that was just selected she has a capsule, not her panel: tests/shell/jose_beside.sh.
+printf '{"version": 1, "jose": {"atText": false}}' >"$tmp/config/grassfield.json"
 
 proxy=18945 elsewhere=18946
 python3 -I tests/shell/search_ask.d/ollama.py "$tmp/seen" "$proxy" "$elsewhere" $lo >"$tmp/ready" 2>"$tmp/server.err" &

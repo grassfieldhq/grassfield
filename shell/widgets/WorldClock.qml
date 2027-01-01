@@ -151,8 +151,8 @@ Singleton {
             return;
         for (const zone of Logic.due(root.shown, root.readings, Date.now(), Tokens.worldClockWeatherRefreshMs)) {
             const point = TimeOfDay.reference(zone, tables.z1970, tables.ztab, tables.links);
-            const args = point ? Weather.fetchArgs(Logic.reportUrl(root.baseUrl, point), Tokens.worldClockWeatherFetchSeconds, Tokens.worldClockWeatherMaxBytes) : null;
-            if (args === null)
+            const url = point ? Logic.reportUrl(root.baseUrl, point) : "";
+            if (Weather.fetchArgs(url, Tokens.worldClockWeatherFetchSeconds, Tokens.worldClockWeatherMaxBytes) === null)
                 continue;
             root.fetching = zone;
             root.fetchCount++;
@@ -161,10 +161,9 @@ Singleton {
             root.gotOut = false;
             root.gotExit = false;
             fetchProc.didStart = false;
-            fetchProc.command = args;
             fetchTimeout.interval = 2 * Tokens.worldClockWeatherFetchSeconds * 1000;
             fetchTimeout.restart();
-            fetchProc.running = true;
+            fetchProc.ask(url, Tokens.worldClockWeatherFetchSeconds, Tokens.worldClockWeatherMaxBytes);
             return;
         }
     }
@@ -188,7 +187,7 @@ Singleton {
         Qt.callLater(root.fetchNext);
     }
 
-    Process {
+    PlaceFetch {
         id: fetchProc
         // Set by started: a run that ends without it never started (curl missing).
         property bool didStart: false

@@ -32,6 +32,9 @@
 
 namespace wire = grassfield::apps::glancewire;
 
+// More than José cites at once (MOST, shell/search/Passages.js).
+constexpr int kMaxPassage = 2000;
+
 #ifndef GRASSFIELD_PREVIEW_QML_DIR
 #define GRASSFIELD_PREVIEW_QML_DIR "/usr/share/grassfield/preview/qml"
 #endif
@@ -123,6 +126,10 @@ int main(int argc, char *argv[])
     PreviewApp backend(args.paths, args.errors, glance, browsing ? 0 : qMax(0, parser.value(startOption).toInt()), browsing, nullptr, away);
     backend.setRefusal(args.refusal, args.refused);
     backend.setStartPage(qMax(0, parser.value(pageOption).toInt()));
+    // The passage José cites: it opens there (docs/specs/jose.md section 10). In the environment, which only this account reads, where a command line is everybody's; what this program starts does not get it.
+    if (!glance)
+        backend.setPassage(qEnvironmentVariable("GRASSFIELD_PREVIEW_PASSAGE").left(kMaxPassage));
+    qunsetenv("GRASSFIELD_PREVIEW_PASSAGE");
     const preview::BrowseKinds browseKinds = glance ? preview::BrowseKinds::Everything : preview::BrowseKinds::ImagesOnly;
 
     QQmlApplicationEngine engine;

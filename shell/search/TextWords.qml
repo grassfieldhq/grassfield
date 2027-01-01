@@ -31,6 +31,6 @@ QtObject {
 
     // What is done to the text, on its button and above its answer.
     function title(what: string, to: string): string {
-        return ({summarize: qsTr("Summarize"), improve: qsTr("Improve"), translate: qsTr("Translate to %1", "a language").arg(root.languageName(to)), explain: qsTr("Explain")})[what];
+        return ({summarize: qsTr("Summarize"), improve: qsTr("Improve"), correct: qsTr("Correct", "a button: corrects the mistakes of a text"), soften: qsTr("Softer", "a button: says a text in a warmer and more polite way"), translate: qsTr("Translate to %1", "a language").arg(root.languageName(to)), explain: qsTr("Explain")})[what];
     }
 }

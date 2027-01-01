@@ -26,11 +26,11 @@ Scope {
     readonly property var words: ({
             reading: qsTr("Reading the file…"),
             all: qsTr("The whole file goes with the question:"),
-            some: qsTr("Goes with the question, chosen among %1 passages:", "above the passages of a file that are put to a model with the question"),
+            some: qsTr("Goes with the question, chosen among %1 passages:", "above the passages of a file that go with the question"),
             start: qsTr("The file has none of these words. Its start goes with the question:"),
             part: qsTr("Only the start of this file was read."),
             cited: qsTr("What the answer cites:", "above passages of a file"),
-            uncited: qsTr("The answer cites nothing. What the model was given:", "above passages of a file"),
+            uncited: qsTr("The answer cites nothing. What José was given:", "above passages of a file"),
             page: qsTr("%1 · Page %2", "above a passage of a file: its number, and its page"),
             line: qsTr("%1 · Line %2", "above a passage of a file: its number, and its first line"),
             password: qsTr("This file is protected by a password."),
@@ -77,7 +77,9 @@ Scope {
     function quotes(from: var, numbers: var): var {
         return from.passages.map((p, i) => ({
                     head: p.own ? (i + 1) + " · " + p.own.from : p.page > 0 ? root.words.page.arg(i + 1).arg(p.page) : p.line > 0 ? root.words.line.arg(i + 1).arg(p.line) : String(i + 1),
-                    text: p.text
+                    text: p.text,
+                    page: p.page,
+                    line: p.line
                 })).filter((q, i) => numbers === null || numbers.indexOf(i + 1) >= 0);
     }
 

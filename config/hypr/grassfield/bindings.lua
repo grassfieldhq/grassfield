@@ -427,7 +427,7 @@ bind("SUPER + ALT + RETURN", "Show or hide the drop-down terminal", hl.dsp.exec_
 
 -- Shell surfaces (handled by grassfield-shell IPC targets)
 bind("SUPER + SPACE", "Search", shell("search", "toggle"))
--- José (Q-182; ADR-0123 D-5, docs/specs/jose.md section 6): a tap opens or folds his panel; held, it opens the microphone of the dictation tool, and
+-- José (Q-182; ADR-0123 D-5, docs/specs/jose.md section 6): a tap opens or folds her panel; held, it opens the microphone of the dictation tool, and
 -- letting go closes it. Hyprland runs a release bind only with the very modifiers it names, so a hold ends with the release of any key of the
 -- chord: Super let go first would otherwise leave the microphone open. The shell ends a hold by itself too (Voice.qml). `qs ipc` calls can arrive in
 -- any order, so without the event dispatcher the key only opens and folds.

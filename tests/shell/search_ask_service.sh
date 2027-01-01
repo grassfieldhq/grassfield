@@ -58,7 +58,9 @@ json.dump({"told": {"--help": " ".join(claude), "auth status": json.dumps({"logg
                   "give it a tool": {"events": [{**init, "tools": ["Read"]}, words("x"), done]}}}, open(tmp + "/bin/says-claude", "w", encoding="utf-8"))
 PY
 : >"$tmp/bin/got"
-echo '{"version": 1, "search": {"askServices": {"codex": true}}}' >"$tmp/config/grassfield.json"
+# What José was told to keep never goes to a service (ADR-0127 D-5): what the agents got is read whole below.
+echo '{"v":1,"items":[{"id":1,"text":"My sister is called Zqawa","at":1}]}' >"$tmp/state/jose-kept.json"
+echo '{"version": 1, "jose": {"answersWith": "codex"}}' >"$tmp/config/grassfield.json"
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS HOME="$tmp/home" \
   GRASSFIELD_DEV=1 GRASSFIELD_ASK_AGENT="$tmp/grassfield-ask" GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" GRASSFIELD_LANG=en \
   GRASSFIELD_TRANSLATIONS_DIR="$root/.dev/translations" QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
@@ -69,7 +71,7 @@ check grep -q "search-ask-service: PASS" "$tmp/out"
 grep -q "search-ask-service: PASS" "$tmp/out" || tail -n 20 "$tmp/out"
 got() { python3 -I - "$tmp/bin/got" "$1"; }
 desc="2 the agent is asked how it is once it is on, not before"
-check bash -c 'grep -q "ask: claude: found" "$1" && [[ $(grep -c "auth" "$2") -ge 1 ]] && awk "/ask: claude: found/{f=NR} /ask: claude: ready/{r=NR} END{exit !(f && r > f)}" "$1"' - "$tmp/out" "$tmp/bin/got"
+check bash -c 'grep -q "ask: claude: found" "$1" && [[ $(grep -c "auth" "$2") -ge 1 ]] && awk "/ask: claude: found/&&!f{f=NR} /ask: claude: ready/&&!r{r=NR} END{exit !(f && r > f)}" "$1"' - "$tmp/out" "$tmp/bin/got"
 desc="3 the questions of the rows that were chosen, on standard input only"
 check got questions <<'PY'
 import json, re, sys
@@ -79,17 +81,17 @@ ABOUT = ABOUT.replace("<text>\n", "<text>\nSome selected words").replace("The re
 got = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 sent = [g["text"] for g in got if "text" in g]
 # What José's request for actions holds: the closed list, the sentence and nothing of this computer.
-says = [t for t in sent if "The request: dark mode and show my downloads" in t]
+says = [t for t in sent if "The request: get everything dark and show my downloads" in t]
 if len(says) != 1 or not says[0].startswith("\nYou turn") or "\n- folder, " not in says[0] or re.search("/home|zqx|menus:", says[0]):
     sys.exit("the request for actions: %r" % says)
 sent = ["\nSAY" if t in says else t for t in sent]
 want = ["\n" + t for t in ("why is it blue?", "first line\nthe rest of it", ABOUT, "slow one", "slow one", "slow one", "limit me", "SAY", "give it a tool", "and now?")]
-if sent != want or [g["name"] for g in got if "text" in g] != ["claude"] * 9 + ["codex"] or any(w.strip()[:60] in " ".join(g["args"]) for g in got for w in want + ["dark mode and show my downloads"]):
+if sent != want or [g["name"] for g in got if "text" in g] != ["claude"] * 9 + ["codex"] or any(w.strip()[:60] in " ".join(g["args"]) for g in got for w in want + ["get everything dark and show my downloads"]):
     sys.exit("got: %r" % sent)
 PY
 desc="4 no agent is left"
 left=$(pgrep -f "^/usr/bin/python3 -I $tmp/bin/c" || true)
 check test -z "$left"
 desc="5 nothing of a question is in the shell's log"
-check bash -c '! grep -E "why is it blue|slow one|limit me|give it a tool|and now" "$1"' - "$tmp/out"
+check bash -c '! grep -E "why is it blue|slow one|limit me|give it a tool|and now|Zqawa" "$1"' - "$tmp/out"
 exit $fail

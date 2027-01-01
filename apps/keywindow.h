@@ -6,6 +6,7 @@
 //
 //   $GRASSFIELD_STATE_HOME/keywindow.json (a dev session) or $XDG_RUNTIME_DIR/grassfield/keywindow.json
 //   {"v":1,"pid":1234,"appId":"org.grassfield.Settings"}   (pid 0 while Hyprland's window data does not have it: the app id)
+//   and "jose":"pink", the colour of her headscarf, while José comes beside a selected text (ADR-0127 D-7): Appearance.joseBeside
 //
 // (shell/services/KeyWindow.qml; the format and the rule in shell/services/KeyWindowFile.js). KeyWindow holds the app's last
 // focused window key (Appearance.heldKeyWindow, read by Appearance.looksKey) while the app has no focused window and the file
@@ -26,6 +27,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QQmlApplicationEngine>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
@@ -59,6 +61,15 @@ inline bool keyWindowNames(const QByteArray &json, qint64 pid, const QString &ap
         return filePid == pid;
     const QString fileAppId = o.value(QStringLiteral("appId")).toString();
     return !fileAppId.isEmpty() && fileAppId == appId;
+}
+
+// The colour of José's headscarf while she comes beside a selected text, "" while she does not: one short word, nothing else.
+inline QString joseBeside(const QByteArray &json)
+{
+    const QJsonObject o = QJsonDocument::fromJson(json).object();
+    static const QRegularExpression word(QStringLiteral("^[a-z]{1,16}$"));
+    const QString scarf = o.value(QStringLiteral("jose")).toString();
+    return o.value(QStringLiteral("v")).toInt() == 1 && word.match(scarf).hasMatch() ? scarf : QString();
 }
 
 // The window that keeps its key look: the last focused one while none is focused and the shell names this client.
@@ -124,15 +135,19 @@ private:
     {
         ++m_reads;
         bool named = false;
+        QString jose;
         if (!m_path.isEmpty()) {
             QFile f(m_path);
             if (f.open(QIODevice::ReadOnly)) {
-                named = keyWindowNames(f.read(4096), QCoreApplication::applicationPid(), QGuiApplication::desktopFileName());
+                const QByteArray said = f.read(4096);
+                named = keyWindowNames(said, QCoreApplication::applicationPid(), QGuiApplication::desktopFileName());
+                jose = joseBeside(said);
                 if (!m_watcher.files().contains(m_path))
                     m_watcher.addPath(m_path);
             }
         }
         m_named = named;
+        m_jose = jose;
         // Named nobody (or another client) while unfocused: the last window is no longer the key one, and never becomes it
         // again by a later file alone (another process of the same app id, a stale window).
         if (!named && !QGuiApplication::focusWindow())
@@ -145,6 +160,10 @@ private:
         QWindow *held = heldKeyWindow(QGuiApplication::focusWindow(), m_last.data(), m_named);
         if (!m_appearance && m_engine && !m_engine->rootObjects().isEmpty())
             m_appearance = m_engine->singletonInstance<QObject *>("Grassfield.Ui", "Appearance");
+        if (m_appearance && m_jose != m_josePushed) {
+            m_josePushed = m_jose;
+            m_appearance->setProperty("joseBeside", m_jose);
+        }
         if (!m_appearance || held == m_pushed)
             return;
         m_pushed = held;
@@ -157,6 +176,8 @@ private:
     QPointer<QWindow> m_last;
     QPointer<QObject> m_appearance;
     QPointer<QWindow> m_pushed;
+    QString m_jose;
+    QString m_josePushed;
     bool m_named = false;
     int m_reads = 0;
 };

@@ -42,6 +42,7 @@ class PreviewApp : public QObject
     Q_PROPERTY(int startIndex READ startIndex NOTIFY filesChanged)
     // --page: the page the opened document shows first, from 1; 0 without it.
     Q_PROPERTY(int startPage READ startPage CONSTANT)
+    Q_PROPERTY(QString passage READ passage CONSTANT)
     // Starts as the opened file alone; the folder is listed in a worker thread and replaces it when done.
     Q_PROPERTY(QVariantList files READ files NOTIFY filesChanged)
     // The folder is still being listed (the arrows and "n of N" wait for it).
@@ -116,6 +117,8 @@ public:
     int startIndex() const { return m_startIndex; }
     int startPage() const { return m_startPage; }
     void setStartPage(int page) { m_startPage = page; } // before any QML
+    QString passage() const { return m_passage; }
+    void setPassage(const QString &text) { m_passage = text; } // before any QML
     // [{path, name, url, kind, token, icon}]
     QVariantList files() const { return m_files; }
     QStringList errors() const { return m_errors; }
@@ -245,9 +248,11 @@ public:
     // File > Open With…: the session's application panel, through the portal. File > Show in Files: selected in its folder.
     Q_INVOKABLE void openWith(int index);
     Q_INVOKABLE void showInFiles(int index);
-    // Edit > Ask José… (apps/shellcall.h): about `selected`, else about the file, when he can read it.
+    // Edit > Ask José… (apps/shellcall.h): about `selected`, else about the file, when she can read it.
     Q_INVOKABLE bool joseReads(int index) const;
     Q_INVOKABLE void askJose(int index, const QString &selected);
+    // A button of José's capsule beside the selection (ADR-0127 D-7).
+    Q_INVOKABLE void askJoseBeside(const QString &what, const QString &selected, double x, double y, double top, bool writes) const;
     // File > Send with LocalSend…: as Files' Share, there while LocalSend is installed.
     Q_INVOKABLE bool localSendAvailable() const;
     Q_INVOKABLE void sendWithLocalSend(int index);
@@ -336,6 +341,7 @@ private:
     bool m_browsing = false;
     int m_startIndex = 0;
     int m_startPage = 0;
+    QString m_passage;
     QString m_firstPath;
     QString m_shown; // the item Glance shows (look())
     QThreadPool m_itemsPool;

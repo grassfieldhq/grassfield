@@ -75,9 +75,9 @@ UI = Path("ui/Grassfield/Ui/qmldir")
 
 
 def shared(paths, qmldir):
-    """The files of the shell that have the name of a type of Grassfield.Ui."""
+    """The files of the shell that have the name of a type of Grassfield.Ui, or of a script that it gives a name to: both are read before a folder's."""
     names = {words[1] if words[0] in ("singleton", "internal") else words[0]
-             for words in (line.split() for line in qmldir.splitlines()) if len(words) >= 2 and words[-1].endswith(".qml")}
+             for words in (line.split() for line in qmldir.splitlines()) if len(words) >= 2 and words[-1].endswith((".qml", ".js"))}
     assert "Tokens" in names or len(names) < 5, "no type read in " + str(UI)
     return sorted(str(path) for path in paths if path.stem in names)
 
@@ -138,8 +138,8 @@ def selftest():
     assert ordered(own, True) == "import qs.platform\nimport qs.services\nimport QtQuick\nItem {}\n"
     alone = "import QtQuick\nimport \"A.js\" as A\nItem {}\n"
     assert ordered(alone, True) == alone
-    ui = "module X\nsingleton Mode 1.0 Mode.qml\nPushButton 1.0 PushButton.qml\ninternal Rim Rim.qml\nclassname Plug\n"
-    assert shared([Path("shell/a/Mode.qml"), Path("shell/a/Rim.qml"), Path("shell/a/Plug.qml"), Path("shell/a/Push.qml")], ui) == ["shell/a/Mode.qml", "shell/a/Rim.qml"]
+    ui = "module X\nsingleton Mode 1.0 Mode.qml\nPushButton 1.0 PushButton.qml\ninternal Rim Rim.qml\nArt 1.0 Art.js\nclassname Plug\n"
+    assert shared([Path("shell/a/Mode.qml"), Path("shell/a/Rim.qml"), Path("shell/a/Plug.qml"), Path("shell/a/Push.qml"), Path("shell/a/Art.qml")], ui) == ["shell/a/Art.qml", "shell/a/Mode.qml", "shell/a/Rim.qml"]
     with tempfile.TemporaryDirectory() as tmp:
         shell, lib = Path(tmp, "shell"), Path(tmp, "lib")
         for name, text in {"shell/dock/Dock.qml": "import qs.services\nimport Quick\nimport Named as N\nItem {}\n", "shell/services/Mode.qml": "", "shell/services/Mine.qml": "",

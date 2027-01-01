@@ -28,6 +28,7 @@ TOUCH = {"pixelate"}  # a checkerboard: its squares meet on purpose when the ink
 WHITES = ((400, .85), (600, .55))
 R = 14  # pixels per unit
 S = load()
+SMALL = {n: s for n, s in load(16).items() if s["src"] != S[n]["src"]}  # those with a drawing of their own for 16 px
 
 
 def flat(contour):
@@ -69,8 +70,8 @@ def narrow(contours, limit):
     return count(ink, .1 * R * R) != count(grown, .02 * R * R)
 
 
-def check(name):
-    s, out = S[name], []
+def check(job):
+    name, s, out = *job, []
     outline = lambda weight, form: list(un([p for _, p in layers(s, weight, form)]).contours)
     if name not in SIGNS and not s.get("mod"):  # a symbol with a slash or a badge keeps the place of the one it marks
         p = np.array([q for c in outline(400, "line") for q in flat(c)])
@@ -90,7 +91,8 @@ def check(name):
 
 if __name__ == "__main__":
     asked = sys.argv[1:] or list(S)
+    jobs = [(n, S[n]) for n in asked] + [(n, SMALL[n]) for n in asked if n in SMALL]
     with Pool() as pool:
-        found = [line for lines in pool.imap(check, asked, chunksize=8) for line in lines]
+        found = [line for lines in pool.imap(check, jobs, chunksize=8) for line in lines]
     print("\n".join(found) or f"glyphs: {len(asked)} symbols, all within the limits")
     sys.exit(1 if found else 0)

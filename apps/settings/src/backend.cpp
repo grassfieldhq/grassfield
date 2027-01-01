@@ -770,6 +770,29 @@ void Backend::askShellForServices(const QString &tag)
           grassfield::apps::runmode::kShellIpcMs, Track::None, env);
 }
 
+void Backend::askShellForKept(const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("jose"), QStringLiteral("kept")}, tag,
+          grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+void Backend::askShellToForget(const QString &which, const QString &tag)
+{
+    static const QRegularExpression known(QStringLiteral("\\A(?:all|[1-9][0-9]{0,9})\\z"));
+    if (!known.match(which).hasMatch())
+        return;
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("jose"), QStringLiteral("forget"), which}, tag,
+          grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
 void Backend::askShellAirplane(bool on, const QString &tag)
 {
     QProcessEnvironment env;

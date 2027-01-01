@@ -8,7 +8,7 @@ import qs.notifications
 import qs.search
 import qs.services
 
-// "Look Through My Things" on the REAL Jose, his panel, Affairs and curl, against stand-ins for Ollama and busctl (tests/shell/jose_affairs.sh). Prints
+// "Look Through My Things" on the REAL Jose, her panel, Affairs and curl, against stand-ins for Ollama and busctl (tests/shell/jose_affairs.sh). Prints
 // "jose-affairs: PASS" or the failures.
 ShellRoot {
     id: root
@@ -116,7 +116,7 @@ ShellRoot {
         Notifications.setHistory([note("Bank", "Your card was paid", "12 €"), note("Vault", "Secret", "of the plumber")]);
         Jose.show();
         when("the model", () => Jose.able, () => {
-            check("nothing is looked through as shipped", !Jose.looksThrough && !named("joseLookThrough").visible);
+            check("nothing is looked through as shipped", !Jose.looksThrough && !Jose.gives.some(g => g.id === "affairs"));
             Jose.lookThrough();
             check("not even when it is asked for", Jose.given === null);
             on(["memos", "messages", "notifications"]);
@@ -125,19 +125,19 @@ ShellRoot {
     }
 
     function all(): void {
-        check("offered then, and it says what", named("joseLookThrough").visible);
-        named("joseLookThrough").clicked();
-        check("said while it reads: " + named("joseGiven").visible, Jose.reading && Jose.ofAffairs && !named("joseLookThrough").visible);
+        check("offered then, and it says what", Jose.gives.some(g => g.id === "affairs"));
+        Jose.give("affairs");
+        check("said while it reads: " + named("joseGiven").visible, Jose.reading && Jose.ofAffairs && !Jose.gives.some(g => g.id === "affairs"));
         named("joseField").text = "too early";
         Jose.placeSince = 0;
         Jose.submit();
         check("nothing is asked before", Jose.last === null);
         named("joseField").text = "";
         when("what is there", () => !Jose.reading, () => {
-            check("for this computer alone: " + JSON.stringify(Jose.choices), Jose.given.kind === "own" && Jose.choices.length === 1 && Jose.to === "");
+            check("for this computer alone: " + Jose.to, Jose.given.kind === "own" && Jose.able && Jose.to === "");
             check("nothing goes without a question: " + Jose.chosenTitle, Jose.given.start === "Memos, Messages, Notifications" && Jose.commands.length === 0 && Jose.chosen.passages.length === 0 && named("joseGivenNote").text.startsWith("Type a question: what they say"));
             named("joseField").text = "when is the concert";
-            check("nor when none has its words: " + named("joseGivenNote").text, named("joseGivenNote").text === "None of them has these words." && !named("joseAsk").enabled);
+            check("nor when none has its words: " + named("joseGivenNote").text, named("joseGivenNote").text === "None of them has these words." && !Jose.sends);
             Jose.placeSince = 0;
             Jose.submit();
             check("asked all the same, it stays", Jose.last === null && Jose.draft === "when is the concert");

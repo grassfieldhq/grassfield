@@ -517,7 +517,7 @@ Scope {
         model: root.localModel.model
         place: root.localPlace
         reader: root.localModel.reader
-        readerPlace: Models.placeOf(reader)
+        readerPlace: root.localPlace
         query: root.query
         title: texts.title
         onLeft: root.hide()
@@ -621,19 +621,19 @@ Scope {
         return {kind: "text", key: "text", title: t.text === "" ? name : qsTr("%1: %2", "a command, then the text it is done to").arg(name).arg(t.text), subtitle: localPlace, glyph: texts.glyphs[t.what], what: t.what, to: t.to, text: t.text};
     }
 
-    // The rows that ask (ADR-0094): what is sent, word for word, and where it goes. `service`: an AskService, null for the model of this computer.
-    function mkAsk(text: string, service: var): var {
-        const id = service?.service.id ?? "";
-        return {kind: "ask", key: id === "" ? "ask" : "ask:" + id, to: id, title: text.replace(/\s+/g, " "), text: text, subtitle: service ? Models.servicePlace(service.service) : localPlace, glyph: "lightbulb"};
+    // The row that asks (ADR-0094): what is sent, word for word, and whether it leaves this computer. José answers, and Settings says who that is (Q-193).
+    function mkAsk(text: string): var {
+        const to = Models.goes("typed");
+        return {kind: "ask", key: "ask", to: to, title: text.replace(/\s+/g, " "), text: text, subtitle: josesPlace?.goesOut(text) === true ? Models.servicePlace : Models.placeOf(to), glyph: "jose"};
     }
 
-    // The rows that turn a sentence into actions, none when it is no request or nothing is offered for it (Say.js): the model of this computer, else each service the person turned on.
+    // The row that turns a sentence into actions, null when it is no request, or when the one that answers is not offered them (Say.js).
     function mkSay(sentence: string): var {
         const asked = SayJs.asked(sentence);
-        const row = (id, place) => ({kind: "say", key: id === "" ? "say" : "say:" + id, to: id, title: asked, subtitle: qsTr("%1. Shows the actions", "%1: On this computer, with a model's name; what the row does: nothing runs yet").arg(place), glyph: "list"});
-        if (asked === "")
-            return [];
-        return SayJs.passed(localModel.model) ? [row("", localPlace)] : askServices.filter(s => s.ready && SayJs.serviceOffered(s.service.id)).map(s => row(s.service.id, Models.servicePlace(s.service)));
+        const to = Models.goes("typed");
+        if (asked === "" || !Models.answers || !(to !== "" ? SayJs.serviceOffered(to) : SayJs.passed(localModel.model)))
+            return null;
+        return {kind: "say", key: "say", to: to, title: asked, subtitle: qsTr("%1. Shows the actions", "%1: On this computer, or Over the internet; what the row does: nothing runs yet").arg(Models.placeOf(to)), glyph: "jose"};
     }
 
     // The panel's width: less than the token on a narrow display (SearchPanel.qml).
@@ -881,12 +881,12 @@ Scope {
         // Say, then Ask, always last: a chip narrows to results, and a sentence is none.
         const sentence = askable && filter === "" ? Ask.question(query) : "";
         // What it sets are commands. A sentence that is a command already needs no model to become one.
-        const local = localModel.model !== "";
-        const said = showCommands && diagnosis === null && text === null && countdown === null ? mkSay(sentence) : [];
-        if (said.length > 0)
-            g.push({id: "say", title: qsTr("Tell José", "the results' group whose row turns a sentence into actions; José is the name of the system's AI"), items: said});
-        if (sentence !== "")
-            g.push({id: "ask", title: qsTr("Ask José", "the results' group whose row asks a model; José is the name of the system's AI"), items: (text !== null && text.text !== "" ? [mkText(text)] : []).concat(local ? [mkAsk(sentence, null)] : [], askServices.filter(s => s.ready).map(s => mkAsk(sentence, s)))});
+        const said = showCommands && diagnosis === null && text === null && countdown === null ? mkSay(sentence) : null;
+        if (said !== null)
+            g.push({id: "say", title: qsTr("Tell José", "the results' group whose row turns a sentence into actions; José is the name of the system's AI"), items: [said]});
+        const asks = (sentence !== "" && text !== null && text.text !== "" ? [mkText(text)] : []).concat(sentence !== "" && Models.answers ? [mkAsk(sentence)] : []);
+        if (asks.length > 0)
+            g.push({id: "ask", title: qsTr("Ask José", "the results' group whose row asks a model; José is the name of the system's AI"), items: asks});
 
         const flat = [];
         const rowList = [];
@@ -1259,9 +1259,13 @@ Scope {
 
     // ---- activation ----------------------------------------------------------------------
 
-    // The Ask and Say rows open José with their text (ADR-0123 D-1; shell.qml wires it: he is another feature). `to`: the service it goes to, "" for the model of this
+    // The Ask and Say rows open José with their text (ADR-0123 D-1; shell.qml wires it: she is another feature). `to`: the service it goes to, "" for the model of this
     // computer; `act`: the actions of the sentence are wanted. `by`: the way the row said; `whole`: it showed all of the text.
     signal jose(text: string, to: string, act: bool, by: string, whole: bool)
+    // José's answer in the view beside the results (shell/jose/InSearch.qml, which knows her: this module does not): {ask(text, to, by), false when it is for her panel; act(id of a button); answer, what
+    // draws it; goesOut(text), whether a rule of hers answers it from the internet}. Null: every question goes to her panel.
+    property var josesPlace: null
+    readonly property string josesLevel: "jose"
 
     function toJose(text: string, to: string, act: bool): void {
         if (SessionState.refuses("search"))
@@ -1407,7 +1411,9 @@ Scope {
                 askAbout();
             return;
         case "ask":
-            toJose(item.text, item.to, false);
+            // Read whole in its row, it is answered here; else it waits in her field.
+            if (clipboardView || !whole(item.text) || josesPlace?.ask(item.text, item.to, toldBy) !== true)
+                toJose(item.text, item.to, false);
             return;
         case "text":
             if (item.text === "")
@@ -1735,8 +1741,7 @@ Scope {
 
     // The view `id` says `words` now. `opened`: it was another one before.
     function notePlace(id: string, words: var, opened: bool): void {
-        const places = [localPlace, Models.placeOf(localModel.reader)];
-        const says = words.some(w => typeof w === "string" && places.some(p => w.includes(p)));
+        const says = words.some(w => typeof w === "string" && w.includes(localPlace));
         if (says || opened)
             viewsBy[id] = says ? localModel.by : undefined;
     }
@@ -1821,6 +1826,12 @@ Scope {
         case "paste":
             copyDetail(true);
             return;
+        }
+        if (detail.id === josesLevel) {
+            josesPlace?.act(id);
+            return;
+        }
+        switch (id) {
         case "stop":
             asker.stop();
             return;
@@ -1851,7 +1862,7 @@ Scope {
         const file = askingFile;
         const text = file ? fileAbout.typed : about.typed;
         const from = fileAbout.chosen;
-        if (readFirst(text, () => file ? fileAbout.ask(text, from) : about.ask(text), !file && about.pictured))
+        if (readFirst(text, () => file ? fileAbout.ask(text, from) : about.ask(text)))
             return;
         if (file)
             fileAbout.action("ask");
@@ -1866,9 +1877,9 @@ Scope {
             return true;
         }
         if (detail.id === about.answerId)
-            return readFirst(about.question, () => about.ask(about.question), about.pictured);
+            return readFirst(about.question, () => about.ask(about.question));
         if (detail.id === fileAbout.answerId)
-            return readFirst(fileAbout.question, () => fileAbout.ask(fileAbout.question, fileAbout.given), false);
+            return readFirst(fileAbout.question, () => fileAbout.ask(fileAbout.question, fileAbout.given));
         return false;
     }
 
@@ -1953,20 +1964,16 @@ Scope {
     // The text that waits for Send, and what Send does.
     property string askedText: ""
     property var askedThen: null
-    // The text that waits for Send is about a picture.
-    property bool askedPictured: false
 
     function dropQuestion(): void {
         asker.drop();
     }
 
     // `text` through another program than Ollama, when its row does not show it whole: shown whole first, with Send, which does `then`. False: nothing to show.
-    // `pictured`: it goes to the model that reads pictures.
-    function readFirst(text: string, then: var, pictured: bool): bool {
+    function readFirst(text: string, then: var): bool {
         if (localModel.by === "" || text === "" || whole(text) || SessionState.refuses("search"))
             return false;
         dropQuestion();
-        askedPictured = pictured;
         if (!openDetail({
             id: "ask",
             title: qsTr("Read It Before It Leaves"),
@@ -1983,7 +1990,7 @@ Scope {
     }
 
     function unsent(): string {
-        return Models.unsent(null, askedPictured ? localModel.reader : localModel.model);
+        return Models.unsent("");
     }
 
     // Puts `request` ({kind, text, quick, room}, Asking.qml) to the model of this computer; its answer goes to the open level `level`, and ends with it: `shown` as it comes, `ended` once.
@@ -2006,7 +2013,7 @@ Scope {
         updateDetail(level, {
             text: text,
             state: (why === "done" || why === "long") && text !== "" || why === "stopped" ? "done" : "failed",
-            message: Models.endText(why, text === "", place ?? localPlace) || qsTr("A model can be wrong.", "under a whole answer"),
+            message: Models.endText(why, text === "", place ?? localPlace) || qsTr("José can be wrong.", "under a whole answer"),
             actions: actions
         });
     }

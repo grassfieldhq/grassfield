@@ -7,7 +7,7 @@ import qs.jose
 import qs.search
 import qs.services
 
-// "Ask José…" from an app, on the REAL Jose, his panel, FileText and curl, against stand-ins for Ollama, the confined reader, wl-paste and wl-copy (tests/shell/jose_apps.sh). Prints
+// "Ask José…" from an app, on the REAL Jose, her panel, FileText and curl, against stand-ins for Ollama, the confined reader, wl-paste and wl-copy (tests/shell/jose_apps.sh). Prints
 // "jose-apps: PASS" or the failures.
 ShellRoot {
     id: root
@@ -262,7 +262,7 @@ ShellRoot {
         Jose.askSelected();
         Jose.frontAppId = "org.grassfield.Memos";
         when("the memo", () => Jose.given !== null, () => {
-            check("a memo is the person’s own, for this computer alone", Jose.given.kind === "own" && Jose.able && Jose.choices.length === 1 && Jose.to === "");
+            check("a memo is the person’s own, for this computer alone", Jose.given.kind === "own" && Jose.able && Jose.to === "" && Jose.place === "");
             Popups.close();
             Jose.given = null;
             Jose.askSelected();
@@ -302,7 +302,7 @@ ShellRoot {
     }
 
     function passedOn(): void {
-        check("and nowhere when the port is another program’s: " + named("joseGivenNote").text, !Jose.able && named("joseGivenNote").text.startsWith("A memo or a message goes only"));
+        check("and nowhere when the port is another program’s: " + named("joseGivenNote").text, !Jose.able && named("joseGivenNote").text.startsWith("A memo or a message stays on this computer, where José can’t answer"));
         named("joseField").text = "summarize it";
         Jose.placeSince = 0;
         Jose.ask();

@@ -272,7 +272,7 @@ selection").
       item itself, as Return does in the window, never its copy.
     - The Glance window takes the focus. Blocked by `GRASSFIELD_FILES_NO_LAUNCH=1` like every launch. A missing binary, or a Glance that
       stops by itself, is said in the banner (R-6.13.3).
-    Ask José… (ADR-0123 D-7), in the menu of one file and in File, opens José's panel with it, when he can read it (PDF, .docx, .odt, a text; `docs/specs/jose.md` section 7).
+    Ask José… (ADR-0123 D-7), in the menu of one file and in File, opens José's panel with it, when she can read it (PDF, .docx, .odt, a text; `docs/specs/jose.md` section 7).
     Not in the Trash, not in a panel, not for a file that is not on this computer.
 13. F13 Appearance: light/dark and Reduce Motion follow `grassfield.json` (read only, watched); app windows are
     opaque; tokens only (`files.*` group of `ui/tokens/tokens.json`). Error banners use the destructive colour.

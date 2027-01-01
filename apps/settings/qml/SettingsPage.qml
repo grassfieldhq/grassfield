@@ -33,10 +33,10 @@ Flickable {
     readonly property real groupsTop: column.y
 
     // Scrolls just enough for `item`, one of the pane's own, to show whole (a note that says why an action failed); nothing when it
-    // already does.
-    function reveal(item: Item): void {
+    // already does. `below`: what hangs under it (Here).
+    function reveal(item: Item, below = 0): void {
         const top = item.mapToItem(root.contentItem, 0, 0).y;
-        const bottom = top + item.height + Tokens.spacingMd;
+        const bottom = top + item.height + below + Tokens.spacingMd;
         if (bottom > root.contentY + root.height)
             root.contentY = Math.max(0, Math.min(root.contentHeight - root.height, bottom - root.height));
         if (top < root.contentY)
@@ -45,15 +45,21 @@ Flickable {
 
     // The row a search asked for (SettingsRow.place): scrolled to and marked for a moment. False when the pane has none of that name to
     // show (a row this computer does not have, or not yet).
-    function showPlace(place: string): bool {
+    // `told`: José leads there (ADR-0127 D-6): she says "Here" beside it until the person has used it, instead of the mark.
+    function showPlace(place: string, told = false): bool {
         const row = root.rowOf(column, place);
+        here.row = null;
         if (row === null)
             return false;
-        root.reveal(row);
+        if (told)
+            here.row = row;
+        root.reveal(row, here.row !== null ? here.plateHeight + Tokens.spacingXs : 0);
         root.followed = row;
         followTimer.restart();
         if (markTimer.row !== null)
             markTimer.row.marked = false;
+        if (told)
+            return true;
         row.marked = true;
         markTimer.row = row;
         markTimer.restart();
@@ -64,6 +70,7 @@ Flickable {
     // scrolls, or for a few seconds.
     property SettingsRow followed: null
     onContentHeightChanged: {
+        Qt.callLater(here.follow);
         if (root.followed !== null)
             Qt.callLater(root.follow);
     }
@@ -71,7 +78,7 @@ Flickable {
 
     function follow(): void {
         if (root.followed !== null)
-            root.reveal(root.followed);
+            root.reveal(root.followed, here.row !== null ? here.plateHeight + Tokens.spacingXs : 0);
     }
 
     Timer {
@@ -105,6 +112,15 @@ Flickable {
         }
     }
 
+    Here {
+        id: here
+        objectName: "josesHere"
+        z: 1
+        scarf: root.scarf
+    }
+    // The colour of José's headscarf, from the window.
+    property string scarf: ""
+
     contentWidth: width
     contentHeight: restoreFoot.y + restoreFoot.height + Tokens.settingsContentMargin
     // The way back to the pane's original settings (Main.qml binds it to Restore.js; a pane with none shows nothing).
@@ -125,11 +141,13 @@ Flickable {
         x: column.x
         y: Tokens.settingsContentTop
         width: column.width
-        spacing: Tokens.spacingXs
+        // A mark taller than the heading (José's portrait) sets the line's height: the heading stands at its middle, and both keep their distance.
+        readonly property bool tall: headingMark.visible && headingMark.height > paneHeading.implicitHeight
+        spacing: headingBlock.tall ? Tokens.spacingMd : Tokens.spacingXs
 
         Item {
             width: parent.width
-            height: paneHeading.height
+            height: headingBlock.tall ? headingMark.height : paneHeading.height
 
             Loader {
                 id: headingMark
@@ -143,7 +161,8 @@ Flickable {
             Heading {
                 id: paneHeading
                 objectName: "paneHeading"
-                x: headingMark.visible ? headingMark.width + Tokens.spacingSm : 0
+                x: headingMark.visible ? headingMark.width + (headingBlock.tall ? Tokens.spacingLg : Tokens.spacingSm) : 0
+                anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x
                 role: "page"
                 text: root.heading

@@ -700,7 +700,7 @@ Variants {
                 placeholderText: what
                 accessibleName: what
                 readonly property var hows: ({clipboard: qsTr("Type to search the clipboard history"), naming: qsTr("Return keeps the command under this name, Escape does not"), timing: qsTr("Return keeps this time, Escape does not"),
-                    asking: qsTr("Return puts the question to the model with what is shown beside it"), search: qsTr("Type to search apps, files, calculations and commands")})
+                    asking: qsTr("Return puts the question to José with what is shown beside it"), search: qsTr("Type to search apps, files, calculations and commands")})
                 Accessible.description: hows[win.clipView ? "clipboard" : root.controller.timing ? "timing" : root.controller.naming ? "naming" : root.controller.asking ? "asking" : "search"]
                 focus: true
                 focusRing: false
@@ -1584,6 +1584,8 @@ Variants {
             minHeight: place.beside ? place.h : 0
             maxHeight: place.beside ? Math.max(place.h, win.height * Tokens.searchMaxHeightFraction) : place.h
             level: root.controller.detail
+            answer: detail.level?.id === root.controller.josesLevel ? root.controller.josesPlace?.answer ?? null : null
+            scarf: Settings.joseScarf
             ringed: root.controller.detailAction
             copied: root.controller.detailCopied
             onActionTriggered: id => root.controller.chooseDetailAction(id)

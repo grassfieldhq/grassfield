@@ -308,6 +308,22 @@ Window {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
         }
+
+        // The dedication (Q-195): the same words as on José's own page, a sentence a line.
+        Text {
+            objectName: "aboutDedication"
+            width: parent.width
+            topPadding: Tokens.spacingXs
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
+            textFormat: Text.PlainText
+            text: qsTr("José bears the name of a mother.\nHer face is drawn in her memory.")
+            color: Appearance.colors.textSecondary
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyCaptionSize
+        }
     }
 
     // The processor's full name (FactRow `full`) under its one-line value after the shared delay, kept inside the window;

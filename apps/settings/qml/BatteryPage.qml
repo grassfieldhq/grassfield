@@ -178,6 +178,7 @@ SettingsPage {
         footnote: root.power !== null && root.power.present && root.profiles !== null && root.profiles.length === 0 ? qsTr("Power profiles are not available: the power profiles service is not running.") : ""
 
         SettingsRow {
+            place: "low-power"
             title: qsTr("Low Power Mode")
 
             ComboBox {

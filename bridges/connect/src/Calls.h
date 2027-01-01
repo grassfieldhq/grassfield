@@ -28,6 +28,10 @@ namespace gf::connect {
     // The number to call in what was typed or is in a contact: "+237699123456" for "+237 (6) 99-12.34 56". "" for anything else, the codes that
     // change a line's settings among it ("*21*…#"): a call is all that is placed from here.
     QString dialable(const QString& typed);
+    // Whether what was typed goes with a contact: the start of each of its words, in any order and without its accents, or three digits of the number at least.
+    bool goesWith(const QString& typed, const QString& name, const QString& number);
+    // Whether each word typed is one of its own, whole.
+    bool isNamed(const QString& typed, const QString& name);
 
     class Calls : public QObject {
         Q_OBJECT

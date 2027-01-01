@@ -33,6 +33,7 @@ moc=/usr/lib/qt6/moc
 [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
 "$moc" "${kf_includes[@]}" "$here/src/requesthost.h" -o "$out/moc_portal_requesthost.cpp"
 "$moc" "${kf_includes[@]}" "$here/src/filechooser.h" -o "$out/moc_portal_filechooser.cpp"
+"$moc" "${kf_includes[@]}" "$here/src/choosefile.h" -o "$out/moc_portal_choosefile.cpp"
 "$moc" "${kf_includes[@]}" "$here/src/access.h" -o "$out/moc_portal_access.cpp"
 "$moc" "${kf_includes[@]}" "$here/src/appchooser.h" -o "$out/moc_portal_appchooser.cpp"
 "$moc" "${kf_includes[@]}" "$here/src/printsystem.h" -o "$out/moc_portal_printsystem.cpp"
@@ -41,19 +42,20 @@ moc=/usr/lib/qt6/moc
 defs=()
 sources=("$here/src/requesthost.cpp" "$here/src/filechooser.cpp" "$here/src/access.cpp" "$here/src/appchooser.cpp"
          "$here/src/chooserlogic.cpp" "$here/src/panelstate.cpp" "$here/src/printlogic.cpp" "$here/src/printsystem.cpp"
-         "$here/src/print.cpp" "$here/src/printpreview.cpp" "$here/src/documenttext.cpp" "$out/moc_portal_requesthost.cpp" "$out/moc_portal_filechooser.cpp" "$out/moc_portal_access.cpp"
+         "$here/src/print.cpp" "$here/src/printpreview.cpp" "$here/src/documenttext.cpp" "$here/src/choosefile.cpp" "$out/moc_portal_choosefile.cpp" "$out/moc_portal_requesthost.cpp" "$out/moc_portal_filechooser.cpp" "$out/moc_portal_access.cpp"
          "$out/moc_portal_appchooser.cpp" "$out/moc_portal_printsystem.cpp" "$out/moc_portal_print.cpp")
 target=$out/grassfield-portal
 case $mode in
   --tests)
     # tst_filechooser.cpp declares its fakes in the file itself (its own moc, included at its end).
     "$moc" "$root/tests/unit/portal/tst_filechooser.cpp" -o "$out/tst_filechooser.moc"
+    "$moc" "$root/tests/unit/portal/tst_choosefile.cpp" -o "$out/tst_choosefile.moc"
     "$moc" "$root/tests/unit/portal/tst_access.cpp" -o "$out/tst_access.moc"
     "$moc" "$root/tests/unit/portal/tst_appchooser.cpp" -o "$out/tst_appchooser.moc"
     "$moc" "$root/tests/unit/portal/tst_print.cpp" -o "$out/tst_print.moc"
     sources+=("$root/tests/unit/portal/tst_chooserlogic.cpp" "$root/tests/unit/portal/tst_panelstate.cpp" "$root/tests/unit/portal/tst_filechooser.cpp"
               "$root/tests/unit/portal/tst_access.cpp" "$root/tests/unit/portal/tst_appchooser.cpp" "$root/tests/unit/portal/tst_printlogic.cpp"
-              "$root/tests/unit/portal/tst_print.cpp" "$root/tests/unit/portal/tst_documenttext.cpp")
+              "$root/tests/unit/portal/tst_print.cpp" "$root/tests/unit/portal/tst_documenttext.cpp" "$root/tests/unit/portal/tst_choosefile.cpp")
     target=$out/portal-unit-tests$suffix ;;
   --install-paths) sources+=("$here/src/main.cpp") ;;
   "") sources+=("$here/src/main.cpp"); defs+=("-DGRASSFIELD_FILES_QML_DIR=\"$root/apps/files/qml\"") ;;

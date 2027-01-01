@@ -117,6 +117,8 @@ by itself within 12 s (stability audit ST-C12; `shell/services/ConnectLogic.js`,
 | `page` (`seq`, `device`, `url`) | the page `url` for the browser of that device: http or https, 4,096 characters at most, without a password in it. Answered by `answer`, with `address` for what is not one |
 | `people` (`seq`, `words`) | who can be called: `people` comes back (`seq`, `people`: [`name`, `number`, `phone`], five at most), empty while locked |
 | `call` (`seq`, `phone`: its Bluetooth address, `number`) | places a call; `answer`: empty, or `unknown`, `busy`, `failed`. The service tells the person why |
+| `contacts` (`seq`, `words`) | who can be written to: `contacts` comes back. A contact goes with the words when each of them begins one of its words, in any order and without its accents, or when they are three digits or more of its number |
+| `write` (`seq`, `device`: an identifier of the engine or an iPhone's Bluetooth address, `number`, `text`) | the phone sends this message (ADR-0127 D-8), by the way of `WriteTo`; `answer`: empty once an iPhone took it, `given` once it is on its way to an Android phone, which does not say what became of it, or `unknown` (not connected any more), `invalid`, `failed` (nothing was sent), `unconfirmed` (the phone did not say that it took it: it may have been sent). Refused while locked. The shell sends it for the press of a button and for nothing else |
 | `ask-session` (`seq`, `device`) | asks what is open there: `session` comes, then `answer`; or `answer` alone with `closed`, `busy`, `silent` or `unknown` |
 | `take` (`device`, `id`, `items`) | the items of that session to open here, by their number: an `open` comes for each |
 | `windows` (`id`, `desktops`: `name`, `windows`) | the answer to the service's `windows` |
@@ -126,6 +128,7 @@ by itself within 12 s (stability audit ST-C12; `shell/services/ConnectLogic.js`,
 |---|---|
 | `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`, `session`, `messages`, `browse`); and `callers` (`phone`, `name`, `contacts`: how many people it told of), the phones a call can be placed with now |
 | `people` (`seq`, `people`) | who can be called, for the words of that number |
+| `contacts` (`seq`, `phones`, `more`, `people`: [`name`, `number`, `device`, `phone`]) | who can be written to, five at most, by the phones that give their messages and are connected, over all of them those that have the words whole first; `phones`: how many there are, 0 while locked; `phone`: its name; `more`: others go with the words |
 | `windows` (`id`) | another computer that may ask, asks what is open here |
 | `session` (`device`, `id`, `desktops`: `name`, `items`: `app`, `name`, `title`, `kind`, `host`, `size`, `standing`) | what is open there. `kind`: `app`, `file`, `folder`, `url` (`host`: where that page is). `standing`: `here`, `copy` (the document comes to Downloads), `absent` |
 | `open` (`device`, `id`, `item`, `kind`, `app`, `path`, `url`, `page`, `safe`) | something to open now, that the person chose; `id` is empty and `item` −1 for an offer |

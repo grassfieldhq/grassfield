@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Say and the menus of the application in front, end to end (ADR-0094 D-14; docs/specs/say.md section 5): the real Search and José, his models, the real curl and the
+# Say and the menus of the application in front, end to end (ADR-0094 D-14; docs/specs/say.md section 5): the real Search and José, her models, the real curl and the
 # real MenuBridge, offscreen, against stand-ins for Ollama (search_say.d/ollama.py) and for the menu bridge (search_menu.d/bridge.py). search_say_menu.d/probe.qml
 # says sentences and runs one; then what each stand-in got is read: the menus went to the model only when the closed list had nothing, or a place for the window in
 # front, and one choice reached the application. The model is offered the menus by the owner's decision (Q-187, `Say.MENUS_OFFERED`): a first run with that list empty, in a
@@ -53,11 +53,11 @@ cat >"$tmp/answers.json" <<'J'
   "in the menus: leave the garden": {"command": "File > Quit"},
   "open the letter": {"possible": false, "actions": []},
   "in the menus: open the letter": {"command": "File > Open Recent > secret divorce letter.odt"},
-  "dark mode please": {"possible": true, "actions": [{"action": "appearance", "value": "dark"}]},
+  "at work: dark mode please": {"possible": true, "actions": [{"action": "appearance", "value": "dark"}]},
   "two tabs side by side": {"possible": true, "actions": [{"action": "arrange", "value": "left-right", "app": ""}]},
   "in the menus: two tabs side by side": {"command": "Tabs > Rename Tab"},
-  "this window on the left": {"possible": true, "actions": [{"action": "place", "value": "left", "app": ""}]},
-  "in the menus: this window on the left": {"command": "none"},
+  "at work: this window on the left": {"possible": true, "actions": [{"action": "place", "value": "left", "app": ""}]},
+  "in the menus: at work: this window on the left": {"command": "none"},
   "zqx on the left": {"possible": true, "actions": [{"action": "place", "value": "left", "app": "zqx"}]},
   "never answered in menus": {"possible": false, "actions": []},
   "close the tab": {"possible": false, "actions": []},
@@ -113,10 +113,10 @@ menus = [b for b in bodies if b["prompt"].startswith("The menus:")]
 start = re.search(r"MENU_INSTRUCTIONS = `([^`]*)`", open(sys.argv[2], encoding="utf-8").read()).group(1)
 problems = []
 asked = [b["prompt"].rsplit("The request: ", 1)[1] for b in menus]
-said = ["stop the snails"] * 3 + ["dark and quit", "leave the garden", "open the letter", "two tabs side by side", "this window on the left", "never answered in menus", "rename the tab", "close the tab", "close the tab", "rename the tab"]
+said = ["stop the snails"] * 3 + ["dark and quit", "leave the garden", "open the letter", "two tabs side by side", "at work: this window on the left", "never answered in menus", "rename the tab", "close the tab", "close the tab", "rename the tab"]
 if asked != said:
     problems.append("the sentences asked over the menus: %r" % asked)
-if [b["prompt"] for b in first] != said[:6] + ["dark mode please"] + said[6:8] + ["zqx on the left"] + said[8:] + ["stop the snails"]:
+if [b["prompt"] for b in first] != said[:6] + ["at work: dark mode please"] + said[6:8] + ["zqx on the left"] + said[8:] + ["stop the snails"]:
     problems.append("the sentences: %r" % [b["prompt"] for b in first])
 if re.search("snail mode|divorce|tab", json.dumps([{k: v for k, v in b.items() if k != "prompt"} for b in first]), re.I):
     problems.append("a label is in the first request")

@@ -83,7 +83,7 @@ Scope {
                 empty: qsTr("There is no copied text. Copy a text, then try again."),
                 none: qsTr("What you copied is not a text."),
                 secret: qsTr("What you copied is marked as a password: it is not read."),
-                long: qsTr("The copied text is too long: %1 characters, and a model gets %2 at most.").arg(count(c.text.length)).arg(count(Logic.MAX_TEXT))
+                long: qsTr("The copied text is too long: %1 characters, and José reads %2 at most.").arg(count(c.text.length)).arg(count(Logic.MAX_TEXT))
             };
             root.changed(root.textId, {state: "failed", message: told[c.why] ?? qsTr("The copied text could not be read"), actions: [{id: "again", text: qsTr("Try Again")}]});
             return;
@@ -98,7 +98,7 @@ Scope {
         return {
             state: "done",
             text: text,
-            message: qsTr("The model gets this text when you choose, and nothing before.", "under the copied text, shown whole"),
+            message: qsTr("José gets this text when you choose, and nothing before.", "under the copied text, shown whole"),
             actions: languages.map(l => ({id: "send-" + l, text: root.title(what, l)}))
         };
     }

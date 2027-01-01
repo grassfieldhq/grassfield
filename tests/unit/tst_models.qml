@@ -57,6 +57,24 @@ TestCase {
         compare(Models.shownFirst("given", "", "ssh", true), false);
     }
 
+    // Who answers (Q-193): the service chosen in Settings, for what may go there, and this computer for the rest. Nobody else, ever.
+    function test_goes() {
+        for (const kind of Object.keys(Models.KINDS)) {
+            compare(Models.goes(kind, ""), "", kind + ": nothing was chosen, nothing leaves");
+            compare(Models.goes(kind, "claude"), Models.KINDS[kind].service ? "claude" : "", kind);
+        }
+        for (const kind of ["", "Typed", "toString", undefined, null])
+            compare(Models.goes(kind, "claude"), "", String(kind));
+    }
+
+    // What Settings says how to put right, and what it cannot.
+    function test_settled() {
+        for (const why of ["absent", "model", "shim", "signed-out", "old", "unbounded", "elsewhere", "account"])
+            verify(Models.settled(why), why);
+        for (const why of ["done", "stopped", "long", "moved", "room", "memory", "silent", "cut", "limit", "network", "timeout", "refused", "failed", ""])
+            verify(!Models.settled(why), why);
+    }
+
     function test_destination() {
         compare(Models.destination("", ""), "local");
         compare(Models.destination("", "ssh"), "local through ssh");

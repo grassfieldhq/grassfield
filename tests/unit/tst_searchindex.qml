@@ -167,7 +167,7 @@ TestCase {
             {tag: "rouvrir mes apps", to: "login#reopen"}, {tag: "sauvegarde", to: "backups"}, {tag: "backup", to: "backups"},
             {tag: "scanner", to: "printers#scan"}, {tag: "compte google", to: "users#internet-accounts"}, {tag: "bureau à distance", to: "sharing#remote-desktop"},
             {tag: "sms", to: "connect"}, {tag: "téléphone", to: "connect"}, {tag: "tablette graphique", to: "mouse#pen"},
-            {tag: "ollama", to: "search#ask"}, {tag: "voix haute", to: "search#aloud"}, {tag: "what josé may look through", to: "search#affairs"}, {tag: "read answers aloud", to: "search#aloud"}, {tag: "poser une question", to: "search#ask"}, {tag: "chatgpt", to: "search#ask"}, {tag: "claude code", to: "privacy-agents"}
+            {tag: "ollama", to: "jose"}, {tag: "josé", to: "jose"}, {tag: "voix haute", to: "jose#aloud"}, {tag: "what josé may look through", to: "jose#affairs"}, {tag: "read answers aloud", to: "jose#aloud"}, {tag: "poser une question", to: "jose"}, {tag: "chatgpt", to: "jose"}, {tag: "claude code", to: "privacy-agents"}
         ];
     }
     function test_everydayWords(data) {

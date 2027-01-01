@@ -2,6 +2,7 @@
 
 #include "appscope.h"
 #include "runmode.h"
+#include "shellcall.h"
 #include "translationloader.h"
 
 #include <QClipboard>
@@ -555,6 +556,11 @@ void MessagesApp::openConnectSettings()
 void MessagesApp::copy(const QString &text) const
 {
     QGuiApplication::clipboard()->setText(text);
+}
+
+void MessagesApp::askJoseBeside(const QString &what, const QString &selected, double x, double y, double top, bool writes) const
+{
+    grassfield::apps::askJoseBeside(what, selected, x, y, top, writes);
 }
 
 } // namespace messages

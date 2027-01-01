@@ -43,8 +43,11 @@ ShellRoot {
         check("...and it is the selected row", search.selected === 0);
         check("wi fi too", ask("wi fi")[0] === "setting:wifi");
         check("mode sombre finds Appearance", ask("mode sombre").indexOf("setting:appearance") >= 0);
-        check("a sub-pane is offered", ask("reduce motion")[0] === "setting:accessibility-motion");
-        check("...under its hub's name", search.items[0].subtitle.indexOf("›") > 0);
+        // A setting that has a place of its own is the first, by its name, then the sub-pane that holds it.
+        const motion = ask("reduce motion");
+        check("the setting itself is offered: " + motion.slice(0, 2), motion[0] === "setting:accessibility-motion#reduce" && search.items[0].title === "Reduce Motion");
+        check("then its sub-pane", motion[1] === "setting:accessibility-motion");
+        check("...each under the name of what holds it: " + search.items.slice(0, 2).map(i => i.subtitle), search.items[0].subtitle.endsWith("› Motion") && search.items[1].subtitle.endsWith("› Accessibility"));
         check("the storage page is offered", ask("storage")[0] === "setting:storage");
         check("no computer has both Battery and Energy", search.settingsPageList.filter(p => p.id === "battery" || p.id === "energy").length === 1);
 

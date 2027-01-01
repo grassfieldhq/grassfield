@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 31 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 1er janvier 2027, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -30,16 +30,17 @@ programme qui y répond ne tient aucun journal.
 
 ## Envoyé seulement si vous l'activez, ou quand vous le demandez
 
-- **Météo et horloge mondiale** : le lieu, ou votre adresse IP si vous n'avez pas donné de lieu, à wttr.in.
+- **Météo et horloge mondiale** : le lieu, ou votre adresse IP si vous n'avez pas donné de lieu, à wttr.in. José de même, une fois,
+  chaque fois que vous lui demandez la météo, avec le lieu que vous dites ou celui du widget Météo, et à aucun autre moment.
 - **Image du jour** : Wikimedia Commons ou la NASA voient quelle image est demandée.
 - **Rechercher sur le web** : les mots tapés, au moteur de recherche de votre navigateur, ou à DuckDuckGo s'il n'en indique aucun.
-- **Demander à José, avec Claude ou Codex** : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
+- **Demander à José, avec Claude ou Codex** : une fois que vous l'avez choisi dans Réglages > José, et jusqu'à ce que vous y choisissiez autre chose, tout ce que vous lui demandez : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
   ordinateur et avec votre propre compte. Les questions d'avant de la même conversation partent avec eux, avec leurs réponses, quand elles
-  étaient allées à cette même société : le panneau de José dit combien. Un texte que vous lui donnez avec une question ne part qu'après vous
-  avoir été montré en entier. Quand vous lui dites de faire quelque chose, votre phrase part avec la liste de ce qu'il sait faire, et rien de votre
+  étaient allées à cette même société. Un texte que vous lui donnez avec une question ne part qu'après vous
+  avoir été montré en entier. Quand vous lui dites de faire quelque chose, votre phrase part avec la liste de ce qu'elle sait faire, et rien de votre
   ordinateur. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre installation. Rien n'y part avant que vous
-  ayez choisi ce service, par sa ligne dans la recherche ou par son nom dans le panneau de José : il ne passe jamais de lui-même de votre ordinateur
-  à un service. Leurs propres règles de confidentialité s'appliquent.
+  ayez choisi ce service dans Réglages : à l'installation, José répond sur votre ordinateur, et elle ne passe jamais d'elle-même de là à un service. Son panneau et la Recherche disent « Par Internet » quand un service répond. Vos mémos,
+  vos messages et vos notifications, une image de l'écran, votre journée et les menus de vos apps n'y vont jamais, quel que soit votre choix. Leurs propres règles de confidentialité s'appliquent.
 - **Demander à José, avec Ollama** : cela reste sur votre ordinateur. Si un autre de vos programmes répond à la place d'Ollama, comme un tunnel
   SSH vers un autre ordinateur, la question passe par lui : José nomme alors ce programme avant que vous demandiez.
 - **Usage des agents** : toutes les quinze minutes, un programme d'Omarchy demande à chaque service d'IA que vous utilisez ce qui reste de
@@ -68,27 +69,38 @@ programme qui y répond ne tient aucun journal.
 
 Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à votre compte ; Grassfield ne les chiffre pas lui-même.
 
-- **Ce que vous dites à José** : jamais sur le disque. La conversation reste en mémoire jusqu'à ce que vous en commenciez une autre ou que votre
-  session se termine.
-- **Le texte que vous avez sélectionné** : lu quand vous ouvrez José avec sa touche, et à aucun autre moment, pour que vous puissiez l'interroger.
-  Il reste en mémoire, et José le montre avant toute question. Un texte qu'un gestionnaire de mots de passe marque comme secret n'est pas lu,
-  et rien n'est lu tant qu'un gestionnaire de mots de passe que Grassfield connaît est devant. Si l'un d'eux a été devant depuis sa dernière lecture, le texte suivant peut en venir : José ne le prend pas de lui-même,
+- **Ce que José fait d'elle-même** : un minuteur, un rappel, une tâche, un calcul, votre journée, ce que vous avez manqué, l'endroit d'un réglage. Elle lit votre phrase avec des règles,
+  sur cet ordinateur : aucun modèle ni aucun service ne la reçoit, et votre agenda, vos tâches et vos notifications sont lus là où ils sont. Un minuteur, un rappel ou une tâche est gardé comme quand vous le créez vous-même.
+- **Ce que vous dites à José de retenir** (« retiens que ma sœur s'appelle Awa ») : ces phrases, et aucune autre, dans un fichier que seul votre compte lit et qui n'est pas chiffré. Elle refuse un mot de passe, un code PIN, un numéro de carte et une clé
+  quand elle les reconnaît : ce qui ne dit pas que c'est un secret est gardé comme le reste.
+  Elles accompagnent vos questions vers un modèle de cet ordinateur, jamais vers un service sur Internet. Réglages > José les montre toutes, et en oublie une ou toutes. Si ce fichier n'a pas
+  pu être lu un jour, il est mis de côté près de lui (`jose-kept.json.bak`), et supprimé dès que plus rien n'est retenu.
+- **Ce que vous dites à José** : jamais sur le disque, sauf ce que vous lui dites de retenir. La conversation reste en mémoire jusqu'à ce que vous en commenciez une autre ou que votre
+  session se termine. Une note sous son symbole peut montrer les premiers mots de votre question une fois la réponse prête : en mémoire aussi, jamais sur l'écran verrouillé.
+- **Le texte que vous avez sélectionné** : lu quand vous appuyez sur la touche de José, ou sur l'un de ses boutons à côté du texte dans les Mémos, Messages et la Visionneuse, et à aucun autre moment.
+  Il reste en mémoire. Rien n'en va à un modèle avant que vous appuyiez sur un bouton ou posiez une question ; un service sur Internet ne le reçoit qu'une fois que José vous l'a montré en entier et que vous avez choisi
+  Envoyer. Réglages > José retire ces boutons. Un texte qu'un gestionnaire de mots de passe marque comme secret n'est pas lu,
+  et rien n'est lu tant qu'un gestionnaire de mots de passe que Grassfield connaît est devant. Si l'un d'eux a été devant depuis sa dernière lecture, le texte suivant peut en venir : José ne le prend pas d'elle-même,
   et il ne va qu'à un modèle de cet ordinateur.
-- **Demander à José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné. Sans rien de
-  sélectionné, il reçoit le mémo entier dans les Mémos, ce qu'a répondu la dernière commande dans le Terminal, et le fichier ouvert dans la Visionneuse. Son panneau dit ce qu'il a reçu, et rien ne part avant votre question.
-  Un fichier est lu sur cet ordinateur ; ni son nom ni son emplacement ne sont donnés à un modèle. Un texte qu'il reçoit quand les Mémos ou Messages sont devant ne va qu'à un modèle de cet ordinateur, et cela reste vrai
-  quand il revoit ce même texte au-dessus d'une autre app. **Ce qu'il ne peut pas savoir** : où un texte a été sélectionné. Si vous en sélectionnez un dans les Mémos ou dans Messages, puis ouvrez José pour la première
-  fois au-dessus d'une autre app, c'est un texte comme un autre : un service que vous avez choisi peut le recevoir, une fois qu'il vous l'a montré en entier et que vous avez choisi Envoyer.
-- **Les menus de l'app au premier plan** : quand vous dites à José de faire une chose qu'il n'a pas dans sa liste, les noms de ces menus, où peuvent se trouver ceux de vos documents, partent avec votre phrase vers le modèle
+- **Demander à José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné. De même un fichier que vous déposez sur elle, ou que vous choisissez pour elle. Sans rien de
+  sélectionné, elle reçoit le mémo entier dans les Mémos, ce qu'a répondu la dernière commande dans le Terminal, et le fichier ouvert dans la Visionneuse. Son panneau dit ce qu'elle a reçu, et rien ne part avant votre question.
+  Un fichier est lu sur cet ordinateur ; ni son nom ni son emplacement ne sont donnés à un modèle. Un texte qu'elle reçoit quand les Mémos ou Messages sont devant ne va qu'à un modèle de cet ordinateur, et cela reste vrai
+  quand elle revoit ce même texte au-dessus d'une autre app. **Ce qu'elle ne peut pas savoir** : où un texte a été sélectionné. Si vous en sélectionnez un dans les Mémos ou dans Messages, puis ouvrez José pour la première
+  fois au-dessus d'une autre app, c'est un texte comme un autre : un service que vous avez choisi peut le recevoir, une fois qu'elle vous l'a montré en entier et que vous avez choisi Envoyer.
+- **Les menus de l'app au premier plan** : quand vous dites à José de faire une chose qu'elle n'a pas dans sa liste, les noms de ces menus, où peuvent se trouver ceux de vos documents, partent avec votre phrase vers le modèle
   de cet ordinateur, et vers lui seul. Jamais vers un service sur internet, ni par un autre programme. Rien n'en est gardé.
-- **Un mémo que vous demandez à José d'écrire** : va de lui aux Mémos sur cet ordinateur, et y est gardé comme les autres.
+- **Un message que vous demandez à José d'écrire** : elle cherche la personne dans les contacts que votre téléphone a donnés, et montre le message avec le numéro. Il ne part que lorsque vous appuyez sur Envoyer : votre téléphone l'envoie, comme
+  depuis Messages. Aucun modèle et aucun service ne le reçoit, et José n'en garde rien une fois la conversation finie.
+- **Un mémo que vous demandez à José d'écrire** : va d'elle aux Mémos sur cet ordinateur, et y est gardé comme les autres.
 - **Une commande que vous gardez** : son nom, ce qu'elle fait, et l'heure ou l'écran qu'elle attend quand elle se lance toute seule. Aucun modèle
   n'est interrogé quand elle se lance.
-- **Vos mémos, messages et notifications** : José n'y cherche que si vous le permettez, un interrupteur pour chacun, éteint au départ, et seulement quand vous appuyez sur Chercher dans mes affaires. Ils sont lus sur cet ordinateur, à ce
+- **Vos mémos, messages et notifications** : José n'y cherche que si vous le permettez, un interrupteur pour chacun, éteint au départ, et seulement quand vous choisissez Mes affaires dans son panneau. Ils sont lus sur cet ordinateur, à ce
   moment-là. Les passages qui ont les mots de votre question sont montrés, et partent avec elle vers le modèle de cet ordinateur, jamais vers un service sur internet. Rien n'en est écrit sur le disque. Les passages partis avec une question restent dans la conversation, en mémoire,
   jusqu'à ce que vous choisissiez Nouvelle conversation ou que votre session se termine, même une fois l'interrupteur éteint.
 - **Une réponse lue à voix haute** : éteint au départ. La voix est une voix de cet ordinateur, et rien de la réponse n'en sort pour cela.
-- **Votre voix** : Grassfield ne l'entend pas. Pendant que vous tenez la touche de José, l'outil de dictée que vous avez choisi écoute et écrit.
+- **Votre voix** : Grassfield ne l'entend pas. Pendant que vous tenez la touche de José, l'outil de dictée que vous avez choisi écoute et écrit. Ce qu'elle sait faire
+  seule, comme un minuteur, est fait quand vous relâchez la touche : la météo est alors demandée, par Internet, et un site que vous nommez s'ouvre dans votre navigateur. Toute autre phrase
+  attend Retour et ne va nulle part avant.
   Où cet outil envoie ce qu'il entend est écrit dans ses propres règles. Quand le panneau de José se ferme avant que les mots n'y soient, ou que vous appuyez sur Échap pendant qu'ils s'écrivent, il est
   demandé à cet outil de les abandonner. Voxtype (ses versions récentes) et Hex savent le faire, Hex tant que vous tenez la touche ; un autre peut encore les écrire là où
   se trouve alors le clavier.

@@ -272,6 +272,11 @@ void MemosApp::askJose(const QString &selected) const
     grassfield::apps::askJoseOf(selected);
 }
 
+void MemosApp::askJoseBeside(const QString &what, const QString &selected, double x, double y, double top, bool writes) const
+{
+    grassfield::apps::askJoseBeside(what, selected, x, y, top, writes);
+}
+
 void MemosApp::refreshFrames()
 {
     if (!m_frames) {

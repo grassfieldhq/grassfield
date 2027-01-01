@@ -195,7 +195,7 @@ Singleton {
         });
     }
 
-    // What each step of the list did, in its order: [{step, done}].
+    // What each step of the list did, in its order: [{step, done, back (an undo puts it back), same (it was so already)}].
     signal ended(var results)
 
     // Runs `steps`; false and nothing at all when one of them is not in the list, or while the session is locked. A list that still waits
@@ -260,7 +260,7 @@ Singleton {
         if (all.length === 0)
             return;
         root.undoable = all.filter(r => r.done && StepsJs.leavesUndo(r));
-        root.ended(all.map(r => ({step: r.step, done: r.done})));
+        root.ended(all.map(r => ({step: r.step, done: r.done, back: root.undoable.includes(r), same: r.done && StepsJs.changedNothing(r)})));
     }
 
     // Puts back what was there before the last list, last step first; what the person changed since stays. Once only.

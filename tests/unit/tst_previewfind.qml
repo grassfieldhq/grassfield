@@ -167,4 +167,70 @@ TestCase {
         verify(!win.searchOpen);
         tryCompare(win.view, "matches", 0, 2000);
     }
+
+    // It opens on a passage José cites (docs/specs/jose.md section 10): its first words in the field, found where the passage is.
+    Component {
+        id: citedComponent
+        Viewer {
+            id: cited
+            property var given: ({})
+            globalMenu: false
+            backend: QtObject {
+                property var files: [cited.given.info]
+                property var errors: []
+                property bool glance: false
+                property bool browsing: false
+                property int startIndex: 0
+                property int startPage: cited.given.page
+                property string passage: cited.given.passage
+                property bool dark: false
+                property bool reduceMotion: true
+                property bool increaseContrast: false
+                property real textScale: 1
+                property string accentColor: "multicolor"
+                property string accentHighlight: "pink"
+                property string shortcutStyle: "pc"
+                property string titlebarDoubleClick: "zoom"
+                property bool canMinimize: true
+                function inspect(i) {
+                    return cited.given.info;
+                }
+            }
+        }
+    }
+    function opened(info: var, page: int, passage: string): var {
+        const win = createTemporaryObject(citedComponent, test, {given: {info: info, page: page, passage: passage}});
+        tryVerify(() => win.view && win.view.canSearch, 5000);
+        return win;
+    }
+
+    function test_opensOnAPassageOfAText(): void {
+        const info = {ok: true, kind: "text", name: "notes.txt", path: "/x/notes.txt", url: "file:///x/notes.txt", text: test.lines(300, {200: "The deposit is given back", 201: "in two months after the keys"}), size: "1 kB", type: "Text", modified: "today", folder: "/x"};
+        const win = opened(info, 0, "The deposit is given back\nin two months after the keys");
+        tryCompare(win, "searchOpen", true, 2000);
+        tryVerify(() => win.passage.length === 0, 5000);
+        compare(win.view.edit.selectedText, "The deposit is given", "the words of its first line, however long the passage is");
+        verify(win.view.matches === 1);
+    }
+
+    function test_opensOnAPassageOfAPdf(): void {
+        const url = String(Qt.resolvedUrl("../fixtures/preview/lease.pdf"));
+        const info = {ok: true, kind: "pdf", name: "lease.pdf", path: url.slice(7), url: url, size: "18 kB", type: "PDF", modified: "today", folder: "/x"};
+        const win = opened(info, 3, "Article 7. The deposit is given back in the two months that follow the return of the keys, without what is still owed");
+        tryVerify(() => win.passage.length === 0, 8000);
+        verify(win.searchOpen, "found: the field says which words");
+        tryVerify(() => win.view.currentPage === 2, 3000, "its page: " + win.view.currentPage);
+        compare(win.view.matches, 1);
+        compare(win.view.matchIndex, 0);
+    }
+
+    // Words that are not in the document (another version of it) leave it as it opens.
+    function test_aPassageThatIsNotThere(): void {
+        const url = String(Qt.resolvedUrl("../fixtures/preview/lease.pdf"));
+        const win = opened({ok: true, kind: "pdf", name: "lease.pdf", path: url.slice(7), url: url, size: "18 kB", type: "PDF", modified: "today", folder: "/x"}, 2, "nothing like this is written anywhere in it");
+        tryVerify(() => win.passage.length === 0, 8000);
+        verify(!win.searchOpen);
+        compare(win.view.matches, 0);
+        tryVerify(() => win.view.currentPage === 1, 3000);
+    }
 }

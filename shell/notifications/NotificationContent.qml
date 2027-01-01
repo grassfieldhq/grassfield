@@ -24,6 +24,9 @@ Item {
     // The app's icon (the tile at the leading edge, always: UI audit 2026-11-05 U27) and the picture the app attached,
     // shown as a rounded thumbnail at the trailing edge; "" for none.
     property string iconSource: ""
+    // A note of José's: the colour of her headscarf, "" for anybody else's. Her portrait stands where the icon does.
+    property string josesScarf: ""
+    readonly property bool joses: root.josesScarf !== ""
     property string imageSource: ""
     readonly property bool hasThumbnail: imageSource !== "" && !thumbCanvas.failed
     // "default" is the click action, never a button. Dead and restored entries have none.
@@ -100,14 +103,23 @@ Item {
             // An app icon's corner at its size, no longer the Dock's (ADR-0039 step 13, G5).
             radius: Tokens.notificationIconRadius
             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-            visible: appImage.status !== Image.Ready
+            visible: !root.joses && appImage.status !== Image.Ready
+        }
+
+        Loader {
+            objectName: "notificationJose"
+            active: root.joses
+            sourceComponent: JosePortrait {
+                size: Tokens.notificationBannerIconSize
+                scarf: root.josesScarf
+            }
         }
 
         Icon {
             anchors.centerIn: parent
             size: Tokens.menuIconSize + Tokens.notificationIconGlyphExtra
             name: "bell"
-            visible: appImage.status !== Image.Ready
+            visible: !root.joses && appImage.status !== Image.Ready
         }
 
         Image {

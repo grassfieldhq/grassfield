@@ -48,7 +48,7 @@ Scope {
 
     // Before the button: where the text goes.
     function sentence(): string {
-        return qsTr("Sum Up: %1", "the button Sum Up, then where the text goes, for example On this computer, with llama3.2").arg(root.place);
+        return qsTr("Sum Up: %1", "the button Sum Up, then where the text goes, for example On this computer").arg(root.place);
     }
     // The model is found a moment after Search opens: the view already there gets its button.
     onModelChanged: {
@@ -72,12 +72,12 @@ Scope {
     function action(id: string): void {
         if (id !== "sum" || root.model === "" || root.request === "")
             return;
-        root.changed({state: "waiting", text: root.day, message: qsTr("%1 is reading your day…", "a model’s name").arg(root.model), actions: [{id: "stop", text: qsTr("Stop")}]});
+        root.changed({state: "waiting", text: root.day, message: qsTr("José is reading your day…"), actions: [{id: "stop", text: qsTr("Stop")}]});
         root.asked(root.request);
     }
 
     function withWords(text: string): string {
-        return qsTr("In a few words, by %1 (a model can be wrong)", "a model’s name").arg(root.model) + "\n" + text + "\n\n" + root.day;
+        return qsTr("In a few words, by José, who can be wrong") + "\n" + text + "\n\n" + root.day;
     }
     function wording(text: string): void {
         root.changed({text: root.withWords(text), message: ""});

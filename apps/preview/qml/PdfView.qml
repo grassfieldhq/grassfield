@@ -91,6 +91,19 @@ FocusScope {
         if (pages)
             pages.forceLayout();
     }
+    // A long document is searched a page after the other.
+    readonly property bool searching: view.searchModel.status === PdfSearchModel.Status.Searching
+    // The first match on `page` (from 0), when there is one: the same words can be elsewhere before it.
+    function showMatchOn(page: int): bool {
+        const found = view.searchModel;
+        for (let i = 0; i < found.rowCount(); i++) {
+            if (found.data(found.index(i, 0), PdfSearchModel.Role.Page) === page) {
+                root.showMatch(i);
+                return true;
+            }
+        }
+        return false;
+    }
     function countMatches(): void {
         root.matches = root.searchText === "" ? 0 : view.searchModel.rowCount();
         root.matchIndex = root.matches > 0 ? view.searchModel.currentResult : -1;

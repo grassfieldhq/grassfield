@@ -168,10 +168,10 @@ ShellRoot {
     function none(): void {
         shows("nothing in the menus either", "done", "", nothing, "ask");
         say("leave the garden", () => {
-            shows("a command that is not in the menus is refused", "failed", "", "The model’s answer can’t be used, so nothing was run.", "ask");
+            shows("a command that is not in the menus is refused", "failed", "", "José’s answer can’t be used, so nothing was run.", "ask");
             say("open the letter", () => {
                 shows("a file the application names, on this computer only", "done", "• File › Open Recent › secret divorce letter.odt (can’t be undone)", "Nothing has changed yet.", "run");
-                say("dark mode please", () => {
+                say("at work: dark mode please", () => {
                     shows("what Search does itself is not looked for in the menus", "done", "• Dark Appearance", "Nothing has changed yet.", "run");
                     places();
                 });
@@ -183,7 +183,7 @@ ShellRoot {
     function places(): void {
         say("two tabs side by side", () => {
             shows("the application does it", "done", "• Tabs › Rename Tab (can’t be undone)", "Nothing has changed yet.", "run");
-            say("this window on the left", () => {
+            say("at work: this window on the left", () => {
                 shows("it does not: the window is placed, as far as this computer can", "done", "• Move Window: Left (not on this computer now)", "Nothing runs until every line can.", "");
                 say("zqx on the left", () => {
                     shows("a window that is named is not looked for in the menus", "done", "• No app is called “zqx”", "Nothing runs until every line can.", "");

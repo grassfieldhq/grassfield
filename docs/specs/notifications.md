@@ -27,6 +27,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   slides out to the right and fades over `motion.normal` (220 ms) on `motion.curveExit` while the slot closes on the move curve
   (`BannerStack.qml`, `exit` and `demote`; `tests/unit/tst_feedform.qml`); under Reduce Motion a fade in place within `motion.reducedMax`. Calm holds them back but critical ones and those of its
   allowed apps.
+  **A note of José's** (`Notifications.postJose`, ADR-0127 D-9; docs/specs/jose.md section 14) is one of the shell's own, from "José", with her portrait in the place of the app's icon; what its one button does is not what a click does (`internalButtons`). In
+  memory only, as every notice of the shell: no word of a question is in `notifications.json`. Calm holds it back, but for the one that answers what was just asked (`always`), whose button is the only way to undo it.
   While José's panel is open they stand under it, `jose.bannerGap` below its edge, and never over it (`Popups.panelFoot`; docs/specs/jose.md).
 - **Le Fil / The Feed** opens from the clock in the menu bar (click), `Super+Ctrl+H` or IPC: a column `notification.centerWidth`
   wide at the right edge under the bar, every surface in it Mist of the notification class. It comes in from the screen's right
@@ -121,6 +123,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   the Feed on that field. A timer lasts a second to 24 hours, a reminder is at most a year away, 24 wait at most. An hour that has passed
   today is tomorrow's; "at 3" where hours are said twice a day is read in the daytime. A day without an hour is the morning
   (`notification.calmTomorrowHour`).
+  Words that take it back, ask about it or leave the length open set nothing: "timer 12 minutes, never mind", "minuteur 12 minutes, non",
+  "timer 12 or 15 minutes" (`TAKEN_BACK`, `NEVER_MIND`).
 - **Seen**: a timer is an activity in progress of the menu bar (`menubar.md`, 6c: glyph, time, capsule, details with Pause and Stop); it counts
   whole minutes, the seconds in the last one, and always the seconds where the capsule or the popover shows it. A reminder joins the bar
   in its last hour; before, it is in the Feed's card, which lists everything that waits, each with an x.

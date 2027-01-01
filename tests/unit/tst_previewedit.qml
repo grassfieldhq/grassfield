@@ -123,7 +123,7 @@ TestCase {
         return item.contentItem && item.contentItem !== item ? find(item.contentItem, name) : null;
     }
 
-    // Ask José… (docs/specs/jose.md section 7): about the text that is selected, else about the file when he can read it.
+    // Ask José… (docs/specs/jose.md section 7): about the text that is selected, else about the file when she can read it.
     function test_askJose() {
         const picture = open(pictures(1));
         verify(!picture.win.canAskJose, "a picture holds no text of its own");

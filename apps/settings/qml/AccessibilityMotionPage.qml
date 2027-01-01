@@ -13,6 +13,7 @@ SettingsPage {
 
     SettingsGroup {
         SettingsRow {
+            place: "reduce"
             title: qsTr("Reduce motion")
             subtitle: qsTr("Animations are shortened to quick crossfades, windows and desktops included.")
             Toggle {

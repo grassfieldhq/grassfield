@@ -151,6 +151,7 @@ SettingsPage {
         footnote: root.lastOp === "zone" ? root.error : ""
 
         SettingsRow {
+            place: "zone"
             title: qsTr("Time zone")
             valueText: root.time ? (root.zone.longName || root.time.zone || qsTr("Unknown")) : ""
         }

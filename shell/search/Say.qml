@@ -68,7 +68,7 @@ Scope {
             lookingFront: qsTr("Looking in the menus of the app in front…"),
             stop: qsTr("Stop"),
             again: qsTr("Try Again"),
-            ask: qsTr("Ask", "a button: puts the sentence to the model as a question"),
+            ask: qsTr("Ask", "a button: puts the sentence to José as a question"),
             run: qsTr("Run"),
             done: qsTr("Done"),
             undo: qsTr("Undo"),
@@ -90,7 +90,7 @@ Scope {
             inUse: qsTr("It is already the one in use."),
             chosen: qsTr("Chosen in the menus of the app."),
             elsewhere: qsTr("Another window is in front now, so nothing was chosen."),
-            bad: qsTr("The model’s answer can’t be used, so nothing was run."),
+            bad: qsTr("José’s answer can’t be used, so nothing was run."),
             forGood: qsTr("%1 (can’t be undone)", "%1: an action, for example Open Files"),
             failed: qsTr("%1 (could not be done)", "%1: an action"),
             app: qsTr("%1 (the app is not installed)", "%1: an action"),
@@ -287,6 +287,8 @@ Scope {
                 // Done first: a second Return must not undo what the first one did.
                 actions: [{id: "done", text: root.words.done}].concat(back > 0 ? [{id: "undo", text: back > 1 ? root.words.undoAll : root.words.undo}] : [], all && StepsJs.keepable(Steps.last) ? [{id: "keep", text: root.words.keep}] : [])
             });
+            if (all && root.ran.some(s => StepsJs.SHOWN.includes(s.action)))
+                root.left();
         }
     }
 

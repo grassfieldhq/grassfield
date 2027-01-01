@@ -851,9 +851,9 @@ Scope {
             readonly property var statusItems: statusList(clockWidths[clockFormAt])
             function statusList(clockWidth: real): var {
                 const list = [];
-                // "answer ready" goes before anything else (docs/specs/jose.md): José's name and its line say it too.
+                // "Answer ready" goes before anything else (docs/specs/jose.md): José's symbol and its line say it too.
                 if (showJose && joseButton.ready)
-                    list.push({key: "joseready", width: joseReady.implicitWidth, optional: true});
+                    list.push({key: "joseready", width: joseReady.implicitWidth + Tokens.spacingXs, optional: true});
                 // The named desktop, leftmost: it gives way first when the bar is crowded (the app's menus keep their room).
                 if (win.desktopLabel !== "" && Settings.menubarShowDesktop)
                     list.push({key: "desktop", width: desktopButton.implicitWidth, optional: true});
@@ -886,7 +886,7 @@ Scope {
                 list.push({key: "system", width: (showCalm ? calmButton.implicitWidth : 0) + (StickyKeys.holding ? heldKeysButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
 
                 if (showJose)
-                    list.push({key: "jose", width: joseName.implicitWidth + 2 * Tokens.menubarStatusItemPadding, optional: false});
+                    list.push({key: "jose", width: statusIconWidth, optional: false});
                 if (Settings.menubarShowSearch)
                     list.push({key: "search", width: statusIconWidth, optional: true});
                 list.push({key: "core", width: ccButton.implicitWidth + clockPadding + missedWidth + clockWidth, optional: false});
@@ -2686,8 +2686,8 @@ Scope {
                             }
                         }
 
-                        // José, the system's AI, by his name (Q-179, Q-181; docs/specs/jose.md): a word, not a symbol. Folded, the horizon line under it goes on while an answer is
-                        // awaited and is whole once it is there, with the words "answer ready". Nothing moves at rest.
+                        // José, the system's AI, by her symbol (Q-181, Q-195, ADR-0128; docs/specs/jose.md): her silhouette, with the headscarf and the hoops. Folded, the horizon
+                        // line under it goes on while an answer is awaited and is whole once it is there, with the words "Answer ready". Nothing moves at rest.
                         BarButton {
                             id: joseButton
                             readonly property bool ready: Jose.phase === "ready"
@@ -2704,35 +2704,51 @@ Scope {
                             opensMenu: true
                             onEntered: win.hoverSwitch("jose")
 
+                            // A file dropped on her is given to her; one that rests there opens her panel, to be dropped in it (ADR-0127 D-9).
+                            JoseDrop {
+                                id: joseDrop
+                                parent: joseButton
+                                anchors.fill: parent
+                                shape: joseButton.ringShape
+                                radius: joseButton.ringRadius
+                                opens: !win.isOpen("jose")
+                                onRested: {
+                                    if (!win.isOpen("jose"))
+                                        win.popup("jose");
+                                }
+                            }
+
                             Item {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: joseName.implicitWidth + (joseReady.visible ? joseReady.implicitWidth : 0)
-                                height: joseName.implicitHeight
+                                width: joseSymbol.width + (joseReady.visible ? Tokens.spacingXs + joseReady.implicitWidth : 0)
+                                height: joseSymbol.height
+
+                                Icon {
+                                    id: joseSymbol
+                                    size: win.glyphSize
+                                    heavy: true
+                                    color: win.barText
+                                    name: "jose"
+                                }
 
                                 Text {
-                                    id: joseName
+                                    id: joseReady
+                                    x: joseSymbol.width + Tokens.spacingXs
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: joseButton.ready && !win.hiddenStatus.joseready
                                     textFormat: Text.PlainText
-                                    text: qsTr("José", "the name of the system's AI")
+                                    text: qsTr("Answer ready", "in the menu bar, beside José's symbol")
                                     color: win.barText
                                     font.family: Appearance.fontFamily
                                     font.pixelSize: Tokens.typographyMenuSize
                                     font.weight: Tokens.typographyMenuWeight
                                 }
 
-                                Text {
-                                    id: joseReady
-                                    x: joseName.implicitWidth
-                                    visible: joseButton.ready && !win.hiddenStatus.joseready
-                                    textFormat: Text.PlainText
-                                    text: qsTr(": answer ready", "in the menu bar, right after the name José, with the space the language wants before the colon")
-                                    color: win.barText
-                                    font: joseName.font
-                                }
-
                                 HorizonProgress {
-                                    anchors.top: joseName.bottom
-                                    width: joseName.implicitWidth
-                                    visible: Jose.phase !== ""
+                                    anchors.top: joseSymbol.bottom
+                                    width: joseSymbol.width
+                                    visible: Jose.phase !== "" || joseDrop.resting
+                                    waiting: joseDrop.resting
                                     indeterminate: Jose.phase === "waiting"
                                     value: joseButton.ready ? 1 : 0
                                     color: win.barText
@@ -2953,9 +2969,11 @@ Scope {
                 interval: Tokens.controlTooltipDelay
                 onTriggered: win.restingOngoingId = win.hoveredOngoingId
             }
+            // Under what the bar holds: a file over José's symbol is hers (JoseDrop).
             // drop-ring-exempt: the bar; the capsule the files land in wears the ring (OngoingCapsule.dropTarget, DropRing)
             DropArea {
                 id: barDrop
+                z: -1
                 anchors.fill: parent
                 keys: ["text/uri-list"]
                 onDropped: drop => win.holdFiles(drop)

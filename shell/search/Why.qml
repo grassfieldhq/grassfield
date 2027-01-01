@@ -111,7 +111,7 @@ Scope {
         root.measured = root.report(list, sample);
         root.further = further !== "" ? [{id: further, text: names[further]}] : [];
         const explains = root.model !== "" && Logic.explains(list);
-        root.changed({state: "done", message: explains ? qsTr("Explain: %1", "the button Explain, then where the text goes, for example On this computer, with llama3.2").arg(root.place) : "", text: root.measured,
+        root.changed({state: "done", message: explains ? qsTr("Explain: %1", "the button Explain, then where the text goes, for example On this computer").arg(root.place) : "", text: root.measured,
             actions: root.further.concat([explains ? {id: "explain", text: qsTr("Explain")} : again, {id: "copy", text: qsTr("Copy")}])});
     }
 
@@ -127,13 +127,13 @@ Scope {
             return;
         // No cause and no measure but these: the model has nothing else to go by.
         const request = Logic.request(root.list.map(f => root.sentence(f)));
-        root.changed({state: "waiting", text: root.measured, message: qsTr("%1 is reading the measures…", "a model's name").arg(root.model), actions: [{id: "stop", text: qsTr("Stop")}]});
+        root.changed({state: "waiting", text: root.measured, message: qsTr("José is reading the measures…"), actions: [{id: "stop", text: qsTr("Stop")}]});
         root.asked(request);
     }
 
     // The words first, then what was measured: a model can be wrong about a cause, a measure is not invented.
     function withWords(text: string): string {
-        return qsTr("In plain words, by %1 (a model can be wrong)", "a model's name").arg(root.model) + "\n" + text + "\n\n" + root.measured;
+        return qsTr("In plain words, by José, who can be wrong") + "\n" + text + "\n\n" + root.measured;
     }
 
     function wording(text: string): void {

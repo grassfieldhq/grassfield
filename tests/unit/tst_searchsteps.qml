@@ -96,6 +96,8 @@ TestCase {
         verify(!Steps.leavesUndo(rec("media", "next", true)) && Steps.leavesUndo(rec("media", "pause", true)));
         verify(!Steps.leavesUndo(rec("place", "left", null, "a")), "its place was not known");
         verify(Steps.leavesUndo(rec("place", "left", {}, "a")));
+        verify(Steps.changedNothing(rec("volume", 40, 40)) && !Steps.changedNothing(rec("volume", 40, 10)));
+        verify(!Steps.changedNothing(rec("open", "x", undefined)) && !Steps.changedNothing(rec("media", "next", true)) && !Steps.changedNothing(rec("place", "left", null, "a")), "it is not known");
         verify(Steps.leavesUndo(rec("minimize", "on", false, "a")) && !Steps.leavesUndo(rec("minimize", "on", true, "a")));
     }
 

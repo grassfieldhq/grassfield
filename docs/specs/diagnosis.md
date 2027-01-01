@@ -46,7 +46,7 @@ over the buttons says where they go before it is pressed ("Explain: On this comp
 - **What goes to the model** (`Why.request`): the sentences of the findings, as they are read on the screen, and what to do with them. They hold
   names of programs, so they go to Ollama only, through the path of Ask (its listener is checked and named when it is another program, no proxy, no
   redirect), and no remote provider is ever offered here. A model that reasons first is told not to (`think: false`).
-- **The words are told apart from the measures**: "In plain words, by … (a model can be wrong)", then the words, then every finding and
+- **The words are told apart from the measures**: "In plain words, by José, who can be wrong", then the words, then every finding and
   measure as before. The measures never leave the screen.
 - **The words are only read.** A program can be named anything, so what comes back can say anything: it is drawn as plain text, and no button
   comes from it.

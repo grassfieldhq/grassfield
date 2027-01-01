@@ -42,6 +42,9 @@ DISPLAY = {
     "apps/store/qml/HeroCard.qml": "the Store's hero title (docs/design-system.md section 5)",
     "shell/apps/AppsWindow.qml": "the Apps panel's title, the page role of a whole surface",
     "shell/notifications/FeedHead.qml": "the Feed's title, the small heading of the panel (R-4.8.5)",
+    "shell/jose/Welcome.qml": "the greeting of José's panel, alone with the portrait (docs/design-system.md section 12.30)",
+    "shell/jose/Card.qml": "the temperature of the weather and the time of a timer on José's card, the clock role (docs/design-system.md section 12.30)",
+    "shell/jose/Times.qml": "the minutes of an answer that each start a timer, the clock role of the timer's card (docs/design-system.md section 12.30)",
     "apps/settings/qml/SaverThumbnail.qml": "the screen saver's preview in Settings: its clock, drawn as the saver draws it",
 }
 # Generated: the token definitions themselves.

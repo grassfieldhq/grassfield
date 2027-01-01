@@ -485,8 +485,8 @@ Variants {
                 case "above":
                     return Popups.anchorY - height;
                 case "below":
-                    // A gap from the light, or above it when the output has no room below (TL22).
-                    if (Popups.anchorY + Tokens.spacingXs + height + margin > win.height && Popups.data.flipY !== undefined)
+                    // A gap from the light, or above it when the output has no room below (TL22), or when its opener says so (`over`).
+                    if (Popups.data.over === true || Popups.anchorY + Tokens.spacingXs + height + margin > win.height && Popups.data.flipY !== undefined)
                         return Popups.data.flipY - Tokens.spacingXs - height;
                     return Popups.anchorY + Tokens.spacingXs;
                 case "rightOf":
@@ -615,6 +615,8 @@ Variants {
                     return worldClockPopover;
                 case "jose":
                     return josePanel;
+                case "josebeside":
+                    return joseBeside;
                 case "systemstats":
                     return systemStatsPopover;
                 case "ongoing":
@@ -750,6 +752,12 @@ Variants {
         Component {
             id: josePanel
             JosePanel {}
+        }
+
+        // José beside a selected text (ADR-0127 D-7), at the pointer or where an app's capsule was.
+        Component {
+            id: joseBeside
+            Beside {}
         }
 
         Component {

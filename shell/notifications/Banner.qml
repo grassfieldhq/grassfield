@@ -145,6 +145,7 @@ Item {
             timeText: Notifications.timeFor(root.time)
             iconSource: Notifications.appIconSource(root.shownImage, Notifications.appIconFor(root.appIcon, root.appName)) || Notifications.senderIcon(root.key)
             sender: Notifications.senderName(root.key, root.appName)
+            josesScarf: Notifications.josesScarf(root.key)
             imageSource: Notifications.thumbnailSource(root.shownImage)
             origin: root.origin
             replyTo: Notifications.answerable(root.replyTo, root.appName) ? root.replyTo : ""

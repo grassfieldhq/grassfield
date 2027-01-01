@@ -12,7 +12,10 @@ import Grassfield.Ui
 Scope {
     id: root
 
-    // The panel is open: closed, nothing listens.
+    // Holding the key does something: Dictation is on. Whether the tool is there is known once it is asked.
+    readonly property bool able: Settings.keyboardDictation && (!Mode.dev || root.standIn !== "")
+
+    // The panel is open, or she stands by the Dock: else nothing listens.
     property bool panel: false
 
     // "", "listening" while the microphone is open, "writing" until the tool has written.
@@ -25,6 +28,10 @@ Scope {
     property double writtenAt: 0
 
     readonly property string standIn: Mode.devValue("DICTATION")
+
+    // What the microphone does, or why it did nothing, in words; "" for nothing to say.
+    readonly property string said: ({listening: qsTr("Listening…"), writing: qsTr("Writing what was said…")})[root.phase]
+        ?? ({off: qsTr("To speak to José, turn on Dictation in Settings > Keyboard."), none: qsTr("To speak to José, install a dictation tool: Settings > Keyboard says how."), failed: qsTr("The dictation tool did not start. Settings > Keyboard says more.")})[root.why] ?? ""
 
     function holdsReturn(): bool {
         const age = Date.now() - root.writtenAt;

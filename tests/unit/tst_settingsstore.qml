@@ -75,7 +75,7 @@ TestCase {
         // The capture's and the search's were read by nothing (audit 2, A2b-05).
         compare(retired.sort(), ["capture.format", "capture.fps", "capture.historyRetention", "capture.recordDnd", "capture.standardResolution",
                                  "capture.systemAudio", "dock.magnification", "dock.magnificationEnabled", "dock.minimizeEffect", "menubar.showFocus", "notifications.dnd",
-                                 "search.localModel.keepConversations", "search.showMenuItems", "search.showSystemState"]);
+                                 "search.askServices", "search.localModel.keepConversations", "search.showMenuItems", "search.showSystemState"]);
         for (const path of retired)
             verify(Store.RULES[path] === undefined && Store.DEFAULTS[path] === undefined, path);
         compare(Ui.SettingsContract.MOVED, {"calm.on": "notifications.dnd", "menubar.showCalm": "menubar.showFocus", "capture.recordCalm": "capture.recordDnd", "windows.dockEffect": "dock.minimizeEffect"});

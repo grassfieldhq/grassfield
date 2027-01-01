@@ -140,6 +140,11 @@ add TerminalJobs
 add ProfileRules
 add WorkGroupRules
 add QrCode
+add JosePortrait
+add Scarves
+add JoseCapsule
+add JoseSelection
+add ArtworkLogic
 add DropPath
 add DropMist
 ```
@@ -495,5 +500,17 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
   symbols, which profile holds, what it changes and gives back; the group of an app, the desktop of a group. Tests: `tests/unit/tst_profiles.qml`, `tests/unit/tst_workgroups.qml`.
 - 2026-12-30 `add QrCode` (ADR-0119, docs/specs/phone-camera.md): a QR code on its card, from Settings, for the shell too. `code` is `{size, rows}`, `room` the width there is, `accessibleName` what it opens; `QrRuns.js`
   joins the modules of a row and stays inside the module.
+- 2026-12-31 `add JosePortrait` (ADR-0128, docs/design-system.md section 12.30): the portrait of the system's AI, for the shell and Settings. `size` in px, `jose.portraitMinSize` at least; `accessibleName`, empty where her name stands beside it; `ready` once
+  it is drawn. `cloth`, her ground, follows `size`; `doing` is "listening", "waiting" or ""; `greet()` and `nod()` are gestures that end by themselves (Q-192). Tests: `tests/unit/tst_joseportrait.qml`, `tests/unit/tst_settingsjose.qml`.
+- 2027-01-01 `add ArtworkLogic` (`Artwork.js`; not `Artwork`, which is the cover art of Now Playing; ADR-0127, docs/design-system.md section 12.30): the scenes' drawing rules and colours, for the day's landscape and the hills of José's panel. `scenePalette(Tokens, dark, increaseContrast)` is what the shell takes from it. Test:
+  `tests/shell/jose_panel`.
+- 2027-01-01 `TextArea.bare` (bool) and `TextArea.textSize` (int, px; docs/design-system.md section 12.30): the field without its box and its ring, its one line in the middle, for a surface whose whole foot it is; and the size
+  of its text where a host reads as a page. José's panel uses both. Test: `tests/shell/jose_panel`.
+- 2027-01-01 `JosePortrait.scarf` (string, `jose.scarf` of the settings) and `add Scarves` (JS; ADR-0127 D-10, docs/design-system.md section 12.30): the six colours of her headscarf, their names and their order; pink for anything else. Tests:
+  `tests/unit/tst_joseportrait.qml`, `tests/unit/tst_josekept.qml`.
+- 2027-01-01 `add JoseCapsule`, `add JoseSelection` and `Appearance.joseBeside` (string; ADR-0127 D-7, docs/specs/jose.md section 13): José beside a selected text. `JoseCapsule` is her portrait and a few buttons in a line (`actions`
+  [{id, text}], `current`, `doing`, `keys`, `pressed(id)`), on the ground its host draws; `JoseSelection` lies over a window's content, follows the text that has the keys (or `text`, which its host names) and says `asked(what, text, x, y, top, writes)`.
+  `Appearance.joseBeside` is the colour of her headscarf while she can come, "" otherwise. Tests: `tests/unit/tst_joseselection.qml`, `tests/shell/jose_beside.sh`.
+- 2027-01-01 `JosePortrait.toward` (point) and `JosePortrait.towards(item, at)`, for the state `offered` of `doing` (ADR-0127 D-9, docs/design-system.md section 12.30): where a file is held over her panel, from her face; her eyes and her head follow it. Test: `tests/unit/tst_joseportrait.qml`.
 - 2026-12-31 `add DropPath` and `add DropMist` (ADR-0126, docs/specs/ui.md): the drop of the "In progress" capsule. `DropPath` (JS) is its pure geometry: `shapeAt()` gives the body, the foot and the necks at a place of its way,
   `between()` the capsule on its way from one size to another; `DropMist` draws that shape in one tint of Highland Mist. Test: `tests/unit/tst_droppath.qml`.

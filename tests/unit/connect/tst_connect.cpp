@@ -884,7 +884,7 @@ namespace {
             ASSERT_TRUE(QDir(m_dir.path()).mkpath(QStringLiteral("run")));
             QFile::setPermissions(m_dir.path() + QStringLiteral("/run"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
             link  = std::make_unique<ShellLink>(m_dir.path() + QStringLiteral("/run/connect.sock"));
-            shell = std::make_unique<Shell>(*m_connectBus, *client, *link, *activities, *transfers, *sender, *notices, *calls, *sessions);
+            shell = std::make_unique<Shell>(*m_connectBus, *client, *link, *activities, *transfers, *sender, *notices, *calls, *sessions, *texts, *iphones);
             ASSERT_EQ(link->listen(), QString());
             ASSERT_TRUE(m_connectBus->registerObject(QLatin1String(kConnectPath), service.get(), QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals));
             ASSERT_TRUE(m_connectBus->registerService(QLatin1String(kConnectService)));
@@ -1696,6 +1696,10 @@ namespace {
         EXPECT_EQ(shellRequest("{\"type\":\"ring\",\"seq\":3,\"device\":\"" + id + "\"}")->seq, 3);
         EXPECT_FALSE(shellRequest("{\"type\":\"ring\",\"seq\":-3,\"device\":\"" + id + "\"}"));
         EXPECT_FALSE(shellRequest(R"({"type":"ring","device":"../../x"})"));
+        EXPECT_EQ(shellRequest("{\"type\":\"write\",\"seq\":3,\"device\":\"" + id + R"(","number":"112","text":"Hi"})")->text, QStringLiteral("Hi"));
+        EXPECT_TRUE(shellRequest(R"({"type":"write","seq":3,"device":"AA:BB:CC:DD:EE:0F","number":"112","text":"Hi"})"));
+        EXPECT_FALSE(shellRequest(R"({"type":"write","seq":3,"device":"../x","number":"112","text":"Hi"})"));
+        EXPECT_FALSE(shellRequest(R"({"type":"write","seq":3,"device":"AA:BB:CC:DD:EE:0F","number":")" + QByteArray("1").leftJustified(321, '1') + R"("})"));
         EXPECT_FALSE(shellRequest(R"({"type":"ongoing-action","id":"0123456789abcdef","action":"Stop it"})"));
         EXPECT_TRUE(shellRequest(R"({"type":"ongoing-action","id":"0123456789abcdef","action":"stop"})"));
         for (const char* bad : {"", "[]", "{", "\"hello\"", R"({"type":"unlock"})"})
@@ -2615,6 +2619,15 @@ namespace {
     }
 
     // A call is all that is placed from here: a code that changes the line's settings is not a number.
+    TEST(Calls, AWordOfANameIsNotItsBeginning) {
+        EXPECT_TRUE(isNamed(QStringLiteral("ana"), QStringLiteral("Ana Ngo")));
+        EXPECT_TRUE(isNamed(QStringLiteral("ngo ana"), QStringLiteral("Ana Ngo")));
+        EXPECT_TRUE(isNamed(QStringLiteral("amélie"), QStringLiteral("Amelie")));
+        EXPECT_FALSE(isNamed(QStringLiteral("ana"), QStringLiteral("Anabel Ngo")));
+        EXPECT_FALSE(isNamed(QStringLiteral("ana b"), QStringLiteral("Ana Ngo")));
+        EXPECT_FALSE(isNamed(QString(), QStringLiteral("Ana Ngo")));
+    }
+
     TEST(Calls, OnlyANumberIsCalled) {
         EXPECT_EQ(dialable(QStringLiteral(" +237 (6) 99-12.34 56 ")), QStringLiteral("+237699123456"));
         EXPECT_EQ(dialable(QStringLiteral("+44 (0)20 7946 0958")), QStringLiteral("+442079460958"));
@@ -3105,6 +3118,10 @@ namespace {
     TEST_F(OnABus, APhonesMessagesAreReadAndAnswered) {
         const QString cards = m_dir.path() + QStringLiteral("/kpeoplevcard/kdeconnect-") + kPhone;
         writeFile(cards + QStringLiteral("/1.vcf"), "BEGIN:VCARD\nFN:Kofi Mensah\nTEL;CELL:+237 6 99 12 34 56\nEND:VCARD\n");
+        // Six who begin like Ana, one of whom has her number too, and Ana, whom the phone names last.
+        for (int i = 2; i < 8; ++i)
+            writeFile(cards + QStringLiteral("/%1.vcf").arg(i), "BEGIN:VCARD\nFN:Anabel " + QByteArray(1, char('A' + i)) + "\nTEL;CELL:+237 6 55 00 00 0" + QByteArray::number(i) + "\nEND:VCARD\n");
+        writeFile(cards + QStringLiteral("/8.vcf"), "BEGIN:VCARD\nFN:Zed Ana\nTEL;CELL:655000003\nEND:VCARD\n");
         const auto last = [](const FakeText& text) { return QVariant::fromValue(text); };
         const auto one  = [last](const FakeText& text) { return QVariant::fromValue(QDBusVariant(last(text))); };
         engine->texts   = {last({QStringLiteral("On my way"), {QStringLiteral("699123456")}, 2000, 2, 1, 7, 12}), last({QStringLiteral("Hello\u202E"), {QStringLiteral("Bank")}, 1000, 1, 0, 8, 3}),
@@ -3155,6 +3172,49 @@ namespace {
         EXPECT_EQ(call(QStringLiteral("WriteTo"), {kPhone, QStringList{QStringLiteral("Bank")}, QStringLiteral("Hi")}), QStringLiteral("Invalid"));
         EXPECT_EQ(engine->written, (QStringList{QStringLiteral("7 5 minutes"), QStringLiteral("+23769912,112 Hi")}));
 
+        // From the shell (José, ADR-0127 D-8): whom to write to, by a part of the name; then the message, answered under its number. Nothing while locked.
+        {
+            FakeShell shell(m_dir.path() + QStringLiteral("/run/connect.sock"));
+            ASSERT_TRUE(shell.hello());
+            const auto who = [&shell](const QByteArray& words) {
+                shell.lines.remove(QStringLiteral("contacts"));
+                shell.say("{\"type\":\"contacts\",\"seq\":4,\"words\":\"" + words + "\"}");
+                EXPECT_TRUE(shell.hears(QStringLiteral("contacts"), 2000));
+                return shell.lines.value(QStringLiteral("contacts"));
+            };
+            const auto wrote = [&shell](int seq, const QString& number, const QString& text, const QString& device = kPhone) {
+                shell.say(QJsonDocument(QJsonObject{{QStringLiteral("type"), QStringLiteral("write")}, {QStringLiteral("seq"), seq}, {QStringLiteral("device"), device}, {QStringLiteral("number"), number}, {QStringLiteral("text"), text}})
+                              .toJson(QJsonDocument::Compact));
+                EXPECT_TRUE(shell.last(QStringLiteral("answer"), [seq](const QJsonObject& line) { return line.value(QLatin1String("seq")).toInt() == seq; }));
+                return shell.lines.value(QStringLiteral("answer")).value(QLatin1String("error")).toString();
+            };
+            EXPECT_EQ(who("kofi").value(QLatin1String("phones")).toInt(-1), 0);
+            EXPECT_EQ(wrote(5, QStringLiteral("699123456"), QStringLiteral("Locked")), QStringLiteral("unknown"));
+            client->setUnlocked(true);
+            const QJsonObject found = who("MENS kof");
+            EXPECT_EQ(found.value(QLatin1String("phones")).toInt(), 1);
+            ASSERT_EQ(found.value(QLatin1String("people")).toArray().size(), 1);
+            const QJsonObject person = found.value(QLatin1String("people")).toArray().first().toObject();
+            EXPECT_EQ(person.value(QLatin1String("name")).toString(), QStringLiteral("Kofi Mensah"));
+            EXPECT_EQ(person.value(QLatin1String("device")).toString(), kPhone);
+            EXPECT_EQ(person.value(QLatin1String("phone")).toString(), QStringLiteral("Ama's phone"));
+            EXPECT_EQ(who("zoe").value(QLatin1String("people")).toArray().size(), 0);
+            EXPECT_FALSE(found.value(QLatin1String("more")).toBool(true));
+            // The one whose word it is, before those who begin like it, by that name; and that there are others is said.
+            const QJsonObject ana = who("ana");
+            EXPECT_EQ(ana.value(QLatin1String("people")).toArray().size(), 5);
+            EXPECT_EQ(ana.value(QLatin1String("people")).toArray().first().toObject().value(QLatin1String("name")).toString(), QStringLiteral("Zed Ana"));
+            EXPECT_EQ(ana.value(QLatin1String("people")).toArray().first().toObject().value(QLatin1String("number")).toString(), QStringLiteral("655000003"));
+            EXPECT_TRUE(ana.value(QLatin1String("more")).toBool());
+            // (the engine has it; the phone has said nothing)
+            EXPECT_EQ(wrote(6, QStringLiteral("699 12 34 56"), QStringLiteral("On my way\nten minutes")), QStringLiteral("given"));
+            EXPECT_EQ(wrote(7, QStringLiteral("Bank"), QStringLiteral("Hi")), QStringLiteral("invalid"));
+            EXPECT_EQ(wrote(8, QStringLiteral("112"), QStringLiteral(" ")), QStringLiteral("invalid"));
+            EXPECT_EQ(wrote(9, QStringLiteral("112"), QStringLiteral("Hi"), QStringLiteral("AA:BB:CC:DD:EE:0F")), QStringLiteral("unknown"));
+            EXPECT_EQ(engine->written.value(2), QStringLiteral("699123456 On my way\nten minutes"));
+            EXPECT_EQ(engine->written.size(), 3);
+        }
+
         // In a group the phone names first the one who wrote; between two people nothing says it twice.
         engine->say(kPhone, talk, updated, {one({QStringLiteral("Who has the keys?"), {QStringLiteral("699123456"), QStringLiteral("112")}, 4000, 1, 1, 10, 13})});
         ASSERT_TRUE(waitFor([&] { return read(conversation, {kPhone, 10LL, 30}).object().value(QLatin1String("messages")).toArray().size() == 1; }));
@@ -3176,7 +3236,7 @@ namespace {
         EXPECT_TRUE(QFile::exists(kept));
         EXPECT_FALSE(QFile::exists(cached));
 
-        EXPECT_EQ(read(QStringLiteral("People"), {kPhone}).array().size(), 1);
+        EXPECT_EQ(read(QStringLiteral("People"), {kPhone}).array().size(), 8);
         EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("messages"), false}), QString());
         EXPECT_FALSE(QDir(cards).exists()); // the names go with the permission
         EXPECT_EQ(read(conversations, {kPhone}).object().value(QLatin1String("state")).toString(), QStringLiteral("off"));

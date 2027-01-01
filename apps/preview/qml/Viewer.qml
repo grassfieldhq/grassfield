@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Passage.js" as Passage
 
 // Grassfield Preview: floating toolbar (sidebar, title and "n of N", previous/next, zoom, rotate, info, search), thumbnail
 // sidebar (the files of the folder when several are open, page thumbnails for PDF) and the view of the current file.
@@ -97,7 +98,7 @@ Window {
     // What is done with the file shown (File and Tools; audit of 2026-12-26, A5-46 and A11-48): the backend does it.
     readonly property bool canAct: viewerWin.fileCount > 0 && !viewerWin.slideshow && viewerWin.backend.listing !== true && typeof viewerWin.backend.trashFile === "function"
     readonly property bool canEdit: viewerWin.canAct && viewerWin.onImage && viewerWin.view?.canEdit === true
-    // What José is asked about: the text that is selected in the view, else the file when he can read it.
+    // What José is asked about: the text that is selected in the view, else the file when she can read it.
     readonly property bool textSelected: viewerWin.view?.canCopy === true && typeof viewerWin.view.selectedText === "function" && viewerWin.view.selectedText() !== ""
     readonly property bool canAskJose: viewerWin.canAct && (viewerWin.textSelected || viewerWin.backend.joseReads?.(viewerWin.current) === true)
 
@@ -228,6 +229,38 @@ Window {
         viewerWin.searchOpen = true;
         searchInput.forceActiveFocus();
         searchInput.selectAll();
+    }
+
+    // The passage it opens on: its words are searched, on the page it is on when the document has pages.
+    property var passage: Passage.tries(viewerWin.backend.passage ?? "")
+    Timer {
+        id: toPassage
+        // The field shows how they begin.
+        function seek(words: string): void {
+            searchInput.text = words;
+            searchInput.cursorPosition = 0;
+        }
+        interval: 250
+        repeat: true
+        running: viewerWin.passage.length > 0 && viewerWin.view?.canSearch === true
+        onTriggered: {
+            const words = viewerWin.passage[0], page = viewerWin.backend.startPage ?? 0;
+            if (!viewerWin.searchOpen) {
+                viewerWin.searchOpen = true;
+                toPassage.seek(words);
+            } else if (searchInput.text !== words) {
+                // The person searches for something else by now.
+                viewerWin.passage = [];
+            } else if (viewerWin.view.matches > 0 && (page === 0 || viewerWin.view.showMatchOn === undefined || viewerWin.view.showMatchOn(page - 1))) {
+                viewerWin.passage = [];
+            } else if (viewerWin.view.searching !== true) {
+                viewerWin.passage = viewerWin.view.matches > 0 ? [] : viewerWin.passage.slice(1);
+                if (viewerWin.passage.length > 0)
+                    toPassage.seek(viewerWin.passage[0]);
+                else if (viewerWin.view.matches === 0)
+                    viewerWin.closeSearch();
+            }
+        }
     }
 
     function closeSearch(): void {
@@ -1149,6 +1182,16 @@ Window {
             text: qsTr("Save This Part…")
             onClicked: viewerWin.saveCopy()
         }
+    }
+
+    // José beside what is selected (ADR-0127 D-7, docs/specs/jose.md section 13): a text in pieces, a PDF and the text of a picture have no text editor, so the view says what is selected.
+    JoseSelection {
+        objectName: "previewJose"
+        anchors.fill: content
+        z: 3
+        enabled: !viewerWin.slideshow
+        text: viewerWin.textSelected ? viewerWin.view.selectedText() : ""
+        onAsked: (what, text, x, y, top, writes) => viewerWin.backend.askJoseBeside(what, text, x, y, top, writes)
     }
 
     SaidCapsule {

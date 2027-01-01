@@ -62,8 +62,12 @@ TestCase {
         // proxy or write the answer elsewhere.
         compare(args[1], "-q", "no curlrc");
         compare(args.indexOf("-q"), 1, "once");
-        compare(args[args.length - 1], "https://wttr.in/Lyon?format=j1", "the URL last");
-        compare(args[args.length - 2], "--", "after --");
+        // What a place is asked for is on no command line, which every other program of the session can read (docs/specs/widgets.md).
+        compare(args.slice(-2), ["--config", "-"], "the address comes on the standard input");
+        verify(!args.join(" ").includes("Lyon") && !args.join(" ").includes("wttr"), "and is nowhere else");
+        compare(Weather.fetchInput("https://wttr.in/Lyon?format=j1"), "url = \"https://wttr.in/Lyon?format=j1\"\n");
+        const odd = Weather.fetchInput(Weather.reportUrl(Weather.BASE_URL, Weather.locationQuery({name: "a\" \\\noutput = x", latitude: null, longitude: null})));
+        verify(/^url = "[^"\\\n]+"\n$/.test(odd), "one line, whatever the name holds: " + odd);
         verify(args.indexOf("--fail-with-body") > 0 && args.indexOf("-sS") > 0, "fail on HTTP errors with their words, quiet");
         compare(args[args.indexOf("--proto") + 1], "=https", "https only");
         compare(args[args.indexOf("--proto-redir") + 1], "=https", "redirects too");

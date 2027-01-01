@@ -7,7 +7,7 @@ import qs.platform
 import qs.search
 import qs.services
 
-// Say (ADR-0094 D-10; docs/specs/say.md) on the REAL Search, José, his models, curl and services, against search_say.d/ollama.py, over the test's
+// Say (ADR-0094 D-10; docs/specs/say.md) on the REAL Search, José, her models, curl and services, against search_say.d/ollama.py, over the test's
 // own files (tests/shell/search_say.sh). Prints "search-say: PASS" or the failures.
 ShellRoot {
     id: root
@@ -189,7 +189,7 @@ ShellRoot {
         search.localModel.wanted = "";
         when("the row", () => row("say") !== null, () => {
             check("before Ask, under a word of its own", search.items.map(i => i.kind).slice(-2).join() === "say,ask" && search.groups.some(g => g.id === "say"));
-            check("the row says where the sentence goes", row("say").title === "dark and paper left" && row("say").subtitle === "On this computer, with qwen3.5:4b. Shows the actions");
+            check("the row says where the sentence goes", row("say").title === "dark and paper left" && row("say").subtitle === "On this computer. Shows the actions");
             search.setQuery("zqx zqy");
             check("nothing found stays said, and nothing is chosen for the person", root.none && search.selected === -1 && root.rows.length === 2);
             for (const none of ["dark", "is it dark now?", "why is it slow", "summarize this", "translate hello to French"]) {
@@ -201,7 +201,7 @@ ShellRoot {
             check("commands turned off in Settings: no row", row("say") === null);
             search.showCommands = true;
             search.setQuery("");
-            say("dark, louder and paper left", listed);
+            say("at work: dark, louder and paper left", listed);
         });
     }
 
@@ -228,14 +228,14 @@ ShellRoot {
             check("said so: " + root.last.message, root.last.message === "Undone, except what you changed since." && ids() === "done");
             press("done");
             check("Done folds the panel", !Jose.open);
-            say("open paper then this window left", front);
+            say("at work: open paper then this window left", front);
         });
     }
 
     function front(): void {
         shows("no window in front: nothing runs", "• Open Paper (can’t be undone)\n• No window is in front", "Nothing runs until every line can.", "");
         root.over = {address: "a1"};
-        say("open paper then this window left", () => {
+        say("at work: open paper then this window left", () => {
             shows("what cannot be undone says so", "• Open Paper (can’t be undone)\n• Move Window: Left", "Nothing has changed yet.", "run");
             read(() => {
                 // The window closes before Return.
@@ -245,7 +245,7 @@ ShellRoot {
                 say("two apps", () => {
                     shows("an app that is not there, two that answer, a thing this computer lacks",
                         "• No app is called “Zebra”\n• “Pap” can be several apps: Papaya, Paper\n• Arrange Windows: Left & Right (not on this computer now)", "Nothing runs until every line can.", "");
-                    say("empty the trash", refused);
+                    say("at work: empty the trash", refused);
                 });
             });
         });
@@ -254,7 +254,7 @@ ShellRoot {
     function refused(): void {
         check("what is not in the list is said: " + JSON.stringify(root.last), root.last.state === "done" && root.last.text === "" && root.last.message.indexOf("can’t do all of this") > 0 && ids() === "ask");
         say("an unknown action", () => {
-            shows("an unknown action refuses the whole answer", "", "The model’s answer can’t be used, so nothing was run.", "ask");
+            shows("an unknown action refuses the whole answer", "", "José’s answer can’t be used, so nothing was run.", "ask");
             check("as a failure", root.last.state === "failed");
             say("no json here", () => {
                 check("so does another form", root.last.state === "failed" && ids() === "ask");

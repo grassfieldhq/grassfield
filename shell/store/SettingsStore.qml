@@ -614,11 +614,12 @@ Scope {
     readonly property var searchScriptFolders: stable("searchScriptFolders", read("search.scriptFolders"))
     readonly property bool searchLocalModelEnabled: read("search.localModel.enabled")
     readonly property string searchLocalModelModel: read("search.localModel.model")
-    readonly property bool searchAskServicesClaude: read("search.askServices.claude")
-    readonly property bool searchAskServicesCodex: read("search.askServices.codex")
-    // José (ADR-0123): what is read aloud.
+    // José (ADR-0123): who answers (Q-193), and what is read aloud.
+    readonly property string joseAnswersWith: read("jose.answersWith")
+    readonly property string joseScarf: read("jose.scarf")
+    readonly property bool joseAtText: read("jose.atText")
     readonly property bool joseReadAloud: read("jose.readAloud")
-    // What he may look through when he is asked to (docs/specs/jose.md section 9).
+    // What she may look through when she is asked to (docs/specs/jose.md section 9).
     readonly property bool joseLooksInMemos: read("jose.looksIn.memos")
     readonly property bool joseLooksInMessages: read("jose.looksIn.messages")
     readonly property bool joseLooksInNotifications: read("jose.looksIn.notifications")
@@ -698,6 +699,10 @@ Scope {
 
     function setAppearance(value: string): void {
         change("appearance", value === "light" || value === "auto" ? value : "dark");
+    }
+
+    function setJoseScarf(value: string): void {
+        change("jose.scarf", value);
     }
 
     function setTransparency(value: real): void {

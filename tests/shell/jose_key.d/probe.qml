@@ -7,7 +7,7 @@ import qs.jose
 import qs.search
 import qs.services
 
-// José's key on the REAL Jose, his panel, copied-text.sh and curl, against stand-ins for Ollama, wl-paste and the dictation tool (tests/shell/jose_key.sh). Prints
+// José's key on the REAL Jose, her panel, copied-text.sh and curl, against stand-ins for Ollama, wl-paste and the dictation tool (tests/shell/jose_key.sh). Prints
 // "jose-key: PASS" or the failures.
 ShellRoot {
     id: root
@@ -66,6 +66,11 @@ ShellRoot {
             focus: true
             sourceComponent: JosePanel {}
         }
+    }
+
+    function shown(name: string): bool {
+        const item = named(name);
+        return item !== null && item.visible;
     }
 
     function named(name: string): var {
@@ -129,12 +134,12 @@ ShellRoot {
     }
 
     function again(): void {
-        check("what was selected the last time is offered, not taken", Jose.given === null && named("joseOffered").visible && named("joseOffered").text === "Use the Selected Text (10 words)");
+        check("what was selected the last time is offered, not taken", Jose.given === null && shown("joseOffered") && named("joseOffered").text === "Use the Selected Text (10 words)");
         named("joseOffered").clicked();
-        check("until the person takes it", Jose.given !== null && Jose.given.text === root.poem && !named("joseOffered").visible);
+        check("until the person takes it", Jose.given !== null && Jose.given.text === root.poem && !shown("joseOffered"));
         when("the model", () => Jose.able, () => {
             named("joseField").text = "make it shorter";
-            check("beside a text the answer comes first, the actions second", !named("joseAct").visible || named("joseAsk").primary && !named("joseAct").primary);
+            check("beside a text the answer comes first, the actions second", !Jose.actsFirst && !shown("joseAsk"));
             Jose.placeSince = 0;
             Jose.submit();
             when("the answer", () => Jose.last !== null && Jose.last.state !== "waiting", () => {
@@ -162,23 +167,31 @@ ShellRoot {
             Jose.release();
             check("and is no tap", Jose.open);
             Popups.close();
-            shell("printf '{\"version\": 1, \"keyboard\": {\"dictation\": true}}' >\"$GRASSFIELD_CONFIG_HOME/grassfield.json\"; ls \"$1/dictation\" 2>/dev/null && touch \"$1/early\"; :", () =>
+            shell("printf '{\"version\": 1, \"jose\": {\"atText\": false}, \"keyboard\": {\"dictation\": true}}' >\"$GRASSFIELD_CONFIG_HOME/grassfield.json\"; ls \"$1/dictation\" 2>/dev/null && touch \"$1/early\"; :", () =>
                 when("the setting", () => Settings.keyboardDictation, speaking));
         });
     }
 
-    function speaking(): void {
+    // In her panel, open already; from elsewhere she rises by the Dock (tests/shell/jose_rise.sh).
+    function holds(): void {
+        Jose.show();
         Jose.press();
+    }
+
+    function speaking(): void {
+        holds();
         check("the microphone waits for a long press", Jose.voice.phase === "");
         when("the microphone", () => Jose.voice.phase !== "", () => {
-            check("listening, in words, with the line: " + named("joseVoice").text, Jose.voice.phase === "listening" && named("joseVoiceLine").visible && named("joseVoice").text.startsWith("Listening."));
+            check("listening, in words, with the hills: " + named("joseField").placeholderText, Jose.voice.phase === "listening" && named("joseHills").up && named("joseField").placeholderText === "Listening…");
+            check("she listens", named("josePortrait").doing === "listening");
             // Before the tool has started.
             Jose.release();
-            check("let go, it writes", Jose.voice.phase === "writing" && named("joseVoice").text === "Writing what was said…" && Jose.open);
+            check("let go, it writes", Jose.voice.phase === "writing" && named("joseField").placeholderText === "Writing what was said…" && Jose.open);
+            check("and listens no more", named("josePortrait").doing === "");
             after(500, () => {
                 const field = named("joseField");
                 field.editor.insert(0, "What is a lake");
-                check("the words are in the field, and it is over", Jose.draft === "What is a lake" && Jose.voice.phase === "" && !named("joseVoiceLine").visible);
+                check("the words are in the field, and it is over", Jose.draft === "What is a lake" && Jose.voice.phase === "" && !shown("joseLine"));
                 const asked = Jose.last;
                 Jose.placeSince = 0;
                 panel.enter();
@@ -199,7 +212,7 @@ ShellRoot {
 
     // `busy`: it says that it gives up, and its own file says that it is still at it.
     function escaping(busy: bool, then: var): void {
-        Jose.press();
+        holds();
         when("the microphone", () => Jose.voice.phase === "listening", () => {
             Jose.release();
             check("it writes", Jose.voice.phase === "writing");
@@ -229,7 +242,7 @@ ShellRoot {
     function stuck(): void {
         Jose.voice.writeMs = 300;
         shell("rm \"$1/broken\"; touch \"$1/stuck\"", () => {
-            Jose.press();
+            holds();
             when("the microphone", () => Jose.voice.phase === "listening", () => {
                 Jose.release();
                 // Then it returns after all: told once more.
@@ -288,7 +301,7 @@ ShellRoot {
         when("a text after a password manager", () => Jose.given !== null || Jose.offered !== null, () => {
             check("it does not go along by itself: " + JSON.stringify(Jose.offered), Jose.given === null && Jose.offered !== null && Jose.offered.kind === "own");
             named("joseOffered").clicked();
-            check("taken, it stays on this computer, and the panel says why: " + named("joseGivenNote").text, Jose.given.kind === "own" && !Jose.choices.some(c => c.id !== "")
+            check("taken, it stays on this computer, and the panel says why: " + named("joseGivenNote").text, Jose.given.kind === "own" && Jose.to === ""
                 && named("joseGivenNote").text.startsWith("A password manager was in front just before"));
             Jose.given = null;
             Popups.close();
@@ -308,7 +321,7 @@ ShellRoot {
     }
 
     function locked(): void {
-        Jose.press();
+        holds();
         when("the microphone", () => Jose.voice.phase === "listening", () => {
             Popups.close();
             check("folding the panel closes the microphone", Jose.voice.phase !== "listening");
@@ -322,7 +335,7 @@ ShellRoot {
 
     // Nor what the tool is still writing when the field goes.
     function written(): void {
-        Jose.press();
+        holds();
         when("the microphone", () => Jose.voice.phase === "listening", () => after(500, () => {
             Jose.release();
             check("let go, it writes", Jose.voice.phase === "writing");
@@ -338,7 +351,7 @@ ShellRoot {
 
     // A password sheet takes the keyboard: what was said does not go there.
     function sheet(): void {
-        Jose.press();
+        holds();
         when("the microphone", () => Jose.voice.phase === "listening", () => {
             SessionState.sheetOpen = true;
             check("a password sheet closes the microphone", Jose.voice.phase !== "listening");
@@ -348,9 +361,9 @@ ShellRoot {
             after(700, () => {
                 check("and nothing is to be written there", Jose.voice.phase === "");
                 shell("touch \"$1/broken\"", () => {
-                    Jose.press();
+                    holds();
                     when("a tool that does not start", () => Jose.voice.why !== "", () => {
-                        check("a failure is said: " + named("joseVoice").text, Jose.voice.phase === "" && named("joseVoice").text === "The dictation tool did not start.");
+                        check("a failure is said: " + named("joseVoice").text, Jose.voice.phase === "" && named("joseVoice").text.startsWith("The dictation tool did not start."));
                         Jose.release();
                         after(200, stuck);
                     });

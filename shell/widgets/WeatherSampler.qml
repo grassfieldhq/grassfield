@@ -152,8 +152,7 @@ Item {
 
     function fetch(): void {
         const url = root.baseUrl === "" ? "" : WeatherLogic.reportUrl(root.baseUrl, root.query);
-        const args = url === "" ? null : WeatherLogic.fetchArgs(url, Tokens.widgetWeatherFetchSeconds, Tokens.widgetWeatherMaxBytes);
-        if (args === null) {
+        if (WeatherLogic.fetchArgs(url, Tokens.widgetWeatherFetchSeconds, Tokens.widgetWeatherMaxBytes) === null) {
             // A dev session without its test server: nothing is fetched, ever.
             root.finish(false, Mode.dev ? "dev session without GRASSFIELD_WEATHER_BASE_URL" : "no request");
             return;
@@ -169,10 +168,9 @@ Item {
         root.gotExit = false;
         root.timedOut = false;
         fetchProc.didStart = false;
-        fetchProc.command = args;
         fetchTimeout.interval = 2 * Tokens.widgetWeatherFetchSeconds * 1000;
         fetchTimeout.restart();
-        fetchProc.running = true;
+        fetchProc.ask(url, Tokens.widgetWeatherFetchSeconds, Tokens.widgetWeatherMaxBytes);
         // The file may have changed in the Omarchy session meanwhile: read it again once the run is under way, so a new
         // place (adoptLocation) marks this answer stale and fetches again when it ends.
         locationFile.reload();
@@ -206,7 +204,7 @@ Item {
         root.finish(parsed !== null, root.timedOut ? "timed out" : unknown ? root.unknownPlaceWhy : root.fetchExit !== 0 ? "curl exit " + root.fetchExit : "unreadable answer");
     }
 
-    Process {
+    PlaceFetch {
         id: fetchProc
         // Set by started: a run that ends without it never started (curl missing).
         property bool didStart: false
@@ -272,18 +270,16 @@ Item {
     function checkPlace(name: string, done: var): void {
         const query = WeatherLogic.locationQuery({name: WeatherLogic.cleanName(name), latitude: null, longitude: null});
         const url = root.baseUrl === "" || query === "" ? "" : WeatherLogic.reportUrl(root.baseUrl, query);
-        const args = url === "" ? null : WeatherLogic.fetchArgs(url, Tokens.widgetWeatherFetchSeconds, Tokens.widgetWeatherMaxBytes);
         checkProc.running = false;
-        if (args === null || (!Mode.dev && !Connectivity.fullyConnected)) {
+        if (WeatherLogic.fetchArgs(url, Tokens.widgetWeatherFetchSeconds, Tokens.widgetWeatherMaxBytes) === null || (!Mode.dev && !Connectivity.fullyConnected)) {
             done(query === "" ? "ok" : "unreachable");
             return;
         }
         root.checkDone = done;
-        checkProc.command = args;
-        checkProc.running = true;
+        checkProc.ask(url, Tokens.widgetWeatherFetchSeconds, Tokens.widgetWeatherMaxBytes);
     }
 
-    Process {
+    PlaceFetch {
         id: checkProc
         stdout: StdioCollector {
             onStreamFinished: {

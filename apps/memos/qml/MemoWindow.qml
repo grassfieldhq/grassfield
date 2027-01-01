@@ -635,6 +635,14 @@ Window {
         }
     }
 
+    // José beside what is selected (ADR-0127 D-7, docs/specs/jose.md section 13).
+    JoseSelection {
+        objectName: "memoJose"
+        anchors.fill: parent
+        enabled: !memo.collapsed && !memo.asking
+        onAsked: (what, text, x, y, top, writes) => memo.backend.askJoseBeside(what, text, x, y, top, writes)
+    }
+
     // The Delete alert, inside the memo (a memo is too small for a sheet of its own).
     Rectangle {
         id: alert

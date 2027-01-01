@@ -4,6 +4,26 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+- **José has a face.** The system's AI is a woman with a headscarf. Her symbol takes the place of the word in the menu bar, with "Answer ready" beside it when an answer waits, and it marks her everywhere: Search, Help, Settings. Her portrait is
+  at the head of her panel, on ndop, the cloth of the Grassfields, and of her page in Help. She looks up when you open the panel, leans her head to listen, nods when the answer is there, and is still the rest of the time; with Reduce Motion, always. She has
+  her own page in Settings, José, with all that concerned her in Search; your choices are kept. An answer read aloud asks for a woman's voice, when your computer has one. She bears the
+  name of a mother, and About Grassfield says so. Nothing new is read, kept or sent (Q-192, Q-195, ADR-0128, `docs/specs/jose.md`).
+- **José answers, and nothing else shows.** Her panel, Search and her answers no longer name a model, a company or a program, and the choice of who answers is no longer in the conversation: it is in Settings > José, under Who Answers. This
+  computer answers until you choose otherwise there. **If you had turned Claude or Codex on, choose it once in Settings**: nothing goes to either before that. One word is left, "Over the internet", under her name, when what you ask leaves your
+  computer. When she can't answer, she says so with one button to Settings, and nobody answers in her place (Q-193, ADR-0123 D-13, `docs/specs/jose.md`).
+- **José does the small things herself, at once.** A timer, a reminder, a task, a sum, the date, your day, what you missed, the weather, where a setting is: she reads your sentence by rules, in English and in French, without a model, and
+  Undo takes it back. Several things in one sentence are done in order, and a timer can wait ("pause the timer"). What a model understood is still shown before anything happens. What she never does (delete, send by herself, touch the network or the power) she says at once. The weather is
+  asked of the service of the Weather widget when you ask for it, and at no other time (Q-194, ADR-0127).
+- **Her panel is made again.** A welcome with her bust and three ideas, one conversation, and one form for every answer: a few words that answer, the details, one drawing. Your day is a landscape with a hill for each event; quotes are compared,
+  a bill is added up again, minutes to wait start a timer, and a passage she cites opens in Viewer at its page.
+- **She keeps what you tell her to keep**, and nothing else ("remember that my sister is called Awa"). Settings > José shows every line and forgets one or all. She also shows a setting in its place instead of describing the way, and her headscarf has six colours.
+- **She comes to the text.** Select a text in Memos, Messages or Viewer: Explain and Translate stand beside it, with Correct and Softer where you can write, and a correction shows each word it changes. Her key does the same in the other apps.
+- **From anywhere.** Hold her key and she rises beside the Dock to listen. Drop a file on her symbol to ask about it. Ask her to write to somebody: she prepares the message, and only your press on Send sends it, from your phone.
+- **The words of a notification whose previews are off** no longer show in what José says you missed: its app is named, and nothing else.
+- **The place of your weather** no longer shows in the list of programs of your computer while the weather is asked for, in the Weather widget, the World Clock and José.
+
 ## 1.0.0-rc24 (release candidate, 2026-12-31)
 
 The drop, asked for by the owner (Q-190, Q-191: an exception to "no new feature before the 1.0").

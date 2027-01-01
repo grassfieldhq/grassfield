@@ -72,7 +72,7 @@ Grassfield's own.
 ## 5. How work is done
 
 - **One pull request per lot or per focused change.** Lots 0 to 14 are in the cahier, section 12. Do not mix lots.
-- **No new feature before the public 1.0** (owner decision Q-163), lot 14 (José) excepted (Q-180, `docs/release/jose-plan.md`): fix, measure, test, document or remove. The order of work and what
+- **No new feature before the public 1.0** (owner decision Q-163), lot 14 (José) excepted (Q-180, Q-194: José at work, ADR-0127; `docs/release/jose-plan.md`): fix, measure, test, document or remove. The order of work and what
   proves each step are in `docs/release/1.0-plan.md`; an idea is noted there for after the 1.0.
 - **Before code**, for anything that crosses modules, adds a dependency, a service, a language or a top-level directory:
   an ADR in `docs/decisions/` (next free number after the last file there).

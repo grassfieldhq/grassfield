@@ -2,11 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.jose
+import qs.notifications
 import qs.search
 import qs.services
 import Grassfield.Ui
 
-// Ask on the REAL Search and José, his models and curl, against tests/shell/search_ask.d/ollama.py (tests/shell/search_ask.sh runs it and
+// Ask on the REAL Search and José, her models and curl, against tests/shell/search_ask.d/ollama.py (tests/shell/search_ask.sh runs it and
 // reads what the servers saw). Prints "search-ask: PASS" or the failures.
 ShellRoot {
     id: root
@@ -64,6 +65,12 @@ ShellRoot {
         showRecents: false
         // As shell.qml does.
         onJose: (text, to, act, by, whole) => Jose.receive(text, to, act, by, whole)
+        // (the other parts ask in her panel, where a question went before it was answered in Search)
+        josesPlace: Quickshell.env("ASK_PART") === "here" ? inSearch : null
+        InSearch {
+            id: inSearch
+            place: search
+        }
     }
 
     readonly property var last: Jose.last
@@ -99,33 +106,71 @@ ShellRoot {
         return search.detail.actions.map(a => a.id).join(" ");
     }
 
+    // José answers where she was asked, in the view beside the results (InSearch.qml).
+    function answeredHere(): void {
+        search.show("");
+        when("the model", () => search.localModel.model !== "", () => {
+            ask("zqx lake");
+            check("her answer comes beside the results: " + JSON.stringify(search.detail), search.open && !Jose.open && search.detail?.id === "jose" && search.detail.title === "José"
+                && search.detail.state === "waiting" && search.detail.subtitle === "On this computer" && viewIds() === "stop");
+            when("the answer in Search", viewed, () => {
+                check("whole, with a way on in her panel first: " + viewIds(), search.detail.state === "done" && search.detail.text === root.last.text && viewIds().startsWith("continue copy"));
+                check("it was seen: the menu bar says nothing", !Jose.unseen && Jose.phase === "");
+                search.runDetailAction("continue");
+                check("it goes on in her panel, where the exchange is", Jose.open && !search.open && root.last.asked === "zqx lake" && root.last.state === "done");
+                Popups.close();
+                ask("timer 6 minutes");
+                check("what she knows by herself is answered there too, and asked of no model: " + JSON.stringify(search.detail), search.detail?.state === "done" && search.detail.subtitle === ""
+                    && root.last.card?.type === "timer" && viewIds() === "continue undo");
+                search.detailSince = 0;
+                Jose.since = 0;
+                search.runDetailAction("undo");
+                check("and taken back there", search.open && Countdowns.items.length === 0);
+                ask("slow lake");
+                when("its start", () => search.detail.state === "waiting", () => {
+                    search.setQuery("another");
+                    check("typing goes on with Search, and she goes on with her answer", search.detail === null && Jose.phase === "waiting" && !Jose.inSearch);
+                    search.activate(search.items.find(i => i.kind === "ask"), false);
+                    check("another question meanwhile waits in her panel", Jose.open && !search.open && Jose.draft === "another" && root.last.asked === "slow lake");
+                    Jose.stop();
+                    Jose.clear();
+                    Jose.draft = "";
+                    Popups.close();
+                    ask(root.long);
+                    check("so does one that its row does not show whole", Jose.open && Jose.draft === "" && root.last.asked === root.long.trim() || Jose.draft === root.long);
+                    finish();
+                });
+            });
+        });
+    }
+
     // The stand-in has another program's name: what Search says of where a question goes names it.
     function passedOn(): void {
         search.show("");
         when("the model behind a tunnel", () => search.localModel.model !== "", () => {
             search.setQuery("zqx lake");
-            check("the row names what passes it on: " + root.rows[0]?.subtitle, root.rows[0]?.subtitle === "Through ssh, with test:1b");
+            check("the row names what passes it on: " + root.rows[0]?.subtitle, root.rows[0]?.subtitle === "Through ssh");
             check("and Settings hears it", JSON.parse(search.ipc.localModels()).by === "ssh");
             check("so does the row that hands a picture over: " + search.screenText.entries.map(e => e.subtitle).join("; "),
-                search.screenText.entries.length === 2 && search.screenText.entries.every(e => /Through ssh, with (test|vision):1b/.test(e.subtitle)));
+                search.screenText.entries.length === 2 && search.screenText.entries.every(e => e.subtitle.endsWith("Through ssh")));
             search.panelWidth = 320;
             ask("a text that fits in a panel, but not in one so narrow");
             check("the width is the panel's: " + Jose.draft, root.last === null && Jose.draft === "a text that fits in a panel, but not in one so narrow");
             search.panelWidth = Tokens.searchWidth;
             search.show("");
-            check("a long question about a picture is shown first, with the model that reads pictures", search.readFirst(root.long, () => {}, true) && search.detail.message.startsWith("Through ssh, with vision:1b."));
+            check("a long question about a picture is shown first", search.readFirst(root.long, () => {}) && search.detail.message.startsWith("Through ssh. "));
             search.setQuery("summarize " + root.long);
             search.activate(search.items.find(i => i.kind === "text"), false);
             check("a text command on a long text shows it whole first", search.detail.state === "done" && search.detail.text === root.long && /^send-/.test(viewIds()));
             ask(root.long);
-            check("so does a long question, in the field of José, which says where it goes", root.last === null && Jose.draft === root.long && Jose.place === "Through ssh, with test:1b");
+            check("so does a long question, in the field of José, which says where it goes", root.last === null && Jose.draft === root.long && Jose.place === "Through ssh");
             Jose.submit();
             check("the second of two quick Returns does not send it", root.last === null && Jose.draft === root.long);
             Jose.placeSince = 0;
             Jose.submit();
             check("Return sends it: " + JSON.stringify(root.last), root.last.state === "waiting" && Jose.draft === "");
             when("its answer", ended, () => {
-                check("sent when it is chosen", root.last.state === "done" && root.last.place === "Through ssh, with test:1b");
+                check("sent when it is chosen", root.last.state === "done" && root.last.at === "local through ssh");
                 ask("turn into socat");
                 when("another program on the port", ended, () => {
                     ask("a short one");
@@ -140,13 +185,13 @@ ShellRoot {
     // Another program answers on the port than the one that was named.
     function wentElsewhere(): void {
         check("nothing went another way than it was said: " + JSON.stringify(root.last), root.last.state === "failed" && ids() === "again"
-            && root.last.message === "Nothing was sent, because it would go another way than it was said: Through socat, with test:1b");
+            && root.last.message === "Nothing was sent, because it would go another way than it was said: Through socat");
         Jose.since = Date.now();
         Jose.run("again");
         check("the second of two quick Returns does not send it the new way", root.last.state === "failed");
         press("again");
         when("the same question", ended, () => {
-            check("then it goes, and says where", root.last.state === "done" && root.last.place === "Through socat, with test:1b");
+            check("then it goes, and says where", root.last.state === "done" && root.last.at === "local through socat" && Jose.place === "Through socat");
             check("without what was said through the other program: " + root.last.turns, root.last.turns === 0);
             search.show("");
             inAView();
@@ -178,18 +223,18 @@ ShellRoot {
         check("the text alone fits in a row", search.whole(near));
         search.setQuery("summarize " + near);
         search.activate(search.items.find(i => i.kind === "text"), false);
-        check("the view says where the text goes: " + search.detail.subtitle, search.detail.subtitle === "Through socat, with test:1b");
+        check("the view says where the text goes: " + search.detail.subtitle, search.detail.subtitle === "Through socat");
         turned("ssh", () => {
             search.runDetailAction(search.detail.actions[0].id);
             when("the refusal of what an open view sends", viewed, () => {
                 check("nor from a view that was open: " + JSON.stringify(search.detail), search.detail.state === "failed" && viewIds() === "again"
-                    && search.detail.message === "Nothing was sent, because it would go another way than it was said: Through ssh, with test:1b");
-                check("every open view says the new way: " + JSON.stringify(search.details), search.details.length === 2 && search.details.every(l => l.subtitle === "Through ssh, with test:1b"));
+                    && search.detail.message === "Nothing was sent, because it would go another way than it was said: Through ssh");
+                check("every open view says the new way: " + JSON.stringify(search.details), search.details.length === 2 && search.details.every(l => l.subtitle === "Through ssh"));
                 search.runDetailAction("again");
                 check("the new way: read whole again first", search.detail.state === "done" && search.detail.text === near && /^send-/.test(viewIds()));
                 search.runDetailAction(search.detail.actions[0].id);
                 when("the summary", viewed, () => {
-                    check("then it goes", search.detail.state === "done" && search.detail.subtitle === "Through ssh, with test:1b");
+                    check("then it goes", search.detail.state === "done" && search.detail.subtitle === "Through ssh");
                     aboutTheScreen();
                 });
             });
@@ -212,7 +257,7 @@ ShellRoot {
                 check("it does not go another way either: " + search.detail.state, search.detail.id === about.answerId && search.detail.state === "failed");
                 search.leaveDetail();
                 check("and the way is said anew beside Send: " + JSON.stringify(search.detail), viewIds() === "send" && search.detail.subtitle === "Not sent yet"
-                    && search.detail.message === "Through socat, with test:1b. Nothing is sent before you choose Send.");
+                    && search.detail.message === "Through socat. Nothing is sent before you choose Send.");
                 search.runDetailAction("send");
                 when("the answer about the screen", viewed, () => {
                     check("and goes when it is chosen", search.detail.id === about.answerId && search.detail.state === "done");
@@ -225,6 +270,10 @@ ShellRoot {
     Component.onCompleted: {
         if (Quickshell.env("ASK_PART") === "passed") {
             passedOn();
+            return;
+        }
+        if (Quickshell.env("ASK_PART") === "here") {
+            answeredHere();
             return;
         }
         if (Quickshell.env("ASK_PART") === "measured") {
@@ -244,7 +293,7 @@ ShellRoot {
         check("Settings hears which models: " + search.ipc.localModels(), search.ipc.localModels() === '{"state":"present","models":[{"name":"test:1b","size":2000000000,"say":false},{"name":"vision:1b","size":2000000000,"say":false}],"sayWith":"qwen3.5:4b","other":false,"omarchy":false,"by":""}');
         const row = root.rows[0];
         check("the row joins the results", root.rows.length === 1 && row.kind === "ask" && row.title === "zqx lake");
-        check("the row says where it goes", row.subtitle.startsWith("On this computer") && row.subtitle.indexOf("test:1b") >= 0);
+        check("the row says where it goes", row.subtitle === "On this computer");
         check("it is not chosen for the person", search.selected === -1);
         check("it does not hide that nothing was found", root.none);
         search.activateSelected(false);
@@ -267,7 +316,7 @@ ShellRoot {
     function answered(): void {
         check("the whole answer, its marks off: " + root.last.text, root.last.text === "Un lac est une étendue d’eau.");
         check("it is done, and seen", root.last.state === "done" && Jose.phase === "");
-        check("and says where it came from, and that a model can be wrong: " + root.last.message, root.last.message === "On this computer, with test:1b. A model can be wrong.");
+        check("and says that José can be wrong, with no model's name: " + root.last.message, root.last.message === "José can be wrong." && Jose.place === "");
         check("Copy, and no Paste without a window: " + ids(), ids() === "copy");
         Jose.draft = "and what is a river?";
         check("the last answer goes along with the next question", Jose.turns.length === 1);
@@ -293,14 +342,14 @@ ShellRoot {
         });
     }
 
-    // Folded, José goes on, and the menu bar says when he is done.
+    // Folded, José goes on, and the menu bar says when she is done.
     function folding(): void {
         Popups.close();
         check("folding the panel does not end the question", root.last.state === "waiting" && Jose.phase === "waiting");
         Jose.stop();
-        check("the end of an answer nobody saw is said by his name", Jose.phase === "ready");
+        check("the end of an answer nobody saw is said by her name", Jose.phase === "ready");
         Jose.show();
-        check("and opening him sees it", Jose.phase === "");
+        check("and opening her sees it", Jose.phase === "");
         // Another question ends the one that goes on.
         Jose.clear();
         ask("slow two");
@@ -341,7 +390,7 @@ ShellRoot {
             ask("never stops reasoning");
             when("the end of a reasoning", ended, () => {
                 check("no answer is said as none, not as the start of one: " + JSON.stringify(root.last), root.last.state === "failed" && root.last.text === ""
-                    && root.last.message === "The model gave no answer" && ids() === "again");
+                    && root.last.message === "José gave no answer" && ids() === "again");
                 ask("a tale of a lake");
                 when("an answer that fills the room", ended, () => {
                     check("the start of an answer is said as one: " + JSON.stringify(root.last), root.last.state === "done" && root.last.text === "Un lac sans"

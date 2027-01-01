@@ -63,7 +63,7 @@ D-net now reads: **nothing leaves the machine unless the person chose the servic
 1. **Off by default, per provider.** A remote provider appears in Search only after the person turned it on in Settings. Its
    presence on the machine is not enough. Ollama keeps ADR-0067's rule (opt-in by presence): it stays on the machine.
 2. **The destination is in words on the row, before Return**: "On this computer", "Sent to Anthropic", "Sent to OpenAI". Never
-   by colour or symbol alone.
+   by colour or symbol alone. (Amended on 2026-12-31, Q-193, ADR-0123 D-13: "On this computer" or "Over the internet"; who receives it is named in Settings, where it is chosen.)
 3. **The text is visible before Return.** What the person typed is already in the field. Anything else (the clipboard, a
    selection) is shown in full in the "text to send" view of slice A6 first.
 4. **No silent change of destination.** When the chosen provider fails, the row says so. Grassfield never sends the text to
@@ -185,8 +185,8 @@ Act does not depend on it: the person runs their own agent. "Claude Code" is nev
 
 ### D-9. Delegated choices (integrator, R-0.2)
 - **The names** (amended on 2026-12-30, Q-179): the system's AI is **José**, in every language; the rows' groups are Ask José / « Demander à José » and
-  Tell José / « Dire à José ». It is a name and nothing more: no face, no sentence in the first person (a spoken answer is planned in lot 14, off by default), and the row still says which model answers
-  and where the text goes. Ids, settings keys and this ADR keep Ask and Say. An agent (Act) keeps its own name. Before that: Ask / « Demander ». One row in Search, the Mist, the horizon line while waiting (Q-53). No sparkle, rainbow
+  Tell José / « Dire à José ». It is a name and nothing more: no face, no sentence in the first person (a spoken answer is planned in lot 14, off by default), and the row still says
+  where the text goes, without naming the model since Q-193 (ADR-0123 D-13). Ids, settings keys and this ADR keep Ask and Say. An agent (Act) keeps its own name. Before that: Ask / « Demander ». One row in Search, the Mist, the horizon line while waiting (Q-53). No sparkle, rainbow
   gradient or character.
 - **The default agent** comes from Omarchy when its command exists (`omarchy default agent`, not verified), else the only agent
   signed in, else the choice in Settings (OC-0).

@@ -121,6 +121,27 @@ Singleton {
         if (!SessionState.locked)
             root.send(Logic.callLine(phone, number, 0));
     }
+    // Who can be written to and goes with the words: `done({phones, people: [{name, number, device, phone}]})`, five people at most; `phones`: how many give their messages to this computer.
+    function contacts(words: string, done: var): void {
+        if (SessionState.locked || !socket.connected) {
+            done({phones: 0, people: [], more: false});
+            return;
+        }
+        root.seq++;
+        root.waiting = Object.assign({}, root.waiting, {[root.seq]: found => done(found?.people ? found : {phones: 0, people: [], more: false})});
+        root.send(Logic.line("contacts", {words: words, seq: root.seq}));
+    }
+    // The phone `device` sends `text` to `number`; `done(error)`: "" once it took it, "given" when it is on its way and the phone has said nothing yet; else "unconfirmed" (it may have left), "unknown", "invalid" or "failed". Called by the person's own press alone (shell/jose/Letter.qml).
+    function write(device: string, number: string, text: string, done: var): void {
+        const line = Logic.writeLine(device, number, text, root.seq + 1);
+        if (SessionState.locked || !socket.connected || line === "") {
+            done(line === "" ? "invalid" : "unknown");
+            return;
+        }
+        root.seq++;
+        root.waiting = Object.assign({}, root.waiting, {[root.seq]: done});
+        root.send(line);
+    }
     // What is open here: [{name, windows: [{app, name, title, pid, url}]}], the answer to windowsAsked.
     function tellWindows(id: string, desktops: var): void {
         root.send(Logic.line("windows", {id: id, desktops: desktops}));
@@ -129,7 +150,7 @@ Singleton {
     // ---- the socket ----
 
     property int seq: 0
-    // {seq: function(error)}: what waits for its answer (`people` gets the people).
+    // {seq: function(error)}: what waits for its answer (`people` and `contacts` get who was found).
     property var waiting: ({})
     // How long each has waited, in seconds, and how long it may (ConnectLogic.answerSeconds; tests shorten it): after that it is
     // answered "failed" here, as when the service goes away. A late answer then finds nothing waiting.
@@ -164,6 +185,7 @@ Singleton {
             return;
         root.seq++;
         root.last = {
+            seq: root.seq,
             device: id,
             action: action,
             done: false,
@@ -198,6 +220,9 @@ Singleton {
         case "people":
             root.answered(msg.seq, msg.people);
             break;
+        case "contacts":
+            root.answered(msg.seq, msg);
+            break;
         case "ongoing":
             root.activity(msg.msg);
             break;
@@ -216,7 +241,7 @@ Singleton {
         case "answer":
             root.answered(msg.seq, msg.error);
             // An answer to something asked before the last one is no news.
-            if (msg.seq === root.seq && root.last)
+            if (msg.seq === root.last?.seq)
                 root.last = Object.assign({}, root.last, {
                     done: msg.error === "",
                     failed: msg.error !== ""

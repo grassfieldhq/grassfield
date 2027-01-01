@@ -1,6 +1,6 @@
 # Privacy
 
-What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 31 December 2026, for version 1.0.0.
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 1 January 2027, for version 1.0.0.
 
 Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
 written here can be checked in its source code.
@@ -28,15 +28,16 @@ there keeps no log of its own.
 
 ## Sent only if you turn it on, or when you ask
 
-- **Weather and World Clock**: the place, or your IP address when you gave no place, to wttr.in.
+- **Weather and World Clock**: the place, or your IP address when you gave no place, to wttr.in. So does José, once, each time you ask her for the weather, with the place you said or the one of the Weather widget, and at no other time.
 - **Picture of the day**: Wikimedia Commons or NASA see which picture is asked for.
 - **Search the web**: the words you typed, to your browser's search engine, or to DuckDuckGo when it names none.
-- **Ask José, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
+- **Ask José, with Claude or Codex**: once you chose it in Settings > José, and until you choose another there, everything you ask her: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
   and your own account there. The earlier questions of the same conversation go with them, with their answers, when they went to that same
-  company: José's panel says how many. A text you give him with a question goes only after he showed it to you whole. When you
-  tell him to do something, your sentence goes with the list of what he can do, and nothing of your computer. That program adds facts
-  about your system and a number that identifies your installation. Nothing goes there before you choose that service, by its row in Search or
-  by its name in José's panel: he never goes from your computer to a service by himself. Their own privacy rules apply.
+  company. A text you give her with a question goes only after she showed it to you whole. When you
+  tell her to do something, your sentence goes with the list of what she can do, and nothing of your computer. That program adds facts
+  about your system and a number that identifies your installation. Nothing goes there before you choose that service in
+  Settings: as installed, José answers on your computer, and she never goes from it to a service by herself. Her panel and Search say “Over the internet” while a service answers. Your memos, messages and notifications, a picture of the screen,
+  your day and the menus of your apps never go there, whatever you chose. Their own privacy rules apply.
 - **Ask José, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
   computer, the question goes through it: José then names that program before you ask.
 - **Agent Usage**: every fifteen minutes, Omarchy's own program asks each AI service you use what is left of your subscription. To do so it
@@ -62,23 +63,29 @@ there keeps no log of its own.
 
 Nothing in this list is sent to Grassfield. These files belong to your user account; Grassfield does not encrypt them itself.
 
-- **What you say to José**: never on the disk. The conversation stays in memory until you start a new one or your session ends.
-- **The text you selected**: read when you open José with his key, and at no other time, so that you can ask about it. It stays in memory, and José
-  shows it before anything is asked. A text that a password manager marks as secret is not read, and nothing is read while a password manager
-  that Grassfield knows is in front. If one was in front since he last read a selection, the next text he finds may come from it: he does not take it by himself, and it goes only to a model of this computer.
-- **Ask José… in Files, Viewer, Terminal and Memos**: gives him the file or the text you selected. With nothing selected, he gets the whole memo in Memos, what the last command said in
-  Terminal, and the file that is open in Viewer. His panel says what he got, and nothing leaves before you ask. A file is read on this computer; its name and its place are given to no model.
-  A text he gets while Memos or Messages is in front goes only to a model of this computer, and that stays true when he sees the same text again over another app. **What he cannot know**: where
-  a text was selected. If you select one in Memos or Messages, then open him for the first time over another app, it is a text like any other: a service you chose can get it, once he showed it to you whole and you chose Send.
-- **The menus of the app in front**: when you tell José to do something he has no action for, the names in those menus, which can include your documents', go with your sentence to the model of this computer, and only to it.
+- **What José does by herself**: a timer, a reminder, a task, a sum, your day, what you missed, the place of a setting. She reads your sentence by rules, on this computer: no model and no service gets it, and your agenda, your tasks and your
+  notifications are read where they are. A timer, a reminder or a task is kept as when you make it yourself.
+- **What you tell José to keep** ("remember that my sister is called Awa"): these sentences, and no others, in a file that only your account reads and that is not encrypted. She refuses a password, a PIN, a card number and a key when she recognises them: what does not say that it is a secret is kept like the rest.
+  They go with your questions to a model of this computer, never to a service on the internet. Settings > José shows all of them, and forgets one or all. If that file could not be read one day, it is set aside beside it (`jose-kept.json.bak`), and deleted once nothing is kept any more.
+- **What you say to José**: never on the disk, apart from what you tell her to keep. The conversation stays in memory until you start a new one or your session ends. A note under her symbol can show the first words of your question once its answer is ready: in memory too, never on the locked screen.
+- **The text you selected**: read when you press José's key, or one of her buttons beside the text in Memos, Messages and Viewer, and at no other time. It stays in memory. Nothing of it goes to a model before you
+  press a button or ask a question; a service on the internet gets it only once José has shown you the whole of it and you have chosen Send. Settings > José turns the buttons off. A text that a password manager marks as secret is not read, and nothing is read while a password manager
+  that Grassfield knows is in front. If one was in front since she last read a selection, the next text she finds may come from it: she does not take it by herself, and it goes only to a model of this computer.
+- **Ask José… in Files, Viewer, Terminal and Memos**: gives her the file or the text you selected. So does a file you drop on her, or choose for her. With nothing selected, she gets the whole memo in Memos, what the last command said in
+  Terminal, and the file that is open in Viewer. Her panel says what she got, and nothing leaves before you ask. A file is read on this computer; its name and its place are given to no model.
+  A text she gets while Memos or Messages is in front goes only to a model of this computer, and that stays true when she sees the same text again over another app. **What she cannot know**: where
+  a text was selected. If you select one in Memos or Messages, then open her for the first time over another app, it is a text like any other: a service you chose can get it, once she showed it to you whole and you chose Send.
+- **The menus of the app in front**: when you tell José to do something she has no action for, the names in those menus, which can include your documents', go with your sentence to the model of this computer, and only to it.
   They never go to a service on the internet, nor through another program. Nothing of them is kept.
-- **A memo you ask José to write**: goes from him to Memos on this computer, and is kept there like any other.
+- **A message you ask José to write**: she looks for the person in the contacts your phone gave, and shows the message with the number. It leaves only when you press Send: your phone sends it, as from Messages. No model and no service gets it, and José
+  keeps nothing of it once the conversation is over.
+- **A memo you ask José to write**: goes from her to Memos on this computer, and is kept there like any other.
 - **A command you keep**: its name, what it does, and the time or the display it waits for when it runs by itself. No model is asked when it runs.
-- **Your memos, messages and notifications**: José looks through them only if you allow it, one switch for each, off at first, and only when you press Look Through My Things. They are read on this computer, at that moment. The passages that
+- **Your memos, messages and notifications**: José looks through them only if you allow it, one switch for each, off at first, and only when you choose My Things in her panel. They are read on this computer, at that moment. The passages that
   hold the words of your question are shown, and go with it to the model of this computer, never to a service on the internet. Nothing of them is written on the disk. The passages that went with a question stay in
   the conversation, in memory, until you choose New Conversation or your session ends, even once you turned the switch off.
 - **An answer read aloud**: off at first. The voice is one of this computer, and nothing of the answer leaves it for that.
-- **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. Where that tool sends
+- **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. What she knows how to do by herself, such as a timer, is done as you let go: the weather is asked for then, over the internet, and a site you name opens in your browser. Any other sentence waits for Return and goes nowhere before. Where that tool sends
   what it hears is written in its own rules. When José's panel closes before the words are there, or you press Escape as they are written, that tool is told to drop them. Voxtype (its
   recent versions) and Hex can, Hex while you still hold the key; another one may still write them where the keyboard is by then.
 - **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never

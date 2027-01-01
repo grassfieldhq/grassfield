@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import qs.platform
+import qs.jose
 import qs.lib
 import qs.services
 import QtQuick
@@ -86,6 +87,8 @@ Dialog {
     // The buttons of the page shown: [{id, text}].
     readonly property var pageActions: {
         switch (root.page.action ?? "") {
+        case "jose":
+            return [{id: "jose", text: qsTr("Ask José…")}];
         case "settings":
             return [{id: "settings", text: qsTr("Open Settings")}];
         case "problem":
@@ -102,6 +105,10 @@ Dialog {
         case "settings":
             Popups.close();
             SettingsApp.open("grassfield-overlay");
+            break;
+        // Her panel takes the sheet's place.
+        case "jose":
+            Jose.show();
             break;
         case "about":
             Popups.close();
@@ -253,6 +260,14 @@ Dialog {
                     spacing: Tokens.spacingMd
                     Accessible.role: Accessible.Grouping
                     Accessible.name: root.page.title
+
+                    // Her page shows who she is (Q-195).
+                    JosePortrait {
+                        objectName: "helpPortrait"
+                        scarf: Settings.joseScarf
+                        visible: root.page.id === "jose"
+                        size: Tokens.josePortraitLargeSize
+                    }
 
                     Text {
                         width: parent.width

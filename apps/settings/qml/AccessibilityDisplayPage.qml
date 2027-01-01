@@ -63,6 +63,7 @@ SettingsPage {
         footnote: qsTr("Increase contrast draws borders and separators stronger and secondary text in the primary colour.")
 
         SettingsRow {
+            place: "contrast"
             title: qsTr("Increase contrast")
             subtitle: qsTr("Stronger borders and separators, full-strength text.")
             Toggle {
@@ -191,6 +192,7 @@ SettingsPage {
 
         // A slider row (SettingsRow.wide) with Normal and Large under its ends.
         SettingsRow {
+            place: "pointer"
             title: qsTr("Pointer size")
             wide: true
             LabelledSlider {

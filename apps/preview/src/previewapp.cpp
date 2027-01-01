@@ -1498,6 +1498,11 @@ void PreviewApp::askJose(int index, const QString &selected)
         grassfield::apps::askJoseOf(selected);
 }
 
+void PreviewApp::askJoseBeside(const QString &what, const QString &selected, double x, double y, double top, bool writes) const
+{
+    grassfield::apps::askJoseBeside(what, selected, x, y, top, writes);
+}
+
 bool PreviewApp::localSendAvailable() const
 {
     return !QStandardPaths::findExecutable(QStringLiteral("localsend")).isEmpty() && !QStandardPaths::findExecutable(QStringLiteral("systemd-run")).isEmpty();

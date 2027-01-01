@@ -40,6 +40,8 @@ namespace gf::connect {
 
         bool  allowed(const QString& address) const { return m_grants.texts().contains(address); }
         State state(const QString& address) const;
+        // Those that can be written from now, by their address, with their names.
+        QMap<QString, QString> phones() const;
         // False when it could not be written.
         bool setAllowed(const QString& address, bool on);
         // Somebody is adding a phone: it has to see at once what it gives its messages to.
@@ -49,7 +51,8 @@ namespace gf::connect {
         QJsonObject conversations(const QString& address);
         QJsonObject conversation(const QString& address, qint64 thread, int count);
         QJsonArray  people(const QString& address);
-        // `done`: "", "unknown", "invalid" or "failed"; "" also when the phone did not say what became of it.
+        // `done`: "" (the phone took it), "unknown", "invalid", "failed", or kUnconfirmed: the phone did not say what became of it, and it may have left.
+        inline static const QString kUnconfirmed = QStringLiteral("unconfirmed");
         void answer(const QString& address, qint64 thread, const QString& text, const std::function<void(const QString& error)>& done);
         void write(const QString& address, const QStringList& numbers, const QString& text, const std::function<void(const QString& error)>& done);
 

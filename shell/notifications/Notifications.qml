@@ -417,6 +417,28 @@ Singleton {
         internalActions[key] = () => {};
         return key;
     }
+
+    // A note of José's (shell/jose/Jose.qml, ADR-0127 D-9): her portrait, a click that runs `activate`, and one button that does something else ({text, run}, null for none). `always`: it answers what
+    // the person has just asked for, so it shows under Calm too.
+    function postJose(summary: string, body: string, button: var, activate: var, always: bool): string {
+        const key = root.addInternal(summary, body, 1, button !== null ? [{id: "go", text: button.text}] : [], root.josesName, always);
+        internalActions[key] = activate;
+        if (button !== null)
+            internalButtons[key] = button.run;
+        root.joses = Object.assign({}, root.joses, {[key]: true});
+        return key;
+    }
+    readonly property string josesName: "José"
+    property var joses: ({})
+    // The shell wrote it in this session. Neither its name nor its number says so: an application can take the one, and a note that was closed or read again from the file has no other number.
+    function isJoses(key: string): bool {
+        return root.joses[key] === true && entryFor(key) !== null;
+    }
+    // For her portrait, "" for anybody else's.
+    function josesScarf(key: string): string {
+        return root.isJoses(key) ? Settings.joseScarf : "";
+    }
+
     // Its button shows on the banner (no sender is asked: the shell answers it).
     function isAlarm(key: string): bool {
         const e = entryFor(key);
@@ -426,13 +448,13 @@ Singleton {
     // A banner went (its time, its x, a click, a clear).
     signal bannerGone(string key)
 
-    function addInternal(summary: string, body: string, urgency: int, actions: var): string {
+    function addInternal(summary: string, body: string, urgency: int, actions: var, from = "Grassfield", always = false): string {
         counter++;
         const key = Date.now() + "-" + counter;
         const entry = {
             key: key,
             nid: -1,
-            appName: "Grassfield",
+            appName: from,
             appIcon: "",
             desktop: "",
             image: "",
@@ -447,7 +469,7 @@ Singleton {
             restored: false
         };
         addEntry(entry);
-        if (!CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, root.calmApps))
+        if (always || !CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, root.calmApps))
             showBanner(entry, urgency === 2 ? 0 : Tokens.notificationBannerTimeout);
         return key;
     }
@@ -455,6 +477,8 @@ Singleton {
     // Shell notices whose click does something (Software Update's open the pane, ADR-0033 U20, U22): key -> the function a
     // click runs. In memory only, like the transient entries they belong to; gone with the entry.
     property var internalActions: ({})
+    // The button of one of them, when it does something else than the click.
+    property var internalButtons: ({})
 
     // postInternal, and a click on the banner or the Center's entry runs `activate` (then the entry goes, as any other).
     function postInternalAction(summary: string, body: string, activate: var): string {
@@ -810,6 +834,12 @@ Singleton {
         return parts.map(p => Sanitizer.plain(p).trim()).filter((p, i, all) => p !== "" && all.indexOf(p) === i).map(p => /[.!?…]$/.test(p) ? p : p + ".").join(" ");
     }
 
+    // Whether activateDefault has something to open.
+    function opens(key: string): bool {
+        const n = liveByKey[key];
+        return typeof internalActions[key] === "function" || !!n && (n.actions || []).some(a => a.identifier === "default") || senderEntry(key) !== null || senderWindows(key).length > 0;
+    }
+
     // A click on a banner, or on a card of the Feed (`surface`: the Feed's layer; "" for a banner): Center.clickPlan. The Feed closes
     // first and the window comes forward once its layer is gone: while it holds the keyboard Hyprland gives a window neither the
     // focus nor its Desktop, and the card was erased for nothing. False when nothing could be done: the card stays.
@@ -849,6 +879,13 @@ Singleton {
     function invokeAction(key: string, actionId: string): void {
         const n = liveByKey[key];
         if (!n) {
+            const button = internalButtons[key];
+            if (typeof button === "function") {
+                delete internalButtons[key];
+                finish(key);
+                button();
+                return;
+            }
             // The button of a notice of the shell's own does what a click on it does.
             if (typeof internalActions[key] === "function")
                 activateDefault(key);
@@ -1269,6 +1306,8 @@ Singleton {
 
     function finishLive(key: string): void {
         delete internalActions[key];
+        delete internalButtons[key];
+        delete root.joses[key];
         const n = liveByKey[key];
         if (n) {
             delete liveByKey[key];
@@ -1280,6 +1319,8 @@ Singleton {
     // phone keeps its own.
     function dropLive(key: string): void {
         delete internalActions[key];
+        delete internalButtons[key];
+        delete root.joses[key];
         const n = liveByKey[key];
         if (n) {
             delete liveByKey[key];

@@ -361,6 +361,8 @@ Window {
                     clearClipboardHistory.made().open();
                 }
             }};
+        case "jose":
+            return {file: "JosePage.qml", given: settings, on: {forgetAllRequested: () => forgetKept.made().open()}};
         case "notifications":
             return {file: "NotificationsPage.qml", given: settings, on: {appRequested: name => root.select(root.notificationAppPrefix + name)}};
         case "calm":
@@ -618,13 +620,17 @@ Window {
     function paneOf(id: string): string {
         if (id.indexOf(root.notificationAppPrefix) === 0)
             return id;
-        const pane = id.split(/[@#=]/)[0];
+        const pane = id.split(/[@#=+]/)[0];
         // The former ids of Calm (Focus, and Quiet's sub-pane before Q-42 made them one mode) still open it.
         return pane === "focus" || pane === "dnd" ? "calm" : pane;
     }
 
+    // "+jose" after it: José leads there, and says "Here" beside the row (Here.qml).
+    readonly property string leads: "+jose"
+    property bool led: root.startSection.endsWith(root.leads)
     function placeOf(id: string): string {
-        return id.indexOf(root.notificationAppPrefix) !== 0 && id.indexOf("#") >= 0 && SearchIndex.known(id) ? id : "";
+        const place = id.endsWith(root.leads) ? id.slice(0, -root.leads.length) : id;
+        return place.indexOf(root.notificationAppPrefix) !== 0 && place.indexOf("#") >= 0 && SearchIndex.known(place) ? place : "";
     }
 
     // Goes to the place asked for, once its pane is the one shown: the sheet that holds it, or its row, scrolled to and marked.
@@ -649,7 +655,8 @@ Window {
             break;
         }
         default:
-            root.settingsPage.showPlace(place.substring(place.indexOf("#") + 1));
+            root.settingsPage.scarf = cfg.value("jose.scarf");
+            root.settingsPage.showPlace(place.substring(place.indexOf("#") + 1), root.led);
         }
         root.pendingPlace = "";
     }
@@ -695,6 +702,7 @@ Window {
             return;
         const shown = root.pointerPane(root.paneOf(id));
         root.shownPlace = root.placeOf(id);
+        root.led = id.endsWith(root.leads);
         root.pendingPlace = root.shownPlace;
         root.wallpaperDisplay = "";
         root.wallpaperDisplay = root.paneOf(id) === "wallpaper" ? root.displayOf(id) : "";
@@ -1499,6 +1507,13 @@ Window {
         id: forgetNetwork
         file: "ForgetNetworkSheet.qml"
         on: ({forget: net => root.pageMade("WifiPage.qml")?.forget(net)})
+    }
+
+    // José > What José Keeps > Forget Everything…
+    LazySheet {
+        id: forgetKept
+        file: "ForgetKeptSheet.qml"
+        on: ({accepted: () => root.pageMade("JosePage.qml")?.forgetKept("all")})
     }
 
     // Network > a connection > Address and DNS…, and Network > Proxy.

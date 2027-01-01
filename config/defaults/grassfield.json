@@ -328,13 +328,12 @@
     "localModel": {
       "enabled": true,
       "model": ""
-    },
-    "askServices": {
-      "claude": false,
-      "codex": false
     }
   },
   "jose": {
+    "answersWith": "computer",
+    "scarf": "pink",
+    "atText": true,
     "readAloud": false,
     "looksIn": {
       "memos": false,

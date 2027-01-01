@@ -56,7 +56,7 @@ ShellRoot {
     }
 
     readonly property var file: search.fileText
-    readonly property string place: "On this computer, with test:1b"
+    readonly property string place: "On this computer"
 
     function ids(): string {
         return search.detail === null ? "" : search.detail.actions.map(a => a.id).join(" ");
@@ -121,7 +121,7 @@ ShellRoot {
         check("the answer covers it", search.details.length === 2 && search.detail.id === "file-answer" && search.detail.title === "how much is the rent" && search.detail.subtitle === place && ids() === "stop" && search.detail.quotes.length === 0);
         when("the answer", () => search.detail.state !== "waiting", () => {
             check("an answer that cites nothing says so, over what it was given", search.detail.state === "done" && search.detail.text === "Un lac est une étendue d’eau." && ids() === "copy"
-                && search.detail.quotesTitle === "The answer cites nothing. What the model was given:" && search.detail.quotes.length === 1);
+                && search.detail.quotesTitle === "The answer cites nothing. What José was given:" && search.detail.quotes.length === 1);
             search.detailSince = 0; // as after a long answer
             search.leaveDetail();
             check("Escape: back to the file", search.detail.id === "file" && search.query === "how much is the rent");

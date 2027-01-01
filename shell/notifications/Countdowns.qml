@@ -100,8 +100,15 @@ Singleton {
         root.apply(next);
         return true;
     }
+    function more(id: int, ms: int): void {
+        root.apply(Logic.longer(root.state, id, ms));
+    }
     function remove(id: int): void {
         root.apply(Logic.removed(root.state, id));
+    }
+    // One that was removed comes back as it was.
+    function putBack(item: var): void {
+        root.apply(Logic.putBack(root.state, item));
     }
     // A timer waits where it is, or goes on.
     function hold(id: int, wait: bool): void {

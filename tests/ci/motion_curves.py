@@ -14,7 +14,8 @@ security review), the ambient motions (a picture crossfade, the saver's drift, a
 interface gesture), the Overview's progress, linear by design (each element eases on its own), the drop of the "In progress"
 capsule on its way out (OngoingCapsule, ADR-0126: its height and its width each ease on their own curve of the motion tokens, in
 DropPath), and the horizon line's wait (HorizonProgress `waiting`, owner decision Q-53): its length is the time left before a
-spring-loaded target opens, so it fills at the clock's pace.
+spring-loaded target opens, so it fills at the clock's pace. The hills of José's microphone go round without an end, and a curve
+would stop them at each turn.
 """
 import os
 import re
@@ -31,7 +32,7 @@ ALLOWED = {
     "shell/saver/SaverView.qml": "ambient: the saver's drift and its pictures' crossfade",
     "shell/saver/Saver.qml": "ambient: the saver fades in over the idle desktop",
 }
-LINEAR_OK = ("shell/overview/OverviewWindow.qml", "shell/menubar/OngoingCapsule.qml", "ui/Grassfield/Ui/HorizonProgress.qml")
+LINEAR_OK = ("shell/overview/OverviewWindow.qml", "shell/menubar/OngoingCapsule.qml", "ui/Grassfield/Ui/HorizonProgress.qml", "shell/jose/Hills.qml")
 ANIM = re.compile(r"\b(NumberAnimation|ColorAnimation|PropertyAnimation)\s*\{")
 CURVE = re.compile(r"easing\.bezierCurve:\s*(Appearance\.curve(Enter|Exit|Panel)?|Tokens\.motionCurve[A-Z]\w*|[^\n]*\?\s*Tokens\.motionCurve\w+\s*:\s*Tokens\.motionCurve\w+)")
 

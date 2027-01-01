@@ -2,7 +2,7 @@
 .import "Details.js" as Details
 
 // The text commands (ADR-0094 D-12, docs/specs/text-commands.md): Summarize, Improve, Translate and Explain, on the copied text or on a
-// text typed in the field. Pure functions, unit-tested (tests/unit/tst_searchtext.qml): which command a query asks, what is put to
+// text typed in the field; and the two that José has beside a selected text alone, Correct and Softer (ADR-0127 D-7). Pure functions, unit-tested (tests/unit/tst_searchtext.qml): which command a query asks, what is put to
 // the model and how much room it needs. TextCommands.qml reads the copied text and shows it before anything is sent.
 
 const COMMANDS = ["summarize", "improve", "translate", "explain"];
@@ -125,6 +125,8 @@ const ASKS = {
     summarize: "Summarize the text below: its main points, in five short sentences at most. Use only what the text says. Answer with the summary alone.",
     improve: "Correct and improve the text below: spelling, grammar, clear sentences. Keep its meaning, its tone and its line breaks. Answer with the new text alone.",
     translate: "Translate the text below. Keep its meaning, its tone and its line breaks. Answer with the translation alone.",
+    correct: "Correct the mistakes in the text below: spelling, grammar, missing words, punctuation. Change nothing that is right, and keep its words, its tone and its line breaks. Answer with the corrected text alone.",
+    soften: "Write the text below again so that it is warmer and more polite, for the same person. Keep what it says, its length and its line breaks, add nothing that it does not say, and correct its mistakes. Answer with the new text alone.",
     explain: "Explain the text below in plain words, to someone who does not know its subject: a few short sentences. Answer with the explanation alone."
 };
 
@@ -162,7 +164,7 @@ function aboutPicture(question, mine) {
 function room(what, text) {
     const wide = (text.match(/[^\u0000-\u04ff]/g) || []).length;
     const read = (text.length - wide) / 3 + wide;
-    const need = read * (what === "improve" || what === "translate" ? 2 : 1) + 1000;
+    const need = read * (what === "summarize" || what === "explain" ? 1 : 2) + 1000;
     return [4096, 8192, 16384].find(n => n >= need) || 32768;
 }
 

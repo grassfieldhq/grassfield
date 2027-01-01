@@ -89,21 +89,21 @@ ShellRoot {
     function day(then: var): void {
         search.dayBrief.start();
         const text = search.detail.text;
-        check("the day, and where it would go: " + search.detail.message, ids() === "sum copy" && search.detail.message === "Sum Up: On this computer, with test:1b");
+        check("the day, and where it would go: " + search.detail.message, ids() === "sum copy" && search.detail.message === "Sum Up: On this computer");
         search.runDetailAction("sum");
         when("the day in a few words", () => search.detail.state !== "waiting", () => {
-            check("its words, then the day", search.detail.state === "done" && search.detail.text === "In a few words, by test:1b (a model can be wrong)\nUn lac est une étendue d’eau.\n\n" + text);
+            check("its words, then the day", search.detail.state === "done" && search.detail.text === "In a few words, by José, who can be wrong\nUn lac est une étendue d’eau.\n\n" + text);
             then();
         });
     }
 
     function explained(): void {
         report = search.detail.text;
-        check("something found: Explain, and where the measures would go: " + search.detail.message, ids() === "explain copy" && search.detail.message === "Explain: On this computer, with test:1b");
+        check("something found: Explain, and where the measures would go: " + search.detail.message, ids() === "explain copy" && search.detail.message === "Explain: On this computer");
         search.runDetailAction("explain");
-        check("it waits, over the measures", search.detail.state === "waiting" && ids() === "stop" && search.detail.text === report && search.detail.message.indexOf("test:1b") >= 0);
+        check("it waits, over the measures", search.detail.state === "waiting" && ids() === "stop" && search.detail.text === report && search.detail.message === "José is reading the measures…");
         when("the words", () => search.detail.state === "done", () => {
-            check("the words, whose they are, then every measure", search.detail.text === "In plain words, by test:1b (a model can be wrong)\nUn lac est une étendue d’eau.\n\n" + report);
+            check("the words, whose they are, then every measure", search.detail.text === "In plain words, by José, who can be wrong\nUn lac est une étendue d’eau.\n\n" + report);
             check("measure again", ids() === "again copy" && search.detail.message === "");
             measure("sphinx", unanswered);
         });
@@ -115,7 +115,7 @@ ShellRoot {
         search.runDetailAction("explain");
         when("the end without an answer", () => search.detail.state !== "waiting", () => {
             check("no answer is a failure, and the measures stay: " + JSON.stringify(search.detail), search.detail.state === "failed" && search.detail.text === report
-                && search.detail.message === "The model gave no answer" && ids() === "explain copy");
+                && search.detail.message === "José gave no answer" && ids() === "explain copy");
             measure("snail", stopped);
         });
     }

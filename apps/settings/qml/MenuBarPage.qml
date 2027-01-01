@@ -214,12 +214,12 @@ SettingsPage {
             symbol: "capture-selection"
         }
 
-        // The system's AI by his name (Q-181); his key and Search open the same panel without it.
+        // The system's AI by her symbol (Q-181, Q-195); her key and Search open the same panel without it.
         ControlRow {
             key: "menubar.showJose"
             title: qsTr("José", "the name of the system's AI")
             subtitle: qsTr("Ask, and say what to do. José’s keyboard shortcut works without this.")
-            symbol: "lightbulb"
+            symbol: "jose"
         }
 
         // The processor's recent load as a small graph and its figure; a click opens the System Stats popover. Off by default.

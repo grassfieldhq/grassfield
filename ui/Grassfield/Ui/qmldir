@@ -16,6 +16,10 @@ ShakeCue 1.0 ShakeCue.qml
 LockFace 1.0 LockFace.js
 ClockHours 1.0 ClockHours.js
 Icon 1.0 Icon.qml
+JosePortrait 1.0 JosePortrait.qml
+JoseCapsule 1.0 JoseCapsule.qml
+JoseSelection 1.0 JoseSelection.qml
+Scarves 1.0 Scarves.js
 Glide 1.0 Glide.qml
 NavChevron 1.0 NavChevron.qml
 MenuItem 1.0 MenuItem.qml
@@ -75,6 +79,7 @@ WallpaperConfig 1.0 WallpaperConfig.js
 DisplayRole 1.0 DisplayRole.js
 DisplayScope 1.0 DisplayScope.js
 TimeOfDay 1.0 TimeOfDay.js
+ArtworkLogic 1.0 Artwork.js
 GrassfieldArtwork 1.0 GrassfieldArtwork.qml
 DevicePicture 1.0 DevicePicture.qml
 MenuPlace 1.0 MenuPlace.js
