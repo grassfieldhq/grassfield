@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SVG = "{http://www.w3.org/2000/svg}"
 APPS = ("Files", "Settings", "Preview")
+VIEW_BOX = "4.571 4.571 118.857 118.857"
 # The greens and the ink before palette v2 (cahier des charges Q-16, R-5.5.1).
 RETIRED = re.compile("#(?:26763F|195E3F|4FB36B|101915)", re.I)
 # What Qt's SVG renderer (SVG Tiny 1.2) leaves out.
@@ -70,6 +71,12 @@ def main():
     problems = [p for name in APPS for p in check(name, palette)]
     aliases = (ROOT / "packaging/arch/icons-aliases.txt").read_text(encoding="utf-8")
     problems += ["%s takes a drawing of the pack (icons-aliases.txt)" % a for a in re.findall(r"^(org\.grassfield\.\S+)", aliases, re.M)]
+    # Every own icon fills the same share of its box as the pack's (ADR-0040, amendment of 2026-12-24): one that kept the whole 128 grid
+    # was smaller than its neighbours in the Dock, Apps and Search (audit of January 2027, VQ-001).
+    for path in sorted((ROOT / "branding/icons/apps").glob("*.svg")):
+        box = ET.fromstring(path.read_text(encoding="utf-8")).get("viewBox")
+        if box != VIEW_BOX:
+            problems.append("%s: viewBox %s, not the own icons' %s" % (path.name, box, VIEW_BOX))
     for path in sorted((ROOT / "branding").rglob("*")):
         if path.suffix in (".svg", ".html", ".md"):
             problems += ["%s keeps %s, a colour palette v2 retired" % (path.relative_to(ROOT), c)
@@ -80,7 +87,7 @@ def main():
                      for c in sorted(set(UNDRAWN.findall(path.read_text(encoding="utf-8"))))]
     for p in problems:
         print("app_tiles: " + p)
-    print("app_tiles: %s" % ("%d problem(s)" % len(problems) if problems else "Files, Settings and the Viewer have their own tiles"))
+    print("app_tiles: %s" % ("%d problem(s)" % len(problems) if problems else "Files, Settings and the Viewer have their own tiles; every own icon is the same size"))
     return 1 if problems else 0
 
 
