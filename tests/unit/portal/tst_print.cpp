@@ -302,6 +302,10 @@ protected:
 
     void TearDown() override
     {
+        // No test ends on a call nobody answered: a connection that closes with one is now and then never freed, and LeakSanitizer
+        // then fails the whole suite after its last test, whatever that test was.
+        EXPECT_TRUE(waitFor([&] { return std::all_of(sent.cbegin(), sent.cend(), [](const auto &reply) { return reply->done; }); }))
+            << "a call the test made was never answered";
         backendBus->unregisterService(QString::fromLatin1(kService));
         backendBus->unregisterObject(QStringLiteral("/org/freedesktop/portal/desktop"));
         gtkBus->unregisterService(QString::fromLatin1(kFakeGtk));
@@ -318,6 +322,7 @@ protected:
     std::shared_ptr<Reply> send(QDBusMessage m)
     {
         auto reply = std::make_shared<Reply>();
+        sent.append(reply);
         auto *w = new QDBusPendingCallWatcher(frontendBus->asyncCall(m, std::numeric_limits<int>::max()));
         QObject::connect(w, &QDBusPendingCallWatcher::finished, w, [reply](QDBusPendingCallWatcher *watcher) {
             watcher->deleteLater();
@@ -480,6 +485,8 @@ protected:
     FakeGtkPrint gtk;
     QTemporaryDir dir;
     int docs = 0;
+    // The answers of the calls made with send().
+    QList<std::shared_ptr<Reply>> sent;
     QList<QPair<int, QVariantMap>> opened;
     QList<Listed> listed;
     QList<Chosen> chosen;
@@ -657,10 +664,12 @@ TEST_F(PrintTest, ATokenIsItsApplicationsAndExpires)
     ASSERT_TRUE(waitFor([&] { return idled; })) << "the idle time starts again once the token has expired";
     EXPECT_GE(printer->quietFor(), 50) << "quiet for the idle time since it started again";
     EXPECT_TRUE(RequestHost::quiet({printer.get()}, 50));
-    printDocument(QStringLiteral("/org/freedesktop/portal/desktop/request/1_1/late2"), "%PDF-1.4",
-                  {{QStringLiteral("token"), QVariant::fromValue(lateToken)}});
+    auto expired = printDocument(QStringLiteral("/org/freedesktop/portal/desktop/request/1_1/late2"), "%PDF-1.4",
+                                 {{QStringLiteral("token"), QVariant::fromValue(lateToken)}});
     ASSERT_TRUE(waitFor([&] { return gtk.calls.size() == 3; })) << "an expired token is not ours any more";
     EXPECT_EQ(system.jobs.size(), 1);
+    gtkBus->send(gtk.held.createReply(QVariantList{QVariant::fromValue(0u), QVariantMap{}}));
+    ASSERT_TRUE(waitFor([&] { return expired->done; }));
 }
 
 // PR3: Save as PDF writes the document GTK made to the file chosen in the Save panel, and only there (integrator security review
@@ -871,9 +880,12 @@ TEST_F(PrintTest, NoPrinter)
 
     // CUPS does not answer: the sheet is told so.
     system.listed = false;
-    prepare(QStringLiteral("/org/freedesktop/portal/desktop/request/1_1/nocups"), {}, {}, {});
+    auto silent = prepare(QStringLiteral("/org/freedesktop/portal/desktop/request/1_1/nocups"), {}, {}, {});
     ASSERT_TRUE(waitFor([&] { return listed.size() == 2; }));
     EXPECT_FALSE(listed.last().ok);
+    EXPECT_TRUE(printer->answer(opened.last().first, 1, {}));
+    ASSERT_TRUE(waitFor([&] { return silent->done; }));
+    EXPECT_EQ(silent->response, 1u) << "the sheet can still be cancelled";
 }
 
 // Another printer: its options read, the choices made so far carried over where it takes them (Mono: one side, black and white;
@@ -940,9 +952,12 @@ TEST_F(PrintTest, NoSheetGoesToGtkAndItsAnswerIsRelayed)
     EXPECT_EQ(reply->results.value("token").toUInt(), 77u);
     EXPECT_FALSE(reply->results.contains("extra"));
     // x-d-p-gtk's token is x-d-p-gtk's: Print with it goes there.
-    printDocument(QStringLiteral("/org/freedesktop/portal/desktop/request/1_1/gtkjob"), "%PDF-1.4", {{QStringLiteral("token"), QVariant::fromValue(77u)}});
+    auto job = printDocument(QStringLiteral("/org/freedesktop/portal/desktop/request/1_1/gtkjob"), "%PDF-1.4",
+                             {{QStringLiteral("token"), QVariant::fromValue(77u)}});
     ASSERT_TRUE(waitFor([&] { return gtk.calls.size() == 2; }));
     EXPECT_TRUE(system.jobs.isEmpty());
+    gtkBus->send(gtk.held.createReply(QVariantList{QVariant::fromValue(0u), QVariantMap{}}));
+    ASSERT_TRUE(waitFor([&] { return job->done; }));
 }
 
 // Stability audit ST-B02: x-d-p-gtk's settings are read as a{sv} only when they are one. An a{ss} there was read as a{sv} all the
