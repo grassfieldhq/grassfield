@@ -84,15 +84,16 @@ plugin_flags=()
 plugin_libs=()
 if [[ $what == plugin || $what == all || $what == compdb || $what == tidy ]]; then
   # shellcheck disable=SC2207
-  plugin_flags=("-DGRASSFIELD_VERSION=\"$(tr -d "[:space:]" <../VERSION)\"" "-DGF_TOPLEVEL_DRAG_PROTOCOL=$toplevel_drag" -std=c++23 -O2 -g -DNDEBUG -fPIC -Wall -Wextra "-I$PWD/build" $(pkg-config --cflags hyprland pixman-1 libdrm) $(pkg-config --cflags lua))
+  plugin_flags=("-DGRASSFIELD_VERSION=\"$(tr -d "[:space:]" <../VERSION)\"" "-DGF_TOPLEVEL_DRAG_PROTOCOL=$toplevel_drag" -std=c++23 -O2 -g -DNDEBUG -D_GLIBCXX_ASSERTIONS -fPIC -Wall -Wextra "-I$PWD/build" $(pkg-config --cflags hyprland pixman-1 libdrm) $(pkg-config --cflags lua))
   # shellcheck disable=SC2207
   plugin_libs=($(pkg-config --libs hyprland pixman-1 libdrm glesv2))
 fi
 # Pure logic (src/core) and the drop's drawing (src/DropProgram.cpp): no Hyprland headers, no compositor needed.
 # shellcheck disable=SC2207
 # GF_PLUGIN_SOURCE_DIR: QuietTest reads the plugin's sources (every key listener opens the quiet scope), as CMakeLists.txt.
+# _GLIBCXX_ASSERTIONS: as makepkg builds the packages (and CMakeLists.txt).
 # GF_RUN_MODE_VECTORS: RunModeTest reads the run-mode vectors shared with the shell and the apps (ADR-0019).
-test_flags=(-std=c++23 -O0 -g -Wall -Wextra "-I$PWD/src" "-DGF_PLUGIN_SOURCE_DIR=\"$PWD/src\"" "-DGF_RUN_MODE_VECTORS=\"$PWD/../tests/fixtures/run-mode-vectors.json\"" $(pkg-config --cflags gtest_main))
+test_flags=(-std=c++23 -O0 -g -D_GLIBCXX_ASSERTIONS -Wall -Wextra "-I$PWD/src" "-DGF_PLUGIN_SOURCE_DIR=\"$PWD/src\"" "-DGF_RUN_MODE_VECTORS=\"$PWD/../tests/fixtures/run-mode-vectors.json\"" $(pkg-config --cflags gtest_main))
 # shellcheck disable=SC2207
 test_libs=($(pkg-config --libs gtest_main egl glesv2))
 

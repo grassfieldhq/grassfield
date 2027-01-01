@@ -1452,6 +1452,9 @@ Chosen in Hyprland 0.56.2 after reading its headers and the v0.56.2 sources of `
   a tile under a corner swells nothing.
   `placeAt(way, elapsed)` walks it on the way out or in, `elapsedFor` is its inverse (a takeover), `pathBounds` holds every shape of the way
   (what is repainted), `pictureBox` keeps the window's picture unbent: cut, never squeezed.
+- **Computed bounds cross.** What is held between two bounds that are computed goes through `gf::within` (`src/core/Within.hpp`), never `std::clamp`:
+  by a rounding the low bound is a hair over the high one, and the packages, built with the standard library's assertions, would end the session
+  there. Both builds of the plugin and its tests carry the same assertions (`_GLIBCXX_ASSERTIONS`), so that the checks run what is shipped.
 - **Drawing** (`src/DropProgram.cpp`): one quad and one fragment shader, a smooth union of rounded boxes and necks, filled with the Dock's
   Mist (the tint, saturation, edge, grain and shadow of `ThemeTokens.hpp`, light or dark as the titlebars) and the window's picture. No
   refraction, no lensing, no rim of light.

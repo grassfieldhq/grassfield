@@ -7,6 +7,8 @@ else()
 endif()
 project(grassfield-compositor VERSION ${GF_VERSION_NUMERIC} LANGUAGES CXX)
 add_compile_definitions(GRASSFIELD_VERSION="${GF_VERSION}")
+# The standard library's assertions, as makepkg builds the packages: what a check of ours does not run with would end a session.
+add_compile_definitions(_GLIBCXX_ASSERTIONS)
 
 # Build against the INSTALLED Hyprland headers (master-prompt §5.6). Outputs:
 #   build/grassfield-compositor.so      the plugin

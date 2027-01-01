@@ -1,4 +1,5 @@
 #include "core/Minimize.hpp"
+#include "core/Within.hpp"
 
 #include <gtest/gtest.h>
 
@@ -306,6 +307,17 @@ TEST(MinimizeRestorePlace, FitFrameShrinksThenMovesIn) {
     EXPECT_EQ(fitFrame({0, 0, 3000, 2000}, usable, kTb), (Box{0, 64, 1440, 836})) << "larger than the area: shrunk to it";
     EXPECT_EQ(fitFrame({5, 6, 7, 8}, Box{0, 0, 0.5, 900}, kTb), (Box{5, 6, 7, 8})) << "degenerate area: unchanged";
     EXPECT_EQ(fitFrame({5, 6, 7, 8}, Box{0, 0, 900, Inf}, kTb), (Box{5, 6, 7, 8})) << "non-finite area: unchanged";
+}
+
+// An area at a fraction of a pixel, and a window as large as it: there, x + w - w is a hair under x, and std::clamp ended the session.
+TEST(MinimizeRestorePlace, FitFrameFillsAnAreaAtAFraction) {
+    const Box usable{1280 / 1.1, 32, 1366 / 1.1, 868};
+    ASSERT_LT(usable.x + usable.w - usable.w, usable.x);
+    EXPECT_EQ(fitFrame({0, 0, 3000, 2000}, usable, kTb), (Box{usable.x, 64, usable.w, 836}));
+    EXPECT_EQ(gf::within(5, 2, 1), 2) << "crossed bounds: the low one";
+    EXPECT_EQ(gf::within(1, 2, 3), 2);
+    EXPECT_EQ(gf::within(2.5, 2, 3), 2.5);
+    EXPECT_EQ(gf::within(4, 2, 3), 3);
 }
 
 // ---- an animation interrupted by the opposite one (WM-06) ----

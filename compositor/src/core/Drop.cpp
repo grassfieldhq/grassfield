@@ -1,6 +1,7 @@
 #include "Drop.hpp"
 
 #include "ThemeTokens.hpp"
+#include "Within.hpp"
 
 #include <algorithm>
 #include <array>
@@ -48,7 +49,7 @@ namespace gf::drop {
             const double x = outside(box.x, box.w, to.x), y = outside(box.y, box.h, to.y), sum = x + y;
             const double held = sum > 0 ? ramp(0, std::max(r, 1.0), sum) / sum : 0.0;
             const double ix = std::min(mix(near, far, held * y), box.w / 2), iy = std::min(mix(near, far, held * x), box.h / 2);
-            return Point{std::clamp(to.x, box.x + ix, box.x + box.w - ix), std::clamp(to.y, box.y + iy, box.y + box.h - iy)};
+            return Point{within(to.x, box.x + ix, box.x + box.w - ix), within(to.y, box.y + iy, box.y + box.h - iy)};
         }
 
         void grow(Box& all, const Point& c, double r) {

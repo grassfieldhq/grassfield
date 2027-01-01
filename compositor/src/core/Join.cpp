@@ -1,5 +1,7 @@
 #include "Join.hpp"
 
+#include "Within.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -70,7 +72,7 @@ namespace gf::tiling {
         double into(Span s, Span room) {
             if (s.len >= room.len)
                 return room.at - s.at;
-            return std::clamp(s.at, room.at, room.end() - s.len) - s.at;
+            return within(s.at, room.at, room.end() - s.len) - s.at;
         }
         // Moves every place so that the whole lies in `room`.
         void bringInto(std::vector<JoinPlace>& places, const Rect& room, const Grid& grid) {
@@ -138,7 +140,7 @@ namespace gf::tiling {
             const double leastStill = std::max(least(mate.limits, horizontal), std::min(kJoinLeast, still.len)), leastMoved = std::max(least(limits, horizontal), std::min(kJoinLeast, length));
             if (leastStill + leastMoved > all)
                 return std::nullopt;
-            const double kept = std::clamp(part, leastStill, all - leastMoved);
+            const double kept = within(part, leastStill, all - leastMoved);
             still             = Span{.at = before ? still.end() - kept : still.at, .len = kept};
             length            = all - kept;
         } else if (!alone) {
