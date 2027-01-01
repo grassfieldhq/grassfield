@@ -433,6 +433,11 @@ Hyprland holds one blur size and one pass count for every surface (the `ext-back
   (a sliding panel keeps it all the way), the menu bar's entrance, the Dock's entrance and its veil, the overlay's alerts and
   leaving menus, the Switcher, Apps, the OSD and What's New. The switch falls in mid-fade, never on the first frame of a fade
   in or out. The security prompts follow in their own (R12) change.
+- **The picture that Hyprland fades out** (audit of January 2027, VQ-034): once a layer is gone its blur region is gone with it, and the
+  layer rule blurs under that picture whatever is over its `ignore_alpha`. In `config/hypr/grassfield/windows.lua` a surface with a shadow
+  that leaves by that fade (banners, Switcher, OSD, the widgets' menu, the layout strip) has 0.27, between its shadow outside its
+  shape and the clearest Mist of the Transparency slider; the two password prompts have 0.5, because of their veil; the others keep
+  0.01. A change of a shadow's or a class's opacity is checked against them by `tests/unit/tst_overlayblur.qml`.
 - **Appearance change** (UI audit of 2026-12-12, M1): `Appearance.switching` is true for `motion.fast` after `dark` changes
   (`settledDark` follows); the controls' colour behaviours are `enabled: !Appearance.switching`, so a change of appearance is
   one frame. `tests/unit/tst_appearanceswitch.qml`.

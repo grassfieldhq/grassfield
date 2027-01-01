@@ -174,8 +174,17 @@ hl.window_rule({ name = "gf-memos-square", match = { class = "^org\\.grassfield\
 hl.window_rule({ name = "gf-glance", match = { class = "^org\\.grassfield\\.Preview\\.Glance$" }, float = true, center = true, tag = "+grassfield-client-chrome" })
 
 -- Grassfield shell surfaces (layer-shell namespaces start with "grassfield-").
--- Blur behind them comes from BackgroundEffect when available; this rule is the fallback (§5.5).
-hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menubar|dock|overlay|overview|search|switcher|banners|notification-center|apps|osd|polkit|secret|widgets|widgets-menu|layouts|layout-strip|stages|capture|capture-countdown|capture-thumbnail|miniature|miniature-part)$" }, blur = true, ignore_alpha = 0.01 })
+-- While a surface is shown its blur comes from BackgroundEffect, limited to its own shape, and these rules are the fallback (§5.5). They
+-- alone blur the picture that Hyprland fades out once a surface is gone (fadeLayersOut), and there the shape is no longer known: what is
+-- blurred is whatever is over the threshold. At 0.01 that was the shadow too, a wide halo round a banner or the Switcher as they left, and
+-- the whole screen behind a password prompt, whose veil covers it (audit of January 2027, VQ-034). So a surface with a shadow that leaves
+-- by that fade has a threshold between its shadow outside its shape (0.22 at most) and its clearest Mist (0.29: the panel class in Light
+-- Mist with Transparency at its end); the two prompts one between their shadow over their veil (0.48) and their Mist over it (0.51).
+-- The first rule is for the others: those that the compositor never fades (the no_anim rules below), and those that fade by
+-- themselves before they go (the Overview, the Plateaus) or stay (the widgets, whose clear style is clearer than any shadow).
+hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menubar|dock|overlay|overview|search|notification-center|apps|widgets|layouts|stages|capture|capture-countdown|capture-thumbnail|miniature|miniature-part)$" }, blur = true, ignore_alpha = 0.01 })
+hl.layer_rule({ name = "gf-fading-blur", match = { namespace = "^grassfield-(switcher|banners|osd|widgets-menu|layout-strip)$" }, blur = true, ignore_alpha = 0.27 })
+hl.layer_rule({ name = "gf-prompts-blur", match = { namespace = "^grassfield-(polkit|secret)$" }, blur = true, ignore_alpha = 0.5 })
 -- The desktop's context menu is an xdg popup of the icons layer; Hyprland 0.56.2 left it unblurred with
 -- BackgroundEffect alone. Only its popups blur (never the icons layer itself), limited to the menu's own pixels: the threshold of the
 -- bar's popups below. At 0.01 the menu's shadow was blurred too: a wide halo round the menu, in the Opaque level as well (audit of January

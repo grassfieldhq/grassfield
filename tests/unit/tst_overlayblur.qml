@@ -171,6 +171,46 @@ TestCase {
         }
     }
 
+    // Visual audit of January 2027, VQ-034: Hyprland fades out the last picture of a surface that is gone, and blurs under it whatever is over
+    // the rule's threshold: the shadow of a banner or of the Switcher, and the whole screen behind a password prompt (its veil). The
+    // threshold stays under the clearest Mist of the Transparency slider, or the surface would lose its blur while it is shown too.
+    function test_aSurfaceThatFadesOutIsBlurredAloneNotItsShadowNorItsVeil() {
+        // What shaders/shadow.frag draws just under a surface's lower edge, where its shadow is the strongest outside the shape.
+        const outside = (opacity, blur, drop) => {
+            const t = (0.8 * blur + 1 - drop) / (2.1 * blur + 1);
+            return opacity * Math.pow(1 - t * t * (3 - 2 * t), 2);
+        };
+        const over = (a, b) => 1 - (1 - a) * (1 - b);
+        const base = outside(Tokens.shadowOpacity, Tokens.shadowBlur, Tokens.shadowOffsetY);
+        const menu = outside(Tokens.shadowMenuOpacity, Tokens.shadowMenuBlur, Tokens.shadowMenuOffsetY);
+        const alert = outside(Tokens.shadowAlertOpacity, Tokens.shadowAlertBlur, Tokens.shadowAlertOffsetY);
+        const banner = outside(Tokens.shadowNotificationOpacity, Tokens.shadowNotificationBlur, Tokens.shadowNotificationOffsetY);
+        // The clearest a class gets: Light Mist, Transparency at its end (Appearance.mistDensity).
+        const clearest = (light, dark) => Math.min(light, dark) * Tokens.mistLevelLightScale * Appearance.tintAlpha(1) / Appearance.tintAlpha(Tokens.materialDefaultTransparency);
+        const panel = clearest(Tokens.mistClassPanelLight, Tokens.mistClassPanelDark);
+        const limits = {
+            "switcher": [base, panel],
+            "osd": [base, panel],
+            "layout-strip": [base, panel],
+            "widgets-menu": [menu, clearest(Tokens.mistClassMenuLight, Tokens.mistClassMenuDark)],
+            "banners": [banner, clearest(Tokens.mistClassNotificationLight, Tokens.mistClassNotificationDark)],
+            "polkit": [over(Tokens.shadowOpacity, alert), over(Tokens.shadowOpacity, panel)],
+            "secret": [over(Tokens.shadowOpacity, alert), over(Tokens.shadowOpacity, panel)]
+        };
+        const seen = {};
+        for (const rule of source("config/hypr/grassfield/windows.lua").split("\n").filter(l => /^hl\.layer_rule\(.*[^_]blur = true/.test(l))) {
+            const alpha = Number((/ignore_alpha = ([0-9.]+)/.exec(rule) ?? [])[1]);
+            for (const name of (/namespace = "\^grassfield-\(?([a-z|-]+)/.exec(rule) ?? ["", ""])[1].split("|")) {
+                verify(seen[name] === undefined, name + " has one rule");
+                seen[name] = alpha;
+            }
+        }
+        for (const name in limits)
+            verify(seen[name] > limits[name][0] && seen[name] < limits[name][1], name + ": " + seen[name] + " between " + limits[name].map(v => v.toFixed(3)).join(" and "));
+        for (const name of ["menubar", "dock", "overlay", "overview", "search", "notification-center", "apps", "widgets", "stages", "layouts"])
+            compare(seen[name], 0.01, name + " keeps its blur");
+    }
+
     function test_everyDialogKindHasItsShape_data() {
         return [
             {tag: "forcequit", file: "ForceQuitPanel.qml", sheet: true},
