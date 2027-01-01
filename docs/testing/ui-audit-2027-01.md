@@ -10,24 +10,58 @@ Deux bancs, aucun matériel réel :
 - **Banc A** : un conteneur Arch avec le vrai shell et les vraies apps sur un compositeur sans écran (sway, dessin logiciel). Il montre
   les formes, les textes, les couleurs et les alignements. Il ne montre ni le flou, ni les fenêtres de Hyprland, ni l'extension, ni la
   fluidité.
-- **Banc B** : une machine virtuelle avec Omarchy, Hyprland et l'extension (`docs/testing/vm-bench.md`), sans accélération.
+- **Banc B** : une machine virtuelle avec Omarchy, Hyprland et l'extension (`docs/testing/vm-bench.md`), sans accélération : une image
+  toutes les deux secondes environ. Elle montre le vrai bureau, les vraies fenêtres et le flou. Elle ne dit rien d'une durée.
+
+La galerie des composants se refait avec `tests/visual/components.sh` : clair, sombre, contraste renforcé, cinq échelles.
 
 Vu : **S** à l'écran, **T** par un test ou un outil, **M** mesuré, **C** lu dans le code. Niveaux : **P0** travail perdu ou session
 impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gênant, peu clair ou incohérent ; **P3** finition.
 
 ## Résultat
 
-24 constats : 0 P0, 0 P1, 6 P2, 18 P3.
+29 constats : 0 P0, 0 P1, 10 P2, 19 P3.
+
+Sur les 222 cases du tableau qui s'appliquent, **83 % sont vérifiées** (185), et **81 % de celles-là étaient tenues**
+(149) avant correction. 37 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
+les étapes 3 et 4 du § 16.2, et la colonne Performance demande un vrai ordinateur.
+
+`S`, `T` : tenu, avec sa preuve. Un **numéro** : un écart, le constat VQ du même numéro. `?` : non vérifié. `·` : sans objet.
+
+| Surface | Géométrie | Typographie | Couleur | Matière | Symboles | Composants | Mouvement | Interaction | Mots | Disposition | Performance | Session | Apps tierces | Son |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Barre des menus et ses menus | S T | S T | S T | S T | S T | **007** | T | S T | **024** | S T | ? | S | · | · |
+| Dock, ses menus, ses dossiers | S T | S T | S T | ? | **001** | **007** | T | S T | S T | S T | ? | S | · | T |
+| Bureau et widgets | S T | S T | S T | **026** | S T | S T | T | T | S T | S T | ? | S | · | · |
+| Réglages rapides, menus Réseau et Son | **008** | S T | S T | ? | S T | **006** | T | S T | **024** | **009** | ? | · | · | T |
+| Le Fil et bannières | S T | **005** | S T | **004** | S T | S T | T | T | S T | **005** | ? | · | · | T |
+| Recherche | S T | S T | S T | ? | **001** | S T | T | S T | S T | S T | ? | · | · | · |
+| Apps (le lanceur) | S T | S T | S T | ? | **001** | S T | T | S T | S T | S T | ? | · | · | · |
+| Vue d'ensemble, Plateaux, sélecteur | S T | S T | **028** | ? | S T | S T | T | T | S T | S T | ? | · | · | · |
+| Volume, capture, alertes, aide | S T | S T | S T | **002** | S T | S T | T | S T | S T | S T | ? | · | · | T |
+| José | S T | S T | S T | ? | S T | S T | T | T | S T | S T | ? | · | · | · |
+| Réglages | **017, 020, 021** | S T | **015, 016** | · | **019** | **022, 023** | T | S T | **014, 018, 024** | S T | ? | · | · | T |
+| Fichiers | **013** | S T | **010, 011** | · | S T | **027** | T | S T | S T | S T | ? | · | · | T |
+| Terminal | S T | S T | S T | ? | **001** | **027** | T | T | S T | S T | ? | · | · | · |
+| Visionneuse, Activité, Mémos, Captures | **012** | S T | S T | ? | S T | **027** | T | T | S T | S T | ? | · | · | · |
+| Mots de passe | **013** | S T | **003** | · | **001** | S T | T | T | S T | S T | ? | · | · | · |
+| Messages, Téléphone, Agenda | **013** | S T | S T | · | **001** | S T | T | T | S T | ? | ? | · | · | ? |
+| Store | **013** | S T | S T | · | S T | S T | T | T | S T | ? | ? | · | · | · |
+| Fenêtres : titre, capsule, ombre, bord | S T | S T | S T | · | S T | S T | ? | T | S T | S T | ? | · | ? | · |
+| Démarrage, connexion, verrou, mots de passe demandés | S T | S T | S T | S T | T | **003** | T | S T | **029** | S T | ? | S | · | · |
+| Apps GTK, Qt, Chromium, Firefox | ? | ? | T | · | ? | · | · | ? | · | ? | · | · | T | · |
 
 ## Couverture
 
-| Surface | Regardé (banc A) |
-|---|---|
-| Composants partagés | tous, dans leurs états : clair, sombre, contraste renforcé |
-| Barre des menus et ses menus, Réglages rapides, Recherche, Apps, capture, volume et luminosité, extinction, aide, jeux de fenêtres, José, horloges, bannières, Le Fil, widgets, écran de sortie | clair et sombre, français et anglais, échelles 1 et 1,25 ; une partie en contraste renforcé et à Texte 1,3 |
-| Réglages | les 52 volets en clair ou en sombre ; 18 à Texte 1,3 en français, 8 en contraste renforcé |
-| Fichiers, Mots de passe, Terminal, Visionneuse, Activité, Mémos, Captures, À propos | clair et sombre |
-| Messages, Téléphone, Store | seulement l'état sans téléphone relié ou sans catalogue |
+| Surface | Regardé | Banc |
+|---|---|---|
+| Composants partagés | tous, dans leurs états : clair, sombre, contraste renforcé, échelles 1 et 1,5 | A |
+| Barre des menus et ses menus, Réglages rapides, Recherche, Apps, capture, volume et luminosité, extinction, aide, jeux de fenêtres, José, horloges, bannières, Le Fil, widgets, écran de sortie | clair et sombre, français et anglais, échelles 1 et 1,25 ; une partie en contraste renforcé et à Texte 1,3 | A |
+| Réglages | les 52 volets en clair ou en sombre ; 18 à Texte 1,3 en français, 8 en contraste renforcé | A |
+| Fichiers, Mots de passe, Terminal, Visionneuse, Activité, Mémos, Captures, À propos | clair et sombre | A |
+| Messages, Téléphone, Store | seulement l'état sans téléphone relié ou sans catalogue | A |
+| Bureau, Dock, menu du Dock, dossier du Dock, menu du bureau, menus Réseau et Son, Réglages rapides, Recherche, Apps, Le Fil, fenêtres de Fichiers, Réglages et Terminal (devant et derrière), Vue d'ensemble | clair, anglais, niveau Opaque, 1366 × 768 ; quelques-unes en Brume et en sombre | B |
+| Verrou : au repos, en tapant, pendant la vérification, mot de passe faux, retour au bureau | sombre (le seul), anglais, 1366 × 768 | B |
 
 ## Constats
 
@@ -39,6 +73,7 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 | VQ-002 | P3 | **Le liseré de la Brume s'arrête net.** En clair, le trait blanc du haut descend le long des deux côtés puis s'arrête d'un coup à la hauteur du coin : une cassure blanc / gris-vert sur chaque panneau, carte et bannière. | `ui/Grassfield/Ui/Material.qml` (`dewRim`) | Que le trait s'efface dans le coin. | S | À corriger |
 | VQ-003 | P3 | **Le champ du mot de passe a un texte indicatif plus sombre que les champs voisins.** | `ui/Grassfield/Ui/PasswordField.qml:27` | La couleur de `TextField`. Les demandes de mot de passe le dessinent : relecture R12. | S C | À corriger |
 | VQ-024 | P3 | **Mots : un même réglage a deux ou trois noms français** : « Mode Avion », « Mode avion », « mode Avion » ; « Mode Économie d'énergie » et « Mode économie d'énergie » ; « US Letter » dans Imprimantes, « Lettre US » à l'impression. | `translations/grassfield_fr.ts` | Un nom par chose. | T C | À corriger |
+| VQ-027 | P3 | **Dans une fenêtre en arrière-plan, la loupe de la barre d'outils reste noire** quand les boutons voisins pâlissent (Fichiers, Activité, Visionneuse, Terminal). | `ui/Grassfield/Ui/SearchField.qml` | Le champ d'une barre d'outils pâlit avec elle. | S C | À corriger |
 
 ### Shell
 
@@ -50,6 +85,9 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 | VQ-007 | P3 | **La pointe du menu du Dock n'a pas de bord** : le filet du menu passe entre elle et lui. | `shell/overlay/DockMenu.qml` | Le bord du menu suit la pointe. | S | À corriger |
 | VQ-008 | P3 | **Menu Son : le titre, le haut-parleur et « Réglages du son… » ont chacun leur bord gauche.** | `shell/overlay/VolumeMenu.qml` | Le titre sur la colonne des lignes. | S C | À corriger |
 | VQ-009 | P3 | **Réglages rapides, Texte à 1,3 : « Mode Avion » passe sur deux lignes** et « Désactivé » touche le bas et le bord droit de la tuile. | `shell/overlay/controlcenter/RadioRow.qml` | La taille du texte tient compte de la hauteur de la tuile. | S | À corriger |
+| VQ-025 | P2 | **Un ordre du shell resté sans réponse est perdu.** Quand Hyprland est occupé plus d'une seconde, « flou coupé » n'est jamais renvoyé : en niveau Opaque, le flou continue d'être calculé. Cela arrive sur les ordinateurs sans carte graphique, ceux que ce réglage doit soulager (vu à deux démarrages sur deux de la machine virtuelle). | `shell/platform/Compositor.qml` (`requestSocket`) | Renvoyer l'ordre, avec plus de patience à chaque fois, tant qu'un plus récent ne l'a pas remplacé. | M C | À corriger |
+| VQ-026 | P2 | **Le menu du bureau porte un halo.** Le flou prend aussi son ombre : un grand rectangle arrondi plus clair, 30 px tout autour du menu, que l'on voit à chaque clic droit sur le bureau. La fiche « À propos de ce fond » passe par la même règle. | `config/hypr/grassfield/windows.lua` (`gf-desktop-menu-blur`) | Le seuil de la règle voisine, celle de la barre des menus : au-dessus de l'ombre, au-dessous de la Brume la plus claire. | S C | À corriger |
+| VQ-028 | P2 | **Vue d'ensemble : les anneaux de sélection n'ont jamais la couleur de la ligne d'horizon.** Le calcul du contraste reçoit un texte (« #27723F ») au lieu d'une couleur : aucun rapport n'est atteint. Les bureaux prennent toujours la couleur du texte, et les fenêtres toujours deux lignes, même sur un fond presque noir où une seule se voit (§ 12.13). Le test donnait de vraies couleurs à la fonction. | `shell/overview/DesktopRow.js` (`contrast`, `windowRing`) | Lire aussi une couleur écrite en texte ; le test passe les jetons tels quels. | S C | À corriger |
 
 ### Apps
 
@@ -75,19 +113,94 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 | VQ-022 | P3 | **VPN : une boîte grise vide** quand le service manque. | `apps/settings/qml/VpnPage.qml` | Ne pas montrer un groupe sans ligne. | S | À corriger |
 | VQ-023 | P3 | **Un service absent se dit sous quatre formes** : 13 px dans la colonne, 11 px sous un groupe, centré dans une boîte, note. | Réseau, Écrans, VPN, Imprimantes, Empreinte, Wi-Fi, Bluetooth | `StateMessage` en tête de colonne, partout. | S | À corriger |
 
+### Session
+
+| N° | Niveau | Constat | Où | Correction | Vu | État |
+|---|---|---|---|---|---|---|
+| VQ-029 | P2 | **En 12 heures, quatre horloges affichent 24 heures.** Le verrou dit 17:44 quand la barre des menus dit 5:44 PM : Qt lit « h » de 0 à 23 dès que le format n'a pas AM/PM. Même chose pour l'écran de connexion, l'économiseur, sa vignette dans Réglages, et la barre des menus quand « Afficher AM/PM » est coupé. Le test vérifiait le format, pas l'heure écrite. | `ui/Grassfield/Ui/LockClock.qml`, `shell/menubar/MenuBar.qml`, `shell/saver/SaverView.qml`, `apps/settings/qml/SaverThumbnail.qml` | Une règle partagée écrit l'heure de 1 à 12 (`ClockHours.hour12`). Le verrou et la connexion la dessinent : relecture R12. | S T | À corriger |
+
 ### Regardé, et laissé tel quel
 
 - Le bouton d'un curseur désactivé reste blanc : décidé (U18, 5 novembre).
 - L'écran de sortie est uni : décidé (ADR-0040, ID-10).
 - Les couleurs proches de Bureau et Documents dans Stockage : palette du § 2.1, et chaque ligne dit son nom et sa taille.
 - « Défaire » dans l'éditeur de disposition, « Annuler » partout ailleurs : il est à côté d'un bouton « Annuler ».
+- Vue d'ensemble presque noire au niveau Opaque : décidé (`overview.backdropOpacityOpaque`, § 4.2).
+- Une fenêtre qui grisait en s'ouvrant, sur le banc B : Hyprland grise une app qui tarde à répondre. C'est la lenteur du banc.
+- En sombre, « Supprimer » est d'un rose presque blanc : la couleur du texte de danger de la palette v2 (1er décembre), et le mot le dit.
+- Sur le banc B, avec le flou, un panneau ouvert sur une fenêtre est redessiné pendant une minute : une image y prend 4 à 6 s, et Qt avance une
+  animation d'un pas fixe par image. Elle finit : 0 image ensuite, avec le panneau encore ouvert. Rien ne se redessine au repos.
+- Les dossiers bleus : le thème d'icônes de la décision Q-154.
+
+## Mouvement
+
+Les durées, les courbes et les formes réduites sont tenues par les contrôles (`motion_curves.py`, 184 animations ; `retarget.py` ;
+`tst_motionroles` ; `tst_reducemotion`). **Aucun mouvement n'a été regardé image par image à sa vitesse** : les bancs sont trop lents.
+
+| Geste (§ 8) | Tenu par |
+|---|---|
+| Goutte | `DropTest`, `DropProgramTest` |
+| Pousse, depuis toute source | `SproutTest`, `tst_sprout` |
+| Lancement, trait qui se pose | `tst_docklaunch`, `tst_dockindicators` |
+| Avancement et attentes | `tst_horizonprogress` |
+| Pli, retour | `FoldTest`, `MinimizeTest` |
+| Vue d'ensemble, nouveau bureau | `tst_overviewmotion`, `OverviewTest` |
+| Changer de bureau | `tst_minimized` (glissement, et fondu avec Réduire les animations) |
+| Panneau, feuille, Le Fil | `tst_panelmotion`, `tst_motionroles` |
+| Bannière | `tst_bannersblur`, `tst_motionroles` |
+| Menus | `tst_popupmenu`, `tst_menupopup` |
+| Survol | `tst_hoverrule` |
+| Infobulle | `tst_toolbarsearch`, `tst_tooltipdismiss` |
+| Réglages rapides qui changent de taille | `tst_ccmodel`, `tst_cclabels`, scénario `controlcenter-detail` (non joué) |
+| Visée d'un sous-menu, saisie pour choisir, pointeur au repos | `tst_menunav`, `tst_typeahead`, `tst_popupmenu` |
+| Alerte | `tst_motionroles` |
+| Appel du Dock, retrait du Dock | `tst_dockattention`, `tst_dockfeel` |
+| Mot de passe faux | `tst_shakecue` |
+| Fondu d'ouverture avec Réduire les animations | vu sur le banc B, ralenti à 10 s : la fenêtre se mêle au fond sans saut ; son ombre se voit un peu au travers (5 % au plus) |
+
+À faire sur le portable : `just gate-frames --real`.
+
+## Côte à côte
+
+`=` : la même pièce partagée, même mesure. Un **numéro** : le constat. Le reste est un écart voulu, avec sa règle.
+
+| App | Titre et capsule | Barre d'outils | Barre latérale | Champs, boutons | Menus, feuilles | Sélection, focus | États vides | Mots |
+|---|---|---|---|---|---|---|---|---|
+| Réglages | = | = | = (**013**) | = (**016**, **017**) | = | = | **014**, **022**, **023** | **018**, **024** |
+| Fichiers | = | **027** | = (**013**) | = (**010**, **011**) | = | = | = | = |
+| Terminal | = | **027** | sans | = | = | couleurs du terminal (ADR-0102) | = | = |
+| Visionneuse | = | **012**, **027** | = | = | = | = | = | = |
+| Activité | = | **027** | = | = | = | = | = | = |
+| Mémos | bandeau de papier, coins carrés (ADR-0051) | sans | sans | = | = | = | = | = |
+| Captures | = | = | sans | = | = | = | = | = |
+| Mots de passe | = | = | **013** | **003** | = | = | = | = |
+| Messages | = | = | **013** | = | = | = | = (sans téléphone) | = |
+| Store | = | = | **013** | fonds par catégorie (ADR-0107) | = | = | = (sans catalogue) | = |
+
+### Ce que les autres publient, et ce que nous n'avions pas vérifié
+
+Lu pour trouver nos oublis ; aucune de ces valeurs n'entre dans un jeton.
+
+- **Un élément qui prend le focus n'est jamais caché par une barre** ([WCAG 2.2, 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html)) :
+  Réglages fait défiler jusqu'à lui (`SettingsPage.qml`, `reveal`). Aucun test commun aux apps : à ajouter au contrôle A1.
+- **Une infobulle se ferme sans bouger le pointeur et reste quand on la survole** ([WCAG 2.2, 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)) :
+  les nôtres partent à un clic, pas à Échap. Idée pour après la 1.0 (Q-163), pas un constat.
+- **Tout champ se remplit avec un clavier à l'écran, et chaque écran se lit sans le voir** ([GNOME, Accessibility](https://developer.gnome.org/hig/guidelines/accessibility.html)) :
+  non vérifié ici.
+- Contraste de 4,5:1 pour le texte et de 3:1 pour les symboles, cibles de 24 px : nos portes A2 et R-5.4.3 ont les seuils de WCAG 2.2 AA.
+- Lus aussi, sans rien y trouver de plus à vérifier : [Android et Material](https://developer.android.com/design/ui/mobile/guides/foundations/accessibility),
+  [Windows](https://learn.microsoft.com/windows/apps/design/accessibility/accessibility-overview), [Apple](https://developer.apple.com/design/human-interface-guidelines/accessibility.md).
 
 ## Non vérifié
 
-- Le flou, le mouvement, les titres de fenêtre, le bureau, le verrou et la connexion : banc B, à faire.
-- La fluidité (P3), un vrai écran, plusieurs écrans, un lecteur d'écran : le portable du propriétaire.
-- `tests/ci/run_mode.py` n'a pas fini en 100 s sur le banc.
+- La fluidité et le coût (P1, P2, P3, P5), un vrai écran, plusieurs écrans, 1920 × 1080, l'échelle 2, la densité Dense, un lecteur
+  d'écran : le portable du propriétaire.
+- Le mouvement à sa vitesse, les apps GTK, Qt, Chromium et Firefox dans une session, Messages et Téléphone avec un téléphone relié, le
+  Store avec son catalogue, le Dock à gauche et à droite.
+- Les corrections que le verrou et les demandes de mot de passe dessinent (VQ-002, 003, 029 : R12) : à relire par quelqu'un d'autre.
+- L'écran de connexion, les demandes de mot de passe et l'alerte d'extinction dans une vraie session.
 
 ## Où on en est
 
-Parties 1 à 4 du mandat faites sur le banc A. Suite : le banc B, puis les corrections.
+Parties 1 à 8 du mandat faites sur les deux bancs, avec les manques écrits ci-dessus. Partie 9 : les corrections, un commit par constat.
+Partie 10 : les captures du propriétaire.
