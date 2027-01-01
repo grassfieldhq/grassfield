@@ -23,7 +23,8 @@ Dock and next to a selection. The horizon line over the field says her state: a 
 
 **D-3. The weather, when it is asked for.** One request to the service of the Weather widget (wttr.in), when the person asks for the weather and only then; the answer is marked "Over the internet". Before this, the weather was read only where its widget was placed.
 
-**D-4. The day and what was missed** are drawn from the agenda, the tasks and The Feed by rule. Nothing of them goes to a model. The day is a landscape: a hill for each event, as high as it is long, and the sun where the hour is.
+**D-4. The day and what was missed** are drawn from the agenda, the tasks and The Feed by rule. Nothing of them goes to a model. The day is a landscape: a hill for each event, as high as it is long, and the sun where the hour is. The calendars are only read: a
+button offers a reminder for the first open task of the day where the longest free stretch begins. A notification that was missed shows its words only if its app's previews are on, and opens what it is about.
 
 **D-5. She keeps what she is told to keep, and nothing else.** "Remember that…" writes one line in `$stateDir/jose-kept.json` (0600, 200 at most). "What do you know about me?" shows them all, each with Forget. She never notes anything by herself. They go to a model of
 this computer with a question, never to a service. No secret is asked for, and the page of Settings says that the file is not encrypted.

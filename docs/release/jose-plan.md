@@ -92,7 +92,7 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 |---|---|---|---|
 | 7 | **L'ADR et le socle** : ce que le § 2 modifie, puis le chemin commun entre les apps et le modèle, et chaque service qui s'éteint d'un seul endroit | un service éteint disparaît partout, et le reste marche | construit et essayé (`docs/specs/jose.md` § 3) ; reste la relecture R12 |
 | 8a | **José dans la barre de menus** : son symbole, ses états, le réglage pour l'enlever | la barre tient à 1366 × 768 en français ; la ligne ne coûte rien au repos (P1) | construit ; reste à le voir sur un vrai écran |
-| 8b | **Le panneau**, au clavier, avec les huit états de la maquette | 95 % des ouvertures en 300 ms, comme la Recherche (Q-166) ; lecteur d'écran, contraste renforcé et mouvement réduit essayés | construit, dessiné dans ses neuf états en clair, en sombre et en français ; restent la vitesse, le lecteur d'écran et le contraste renforcé sur une vraie session |
+| 8b | **Le panneau**, au clavier, avec les huit états de la maquette | 95 % des ouvertures en 300 ms, comme la Recherche (Q-166) ; lecteur d'écran, contraste renforcé et mouvement réduit essayés | construit, dessiné dans tous ses états en clair, en sombre, en français, en contraste renforcé, sans transparence, sans mouvement et avec le texte à 1,3 ; restent la vitesse et le lecteur d'écran sur une vraie session |
 | 8c | **Réduire et reprendre** : la réponse continue, les bannières passent dessous, plein écran, plusieurs écrans | chaque cas du § 2 a son essai | construit ; plein écran et plusieurs écrans restent à voir sur une vraie session |
 | 8d | **La question de suite**, en mémoire seulement | un bouton l'efface, et la fin de la session aussi ; les questions d'avant partent avec la nouvelle, et c'est écrit | construit et essayé |
 | 9 | **Le texte sélectionné et la touche pour parler** | la liste des apps essayées est écrite, avec celles où cela ne marche pas | construit et essayé contre des outils factices (`docs/specs/jose.md` § 6) ; la liste des apps reste à faire sur une vraie session, et la relecture R12 |
@@ -134,4 +134,6 @@ Après un audit de ce que José sait faire (23 demandes de tous les jours sur 10
 
 - Le détail de l'assistant de macOS 27 : des extraits d'articles, qui ne disent pas tous la même chose, et aucune page ouverte.
 - Le texte sélectionné et la touche maintenue dans une vraie session Hyprland.
+- Les étapes 15 à 20 ailleurs que sur un écran simulé, avec des outils factices : sa place près du Dock, un fichier déposé depuis une vraie app, le panneau Ouvrir, un message envoyé par un vrai téléphone, et ce qu'un vrai modèle corrige ou écrit.
+- La relecture de sécurité (R12) des étapes 15 à 20 : elle reste à faire avant la fusion (ADR-0127).
 - La vitesse et la justesse de Claude et de Codex pour « Dire à José ».
