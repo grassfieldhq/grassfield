@@ -216,6 +216,9 @@ TestCase {
         const pane = source("apps/files/qml/PreviewPane.qml");
         compare(pane.indexOf("shapeRadius: 0"), -1, "the tags ring is rounded");
         verify(/delegate: Item \{\s*id: action[\s\S]*?activeFocusOnTab: true[\s\S]*?ActivationKeys\.activation[\s\S]*?KeyFocus/.test(pane), "the preview pane's actions take the keyboard");
+        // One ground from the pane's top to the window's edge, its button at the same strength as the rest (audit of January 2027, VQ-010, VQ-011).
+        compare(pane.indexOf("colors.windowBackground"), -1, "no strip of another ground under the pane");
+        verify(/dimsWithWindow: false/.test(pane), "Show More is content, not toolbar");
         const tab = source("apps/files/qml/BrowserTab.qml");
         verify(/id: loadingNote[\s\S]*?Tokens\.filesLoadingDelay[\s\S]*?StateMessage \{[\s\S]*?busy: loadingNote\.visible/.test(tab), "a slow listing shows the shared busy state in the view (K8)");
         const win = source("apps/files/qml/BrowserWindow.qml");
