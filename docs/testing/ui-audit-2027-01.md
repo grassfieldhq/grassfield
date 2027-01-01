@@ -20,51 +20,57 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 
 ## Résultat
 
-40 constats : 0 P0, 0 P1, 17 P2, 23 P3.
+41 constats : 0 P0, 0 P1, 18 P2, 23 P3.
 
-Sur les 222 cases du tableau qui s'appliquent, **86 % sont vérifiées** (190), et **81 % de celles-là étaient tenues**
-(154) avant correction. 37 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
+Sur les 234 cases du tableau qui s'appliquent, **88 % sont vérifiées** (206), et **78 % de celles-là étaient tenues**
+(161) avant correction. 26 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
 les étapes 3 et 4 du § 16.2, et la colonne Performance demande un vrai ordinateur.
-
-La ligne du démarrage vaut pour le démarrage et le verrou : l'écran de connexion et les demandes de mot de passe n'ont pas été vus dans une vraie
-session.
 
 `S`, `T` : tenu, avec sa preuve. Un **numéro** : un écart, le constat VQ du même numéro. `?` : non vérifié. `·` : sans objet.
 
 | Surface | Géométrie | Typographie | Couleur | Matière | Symboles | Composants | Mouvement | Interaction | Mots | Disposition | Performance | Session | Apps tierces | Son |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Barre des menus et ses menus | S T | S T | S T | S T | S T | **007** | T | S T | **024** | S T | ? | S | · | · |
-| Dock, ses menus, ses dossiers | S T | S T | S T | S T | **001** | **007** | T | S T | S T | S T | ? | S | · | T |
+| Barre des menus et ses menus | S T | S T | S T | S T | S T | **007** | S T | S T | **024, 036** | S T | ? | S | · | · |
+| Dock, ses menus, ses dossiers | S T | S T | **039** | S T | **001** | **007** | S T | S T | S T | S T | ? | S | · | T |
 | Bureau et widgets | S T | S T | S T | **026** | S T | S T | T | T | S T | S T | ? | S | · | · |
-| Réglages rapides, menus Réseau et Son | **008** | S T | S T | S T | S T | **006** | T | S T | **024** | **009** | ? | · | · | T |
-| Le Fil et bannières | S T | **005** | S T | **004** | S T | S T | T | T | S T | **005** | ? | · | · | T |
-| Recherche | S T | S T | S T | S T | **001** | S T | T | S T | S T | S T | ? | · | · | · |
-| Apps (le lanceur) | S T | S T | S T | S T | **001** | S T | T | S T | S T | S T | ? | · | · | · |
-| Vue d'ensemble, Plateaux, sélecteur | S T | S T | **028** | S T | S T | S T | T | T | S T | S T | ? | · | · | · |
-| Volume, capture, alertes, aide | S T | S T | S T | **002** | S T | S T | T | S T | S T | S T | ? | · | · | T |
+| Réglages rapides, menus Réseau et Son | **008** | S T | S T | S T | S T | **006** | S T | S T | **024, 038** | **009** | ? | · | · | T |
+| Le Fil et bannières | S T | **005** | S T | **004, 034** | S T | **033** | S T | T | S T | **005, 035** | ? | · | · | T |
+| Recherche | **030** | S T | S T | S T | **001** | S T | S T | S T | S T | S T | ? | · | · | · |
+| Apps (le lanceur) | S T | S T | S T | S T | **001** | S T | S T | S T | S T | S T | ? | · | · | · |
+| Vue d'ensemble, Plateaux, sélecteur | S T | S T | **028** | **034** | S T | S T | S T | T | S T | S T | ? | · | · | · |
+| Volume, capture, alertes, aide | S T | S T | S T | **002** | S T | **037** | S T | S T | S T | S T | ? | · | · | T |
 | José | S T | S T | S T | ? | S T | S T | T | T | S T | S T | ? | · | · | · |
-| Réglages | **017, 020, 021** | S T | **015, 016** | · | **019** | **022, 023** | T | S T | **014, 018, 024** | S T | ? | · | · | T |
+| Réglages | **017, 020, 021, 031** | S T | **015, 016** | · | **019** | **022, 023** | S T | S T | **014, 018, 024** | S T | ? | · | · | T |
 | Fichiers | **013** | S T | **010, 011** | · | S T | **027** | T | S T | S T | S T | ? | · | · | T |
 | Terminal | S T | S T | S T | ? | **001** | **027** | T | T | S T | S T | ? | · | · | · |
 | Visionneuse, Activité, Mémos, Captures | **012** | S T | S T | ? | S T | **027** | T | T | S T | S T | ? | · | · | · |
 | Mots de passe | **013** | S T | **003** | · | **001** | S T | T | T | S T | S T | ? | · | · | · |
 | Messages, Téléphone, Agenda | **013** | S T | S T | · | **001** | S T | T | T | S T | ? | ? | · | · | ? |
 | Store | **013** | S T | S T | · | S T | S T | T | T | S T | ? | ? | · | · | · |
-| Fenêtres : titre, capsule, ombre, bord | S T | S T | S T | · | S T | S T | ? | T | S T | S T | ? | · | ? | · |
-| Démarrage, connexion, verrou, mots de passe demandés | S T | S T | S T | S T | T | **003** | T | S T | **029** | S T | ? | S | · | · |
-| Apps GTK, Qt, Chromium, Firefox | ? | ? | T | · | ? | · | · | ? | · | ? | · | · | T | · |
+| Fenêtres : titre, capsule, ombre, bord | S T | S T | S T | · | S T | S T | S T | T | S T | **032** | ? | · | S T | · |
+| Démarrage, connexion, verrou, mots de passe demandés | S T | S T | S T | **034** | S T | **003** | T | S T | **029** | S T | ? | S | · | · |
+| Portail : fichiers, impression, choix d'une app, autorisations | S T | S T | S T | ? | S T | S T | T | S T | **040** | S T | ? | · | S T | · |
+| Apps GTK, Qt, Chromium, Firefox | S | S | S T | · | S | · | · | ? | · | **032** | · | · | S T | · |
 
 ## Couverture
 
+**Partout la même base** : clair et sombre, échelles 1 et 1,25, français, 1920 × 1080. Puis une fois chacun : anglais, échelle 2, 1366 × 768, contraste
+renforcé, transparence réduite, Texte 1,3, densité Dense. Banc A, sauf mention.
+
 | Surface | Regardé | Banc |
 |---|---|---|
-| Composants partagés | tous, dans leurs états : clair, sombre, contraste renforcé, échelles 1 et 1,5 | A |
-| Barre des menus et ses menus, Réglages rapides, Recherche, Apps, capture, volume et luminosité, extinction, aide, jeux de fenêtres, José, horloges, bannières, Le Fil, widgets, écran de sortie | clair et sombre, français et anglais, échelles 1 et 1,25 ; une partie en contraste renforcé et à Texte 1,3 | A |
-| Réglages | les 52 volets en clair ou en sombre ; 18 à Texte 1,3 en français, 8 en contraste renforcé | A |
-| Fichiers, Mots de passe, Terminal, Visionneuse, Activité, Mémos, Captures, À propos | clair et sombre | A |
-| Messages, Téléphone, Store | seulement l'état sans téléphone relié ou sans catalogue | A |
-| Bureau, Dock, menu du Dock, dossier du Dock, menu du bureau, menus Réseau et Son, Réglages rapides, Recherche, Apps, Le Fil, fenêtres de Fichiers, Réglages et Terminal (devant et derrière), Vue d'ensemble | clair, anglais, niveaux Opaque et Brume, 1366 × 768 ; Réglages rapides et Apps aussi en sombre | B |
-| Verrou : au repos, en tapant, pendant la vérification, mot de passe faux, retour au bureau | sombre (le seul), anglais, 1366 × 768 | B |
+| Composants partagés | tous, dans leurs états : clair, sombre, contraste renforcé, cinq échelles | A |
+| Shell : barre, menus, Réglages rapides, Recherche, Apps, Le Fil, capture, dialogues, José, widgets, écran de sortie | la base et chaque variante une fois | A |
+| Dock | la base ; les deux formes ; en bas, à gauche, à droite ; densité Dense ; masquée automatiquement | A, B |
+| Ce que seul un événement ouvre : confirmations, avis, reprise de session, demande d'un agent, téléphone comme caméra, choix de l'écran partagé, menus Fichier et Fenêtre, menu « … », choix d'une place, En cours | clair en français à l'échelle 1, sombre en anglais à 1,25 ; ouverts avec de fausses données | A |
+| Réglages | les 52 pages en clair et en sombre ; une partie en Dense, 18 à Texte 1,3 | A |
+| Apps | clair et sombre, la base | A |
+| Messages, Téléphone, Store | sans téléphone relié, sans catalogue | A |
+| Portail : ouvrir, enregistrer, imprimer, choisir une app, autoriser | clair en français, sombre en anglais à 1,25 | A |
+| Bureau, fenêtres, Dock, Réglages rapides, Recherche, Apps, Le Fil, Vue d'ensemble, sélecteur d'apps | clair et sombre, anglais, 1366 × 768, avec le vrai flou | B |
+| Connexion, verrou, demandes de mot de passe (système, trousseau, Git), mise à jour | repos, frappe, mot de passe faux, réussite | B |
+| GTK 4, GTK 3, Qt, Chromium, Firefox | la fenêtre, sa barre de titre, clair ou sombre | B |
+| La Brume | trois niveaux sur un fond blanc, noir, rayé et sur une image, en clair et en sombre | B |
 
 ## Constats
 
@@ -96,9 +102,9 @@ session.
 | VQ-030 | P2 | **Recherche, densité Dense : les deux lignes d'un résultat touchent l'anneau de sélection.** La ligne fait 36 px pour 32 px de texte ; à Texte 1,3, le texte déborde. L'icône rétrécit, mais le texte reste où il était : l'écart double. | `ui/tokens/tokens.json` (`search.rowHeight`, `search.rowTextInset`) | Un plancher de densité pour une ligne de deux lignes de texte, et le retrait du texte calculé depuis l'icône. La densité Confort ne change pas. | S M | Corrigé (`d561379d`) |
 | VQ-033 | P3 | **Le Fil : trois boutons à coins peu arrondis** (« Annuler », « Ouvrir la journée », « Résumer… ») parmi des capsules. | `shell/notifications/FeedHead.qml`, `FeedDay.qml` | La forme des autres boutons du Fil. | S C | Corrigé (`c96014ff`) |
 | VQ-035 | P2 | **Le volume recouvre le titre d'une bannière.** La capsule de la barre tombe à la place de la première bannière ; on lit l'une à travers l'autre. L'ancienne carte, elle, faisait descendre les bannières. | `shell/notifications/Banners.qml`, `shell/menubar/MenuBar.qml` | Les bannières descendent sous la capsule, puis remontent. | S | Corrigé (`7b49f269`) |
-| VQ-037 | P3 | **Téléphone comme caméra : le bouton principal n'est pas au bout.** « Nouveau code » puis « Fermer », quand toutes les autres feuilles finissent par l'action. | `shell/overlay/PhoneCameraPanel.qml` | « Fermer » d'abord, l'action au bout. | S C | Corrigé (`e2ecb360`) |
+| VQ-037 | P3 | **Téléphone comme caméra : le bouton principal n'est pas au bout.** « Nouveau code » puis « Fermer », quand toutes les autres feuilles finissent par l'action. | `shell/overlay/PhoneCameraPanel.qml` | « Fermer » d'abord, l'action au bout. | S C | Corrigé (`df704806`) |
 | VQ-038 | P3 | **Réglages rapides : « undefined » sous les tuiles** en session de développement, à la place de « dév. : non appliqué ». | `shell/overlay/QuickSettings.qml` (`showDevNote`) | La phrase, quand l'appel n'en donne pas. | S C | Corrigé (`3949148d`) |
-| VQ-039 | P2 | **Dock masquée automatiquement : sa ligne ne se voit plus.** En apparence claire sur le fond de nuit, dès qu'une fenêtre est ouverte, la Dock qui revient trace sa ligne, ses repères et ses séparateurs en vert sombre sur du presque noir. On ne sait plus quelles apps sont ouvertes. Elle ignore ce qu'elle a dessous et suit l'apparence du système. | `shell/dock/Dock.qml` (`wallpaperOnly`) | Regarder si une fenêtre passe vraiment dessous ; sinon, la teinte se règle sur le fond d'écran, comme pour la Dock fixe. | S C | Corrigé (`8b00a7f7`) |
+| VQ-039 | P2 | **Dock masquée automatiquement : sa ligne ne se voit plus.** En apparence claire sur le fond de nuit, dès qu'une fenêtre est ouverte, la Dock qui revient trace sa ligne, ses repères et ses séparateurs en vert sombre sur du presque noir. On ne sait plus quelles apps sont ouvertes. Elle ignore ce qu'elle a dessous et suit l'apparence du système. | `shell/dock/Dock.qml` (`wallpaperOnly`) | Regarder si une fenêtre passe vraiment dessous ; sinon, la teinte se règle sur le fond d'écran, comme pour la Dock fixe. | S C | Corrigé (`9dd4973a`) |
 
 ### Apps
 
@@ -131,12 +137,13 @@ session.
 |---|---|---|---|---|---|---|
 | VQ-029 | P2 | **En 12 heures, quatre horloges affichent 24 heures.** Le verrou dit 17:44 quand la barre des menus dit 5:44 PM : Qt lit « h » de 0 à 23 dès que le format n'a pas AM/PM. Même chose pour l'écran de connexion, l'économiseur, sa vignette dans Réglages, et la barre des menus quand « Afficher AM/PM » est coupé. Le test vérifiait le format, pas l'heure écrite. | `ui/Grassfield/Ui/LockClock.qml`, `shell/menubar/MenuBar.qml`, `shell/saver/SaverView.qml`, `apps/settings/qml/SaverThumbnail.qml` | Une règle partagée écrit l'heure de 1 à 12 (`ClockHours.hour12`). Le verrou et la connexion la dessinent : relecture R12. | S T | Corrigé (`a3a59c51`, `1312d023`) |
 | VQ-034 | P2 | **Ce qui s'efface floute ce qui l'entoure.** Une demande de mot de passe qui se ferme floute tout l'écran un instant ; une bannière et le sélecteur d'apps s'entourent d'un halo gris de 20 px. Hyprland fond l'image de la surface partie et floute aussi son ombre et son voile. | `config/hypr/grassfield/windows.lua` (`gf-shell-blur`) | Un seuil entre l'ombre et la Brume la plus claire ; un autre pour les demandes de mot de passe, à cause de leur voile. | S C | Corrigé (`62bec283`) |
-| VQ-040 | P3 | **Impression, en français : l'état des imprimantes est coupé.** « Les imprimantes ne réponden… » : le mot qui dit ce qui ne va pas manque. | `translations/grassfield_fr.ts` (`PrintSheet`) | « Imprimantes injoignables » ; un test mesure les choix français de la feuille dans leur champ. | S M | À corriger |
+| VQ-040 | P3 | **Impression, en français : l'état des imprimantes est coupé.** « Les imprimantes ne réponden… » : le mot qui dit ce qui ne va pas manque. « Aucune imprimante disponible » perd aussi sa fin. | `translations/grassfield_fr.ts` (`PrintSheet`) | « Imprimantes injoignables », « Aucune imprimante » ; un test mesure les choix français de la feuille dans leur champ. | S M | Corrigé (`35bc088b`) |
+| VQ-041 | P2 | **Apps GTK : la ligne choisie est bleue.** La liste active, le texte choisi dans une zone de texte ou un champ numérique, la ligne choisie sous le pointeur gardent le bleu de GTK, à côté de traits verts. Vu dans la démo de GTK 3 ; GTK 4 a les mêmes règles. Le test ne montrait ni liste active ni zone de texte. | `ui/tools/gen-gtk-themes.py` (`gtk3_css`, `gtk4_css`) | Le thème reprend les règles plus précises de GTK, par rôle. Un test lit les feuilles de GTK installées et refuse un bleu oublié. | S C | À corriger |
 
 ### Captures
 
-Avant et après, recadrées, dans `docs/testing/shots/ui-audit-2027-01/` : VQ-001, 004, 006, 007, 008, 014, 022, 026, 027, 028 et 029. Les autres
-constats ont un test qui échouait avant la correction.
+Avant et après, recadrées, dans `docs/testing/shots/ui-audit-2027-01/` : VQ-001, 004, 006, 007, 008, 014, 022, et 026 à 040. Les autres constats ont
+un test qui échouait avant la correction.
 
 ### Regardé, et laissé tel quel
 
@@ -152,32 +159,33 @@ constats ont un test qui échouait avant la correction.
 - Trouvé en passant, hors du visuel : `tests/ci/connect_off.py` échoue sur `main` (une liste de mots dans `shell/jose/Known.js`) et ni `just` ni la CI ne
   le lance ; un mutant de `tests/security/mutate_authdialog.sh` ne trouve plus son texte dans `AuthDialogModel.qml`. À corriger à part.
 - Les dossiers bleus : le thème d'icônes de la décision Q-154.
+- Un mémo ouvert fait travailler Hyprland tant que son curseur clignote : le flou derrière lui est une règle écrite (les mémos peuvent être
+  translucides). Sans carte graphique, cela prend trois cœurs. À mesurer sur le portable, avec P1.
+- Un voile resté sur une icône du Dock après le départ du pointeur : le pointeur du banc A disparaît sans le dire. Rien de tel avec celui du banc B.
 
 ## Mouvement
 
 Les durées, les courbes et les formes réduites sont tenues par les contrôles (`motion_curves.py`, 184 animations ; `retarget.py` ;
-`tst_motionroles` ; `tst_reducemotion`). **Aucun mouvement n'a été regardé image par image à sa vitesse** : les bancs sont trop lents.
+`tst_motionroles` ; `tst_reducemotion`). Les mouvements du shell ont aussi été regardés image par image, **ralentis douze fois** : toutes les durées
+multipliées, rien d'autre. C'est leur forme qui est vue, pas leur cadence.
 
-| Geste (§ 8) | Tenu par |
-|---|---|
-| Goutte | `DropTest`, `DropProgramTest` |
-| Pousse, depuis toute source | `SproutTest`, `tst_sprout` |
-| Lancement, trait qui se pose | `tst_docklaunch`, `tst_dockindicators` |
-| Avancement et attentes | `tst_horizonprogress` |
-| Pli, retour | `FoldTest`, `MinimizeTest` |
-| Vue d'ensemble, nouveau bureau | `tst_overviewmotion`, `OverviewTest` |
-| Changer de bureau | `tst_minimized` (glissement, et fondu avec Réduire les animations) |
-| Panneau, feuille, Le Fil | `tst_panelmotion`, `tst_motionroles` |
-| Bannière | `tst_bannersblur`, `tst_motionroles` |
-| Menus | `tst_popupmenu`, `tst_menupopup` |
-| Survol | `tst_hoverrule` |
-| Infobulle | `tst_toolbarsearch`, `tst_tooltipdismiss` |
-| Réglages rapides qui changent de taille | `tst_ccmodel`, `tst_cclabels`, scénario `controlcenter-detail` (non joué) |
-| Visée d'un sous-menu, saisie pour choisir, pointeur au repos | `tst_menunav`, `tst_typeahead`, `tst_popupmenu` |
-| Alerte | `tst_motionroles` |
-| Appel du Dock, retrait du Dock | `tst_dockattention`, `tst_dockfeel` |
-| Mot de passe faux | `tst_shakecue` |
-| Fondu d'ouverture avec Réduire les animations | vu sur le banc B, ralenti à 10 s : la fenêtre se mêle au fond sans saut ; son ombre se voit un peu au travers (5 % au plus) |
+| Geste (§ 8) | Vu au ralenti | Tenu par |
+|---|---|---|
+| Menus | ouverture immédiate, fondu de sortie | `tst_popupmenu`, `tst_menupopup` |
+| Réglages rapides, José, Horloges, Le Fil | entrée et sortie par le même chemin | `tst_panelmotion`, `tst_motionroles` |
+| Recherche, Apps | entrée, sortie | `tst_panelmotion` |
+| Bannière | entrée, sortie, la pile qui descend | `tst_bannersblur`, `tst_motionroles` |
+| Volume dans la barre | entrée, sortie (**035**) | `tst_motionroles` |
+| Feuille de Réglages | vient du bord haut, repart par là, son voile en fondu | `tst_motionroles` |
+| Dock masquée | glisse ; son retour quand on coupe le réglage est immédiat, c'est écrit | `tst_dockfeel` |
+| Survol et infobulle du Dock | le voile dans l'image où le pointeur arrive, puis un fondu ; l'infobulle part avec lui | `tst_hoverrule`, `tst_tooltipdismiss` |
+| Lancement | état appuyé, puis le trait | `tst_docklaunch`, `tst_dockindicators` |
+| Clair vers sombre | une seule image, shell et apps ensemble | `tst_appearanceswitch` |
+| Ouverture d'une fenêtre, avec Réduire les animations | sur le banc B : un fondu sans saut | `SproutTest` |
+| **Réduire les animations** : Réglages rapides, menu Grassfield, Recherche, Apps, Le Fil, bannière, volume, Dock | un fondu sur place, sans déplacement, fini en 100 ms | `tst_reducemotion` |
+| Vue d'ensemble | l'ordre d'entrée seulement : bande, bureau, noms | `tst_overviewmotion`, `OverviewTest` |
+| Goutte, Pousse, Pli et retour | non vu : ils sont à l'extension, et la machine virtuelle dessine une image toutes les trois secondes | `DropTest`, `SproutTest`, `FoldTest`, `MinimizeTest` |
+| Changer de bureau, avancement, alerte, mot de passe faux | non vu | `tst_minimized`, `tst_horizonprogress`, `tst_dockattention`, `tst_shakecue` |
 
 À faire sur le portable : `just gate-frames --real`.
 
