@@ -756,7 +756,9 @@ its title, in the gap or above the switch flips it; a row with several controls 
 
 Heights come from one scale that follows density (R-5.4.2): `settings.rowHeight` (38: one line) and `settings.rowHeightTall`
 (52: a line under the title, or a picture), and grow with the text (Text Size): the text keeps `spacing.sm` above and below, a
-control what a one-line row leaves a 24 px button. The row components it replaces are retired: `NavigationRow`, `LargeRow`,
+control what a one-line row leaves a 24 px button, and a control taller than that button (a picture choice, the swatches with their name, a
+preview) at least the text's `spacing.sm`: in Dense the button's share is 2 px, which put a picture's ring outside its card and the
+names on the separator (audit of January 2027, VQ-031). The row components it replaces are retired: `NavigationRow`, `LargeRow`,
 `HeaderRow`, `ServiceRow`, `TileGradient`, `PaneBanner`, `PaneHero`, `DockSlider` (now `LabelledSlider`, a control); `NetworkRow`,
 `CurrentNetworkRow`, `BluetoothDeviceRow`, `PrinterRow`, `LoginItemRow`, `GestureRow`, `TrackingSpeedRow` and `LevelRow` are
 `SettingsRow`s with their behaviour (a network's join, a device's connect, a printer's sheet, a gesture shown on the device card,

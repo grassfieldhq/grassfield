@@ -135,8 +135,12 @@ T.AbstractButton {
     // The text keeps spacing.sm above and below; a control (a 24 px button, a check box) keeps what a one-line row leaves it, so a
     // row with a push button is a one-line row's height (UI audit 2026-11-05 U19).
     readonly property real controlPad: Math.max(0, Math.min(Tokens.spacingSm, (Tokens.settingsRowHeight - Tokens.controlButtonHeight) / 2))
-    readonly property real bodyHeight: root.stacked ? Tokens.spacingSm + root.labelsHeight + Tokens.spacingSm + slot.implicitHeight + root.controlPad
-        : Math.max(labels.implicitHeight + 2 * Tokens.spacingSm, Math.max(slot.implicitHeight, root.leadHeight, root.valueText !== "" ? Math.ceil(valueLine.height) : 0) + 2 * root.controlPad)
+    // A control taller than a button (pictures to choose from with their names, a slider with its words) keeps the text's spacing.sm: a
+    // Dense row leaves a button 2.5 px, and there a picture's ring crossed the group's edge and its name stood on the separator
+    // (visual audit of January 2027, VQ-031).
+    readonly property real sidePad: slot.implicitHeight > Tokens.controlButtonHeight ? Math.max(root.controlPad, Tokens.spacingSm) : root.controlPad
+    readonly property real bodyHeight: root.stacked ? Tokens.spacingSm + root.labelsHeight + Tokens.spacingSm + slot.implicitHeight + root.sidePad
+        : Math.max(labels.implicitHeight + 2 * Tokens.spacingSm, slot.implicitHeight + 2 * root.sidePad, Math.max(root.leadHeight, root.valueText !== "" ? Math.ceil(valueLine.height) : 0) + 2 * root.controlPad)
     // The labels' middle in a side-by-side row; the top of the labels in a stacked one.
     readonly property real middle: root.separator + (root.height - root.separator) / 2
 
