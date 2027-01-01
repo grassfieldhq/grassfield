@@ -33,6 +33,12 @@ Item {
     signal clearAllRequested
     signal undoRequested
 
+    // The name of the switch leaves before the Feed's own name is cut: the moon and the switch stay, and the switch keeps its
+    // accessible name (audit of January 2027, VQ-005: "The Fe…" beside Undo).
+    readonly property real controlsWidth: moon.width + calmLabel.implicitWidth + calmToggle.width + 2 * Tokens.spacingSm
+        + (root.clearShown ? clearAllBadge.width + Tokens.spacingSm : 0)
+    readonly property bool calmNamed: headTitle.implicitWidth + (root.undoShown ? undo.width + Tokens.spacingSm : 0) + Tokens.spacingSm + root.controlsWidth <= root.width - 2 * Tokens.spacingMd
+
     implicitHeight: Math.max(Tokens.notificationHeadHeight, headTitle.implicitHeight + 2 * Tokens.spacingSm)
     height: implicitHeight
 
@@ -80,6 +86,7 @@ Item {
         spacing: Tokens.spacingSm
 
         Icon {
+            id: moon
             anchors.verticalCenter: parent.verticalCenter
             size: Tokens.menuIconSize
             name: "moon"
@@ -88,6 +95,7 @@ Item {
         Text {
             id: calmLabel
             objectName: "calmLabel"
+            visible: root.calmNamed
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Calm")
             textFormat: Text.PlainText

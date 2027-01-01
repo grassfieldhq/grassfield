@@ -44,7 +44,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   `notification.headHeight` 48, growing with Text Size), there whenever the Feed is open. On it: "The Feed" (fr « Le Fil ») in
   the small heading (26/500, R-5.3.2: the Feed's own title; it ends in an ellipsis with its whole text as its
   accessible name when a translation and Text Size leave it no room, R-8.5); Calm's switch: the moon glyph, "Calm" written
-  beside it and a switch bound to `calm.on` (`Notifications.setCalm`; a Calm set "for 1 hour" or "until tomorrow" from Search,
+  beside it where the title keeps its whole name (the switch has it as its accessible name; audit of January 2027, VQ-005) and a switch bound to `calm.on` (`Notifications.setCalm`; a Calm set "for 1 hour" or "until tomorrow" from Search,
   or turned on by its schedule, keeps its deadline until the switch is flipped); and, while there are notifications, Clear All, a round x
   (`notification.titleCloseSize`) that clears every notification (`Notifications.clearAll`). The text sits on its own Mist, so
   it holds A2 over any wallpaper at every level: no ink is read from the backdrop any more (the title of before was drawn on the

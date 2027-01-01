@@ -193,6 +193,18 @@ ShellRoot {
             head.clearShown = true;
             head.clearAllButton.Accessible.pressAction();
             root.check("Clear All with something to clear", head.clearAllButton.visible && root.cleared === 1);
+            head.undoShown = true;
+        }, 50);
+        // Undo and Clear All together: the switch's name gives way, never the Feed's own (audit of January 2027, VQ-005).
+        step(() => {
+            const title = root.childNamed(head, "headTitle");
+            const calmWord = root.childNamed(head, "calmLabel");
+            root.check("the head's name is whole beside Undo and Clear All", !title.truncated);
+            root.check("the switch's name gives way", !calmWord.visible && head.calmSwitch.visible);
+            head.undoShown = false;
+        }, 50);
+        step(() => {
+            root.check("the switch's name comes back", root.childNamed(head, "calmLabel").visible && !root.childNamed(head, "headTitle").truncated);
         }, 50);
         runner.start();
     }
