@@ -36,6 +36,7 @@ Scope {
     property string iconsDir: PointerColors.iconsDir(Mode.devValue("CURSORS_ICONS"), Quickshell.env("XDG_DATA_HOME"), Quickshell.env("HOME"), Mode.dev)
     // File the state is written to ("" = not written).
     property string statusPath: ""
+    readonly property alias statusWriter: statusFile // (for the test)
     property int debounceMs: Tokens.settingsPointerColorDebounceMs
     property int timeoutMs: Tokens.settingsPointerBuildTimeoutMs
     property int killMs: Tokens.settingsPointerBuildKillMs
@@ -266,10 +267,7 @@ Scope {
     function writeStatus(): void {
         if (root.statusPath === "")
             return;
-        const text = root.statusText();
-        if (statusFile.path !== root.statusPath)
-            statusFile.path = root.statusPath;
-        statusFile.setText(text);
+        statusFile.write(root.statusText());
     }
 
     onStatusPathChanged: root.writeStatus()
@@ -342,9 +340,9 @@ Scope {
         }
     }
 
-    FileView {
+    // A StateFile: on a busy disk, a FileView's setText() waits for the write before it on the interface thread, and a login says several states.
+    StateFile {
         id: statusFile
-        printErrors: false
-        atomicWrites: true
+        path: root.statusPath
     }
 }
