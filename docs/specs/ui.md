@@ -329,7 +329,7 @@ of a class with text (item 3b), `mist.levelOpaque` at transparency 0 (Reduce Tra
 Contrast, never over Opaque. A host may give its own alpha (`tintAlphaOverride`, the menu bar's band), raised the same way
 (`Appearance.mistRaised`). Mist draws its grain (`shaders/grain.frag`: one sample per pixel of `textures/mist-grain.png`, the tile
 `ui/tools/gen-mist-grain.py` writes and `just check-shaders` checks, laid in window coordinates so it stays put on the screen; off at
-Opaque and with Increase Contrast), the dew rim (one device pixel of white at `mist.rimOpacity*` along the top; `highlightEnabled`
+Opaque and with Increase Contrast), the dew rim (one device pixel of white at `mist.rimOpacity*` along the top, ending half-way round its corners; `highlightEnabled`
 false where the top is a screen edge: the menu bar, the Overview's band) and a matt edge (Forêt at `mist.edgeOpacityLight`, white at
 `mist.edgeOpacityDark`, doubled by Increase Contrast); never a specular rim, a refraction or a lens. Its shadow is the elevation of
 section 7 (item 3). App sidebars are Mist of the sidebar class edge to edge (`SidebarPanel`); app toolbars are not translucent (the

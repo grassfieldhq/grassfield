@@ -115,6 +115,17 @@ TestCase {
         }
     }
 
+    // The rim ends half-way round the corners, not on the straight sides (audit of January 2027, VQ-002).
+    function test_theDewRimEndsInTheCorners() {
+        const m = make("panel");
+        m.radius = Tokens.radiusPanel;
+        const rim = named(m, "mistRim");
+        verify(rim.clip && rim.height < m.radius / 2, "above the sides: " + rim.height);
+        verify(rim.height >= 2 * m.hairline, "the top edge whole");
+        m.radius = 0;
+        verify(rim.height >= 2 * m.hairline, "square corners too");
+    }
+
     function test_mistDrawsItsRimAndEdgeNeverTheSpecularRims() {
         const m = make("panel");
         verify(m.mist);
