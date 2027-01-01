@@ -5155,7 +5155,7 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>Low Power Mode</source>
-        <translation>Mode Économie d’énergie</translation>
+        <translation>Mode économie d’énergie</translation>
     </message>
     <message>
         <source>Never</source>
@@ -7425,11 +7425,11 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>Turn Airplane Mode On</source>
-        <translation>Activer le mode Avion</translation>
+        <translation>Activer le mode avion</translation>
     </message>
     <message>
         <source>Turn Airplane Mode Off</source>
-        <translation>Désactiver le mode Avion</translation>
+        <translation>Désactiver le mode avion</translation>
     </message>
     <message>
         <source>flight mode</source>
@@ -10295,7 +10295,7 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>Airplane Mode turns Wi-Fi and Bluetooth off one at a time on this computer.</source>
-        <translation>Sur cet ordinateur, le mode Avion coupe le Wi-Fi et le Bluetooth l’un après l’autre.</translation>
+        <translation>Sur cet ordinateur, le mode avion coupe le Wi-Fi et le Bluetooth l’un après l’autre.</translation>
     </message>
 </context>
 <context>
@@ -10581,6 +10581,10 @@ Son visage est dessiné à sa mémoire.</translation>
 <context>
     <name>DateTimePage</name>
     <message>
+        <source>The date and time cannot be set: the time service does not answer.</source>
+        <translation>La date et l’heure ne peuvent pas être réglées&#xa0;: le service de l’heure ne répond pas.</translation>
+    </message>
+    <message>
         <source>Date &amp; Time</source>
         <translation>Date et heure</translation>
     </message>
@@ -10591,10 +10595,6 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>MMM d, yyyy</source>
         <translation>d MMM yyyy</translation>
-    </message>
-    <message>
-        <source>The date and time cannot be set: the time service does not answer.</source>
-        <translation>La date et l’heure ne peuvent pas être réglées&#xa0;: le service de l’heure ne répond pas.</translation>
     </message>
     <message>
         <source>h:mm:ss AP</source>
@@ -32319,11 +32319,11 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>US Letter</source>
-        <translation>US Letter</translation>
+        <translation>Lettre US</translation>
     </message>
     <message>
         <source>US Legal</source>
-        <translation>US Legal</translation>
+        <translation>Légal US</translation>
     </message>
     <message>
         <source>Tabloid</source>
@@ -33503,7 +33503,7 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>Airplane Mode</source>
-        <translation>Mode Avion</translation>
+        <translation>Mode avion</translation>
     </message>
     <message>
         <source>Night Light</source>
