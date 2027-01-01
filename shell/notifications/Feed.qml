@@ -576,6 +576,7 @@ Variants {
 
                                     entry: modelData
                                     cell: (list.width - panelItem.gutter - Tokens.widgetGap) / 2
+                                    shadowed: false
                                     // The column at rest, wherever the list scrolls the tile (audit B-13, as the cards).
                                     backdropRect: panelItem.restRect
                                     onMenuRequested: (x, y) => panelItem.openWidgetMenu(tile, x, y, modelData)

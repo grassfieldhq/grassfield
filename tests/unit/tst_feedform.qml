@@ -68,6 +68,14 @@ TestCase {
             verify(feed.indexOf(gone) < 0, gone + " is gone");
     }
 
+    // The Feed's list clips what stands out of a card: none of its cards has a shadow, the widgets' neither (audit of January 2027, VQ-004).
+    function test_noCardOfTheFeedHasAShadowTheListWouldCut() {
+        const host = block(code("shell/notifications/Feed.qml"), "WidgetHost {");
+        verify(host.indexOf("shadowed: false") > 0, "a widget in the Feed is a card of the Feed");
+        verify(code("shell/widgets/WidgetHost.qml").indexOf("shadowEnabled: root.shadowed") > 0, "the host decides");
+        verify(!/shadowEnabled: true/.test(code("shell/notifications/NotificationList.qml")), "nor do the notifications");
+    }
+
     function test_aGroupNotOpenedSaysHowManyInWords() {
         const list = code("shell/notifications/NotificationList.qml");
         for (const gone of ["notificationStack", "stackLayers", "stackSurface", "stacked"])
