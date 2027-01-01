@@ -2336,6 +2336,15 @@ Singleton {
         return root.splitShown(screenName);
     }
 
+    // True when a window of the desktop the output shows lies over `strip` (output px): what is known of the windows' places is what
+    // Hyprland last said (refreshToplevels), and a window it has said nothing of yet does not count. Reactive on that data.
+    function windowOver(screenName: string, strip: rect): bool {
+        const mon = monitorByName(screenName);
+        const ws = mon ? mon.activeWorkspace : null;
+        const tops = ws && ws.toplevels ? ws.toplevels.values : [];
+        return SpaceGeometry.covered(tops.map(t => t.lastIpcObject), mon, strip);
+    }
+
     // Whether the window is hidden from captures (the window rule no_screen_share: capture_privacy.lua, protected classes), asked of
     // Hyprland: `then(hidden)` runs once, false when Hyprland did not say. A live miniature is refused for such a window.
     function askHiddenFromCaptures(toplevel: var, then: var): void {

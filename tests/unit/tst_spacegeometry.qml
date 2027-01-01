@@ -31,4 +31,33 @@ TestCase {
         compare(SG.logicalSize([], "DP-9", null), {w: 0, h: 0});
         compare(SG.logicalSize([{name: "DP-1", width: 0, height: 0}], "DP-1", {width: 0, height: 0}), {w: 0, h: 0});
     }
+
+    // What an auto-hidden Dock has under it when it comes out: the wallpaper, unless a window is there (docs/specs/ui.md; visual audit 2027-01, VQ-039).
+    function test_aStripIsCoveredByAWindowThatLiesOverIt_data() {
+        const strip = Qt.rect(378, 748, 610, 12);
+        return [
+            {tag: "no window", windows: [], strip: strip, covered: false},
+            {tag: "a window above it", windows: [{at: [1929, 229], size: [240, 260]}], strip: strip, covered: false},
+            {tag: "a window that ends at its edge", windows: [{at: [1920, 24], size: [1366, 724]}], strip: strip, covered: false},
+            {tag: "a window over it", windows: [{at: [1929, 229], size: [240, 260]}, {at: [1920, 24], size: [1366, 744]}], strip: strip, covered: true},
+            {tag: "a window beside it", windows: [{at: [1920, 24], size: [300, 744]}], strip: strip, covered: false},
+            {tag: "a hidden window over it", windows: [{at: [1920, 24], size: [1366, 744], hidden: true}], strip: strip, covered: false},
+            {tag: "a window Hyprland has said nothing of", windows: [null, {}], strip: strip, covered: false}
+        ];
+    }
+    function test_aStripIsCoveredByAWindowThatLiesOverIt(data) {
+        // An output that starts at 1920 in the layout.
+        compare(SG.covered(data.windows, {x: 1920, y: 0}, data.strip), data.covered);
+        compare(SG.covered(data.windows, null, data.strip), false, "an output Hyprland does not know");
+    }
+
+    function test_theDockAsksForEachOfItsStrips() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/dock/Dock.qml"), false);
+        xhr.send();
+        const dock = xhr.responseText;
+        verify(/return !fullscreen && \(!autohide \|\| !Compositor\.windowOver\(screenName, strip\)\);/.test(dock), "the wallpaper unless a window is there");
+        compare((dock.match(/win\.onWallpaper\((win\.shelfStrip|strip)\)/g) || []).length, 2, "the icons' strip, and the lines' own");
+        verify(/onOverWindowsChanged: \{\s*if \(overWindows\)\s*Compositor\.refreshToplevels\(\);/.test(dock), "the windows' places read when the shelf comes out");
+    }
 }

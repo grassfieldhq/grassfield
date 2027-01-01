@@ -1386,14 +1386,17 @@ Scope {
                     return Qt.rect((w - restWidth) / 2, h - t, restWidth, t);
                 }
             }
-            // The wallpaper luminance the menu bar's tone reads (Backdrop.wallpaperUnder, ungated by bare outputs) is the shelf's backdrop only while no window can be under the shelf:
-            // with auto-hide (no reserved zone, DockModel.reservedHeight; the shelf slides over windows) and in full screen a window may be, and the wallpaper says nothing about it.
-            // Then the only known backdrop is the bare-output one (Appearance.backdrops: no window on the workspace), else -1 and the icons follow the system appearance. With the
-            // reserved zone a floating window can still overlap the shelf for a moment: its tone is not read (the Mist blurs it), a documented limit (ui.md).
+            // The wallpaper luminance the menu bar's tone reads (Backdrop.wallpaperUnder, ungated by bare outputs) is the shelf's backdrop while no window is under the shelf: none is
+            // with the reserved zone (a floating window can still overlap the shelf for a moment: its tone is not read, the Mist blurs it, a documented limit, ui.md). With auto-hide the
+            // shelf slides over windows: the wallpaper is what lies there unless one of them is there (Compositor.windowOver, their places read again each time the shelf comes out). Under
+            // a window and in full screen nothing is known but the bare-output backdrop (Appearance.backdrops: no window on the workspace), else -1: the icons and the lines follow the
+            // system appearance.
             // What lies under the icons: the wallpaper alone with the horizon line and in open air (nothing is drawn), the Mist at its dock density with the shelf.
             readonly property real tintAlpha: form === "shelf" ? Appearance.mistAlpha("dock", Appearance.effectiveTransparency, win.screen ? win.screen.name : "", win.shelfStrip) : 0
-            readonly property bool wallpaperOnly: !autohide && !fullscreen
-            readonly property var wallpaperStrip: win.screen && win.wallpaperOnly ? Backdrop.wallpaperUnder(win.screen.name, win.shelfStrip) : null
+            function onWallpaper(strip: rect): bool {
+                return !fullscreen && (!autohide || !Compositor.windowOver(screenName, strip));
+            }
+            readonly property var wallpaperStrip: win.screen && win.onWallpaper(win.shelfStrip) ? Backdrop.wallpaperUnder(win.screen.name, win.shelfStrip) : null
             readonly property real surfaceLuma: {
                 const over = Appearance.surfaceLumaOver(win.wallpaperStrip, win.tintAlpha);
                 return over >= 0 ? over : Appearance.surfaceLuma(win.screen ? win.screen.name : "", win.shelfStrip, win.tintAlpha);
@@ -1420,9 +1423,9 @@ Scope {
             }
             // The luminance span of what lies under a strip as the Dock draws it: the wallpaper's span there (Backdrop.wallpaperUnder: the grid cells
             // under it) with the horizon line and in open air, each end seen through the Mist (win.tintAlpha) with the shelf; null when the wallpaper is not what lies
-            // there (auto-hide, full screen) or is not measured (a video, a picture without statistics).
+            // there (a window under an auto-hidden shelf, full screen) or is not measured (a video, a picture without statistics).
             function spanUnder(strip: rect): var {
-                const r = win.screen && win.wallpaperOnly ? Backdrop.wallpaperUnder(win.screen.name, strip) : null;
+                const r = win.screen && win.onWallpaper(strip) ? Backdrop.wallpaperUnder(win.screen.name, strip) : null;
                 if (!r)
                     return null;
                 const lo = Appearance.surfaceLumaOver({lumMin: r.lumMin, lumMax: r.lumMin}, win.tintAlpha);
@@ -1506,6 +1509,12 @@ Scope {
                 })
             // The input area is the shelf unless the machine is fully hidden (then only the edge strip takes input).
             readonly property bool revealed: !autohide || hideMachine.state !== "hidden" || AutoHide.forcing(hideInhibitors)
+            // The windows' places for onWallpaper: Hyprland says nothing when a window is dragged.
+            readonly property bool overWindows: autohide && revealed
+            onOverWindowsChanged: {
+                if (overWindows)
+                    Compositor.refreshToplevels();
+            }
             // Tooltips: after one was shown, the next icon labels at once for a while.
             property bool tipsWarm: false
 
