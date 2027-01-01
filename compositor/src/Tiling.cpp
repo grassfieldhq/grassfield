@@ -216,6 +216,7 @@ namespace gf::tiler {
             std::vector<uint64_t>             chromeMembers;   // step 6e (D73): the members whose titlebars were last made to follow
             std::vector<uint64_t>             backInReach;     // windows that left a Split View, their titlebar not in reach yet (locked, hidden)
             std::vector<PHLWINDOWREF>         fitting;         // Free windows moved to another output's Desktop: fitted once Hyprland placed them
+            std::vector<PHLWINDOWREF>         grown;           // windows whose app's least height grew: their titlebar held below the menu bar (FR56)
             std::unordered_map<uint64_t, tiling::DeskPlace> lastDesk; // the Desktop each window was last on (core fitsOnMove)
             std::unordered_map<uint64_t, SAway> away;          // windows brought inside after their output went away
             std::vector<PHLWINDOWREF>         arrived;         // windows of a Desktop that moved to another output (settleArrived)
@@ -1778,6 +1779,10 @@ namespace gf::tiler {
                 if (const auto w = moved.lock())
                     fitToOutput(w, "moved to another output's Desktop");
             }
+            for (const auto& grown : std::exchange(s.grown, {})) {
+                if (const auto w = grown.lock())
+                    fitToOutput(w, "made taller by its app's least height", false);
+            }
             if (std::exchange(s.holdPending, false))
                 holdUnderMenuBars();
             if (const auto rel = std::exchange(s.moveRelease, std::nullopt))
@@ -2624,6 +2629,7 @@ namespace gf::tiler {
         s.chromeMembers.clear();
         s.backInReach.clear();
         s.fitting.clear();
+        s.grown.clear();
         s.moveFrom = {};
         s.lastDesk.clear();
         s.away.clear();
@@ -2709,6 +2715,7 @@ namespace gf::tiler {
         s.moveRelease.reset();
         s.moveFrom = {};
         s.fitting.clear();
+        s.grown.clear();
         s.lastDesk.clear();
         s.away.clear();
         s.arrived.clear();
@@ -2930,6 +2937,14 @@ namespace gf::tiler {
         s.recheck = true; // Hyprland applies the key after this listener: Alt and Shift are read once it did
         scheduleAfter();
         return dismiss;
+    }
+
+    void holdGrown(const PHLWINDOW& w) {
+        auto& s = st();
+        if (!s.ready || !w)
+            return;
+        s.grown.emplace_back(w);
+        scheduleAfter();
     }
 
     bool tile(const PHLWINDOW& w, tiling::Place place, const PHLMONITOR& monitor, const std::optional<CBox>& before) {

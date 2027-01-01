@@ -27,6 +27,10 @@
 #      never move or cut the window):
 #      R0 the bottom edge was dragged (the window grew);
 #      R1 its top did not move.
+#   G  a Qt window whose app says, after it opened, a least height that fits the screen only without its titlebar
+#      (least-height-fixture/main.qml; visual audit of January 2027, VQ-032: a GTK 4 app on a 1366 x 768 screen):
+#      G0 Hyprland made it that tall;
+#      G1 its titlebar starts at the menu bar's bottom, or below.
 # The multi-output cases of the same review (stacked and bottom-aligned outputs) are unit cases (tests/TopClampTest.cpp):
 # the nested session has one output.
 # Exit: 0 PASS, 1 FAIL, 2 usage or environment error.
@@ -162,6 +166,30 @@ read -r _ ry1 _ rh1 < <(geom '^foot$')
 check "R0 the bottom edge was dragged (the window grew)" $? "height $rh0 -> $rh1"
 (( ry1 == ry0 ))
 check "R1 its top did not move (a resize from another edge is never held)" $? "top $ry0 -> $ry1, titlebar top $((ry1 - band)), menu bar bottom $mb"
+pkill -P "$p" 2>/dev/null; kill "$p" 2>/dev/null
+sleep 1
+
+# ---- G: the app's least height grows after the map (Hyprland makes the window taller round its middle) ----
+say "G a window its app makes as tall as the room under the menu bar"
+p=$(client_run grow /usr/lib/qt6/bin/qml "$root/tests/compositor/least-height-fixture/main.qml"); pids+=("$p")
+wait_grow() { local i; for i in $(seq 1 60); do [[ -n $(grow_geom) ]] && return 0; sleep 0.25; done; return 1; }
+grow_geom() { ctl clients -j | jq -r --argjson my "$mon_y" '.[] | select(.title == "tc-grow") | "\(.at[1] - $my) \(.size[1])"' | head -1; }
+if wait_grow; then
+  read -r gy0 gh0 < <(grow_geom)
+  for _ in $(seq 1 40); do
+    read -r gy1 gh1 < <(grow_geom)
+    ((gh1 > gh0)) && break
+    sleep 0.25
+  done
+  sleep 0.8 # the hold comes once Hyprland resized it
+  read -r gy1 gh1 < <(grow_geom)
+  (( gh1 > mon_h - mb - band ))
+  check "G0 its least height made it taller than the room under its titlebar" $? "height $gh0 -> $gh1, output $mon_h"
+  (( gy1 - band >= mb - 1 ))
+  check "G1 its titlebar is below the menu bar" $? "titlebar top $((gy0 - band)) -> $((gy1 - band)), menu bar bottom $mb"
+else
+  check "G the window mapped" 1 "$(ctl clients -j | jq -c '[.[].title]')"
+fi
 pkill -P "$p" 2>/dev/null; kill "$p" 2>/dev/null
 sleep 1
 

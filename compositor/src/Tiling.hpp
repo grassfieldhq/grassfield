@@ -304,6 +304,10 @@ namespace gf::tiler {
     // on the bus (Hyprland's held-button state is left as it was, ADR-0015 P6), and no other listener acts on them.
     bool beforePointerButton(uint32_t button, bool pressed, uint32_t timeMs);
 
+    // The app of `w` announced a least height larger than before (ClientChrome's commits): once Hyprland made the window that tall, its
+    // titlebar is held below the menu bar (FR56, fitToOutput without a resize; a tile, a zoomed window or one in a drag is left alone).
+    void holdGrown(const PHLWINDOW& w);
+
     // TL30: a drag of a shared edge's handle is in progress (DesktopFocus leaves its press alone).
     bool edgeOwnsPointer();
 

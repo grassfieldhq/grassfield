@@ -4,6 +4,7 @@
 #include "Plugin.hpp"
 #include "Tiling.hpp"
 #include "core/ClientChrome.hpp"
+#include "core/TopClamp.hpp"
 
 #include "HyprCompat.hpp"
 #include <hyprland/src/desktop/state/WindowState.hpp>
@@ -101,6 +102,7 @@ namespace gf::chrome {
             CFrameEvidence           frame;
             Vector2D                 lastCommitSize = {-1.0, -1.0};
             CBox                     lastGeometry;
+            double                   leastHeight = 0; // the least height its app announced last (FR56, core leastHeightGrew)
         };
 
         struct SState {
@@ -591,6 +593,17 @@ namespace gf::chrome {
             return (request.csdChrome || request.chromium) && request.xdgObject;
         }
 
+        // FR56: the app's least height grew (at the map, or later: GTK 4 says it after its first size). Hyprland makes the window that
+        // tall round its middle in this same commit, so the tiler holds its titlebar below the menu bar once the event is handled.
+        void onLeastHeight(SWatch& e, const PHLWINDOW& w) {
+            const auto top = e.toplevel.lock();
+            if (!top)
+                return;
+            const double least = top->layoutMinSize().y;
+            if (topclamp::leastHeightGrew(std::exchange(e.leastHeight, least), least))
+                gf::tiler::holdGrown(w);
+        }
+
         // P9: a commit of the window's xdg surface. Every commit costs the entry's lookup (a scan of the watched windows), the
         // window's and its surfaces' weak-pointer locks, the frame read (a few comparisons) and the size and geometry
         // comparisons; the decoration is read again only when the frame answer changed (core CFrameEvidence) or the surface's
@@ -604,6 +617,7 @@ namespace gf::chrome {
             const auto xdg     = w ? gf::compat::xdgSurface(w) : nullptr;
             if (!surface || !xdg)
                 return;
+            onLeastHeight(*e, w);
             const CBox& geometry = xdg->m_current.geometry;
             const auto  read     = frameRead(titlebar::Rect{geometry.x, geometry.y, geometry.w, geometry.h}, surface->m_current.size.x, surface->m_current.size.y);
             // Zoomed or in full screen: a Whole read is a dropped shadow, not evidence against a frame (only asked when it matters).
@@ -684,6 +698,7 @@ namespace gf::chrome {
             if (SWatch* mine = watchOfKey(key))
                 syncDecoration(*mine, true);
             if (SWatch* mine = watchOfKey(key)) {
+                onLeastHeight(*mine, w);
                 tellCapabilities(*mine, isClientChrome(w), true);
                 syncMaximize(*mine, ownsMaximizeOf(w));
                 mine->asksFrame = firstBuffer && asksForFrame(globals.kdeManager, globals.xdgManager, globals.object, mine->frame.framed(), mapped);

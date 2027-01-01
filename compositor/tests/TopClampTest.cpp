@@ -165,6 +165,23 @@ TEST(TopClamp, AMoveThatLeftTheTitlebarUnderAMenuBarIsHeld) {
     EXPECT_DOUBLE_EQ(right.value_or(Rect{}).y, 384);
 }
 
+// Visual audit of January 2027, VQ-032: an app of 654 px announced a least height of 746 after its map, on a 1366 x 768 display;
+// Hyprland made its window that tall round its middle, and its header bar went under the menu bar.
+TEST(TopClamp, AWindowItsAppMadeTallerKeepsItsTitlebarBelowTheMenuBar) {
+    EXPECT_TRUE(gf::topclamp::leastHeightGrew(0, 746)) << "announced at the map";
+    EXPECT_TRUE(gf::topclamp::leastHeightGrew(200, 746)) << "announced later";
+    EXPECT_FALSE(gf::topclamp::leastHeightGrew(746, 746)) << "said again at every commit";
+    EXPECT_FALSE(gf::topclamp::leastHeightGrew(746, 200)) << "a smaller one moves nothing";
+    EXPECT_FALSE(gf::topclamp::leastHeightGrew(0, 0));
+
+    const Output laptop{Rect{0, 0, 1366, 768}, 24};
+    const Rect   grown{8, 359 - (746 / 2.0), 1350, 746};
+    const Rect   own = gf::topclamp::heldMove(grown, 0, Point{683, grown.y}, std::array{laptop});
+    EXPECT_DOUBLE_EQ(own.y, 24) << "its own header bar";
+    EXPECT_DOUBLE_EQ(own.h, 746) << "its size is the app's";
+    EXPECT_DOUBLE_EQ(gf::topclamp::heldMove(grown, kBand, Point{683, grown.y}, std::array{laptop}).y, 24 + kBand) << "the plugin's titlebar";
+}
+
 TEST(TopClamp, AResizeStopsTheTopEdgeAtTheMenuBar) {
     // The top edge dragged up under the menu bar: it stops there, the bottom edge stays.
     const Rect resized = gf::topclamp::afterResize(Rect{300, 10, 800, 700}, kBand, kOutputs[0]);
