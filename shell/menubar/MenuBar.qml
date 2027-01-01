@@ -2573,7 +2573,7 @@ Scope {
                             }
                         }
 
-                        // José, the system's AI, by her symbol (Q-181, Q-191, ADR-0126; docs/specs/jose.md): her silhouette, with the headscarf and the hoops. Folded, the horizon
+                        // José, the system's AI, by her symbol (Q-181, Q-195, ADR-0128; docs/specs/jose.md): her silhouette, with the headscarf and the hoops. Folded, the horizon
                         // line under it goes on while an answer is awaited and is whole once it is there, with the words "Answer ready". Nothing moves at rest.
                         BarButton {
                             id: joseButton

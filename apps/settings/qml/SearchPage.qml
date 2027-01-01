@@ -8,7 +8,7 @@ import Grassfield.Ui
 // clipboard history (ADR-0034 step 3, docs/specs/clipboard.md CB-13): Results from Clipboard, how long the history is
 // available, Keep clipboard history after logging out, and Clear Clipboard History… (clipboardClearRequested: Main asks, then
 // writes search.clipboard.clearedAt, and pinnedClearedAt too when the pinned items go). The shell follows the keys live
-// (shell/search/Search.qml, shell/services/Clipboard.qml). What José answers with, and what she may look through, have a pane of their own (JosePage.qml, Q-191).
+// (shell/search/Search.qml, shell/services/Clipboard.qml). What José answers with, and what she may look through, have a pane of their own (JosePage.qml, Q-195).
 SettingsPage {
     id: root
 

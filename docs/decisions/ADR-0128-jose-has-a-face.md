@@ -1,9 +1,11 @@
-# ADR-0126: José has a face
+# ADR-0128: José has a face
 
-Status: Accepted (asked by the owner, Q-191; what is behind her and how she moves, Q-192) · Date: 2026-12-31 · Decider: owner (the face, the drawing, the two grounds, that she moves, "she", the pane, the dedication); the lead, by delegation, for the way ·
+Status: Accepted (asked by the owner, Q-195; what is behind her and how she moves, Q-192) · Date: 2026-12-31 · Decider: owner (the face, the drawing, the two grounds, that she moves, "she", the pane, the dedication); the lead, by delegation, for the way ·
 Amends: ADR-0123 (D-1: the name in the bar) · Related: ADR-0122 (Grassfield Glyphs), ADR-0040 (the brand's drawings)
 
 Security review: R12, before the merge (`branding/glyphs/`, `branding/icons/symbolic/`: the symbol `jose` and the drawings for 16 px alone; the lock and the password prompts draw the symbols of that folder, not this one).
+
+Numbers: written as ADR-0126 and Q-191, which the drop had taken on another branch the same day. The commits before 2027-01-01 that say ADR-0126 or Q-191 of José mean this one.
 
 ## Context
 

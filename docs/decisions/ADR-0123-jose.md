@@ -1,6 +1,6 @@
 # ADR-0123: José, one place and one path
 
-Status: Accepted (Q-178 to Q-187, Q-193) · Date: 2026-12-30, D-8 amended and D-13 added on 2026-12-31 · Amended by: ADR-0126 (D-1: her symbol in the bar in the place of her name; her own pane in Settings; Q-191) · Decider: owner (the place, the key, what may leave); the lead, by delegation, for the way ·
+Status: Accepted (Q-178 to Q-187, Q-193) · Date: 2026-12-30, D-8 amended and D-13 added on 2026-12-31 · Amended by: ADR-0128 (D-1: her symbol in the bar in the place of her name; her own pane in Settings; Q-195) · Decider: owner (the place, the key, what may leave); the lead, by delegation, for the way ·
 Amends: ADR-0094 (D-1, D-3, D-9, D-13, "Out of the 1.0") · Related: ADR-0067, ADR-0045 (OC-5), ADR-0052, ADR-0097 ·
 **Needs the dedicated security review (R12)** for D-2, D-3, D-5, D-6, D-8, D-9 and D-13 before it is merged
 

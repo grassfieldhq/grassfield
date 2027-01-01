@@ -44,7 +44,7 @@ Scope {
         if (root.next === null || speaker.running || root.hushed)
             return;
         // -e reads a line of the standard input and says it, -w waits for its end before the next: ended, it says no other. By their letters: 0.12.1 asks `--stop` for an
-        // argument it does not take. -t asks for a woman's voice, as José is one (Q-191); a synthesiser that has none in the language keeps its own.
+        // argument it does not take. -t asks for a woman's voice, as José is one (Q-195); a synthesiser that has none in the language keeps its own.
         speaker.command = Apps.helperScoped([root.program, "-w", "-e", "-N", "grassfield-jose", "-t", "female1", "-l", root.next.language], "Grassfield Jose voice");
         speaker.stdinEnabled = true;
         speaker.running = true;

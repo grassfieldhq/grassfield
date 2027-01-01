@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../ui/Grassfield/Ui/JoseGestures.js" as Gestures
 
-// José's portrait (ADR-0126, docs/design-system.md section 12.30; Q-192): the ground for the place, what she does, and that she is still the rest of the time.
+// José's portrait (ADR-0128, docs/design-system.md section 12.30; Q-192): the ground for the place, what she does, and that she is still the rest of the time.
 Item {
     id: scene
     width: 300

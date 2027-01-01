@@ -261,7 +261,7 @@ Dialog {
                     Accessible.role: Accessible.Grouping
                     Accessible.name: root.page.title
 
-                    // Her page shows who she is (Q-191).
+                    // Her page shows who she is (Q-195).
                     JosePortrait {
                         objectName: "helpPortrait"
                         scarf: Settings.joseScarf

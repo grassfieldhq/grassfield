@@ -9,7 +9,7 @@ Format: one section per version, newest first.
 - **José has a face.** The system's AI is a woman with a headscarf. Her symbol takes the place of the word in the menu bar, with "Answer ready" beside it when an answer waits, and it marks her everywhere: Search, Help, Settings. Her portrait is
   at the head of her panel, on ndop, the cloth of the Grassfields, and of her page in Help. She looks up when you open the panel, leans her head to listen, nods when the answer is there, and is still the rest of the time; with Reduce Motion, always. She has
   her own page in Settings, José, with all that concerned her in Search; your choices are kept. An answer read aloud asks for a woman's voice, when your computer has one. She bears the
-  name of a mother, and About Grassfield says so. Nothing new is read, kept or sent (Q-191, Q-192, ADR-0126, `docs/specs/jose.md`).
+  name of a mother, and About Grassfield says so. Nothing new is read, kept or sent (Q-192, Q-195, ADR-0128, `docs/specs/jose.md`).
 - **José answers, and nothing else shows.** Her panel, Search and her answers no longer name a model, a company or a program, and the choice of who answers is no longer in the conversation: it is in Settings > José, under Who Answers. This
   computer answers until you choose otherwise there. **If you had turned Claude or Codex on, choose it once in Settings**: nothing goes to either before that. One word is left, "Over the internet", under her name, when what you ask leaves your
   computer. When she can't answer, she says so with one button to Settings, and nobody answers in her place (Q-193, ADR-0123 D-13, `docs/specs/jose.md`).

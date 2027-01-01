@@ -15,8 +15,8 @@ de nouveau commence par un ADR et finit par une relecture de sécurité (R12). L
 | Q-180 | Tout ce plan passe avant la 1.0. Q-82 vaut toujours : une étape qui rate est laissée de côté, la 1.0 ne l'attend pas. |
 | Q-181 | José vit dans la barre de menus, et son panneau s'ouvre dessous. |
 | Q-187 | Trois parties sont allumées sans avoir atteint 95 sur 100 (31 décembre) : Dire avec Claude ou Codex, agir dans les apps, les menus des autres apps. La relecture R12 a été faite le 31 décembre par des agents autres que l'auteur, pas par une personne (#304). |
-| Q-191 | José a un visage et se dit « elle » (31 décembre) : un symbole dans la barre, un portrait dans son panneau, sa page dans Réglages (ADR-0126). Un visage, pas un personnage. |
-| Q-192 | Deux fonds selon le cas (31 décembre) : du ndop là où elle est petite, rien là où elle est grande. Elle bouge quand il se passe quelque chose, jamais au repos (ADR-0126). |
+| Q-192 | Deux fonds selon le cas (31 décembre) : du ndop là où elle est petite, rien là où elle est grande. Elle bouge quand il se passe quelque chose, jamais au repos (ADR-0128). |
+| Q-195 | José a un visage et se dit « elle » (31 décembre) : un symbole dans la barre, un portrait dans son panneau, sa page dans Réglages (ADR-0128). Un visage, pas un personnage. |
 
 **Ce qui ne change pas** : pas d'écoute permanente, donc pas de mot d'appel ; pas de lecture continue de l'écran ; la destination est écrite et le texte visible avant
 l'envoi ; jamais de suppression, d'envoi de message (elle le prépare, la personne l'envoie : ADR-0127 D-8), de changement de réseau ni d'extinction ; rien ne tourne au repos (P1).
@@ -26,7 +26,7 @@ l'envoi ; jamais de suppression, d'envoi de message (elle le prépare, la person
 Avant ce lot, tout se passait dans la Recherche. La fermer arrêtait la réponse, il n'y avait pas de question de suite, et la voix n'avait nulle part où montrer ce qu'elle avait compris.
 José reçoit donc un endroit à elle (Q-181), dessiné dans le canevas « José, le panneau » :
 
-- **Son symbole dans la barre de menus**, à droite, avec les éléments d'état : sa silhouette, à la place du mot depuis Q-191. Un clic ouvre le panneau, un autre le ferme. Réglages permet de
+- **Son symbole dans la barre de menus**, à droite, avec les éléments d'état : sa silhouette, à la place du mot depuis Q-195. Un clic ouvre le panneau, un autre le ferme. Réglages permet de
   l'enlever de la barre ; la touche marche toujours.
 - **Un panneau, pas une app.** Il s'ouvre sous ce symbole, en Brume, son portrait en tête, et grandit vers le bas : la question reste en place pendant que la réponse arrive.
 - **La ligne d'horizon est son signe** (Q-53). Elle suit la voix pendant l'écoute, avance pendant l'attente et se remplit quand la réponse est là. Un mot dit toujours

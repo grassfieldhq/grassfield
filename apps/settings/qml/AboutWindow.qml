@@ -309,7 +309,7 @@ Window {
             font.pixelSize: Tokens.typographyCaptionSize
         }
 
-        // The dedication (Q-191): the same words as on José's own page, a sentence a line.
+        // The dedication (Q-195): the same words as on José's own page, a sentence a line.
         Text {
             objectName: "aboutDedication"
             width: parent.width

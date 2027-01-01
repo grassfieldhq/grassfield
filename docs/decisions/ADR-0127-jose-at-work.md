@@ -1,7 +1,7 @@
 # ADR-0127: José at work
 
 Status: Accepted (asked by the owner, Q-194: "launch the whole of it", after an audit of what José can do and of how she looks, and a mockup of twenty scenes) · Date: 2027-01-01 ·
-Decider: owner (the whole of it, before the public 1.0); the lead, by delegation, for the way · Amends: ADR-0123 (D-2, D-6, D-9, D-11), ADR-0094 (section 3: what is run without being shown first), ADR-0126 (6: the sizes, one more pose) ·
+Decider: owner (the whole of it, before the public 1.0); the lead, by delegation, for the way · Amends: ADR-0123 (D-2, D-6, D-9, D-11), ADR-0094 (section 3: what is run without being shown first), ADR-0128 (6: the sizes, one more pose) ·
 Related: ADR-0111 (calls), ADR-0113 (agenda), ADR-0116 (the day), ADR-0045 OC-14 (the weather), ADR-0034 (paste)
 
 Security review: R12, before the merge. What it has to read: what is written on the disk (D-5), what leaves this computer (D-3), what is typed in another application (D-7), what is sent to somebody (D-8).
@@ -49,7 +49,7 @@ When what was asked shows itself (windows placed, an app opened), the panel fold
 |---|---|---|
 | A sentence with an appointment | A reminder, and she says that the calendars are only read | The agenda is read from files of the accounts (ADR-0113); a reminder does what is needed today |
 | "And" in a sentence | Cut only where each part is a request by itself | "Bread and butter" is one thing to buy |
-| The words of her answers | Written here, a few words, without "I" | Q-191: a face, not a character |
+| The words of her answers | Written here, a few words, without "I" | Q-195: a face, not a character |
 | The size of the panel | 448 wide, 308 tall at rest | It covers less, and the lines stay under 65 letters |
 | Three ideas on the welcome | Made by rule from what is there (a next event, something missed, a text just copied), never from what was asked before | Nothing is recorded to guess |
 | Her symbol's menu, an app icon, a wake word | No | Q-181, ADR-0123 |

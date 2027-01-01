@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""José's portrait (ADR-0126, docs/design-system.md section 12.30): one drawing in layers, which JosePortrait.qml puts together and moves.
+"""José's portrait (ADR-0128, docs/design-system.md section 12.30): one drawing in layers, which JosePortrait.qml puts together and moves.
 
   python3 branding/jose/build.py            rewrite the files of ui/Grassfield/Ui/jose/
   python3 branding/jose/build.py --check    exit 1 when a file is not what this drawing gives

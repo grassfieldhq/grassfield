@@ -610,7 +610,7 @@ stopped, a timer's end, an incoming call) for `ongoing.momentMs` 4 s, one at a t
 (primary) at its end, at most `ongoing.callCapsuleMaxWidth` 416 wide, for as long as it rings; then its item in the bar has the caller's name beside its time, at most `ongoing.callNameMaxWidth` 160 wide. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
 never black, never a pill, never shaped round anything: the habit of glancing at what is going on, in Grassfield's form.
 
-**José** (ADR-0123, ADR-0126, owner decisions Q-181 and Q-191; `docs/specs/jose.md`). Her symbol, `jose`, at the size and the weight of the status glyphs. Its horizon line (12.22), under it, moves while an answer is awaited; the words "Answer ready" beside
+**José** (ADR-0123, ADR-0128, owner decisions Q-181 and Q-195; `docs/specs/jose.md`). Her symbol, `jose`, at the size and the weight of the status glyphs. Its horizon line (12.22), under it, moves while an answer is awaited; the words "Answer ready" beside
 it say that one came, and her accessible name always says the same. Her panel is described in 12.30.
 
 ### 12.6 Menus and context menus
@@ -1067,7 +1067,7 @@ What Discover is entered by (Q-143, ADR-0107; `apps/store/qml/CategoryMosaic.qml
 - **The cards of facts** and the Updates page's card are quiet groups (`groupFill`); Increase Contrast outlines them, as a group of Settings.
 
 ### 12.30 José
-The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-191 and Q-192; ADR-0123, ADR-0126; `docs/specs/jose.md`): a woman with a headscarf, pink unless the person chose another colour, its knot on the side, and gold hoops. One person, two drawings.
+The system's AI has a name and a face (owner decisions Q-179, Q-181, Q-192 and Q-195; ADR-0123, ADR-0128; `docs/specs/jose.md`): a woman with a headscarf, pink unless the person chose another colour, its knot on the side, and gold hoops. One person, two drawings.
 
 - **The portrait** (`JosePortrait`, `branding/jose/build.py`): from the front, on one of two grounds that its size chooses. **On ndop**, the indigo cloth of the Grassfields, on the app icons' tile and the same in light and dark: among controls,
   `jose.portraitSize` 44 at the head of her panel, never under `jose.portraitMinSize` 32. **With nothing behind her**, from `jose.portraitLargeSize` 104 on: beside the heading of her pane in Settings and at the head of her page in Help. Always whole: never
@@ -1155,7 +1155,7 @@ column are not shown any more. `tests/ci/ui_names.py` (`HOUSE`) refuses those th
 
 | Thing | French | English | Not |
 |---|---|---|---|
-| The system's AI (Q-179), "she" (Q-191) | José ; Demander à José, Dire à José ; « elle » | José; Ask José, Tell José; "she" | l'assistant, l'IA ; never the name of the model or of the service that answers, which is said beside it |
+| The system's AI (Q-179), "she" (Q-195) | José ; Demander à José, Dire à José ; « elle » | José; Ask José, Tell José; "she" | l'assistant, l'IA ; never the name of the model or of the service that answers, which is said beside it |
 | A program | app | app | application (but the folder « Applications » of the disk keeps its name) |
 | Sleep | mettre en veille, la veille, la mise en veille | sleep | suspendre l’activité, suspension |
 | Open and close a session | ouvrir / fermer la session, l’ouverture de session | log in, log out | se connecter, déconnexion |

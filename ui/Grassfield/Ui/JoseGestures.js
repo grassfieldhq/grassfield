@@ -1,6 +1,6 @@
 .pragma library
 
-// What José does, as a list of poses (ADR-0126, docs/design-system.md section 12.30; owner decision Q-192). Pure: JosePortrait.qml plays them (tests/unit/tst_joseportrait.qml).
+// What José does, as a list of poses (ADR-0128, docs/design-system.md section 12.30; owner decision Q-192). Pure: JosePortrait.qml plays them (tests/unit/tst_joseportrait.qml).
 //   lean   her head on one side, degrees; negative towards the knot of her headscarf
 //   lift   her head up (negative) or down, gazeX and gazeY where she looks, brow her eyebrows: in units of the drawing, 104 to a side (branding/jose/build.py)
 //   smile, blink

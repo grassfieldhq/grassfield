@@ -3,7 +3,7 @@ import QtQuick
 import "JoseGestures.js" as Gestures
 import "Scarves.js" as Scarves
 
-// José's face (ADR-0126, docs/design-system.md section 12.30; owner decisions Q-191 and Q-192): the portrait of the system's AI, in the layers that branding/jose/build.py writes.
+// José's face (ADR-0128, docs/design-system.md section 12.30; owner decisions Q-192 and Q-195): the portrait of the system's AI, in the layers that branding/jose/build.py writes.
 // Small, among controls, she stands on ndop, the cloth of the Grassfields, on the tile of the app icons; with a page to herself, nothing is behind her. Under
 // jose.portraitMinSize her features close up: a smaller place takes the symbol `jose` (Icon).
 // She moves when something happens and at no other time: she greets when she comes into view, leans while she listens, looks aside while an answer is awaited, nods when it is

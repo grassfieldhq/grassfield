@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > José (owner decision Q-191, ADR-0126; docs/specs/jose.md, docs/specs/settings.md): her portrait and the dedication; the model of this computer and what is
+// Settings > José (owner decision Q-195, ADR-0128; docs/specs/jose.md, docs/specs/settings.md): her portrait and the dedication; the model of this computer and what is
 // missing before there is one; what she may look through; who answers; the answers read aloud. The store and the shell are fakes.
 TestCase {
     id: testCase

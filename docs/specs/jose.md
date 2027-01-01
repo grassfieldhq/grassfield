@@ -1,6 +1,6 @@
 # José
 
-José is the system's AI (Q-179): a name and a face, not a character (Q-191, ADR-0126; `docs/design-system.md` 12.30). This page is what the person sees of her and how the shell asks a model. The decisions are in ADR-0123, the rules in the
+José is the system's AI (Q-179): a name and a face, not a character (Q-195, ADR-0128; `docs/design-system.md` 12.30). This page is what the person sees of her and how the shell asks a model. The decisions are in ADR-0123, the rules in the
 cahier des charges § 6.15, the order of work in `docs/release/jose-plan.md`. What she can do is in `docs/specs/say.md`, what a service gets in `docs/specs/ask-services.md`.
 
 **Needs the dedicated security review (R12)** before it is merged: the path to a model, the earlier questions, the text that goes with one.
@@ -167,7 +167,7 @@ Measured with `qwen3.5:4b` on 2026-12-30, five questions, by hand: 4 of the 5 we
 ## 8. An answer read aloud (ADR-0123 D-10; `shell/jose/Aloud.qml`, `Aloud.js`)
 Off as shipped: Settings > José, **Read Answers Aloud** (`jose.readAloud`). It is offered once `spd-say` is there; without it the row gives the line that installs speech-dispatcher and a voice, two optional packages.
 
-- **The voices of this computer**, those the person set for speech-dispatcher: a woman's (`-t female1`, Q-191) where the synthesiser has one, in the language of the answer: French or English when its words say so, that of a translation, else the session's. Nothing is sent anywhere.
+- **The voices of this computer**, those the person set for speech-dispatcher: a woman's (`-t female1`, Q-195) where the synthesiser has one, in the language of the answer: French or English when its words say so, that of a translation, else the session's. Nothing is sent anywhere.
 - **Once the answer is whole**, sentence by sentence. The marks that lay a text out are not said, an address is said by its site, and a block of code is left to the screen.
 - **Only what José wrote**: never the text she was given, the passages she cites, or a list of actions.
 - **It stops at once**, in the middle of a word: Escape in the panel (before it folds), **Stop Reading** (the first button of the answer while it is said), another question, New Conversation, the microphone that opens, the switch, and the

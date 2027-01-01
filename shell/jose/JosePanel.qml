@@ -8,7 +8,7 @@ import QtQuick.Window
 import Grassfield.Ui
 import "Jose.js" as Logic
 
-// José's panel (ADR-0123 D-1, ADR-0126, ADR-0127 D-2; docs/specs/jose.md section 2), under her symbol in the menu bar. Before anything is asked: a greeting, three ideas and her portrait, standing on the horizon over the field. Then the
+// José's panel (ADR-0123 D-1, ADR-0128, ADR-0127 D-2; docs/specs/jose.md section 2), under her symbol in the menu bar. Before anything is asked: a greeting, three ideas and her portrait, standing on the horizon over the field. Then the
 // conversation: what was asked on the right, her answers on the left, her face at the head.
 // No model, no service and no setting is in it (Q-193). It draws Jose.qml and decides nothing, so closing it folds it: an answer goes on without it. Past its tallest the conversation scrolls, and the question that is at the top.
 FocusScope {
@@ -234,7 +234,7 @@ FocusScope {
         height: Tokens.joseHeadHeight
         visible: !root.home
 
-        // Her face, and her name beside it (Q-191): José, whoever answers. Which model that is, and how to change it, are in Settings and never here (Q-193).
+        // Her face, and her name beside it (Q-195): José, whoever answers. Which model that is, and how to change it, are in Settings and never here (Q-193).
         JosePortrait {
             id: face
             objectName: "josePortrait"

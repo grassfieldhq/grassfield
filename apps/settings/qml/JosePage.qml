@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Settings > José (owner decision Q-191, ADR-0126; docs/specs/settings.md, docs/specs/jose.md): everything about the system's AI in one place, her portrait at its head. Who
+// Settings > José (owner decision Q-195, ADR-0128; docs/specs/settings.md, docs/specs/jose.md): everything about the system's AI in one place, her portrait at its head. Who
 // answers, chosen here and nowhere else (Q-193): this computer, or a service on the internet (ADR-0094 D-2), with what it gets and the account its agent says; the
 // model of this computer, among those the shell finds, and what is missing before there is one; what she may look through (ADR-0123 D-11); the answers read aloud. The keys are
 // those the shell follows live (shell/jose/Jose.qml, shell/search/Search.qml); most kept the names they had in Settings > Search.
@@ -506,7 +506,7 @@ SettingsPage {
         }
     }
 
-    // The dedication (Q-191).
+    // The dedication (Q-195).
     Text {
         objectName: "joseDedication"
         width: parent.width
