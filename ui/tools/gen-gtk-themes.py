@@ -243,6 +243,8 @@ def palette(tokens, name, dark):
             "selectionBorder": mix(selection, border, value(tokens["material"]["borderOpacity"])),
             "selectionHover": mix(selection, overlay, value(tokens["material"]["hoverOpacity"])),
             "selectionActive": mix(selection, overlay, value(tokens["control"]["pressedOpacity"])),
+            "selectionDisabled": mix(selection, selection_text, value(tokens["material"]["disabledOpacity"])),
+            "band": with_alpha(accent, value(tokens["files"]["rubberBandOpacity"])),
             "tabIndicator": value(tokens["gtk"]["tabIndicatorWidth"]), "window": window, "text": text}
 
 
@@ -674,6 +676,148 @@ headerbar, .titlebar:not(headerbar), headerbar:backdrop, .titlebar:not(headerbar
 """
 
 
+# --- what GTK says more precisely ---------------------------------------------------------------------------------------------
+
+# GTK's sheets hold their blue as literal colours, in hundreds of selectors. Where one is more precise than the general rules of
+# gtk3_css and gtk4_css, it wins over them and the blue stays: the selected row of the list that has the keyboard, the selected text of
+# a text view, a selected row under the pointer (visual audit of January 2027, VQ-041). Those selectors are said again here as GTK
+# writes them, by what they draw; `tests/integration/gtk_blue.py` reads the installed GTK's own sheets and refuses one left out.
+_CHECKS = ("", ":hover", ":active", ":checked", ":checked:hover", ":checked:active")
+_DRAGGED = tuple(f"{button}{state}" for button in ("button.dnd", "header.button.dnd") for state in ("", ":active", ":hover", ":selected"))
+_TILE_CHECKS = {3: (*(f".content-view:not(list) check{s}" for s in _CHECKS), *(f".view.content-view.check{s}:not(list)" for s in _CHECKS),
+                    *(f"iconview.content-view.check{s}:not(list)" for s in _CHECKS)),
+                4: (*(f".content-view .tile check{s}:not(list)" for s in _CHECKS), *(f".view.content-view.check{s}:not(list)" for s in _CHECKS),
+                    *(f"iconview.content-view.check{s}:not(list)" for s in _CHECKS))}
+_ROW_MARKS = ("button", "check", "radio", "switch")
+# GTK 3: fields and buttons side by side share an edge, which the one on the right or below draws in the focus colour of its neighbour.
+_BOX = ("combobox > box > button.combo", "button", "entry", "spinbutton:not(.vertical)")
+LINKED_SIDES = {
+    "left": ", ".join(f".linked:not(.vertical) > {a} + {b}" for a in ("entry:focus", "spinbutton:focus:not(.vertical)") for b in _BOX),
+    "top": ", ".join((*(f".linked.vertical > {a} + {b}" for a in ("entry:focus:not(:only-child)", "spinbutton:focus:not(:only-child):not(.vertical)")
+                        for b in _BOX), *(f".linked.vertical > {a} + {b}" for a in ("entry", "spinbutton:not(.vertical)")
+                        for b in ("entry:focus:not(:only-child)", "spinbutton:focus:not(:only-child):not(.vertical)")))),
+}
+PRECISE = {
+    3: {
+        "row": ("treeview.view:selected:focus", "iconview:selected:focus", "flowbox flowboxchild:selected", "row.activatable:selected",
+                "row.activatable:selected.has-open-popup", "modelbutton.flat:selected", ".menuitem.button.flat:selected",
+                ".gtkstyle-fallback:selected", ".content-view .tile:selected", ".content-view .tile:active"),
+        "rowHover": ("row.activatable:selected:hover",),
+        "fill": (*(f"treeview.view {d}" for d in _DRAGGED), *_TILE_CHECKS[3], ".entry-tag", ":backdrop .entry-tag",
+                 "treeview.view.trough:selected", "treeview.view.trough:selected:focus"),
+        "fillHover": (".entry-tag:hover", ":not(:backdrop) .entry-tag.button:hover", ":not(:backdrop) .entry-tag.button:active"),
+        "image": ("paned > separator:selected", *(f".osd button.suggested-action{s}" for s in
+                  ("", ":hover", ":active", ":active:backdrop", ":backdrop", ":checked", ":checked:backdrop")),
+                  *(f"button.suggested-action{s}" for s in (":backdrop:active", ":backdrop:checked", ":backdrop:disabled:active",
+                    ":backdrop:disabled:checked", ":disabled:active", ":disabled:checked", ".flat:backdrop:active", ".flat:backdrop:checked",
+                    ".flat:backdrop:disabled:active", ".flat:backdrop:disabled:checked"))),
+        "ink": ("button.suggested-action.flat", "button.suggested-action.flat:backdrop", "button.suggested-action.flat:disabled",
+                "button.suggested-action.flat:backdrop:disabled"),
+        "text": (".view text selection:focus", ".view text:selected:focus", "textview text selection:focus", "textview text:selected:focus",
+                 "iconview text selection", "iconview text selection:focus", "spinbutton:not(.vertical) selection",
+                 "treeview.view acceleditor > label", "popover.emoji-picker .emoji :hover"),
+        "disabled": (*(f"{w}{b}:disabled:selected" for w in (".view", "calendar", "flowbox flowboxchild", "iconview", "modelbutton.flat",
+                       ".menuitem.button.flat", "row", ".view text", "textview text") for b in ("", ":backdrop")),
+                     *(f"{w} selection{b}:disabled" for w in (".view text", "textview text", "iconview text", "entry", "spinbutton:not(.vertical)")
+                       for b in ("", ":backdrop")), "textview text selection:disabled:focus", "iconview text selection:disabled:focus",
+                     "textview text:disabled:selected:focus", "iconview:disabled:selected:focus", "label:disabled selection",
+                     "label:disabled:selected", "label:backdrop selection:disabled", "label:backdrop:disabled:selected",
+                     "treeview.view:disabled:selected", "treeview.view:disabled:selected:backdrop"),
+        "onRow": ("treeview.view.expander:selected", "*:selected *:link", "*:selected *:link:active", "*:selected *:link:visited",
+                  "*:link:selected", *(f"*:selected button{s}" for s in (":link", ":visited", ":active:link", ":active:visited")),
+                  *(f"*:selected button{s}" for s in (":link > label", ":link > label:active", ":link > label:visited", ":visited > label",
+                    ":visited > label:active", ":visited > label:visited")), "button:selected:link", "button:selected:visited",
+                  "button:link > label:selected", "button:visited > label:selected"),
+        "offRow": ("treeview.view.expander:selected:backdrop",),
+        "edge": (*(f"row:selected {m}" for m in _ROW_MARKS), "row:selected switch:backdrop", "row:selected switch > slider",
+                 "row:selected switch > slider:checked", "switch:checked > slider", "switch:backdrop:checked > slider",
+                 *(f"row:selected {m}" for m in ("progressbar progress", "progressbar trough", "scale fill", "scale highlight", "scale slider",
+                   "scale slider:disabled", "scale trough")), "progressbar row:selected progress", "progressbar row:selected trough",
+                 "scale row:selected fill", "scale row:selected highlight", "scale row:selected trough",
+                 *(f"treeview.view {m}:selected{f}" for m in ("check", "radio") for f in ("", ":focus"))),
+        "band": ("rubberband", ".rubberband", "flowbox rubberband", "treeview.view rubberband", ".content-view rubberband",
+                 ".content-view .rubberband"),
+        "line": ("levelbar block.high", "levelbar block:not(.empty)", "levelbar block.high:backdrop", "levelbar block:not(.empty):backdrop",
+                 "treeview.view.progressbar", "scrollbar slider:hover:active"),
+        "lineEdge": ("scale slider:active", "spinbutton:not(.vertical) progress", "treeview.view:drop(active)", "button.emoji-section:checked"),
+        "lineInk": ("entry image:active", "spinbutton:not(.vertical) image:active", "scrollbar button:active", "scrollbar button:checked",
+                    "placessidebar row.sidebar-new-bookmark-row"),
+        "cell": tuple(f"treeview.view.progressbar:selected{s}" for s in ("", ":focus", ":backdrop", ":focus:backdrop")),
+        "focus": ("treeview entry:focus", "treeview entry.flat:focus", ".osd entry:focus", ".osd spinbutton:focus:not(.vertical)"),
+        "bar": (".menubar > menuitem:hover", "menubar > menuitem:hover"),
+    },
+    4: {
+        "row": ("treeview.view:selected", "treeview.view:selected:focus", "columnview.view:selected", "columnview.view:selected:focus",
+                "iconview:selected:focus", "row.activatable:selected", "row.activatable:selected.has-open-popup", "modelbutton.flat:selected",
+                "filechooser gridview child:selected", "emoji-completion-row:focus", "emoji-completion-row:hover",
+                ".content-view .tile:selected", ".content-view .tile:active"),
+        "rowHover": ("row.activatable:selected:hover", "filechooser gridview child:selected:hover", "filechooser gridview child:selected:active"),
+        "fill": (*(f"{view} {d}" for view in ("treeview.view", "columnview.view") for d in _DRAGGED), *_TILE_CHECKS[4],
+                 *(f"{view}.trough:selected{s}" for view in ("treeview.view", "columnview.view") for s in ("", ":focus"))),
+        "image": ("paned > separator:selected", *(f".osd button.suggested-action{s}" for s in
+                  ("", ":hover", ":active", ":active:backdrop", ":checked", ":checked:backdrop")), "button.suggested-action:disabled:active",
+                  "button.suggested-action:disabled:checked", "list > row button.image-button:not(.flat).suggested-action",
+                  "popover.menu box.circular-buttons button.suggested-action.circular.image-button.model"),
+        "text": ("textview > text:selected:focus", "treeview.view acceleditor > label", "columnview.view acceleditor > label",
+                 "spinbutton.vertical > text > selection:focus-within", "popover.emoji-picker emoji:focus", "popover.emoji-picker emoji:hover",
+                 "columnview row:not(:selected) cell editablelabel.editing text selection:focus-within"),
+        "disabled": (*(f"{w}:disabled:selected" for w in (".view", "calendar > grid > label.day-number", "flowbox > flowboxchild",
+                       "gridview > child", "iconview", "modelbutton.flat", "row", "label", "textview > text", "treeview.view", "columnview.view")),
+                     "textview > text:disabled:selected:focus", "iconview:disabled:selected:focus", "label:disabled > selection",
+                     "treeview.view:disabled:selected:backdrop", "columnview.view:disabled:selected:backdrop"),
+        "onRow": ("treeview.view.expander:selected", "columnview.view.expander:selected", *(f"*:selected {w}{s}" for w in ("link", "button.link")
+                  for s in ("", ":active", ":visited")), "link:selected", "button.link:selected"),
+        "edge": (*(f"row:selected {m}" for m in _ROW_MARKS), *(f"row:selected {m}" for m in ("progressbar > trough",
+                 "progressbar > trough > progress", "scale > trough", "scale > trough > fill", "scale > trough > highlight",
+                 "scale > trough > slider", "scale > trough > slider:disabled")),
+                 *(f"treeview.view {m}:selected{f}" for m in ("check", "radio") for f in ("", ":focus"))),
+        "band": ("rubberband", *(f"{w} > rubberband" for w in (".content-view", "flowbox", "gridview", "treeview.view", "columnview.view"))),
+        "line": ("levelbar > trough > block.high", "levelbar > trough > block:not(.empty)", "treeview.view.progressbar",
+                 "columnview.view.progressbar", "scrollbar > range > trough > slider:hover:active"),
+        "lineEdge": ("scale > trough > slider:active", "spinbutton:not(.vertical) > progress > trough > progress",
+                     "spinbutton.vertical > text > progress > trough > progress", *(f"{w} > dndtarget:drop(active)" for w in
+                     ("treeview.view", "columnview.view", "iconview")), "button.emoji-section:checked"),
+        "lineInk": ("entry > image:active", "spinbutton:not(.vertical) > image:active", "spinbutton.vertical > text > image:active",
+                    "placessidebar .navigation-sidebar > row.sidebar-new-bookmark-row"),
+        "cell": tuple(f"{w}.progressbar:selected{s}" for w in ("treeview.view", "columnview.view")
+                      for s in ("", ":focus", ":backdrop", ":focus:backdrop")),
+        "focus": ("treeview entry:focus-within", "treeview entry.flat:focus-within", ".osd entry:focus-within",
+                  ".osd spinbutton.vertical > text:focus-within", ".osd spinbutton:focus-within:not(.vertical)"),
+        "bar": ("menubar > item:selected",),
+    },
+}
+
+
+def precise_css(version, p):
+    """The rules of PRECISE in the theme's colours. A selected row of a window that is not active comes last, in inactiveSelection."""
+    roles = PRECISE[version]
+    s, st, sb, line = p["selection"], p["selectionText"], p["selectionBorder"], p["accentLine"]
+    linked = "".join(f"{LINKED_SIDES[side]} {{ border-{side}-color: {p['focus']}; }}\n" for side in LINKED_SIDES) if version == 3 else ""
+    hover = f"{', '.join(roles['fillHover'])} {{ background-color: {p['selectionHover']}; border-color: {sb}; }}\n" if "fillHover" in roles else ""
+    ink = f"{', '.join(roles['ink'])} {{ color: {p['accentInk']}; background-image: none; border-color: transparent; }}\n" if "ink" in roles else ""
+    away = (*(f"{selector}:backdrop" for selector in roles["row"] + roles["rowHover"]), *roles.get("offRow", ()))
+    return f"""
+/* Where GTK's own selector is the more precise (gen-gtk-themes.py PRECISE) */
+{", ".join(roles["row"])} {{ background-color: {s}; color: {st}; }}
+{", ".join(roles["rowHover"])} {{ background-color: {p["selectionHover"]}; color: {st}; }}
+{", ".join(roles["fill"])} {{ background-color: {s}; }}
+{hover}{", ".join(roles["image"])} {{ background-color: {s}; background-image: image({s}); border-color: {sb}; color: {st}; }}
+{ink}{", ".join(roles["text"])} {{ background-color: {p["highlight"]}; color: {p["highlightText"]}; }}
+{", ".join(roles["disabled"])} {{ color: {p["selectionDisabled"]}; }}
+{", ".join(roles["onRow"])} {{ color: {st}; }}
+{", ".join(roles["edge"])} {{ border-color: {sb}; }}
+{", ".join(roles["band"])} {{ border: 1px solid {line}; background-color: {p["band"]}; }}
+{", ".join(roles["line"])} {{ background-color: {line}; background-image: none; border-color: {line}; }}
+{", ".join(roles["lineEdge"])} {{ border-color: {line}; }}
+{", ".join(roles["lineInk"])} {{ color: {line}; }}
+{", ".join(roles["cell"])} {{ color: {s}; background-color: {st}; background-image: none; }}
+{", ".join(roles["focus"])} {{ border-color: {p["focus"]}; box-shadow: none; }}
+{", ".join(roles["bar"])} {{ color: {p["ink"]}; box-shadow: inset 0 -{p["tabIndicator"]}px {line}; }}
+* {{ -gtk-secondary-caret-color: {line}; }}
+{linked}{", ".join(away)} {{ background-color: {p["inactiveSelection"]}; color: {p["ink"]}; }}
+"""
+
+
 def gtk3_css(name, dark, hc, p, tokens):
     line, s, st, link = p["accentLine"], p["selection"], p["selectionText"], p["link"]
     hl, hlt, sb, w = p["highlight"], p["highlightText"], p["selectionBorder"], p["tabIndicator"]
@@ -766,13 +910,16 @@ menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover {{
 
 /* Links: one blue in every accent (link buttons colour their label) */
 *:link, button:link, button:link > label, *:link:hover, button:hover:link, button:link > label:hover, *:link:active,
-button:active:link, button:link > label:active, *:link:backdrop, button:backdrop:link, button:link > label:backdrop {{
+button:active:link, button:link > label:active, *:link:backdrop, button:backdrop:link, button:link > label:backdrop,
+*:link:backdrop:backdrop:hover, *:link:backdrop:backdrop:hover:selected {{
   color: {link};
 }}
-*:link:visited, button:visited, button:visited > label, button:link > label:visited, button:visited > label:visited {{
+*:link:visited, button:visited, button:visited > label, button:link > label:visited, button:visited > label:visited,
+button:active:visited, button:backdrop:visited, button:hover:visited, button:visited > label:active, button:visited > label:backdrop,
+button:visited > label:hover {{
   color: {link};
 }}
-"""
+""" + precise_css(3, p)
 
 
 def gtk4_grounds(p):
@@ -883,7 +1030,7 @@ popover.menu modelbutton:hover, popover.menu modelbutton:selected {{ color: {hlt
 /* Links: one blue in every accent */
 link, button.link, link:hover, button.link:hover, link:active, button.link:active {{ color: {link}; }}
 link:visited, button.link:visited {{ color: {link}; }}
-"""
+""" + precise_css(4, p)
 
 
 def variant_css(version, name, dark, hc, filename, target):

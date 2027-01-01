@@ -140,7 +140,8 @@ with tempfile.TemporaryDirectory() as out:
             want = (gen.GTK3_IMPORT if version == "3" else gen.GTK4_IMPORT)[name.endswith("-dark"), "-hc" in name]
             if imports != [want] or not want.startswith("resource:///org/gtk/libgtk/theme/"):
                 bad_import.append(f"{name} gtk{version}")
-            if "#3584e4" in text.lower() or len(without_data_urls(text)) > 20000:
+            # Its own rules: about 24 kB since the theme says GTK's more precise selectors again (VQ-041); a GTK sheet is 140 kB and more.
+            if "#3584e4" in text.lower() or len(without_data_urls(text)) > 30000:
                 copied.append(f"{name} gtk{version}")
             if re.search(r"\b(shade|mix|lighter|darker|alpha|color-mix|hsl|hwb)\(|\bfrom\s+#", text):
                 functions.append(f"{name} gtk{version}")

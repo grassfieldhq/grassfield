@@ -9,6 +9,8 @@
 #  * every Grassfield theme shows none of it, and shows its selection, accent and link colours, and its thin marks (progress and
 #    level bars, slider, selected tab) in the horizon line's colour, accentLine;
 #  * GTK reports no error in any stylesheet.
+# Before the pictures, tests/integration/gtk_blue.py reads the installed GTK's sheets: no selector that draws GTK's blue is without the
+# theme's own. The window shows some of them only (a list without the keyboard, no text view: visual audit of January 2027, VQ-041).
 # Needs Xvfb, ImageMagick (magick or import + convert), python3 with PyGObject and GTK 3 / GTK 4 introspection data; each
 # missing piece is a SKIP. xdotool, when present, gives the window the keyboard (focused-field and backdrop-free colours).
 set -uo pipefail
@@ -106,6 +108,7 @@ print(p["selection"], p["accent"], p["link"], p["accentLine"])' "$root/ui/tools/
 gtk_blue=("#3584e4" "#1b6acb" "#15539e" "#2c7fe3" "#4b92e7" "#185fb4" "#1c71d8" "#62a0ea" "#0f3b71" "#194b87" "#1a66c2")
 
 for v in "${versions[@]}"; do
+  python3 -I "$root/tests/integration/gtk_blue.py" "$v" "$tmp/share/themes" 2>/dev/null || fail=1
   for own in stock GtkOwn-dark GtkOwn-hc GtkOwn-hc-dark; do
     render "$v" "$own" "$tmp/shots/gtk$v-$own.png"
     own_blue=$(count "$tmp/shots/gtk$v-$own.png" "${gtk_blue[@]}")

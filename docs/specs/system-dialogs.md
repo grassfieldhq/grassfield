@@ -1381,6 +1381,11 @@ apply to every app.
   4.5:1, links 4.5:1, the focus ring and the thin marks 3:1 (`accentLine`, the shell's horizon line; 4.5:1 for yellow and
   green in light) against the Grassfield window and GTK's own window and view backgrounds (`tests/ci/gtk_themes.py`); the 36 themes rendered with GTK 3 and GTK 4 leave none of GTK's blue and
   show their own colours, against GTK's four stylesheets as controls (`tests/integration/gtk_themes.sh`).
+  GTK's sheets hold their blue as literal colours, and a selector more precise than the theme's keeps it: the selected row of the list
+  that has the keyboard, the selected text of a text view or a number field, a selected row under the pointer stayed blue (visual audit of
+  January 2027, VQ-041). The theme says those selectors again in its colours, by what they draw (`gen-gtk-themes.py` `PRECISE`), and a
+  selected row of a window that is not active in `inactiveSelection`; `tests/integration/gtk_blue.py` reads the sheets of the installed
+  GTK and refuses a blue left out.
 - A-AP3a (L0) the 36 KDE colour schemes: the tokens' colours, every text role 4.5:1 on its set's grounds, the selection's text on
   the selection, Increase Contrast's secondary text and frame contrast, no Breeze colour, the plugin's lookup and the
   PKGBUILD's install agree (`tests/ci/kde_colors.py`). (L0) on a scratch Xvfb under Qt's portal theme with KDE's colour scheme
