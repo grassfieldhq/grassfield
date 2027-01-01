@@ -5,6 +5,7 @@
 #   2 one line for a typed query that finds files, none for a query replaced at once, that finds none, that nobody typed, or behind a
 #     closed Search; a file only the reading of the whole disk finds says so;
 #   3 the time holds the wait after the key, and the line holds no word of the query;
+#     The probe also checks that a file shows while another source is still to answer, and that the same files are drawn once;
 #   4 scripts/gates/p4-search-latency.sh reads these very lines.
 # Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
@@ -24,7 +25,14 @@ rt=$(mktemp -d "${TMPDIR:-/tmp}/gf-rt.XXXXXX")
 trap 'rm -rf "$tmp" "$rt"' EXIT
 mkdir -p "$tmp/cfg/search" "$tmp/home" "$tmp/state" "$tmp/config" "$tmp/files/1/2/3/4/5/6/7/8/9"
 mkdir -m 700 "$tmp/cache"
-touch "$tmp/files/report one.txt" "$tmp/files/report two.txt" "$tmp/files/1/report three.txt" "$tmp/files/1/2/3/4/5/6/7/8/9/deepnote.txt"
+mkdir "$tmp/bin"
+# The index of documents: it knows one file by what it holds, and takes its time. Never the machine's own.
+cat >"$tmp/bin/localsearch" <<EOF
+#!/bin/sh
+case "\$*" in *" three") sleep 1 && echo "file://$tmp/files/1/minutes.txt" ;; *) exit 1 ;; esac
+EOF
+chmod +x "$tmp/bin/localsearch"
+touch "$tmp/files/1/minutes.txt" "$tmp/files/report one.txt" "$tmp/files/report two.txt" "$tmp/files/1/report three.txt" "$tmp/files/1/2/3/4/5/6/7/8/9/deepnote.txt"
 for entry in shell/* shell/search/*; do
   case $entry in shell/shell.qml | shell/search | shell/search/SearchPanel.qml) ;; *) ln -s "$root/$entry" "$tmp/cfg/${entry#shell/}" ;; esac
 done
@@ -33,7 +41,7 @@ cp tests/shell/search_chips/search/SearchPanel.qml "$tmp/cfg/search/"
 cp tests/shell/search_files_time.d/probe.qml "$tmp/cfg/shell.qml"
 
 # No index: the short walk finds the files at once, and the whole reading what lies deeper than it goes.
-env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS HOME="$tmp/home" \
+env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS HOME="$tmp/home" PATH="$tmp/bin:$PATH" \
   GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" GRASSFIELD_LANG=en LC_ALL=C.UTF-8 \
   GRASSFIELD_SEARCH_ROOT="$tmp/files" GRASSFIELD_SEARCH_PLOCATE_DB="$tmp/none.db" \
   GRASSFIELD_TRANSLATIONS_DIR="$root/.dev/translations" QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
@@ -52,6 +60,8 @@ desc="2 a query replaced at once: one line, the last query's ($(step replaced))"
 check one replaced 3 index
 desc="2 no file found: no line"
 check no_line none
+desc="2 a source that takes its time holds nothing up: the line of the file found by its name ($(step slow))"
+check one slow 1 index
 desc="2 a query nobody typed: no line"
 check no_line untyped
 desc="2 a file only the whole disk holds: the line says so ($(step disk))"
@@ -65,6 +75,6 @@ desc="3 no word of the query in the line"
 check bash -c '! grep -E "keystroke->files" "$1" | grep -qiE "report|deepnote"' _ "$tmp/out"
 desc="4 the gate's tool reads these lines"
 out=$(bash scripts/gates/p4-search-latency.sh --files 0 --limit-ms 100000 --shell-log-files "$tmp/out" --min 1 2>&1) || true
-check grep -q "^P4 files, key to screen: PASS .*n=2 " <<<"$out"
+check grep -q "^P4 files, key to screen: PASS .*n=3 " <<<"$out"
 [[ $fail == 0 ]] || printf '%s\n' "$out"
 exit "$fail"

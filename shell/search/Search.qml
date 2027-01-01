@@ -942,9 +942,21 @@ Scope {
             property bool whole: false
             property int seq: 0
             property string term: ""
-            stdout: StdioCollector {
-                onStreamFinished: root.filesFinished(proc, text)
+            // Whether the whole reading said that it reached the end of the disk.
+            property bool reachedEnd: false
+            // The program gives each answer as soon as it is there, in parts that an empty line ends.
+            stdout: SplitParser {
+                splitMarker: "\n\n"
+                onRead: part => root.filesRead(proc, part)
             }
+            // A program that cannot start ends without having started, and says no exit.
+            property bool didStart: false
+            onStarted: didStart = true
+            onRunningChanged: {
+                if (!running && !didStart)
+                    root.filesEnded(proc);
+            }
+            onExited: root.filesEnded(proc)
         }
     }
 
@@ -1117,7 +1129,11 @@ Scope {
         const literal = Ranking.rankFiles(filesFound.map(f => f.path), query.trim(), ctx, Tokens.searchMaxFiles);
         const found = find !== null && foundFiles.length > 0 ? Find.order(foundFiles, find, ctx, Tokens.searchMaxFiles) : [];
         const folders = find !== null && find.kind === "folder";
-        fileHits = literal.concat(found.filter(p => literal.indexOf(p) < 0)).slice(0, Tokens.searchMaxFiles).map(p => byPath[p] ?? {path: p, dir: folders, stamp: ""});
+        const hits = literal.concat(found.filter(p => literal.indexOf(p) < 0)).slice(0, Tokens.searchMaxFiles).map(p => byPath[p] ?? {path: p, dir: folders, stamp: ""});
+        // The same files in the same order, as often once the first part is shown: nothing is drawn again.
+        if (from !== "filters" && hits.length > 0 && hits.length === fileHits.length && hits.every((h, i) => h.path === fileHits[i].path && h.dir === fileHits[i].dir && h.stamp === fileHits[i].stamp))
+            return;
+        fileHits = hits;
         fileHitsOnly = true;
         compute();
         fileHitsOnly = false;
@@ -1141,24 +1157,40 @@ Scope {
             location: Find.location(find)};
     }
 
-    function filesFinished(proc: var, text: string): void {
-        liveSearches = liveSearches.filter(p => p !== proc);
-        proc.destroy(200);
+    // A part of an answer. Those of the first search show at once; the reading of the whole disk is one part, shown with what it says of it.
+    function filesRead(proc: var, part: string): void {
         if (proc.seq !== fileSeq)
             return;
         const t0 = Date.now();
         const known = new Set(filesFound.map(f => f.path));
-        filesFound = filesFound.concat(Files.parseFound(text, filesRoot).filter(f => !known.has(f.path)));
-        // The first answer shows at once; what no index knows and the short walk did not reach is read then, to the end of the disk.
+        const found = Files.parseFound(part, filesRoot).filter(f => !known.has(f.path));
+        if (found.length > 0)
+            filesFound = filesFound.concat(found);
+        if (proc.whole)
+            proc.reachedEnd = Files.readToTheEnd(part);
+        else if (found.length > 0)
+            mergeFound("index", t0);
+    }
+
+    function filesEnded(proc: var): void {
+        liveSearches = liveSearches.filter(p => p !== proc);
+        proc.destroy(200);
+        if (proc.seq !== fileSeq)
+            return;
+        // What no index knows and the short walk did not reach is read once the first search has ended, to the end of the disk.
         if (!proc.whole) {
             spawnSearch(proc.seq, proc.term, true);
-        } else {
-            filesStopped = !Files.readToTheEnd(text);
-            filesAnswered = proc.term;
+            return;
         }
+        filesStopped = !proc.reachedEnd;
+        filesAnswered = proc.term;
+        mergeFound("the disk", Date.now());
+    }
+
+    function mergeFound(from: string, since: real): void {
         // A search in what files hold starts later (fileTimer): it is told apart.
-        mergeFiles(find !== null && find.holds !== "" ? "contents" : proc.whole ? "the disk" : "index");
-        console.info("grassfield-shell: search files via", proc.whole ? "the disk" : "index", filesFound.length, "results, merge", Date.now() - t0, "ms");
+        mergeFiles(find !== null && find.holds !== "" ? "contents" : from);
+        console.info("grassfield-shell: search files via", from, filesFound.length, "results, merge", Date.now() - since, "ms");
     }
 
     // ---- activation ----------------------------------------------------------------------
