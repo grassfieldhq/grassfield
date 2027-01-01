@@ -182,6 +182,42 @@ TestCase {
 
     // The field takes a query of 1,024 characters at most (the stability audit of 2026-12-30, ST-V04): every key sends the whole
     // text to each provider.
+    // The text of the block that opens at the first brace after `at`.
+    function blockAt(text, at) {
+        const from = text.indexOf("{", at);
+        let depth = 0;
+        for (let i = from; i < text.length; i++) {
+            if (text[i] === "{")
+                depth++;
+            else if (text[i] === "}" && --depth === 0)
+                return text.slice(from, i + 1);
+        }
+        return "";
+    }
+
+    // A row is made again at each search: what only a clipboard row shows (its page, its picture and the mask of it, its two buttons, the
+    // badge of its app) is made for a clipboard row alone. They were half of the cost of every row (gate P4).
+    function test_aResultIsMadeWithoutTheClipboardsParts() {
+        const panel = source("shell/search/SearchPanel.qml");
+        const row = blockAt(panel, panel.indexOf("delegate: Item {", panel.indexOf("model: root.controller.rowModel")));
+        verify(row.length > 0, "the row was found");
+        const parts = ["ToolButton {", "MultiEffect {", "Repeater {", "id: page", "objectName: \"clipThumbnail\"", "win.clipAppIcon("];
+        let ordinary = row;
+        let clipboard = "";
+        for (let at = ordinary.indexOf("Loader {"); at >= 0; at = ordinary.indexOf("Loader {", at + 1)) {
+            const block = blockAt(ordinary, at);
+            if (!/^\{(?:\s*(?:\/\/.*|[\w.]+: .*))*?\s*active: row\.entry !== null\n/.test(block))
+                continue;
+            clipboard += block;
+            ordinary = ordinary.slice(0, at) + ordinary.slice(at + "Loader ".length + block.length);
+        }
+        for (const part of parts) {
+            verify(clipboard.indexOf(part) >= 0, part + " is made for a clipboard row");
+            verify(ordinary.indexOf(part) < 0, part + " is not made for another row");
+        }
+        verify(ordinary.indexOf("objectName: \"filePicture\"") >= 0, "a picture found by its name still shows itself");
+    }
+
     function test_theQueryHasAMaximumLength() {
         const panel = source("shell/search/SearchPanel.qml");
         verify(/\n    readonly property int queryMaxLength: 1024\n/.test(panel), "the limit");
