@@ -43,7 +43,8 @@ TestCase {
         const contacts = (people, more) => Logic.parse(JSON.stringify(Object.assign({type: "contacts", seq: 3, phones: 2, people: people}, more)));
         const ana = {name: "Ana", number: "699 12 34 56", device: pixel, phone: "Pixel"};
         compare(contacts([ana, {name: "", number: "112", device: pixel, phone: ""}, {name: "Nobody", number: "112", device: "../x", phone: ""}, {name: "Line", number: "1\n12", device: pixel, phone: ""}, null]),
-            {type: "contacts", seq: 3, phones: 2, people: [ana]});
+            {type: "contacts", seq: 3, phones: 2, people: [ana], more: false});
+        compare([contacts([ana], {more: true}).more, contacts([ana], {more: "yes"}).more], [true, false]);
         compare(contacts(Array(9).fill(ana)).people.length, 5);
         compare(contacts([], {seq: 0}), null);
         compare(contacts([], {phones: "2"}), null);

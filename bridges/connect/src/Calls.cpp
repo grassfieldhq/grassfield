@@ -89,6 +89,11 @@ namespace gf::connect {
             || std::all_of(wanted.cbegin(), wanted.cend(), [&own](const QString& w) { return std::any_of(own.cbegin(), own.cend(), [&w](const QString& o) { return o.startsWith(w); }); });
     }
 
+    bool isNamed(const QString& typed, const QString& name) {
+        const QStringList wanted = wordsOf(typed), own = wordsOf(name);
+        return !wanted.isEmpty() && std::all_of(wanted.cbegin(), wanted.cend(), [&own](const QString& w) { return own.contains(w); });
+    }
+
     Calls::Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, CallLink& link, PhoneBooks& books, QObject* parent)
         : QObject(parent), m_telephony(telephony), m_activities(activities), m_notices(notices), m_grants(grants), m_bluetooth(bluetooth), m_media(media), m_link(link), m_books(books) {
         m_resume.setSingleShot(true);

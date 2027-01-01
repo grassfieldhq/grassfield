@@ -352,7 +352,7 @@ namespace gf::connect {
             return done(QStringLiteral("unknown"));
         if (numbers.size() != 1 || mail::letterTo(numbers.first(), text).isEmpty())
             return done(QStringLiteral("invalid"));
-        send(address, numbers.first(), text, [done](TextSession::End end) { done(end == TextSession::End::Failed ? QStringLiteral("failed") : QString()); });
+        send(address, numbers.first(), text, [done](TextSession::End end) { done(end == TextSession::End::Failed ? QStringLiteral("failed") : end == TextSession::End::Done ? QString() : kUnconfirmed); });
     }
 
     void PhoneTexts::send(const QString& address, const QString& to, const QString& text, const std::function<void(TextSession::End end)>& done) {

@@ -124,14 +124,14 @@ Singleton {
     // Who can be written to and goes with the words: `done({phones, people: [{name, number, device, phone}]})`, five people at most; `phones`: how many give their messages to this computer.
     function contacts(words: string, done: var): void {
         if (SessionState.locked || !socket.connected) {
-            done({phones: 0, people: []});
+            done({phones: 0, people: [], more: false});
             return;
         }
         root.seq++;
-        root.waiting = Object.assign({}, root.waiting, {[root.seq]: found => done(found?.people ? found : {phones: 0, people: []})});
+        root.waiting = Object.assign({}, root.waiting, {[root.seq]: found => done(found?.people ? found : {phones: 0, people: [], more: false})});
         root.send(Logic.line("contacts", {words: words, seq: root.seq}));
     }
-    // The phone `device` sends `text` to `number`; `done(error)`: "" once it took it, else "unknown", "invalid" or "failed". Called by the person's own press alone (shell/jose/Letter.qml).
+    // The phone `device` sends `text` to `number`; `done(error)`: "" once it took it, "given" when it is on its way and the phone has said nothing yet; else "unconfirmed" (it may have left), "unknown", "invalid" or "failed". Called by the person's own press alone (shell/jose/Letter.qml).
     function write(device: string, number: string, text: string, done: var): void {
         const line = Logic.writeLine(device, number, text, root.seq + 1);
         if (SessionState.locked || !socket.connected || line === "") {
@@ -185,6 +185,7 @@ Singleton {
             return;
         root.seq++;
         root.last = {
+            seq: root.seq,
             device: id,
             action: action,
             done: false,
@@ -240,7 +241,7 @@ Singleton {
         case "answer":
             root.answered(msg.seq, msg.error);
             // An answer to something asked before the last one is no news.
-            if (msg.seq === root.seq && root.last)
+            if (msg.seq === root.last?.seq)
                 root.last = Object.assign({}, root.last, {
                     done: msg.error === "",
                     failed: msg.error !== ""

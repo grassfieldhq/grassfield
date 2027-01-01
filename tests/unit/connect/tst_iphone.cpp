@@ -356,13 +356,13 @@ namespace {
         ASSERT_TRUE(waitFor([&] { return ends.size() == 5; }));
         EXPECT_EQ(ends.last(), QStringLiteral("failed"));
         EXPECT_TRUE(said("112").isEmpty());
-        // It left before it said what became of it: not refused, and not in the conversation either.
+        // It left before it said what became of it: neither taken nor refused, it says so, and it is not in the conversation.
         obex->end.clear();
         texts->write(bluez->kAddress, {QStringLiteral("113")}, QStringLiteral("y"), end);
         ASSERT_TRUE(waitFor([this] { return obex->letters.size() == 3; }));
         bluez->leaves();
         ASSERT_TRUE(waitFor([&] { return ends.size() == 6; }));
-        EXPECT_EQ(ends.last(), QStringLiteral("done"));
+        EXPECT_EQ(ends.last(), PhoneTexts::kUnconfirmed);
         EXPECT_EQ(state(), Phone::Away);
         for (const QString& file : std::as_const(obex->files))
             EXPECT_FALSE(QFile::exists(file)) << qPrintable(file);

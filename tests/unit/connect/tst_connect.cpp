@@ -2619,6 +2619,15 @@ namespace {
     }
 
     // A call is all that is placed from here: a code that changes the line's settings is not a number.
+    TEST(Calls, AWordOfANameIsNotItsBeginning) {
+        EXPECT_TRUE(isNamed(QStringLiteral("ana"), QStringLiteral("Ana Ngo")));
+        EXPECT_TRUE(isNamed(QStringLiteral("ngo ana"), QStringLiteral("Ana Ngo")));
+        EXPECT_TRUE(isNamed(QStringLiteral("amélie"), QStringLiteral("Amelie")));
+        EXPECT_FALSE(isNamed(QStringLiteral("ana"), QStringLiteral("Anabel Ngo")));
+        EXPECT_FALSE(isNamed(QStringLiteral("ana b"), QStringLiteral("Ana Ngo")));
+        EXPECT_FALSE(isNamed(QString(), QStringLiteral("Ana Ngo")));
+    }
+
     TEST(Calls, OnlyANumberIsCalled) {
         EXPECT_EQ(dialable(QStringLiteral(" +237 (6) 99-12.34 56 ")), QStringLiteral("+237699123456"));
         EXPECT_EQ(dialable(QStringLiteral("+44 (0)20 7946 0958")), QStringLiteral("+442079460958"));
@@ -3109,6 +3118,10 @@ namespace {
     TEST_F(OnABus, APhonesMessagesAreReadAndAnswered) {
         const QString cards = m_dir.path() + QStringLiteral("/kpeoplevcard/kdeconnect-") + kPhone;
         writeFile(cards + QStringLiteral("/1.vcf"), "BEGIN:VCARD\nFN:Kofi Mensah\nTEL;CELL:+237 6 99 12 34 56\nEND:VCARD\n");
+        // Six who begin like Ana, one of whom has her number too, and Ana, whom the phone names last.
+        for (int i = 2; i < 8; ++i)
+            writeFile(cards + QStringLiteral("/%1.vcf").arg(i), "BEGIN:VCARD\nFN:Anabel " + QByteArray(1, char('A' + i)) + "\nTEL;CELL:+237 6 55 00 00 0" + QByteArray::number(i) + "\nEND:VCARD\n");
+        writeFile(cards + QStringLiteral("/8.vcf"), "BEGIN:VCARD\nFN:Zed Ana\nTEL;CELL:655000003\nEND:VCARD\n");
         const auto last = [](const FakeText& text) { return QVariant::fromValue(text); };
         const auto one  = [last](const FakeText& text) { return QVariant::fromValue(QDBusVariant(last(text))); };
         engine->texts   = {last({QStringLiteral("On my way"), {QStringLiteral("699123456")}, 2000, 2, 1, 7, 12}), last({QStringLiteral("Hello\u202E"), {QStringLiteral("Bank")}, 1000, 1, 0, 8, 3}),
@@ -3186,7 +3199,15 @@ namespace {
             EXPECT_EQ(person.value(QLatin1String("device")).toString(), kPhone);
             EXPECT_EQ(person.value(QLatin1String("phone")).toString(), QStringLiteral("Ama's phone"));
             EXPECT_EQ(who("zoe").value(QLatin1String("people")).toArray().size(), 0);
-            EXPECT_EQ(wrote(6, QStringLiteral("699 12 34 56"), QStringLiteral("On my way\nten minutes")), QString());
+            EXPECT_FALSE(found.value(QLatin1String("more")).toBool(true));
+            // The one whose word it is, before those who begin like it, by that name; and that there are others is said.
+            const QJsonObject ana = who("ana");
+            EXPECT_EQ(ana.value(QLatin1String("people")).toArray().size(), 5);
+            EXPECT_EQ(ana.value(QLatin1String("people")).toArray().first().toObject().value(QLatin1String("name")).toString(), QStringLiteral("Zed Ana"));
+            EXPECT_EQ(ana.value(QLatin1String("people")).toArray().first().toObject().value(QLatin1String("number")).toString(), QStringLiteral("655000003"));
+            EXPECT_TRUE(ana.value(QLatin1String("more")).toBool());
+            // (the engine has it; the phone has said nothing)
+            EXPECT_EQ(wrote(6, QStringLiteral("699 12 34 56"), QStringLiteral("On my way\nten minutes")), QStringLiteral("given"));
             EXPECT_EQ(wrote(7, QStringLiteral("Bank"), QStringLiteral("Hi")), QStringLiteral("invalid"));
             EXPECT_EQ(wrote(8, QStringLiteral("112"), QStringLiteral(" ")), QStringLiteral("invalid"));
             EXPECT_EQ(wrote(9, QStringLiteral("112"), QStringLiteral("Hi"), QStringLiteral("AA:BB:CC:DD:EE:0F")), QStringLiteral("unknown"));
@@ -3215,7 +3236,7 @@ namespace {
         EXPECT_TRUE(QFile::exists(kept));
         EXPECT_FALSE(QFile::exists(cached));
 
-        EXPECT_EQ(read(QStringLiteral("People"), {kPhone}).array().size(), 1);
+        EXPECT_EQ(read(QStringLiteral("People"), {kPhone}).array().size(), 8);
         EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("messages"), false}), QString());
         EXPECT_FALSE(QDir(cards).exists()); // the names go with the permission
         EXPECT_EQ(read(conversations, {kPhone}).object().value(QLatin1String("state")).toString(), QStringLiteral("off"));

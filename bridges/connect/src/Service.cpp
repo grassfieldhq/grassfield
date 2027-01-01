@@ -193,16 +193,21 @@ namespace gf::connect {
         return QString::fromUtf8(QJsonDocument(PhoneTexts::isOne(device) ? m_phoneTexts.people(device) : m_texts.people(device)).toJson(QJsonDocument::Compact));
     }
 
+    // Messages shows by itself what the phone never gave back (docs/specs/messages.md MS-7): for it, a phone that says nothing is no error.
+    static std::function<void(const QString&)> orSilence(const std::function<void(const QString&)>& done) {
+        return [done](const QString& error) { done(error == PhoneTexts::kUnconfirmed ? QString() : error); };
+    }
+
     void Service::Answer(const QString& device, qlonglong thread, const QString& text) {
         if (PhoneTexts::isOne(device))
-            m_phoneTexts.answer(device, thread, text, answer());
+            m_phoneTexts.answer(device, thread, text, orSilence(answer()));
         else
             m_texts.answer(device, thread, text, answer());
     }
 
     void Service::WriteTo(const QString& device, const QStringList& numbers, const QString& text) {
         if (PhoneTexts::isOne(device))
-            m_phoneTexts.write(device, numbers, text, answer());
+            m_phoneTexts.write(device, numbers, text, orSilence(answer()));
         else
             m_texts.write(device, numbers, text, answer());
     }

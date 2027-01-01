@@ -118,7 +118,8 @@ namespace gf::connect {
                 else if (PhoneTexts::isOne(request.device))
                     m_phoneTexts.write(request.device, {request.words}, request.text, answer(request.seq));
                 else
-                    m_texts.write(request.device, {request.words}, request.text, answer(request.seq));
+                    // (the engine of this computer has it: the phone has said nothing yet)
+                    m_texts.write(request.device, {request.words}, request.text, [done = answer(request.seq)](const QString& error) { done(error.isEmpty() ? QStringLiteral("given") : error); });
                 break;
             case Kind::AskSession: m_sessions.ask(request.device, answer(request.seq)); break;
             case Kind::Take: m_sessions.take(request.device, request.id, request.items); break;
@@ -135,19 +136,22 @@ namespace gf::connect {
     }
 
     QJsonObject Shell::contactsFor(int seq, const QString& words) {
-        QJsonArray out;
+        // Those whose own words these are come first, of all the phones: "Ana" before "Anabel", and never left out for them.
+        QJsonArray whole, begun;
         int        phones = 0;
         const auto look   = [&](const QString& id, const QString& phone, const QJsonArray& people) {
             QStringList taken;
             ++phones;
-            for (const QJsonValue& value : people) {
-                const QString name = value.toObject().value(QStringLiteral("name")).toString(), number = value.toObject().value(QStringLiteral("number")).toString();
-                if (out.size() >= Calls::kMaxCallees)
-                    return;
-                if (!goesWith(words, name, number) || std::any_of(taken.cbegin(), taken.cend(), [&number](const QString& n) { return sameNumber(n, number); }))
-                    continue;
-                taken.append(number);
-                out.append(QJsonObject{{QStringLiteral("name"), name}, {QStringLiteral("number"), number}, {QStringLiteral("device"), id}, {QStringLiteral("phone"), phone}});
+            // Twice, so that a number known under two names goes by the one that was said.
+            for (QJsonArray* to : {&whole, &begun}) {
+                for (const QJsonValue& value : people) {
+                    const QString name = value.toObject().value(QStringLiteral("name")).toString(), number = value.toObject().value(QStringLiteral("number")).toString();
+                    if (to->size() > Calls::kMaxCallees || !(to == &whole ? isNamed(words, name) : goesWith(words, name, number)) ||
+                        std::any_of(taken.cbegin(), taken.cend(), [&number](const QString& n) { return sameNumber(n, number); }))
+                        continue;
+                    taken.append(number);
+                    to->append(QJsonObject{{QStringLiteral("name"), name}, {QStringLiteral("number"), number}, {QStringLiteral("device"), id}, {QStringLiteral("phone"), phone}});
+                }
             }
         };
         if (m_engine.unlocked()) {
@@ -159,7 +163,13 @@ namespace gf::connect {
             for (auto phone = own.cbegin(); phone != own.cend(); ++phone)
                 look(phone.key(), *phone, m_phoneTexts.people(phone.key()));
         }
-        return {{QStringLiteral("type"), QStringLiteral("contacts")}, {QStringLiteral("seq"), seq}, {QStringLiteral("phones"), phones}, {QStringLiteral("people"), out}};
+        QJsonArray out = whole;
+        for (const QJsonValue& person : std::as_const(begun))
+            out.append(person);
+        const bool more = out.size() > Calls::kMaxCallees;
+        while (out.size() > Calls::kMaxCallees)
+            out.removeLast();
+        return {{QStringLiteral("type"), QStringLiteral("contacts")}, {QStringLiteral("seq"), seq}, {QStringLiteral("phones"), phones}, {QStringLiteral("people"), out}, {QStringLiteral("more"), more}};
     }
 
     void Shell::sendState() {

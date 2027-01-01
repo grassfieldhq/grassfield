@@ -193,7 +193,8 @@ function parse(line) {
             type: "contacts",
             seq: msg.seq,
             phones: msg.phones,
-            people: msg.people.slice(0, callees).filter(p => p && (isDevice(p.device) || isPhone(p.device)) && isAddress(p.number)).map(p => ({name: Bridge.plainText(p.name, limits.name), number: p.number, device: p.device, phone: Bridge.plainText(p.phone, limits.name)})).filter(p => p.name !== "")
+            people: msg.people.slice(0, callees).filter(p => p && (isDevice(p.device) || isPhone(p.device)) && isAddress(p.number)).map(p => ({name: Bridge.plainText(p.name, limits.name), number: p.number, device: p.device, phone: Bridge.plainText(p.phone, limits.name)})).filter(p => p.name !== ""),
+            more: msg.more === true
         } : null;
     case "answer":
         return Number.isInteger(msg.seq) && msg.seq > 0 ? {type: "answer", seq: msg.seq, error: typeof msg.error === "string" ? msg.error : "failed"} : null;
