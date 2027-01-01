@@ -210,6 +210,13 @@ TestCase {
         }
     }
 
+    // The note under the tiles said "undefined": a call that leaves out a `string` gives that word (visual audit 2027-01, VQ-038).
+    function test_theDevGuardsNoteIsGivenItsText() {
+        const cc = source("shell/overlay/QuickSettings.qml");
+        verify(/function showDevNote\(text: string\)/.test(cc) && (cc.match(/showDevNote\("/g) || []).length > 0, "the note and its calls");
+        compare((cc.match(/showDevNote\(\)/g) || []).length, 0, "no call without its text");
+    }
+
     // Quick Settings opens without building what it does not show (audit note): each detail section (Wi-Fi, Bluetooth, Sound,
     // Appearance) is a Loader active only while it is the opened one, and the whole panel is made once in the background
     // after start (its types compiled before the first click), then let go.

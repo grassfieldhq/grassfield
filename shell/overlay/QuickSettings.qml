@@ -120,8 +120,9 @@ FocusScope {
         });
     }
 
+    // An empty text is the dev guard's. Always given: what a call leaves out of a `string` is the word "undefined".
     function showDevNote(text: string): void {
-        noteText = text ? text : qsTranslate("QuickSettings", "dev: not applied");
+        noteText = text !== "" ? text : qsTranslate("QuickSettings", "dev: not applied");
         devNote = true;
         noteTimer.restart();
     }
@@ -246,7 +247,7 @@ FocusScope {
     Connections {
         target: Connectivity
         function onDevSuppressed() {
-            root.showDevNote();
+            root.showDevNote("");
         }
         function onAirplaneFallback(why) {
             root.showDevNote(why);
@@ -256,28 +257,28 @@ FocusScope {
     Connections {
         target: BluetoothState
         function onDevSuppressed() {
-            root.showDevNote();
+            root.showDevNote("");
         }
     }
 
     Connections {
         target: Audio
         function onDevSuppressed() {
-            root.showDevNote();
+            root.showDevNote("");
         }
     }
 
     Connections {
         target: NightShift
         function onDevSuppressed() {
-            root.showDevNote();
+            root.showDevNote("");
         }
     }
 
     Connections {
         target: Battery
         function onDevSuppressed() {
-            root.showDevNote();
+            root.showDevNote("");
         }
     }
 
@@ -614,7 +615,7 @@ FocusScope {
                                             if (!taken) {
                                                 displaySlider.reset();
                                                 if (Brightness.devSession)
-                                                    root.showDevNote();
+                                                    root.showDevNote("");
                                             }
                                         }
                                     }
@@ -645,7 +646,7 @@ FocusScope {
                                     if (!Brightness.setKbdLevel(v)) {
                                         kbdSlider.reset();
                                         if (Brightness.devSession)
-                                            root.showDevNote();
+                                            root.showDevNote("");
                                     }
                                 }
                             }
