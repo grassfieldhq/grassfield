@@ -65,7 +65,7 @@ function reportUrl(base, query) {
     return base + "/" + String(query || "") + "?format=j1";
 }
 
-// curl's argument vector for a report URL (one run, no shell): `-q` first, so no ~/.curlrc is read (a user's rc could turn
+// curl's argument vector for a report URL, which is not in it: fetchInput gives that one to curl on its standard input (one run, no shell): `-q` first, so no ~/.curlrc is read (a user's rc could turn
 // off certificate checks, add a proxy or write the answer elsewhere; curl honours -q only as its first argument), failures as
 // an exit code with the service's own words kept (--fail-with-body: unknownPlace reads them), quiet but for errors, only the URL's own protocol (https; http for the loopback test server) for the
 // request and any redirect, at most `seconds` and `maxBytes`. null for any other URL.
@@ -79,7 +79,12 @@ function fetchArgs(url, seconds, maxBytes) {
     else
         return null;
     return ["curl", "-q", "-sS", "--fail-with-body", "--proto", proto, "--proto-redir", proto, "--max-redirs", "3", "--max-time", String(seconds),
-            "--max-filesize", String(maxBytes), "-H", "Accept: application/json", "--", u];
+            "--max-filesize", String(maxBytes), "-H", "Accept: application/json", "--config", "-"];
+}
+
+// The address, as a line of curl's configuration. locationQuery encodes what would end its quotes.
+function fetchInput(url) {
+    return "url = \"" + String(url).replace(/[\u0000-\u0020"\\]/g, c => encodeURIComponent(c)) + "\"\n";
 }
 
 // Edit Location…'s command (Omarchy's own, argument vector): `--set <name>`, or `--clear` (back to the IP address's place)
