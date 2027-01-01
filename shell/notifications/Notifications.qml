@@ -833,6 +833,12 @@ Singleton {
         return parts.map(p => Sanitizer.plain(p).trim()).filter((p, i, all) => p !== "" && all.indexOf(p) === i).map(p => /[.!?…]$/.test(p) ? p : p + ".").join(" ");
     }
 
+    // Whether activateDefault has something to open.
+    function opens(key: string): bool {
+        const n = liveByKey[key];
+        return typeof internalActions[key] === "function" || !!n && (n.actions || []).some(a => a.identifier === "default") || senderEntry(key) !== null || senderWindows(key).length > 0;
+    }
+
     // A click on a banner, or on a card of the Feed (`surface`: the Feed's layer; "" for a banner): Center.clickPlan. The Feed closes
     // first and the window comes forward once its layer is gone: while it holds the keyboard Hyprland gives a window neither the
     // focus nor its Desktop, and the card was erased for nothing. False when nothing could be done: the card stays.

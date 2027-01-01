@@ -964,6 +964,10 @@ Singleton {
         }
         onLeft: root.fold()
         onWanted: what => root.give(what)
+        onAsks: (asked, read) => {
+            if (root.replies(asked, read))
+                known.go();
+        }
     }
     // Search opens with these words (shell.qml).
     signal find(words: string)

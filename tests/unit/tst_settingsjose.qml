@@ -93,6 +93,14 @@ TestCase {
         return find(row(t, title), i => i instanceof RadioButton);
     }
 
+    // A click where it stands: the rows that have just come have their places first.
+    function press(item) {
+        const window = testCase.Window.window;
+        if (isPolishScheduled(window))
+            verify(waitForPolish(window, 3000));
+        mouseClick(item);
+    }
+
     // Her face is on the page, whole, in the light and in the dark, and says nothing that her name beside it does not.
     function test_portrait() {
         const t = make([twoModels]);
@@ -265,16 +273,16 @@ TestCase {
         for (const word of ["Anthropic", "Claude Code", "account", "date", "version", "shell", "folder", "identifies this computer"])
             verify(says.indexOf(word) >= 0, word + ": " + says);
         const asked = t.backend.serviceAsked;
-        mouseClick(pick(t, "Claude"));
+        press(pick(t, "Claude"));
         compare(last(t.store), {"jose.answersWith": "claude"});
         verify(pick(t, "Claude").checked && !pick(t, "This Computer").checked, "one answers");
         compare(t.backend.serviceAsked, asked + 1, "chosen: asked again");
         tryVerify(() => row(t, "Claude account").visible, 3000);
         compare(row(t, "Claude account").subtitle, "Signed in as a@b.example · max");
         const writes = t.store.writes.length;
-        mouseClick(row(t, "Claude"));
+        press(row(t, "Claude"));
         compare(t.store.writes.length, writes, "chosen already: nothing is written");
-        mouseClick(row(t, "This Computer"));
+        press(row(t, "This Computer"));
         compare(last(t.store), {"jose.answersWith": "computer"});
         verify(pick(t, "This Computer").checked && !pick(t, "Claude").checked);
         verify(!row(t, "Claude account").visible);
@@ -426,10 +434,11 @@ TestCase {
 
     // Ollama started, or a model that came, while the page is there: the page sees it without being asked.
     function test_modelComes() {
-        const t = make([{state: "absent", models: []}, {state: "looking", models: []}, twoModels]);
+        const looking = {state: "looking", models: []};
+        const t = make([{state: "absent", models: []}, looking, looking, looking, looking, looking, twoModels]);
         tryVerify(() => row(t, "No model found").visible);
         t.page.watchMs = 50;
-        tryVerify(() => t.backend.asked === 2);
+        tryVerify(() => t.backend.asked >= 2);
         wait(0);
         verify(row(t, "No model found").visible, "what was found stays while the shell looks again");
         tryVerify(() => row(t, "Model").visible, 3000);

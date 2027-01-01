@@ -24466,6 +24466,16 @@ Son visage est dessiné à sa mémoire.</translation>
         </translation>
     </message>
     <message>
+        <source>%1 at %2</source>
+        <comment>a task, an hour</comment>
+        <translation>%1 à %2</translation>
+    </message>
+    <message>
+        <source>A Reminder at %1</source>
+        <comment>an hour</comment>
+        <translation>Un rappel à %1</translation>
+    </message>
+    <message>
         <source>Connect a Calendar…</source>
         <translation>Connecter un calendrier…</translation>
     </message>
@@ -24485,6 +24495,10 @@ Son visage est dessiné à sa mémoire.</translation>
         <source>Join</source>
         <comment>a meeting</comment>
         <translation>Rejoindre</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
     </message>
     <message>
         <source>You missed nothing</source>

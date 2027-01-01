@@ -243,8 +243,8 @@ beside the field: that one is for a model.
 | The hour, here or in a city; the date, how many days until | Answers |
 | A sum, a percentage, a conversion | `Calculator.js`, what Search answers |
 | The weather, now or on a day, here or in a town | One request to the service of the Weather widget, then, and only then (`docs/specs/widgets.md`). "Here" is the place of the widget; the answer says "Over the internet" |
-| The day, what comes next, "am I free…" | The day (section 10) and the longest free stretch; **Join** for a meeting that has a link |
-| What was missed, the last notifications | By app, with **Open The Feed** |
+| The day, what comes next, "am I free…" | The day (section 10) and the longest free stretch, with a button that puts a reminder for the first open task of that day at its start ("Sewing at 10:00"); **Join** for a meeting that has a link |
+| What was missed, the last notifications | Each in a row with **Open** when it leads somewhere (what a click on its card of the Feed does), by app when there are more than `jose.rows`; **Open The Feed**. An app whose previews are off shows its name alone |
 | What is playing, the timers, a keyboard shortcut | Answers |
 | Where a setting is | Opens Settings there |
 | A call | Looks in the contacts of the phone; a button for each number (ADR-0111) |

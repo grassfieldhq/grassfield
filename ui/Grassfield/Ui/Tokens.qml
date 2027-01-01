@@ -4238,6 +4238,8 @@ QtObject {
     readonly property int joseRiseRestMs: 700
     // an answer that came after that long in a folded panel is told by a note, ms: a shorter one comes while the person still looks at the menu bar [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int joseAnnounceMs: 5000
+    // the longest text of a button that holds the person's own words (a task and its hour), in letters: longer, the button says what it does without them, so that it stays on one line of the panel in French too [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
+    readonly property int joseButtonChars: 30
     // the horizon line of the amounts that the heading of an answer does not speak of: the secondary text colour at this opacity, so that the one it speaks of stands out in both appearances and every line still holds 3:1 (A2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property real joseOtherLineOpacity: 0.75
     // the words of a message that she prepares, px: seven lines of jose.textLineHeight show whole, a longer message scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]

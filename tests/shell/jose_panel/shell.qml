@@ -17,6 +17,7 @@ ShellRoot {
     property var failures: []
     property int at: 0
     property bool shooting: false
+    property bool opened: false
     readonly property string shots: Quickshell.env("JOSE_SHOTS") ?? ""
 
     function check(name: string, ok: bool): void {
@@ -179,6 +180,7 @@ ShellRoot {
             const event = (title, from, to, place) => ({title: title, start: from, end: to, allDay: false, place: place, link: "", calendar: "", colour: "", firstDay: Agenda.tomorrow, lastDay: Agenda.tomorrow, id: title});
             Agenda.present = true;
             Agenda.months = {[Agenda.tomorrow.slice(0, 7)]: [event("Delivery", at(9, 0), at(10, 0), "Workshop"), event("Fitting", at(14, 30), at(16, 0), "")]};
+            Tasks.add({text: "An hour of sewing", day: Agenda.tomorrow, first: false});
             root.say("what do I have tomorrow?");
         }, look: () => {
             const scene = root.named("joseScene", null);
@@ -188,6 +190,31 @@ ShellRoot {
             root.check("the sun says the hour and what is there: " + scene.hourText, scene.hourText.startsWith("3:00") && scene.hourText.endsWith(", Fitting"));
             scene.chosen = 12;
             root.check("or that it is free: " + scene.hourText, scene.hourText.endsWith(", free"));
+            root.check("the first task has its place there: " + JSON.stringify(Jose.last.actions), Jose.last.actions.length === 1 && /^An hour of sewing at 10:00\sAM$/.test(Jose.last.actions[0].text));
+        }},
+        {name: "held", set: () => {
+            Jose.since = 0;
+            Jose.run("hold");
+        }, look: () => {
+            const held = Countdowns.items.find(i => i.label === "An hour of sewing");
+            root.check("a press puts a reminder: " + JSON.stringify([held, Jose.last.asked]), held !== undefined && held.kind === "reminder" && new Date(held.ends).getHours() === 10 && Jose.last.lead === "You will be reminded");
+            root.say("what do I have tomorrow?");
+            root.check("it is not offered twice", !Jose.last.actions.some(a => a.id === "hold"));
+            Countdowns.remove(held.id);
+            Jose.clear();
+        }},
+        {name: "missed", set: () => {
+            const keys = [Notifications.postInternalAction("The cloth comes at 10", "Not at 9, the driver says.", () => root.opened = true), Notifications.addInternal("Amina", "Are you there at 3?", 1, [], "Letters")];
+            keys.forEach(k => Notifications.miss(k));
+            Settings.setNotificationsAppPreview("Letters", "never");
+            root.say("what did I miss?");
+        }, look: () => {
+            const rows = Jose.last.card.rows;
+            root.check("each with its words, and a button when it opens something: " + JSON.stringify(rows), rows.length === 2 && rows.some(r => r.title === "The cloth comes at 10" && r.detail.endsWith("Not at 9, the driver says.") && r.button?.text === "Open"));
+            root.check("the words of an app whose previews are off do not show", rows.some(r => r.title === "Letters" && r.button === null) && !JSON.stringify(rows).includes("Amina") && !JSON.stringify(rows).includes("at 3"));
+            root.say("read my latest messages");
+            root.check("nor in the latest: " + JSON.stringify(Jose.last.card.rows), !JSON.stringify(Jose.last.card.rows).includes("Amina") && Jose.last.card.rows.length >= 2);
+            Settings.setNotificationsAppPreview("Letters", "default");
             Jose.clear();
         }},
         {name: "scarf", set: () => {

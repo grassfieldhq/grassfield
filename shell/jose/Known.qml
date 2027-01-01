@@ -12,6 +12,7 @@ import Grassfield.Ui
 import "Known.js" as Logic
 import "../search/Steps.js" as StepsJs
 import "../notifications/CountdownsLogic.js" as Hours
+import "../notifications/Sanitizer.js" as Sanitizer
 import "../services/TasksLogic.js" as Days
 import "../widgets/Weather.js" as WeatherLogic
 import "../widgets/WorldClockLogic.js" as Clocks
@@ -36,6 +37,8 @@ Scope {
     signal find(words: string)
     // The panel has nothing more to do: what was asked shows itself.
     signal left
+    // What a button of hers asks, as a question that was read already.
+    signal asks(asked: string, read: var)
     // What is asked needs a text, a file or a part of the screen.
     signal wanted(what: string)
 
@@ -568,6 +571,7 @@ Scope {
         }
     }
 
+    property var holds: null
     function day(day: string): var {
         const events = Agenda.on(day);
         const timed = events.filter(e => !e.allDay);
@@ -586,7 +590,11 @@ Scope {
             : coming.length === 0 ? (timed.length === 0 ? Agenda.titleOf(events[0]) : qsTranslate("Known", "Nothing more today"))
             : gap !== null ? qsTranslate("Known", "Free from %1 to %2", "two hours").arg(Appearance.timeText(new Date(gap.from))).arg(Appearance.timeText(new Date(gap.to)))
             : coming.length === 1 ? Agenda.titleOf(coming[0]) : qsTranslate("Known", "%n events", "", coming.length);
-        return {lead: lead, text: parts.join(" "), card: events.length > 0 || tasks.length > 0 ? {type: "day", day: day} : null, actions: Agenda.present ? [] : [{id: "settings:agenda", text: qsTranslate("Known", "Connect a Calendar…")}]};
+        // The first task of the day has its place in the longest time that is free: a reminder there, at a press.
+        const first = tasks.find(t => Days.isOpen(t) && !Countdowns.items.some(i => i.label === t.text)) ?? null;
+        root.holds = gap === null || first === null ? null : {at: gap.from, label: first.text, asked: qsTranslate("Known", "%1 at %2", "a task, an hour").arg(first.text).arg(Appearance.timeText(new Date(gap.from)))};
+        const hold = root.holds === null ? [] : [{id: "hold", text: root.holds.asked.length <= Tokens.joseButtonChars ? root.holds.asked : qsTranslate("Known", "A Reminder at %1", "an hour").arg(Appearance.timeText(new Date(gap.from)))}];
+        return {lead: lead, text: parts.join(" "), card: events.length > 0 || tasks.length > 0 ? {type: "day", day: day} : null, actions: Agenda.present ? hold : [{id: "settings:agenda", text: qsTranslate("Known", "Connect a Calendar…")}]};
     }
 
     property var joinable: null
@@ -603,6 +611,15 @@ Scope {
 
     // ---- what came ----
 
+    // A notification in a row, as the Feed shows it: with its app's name alone when its words are not to show (Settings), and a button when it leads somewhere.
+    function notice(e: var, hour: bool): var {
+        const title = Notifications.summaryFor(e.summary, e.appName) || e.appName;
+        const body = Notifications.previewShown(e.appName) ? Sanitizer.plain(e.body ?? "").replace(/\s+/g, " ").trim() : Notifications.bodyFor("", e.appName);
+        return {icon: "message", app: e.desktop, picture: e.appIcon, title: title, detail: [hour ? Countdowns.hourText(e.time) : title === e.appName ? "" : e.appName, body].filter(t => t !== "").join(" \u00b7 "), state: "",
+            button: Notifications.opens(e.key) ? {id: "notice:" + e.key, text: qsTranslate("Known", "Open")} : null};
+    }
+
+    // Each by itself while they fit, else by app.
     function missed(): var {
         const entries = Notifications.history.filter(e => Notifications.missed[e.key] === true);
         if (entries.length === 0)
@@ -615,11 +632,12 @@ Scope {
             else
                 apps.push({name: e.appName, entries: [e]});
         }
+        const several = a => ({icon: "message", app: a.entries[0].desktop, picture: a.entries[0].appIcon, title: qsTranslate("Known", "%1 (%2)", "an app, how many notifications it sent").arg(a.name).arg(a.entries.length),
+                detail: Notifications.previewShown(a.name) ? a.entries.slice(0, 2).map(e => e.summary).filter(t => t !== "").join(", ") : "", state: "", button: null});
         return {
             lead: entries.length === 1 ? qsTranslate("Known", "One notification") : qsTranslate("Known", "%n notifications", "", entries.length),
             text: Notifications.calm ? qsTranslate("Known", "Calm is on: they came without a sound.") : "",
-            card: {type: "rows", rows: apps.slice(0, Tokens.joseRows).map(a => ({icon: "message", app: a.entries[0].desktop, picture: a.entries[0].appIcon, title: a.entries.length > 1 ? qsTranslate("Known", "%1 (%2)", "an app, how many notifications it sent").arg(a.name).arg(a.entries.length) : a.name,
-                        detail: a.entries.slice(0, 2).map(e => e.summary).join(", "), state: "", button: null}))},
+            card: {type: "rows", rows: entries.length <= Tokens.joseRows ? entries.map(e => root.notice(e, false)) : apps.slice(0, Tokens.joseRows).map(a => a.entries.length > 1 ? several(a) : root.notice(a.entries[0], false))},
             actions: [{id: "feed", text: qsTranslate("Known", "Open The Feed")}]
         };
     }
@@ -628,8 +646,7 @@ Scope {
         const entries = Notifications.history.slice(0, Tokens.joseRows);
         if (entries.length === 0)
             return {lead: qsTranslate("Known", "Nothing came lately")};
-        return {lead: qsTranslate("Known", "The latest"), actions: [{id: "feed", text: qsTranslate("Known", "Open The Feed")}],
-            card: {type: "rows", rows: entries.map(e => ({icon: "message", app: e.desktop, picture: e.appIcon, title: e.summary || e.appName, detail: [Countdowns.hourText(e.time), e.body].filter(t => t !== "").join("  "), state: "", button: null}))}};
+        return {lead: qsTranslate("Known", "The latest"), actions: [{id: "feed", text: qsTranslate("Known", "Open The Feed")}], card: {type: "rows", rows: entries.map(e => root.notice(e, true))}};
     }
 
     function playing(): var {
@@ -770,6 +787,15 @@ Scope {
         case "feed":
             root.left();
             Qt.callLater(Day.openCard);
+            return true;
+        case "notice":
+            // (the window comes forward once her panel has given the keyboard back)
+            root.left();
+            Notifications.activateDefault(value, "grassfield-overlay");
+            return true;
+        case "hold":
+            if (root.holds !== null)
+                root.asks(root.holds.asked, {what: "do", items: [{do: "reminder", at: root.holds.at, label: root.holds.label}]});
             return true;
         case "shortcuts":
             Popups.openCentered("shortcuts", {});
