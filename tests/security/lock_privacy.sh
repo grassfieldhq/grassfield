@@ -559,6 +559,9 @@ dpms_all() { # <true|false>: every monitor's dpmsStatus
   hypr -j monitors | jq -e --argjson v "$1" 'length > 0 and all(.[]; .dpmsStatus == $v)' >/dev/null
 }
 
+# How many times the security process switched the displays on, by its log.
+lights() { grep -ac 'grassfield-idle: displays on$' "$dev/security.log" || true; }
+
 step_display_off() {
   local st off=""
   echo "idle devDisplayOff 4 -> $(ipc idle devDisplayOff 4)"
@@ -610,8 +613,10 @@ step_display_off() {
   # A sleep that starts before the wake is due (review of c94e3195): a resume, then at once the before-sleep path: the displays
   # stay dark past IdleModel.RESUME_WAKE_MS; the next resume lights them.
   # The second request leaves half a second after the first one, without waiting for its answer: on a slow computer an answer alone takes
-  # longer than the wake. Both must have been taken: without the resume the displays would stay dark for nothing.
-  local first resumed slept
+  # longer than the wake. Both must have been taken: without the resume the displays would stay dark for nothing. And the security log
+  # must say nothing of displays switched on in between: dark at the end is not enough, the lock screen's own 4 s would hide a wake.
+  local first resumed slept lit
+  lit=$(lights)
   : >"$work/resumed.txt"
   ipc idle devSleep after >"$work/resumed.txt" & first=$!
   sleep 0.5
@@ -620,10 +625,10 @@ step_display_off() {
   resumed=$(<"$work/resumed.txt")
   echo "idle devSleep after -> $resumed; idle devSleep before, half a second later -> $slept"
   [[ $resumed == ok && $slept == ok ]] || fail "display-off: the resume ('$resumed') or the sleep ('$slept') was not taken: the next check proves nothing"
-  sleep $((3 * slow))
+  sleep 3 # twice the wake's delay, from answers that both came: never longer on a slow computer (the 4 s above)
   st=$(ipc idle status)
-  [[ $(jq -r '.displayOff' <<<"$st" 2>/dev/null) == true ]] && pass "display-off: a sleep that starts before the wake keeps the displays dark" \
-    || fail "display-off: lit by the previous resume although a sleep had started (the security log's times say whether it had, within 1.5 s): $st"
+  [[ $(jq -r '.displayOff' <<<"$st" 2>/dev/null) == true && $(lights) == "$lit" ]] && pass "display-off: a sleep that starts before the wake keeps the displays dark" \
+    || fail "display-off: lit by the previous resume although a sleep had started (the security log's times say whether it had, within 1.5 s; switched on $(($(lights) - lit)) time(s)): $st"
   echo "idle devSleep after -> $(ipc idle devSleep after)"
   off=""
   for _ in $(seq 1 16); do
