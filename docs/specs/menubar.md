@@ -75,6 +75,7 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      opens the same Window menu at the pointer (`AppMenus`, the plugin's `titlebar-menu` event, `docs/specs/compositor.md` FR4d), for that
      window alone, without the list of the other windows and with Close Window at its end. An application's own Window menu stays in the bar.
    - An application that exports a Window menu of its own (LibreOffice, KDE's; found by its title in the application's language, `StatusLogic.windowMenuAt`) keeps it, and Grassfield's commands stand at its end after a line (`BridgeMenu.joined`, in the overflow menu too): never two menus of one name.
+   - An application without one gets Grassfield's Window title after its menus, before its Help when that is the last of them (`StatusLogic.helpIsLast`, by its title in the application's language; VQ-090): Help ends the titles.
    - Shortcut text comes from one table in `AppMenuModel.qml` that mirrors `config/hypr/grassfield/bindings.lua` (SUPER+H Hide, SUPER+M Minimize, SUPER+ALT+F Zoom, SUPER+CTRL+F Full Screen). Update both together (`tst_appmenumodel.qml` compares them). A shortcut to which the person gave other keys (Settings > Keyboard, ADR-0097) shows those (`SessionConfig.menuShortcut`), and one switched off shows none.
 
    - With a popup open the keyboard focus leaves the app, so the "focused window" of an app is its most recently focused window.
