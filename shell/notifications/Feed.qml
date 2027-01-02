@@ -545,10 +545,17 @@ Variants {
                     timersCard: countdowns
                     timersTarget: countdowns.field
                     timersLast: countdowns.lastStop
-                    // As tall as its content (the area below the last card is outside the list, so a click there closes);
-                    // the footer sits one spacing.lg below it, or at the bottom of the column when the list fills it.
+                    // All the room of the column. Its height does not follow its content, which cut at the new end what was still on
+                    // its way up (VQ-066). Only the part its cards fill takes the pointer: a click below the last one closes. The footer sits
+                    // one spacing.lg below them, or at the bottom of the column when they fill it.
                     bottomReserve: widgetsFooter.height + Tokens.spacingLg
-                    height: Math.min(contentHeight + topMargin, Math.max(0, parent.height - y - bottomReserve))
+                    height: Math.max(0, parent.height - y - bottomReserve)
+                    readonly property real filled: Math.min(contentHeight + topMargin, height)
+                    containmentMask: QtObject {
+                        function contains(point: point): bool {
+                            return point.x >= 0 && point.x < list.width && point.y >= 0 && point.y < list.filled;
+                        }
+                    }
                     footer: widgetsArea
                     onCountChanged: pruneSurfaces.restart()
                 }
@@ -558,9 +565,30 @@ Variants {
                     id: widgetsArea
 
                     Column {
+                        id: area
+
+                        // The widgets glide with the cards above them, as a card does (NotificationList): they jumped to their place while
+                        // the cards were on their way, and the button under them went over them (VQ-066).
+                        property real lastY: NaN
+
                         width: list.width
                         leftPadding: panelItem.gutter
                         topPadding: Widgets.center.length > 0 ? Tokens.spacingMd : 0
+                        onYChanged: {
+                            if (panelItem.glide && !list.still && !isNaN(area.lastY))
+                                areaGlide.displace(area.lastY - area.y);
+                            area.lastY = area.y;
+                            list.bumpTick();
+                        }
+                        transform: Translate {
+                            y: areaGlide.value
+                        }
+
+                        Glide {
+                            id: areaGlide
+                            duration: list.moveDuration
+                            onValueChanged: list.bumpTick()
+                        }
 
                         Flow {
                             width: parent.width - panelItem.gutter
@@ -606,7 +634,7 @@ Variants {
                 Row {
                     id: widgetsFooter
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: Math.min(list.y + list.height + Tokens.spacingLg, parent.height - height)
+                    y: Math.min(list.y + list.filled + Tokens.spacingLg, parent.height - height)
                     height: Tokens.notificationCenterCloseDisk
                     spacing: Tokens.spacingSm
                     onYChanged: list.bumpTick()

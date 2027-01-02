@@ -189,28 +189,9 @@ ListView {
     // position the view gives it (always the model's layout) and only animates a visual offset (shift) from
     // where it was to there, so a layout that changes again mid-animation (a card above shrinking, as the
     // Show All button does) can never leave a stale offset. A removed card slides out to the right while it
-    // fades (the model already changed: this only animates the delegate the view keeps for it). A card that
-    // ARRIVES while the column is open slides in from the right while it fades in, run by the delegate itself
-    // (enter).
-    remove: Transition {
-        ParallelAnimation {
-            NumberAnimation {
-                property: "slide"
-                to: list.still ? 0 : list.width
-                duration: list.moveDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
-            }
-
-            NumberAnimation {
-                property: "opacity"
-                to: 0
-                duration: list.fadeDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
-            }
-        }
-    }
+    // fades (the model already changed: this only animates the delegate the view keeps for it, away). A card that
+    // ARRIVES while the column is open slides in from the right while it fades in (enter). Both are run by the delegate
+    // itself: a remove transition of the view is dropped by the next layout (Qt 6.12), and the card was gone at once (VQ-066).
     // The Feed's state, in the shared form (StateMessage, UI audit 2026-12-09, section 10.6): "No notifications" in sentence case at
     // body size, or, when another program holds the notification name (Notifications.serverState "external": banners and history
     // are off), that apps' notifications do not reach the Feed. The Feed has no panel behind its cards, so the message sits on a
@@ -472,8 +453,11 @@ ListView {
         // Apply the model changes first: the layout they trigger would otherwise move the focus again afterwards.
         list.forceLayout();
         const who = list.focusId;
-        if (who === null)
+        if (who === null) {
+            // Settled all the same: the rows a focus that comes now starts from (noteFocus keeps them while a turn is queued).
+            list.snapRows = list.shownRows();
             return;
+        }
         const cur = list.itemOf(who);
         if (cur) {
             const f = list.activeItem();
@@ -686,7 +670,13 @@ ListView {
         required property bool headFirst
         required property int toggleCount
 
-        readonly property bool expanded: Notifications.expandedApps[appName] === true
+        readonly property bool opened: Notifications.expandedApps[appName] === true
+        // A group that is cleared forgets that it was open: its cards leave as they were, without "N more" coming back on them.
+        property bool expanded: false
+        onOpenedChanged: {
+            if (item.opened || Notifications.entryFor(item.key))
+                item.expanded = item.opened;
+        }
         // A group of two or more that is not opened shows its newest card(s) only (Notifications.groupCollapsed): the last one shown
         // carries the line that opens the group, "N more" (its Show All), N the cards it does not show (docs/design-system.md 12.11).
         readonly property bool collapsed: toggleCount > 0 && !expanded
@@ -695,8 +685,13 @@ ListView {
         readonly property Item rowItem: row
         // The pointer is over a card of this app.
         readonly property bool groupHot: list.host.hoverApp === appName
-        // Slide of the leave animation (list.remove) and whether this delegate is already out of the model.
+        // Slide of the entrance, in px; the leave animation (away), 0 to 1, and how far it takes the card; whether this delegate is
+        // already out of the model.
         property real slide: 0
+        property real leave: 0
+        property real exit: 0
+        // How far the layout moved a card that is on its way out: it is drawn where it was.
+        property real held: 0
         property bool removing: false
         // Visual offset of a card whose layout position changed (see above): glides back to 0 (glide.value).
         readonly property real shift: glide.value
@@ -751,32 +746,87 @@ ListView {
         enabled: !removing
         ListView.onRemove: {
             enter.stop();
+            reveal.stop();
             item.removing = true;
+            // A card that is cleared goes out to the right; one that its group only folds away (Show Less) fades where it is.
+            item.exit = list.still || Notifications.entryFor(item.key) ? 0 : list.width;
+            // It no longer holds a place: the cards below come up at once, while it is still seen.
+            item.ListView.delayRemove = true;
+            item.height = 0;
+            away.start();
             list.queueResolve();
         }
         Component.onCompleted: {
+            item.expanded = item.opened;
             if (Notifications.takeFresh(key))
                 enter.start();
         }
         onYChanged: {
             // The layout moved this card (a card above arrived, left or changed height): keep it where it
             // was on screen and glide it to its place. Never during Reduce Motion, nor for the first
-            // placement of a new card.
-            if (!list.still && !item.removing && !isNaN(item.lastY) && item.lastY !== item.y)
+            // placement of a new card. One on its way out stays where it was.
+            if (item.removing)
+                item.held += item.lastY - item.y;
+            else if (!list.still && !isNaN(item.lastY) && item.lastY !== item.y)
                 glide.displace(item.lastY - item.y);
             item.lastY = item.y;
             list.bumpTick();
         }
         onOpacityChanged: list.bumpTick()
         onSlideChanged: list.bumpTick()
+        onLeaveChanged: list.bumpTick()
         onShiftChanged: list.bumpTick()
 
         transform: [
             Translate {
-                x: item.slide
-                y: item.shift
+                x: item.slide + item.leave * item.exit
+                y: item.shift + item.held
             }
         ]
+
+        // A card of a group that opens shows at its place while the cards below make room: whole at once, it stood over the one that
+        // had not left yet, text on text (VQ-066). A new notification has its own entrance, below.
+        ListView.onAdd: {
+            if (list.panel.glide && !enter.running)
+                reveal.start();
+        }
+
+        // retarget-ok: a card just made, which fades in once; nothing of it was on screen
+        NumberAnimation {
+            id: reveal
+            target: item
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: list.fadeDuration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
+        }
+
+        // retarget-ok: a card that leaves does it once, from where it is; the view lets it go at the end
+        ParallelAnimation {
+            id: away
+
+            onFinished: item.ListView.delayRemove = false
+
+            NumberAnimation {
+                target: item
+                property: "leave"
+                to: 1
+                duration: list.moveDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+
+            NumberAnimation {
+                target: item
+                property: "opacity"
+                to: 0
+                duration: list.fadeDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
 
         // A card moved again before it settled keeps its speed (Glide: a spring, audit B-17); a bezier restarted on each
         // layout change made the cards below stall and set off again when notifications came faster than the motion.
