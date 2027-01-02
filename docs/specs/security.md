@@ -2358,9 +2358,16 @@ Display only: nothing below can lock, unlock, delay engaging the lock or keep it
   when `Lock.qml`'s `avatarPreload` (the shell's PNG copy of at most 256 x 256, same options) has decoded it, else the
   initials. Once the lock shows nothing on it changes but the clock, which `SleepInhibitor.afterResume` refreshes
   (`Lock.resumed`, T-14), and the moving artwork's clouds (below).
+- **The hills' pictures** (ADR-0131, owner decision Q-197; R12). The Grassfield artwork the lock and the login screen draw shows pictures of the package (`ui/Grassfield/Ui/hills/`, WebP and PNG, root's files, by fixed names:
+  the record's variant passes `WallpaperConfig.lockBackdropOf` (`ART_VARIANT`), and only the eight names of `HillsSeen.js` give a file, `Hills.known`; `LockView` and the login screen take the hour through `Artwork.parse`, which reads
+  anything else as the default). `LockStill` reads the output's own ahead, aside and hidden, once its backdrop is known to be the artwork, with the component and the size `LockView` draws it with; no decision waits for it and it decides
+  nothing. Without it, `LockView` reads the file as it shows, which holds the security process's interface thread for one decode (69 to 109 ms in the review's measures, 262 ms cold on a loaded machine; at most 2560 x 1440, once for each
+  picture and size): it can put off an output's first frame by that much, after the lock was asked for, and never keeps it from engaging. A surface that comes while the read ahead runs (an output plugged in on the lock) shows its ground
+  until that read ends, its field already focused. A file that cannot be read leaves the drawn hills. `LockView` reads none while the output's own still is about to show (`pictured`). The text stays over the same scrim and the lock's
+  Mist. Tests: `tests/unit/tst_hills.qml` (the eight names, and that every source in `GrassfieldHills.qml` is a file of the package).
 - **The moving artwork** (ADR-0040 step 9, as the integrator decided in the review of e067f26f, after P1 measured 3.70 %
-  with the clouds moving on the desktop): with `wallpaper.moving`, the Grassfield artwork's clouds move on the lock screen
-  only, as macOS's moving wallpapers do; the desktop draws them still. `LockView` takes the setting once, at creation, and
+  with the clouds moving on the desktop): with `wallpaper.moving`, the Grassfield artwork's clouds (with its mist and its near grass, `shaders/hills.frag`) move on the lock screen
+  only; the desktop draws them still. `LockView` takes the setting once, at creation, and
   where the desktop's clouds rest until they first move (a surface whose output is known only after its creation starts
   from that output's clouds) (`WallpaperState.motionOf`, through `LockStills` and `Lock.qml`'s `moving` and `motionOf`:
   display data, without the stills off and from 0); they move by the artwork's own `wallpaper.movingFrameMs` Timer while the
@@ -2372,7 +2379,10 @@ Display only: nothing below can lock, unlock, delay engaging the lock or keep it
   `Lock.qml` hands to the desktop at once (`restMotion`, in a `try`; `WallpaperState.setMotion`), so the desktop under the
   lock is the frame the lock comes to rest on. Nothing waits for it: the release stays the controller's timer, the view
   emits no new signal and calls nothing; a lock request during the fade stops the slow-down and lets them move on from
-  there. Not on the lock path (`tst_lockbackdrop.qml`: `lock()`, `engage()`, `release()`, `restore()` read none of it).
+  there. A renderer without shaders, or a shader that does not load, keeps the still picture. Known limit: where the processor
+  draws in the place of a graphics card (no usable driver), the layers take most of its time and the password's dots come late
+  (the review measured gaps of 0.2 s, 1.3 s on a loaded machine, against 0.06 and 0.1 for the drawn clouds); no key is lost,
+  and the setting is off by default. Not on the lock path (`tst_lockbackdrop.qml`: `lock()`, `engage()`, `release()`, `restore()` read none of it).
 - **Mist** (ADR-0068 lot 6, over IQ-W4 A's bands): see "The lock screen's look" below and "Lock screen contrast"; A2 holds per
   band by the same argument as before: every text line lies on the near plane (`lock.mistBandAlpha`).
 - Tests: `tst_wallpaper.qml` (`lockBackdropOf`, `withShown`; `motionIn`, `withMotion`, `lockMotionRest`), `tst_lockbackdrop.qml`
@@ -2474,7 +2484,7 @@ goes through the security review (R12), visual ones included.
   `material.highlightOpacity*`; `tests/unit/tst_glassclasses.qml`).
 - Tests: `tests/security/tst_lockmist.qml` (the Mist's expressions and levels, the floor, decoration only, the clock, no
   account switch, the other surfaces), `tests/security/lock_palette.py` (the dark Mist, its grain and ClockText palette-free;
-  66 mutants), `lock_palette_render.sh` (the real surface draws the same image in both appearances),
+  85 mutants), `lock_palette_render.sh` (the real surface draws the same image in both appearances),
   `tests/unit/tst_clocktext.qml`, `tst_glassclasses.qml`, `tests/visual/test_contrast_tokens.py` (the lock roles on the near
   plane at both levels and Opaque, `test_lock_mist_band_holds_the_floor`). NOT VERIFIED: the lock in a nested session and on
   hardware (L1 to L5 are unchanged by a display change but are re-run for the review), the grain's frame cost on the lock

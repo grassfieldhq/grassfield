@@ -147,6 +147,7 @@ add JoseSelection
 add ArtworkLogic
 add DropPath
 add DropMist
+add GrassfieldHills
 ```
 
 ## Property changes of public types
@@ -502,6 +503,9 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
   joins the modules of a row and stays inside the module.
 - 2026-12-31 `add JosePortrait` (ADR-0128, docs/design-system.md section 12.30): the portrait of the system's AI, for the shell and Settings. `size` in px, `jose.portraitMinSize` at least; `accessibleName`, empty where her name stands beside it; `ready` once
   it is drawn. `cloth`, her ground, follows `size`; `doing` is "listening", "waiting" or ""; `greet()` and `nod()` are gestures that end by themselves (Q-192). Tests: `tests/unit/tst_joseportrait.qml`, `tests/unit/tst_settingsjose.qml`.
+- 2027-01-02 `add GrassfieldHills` and `GrassfieldArtwork.pictured`, `.asPicture`, `.drawn`, `.moved`, `.hour`, `.seenOn(w, h, bar)` (ADR-0131, docs/specs/desktop.md "The hills"): the Grassfield artwork's hills are pictures.
+  `GrassfieldHills` shows one (`variant`, `active`, `moving`, `motionMs`, `playing`; `failed`, `movingNow`); which file, where it stands on an output and how light it is there are `Hills.js`, which is not public; `pictured: false` keeps the files out of memory
+  (the drawing shows), `seenOn` is what the menu bar and the glass go by. Tests: `tests/unit/tst_hills.qml`, `tests/unit/tst_artwork.qml`.
 - 2027-01-01 `add ArtworkLogic` (`Artwork.js`; not `Artwork`, which is the cover art of Now Playing; ADR-0127, docs/design-system.md section 12.30): the scenes' drawing rules and colours, for the day's landscape and the hills of José's panel. `scenePalette(Tokens, dark, increaseContrast)` is what the shell takes from it. Test:
   `tests/shell/jose_panel`.
 - 2027-01-01 `TextArea.bare` (bool) and `TextArea.textSize` (int, px; docs/design-system.md section 12.30): the field without its box and its ring, its one line in the middle, for a surface whose whole foot it is; and the size
