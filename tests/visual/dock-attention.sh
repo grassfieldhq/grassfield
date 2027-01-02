@@ -4,7 +4,7 @@
 # A test client asks for attention by printing BEL after a delay (foot with `-o bell.urgent=yes`), while another window has the
 # focus; Hyprland then emits `urgent>>ADDRESS`, which the platform layer relays (Compositor.attention) to the Dock. Observed through
 # the shell log (`dock-attention:` lines, fixtures only), like dock-launch.sh's `line` lines.
-#   bounce   the veil of the unfocused app pulses three times (dock.attentionPulses; `veil` lines, its opacity), then stays;
+#   bounce   the veil of the unfocused app rises three times (dock.attentionPulses; `veil` lines, its opacity), the last one to stay;
 #            the focused app's does not; focusing a window of the app ends it (settled line)
 #   focused  BEL from the window that has the focus: no attention (nothing is logged as attention)
 #   autohide an auto-hidden Dock comes out for a moment (dock.attentionReveal) and hides again afterwards

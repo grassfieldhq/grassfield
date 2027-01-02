@@ -173,6 +173,9 @@ TestCase {
         compare(v.w, 62);
         verify(v.w - 48 <= 2 * Tokens.dockSpacing, "it reaches its neighbours' edges, not over them");
         compare(Tokens.dockVeilRadius, 24);
+        compare(Indicators.veilRadius(24, 48, 48), 24);
+        compare(Indicators.veilRadius(24, 32, 48), 16, "a small Dock's veil is no disc (VQ-088)");
+        compare(Indicators.veilRadius(24, 96, 48), 48);
     }
 
     // R-4.2.1: the Mist shelf lifts the hovered icon 3 px; the horizon line and open air have the veil instead; Reduce Motion keeps it still.

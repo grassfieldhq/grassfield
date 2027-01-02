@@ -34,7 +34,6 @@ Scope {
         property rect place: Qt.rect(0, 0, 0, 0)
         objectName: "dockVeil"
         mistClass: "dock"
-        radius: Tokens.dockVeilRadius
         shadowEnabled: false
     }
 
@@ -1122,6 +1121,8 @@ Scope {
                 badgeSize: Tokens.dockBadgeSize,
                 radiusIcon: Tokens.radiusDockIcon
             })
+            // The corner of the veil behind a hovered icon and of the attention's plate: it grows with the icon's own.
+            readonly property real veilRadius: Indicators.veilRadius(Tokens.dockVeilRadius, iconSize, Tokens.dockIconSize)
             readonly property int indicatorArea: Tokens.dockIndicatorArea
             readonly property real shelfHeight: PixelGrid.snapUp(DockModel.shelfHeight(dockMetrics), win.pixelRatio)
             readonly property int tooltipArea: Tokens.dockTooltipArea
@@ -1726,9 +1727,9 @@ Scope {
             mask: win.reveal ? hitMask : emptyMask
             // Blur under the Mist: the shelf, or with the horizon line and in open air the veil behind a hovered icon while it shows. Each from the middle
             // of its fade on, in and out (owner decision Q-47; UI audit of 2026-12-12, C3): the Dock's entrance fade (area), the veil's
-            // own (its opacity is dock.veilOpacity when whole).
+            // own.
             BackgroundEffect.blurRegion: !win.reveal || !Appearance.blurShown(area.opacity) ? null : (shelf.blurActive ? blurRegion
-                : (Indicators.hasVeil(win.form) && win.veilItem && win.veilItem.blurActive && Appearance.blurShown(win.veilItem.opacity / Tokens.dockVeilOpacity) ? veilRegion : null))
+                : (Indicators.hasVeil(win.form) && win.veilItem && win.veilItem.blurActive && Appearance.blurShown(win.veilItem.opacity) ? veilRegion : null))
             // qmllint enable missing-type
 
             Region {
@@ -1764,7 +1765,7 @@ Scope {
                 y: Math.round(box.y)
                 width: Math.round(box.width)
                 height: Math.round(box.height)
-                radius: Tokens.dockVeilRadius
+                radius: win.veilRadius
             }
 
             // The tiles' centres along the Dock at rest, the ones left out standing where the next one does: from the output's size, not
@@ -2414,7 +2415,7 @@ Scope {
                                 }
 
                                 // The veil (the horizon line form, R-4.2.1): Highland Mist rising behind the hovered icon, the icon inset
-                                // dock.veilInset / 2 in it, dock.veilRadius round, at dock.veilOpacity; it fades in and out on motion.fast
+                                // dock.veilInset / 2 in it, dock.veilRadius round at the default size; there at once, it fades out on motion.fast
                                 // (Reduce Motion: at most motion.reducedMax). Created only while it shows; the Dock blurs under it (win.veilItem).
                                 readonly property bool veilWanted: Indicators.hasVeil(win.form) && hoverHeld && !dragging && !isSeparator && !Popups.active && win.dragFrom < 0
                                 onVeilWantedChanged: {
@@ -2449,7 +2450,8 @@ Scope {
                                             win.veilItem = item;
                                     }
                                     sourceComponent: DockVeil {
-                                        opacity: tile.veilAmount * Tokens.dockVeilOpacity
+                                        opacity: tile.veilAmount
+                                        radius: win.veilRadius
                                         place: Qt.rect(shelf.x + tiles.x + tile.x + slide.x + veilLoader.x, shelf.y + tiles.y + tile.y + slide.y + veilLoader.y, veilLoader.width, veilLoader.height)
                                     }
                                 }
@@ -2507,32 +2509,45 @@ Scope {
                                             y: PixelGrid.snap(r.y, win.pixelRatio)
                                             width: PixelGrid.snap(r.x + r.w, win.pixelRatio) - x
                                             height: PixelGrid.snap(r.y + r.h, win.pixelRatio) - y
-                                            radius: Tokens.dockVeilRadius
+                                            radius: win.veilRadius
                                             color: Appearance.withAlpha(Appearance.colors.accent, Tokens.dockAttentionHighlightOpacity)
                                             opacity: tile.attentionPulses ? 0 : 1
                                             // Fixtures only: the veil's pulse against the request (tests/visual/dock-attention.sh).
                                             onOpacityChanged: if (VisualFixtures.active && root.attentionAt > 0 && tile.attentive)
                                                 console.info("dock-attention: veil", Date.now() - root.attentionAt, Math.round(opacity * 100) / 100)
 
+                                            // The last pulse rises and stays: the still plate is its end, never a plate that comes back at once.
                                             SequentialAnimation {
                                                 running: tile.attentionPulses
-                                                loops: Tokens.dockAttentionPulses
                                                 onFinished: tile.attentionPulsed = true
 
+                                                SequentialAnimation {
+                                                    loops: Tokens.dockAttentionPulses - 1
+
+                                                    NumberAnimation {
+                                                        target: attentionPlate
+                                                        property: "opacity"
+                                                        from: 0
+                                                        to: 1
+                                                        duration: Tokens.dockAttentionPeriod / 2
+                                                        easing.type: Easing.BezierSpline
+                                                        easing.bezierCurve: Tokens.motionCurveStandard
+                                                    }
+                                                    NumberAnimation {
+                                                        target: attentionPlate
+                                                        property: "opacity"
+                                                        from: 1
+                                                        to: 0
+                                                        duration: Tokens.dockAttentionPeriod / 2
+                                                        easing.type: Easing.BezierSpline
+                                                        easing.bezierCurve: Tokens.motionCurveStandard
+                                                    }
+                                                }
                                                 NumberAnimation {
                                                     target: attentionPlate
                                                     property: "opacity"
                                                     from: 0
                                                     to: 1
-                                                    duration: Tokens.dockAttentionPeriod / 2
-                                                    easing.type: Easing.BezierSpline
-                                                    easing.bezierCurve: Tokens.motionCurveStandard
-                                                }
-                                                NumberAnimation {
-                                                    target: attentionPlate
-                                                    property: "opacity"
-                                                    from: 1
-                                                    to: 0
                                                     duration: Tokens.dockAttentionPeriod / 2
                                                     easing.type: Easing.BezierSpline
                                                     easing.bezierCurve: Tokens.motionCurveStandard

@@ -29,7 +29,10 @@ TestCase {
         compare(Tokens.dockAttentionPulses, 3);
         compare(Tokens.dockAttentionPeriod, 1500);
         const src = dockSource();
-        verify(src.indexOf("loops: Tokens.dockAttentionPulses") >= 0, "the veil pulses Tokens.dockAttentionPulses times");
+        verify(src.indexOf("loops: Tokens.dockAttentionPulses - 1") >= 0, "the veil pulses Tokens.dockAttentionPulses times");
+        // The last one rises and stays (VQ-088): the plate used to go out, then to be there again in one frame.
+        const pulse = src.slice(src.indexOf("loops: Tokens.dockAttentionPulses - 1"));
+        compare(pulse.slice(0, pulse.indexOf("appIcon")).match(/to: [01]$/gm).join(" "), "to: 1 to: 0 to: 1");
         verify(src.indexOf("onFinished: tile.attentionPulsed = true") >= 0, "the plate stays when the pulses are done");
         verify(src.indexOf("readonly property bool attentionPulses: attentive && !Appearance.reduceMotion && !attentionPulsed") >= 0,
                "with Reduce Motion the plate shows at once");

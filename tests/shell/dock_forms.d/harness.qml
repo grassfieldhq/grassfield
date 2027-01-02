@@ -196,8 +196,8 @@ ShellRoot {
             const veil = root.find(root.hoverTile, c => c.objectName === "dockVeil", [])[0];
             root.check("the veil rises behind the hovered icon", veil !== undefined && veil.visible && veil.mist && veil.mistClass === "dock");
             if (veil) {
-                root.check("dock.veilOpacity", Math.abs(veil.opacity - Tokens.dockVeilOpacity) < 0.001);
-                root.check("dock.veilRadius", veil.radius === Tokens.dockVeilRadius);
+                root.check("the veil is the Dock's Mist, whole (" + veil.opacity + ")", veil.opacity === 1);
+                root.check("dock.veilRadius at this size", Math.abs(veil.radius - Tokens.dockVeilRadius * w.iconSize / Tokens.dockIconSize) < 0.001);
                 root.check("the icon inset in it", veil.width === w.iconSize + 2 * Math.round(Tokens.dockVeilInset / 2));
             }
             root.check("the Dock blurs under the veil", w.veilItem !== null);
@@ -355,7 +355,7 @@ ShellRoot {
             root.check("Reduce Motion: no veil", veil !== undefined && !veil.visible);
         } else {
             root.check("motion.normal", g.plan.duration === Tokens.motionNormal);
-            root.check("into the Dock's Mist", veil !== undefined && veil.visible && veil.mist && veil.mistClass === "dock" && veil.radius === Tokens.dockVeilRadius);
+            root.check("into the Dock's Mist", veil !== undefined && veil.visible && veil.mist && veil.mistClass === "dock" && Math.abs(veil.radius - Tokens.dockVeilRadius * g.size / Tokens.dockIconSize) < 0.001);
         }
         midDissolve.interval = Math.round(g.plan.duration / 2);
         midDissolve.start();

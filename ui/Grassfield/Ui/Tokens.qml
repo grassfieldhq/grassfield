@@ -682,10 +682,8 @@ QtObject {
     readonly property real dockMinimizedOpacity: 0.45
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int dockVeilInset: 14
-    // the Dock's role (docs/design-system.md section 6.1): the hover veil behind an icon [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    // the Dock's role (docs/design-system.md section 6.1): the hover veil behind an icon of dock.iconSize; it grows and shrinks with the icon (VQ-088) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int dockVeilRadius: radiusDock
-    // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real dockVeilOpacity: opacityO60
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int dockShelfLift: 3
     // R-4.2.1 to R-4.2.6: Dock forms, line indicators, hover veil, attention without a hop [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]

@@ -405,7 +405,7 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 | Type to select | The first letters of a row, without case or accents, select it in the menus, Settings' lists and Files' views; a repeated letter steps through its rows; a pause starts a new prefix (`TypeAhead`) | `control.typeAheadResetMs` 1000 (a delay) | same |
 | Pointer at rest | A pointer that rests over a list never takes the highlight the keys gave, whatever row scrolls or redraws under it; it takes it again when it moves (`PopupMenu.pointerRests`) | none | same |
 | Alert | Appears from 96 % | 220 ms, enter | 100 ms fade |
-| Dock attention | No hop. The veil pulses three times (1.5 s period), then holds a static plate | `dock.attentionPulses` 3 | static plate |
+| Dock attention | No hop. The veil pulses three times (1.5 s period); the third rises and stays, a static plate | `dock.attentionPulses` 3 | static plate |
 | Remove from Dock | The icon dissolves into Mist | 220 ms, exit | fade |
 | Wrong password (lock, login) | The password field shakes sideways (`lock.shakeDistance` 12, four legs) | `lock.shakeDuration` 60 a leg, the outer ones half | no movement: the field dims to `lock.failureFadeOpacity` and back within `reducedMax` (the login screen always) |
 
@@ -585,7 +585,7 @@ Three forms, chosen live in Settings › Desktop and Dock › Dock form (`dock.f
   material: no new transparency, Highland Mist stays the only translucent one. Nothing else changes: the icons' tone follows
   the wallpaper under them as with the Horizon line.
 - **Hover**: the name and window count as a tooltip; Horizon line and Open air raise a Mist veil behind the icon (inset 14,
-  radius 24, 60 %); Mist shelf lifts the icon 3 px.
+  radius 24 at 48 and following the icon's size, the Dock's Mist at its own 60 %); Mist shelf lifts the icon 3 px.
 - **States**: launching = pale line (40 %) pulsing; minimized-only = pale line (45 %); attention = veil pulsing three times
   then a static plate; badges (counter) top right; progress under the icon as the horizon line (12.22) on a small plate of the
   ground colour, its percentage in the tile's name and tooltip ("42 % done", Q-53).
