@@ -113,6 +113,7 @@ Window {
 
     function send(text: string): void {
         root.notice = "";
+        thread.follows = true;
         if (!root.backend.composing) {
             root.backend.answer(text);
         } else if (!root.backend.writeTo(root.to ? root.to.number : recipient.text, text)) {
@@ -454,7 +455,8 @@ Window {
             }
         }
 
-        // The newest at the bottom: the list grows upwards, and stays where it is read while messages come.
+        // The newest at the bottom: the list grows upwards. It stays on the newest message, whatever comes above it or under it, until the
+        // person goes up; then it stays where it is read.
         ListView {
             id: thread
             objectName: "messages"
@@ -478,7 +480,19 @@ Window {
             cacheBuffer: Tokens.messagesWindowHeight
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Messages with %1").arg(root.backend.title)
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                id: threadBar
+            }
+
+            property bool follows: true
+            function follow(): void {
+                if (thread.follows && thread.count > 0)
+                    thread.positionViewAtBeginning();
+            }
+            onContentYChanged: if (thread.moving || threadBar.pressed)
+                thread.follows = thread.atYEnd
+            onContentHeightChanged: Qt.callLater(thread.follow)
+            onHeightChanged: Qt.callLater(thread.follow)
 
             KeyFocus {
                 id: threadKeys
@@ -489,6 +503,7 @@ Window {
             }
             function scroll(by: real): void {
                 thread.contentY = Math.max(thread.originY, Math.min(thread.originY + thread.contentHeight - thread.height, thread.contentY + by));
+                thread.follows = thread.atYEnd;
             }
             Keys.onUpPressed: thread.scroll(-Tokens.messagesRowHeight)
             Keys.onDownPressed: thread.scroll(Tokens.messagesRowHeight)
@@ -504,8 +519,13 @@ Window {
             readonly property bool nearTop: thread.count > 0 && thread.contentY - thread.originY < thread.height
             onNearTopChanged: if (thread.nearTop)
                 root.backend.older()
-            onCountChanged: if (thread.nearTop)
-                Qt.callLater(root.backend.older)
+            onCountChanged: {
+                // Another conversation starts at its newest message.
+                if (thread.count === 0)
+                    thread.follows = true;
+                if (thread.nearTop)
+                    Qt.callLater(root.backend.older);
+            }
 
             delegate: MessageRow {
                 width: ListView.view.width

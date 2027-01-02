@@ -333,6 +333,40 @@ TestCase {
         verify(testCase.find("notice").visible);
     }
 
+    function newestEnds(list: var): real {
+        const newest = list.itemAtIndex(0);
+        return newest === null ? -1 : newest.mapToItem(list, 0, newest.height).y;
+    }
+
+    // The service gives a conversation a few messages at a time, and one may come while it is read: at the bottom, the newest stays whole
+    // there (audit of January 2027, VQ-051); further up, what is read stays where it is.
+    function test_the_newest_message_is_seen_as_it_comes(): void {
+        const row = i => testCase.message("m" + i, {text: "message " + i, mine: i % 2 === 0});
+        testCase.backend.openThread("1");
+        // The newest is alone at first, under its day; the older ones come a few at a time and take the day along.
+        testCase.backend.messages.set([testCase.message("m40", {text: "message 40", mine: true, day: "Today"})]);
+        const list = testCase.find("messages");
+        waitForRendering(list);
+        testCase.backend.messages.change(0, row(40));
+        for (let i = 39; i > 0; i--) {
+            testCase.backend.messages.append({row: row(i)});
+            if (i % 10 === 0)
+                waitForRendering(list);
+        }
+        waitForRendering(list);
+        tryVerify(() => Math.abs(testCase.newestEnds(list) - list.height) <= 1, 1000, "the newest ends at " + testCase.newestEnds(list) + ", the list at " + list.height);
+        list.scroll(-list.height);
+        waitForRendering(list);
+        const read = list.itemAt(list.width / 2, list.contentY + list.height / 2);
+        const at = read.mapToItem(list, 0, 0).y;
+        testCase.backend.messages.insert(0, {row: row(41)});
+        waitForRendering(list);
+        fuzzyCompare(read.mapToItem(list, 0, 0).y, at, 1, "what is read stays");
+        testCase.win.send("words");
+        testCase.backend.messages.insert(0, {row: row(42)});
+        tryVerify(() => Math.abs(testCase.newestEnds(list) - list.height) <= 1, 1000, "what the person sends is seen");
+    }
+
     function test_a_new_message(): void {
         keyClick(Qt.Key_N, Qt.ControlModifier);
         verify(testCase.backend.composing);
