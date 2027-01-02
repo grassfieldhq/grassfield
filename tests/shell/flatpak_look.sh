@@ -201,6 +201,10 @@ computer nobody; mkdir -p "$h/.var/app/org.example.Mine/data/themes"; ln -s "$mo
 env -i PATH="$c/bin:/usr/bin" HOME="$h" XDG_RUNTIME_DIR="$c/gone" FLATPAK_SYSTEM_DIR="$s" FLATPAK_CONFIG_DIR="$c/etc" "$helper" off; rc=$?
 desc="off works without an open session: what was left goes, and the choice is kept"
 check bash -c '[[ $1 == 0 && ! -e $2/.var/app/org.example.Mine && -f $2/.config/grassfield/flatpak-look.off ]]' _ "$rc" "$h"
+computer other; mkdir -p "$h/.var/app/org.example.Mine/data/themes"; ln -s "$mount/Grassfield-blue" "$h/.var/app/org.example.Mine/data/themes/Grassfield-blue"; : >"$c/file"
+env -i PATH="$c/bin:/usr/bin" HOME="$h" XDG_RUNTIME_DIR="$c/file" FLATPAK_SYSTEM_DIR="$s" FLATPAK_CONFIG_DIR="$c/etc" "$helper" off 2>/dev/null; rc=$?
+desc="...and with a runtime directory that cannot be opened (that of the account su was run from)"
+check bash -c '[[ $1 == 0 && ! -e $2/.var/app/org.example.Mine && -f $2/.config/grassfield/flatpak-look.off ]]' _ "$rc" "$h"
 look nonsense 2>/dev/null; rc=$?
 desc="an unknown word is a usage error"
 check test "$rc" = 2
@@ -241,7 +245,9 @@ check bash -c "$(declare -f bare); h=$h r=$r mount=$mount; bare org.example.Mine
 # A full disk: no file can be written, and links still can (a size limit of nothing stands for it).
 computer eight; runtime "$u" org.gnome.Platform 51 libgtk-4.so.1.2400.2; app "$u" org.example.Mine org.gnome.Platform/x86_64/51; app "$u" org.example.Ran org.gnome.Platform/x86_64/51
 mkdir -p "$h/.var/app/org.example.Ran"/{cache,config,data}; before=$(shape "$h/.var/app")
-(ulimit -f 0; look place)
+start=$SECONDS; (ulimit -f 0; look place); took=$((SECONDS - start))
+desc="a disk that takes no file: it is tried once, not until the program gives up"
+check test "$took" -lt 5
 desc="a disk that takes no file: the application is left as it was, without the themes, which alone would say that the person deleted our gtk.css"
 check same "$before" "$(shape "$h/.var/app")"
 look place

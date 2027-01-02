@@ -185,7 +185,7 @@ void GrassfieldStyle::focusOut(Qt::FocusReason reason)
     // Its own menu, its list or its panel has the keyboard, or gives it back. Qt names the next one before it says that this one lost it.
     QWidget *next = QApplication::focusWidget();
     if (reason == Qt::PopupFocusReason || inPopup(next) || (next != nullptr && next == m_keyboardAt)) {
-        if (!inPopup(m_keyboardAt))
+        if (!m_keyboardAt.isNull() && !inPopup(m_keyboardAt)) // (null after a click in a panel: what opened it is still the one to go back to)
             m_ringBefore = m_keyboardAt;
         return;
     }

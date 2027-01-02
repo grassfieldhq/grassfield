@@ -291,11 +291,14 @@ def undress(app, forget=True):
 
 # ---- all of them --------------------------------------------------------------------------------------------------------
 def each(apps, act):
+    """Do it for each one; return those that could not have it."""
+    failed = set()
     for app in apps:
         try:
             act(app)
         except OSError:
-            pass  # a folder that is the person's link, a full disk, a folder that went: this application keeps its own look
+            failed.add(app)  # a folder that is the person's link, a full disk, a folder that went: this application keeps its own look
+    return failed
 
 
 def state():
@@ -317,8 +320,8 @@ def alone():
     """One run at a time: a lock on the runtime directory, which the applications do not see, held until this program ends."""
     try:
         fcntl.flock(os.open(RUN, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC), fcntl.LOCK_EX)
-    except FileNotFoundError:
-        pass  # no session of this account is open: no other run either
+    except OSError:
+        pass  # no session of this account is open, or the directory is the one of another account (su): no run of ours to wait for
 
 
 def place():
@@ -330,6 +333,7 @@ def place():
     if shutil.which("flatpak") and not os.path.lexists(OFF):
         # There before the first application starts: the path unit's service may write in it, not make it (ReadWritePaths=).
         each([DATA], lambda path: os.makedirs(path, 0o755, exist_ok=True))
+    failed = set()
     for _ in range(20):
         if os.path.lexists(OFF):
             return  # also where `off` came while this runs: it waits for the lock, then takes everything away
@@ -337,7 +341,8 @@ def place():
         accent = re.search(r"/(Grassfield-[a-z]+)/gtk-4\.0/libadwaita\.css$", before[0])
         gtk4_minor.cache_clear()
         apps = dressable()
-        each(apps, lambda app: dress(app, apps[app], accent and accent[1], wanted))
+        # (One that failed is for the next run: the folder it got and lost again would make this one go round for nothing.)
+        failed |= each(apps.keys() - failed, lambda app: dress(app, apps[app], accent and accent[1], wanted))
         each(places() - set(apps), undress)
         # A .path unit does not see what happens while the service it started runs: look again before leaving.
         time.sleep(SETTLE)

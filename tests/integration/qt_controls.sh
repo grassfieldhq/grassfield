@@ -136,7 +136,8 @@ keys='start keys; act "click opener"; sleep 0.2; act "grab mouse" "GRABBED mouse
   act "key Tab"; act "key Space"; sleep 0.4; act "grab list" "GRABBED list"
   act "key Escape"; sleep 0.4; act "grab back" "GRABBED back"
   act "key Tab"; sleep 0.2; act "grab last" "GRABBED last"
-  act "key Escape"; sleep 0.4; act "grab closed" "GRABBED closed"; finish'
+  act "key Escape"; sleep 0.4; act "grab closed" "GRABBED closed"
+  act "key Space"; sleep 0.4; act "key Tab"; sleep 0.2; act "click panel-check"; sleep 0.2; act "key Escape"; sleep 0.4; act "grab again" "GRABBED again"; finish'
 # What a KDE colour scheme gives an application, for each accent in both appearances.
 python3 -I - "$root/ui/tools/gen-gtk-themes.py" >"$tmp/palettes" <<'PYTHON'
 import importlib.util
@@ -256,6 +257,7 @@ panel-back ring panel-combo yes
 panel-last ring panel-combo no
 panel-last inside panel-own yes
 keys-closed ring opener yes
+keys-again ring opener yes
 CASES
 done
 # Alt shows the letters of the window and of its menu, and takes them back from both; with a menu open it closes it, as Qt has it.
