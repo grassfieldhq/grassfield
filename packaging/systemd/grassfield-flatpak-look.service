@@ -1,0 +1,35 @@
+# Started by grassfield-flatpak-look.path: a Flatpak application was installed or removed, or the accent changed (ADR-0130).
+[Unit]
+Description=Grassfield: the look of Flatpak applications
+Documentation=file:///usr/share/doc/grassfield/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+# That one takes the look away as the session ends. It is there already, but where Flatpak itself was installed since the session started.
+Wants=grassfield-flatpak-look-session.service
+ConditionEnvironment=GRASSFIELD_SESSION=1
+# A start limit that is reached stops the .path unit for the session. The program stays for a second at least: no burst to fear.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+Slice=session.slice
+ExecStart=/usr/lib/grassfield/grassfield-flatpak-look place
+TimeoutStartSec=60
+# Hardening: it reads Flatpak's folders and writes in those of the applications, and nowhere else in the home folder.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=-%h/.var/app %t
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+MemoryMax=64M
+TasksMax=8

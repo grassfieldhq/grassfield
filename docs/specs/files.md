@@ -1087,7 +1087,7 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
   beta 3) Terminal capture published by 9to5Mac (2 px per pt: the 28-px lights are 14 pt; kept in the git-ignored
   `design/reference/web/`): a capsule track 27.5 tall right under the title row, 8 from the left edge, black at 0.13 on
   the white window (222/255); the selected tab a pill 2 inside the track, white at 0.76 over it (247; the 253 edge beside it
-  reads as JPEG ringing, so no rim is drawn); equal-width tabs; titles about 11 pt, secondary colour for the others; a round 28-pt + button 4.5 after the
+  reads as JPEG ringing, so no rim is drawn); equal-width tabs; titles about 11 pt, secondary colour for the others (`textSecondary`, which holds 4.5:1 on the track; the window's softer grey does not: 3.8 to 4.4:1); a round 28-pt + button 4.5 after the
   track and 8 from the right edge; a hairline 8 under the track. No dark capture: the dark track and pill use the
   material fill (white at 0.14). Tokens `files.tab*`, `files.springDelay`.
 - **Tab bar** (`qml/TabBar.qml`, pure logic `qml/TabsLogic.js`): shown from the second tab, or with one tab while View >

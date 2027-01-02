@@ -1,0 +1,389 @@
+#!/usr/bin/python3 -I
+"""The Grassfield look for the GTK 4 and libadwaita applications of Flatpak (ADR-0130, owner decision Q-196).
+
+    grassfield-flatpak-look place     dress the installed applications (the session's units; nothing outside the session)
+    grassfield-flatpak-look leave     the session ends: take everything away, so another session finds them as they were
+    grassfield-flatpak-look off|on    the person's own switch: take everything away and stay away, or come back
+
+GTK 3 applications need nothing from here: the package's own links in /var/lib/flatpak/extension give them the themes. GTK 4 looks
+for a theme and for a stylesheet of the person's in the application's own folder alone, so that is where they are put, for each
+installed application whose GTK 4 is 4.20 or later (an older one does not know @media (prefers-color-scheme), which the sheet is
+written with: its light colours would stay in the dark appearance):
+
+    ~/.var/app/<id>/data/themes/Grassfield-*       links to the themes the package shows in every sandbox (MOUNT)
+    ~/.var/app/<id>/config/gtk-4.0/gtk.css         one line, which imports the sheet through the link below
+    $XDG_RUNTIME_DIR/app/<id>/grassfield-gtk4      the link to the theme of the current accent
+
+All of it is there for the length of the session. After a computer that lost its power the first two stay until the next one, and
+the sheet is not worn meanwhile: the runtime directory went.
+
+No permission of any application changes and no Flatpak override is written: an application sees its own folder, and its own
+folder of the runtime directory, whatever its permissions. Rules:
+  - A gtk.css that is not word for word ours is the person's: never read further, written, moved or removed. An application that
+    still has a link of ours but no gtk.css lost it by the person's hand: it is not put back (`leave` keeps one link to know it).
+  - gtk.css is a file and data/themes a folder, never links: bubblewrap refuses to mount over a link, and an application to which
+    the person (or its author) gave xdg-data/themes or that file would no longer start.
+  - The sheet is reached through data/themes, so the two come together or not at all: a plain GTK 4 application with the sheet and
+    without the theme has invisible check marks.
+  - The applications can write in all these folders: each is opened from the one above without following a link (O_NOFOLLOW), so a
+    link planted there leads this program nowhere.
+Standard library only; it runs no program and reads no network.
+"""
+import errno
+import fcntl
+import functools
+import os
+import re
+import shutil
+import stat
+import sys
+import time
+
+# The themes' gtk-4.0 folders: the package's extension in the system installation, and where every sandbox shows it.
+EXTENSION = "extension/org.gtk.Gtk3theme.Grassfield/x86_64/3.22"
+MOUNT = "/usr/share/runtime/share/themes/Grassfield/gtk-3.0"
+LINK = "grassfield-gtk4"
+SHEET = (
+    "/* Grassfield: this session's look. Put your own rules in place of this file, or delete it: Grassfield then leaves it alone. */\n"
+    '@import url("file:///run/flatpak/app/%s/' + LINK + '/libadwaita.css");\n'
+)
+GTK4_MINOR = 20
+SETTLE = 0.5  # seconds
+FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+
+HOME = os.environ.get("HOME", "")
+RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+DATA = os.path.join(HOME, ".var/app")
+CONFIG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
+OFF = os.path.join(CONFIG, "grassfield/flatpak-look.off")
+
+
+# ---- what is installed ------------------------------------------------------------------------------------------------
+def names(folder):
+    try:
+        return sorted(os.listdir(folder))
+    except OSError:
+        return []
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read(1 << 20)
+    except OSError:
+        return ""
+
+
+def installations():
+    """Flatpak's installations, the person's own first, as flatpak itself looks them up (the same variables)."""
+    data = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share")
+    found = [os.environ.get("FLATPAK_USER_DIR") or os.path.join(data, "flatpak"), os.environ.get("FLATPAK_SYSTEM_DIR") or "/var/lib/flatpak"]
+    more = os.path.join(os.environ.get("FLATPAK_CONFIG_DIR") or "/etc/flatpak", "installations.d")
+    for name in names(more):
+        found += re.findall(r"(?m)^Path\s*=\s*(/.*?)\s*$", read(os.path.join(more, name)))
+    return found
+
+
+@functools.lru_cache(maxsize=None)
+def gtk4_minor(files):
+    """The 24 of GTK 4.24 in an application's or a runtime's files, 0 without GTK 4: the library's file name says it."""
+    for lib in ("lib", "lib64", "lib/x86_64-linux-gnu"):
+        for name in names(os.path.join(files, lib)):
+            m = re.fullmatch(r"libgtk-4\.so\.1\.(\d+)\.\d+", name)
+            if m:
+                return int(m[1]) // 100
+    return 0
+
+
+def dressable():
+    """{application id: its installed folder}, for the ones whose GTK 4 understands the sheet."""
+    roots, seen = installations(), {}
+    for root in roots:
+        for app in names(os.path.join(root, "app")):
+            active = os.path.join(root, "app", app, "current/active")
+            if app in seen or not os.path.isdir(active):
+                continue
+            runtime = re.search(r"(?m)^runtime=([\w.-]+/[\w.-]+/[\w.-]+)$", read(os.path.join(active, "metadata")))
+            minor = gtk4_minor(os.path.join(active, "files"))  # the application's own GTK 4 wins over its runtime's
+            for base in roots if runtime and not minor else ():
+                minor = minor or gtk4_minor(os.path.join(base, "runtime", runtime[1], "active/files"))
+            seen[app] = active if minor >= GTK4_MINOR else None
+    return {app: active for app, active in seen.items() if active}
+
+
+# ---- an application's folders, opened one from the other ----------------------------------------------------------------
+class Folder:
+    """The descriptor of base/parts..., no link followed below base; `make` creates what is missing with that mode."""
+
+    def __init__(self, base, *parts, make=None):
+        self.fd = os.open(base, FOLDER & ~os.O_NOFOLLOW) if isinstance(base, str) else os.dup(base.fd)
+        for part in parts:
+            try:
+                if make is not None:
+                    try:
+                        os.mkdir(part, make, dir_fd=self.fd)
+                    except FileExistsError:
+                        pass
+                below = os.open(part, FOLDER, dir_fd=self.fd)
+            except OSError:
+                os.close(self.fd)
+                raise
+            os.close(self.fd)
+            self.fd = below
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        os.close(self.fd)
+
+    def link(self, name):
+        """Where the link `name` leads, None when it is not a link."""
+        try:
+            return os.readlink(name, dir_fd=self.fd)
+        except OSError:
+            return None
+
+    def drop(self, name):
+        try:
+            os.unlink(name, dir_fd=self.fd)
+        except OSError:
+            pass
+
+
+def prune(*parts, keep):
+    """Remove the last of these folders below DATA, then those above it but the first `keep`, as long as they are empty."""
+    for depth in range(len(parts), keep, -1):
+        try:
+            with Folder(DATA, *parts[: depth - 1]) as above:
+                os.rmdir(parts[depth - 1], dir_fd=above.fd)
+        except OSError:
+            return
+
+
+def is_ours(config, app):
+    try:
+        fd = os.open("gtk.css", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=config.fd)
+    except OSError:
+        return False
+    try:
+        return stat.S_ISREG(os.fstat(fd).st_mode) and os.read(fd, 4096) == (SHEET % app).encode()
+    finally:
+        os.close(fd)
+
+
+def put_sheet(config, app):
+    """Our gtk.css, whole or not at all, and never over a file that came meanwhile (link() refuses one)."""
+    part = ".gtk.css.grassfield"
+    config.drop(part)
+    fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644, dir_fd=config.fd)
+    try:
+        with open(fd, "wb") as f:
+            f.write((SHEET % app).encode())
+        os.link(part, "gtk.css", src_dir_fd=config.fd, dst_dir_fd=config.fd, follow_symlinks=False)
+    finally:
+        config.drop(part)
+
+
+def our_links(themes):
+    return [n for n in sorted(os.listdir(themes.fd)) if n.startswith("Grassfield-") and (themes.link(n) or "").startswith(MOUNT + "/")]
+
+
+# ---- one application ----------------------------------------------------------------------------------------------------
+def dress(app, active, theme, wanted):
+    try:
+        furnish(app, active, theme, wanted)
+    except OSError:  # a full disk, a themes folder that is the person's link: nothing at all, and no empty folder of ours
+        tidy(app)
+        raise
+
+
+def furnish(app, active, theme, wanted):
+    with Folder(DATA) as base:
+        try:
+            os.stat(app, dir_fd=base.fd, follow_symlinks=False)
+        except FileNotFoundError:
+            # Flatpak moves the data of an application that changed its name only while the new name has no folder: wait for it.
+            if "previous-ids" in read(os.path.join(active, "deploy")):
+                return
+        with Folder(base, app, make=0o755) as own:
+            with Folder(own, "data", "themes", make=0o755) as themes:
+                links = our_links(themes)
+                try:
+                    with Folder(own, "config", "gtk-4.0", make=0o755) as config:
+                        try:
+                            os.stat("gtk.css", dir_fd=config.fd, follow_symlinks=False)
+                        except FileNotFoundError:
+                            if not links:
+                                try:
+                                    put_sheet(config, app)
+                                except FileExistsError:
+                                    pass  # the person's, or the application's, came meanwhile
+                        ours = is_ours(config, app)
+                except OSError as e:
+                    # A link or a file of the person's in place of a folder: their stylesheet, with our themes. Anything else (a full disk) is no
+                    # choice of theirs: our links without a gtk.css would say for ever that they deleted it.
+                    if e.errno not in (errno.ENOTDIR, errno.ELOOP):
+                        raise
+                    ours = False
+                for name in set(links) - wanted:
+                    themes.drop(name)
+                for name in wanted:
+                    try:
+                        os.symlink(f"{MOUNT}/{name}", name, dir_fd=themes.fd)
+                    except FileExistsError:
+                        pass  # ours already, or the person's
+    wear(app, theme if ours else None)
+
+
+def wear(app, theme):
+    """$XDG_RUNTIME_DIR/app/<id>/grassfield-gtk4 leads to the theme of this accent, or is not there."""
+    to = theme and os.path.join(DATA, app, "data/themes", theme, "gtk-4.0")
+    try:
+        with Folder(RUN, "app", app, make=0o700 if to else None) as run:
+            at = run.link(LINK)
+            if to and at != to:
+                part = f".{LINK}.new"
+                run.drop(part)
+                os.symlink(to, part, dir_fd=run.fd)
+                os.rename(part, LINK, src_dir_fd=run.fd, dst_dir_fd=run.fd)
+            elif not to and at is not None:
+                run.drop(LINK)
+    except OSError:
+        pass  # no such folder, or the application put something of its own there
+
+
+def tidy(app):
+    """Remove the folders this program may have made in an application's, where nothing is in them."""
+    try:
+        with Folder(DATA, app) as own:
+            keep = 2 if "cache" in os.listdir(own.fd) else 0  # Flatpak makes cache, config and data as an application starts
+    except OSError:
+        return
+    prune(app, "config", "gtk-4.0", keep=keep)
+    prune(app, "data", "themes", keep=keep)
+
+
+def undress(app, forget=True):
+    """Take away what this program put in the folder of an application, and the folders that are empty without it. Unless `forget`, one
+    link stays where the person deleted our gtk.css."""
+    wear(app, None)
+    with Folder(DATA, app) as own:
+        try:
+            with Folder(own, "config", "gtk-4.0") as config:
+                sheet = is_ours(config, app)
+                refused = "gtk.css" not in os.listdir(config.fd)
+        except OSError as e:
+            sheet, refused = False, isinstance(e, FileNotFoundError)
+        try:
+            with Folder(own, "data", "themes") as themes:
+                links = our_links(themes)
+                for name in links[0 if forget or not refused else 1 :]:
+                    themes.drop(name)
+        except OSError:
+            links = []
+        if sheet:  # last: with our links and no gtk.css, an application would look like one whose file the person deleted
+            with Folder(own, "config", "gtk-4.0") as config:
+                config.drop("gtk.css")
+    if sheet or links:
+        tidy(app)
+
+
+# ---- all of them --------------------------------------------------------------------------------------------------------
+def each(apps, act):
+    """Do it for each one; return those that could not have it."""
+    failed = set()
+    for app in apps:
+        try:
+            act(app)
+        except OSError:
+            failed.add(app)  # a folder that is the person's link, a full disk, a folder that went: this application keeps its own look
+    return failed
+
+
+def state():
+    """What a later start would act on: the accent, the installed applications, the folders of the applications."""
+    try:
+        sheet = os.readlink(os.path.join(RUN, "grassfield-libadwaita/gtk.css"))
+    except OSError:
+        sheet = ""
+    times = []
+    for path in [os.path.join(root, ".changed") for root in installations()] + [DATA]:
+        try:
+            times.append(os.stat(path).st_mtime_ns)
+        except OSError:
+            times.append(0)
+    return sheet, times
+
+
+def alone():
+    """One run at a time: a lock on the runtime directory, which the applications do not see, held until this program ends."""
+    try:
+        fcntl.flock(os.open(RUN, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC), fcntl.LOCK_EX)
+    except OSError:
+        pass  # no session of this account is open, or the directory is the one of another account (su): no run of ours to wait for
+
+
+def place():
+    if os.environ.get("GRASSFIELD_SESSION") != "1":
+        return
+    wanted = {n for root in installations() for n in names(os.path.join(root, EXTENSION)) if n.startswith("Grassfield-")}
+    if not wanted:
+        return  # the package's themes are not in this Flatpak
+    if shutil.which("flatpak") and not os.path.lexists(OFF):
+        # There before the first application starts: the path unit's service may write in it, not make it (ReadWritePaths=).
+        each([DATA], lambda path: os.makedirs(path, 0o755, exist_ok=True))
+    failed = set()
+    for _ in range(20):
+        if os.path.lexists(OFF):
+            return  # also where `off` came while this runs: it waits for the lock, then takes everything away
+        before = state()
+        accent = re.search(r"/(Grassfield-[a-z]+)/gtk-4\.0/libadwaita\.css$", before[0])
+        gtk4_minor.cache_clear()
+        apps = dressable()
+        # (One that failed is for the next run: the folder it got and lost again would make this one go round for nothing.)
+        failed |= each(apps.keys() - failed, lambda app: dress(app, apps[app], accent and accent[1], wanted))
+        each(places() - set(apps), undress)
+        # A .path unit does not see what happens while the service it started runs: look again before leaving.
+        time.sleep(SETTLE)
+        if state() == before:
+            return
+
+
+def places():
+    """Every application that has a folder something of ours may be in."""
+    return {*names(DATA), *names(os.path.join(RUN, "app"))}
+
+
+def leave(forget=False):
+    each(places(), lambda app: undress(app, forget))
+
+
+def main():
+    verb = sys.argv[1] if len(sys.argv) == 2 else ""
+    if not HOME.startswith("/") or not RUN.startswith("/"):
+        return 0
+    if verb == "place":
+        alone()
+        place()
+    elif verb == "leave":
+        alone()
+        leave()
+    elif verb == "off":
+        os.makedirs(os.path.dirname(OFF), exist_ok=True)
+        open(OFF, "a").close()  # before the lock: a run under way sees it and ends
+        alone()
+        leave(forget=True)
+    elif verb == "on":
+        alone()
+        if os.path.lexists(OFF):
+            os.unlink(OFF)
+        place()
+    else:
+        print("usage: grassfield-flatpak-look place|leave|off|on", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
