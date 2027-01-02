@@ -4,11 +4,13 @@
 #   S  shapes: light, dark and both with Increase Contrast, at 1, 1.25 and 2: the sizes, radii, colours and positions of the buttons, check boxes, radio
 #      buttons, fields, sliders, dials, progress bars, scroll bars, selections, tabs and menus are those of ui/tokens/tokens.json, and each side is on a
 #      device pixel (tests/fixtures/qt-controls/measure.py). The control: Fusion, Qt's own style, fails the same measure. French at 1.25 draws the same
-#      controls; right to left, the box of a check box is at the right.
+#      controls; right to left, the box of a check box, the lines, the thumbs, the scroll bars and the names are on their side, and each thumb where it
+#      answers the pointer. A name on several lines is whole in its row. From the selection of a KDE colour scheme, each accent has its own line.
 #   L  live: what the portal announces while the application runs gives the same picture as an application started with it: dark, another accent, Increase
 #      Contrast, and back; Text Size makes the controls grow. With Reduce Motion a wait stands still, without it it moves.
 #   R  the keyboard's ring: control.focusOutline thick, control.focusGap outside the control, for the Tab key and not for the mouse, but round a field of
-#      text for both.
+#      text for both; the same in a panel that closes by itself, and back where it was opened from; inside a control the application paints, and on the
+#      current row of a tree. The access letters while Alt is held, in the window and its menu, as the screen shows them.
 #   C  which style: the session's is ours; the one the user names (QT_STYLE_OVERRIDE, -style) stays; outside the session it is not loaded; where it is not
 #      installed, or built for a later Qt, or not a plugin at all, the application has Fusion, ends well and says nothing about it.
 #   K  a KDE application that asks KDE for its style (tests/fixtures/kde-style-probe): ours by the kdeglobals of the session's configuration directory
@@ -99,7 +101,9 @@ declare -A portal=([light]="color-scheme=2" [dark]="color-scheme=1" [contrast]="
 # shellcheck disable=SC2016  # the scenes' own variables, here and below
 plain='"$app" "$dir" buttons fields ranges views groups menu'
 # shellcheck disable=SC2016
-mirrored='"$app" "$dir" --rtl buttons'
+mirrored='"$app" "$dir" --rtl buttons ranges views'
+# shellcheck disable=SC2016
+accents='"$app" "$dir" accents rows'
 # shellcheck disable=SC2016
 two='"$app" "$dir" buttons groups'
 live='start buttons groups
@@ -113,18 +117,53 @@ focus='start buttons fields
   act "tab push-on"; sleep 0.2; act "grab tab" "GRABBED tab"
   act "click push"; sleep 0.2; act "grab click" "GRABBED click"
   act "click edit-empty"; sleep 0.2; act "grab typed" "GRABBED typed"; finish'
+# The keys as the window system sends them, and what is then on the screen.
+letters='start window; act "screen rest" "GRABBED rest"
+  act "press Alt"; sleep 0.3; act "screen held" "GRABBED held"
+  act "press Alt+F"; sleep 0.4; act "screen open" "GRABBED open"
+  act "release Alt"; sleep 0.3; act "screen let" "GRABBED let"
+  act "press Alt"; sleep 0.3; act "screen again" "GRABBED again"
+  act "release Alt"; sleep 0.3; act "screen last" "GRABBED last"; finish'
+keys='start keys; act "click opener"; sleep 0.2; act "grab mouse" "GRABBED mouse"
+  act "key Tab"; sleep 0.2; act "grab own" "GRABBED own"
+  act "key Tab"; sleep 0.2; act "key Ctrl+Down"; sleep 0.2; act "grab down" "GRABBED down"
+  act "key Shift+Down"; sleep 0.2; act "grab chosen" "GRABBED chosen"
+  act "key Shift+Tab"; act "key Shift+Tab"; sleep 0.2; act "grab opener" "GRABBED opener"
+  act "click own"; sleep 0.2; act "grab clicked" "GRABBED clicked"; act "key Shift+Tab"
+  act "key Space"; sleep 0.4; act "key Tab"; sleep 0.2; act "grab push" "GRABBED push"
+  act "key Tab"; sleep 0.2; act "grab check" "GRABBED check"
+  act "key Tab"; act "key Space"; sleep 0.4; act "grab list" "GRABBED list"
+  act "key Escape"; sleep 0.4; act "grab back" "GRABBED back"
+  act "key Tab"; sleep 0.2; act "grab last" "GRABBED last"
+  act "key Escape"; sleep 0.4; act "grab closed" "GRABBED closed"; finish'
+# What a KDE colour scheme gives an application, for each accent in both appearances.
+python3 -I - "$root/ui/tools/gen-gtk-themes.py" >"$tmp/palettes" <<'PYTHON'
+import importlib.util
+import sys
+spec = importlib.util.spec_from_file_location("gen", sys.argv[1])
+gen = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gen)
+tokens = gen.load()
+for name in gen.accent_names(tokens):
+    for dark in (False, True):
+        p = gen.palette(tokens, name, dark)
+        print(f"{name}-{'dark' if dark else 'light'}", p["groundWindow"], p["ink"], p["selection"], p["selectionText"], p["selection"])
+PYTHON
 for scheme in light dark contrast contrast-dark; do
   for scale in 1 1.25 2; do slot; scene "S-$scheme-$scale" "${portal[$scheme]}" "$plain" QT_SCALE_FACTOR=$scale & done
 done
 slot; scene S-fusion "${portal[light]}" "$plain" QT_STYLE_OVERRIDE=Fusion &
 slot; scene S-french "${portal[light]}" "$plain --french" QT_SCALE_FACTOR=1.25 &
 slot; scene S-mirrored "${portal[light]}" "$mirrored" &
+slot; scene S-accents "${portal[light]}" "$accents" QT_CONTROLS_PALETTES="$tmp/palettes" &
 slot; scene L-blue "color-scheme=1 accent=709FFD" "$two" &
 slot; scene L-blue-contrast "color-scheme=1 accent=709FFD contrast=1" "$two" &
 slot; scene L "${portal[light]}" "$live" &
 slot; scene L-moving "${portal[light]}" "$wait" &
 slot; scene L-still "${portal[light]} reduced-motion=1" "$wait" &
 for scale in 1 1.25 2; do slot; scene "R-$scale" "${portal[light]}" "$focus" QT_SCALE_FACTOR=$scale & done
+for scale in 1 1.25 2; do slot; scene "R-keys-$scale" "${portal[dark]}" "$keys" QT_SCALE_FACTOR=$scale & done
+slot; scene R-letters "${portal[light]}" "$letters" &
 wait
 for scheme in light dark contrast contrast-dark; do
   for scale in 1 1.25 2; do
@@ -137,6 +176,8 @@ check "the measure tells Qt's own style from Grassfield's [$(grep -c '^FAIL' "$t
 out=$(measure light "$tmp/S-french" "$tmp/S-french/log"); rc=$?
 check "in French at 1.25 the controls keep their shapes [$(grep -m 1 '^FAIL' <<<"$out")]" test "$rc" = 0
 measure light "$tmp/S-mirrored" "$tmp/S-mirrored/log" mirrored || fail=1
+measure light "$tmp/S-accents" "$tmp/S-accents/log" accents || fail=1
+measure light "$tmp/S-accents" "$tmp/S-accents/log" rows || fail=1
 # The text of a control is whole while the control is no smaller than it asks to be.
 cat >"$tmp/small.py" <<'PYTHON'
 import sys
@@ -187,6 +228,47 @@ for scale in 1 1.25 2; do
     measure light "$d" "$d/$page.log" ring "$control" "$shown" || fail=1
   done
 done
+# One page of a scene with --stay, as a log of its own.
+only() { grep -hE "^(PAGE|AT) ($2) " "$1/app.log"; }
+for scale in 1 1.25 2; do
+  d=$tmp/R-keys-$scale
+  while read -r page mode control shown; do
+    only "$d" "$page" >"$d/one.log"
+    measure dark "$d" "$d/one.log" "$mode" "$control" "$shown" | sed "s/: dark /: $page, dark /" || fail=1
+  done <<'CASES'
+keys-mouse ring opener no
+keys-mouse inside own no
+keys-own inside own yes
+keys-down inside own no
+keys-down row columns:0 no
+keys-down row columns:1 yes
+keys-chosen row columns:1 no
+keys-chosen row columns:2 chosen
+keys-opener ring opener yes
+keys-clicked inside own no
+panel-push ring panel-push yes
+panel-check ring panel-push no
+panel-check ring panel-check yes
+panel-list ring panel-combo yes
+panel-back ring panel-check no
+panel-back ring panel-combo yes
+panel-last ring panel-combo no
+panel-last inside panel-own yes
+keys-closed ring opener yes
+CASES
+done
+# Alt shows the letters of the window and of its menu, and takes them back from both; with a menu open it closes it, as Qt has it.
+d=$tmp/R-letters
+while read -r from to control other; do
+  only "$d" "screen-$from|screen-$to" >"$d/one.log"
+  measure light "$d" "$d/one.log" changed "$control" "screen-$to" "$other" || fail=1
+done <<'CASES'
+rest held menubar yes
+open let menubar yes
+open let file yes
+let again menubar yes
+rest last menubar no
+CASES
 
 # --- C -------------------------------------------------------------------------------------------------------------------------
 # Plugins that cannot be used: one marked as built for the next minor release of Qt, and a file that is no plugin.

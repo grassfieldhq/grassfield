@@ -22,7 +22,8 @@ The GTK apps got the shapes of Grassfield.Ui's controls on the same day. Qt's an
    where it names none. The session's configuration, `/usr/share/grassfield/xdg-config`, which `env-grassfield` puts in `XDG_CONFIG_DIRS` in a Grassfield session only, gets a `kdeglobals` of one key: `[KDE] widgetStyle=grassfield`.
    It is a system default below the user's own files: a style chosen in an app's Settings menu, the user's `~/.config/kdeglobals`, `-style` and `QT_STYLE_OVERRIDE` all win. No file of the user's is written.
 5. **The focus ring is outside the control** (R-8.3), drawn by Qt's `QFocusFrame`, which exists for this: a widget of its own over the control and its surroundings, that takes no room, no click and no child event. The keyboard shows it, a click does not; a text field wears it whenever it is
-   typed in, as `TextField` does. Where there is no widget to follow (KDE's QML apps, whose controls are pictures this style paints), the ring hugs the inside of the control.
+   typed in, as `TextField` does. Where there is no widget to follow (KDE's QML apps, whose controls are pictures this style paints), the ring hugs the inside of the control; so it does in a control the application paints itself, which only asks the style for a focus
+   rectangle, and on the current row of a view.
    A dial wears it round its knob.
 6. **Only Qt's public API.** Qt promises binary compatibility within Qt 6 for it: unlike the platform theme, the style survives a minor release of Qt. It is still rebuilt with it, and Qt ignores a plugin made for a later Qt than the one that runs.
 

@@ -127,7 +127,7 @@ void GrassfieldStyle::drawMenuPanel(const QStyleOption *o, QPainter *p, const QW
     edge(p, r, radius, k.contrast ? grid.stroke(tokens::borderWidth) : grid.hairline(), k.contrast ? k.edge : k.separator);
 }
 
-void GrassfieldStyle::drawMenuBarItem(const QStyleOptionMenuItem *o, QPainter *p) const
+void GrassfieldStyle::drawMenuBarItem(const QStyleOptionMenuItem *o, QPainter *p, const QWidget *w) const
 {
     const Inks k = inksOf(o);
     const bool enabled = o->state.testFlag(State_Enabled);
@@ -136,7 +136,7 @@ void GrassfieldStyle::drawMenuBarItem(const QStyleOptionMenuItem *o, QPainter *p
         const QRectF r = Grid(p).sides(o->rect).adjusted(0, tokens::borderWidth, 0, -tokens::borderWidth);
         plate(p, r, tokens::radiusControl, o->state.testFlag(State_Sunken) ? k.pressed : k.hover);
     }
-    const int mnemonic = proxy()->styleHint(SH_UnderlineShortcut, o) ? Qt::TextShowMnemonic : Qt::TextHideMnemonic;
+    const int mnemonic = proxy()->styleHint(SH_UnderlineShortcut, o, w) ? Qt::TextShowMnemonic : Qt::TextHideMnemonic;
     if (!o->icon.isNull()) {
         o->icon.paint(p, alignedRect(o->direction, Qt::AlignCenter, {tokens::menuIcon, tokens::menuIcon}, o->rect));
         return;

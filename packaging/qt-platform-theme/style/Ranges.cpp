@@ -204,7 +204,7 @@ void GrassfieldStyle::drawScrollBar(const QStyleOptionSlider *o, QPainter *p) co
     const Inks k = inksOf(o);
     const Brush brush(p);
     const bool lying = horizontal(o), down = o->state.testFlag(State_Sunken) && o->activeSubControls.testFlag(SC_ScrollBarSlider);
-    const QRect thumb = scrollBarPart(o, SC_ScrollBarSlider);
+    const QRect thumb = visualRect(o->direction, o->rect, scrollBarPart(o, SC_ScrollBarSlider)); // where subControlRect says it is
     const QRectF r = Grid(p).centred(thumb, lying ? QSizeF(thumb.width(), tokens::thumbWidth) : QSizeF(tokens::thumbWidth, thumb.height()));
     plate(p, r, qMin(r.width(), r.height()) / 2, down ? k.thumbPressed : k.thumb);
 }

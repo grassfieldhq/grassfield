@@ -73,7 +73,7 @@ private:
     void followWait(QObject *bar) const;
     // Menus.cpp
     void drawMenuItem(const QStyleOptionMenuItem *o, QPainter *p, const QWidget *w) const;
-    void drawMenuBarItem(const QStyleOptionMenuItem *o, QPainter *p) const;
+    void drawMenuBarItem(const QStyleOptionMenuItem *o, QPainter *p, const QWidget *w) const;
     void drawMenuPanel(const QStyleOption *o, QPainter *p, const QWidget *w) const;
     QSize menuItemSize(const QStyleOptionMenuItem *o, const QSize &size, const QWidget *w) const;
     // Tabs.cpp
@@ -87,7 +87,6 @@ private:
     void drawGroupTitle(const QStyleOptionComplex *o, QPainter *p, const QWidget *w) const;
     void showShortcuts(QWidget *window, bool shown);
     void drawDivider(const QStyleOption *o, QPainter *p, bool upright) const;
-    void drawFocusRect(const QStyleOption *o, QPainter *p, const QWidget *w) const;
     // FocusRing.cpp: the ring round the control that has the keyboard.
     struct Shape {
         QRect rect;
@@ -96,6 +95,10 @@ private:
     Shape focusShape(const QWidget *w) const;
     void focusIn(QWidget *w, Qt::FocusReason reason);
     void focusOut(Qt::FocusReason reason);
+    void leave();   // no control shows the keyboard
+    void unframe(); // no ring round a control
+    bool showsInside(const QWidget *w) const;
+    void drawFocusRect(const QStyleOption *o, QPainter *p, const QWidget *w) const;
     QRegion focusMask(const QWidget *frame) const;
     void drawFocusFrame(const QStyleOption *o, QPainter *p, const QWidget *w) const;
 
@@ -108,7 +111,8 @@ private:
     mutable QBasicTimer m_waitTimer;
     mutable QElapsedTimer m_waitClock;
     QPointer<QFocusFrame> m_ring;
-    QPointer<QWidget> m_ringBefore; // what wore the ring when its window or a menu took the keyboard
+    QPointer<QWidget> m_keyboardAt; // the control that shows the keyboard, with that ring or inside itself
+    QPointer<QWidget> m_ringBefore; // what it was when its window lost the keyboard, or a menu or a panel took it
     QList<QMetaObject::Connection> m_ringMoves;
     bool m_altHeld = false;
 };

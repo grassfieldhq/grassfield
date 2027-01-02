@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Measure the controls of tests/fixtures/qt-controls in the pictures it takes of itself, for tests/integration/qt_controls.sh.
 
-    measure.py GENERATOR light|dark|contrast|contrast-dark DIR LOG [all|ring CONTROL SHOWN|mirrored]     PASS/FAIL lines; exit 1 on a FAIL
+    measure.py GENERATOR light|dark|contrast|contrast-dark DIR LOG [MODE]     PASS/FAIL lines; exit 1 on a FAIL
+
+MODE: all, the default; ring CONTROL yes|no, the keyboard's ring outside a control, inside CONTROL yes|no, one in it, row CONTROL yes|no|chosen, one in a
+row of a view; mirrored, the pages of a right-to-left application; rows, the heights of wrapped rows; accents, the page of that name; changed CONTROL
+PAGE yes|no, whether a control is another picture there than in the log's first page.
 
 GENERATOR is ui/tools/gen-gtk-themes.py: the colours are those of the GTK themes, the sizes those of ui/tokens/tokens.json. A control's plate is where
 its sides are: the pixel inside each is the plate's colour and the one outside the ground's, so a side between two pixels (a blur at 1.25) fails
@@ -37,7 +41,7 @@ def level(token):
     return token["increaseContrast"] if more and "increaseContrast" in token else value(token)
 
 
-ground, ink, selection, line = (rgb(palette[k]) for k in ("groundWindow", "ink", "selection", "accentLine"))
+ground, ink, selection, selected, line = (rgb(palette[k]) for k in ("groundWindow", "ink", "selection", "selectionText", "accentLine"))
 card, accent, white = rgb(value(appearance["groupFill"])), rgb(palette["focus"]), (255, 255, 255)
 part = value(material["fillOpacity" if dark else "fillOpacityLight"])
 fill = over(ground, rgb(value(appearance["fill"])), part)
@@ -64,12 +68,16 @@ def far(a, b):
     return max(abs(x - y) for x, y in zip(a, b))
 
 
-scales, places, pictures = {}, {}, {}
+scales, places, parts, wraps, pictures = {}, {}, {}, [], {}
 for words in (text.split() for text in open(log)):
     if words[:1] == ["PAGE"]:
         scales[words[1]] = float(words[2])
     elif words[:1] == ["AT"]:
         places[words[1], words[2]] = tuple(map(int, words[3:]))
+    elif words[:1] == ["PART"]:
+        parts[words[1], words[2]] = tuple(map(int, words[3:]))
+    elif words[:1] == ["WRAP"]:
+        wraps.append((words[2], int(words[3]), float(words[4]), int(words[5])))
 
 
 def picture(page):
@@ -216,6 +224,19 @@ def ranges():
     thumb = over(ground, ink, control["scrollbarPressedOpacity" if more else "scrollbarThumbOpacity"])
     shape("the thumb of a scroll bar", page, "scroll", thumb, (control["scrollbarWidth"], 0), 12)
     shape("one that lies", page, "scroll-across", thumb, (0, control["scrollbarWidth"]), 12)
+    answering()
+
+
+def answering(mirrored=False):
+    """What is drawn is where it answers the pointer: the thumb of a scroll bar, and the knob of a slider, where its line ends."""
+    page, thumb = "ranges", over(ground, ink, control["scrollbarPressedOpacity" if more else "scrollbarThumbOpacity"])
+    for name, axis in (("scroll", 1), ("scroll-across", 0)):
+        drawn, part = found(page, name, thumb, 12), parts[page, name]
+        check(f"the thumb of {name} is where it answers the pointer", near(drawn[axis], part[axis], 0.5) and near(drawn[axis + 2], part[axis + 2], 1),
+              f"{drawn[axis]:g} to {drawn[axis] + drawn[axis + 2]:g}, answers from {part[axis]} to {part[axis] + part[axis + 2]}")
+    x, _, w, _ = found(page, "slider", line, 8)
+    end, part = x if mirrored else x + w, parts[page, "slider"]
+    check("the line of a slider ends at its knob", part[0] - 2 <= end <= part[0] + part[2] + 2, f"at {end:g}, the knob from {part[0]} to {part[0] + part[2]}")
 
 
 def views():
@@ -273,17 +294,84 @@ def ring(name, shown):
     check(f"{name}: {'the ring, ' + str(control['focusOutline']) + ' px thick and ' + str(control['focusGap']) + ' px away' if shown else 'no ring'}", row == want, "".join("#" if r else "." for r in row))
 
 
+def along(page, name, inset=0):
+    """The pixels from the left side of a control to its right side, in the middle of its height."""
+    p, (left, top, right, bottom) = picture(page), sides(page, name)
+    return [p.at(x, (top + bottom) // 2) for x in range(left + inset, right - inset)]
+
+
+def inside(name, want):
+    """A ring of control.focusOutline inside a control: one of the application's own, or a row of a view (the row chosen has the ring on its plate)."""
+    page = next(p for p, n in places if n == name)
+    wide = max(1, whole(control["focusOutline"] * scales[page]))
+    row = along(page, name)
+    colour = selected if want == "chosen" else accent
+    ends = [[far(c, colour) <= 3 for c in side[:wide + 2]] for side in (row, row[::-1])]
+    full = [True] * wide + [False] * 2
+    good = (ends == [full, full]) == (want != "no")
+    check(f"{name}: {'no ring inside' if want == 'no' else 'a ring inside, ' + str(control['focusOutline']) + ' px thick'}{' on its plate' if want == 'chosen' else ''}",
+          good, " ".join("".join("#" if r else "." for r in side) for side in ends))
+
+
+def changed(name, other, want):
+    first = next(iter(scales))
+    a, b, (left, top, right, bottom) = picture(first), picture(other), sides(other, name)
+    count = sum(a.at(x, y) != b.at(x, y) for y in range(top, bottom) for x in range(left, right))
+    check(f"{name}, from {first} to {other}: {'another picture' if want else 'the same picture'}", (count > 0) == want, f"{count} pixels")
+
+
+def rows():
+    for view in sorted({w[0] for w in wraps}):
+        here = [w for w in wraps if w[0] == view]
+        cut = [f"row {n} needs {need:g} px, has {have}" for _, n, need, have in here if need > have]
+        tall = len({round(need) for _, _, need, _ in here})
+        check(f"{view}: each of {len(here)} names on one line or more is whole", not cut and len(here) > 8 and tall > 1, "; ".join(cut[:3]) or f"{tall} heights")
+
+
+def accents():
+    """A KDE application has the selection for an accent: the horizon line with it is that of the accent, in its appearance."""
+    for _, name in [key for key in places if key[1].endswith(("-light", "-dark"))]:
+        accent_name, appearance_name = name.split("-")
+        p = gen.palette(tokens, accent_name, appearance_name == "dark")
+        want, under = rgb(p["accentLine"]), rgb(p["groundWindow"])
+        # Across the line, where the bar is full.
+        left, top, _, bottom = sides("accents", name)
+        drawn = max((picture("accents").at(left + 40, y) for y in range(top, bottom)), key=lambda c: far(c, under))
+        ratio = gen.contrast("#%02X%02X%02X" % drawn, p["groundWindow"])
+        check(f"{name}, from its selection: its own line, at 3:1", far(drawn, want) <= 2 and ratio >= 3, f"{drawn}, not {want}: {ratio:.2f}" if far(drawn, want) > 2 else f"{ratio:.2f}")
+
+
 def mirrored():
-    page, size = "buttons", control["checkBoxSize"]
-    w = places[page, "check-on"][2]
-    x, _, got, _ = found(page, "check-on", selection, 20)
-    check("right to left, the box of a check box is at the right", near(x + got, w) and near(got, size), f"{x:g} to {x + got:g} of {w}")
+    size = control["checkBoxSize"]
+    if ("buttons", "check-on") in places:
+        w = places["buttons", "check-on"][2]
+        x, _, got, _ = found("buttons", "check-on", selection, 20)
+        check("right to left, the box of a check box is at the right", near(x + got, w) and near(got, size), f"{x:g} to {x + got:g} of {w}")
+    if ("ranges", "slider") in places:
+        for what, name in (("a slider", "slider"), ("a progress bar", "progress"), ("one with its number", "progress-text")):
+            x, _, got, _ = found("ranges", name, line, 8)
+            w = places["ranges", name][2]
+            check(f"right to left, the line of {what} begins at the right", near(x + got, w, 1) and x > 8, f"{x:g} to {x + got:g} of {w}")
+        answering(mirrored=True)
+    if ("views", "list") in places:
+        thumb = over(ground, ink, control["scrollbarThumbOpacity"])
+        x, _, got, _ = found("views", "list", thumb, 12, inside=14)
+        check("right to left, the scroll bar of a list is at the left", got > 2, f"{x:g} to {x + got:g}")
+        for what, name in (("a list", "list"), ("a tree", "tree")):
+            w = places["views", name][2]
+            x, _, got, _ = found("views", name, ink, 40)
+            # A tree has its branches before them, and a symbol.
+            check(f"right to left, the names of {what} are at the right", x + got > w - (16 if name == "list" else 56), f"up to {x + got:g} of {w}")
 
 
 if mode[:1] == ["ring"]:
     ring(mode[1], mode[2] == "yes")
-elif mode[:1] == ["mirrored"]:
-    mirrored()
+elif mode[:1] == ["inside"] or mode[:1] == ["row"]:
+    inside(mode[1], mode[2])
+elif mode[:1] == ["changed"]:
+    changed(mode[1], mode[2], mode[3] == "yes")
+elif mode[:1] in (["mirrored"], ["rows"], ["accents"]):
+    {"mirrored": mirrored, "rows": rows, "accents": accents}[mode[0]]()
 else:
     for page in (buttons, fields, ranges, views, groups, menu):
         page()

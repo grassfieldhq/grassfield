@@ -262,7 +262,7 @@ void GrassfieldStyle::drawControl(ControlElement element, const QStyleOption *o,
     }
     case CE_MenuBarItem:
         if (const auto *item = qstyleoption_cast<const QStyleOptionMenuItem *>(o))
-            return drawMenuBarItem(item, p);
+            return drawMenuBarItem(item, p, w);
         break;
     case CE_TabBarTabShape:
         if (const auto *tab = qstyleoption_cast<const QStyleOptionTab *>(o))
@@ -414,28 +414,6 @@ void GrassfieldStyle::drawDivider(const QStyleOption *o, QPainter *p, bool uprig
         p->fillRect(r, o->state.testFlag(State_Sunken) ? k.pressed : k.hover);
     const QPointF c = r.center();
     p->fillRect(grid.box(upright ? QRectF(c.x() - thin / 2, r.y(), thin, r.height()) : QRectF(r.x(), c.y() - thin / 2, r.width(), thin)), k.separator);
-}
-
-// The row the keyboard is on, in a view whose focus no ring outside shows: where it is not the chosen row, which says it already. Every other
-// control has the ring of QFocusFrame, or draws it itself when it has no widget.
-void GrassfieldStyle::drawFocusRect(const QStyleOption *o, QPainter *p, const QWidget *w) const
-{
-    const auto *view = qobject_cast<const QAbstractItemView *>(w);
-    if (w != nullptr && (view == nullptr || !w->window()->testAttribute(Qt::WA_KeyboardFocusChange)))
-        return;
-    if (w == nullptr && !keyboardHere(o))
-        return;
-    const auto *focus = qstyleoption_cast<const QStyleOptionFocusRect *>(o);
-    const Inks k = inksOf(o);
-    const bool onPlate = focus != nullptr && focus->backgroundColor.rgb() == k.selection.rgb();
-    if (view != nullptr && o->state.testFlag(State_Selected)) {
-        // One row chosen: its plate is where the keyboard is. Among several, the ring says which.
-        const QItemSelection chosen = view->selectionModel() != nullptr ? view->selectionModel()->selection() : QItemSelection();
-        if (chosen.size() == 1 && chosen.first().height() == 1)
-            return;
-    }
-    const Brush brush(p);
-    innerRing(p, Grid(p).sides(o->rect), view != nullptr ? tokens::radiusRow : tokens::radiusControl, onPlate ? k.selectionText : k.ring);
 }
 
 QRect GrassfieldStyle::subElementRect(SubElement element, const QStyleOption *o, const QWidget *w) const
@@ -639,8 +617,17 @@ QSize GrassfieldStyle::sizeFromContents(ContentsType type, const QStyleOption *o
         return section;
     }
     case CT_ItemViewItem: {
-        const QSize item = QProxyStyle::sizeFromContents(type, o, size, w);
-        return {item.width() + 2 * tokens::gap, qMax(item.height(), tokens::rowHeight)};
+        // The lines of a name that wraps have the room subElementRect gives them, clear of the round ends.
+        const int ends = 2 * tokens::gap;
+        QSize item;
+        if (const auto *view = qstyleoption_cast<const QStyleOptionViewItem *>(o); view != nullptr && view->rect.isValid()) {
+            QStyleOptionViewItem inside(*view);
+            inside.rect.setWidth(qMax(1, view->rect.width() - ends));
+            item = QProxyStyle::sizeFromContents(type, &inside, size, w);
+        } else {
+            item = QProxyStyle::sizeFromContents(type, o, size, w);
+        }
+        return {item.width() + ends, qMax(item.height(), tokens::rowHeight)};
     }
     case CT_GroupBox: {
         QSize group = QProxyStyle::sizeFromContents(type, o, size, w);
@@ -736,8 +723,8 @@ int GrassfieldStyle::styleHint(StyleHint hint, const QStyleOption *o, const QWid
             return !mask->region.isEmpty();
         }
         return 0;
-    // The underlined letters show while Alt is held, as in the other apps of the session.
-    case SH_UnderlineShortcut: return w != nullptr && m_altHeld;
+    // The underlined letters show while Alt is held, as in the other apps of the session: in the window the key goes to and its menus, no other's.
+    case SH_UnderlineShortcut: return m_altHeld && w != nullptr && w->isActiveWindow();
     // Grassfield's buttons are words.
     case SH_DialogButtonBox_ButtonsHaveIcons: return 0;
     // The list of a combo box is a menu: its panel is drawn with PE_PanelMenu. One under a field has the same panel, drawn as its frame.
@@ -882,10 +869,17 @@ void GrassfieldStyle::showShortcuts(QWidget *window, bool shown)
     if (shown == m_altHeld)
         return;
     m_altHeld = shown;
-    const QList<QWidget *> inside = window->findChildren<QWidget *>();
-    for (QWidget *w : inside) {
-        if (w->isVisible())
-            w->update();
+    // The window the event came to, which may be a menu, and the others that show letters: the one that is active, and every menu that is open.
+    const QWidgetList windows = QApplication::topLevelWidgets();
+    for (QWidget *top : windows) {
+        if (!top->isVisible() || (top != window && !top->isActiveWindow()))
+            continue;
+        top->update();
+        const QList<QWidget *> inside = top->findChildren<QWidget *>();
+        for (QWidget *w : inside) {
+            if (w->isVisible() && w->window() == top)
+                w->update();
+        }
     }
 }
 
