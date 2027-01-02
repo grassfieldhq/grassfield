@@ -23,7 +23,7 @@
 #                Notification Center, menu bar menu, Overview, Dock menu); the capture of GF-REF (probe, twin, banners)
 #                holds no marker and no green pixel (the twin is unprotected window content), WAYLAND-1 shows neither
 #                when it gives a frame; Hyprland reports LOCK on every monitor
-#   display-off  D-4: with `idle devDisplayOff 4` set before the lock, the shell turns the displays off after 4 s
+#   display-off  D-4: with `idle devDisplayOff 4` set here, once the lock screen was captured (dark displays show nothing), the shell turns the displays off after 4 s
 #                without input (idle status displayOff, Hyprland dpmsStatus) and on again on pointer motion; dark again,
 #                then `idle devSleep after` (the after-resume path) lights them without input, still locked, and they go
 #                dark again 4 s later; a `devSleep before` right after a resume keeps them dark; the next resume lights them
@@ -94,6 +94,8 @@ ipc() {
   case $1 in lock | idle | security) where="$sec_qml" ;; esac
   nested timeout -k 2 $((5 * slow)) qs ipc -p "$where" call "$@" 2>/dev/null
 }
+# The same for what the shell shows, with what qs says of a call it could not make.
+ipc_said() { nested timeout -k 2 $((5 * slow)) qs ipc -p "$ui_dir" call "$@" 2>&1; }
 pointer() { timeout -k 2 $((20 * slow)) "$root/scripts/dev/pointer.sh" output "$@" >/dev/null 2>&1; }
 pass() { echo "PASS $*"; }
 fail() { echo "FAIL $*"; status=1; }
@@ -477,7 +479,6 @@ step_control() {
 
 step_lock() {
   local answer s
-  echo "idle devDisplayOff 4 -> $(ipc idle devDisplayOff 4)"
   answer=$(ipc lock lid)
   echo "lock lid -> $answer"
   [[ $answer == ok ]] && pass "lock: the lid locks with no external display (nested outputs)" || fail "lock: lock lid answered '$answer'"
@@ -490,16 +491,23 @@ step_privacy() {
   local m g cerr output proven=1
   fixture_proven || proven=0
   # asked <what> <command...>: a request that never got there puts nothing on the screen, so "0 marker px" would prove nothing.
-  asked() { local what=$1 rc=0; shift; "$@" >/dev/null || rc=$?; ((rc == 0)) || fail "privacy: $what was not asked (exit $rc): the capture below does not cover it"; }
+  # `qs ipc` ends with 0 for a target or a function the shell does not have too, and says so in these words (sheets_process.sh).
+  asked() {
+    local what=$1 rc=0 said
+    shift
+    said=$("$@") || rc=$?
+    [[ $rc == 0 && $said != *"Target not found."* && $said != *"Function not found."* ]] \
+      || fail "privacy: $what was not asked (exit $rc${said:+, '$said'}): the capture below does not cover it"
+  }
   asked "a notification" notify -i "$marker" -h "string:image-path:$marker" "L4 privacy while locked" "token-$RANDOM"
   asked "a critical notification" notify -u critical -i "$marker" -h "string:image-path:$marker" "L4 privacy critical" "token-$RANDOM"
   # Every surface IPC can open (dev hooks and actions alike): none may show over the lock.
-  asked "Search" ipc search open privacy
-  asked "Apps" ipc apps open
-  asked "the notification center" ipc notifications toggleCenter
-  asked "a menu of the menu bar" ipc menubar open system ""
-  asked "the overview" ipc overview open
-  asked "a menu of the Dock" ipc dock menu 0 ""
+  asked "Search" ipc_said search open privacy
+  asked "Apps" ipc_said apps open
+  asked "the notification center" ipc_said notifications toggleCenter
+  asked "a menu of the menu bar" ipc_said menubar open system ""
+  asked "the overview" ipc_said overview open
+  asked "a menu of the Dock" ipc_said dock menu 0 ""
   sleep $((2 * slow)) # the time one of them would take to be drawn
   # GF-REF carries the probe, the twin and the banners: fully fail-closed. WAYLAND-1 carries none of them, so its 0 px
   # proves nothing: any marker or green pixel on it FAILs, no frame is NOT VERIFIED (exit status unchanged), and its
@@ -515,6 +523,10 @@ step_privacy() {
       continue
     fi
     echo "privacy capture $output: magenta $m, green $g ($work/privacy-$output.png)"
+    if [[ $output == "$out" && $(ipc idle status | jq -r '.displayOff' 2>/dev/null) != false ]]; then
+      fail "privacy: $output: the displays were off, or the shell did not say: a dark capture proves nothing"
+      continue
+    fi
     if [[ $output != "$out" ]]; then
       if ((m != 0 || g != 0)); then
         fail "privacy: $output: $m marker px and $g green px on the lock screen (notification or window content visible, L4)"
@@ -549,6 +561,7 @@ dpms_all() { # <true|false>: every monitor's dpmsStatus
 
 step_display_off() {
   local st off=""
+  echo "idle devDisplayOff 4 -> $(ipc idle devDisplayOff 4)"
   for _ in $(seq 1 40); do
     st=$(ipc idle status)
     [[ $(jq -r '.displayOff' <<<"$st" 2>/dev/null) == true ]] && { off=1; break; }
