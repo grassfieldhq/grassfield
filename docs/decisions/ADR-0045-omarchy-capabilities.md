@@ -276,6 +276,7 @@ Grassfield has since ADR-0034. Corrected with this ADR.
 ### OC-15 Deferred to M6 (Grassfield OS, owner go/no-go)
 - "Erase All Content and Settings…" (Omarchy's `omarchy-system-factory-reset`, which needs the `@factory` snapshot that only the
   Omarchy Quattro installer takes) and a first-run assistant (`omarchy-provision-first-run`) belong to the ISO. Not built now.
+- Amendment 2027-01-02: the image is the 1.0 (owner decision Q-201, ADR-0133, lot 15). The assistant comes with it; the reset is tried on it, by Omarchy's command.
 
 ## Consequences
 - New Settings rows and panes; a new shell surface (capture toolbar), panel (Emoji & Symbols), widget (Weather) and menu bar

@@ -44,6 +44,7 @@
 - **Décision du propriétaire du 31 décembre 2026 (§ 13, Q-192, Q-195)** : José a un visage, qui bouge quand il se passe quelque chose, et sa propre page dans Réglages (§ 6.1, § 6.15, ADR-0128).
 - **Décision du propriétaire du 2 janvier 2027 (§ 13, Q-196)** : les apps GTK, Qt, KDE et Flatpak prennent les formes de Grassfield, avant la 1.0 (ADR-0129, ADR-0130).
 - **Décision du propriétaire du 2 janvier 2027 (§ 13, Q-197)** : des collines réalistes, par défaut partout, à la place du dessin (§ 9, ADR-0131).
+- **Décisions du propriétaire du 2 janvier 2027 (§ 13, Q-201 et Q-202)** : la 1.0 est une image à installer, Grassfield OS, construite sur Omarchy, sans ses doublons (§ 6.10, § 10, § 12, lot 15, ADR-0133). Elles remplacent Q-161.
 - **Décision du propriétaire du 31 décembre 2026 (§ 13, Q-188)** : quitter une app qui a plusieurs fenêtres le demande d'abord (§ 7, R-7.8), avant la 1.0.
 - **30 décembre 2026** : les clés d'accès dans les navigateurs (§ 6.21, ADR-0117), une des neuf idées de Q-174.
 - **30 décembre 2026** : les mots de passe d'un appareil à l'autre, par un fichier KeePass que la personne choisit (§ 6.20, R-6.20.7, ADR-0120), demandés avec Q-174.
@@ -404,7 +405,7 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 *Change* : le champ de recherche est dans le panneau, pas dans une capsule séparée au-dessus (ADR-0024). Le titre « Apps » est un titre de page (R-5.3.2).
 
 ### 6.10 Premier démarrage
-L'assistant relève de l'ISO (ADR-0045). La maquette en sept étapes sert de référence à ce travail ; elle n'est pas requise pour la 1.0 du shell.
+L'assistant fait partie de l'image (Q-201, lot 15, ADR-0133), donc de la 1.0. L'installateur demande la langue, le clavier, le compte et le disque ; l'assistant s'ouvre à la première session et n'en redemande rien. La maquette en sept étapes sert de référence ; son ADR dit lesquelles restent.
 
 ### 6.11 Quoi de neuf
 Après une mise à jour, une fenêtre présente les notes signées de `grassfield-notes.json` (ADR-0033), sous la forme d'une alerte (design-system § 12.17) : le symbole, le titre en gras, la version, trois nouveautés, « Continuer ». Si les notes sont absentes ou invalides, elle ne s'affiche pas.
@@ -672,7 +673,8 @@ Décisions Q-131 à Q-139, ADR-0103.
 
 **Contraintes**
 - Construit pour Omarchy 4 : Hyprland 0.56.x ou 0.57.x (configuration en Lua), Quickshell 0.3.x, Qt 6.11.
-- Session séparée : rien n'est modifié dans Omarchy, qui reste choisissable à la connexion. Seule exception : l'option « Accorder l'apparence », désactivée par défaut et expliquée dans Réglages, applique le thème et le fond de Grassfield à la session Omarchy quand la personne la choisit (Q-29).
+- La 1.0 est une image à installer, Grassfield OS, sur une base Omarchy que l'on ne modifie pas (Q-201, ADR-0133). Elle ne propose pas la session Omarchy.
+- Sur un Omarchy existant, session séparée : rien n'est modifié dans Omarchy, qui reste choisissable à la connexion. Seule exception : l'option « Accorder l'apparence », désactivée par défaut et expliquée dans Réglages, applique le thème et le fond de Grassfield à la session Omarchy quand la personne la choisit (Q-29).
 - Plugin compositeur optionnel, avec un mode réduit annoncé.
 - Performance : tests P1 (CPU au repos), P2 (mémoire), P3 (images à l'heure), inchangés ; P5 (du lancement du shell à la barre de menus et au Dock utilisables). Seuils de P5 : 4 s sur secteur, 6 s sur batterie en économie d'énergie ; le temps total depuis l'ouverture de session reste affiché (OD-1, Q-166 ; ADR-0006). Du clic à l'affichage : 95 % des ouvertures d'Apps et de la recherche en 300 ms, sur secteur comme sur batterie (Q-166).
 - Code maintenable et documenté. Les ADR existantes sont respectées, **sauf les points remplacés par l'ADR-0068**. Les règles de travail sont dans `CLAUDE.md`.
@@ -685,9 +687,8 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **Pour la 1.0** :
   - le contrôle parental (décision Q-15 : après la 1.0) ;
   - les widgets tiers ;
-  - l'assistant de premier démarrage dans le shell (il relève de l'ISO) ;
-  - l'ISO, l'installateur, le SDK et les extensions (décision Q-161 : après la 1.0) ;
-  - l'indépendance vis-à-vis d'Omarchy : une étude de coût d'abord, aucun code avant la réponse du propriétaire (décision Q-162) ;
+  - le SDK et les extensions (décision Q-161 : après la 1.0) ; l'image, son installateur et son assistant y entrent (Q-201) ;
+  - l'indépendance vis-à-vis d'Omarchy (décisions Q-162 et Q-201) : après la 1.0, une étude de coût d'abord, aucun code avant la réponse du propriétaire ;
   - cinq outils sans place ici (décision Q-75) : un éditeur de registre, un éditeur du fichier hosts, un éditeur de variables d'environnement, les suggestions de paquets dans le terminal, le partage du clavier et de la souris entre ordinateurs. Le lot C6 de Connect (§ 6.16, ADR-0103) apporte ce dernier depuis, éteint d'origine et permis appareil par appareil : *à confirmer par le propriétaire*.
 
 ---
@@ -749,10 +750,11 @@ La 1.0 publique attend la fin du changement de direction, les dispositions et ou
 | 12 | Clavier (R-6.14.11, R-6.14.12 ; revue R12) | `apps/settings/`, `config/hypr/`, `shell/` |
 | 13 | Demander, Dire et Agir (§ 6.15, ADR-0094), une pull request par tranche (26) :<br>• 1. Demander avec Ollama ;<br>• 2. Dire, voir, annuler ;<br>• 3. Pourquoi ;<br>• 4. un texte ou une zone de l'écran ;<br>• 5. garder et retrouver ;<br>• 6. les menus des apps ;<br>• 7. les agents, avec accord ;<br>• 8. Demander avec Claude Code puis Codex, sans attendre l'avis juridique (Q-140).<br>Revue de sécurité (R12) pour les tranches marquées dans l'ADR. Une tranche qui rate son seuil ou sa revue est retirée, la 1.0 n'attend pas (Q-82) | `shell/search/`, `shell/platform/`, `packaging/bin/`, `apps/settings/`, `docs/specs/security.md` |
 | 14 | José (§ 6.15, Q-178 à Q-187, ADR-0123), une pull request par étape de `docs/release/jose-plan.md` : le socle, le panneau, le texte sélectionné et la voix, les apps, les actions, les déclencheurs, la réponse à voix haute, les affaires de la personne. Un ADR et la revue R12 avant le code de chaque étape qui envoie ou lit quelque chose de nouveau. Une étape qui rate est laissée de côté (Q-82), sauf les trois de Q-187 | `shell/`, `apps/`, `packaging/bin/`, `docs/specs/` |
+| 15 | L'image Grassfield OS (Q-201, Q-202, ADR-0133), d'après `docs/release/image-plan.md` : la liste des apps, le dépôt de l'image, la session unique, les mots, l'installateur, l'assistant de premier démarrage (§ 6.10), les licences, la distribution, les essais en machine virtuelle puis sur de vrais ordinateurs. Revue R12 pour l'installateur, la connexion, la signature et les mises à jour. L'indépendance vis-à-vis d'Omarchy n'en fait pas partie | `grassfieldhq/grassfield-iso`, `packaging/`, `apps/store/`, `apps/settings/`, `translations/` |
 
-D1b n'attend pas les lots 8 à 14 : ses captures (bureau, fenêtre d'app, Vue d'ensemble) ne montrent aucune de ces surfaces. Il est repassé seulement si l'un de ces lots en change une. La revue juridique D1c reçoit un complément pour le bandeau, les zones et l'éditeur.
+D1b n'attend pas les lots 8 à 15 : ses captures (bureau, fenêtre d'app, Vue d'ensemble) ne montrent aucune de ces surfaces. Il est repassé seulement si l'un de ces lots en change une. La revue juridique D1c reçoit un complément pour le bandeau, les zones et l'éditeur.
 
-**Après les lots : la preuve.** Les lots 0 à 13 sont dans `main` depuis la rc16 ; le lot 14, José, est à faire (Q-180). Hors de ce lot, aucune fonctionnalité nouvelle jusqu'à la 1.0 (Q-163) : on corrige, on mesure, on teste, on documente ou on retire. L'ordre du travail et ce qui prouve chaque étape sont dans `docs/release/1.0-plan.md`.
+**Après les lots : la preuve.** Les lots 0 à 13 sont dans `main` depuis la rc16 ; le lot 14, José, a son plan (Q-180), et le lot 15, l'image, aussi (Q-201). Hors de ces deux lots, aucune fonctionnalité nouvelle jusqu'à la 1.0 (Q-163) : on corrige, on mesure, on teste, on documente ou on retire. L'ordre du travail et ce qui prouve chaque étape sont dans `docs/release/1.0-plan.md`.
 
 ---
 
@@ -920,7 +922,7 @@ D1b n'attend pas les lots 8 à 14 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-158 | 27 déc. | Le service de mots de passe pour KIO | **Gardé tel quel** ; `THIRD_PARTY.md` dit d'après quoi il a été écrit. |
 | Q-159 | 27 déc. | Les textes publics | Grassfield ne se présente **plus comme une copie de macOS**. La part de l'IA et l'absence d'affiliation avec les marques citées sont dites. Les données personnelles du propriétaire quittent les fichiers actuels ; l'historique n'est pas réécrit. |
 | Q-160 | 27 déc. | Contributions et règlements | La règle actuelle de contribution est gardée, sans signature. **Aucune note de position** sur les lois sur l'âge, le CRA, l'IA ou les brevets. Les anciennes captures du site restent jusqu'aux nouvelles. |
-| Q-161 | 28 déc. | Ce qu'est la 1.0 | **Grassfield Desktop sur Omarchy**, lots 0 à 13 (§ 12). L'ISO, l'installateur, le SDK et les extensions viennent après. |
+| Q-161 | 28 déc. | Ce qu'est la 1.0 | **Grassfield Desktop sur Omarchy**, lots 0 à 13 (§ 12). L'ISO, l'installateur, le SDK et les extensions viennent après. *Remplacée par Q-201, sauf pour le SDK et les extensions.* |
 | Q-162 | 28 déc. | Sortir d'Omarchy | **Une étude de coût d'abord**, dans un ADR que le propriétaire accepte ou refuse. Aucun code avant sa réponse ; d'ici là, § 10 ne change pas. |
 | Q-163 | 28 déc. | Les nouveautés | **Aucune fonctionnalité nouvelle avant la 1.0.** Corriger, mesurer, tester, documenter et retirer restent permis ; une idée est notée pour après (`docs/release/1.0-plan.md`). |
 | Q-164 | 28 déc. | La fluidité sur batterie | **Le système est aussi fluide sur batterie que sur secteur**, le mode économie d'énergie compris : c'est un choix de la personne, il ne doit rien bloquer. Rien de Grassfield n'attend une limite de processeur, ne démarre un programme au moment du clic, ni ne redessine quand rien ne bouge (ADR-0006, modification du 28 décembre). |
@@ -958,6 +960,8 @@ D1b n'attend pas les lots 8 à 14 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-196 | 2 janv. | L'apparence des apps qui ne sont pas de Grassfield | **Toutes comme celles de Grassfield, autant que leur boîte à outils le permet**, et avant la 1.0 : GTK 3, GTK 4 et libadwaita en entier, contraste renforcé compris ; un style pour les apps Qt et KDE (ADR-0129) ; les apps Flatpak faites avec GTK, sans autorisation de plus (ADR-0130 ; GTK 4 à partir de la version 4.20), celles de Qt et de KDE gardant leur style. Une app qui dessine elle-même ses contrôles (Electron, un site, un jeu) garde les siens : elle reçoit l'apparence, parfois l'accent, et le cadre de sa fenêtre. Demande du propriétaire, exception à Q-163. |
 | Q-197 | 2 janv. | Des collines réalistes à la place du dessin | **Oui, par défaut partout, dès la rc26** : le bureau, le verrouillage, l'écran de connexion et les économiseurs montrent des images calculées par le projet, sur les quatre lignes de collines du dessin, aux quatre heures et dans les deux apparences. Le dessin reste quand une image ne peut pas être lue. Rien ne bouge sur le bureau ; « Nuages en mouvement » reste au choix, sur le verrouillage. Exception à Q-163. Décidé en sachant que la fluidité, la mémoire et la batterie ne sont pas mesurées sur une vraie machine ; la porte D1b les juge aussi, car des collines vertes sont un fond d'écran que d'autres systèmes ont eu. Les trois autres œuvres attendent l'après-1.0 (ADR-0131). |
 | Q-198 | 2 janv. | L'audit visuel de janvier (#323) dans la rc26 | **Non** : la rc26 part de `main` ; l'audit va dans la rc27. |
+| Q-201 | 2 janv. | Ce qu'est la 1.0 (remplace Q-161) | **Une image à installer, Grassfield OS, construite sur Omarchy.** Pas d'indépendance : Omarchy reste dessous, entier et non modifié, et Q-162 vaut toujours pour la suite. L'image ne propose pas la session Omarchy. C'est le lot 15, une exception à Q-163 ; les preuves de la 1.0 se font sur l'image. *À confirmer par le propriétaire* : la session Omarchy gardée comme secours, Grassfield sur un Omarchy existant réservé aux testeurs, et les seuils de la porte de l'image (ADR-0133, `docs/release/image-plan.md`). |
+| Q-202 | 2 janv. | Les apps de l'image | **Pas de doublon** : ce que Grassfield fait déjà part (Folio, foot, Omasnap, Omaview), et ce qui ne sert qu'à quelques personnes aussi. **LibreOffice part quand la suite de Grassfield sait le remplacer, Omacalc et Plain quand Grassfield a sa calculatrice, rapide, simple et riche, et son éditeur de texte.** Les trois restent donc dans la 1.0. *À confirmer par le propriétaire* : les lignes marquées ◦ du tableau de `docs/release/image-plan.md` § 3, dont Chrome, l'app pour les e-mails et les outils de développement. |
 
 Toutes les questions de direction sont tranchées.
 

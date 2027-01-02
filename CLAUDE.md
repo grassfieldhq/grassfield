@@ -4,7 +4,7 @@ For everyone who builds Grassfield: maintainers, contributors and agents. Read i
 purpose. Copy it as `AGENTS.md` for tools that read that name.
 
 Grassfield is a desktop session for Omarchy 4: Hyprland 0.56.x/0.57.x with a Lua config, one Quickshell 0.3.x shell, Qt 6
-Quick apps, an optional compositor plugin. Version 1.0.0-rc24 (the direction change, lots 0 to 7, the UI audit remediation, the December finish campaign, the two usage audits of December, lots 8 to 12: ADR-0079, lot 13, Ask, Say and Act: ADR-0094, and lot 14, José: ADR-0123); the public 1.0 waits for gate D1b.
+Quick apps, an optional compositor plugin. Version 1.0.0-rc24 (the direction change, lots 0 to 7, the UI audit remediation, the December finish campaign, the two usage audits of December, lots 8 to 12: ADR-0079, lot 13, Ask, Say and Act: ADR-0094, and lot 14, José: ADR-0123). The public 1.0 is an image, Grassfield OS, built on Omarchy (Q-201, lot 15: ADR-0133); it waits for that image and for gate D1b.
 
 ## 1. What decides
 
@@ -47,7 +47,7 @@ Grassfield's own.
 - A literal colour, size, radius, duration, opacity or font in QML or C++ (`just check-literals`). A token without a
   followable `source`, or a source that cites a macOS measurement.
 - Information carried by colour alone.
-- A change to `shell/security/`, the prompter, the update helper, polkit rules, the install script, signing, or the typeface
+- A change to `shell/security/`, the prompter, the update helper, polkit rules, the install script, the image's installer, signing, or the typeface
   and the symbols (`ui/Grassfield/Ui/fonts/`, `branding/type/`, `branding/glyphs/`, `branding/icons/symbolic/`: the lock and the
   password prompts draw them) without flagging it for the dedicated security review (R12).
 - Running the shell or the plugin against your real session while developing. Use the nested session (`just nested-up`).
@@ -71,8 +71,8 @@ Grassfield's own.
 
 ## 5. How work is done
 
-- **One pull request per lot or per focused change.** Lots 0 to 14 are in the cahier, section 12. Do not mix lots.
-- **No new feature before the public 1.0** (owner decision Q-163), lot 14 (José) excepted (Q-180, Q-194: José at work, ADR-0127; `docs/release/jose-plan.md`): fix, measure, test, document or remove. The order of work and what
+- **One pull request per lot or per focused change.** Lots 0 to 15 are in the cahier, section 12. Do not mix lots.
+- **No new feature before the public 1.0** (owner decision Q-163), lot 14 (José) excepted (Q-180, Q-194: José at work, ADR-0127; `docs/release/jose-plan.md`) and lot 15 (the image: Q-201, `docs/release/image-plan.md`): fix, measure, test, document or remove. The order of work and what
   proves each step are in `docs/release/1.0-plan.md`; an idea is noted there for after the 1.0.
 - **Before code**, for anything that crosses modules, adds a dependency, a service, a language or a top-level directory:
   an ADR in `docs/decisions/` (next free number after the last file there).
@@ -102,9 +102,10 @@ Grassfield's own.
 | P5 | from the shell's launch to usable: 4 s on mains, 6 s on battery in Low Power Mode (Q-166, ADR-0006) | `just gate-startup` |
 | A click | 95 % of the openings of Apps and of Search within 300 ms, on mains and on battery (Q-166) | `just gate-ten-minutes` |
 | C1, Q1, Q3 | soak, zero lint warnings, coverage ≥ 70 % | `docs/testing/gates.md` |
+| Image | real computers, beside Windows, no data lost (thresholds to be confirmed by the owner) | `docs/release/image-plan.md` § 5 |
 | R12 | security review | `shell/security/` and the other flagged paths |
 
-The public 1.0 ships only with lots 0 to 14 merged and D1a, D1b, D1c and every existing gate passing. A slice of lot 13 or 14
+The public 1.0 ships only with lots 0 to 15 merged and D1a, D1b, D1c and every existing gate passing. A slice of lot 13 or 14
 that misses its threshold or its security review is left out instead of holding the release (Q-82, ADR-0094). Three parts of José are on
 below their threshold by owner decision (Q-187); their security review was made by agents other
 than the author, not by a person (2026-12-31).
