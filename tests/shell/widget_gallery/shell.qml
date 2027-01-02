@@ -47,7 +47,7 @@ ShellRoot {
         interval: 800
         running: true
         onTriggered: {
-            const list = root.named(gallery, "galleryList");
+            const list = root.named(gallery, "galleryList") as Flickable;
             root.check("the widgets do not all fit (" + list.contentHeight + ")", list.contentHeight > list.height);
             root.check("the list goes on to the panel's edge (" + (list.y + list.height) + " of " + gallery.height + ")", list.y + list.height === gallery.height);
             list.contentY = list.contentHeight - list.height;
