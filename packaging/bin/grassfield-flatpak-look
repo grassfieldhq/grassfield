@@ -29,6 +29,8 @@ folder of the runtime directory, whatever its permissions. Rules:
     link planted there leads this program nowhere.
 Standard library only; it runs no program and reads no network.
 """
+import errno
+import fcntl
 import functools
 import os
 import re
@@ -50,7 +52,7 @@ SETTLE = 0.5  # seconds
 FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
 
 HOME = os.environ.get("HOME", "")
-RUN = os.environ.get("XDG_RUNTIME_DIR", "")
+RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
 DATA = os.path.join(HOME, ".var/app")
 CONFIG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
 OFF = os.path.join(CONFIG, "grassfield/flatpak-look.off")
@@ -164,8 +166,10 @@ def is_ours(config, app):
         fd = os.open("gtk.css", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=config.fd)
     except OSError:
         return False
-    with open(fd, "rb") as f:
-        return stat.S_ISREG(os.fstat(fd).st_mode) and f.read(4096) == (SHEET % app).encode()
+    try:
+        return stat.S_ISREG(os.fstat(fd).st_mode) and os.read(fd, 4096) == (SHEET % app).encode()
+    finally:
+        os.close(fd)
 
 
 def put_sheet(config, app):
@@ -187,6 +191,14 @@ def our_links(themes):
 
 # ---- one application ----------------------------------------------------------------------------------------------------
 def dress(app, active, theme, wanted):
+    try:
+        furnish(app, active, theme, wanted)
+    except OSError:  # a full disk, a themes folder that is the person's link: nothing at all, and no empty folder of ours
+        tidy(app)
+        raise
+
+
+def furnish(app, active, theme, wanted):
     with Folder(DATA) as base:
         try:
             os.stat(app, dir_fd=base.fd, follow_symlinks=False)
@@ -203,9 +215,16 @@ def dress(app, active, theme, wanted):
                             os.stat("gtk.css", dir_fd=config.fd, follow_symlinks=False)
                         except FileNotFoundError:
                             if not links:
-                                put_sheet(config, app)
+                                try:
+                                    put_sheet(config, app)
+                                except FileExistsError:
+                                    pass  # the person's, or the application's, came meanwhile
                         ours = is_ours(config, app)
-                except OSError:
+                except OSError as e:
+                    # A link or a file of the person's in place of a folder: their stylesheet, with our themes. Anything else (a full disk) is no
+                    # choice of theirs: our links without a gtk.css would say for ever that they deleted it.
+                    if e.errno not in (errno.ENOTDIR, errno.ELOOP):
+                        raise
                     ours = False
                 for name in set(links) - wanted:
                     themes.drop(name)
@@ -234,6 +253,17 @@ def wear(app, theme):
         pass  # no such folder, or the application put something of its own there
 
 
+def tidy(app):
+    """Remove the folders this program may have made in an application's, where nothing is in them."""
+    try:
+        with Folder(DATA, app) as own:
+            keep = 2 if "cache" in os.listdir(own.fd) else 0  # Flatpak makes cache, config and data as an application starts
+    except OSError:
+        return
+    prune(app, "config", "gtk-4.0", keep=keep)
+    prune(app, "data", "themes", keep=keep)
+
+
 def undress(app, forget=True):
     """Take away what this program put in the folder of an application, and the folders that are empty without it. Unless `forget`, one
     link stays where the person deleted our gtk.css."""
@@ -255,11 +285,8 @@ def undress(app, forget=True):
         if sheet:  # last: with our links and no gtk.css, an application would look like one whose file the person deleted
             with Folder(own, "config", "gtk-4.0") as config:
                 config.drop("gtk.css")
-        ran = "cache" in os.listdir(own.fd)  # Flatpak makes cache, config and data as an application starts
     if sheet or links:
-        keep = 2 if ran else 0
-        prune(app, "config", "gtk-4.0", keep=keep)
-        prune(app, "data", "themes", keep=keep)
+        tidy(app)
 
 
 # ---- all of them --------------------------------------------------------------------------------------------------------
@@ -286,16 +313,26 @@ def state():
     return sheet, times
 
 
+def alone():
+    """One run at a time: a lock on the runtime directory, which the applications do not see, held until this program ends."""
+    try:
+        fcntl.flock(os.open(RUN, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC), fcntl.LOCK_EX)
+    except FileNotFoundError:
+        pass  # no session of this account is open: no other run either
+
+
 def place():
-    if os.environ.get("GRASSFIELD_SESSION") != "1" or os.path.lexists(OFF):
+    if os.environ.get("GRASSFIELD_SESSION") != "1":
         return
     wanted = {n for root in installations() for n in names(os.path.join(root, EXTENSION)) if n.startswith("Grassfield-")}
     if not wanted:
         return  # the package's themes are not in this Flatpak
-    if shutil.which("flatpak"):
+    if shutil.which("flatpak") and not os.path.lexists(OFF):
         # There before the first application starts: the path unit's service may write in it, not make it (ReadWritePaths=).
         each([DATA], lambda path: os.makedirs(path, 0o755, exist_ok=True))
     for _ in range(20):
+        if os.path.lexists(OFF):
+            return  # also where `off` came while this runs: it waits for the lock, then takes everything away
         before = state()
         accent = re.search(r"/(Grassfield-[a-z]+)/gtk-4\.0/libadwaita\.css$", before[0])
         gtk4_minor.cache_clear()
@@ -320,16 +357,20 @@ def leave(forget=False):
 def main():
     verb = sys.argv[1] if len(sys.argv) == 2 else ""
     if not HOME.startswith("/") or not RUN.startswith("/"):
-        return 0  # no home or no session: nothing to dress
+        return 0
     if verb == "place":
+        alone()
         place()
     elif verb == "leave":
+        alone()
         leave()
     elif verb == "off":
         os.makedirs(os.path.dirname(OFF), exist_ok=True)
-        open(OFF, "a").close()
+        open(OFF, "a").close()  # before the lock: a run under way sees it and ends
+        alone()
         leave(forget=True)
     elif verb == "on":
+        alone()
         if os.path.lexists(OFF):
             os.unlink(OFF)
         place()

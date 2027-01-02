@@ -197,6 +197,10 @@ check same "$before" "$(shape "$h"; shape "$r")"
 rm "$s/extension/org.gtk.Gtk3theme.Grassfield/x86_64/3.22"; look place
 desc="without the package's themes in Flatpak: nothing"
 check same "$before" "$(shape "$h"; shape "$r")"
+computer nobody; mkdir -p "$h/.var/app/org.example.Mine/data/themes"; ln -s "$mount/Grassfield-blue" "$h/.var/app/org.example.Mine/data/themes/Grassfield-blue"
+env -i PATH="$c/bin:/usr/bin" HOME="$h" XDG_RUNTIME_DIR="$c/gone" FLATPAK_SYSTEM_DIR="$s" FLATPAK_CONFIG_DIR="$c/etc" "$helper" off; rc=$?
+desc="off works without an open session: what was left goes, and the choice is kept"
+check bash -c '[[ $1 == 0 && ! -e $2/.var/app/org.example.Mine && -f $2/.config/grassfield/flatpak-look.off ]]' _ "$rc" "$h"
 look nonsense 2>/dev/null; rc=$?
 desc="an unknown word is a usage error"
 check test "$rc" = 2
@@ -226,6 +230,23 @@ app "$u" org.example.Later org.gnome.Platform/x86_64/51; touch "$u/.changed"; ac
 wait "$pid"
 desc="an application installed and an accent chosen while it runs are not missed"
 check bash -c "$(declare -f dressed); h=$h r=$r mount=$mount; dressed org.example.Mine orange && dressed org.example.Later orange"
+
+app "$u" org.example.Never org.gnome.Platform/x86_64/51
+look place & pid=$!
+for _ in $(seq 1 100); do [[ -L $r/app/org.example.Never/grassfield-gtk4 ]] && break; sleep 0.05; done
+look off; wait "$pid"
+desc="off while it runs: everything is taken away, and the run that was under way puts nothing back"
+check bash -c "$(declare -f bare); h=$h r=$r mount=$mount; bare org.example.Mine && bare org.example.Later && bare org.example.Never && [[ ! -e $h/.var/app/org.example.Never ]]"
+
+# A full disk: no file can be written, and links still can (a size limit of nothing stands for it).
+computer eight; runtime "$u" org.gnome.Platform 51 libgtk-4.so.1.2400.2; app "$u" org.example.Mine org.gnome.Platform/x86_64/51; app "$u" org.example.Ran org.gnome.Platform/x86_64/51
+mkdir -p "$h/.var/app/org.example.Ran"/{cache,config,data}; before=$(shape "$h/.var/app")
+(ulimit -f 0; look place)
+desc="a disk that takes no file: the application is left as it was, without the themes, which alone would say that the person deleted our gtk.css"
+check same "$before" "$(shape "$h/.var/app")"
+look place
+desc="...and it gets the look once there is room"
+check bash -c "$(declare -f dressed); h=$h r=$r mount=$mount; dressed org.example.Mine && dressed org.example.Ran"
 
 # --- the units --------------------------------------------------------------------------------------------------------------------
 pk=$root/packaging auto=$root/config/hypr/grassfield/autostart.lua

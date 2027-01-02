@@ -1398,6 +1398,7 @@ apply to every app.
     an app, when an app gets its data folder, and when the accent changes. A running app takes a new accent when it restarts; the appearance follows at once.
   - What is the person's is kept: a `gtk.css` that is not word for word ours (also an empty one, which leaves that app its own look), a
     theme folder that is a link, every Flatpak override, and the theme or stylesheet these overrides bring. Our `gtk.css` deleted by the person is not put back.
+    An app whose files cannot be written (a full disk) is left as it was, and gets the look at the next run. One run at a time: `off` ends the one under way.
     `/usr/lib/grassfield/grassfield-flatpak-look off` takes everything away and keeps it away (`~/.config/grassfield/flatpak-look.off`); `on` brings it back.
   - The package's removal stops the units of the open sessions first, which takes it away. An app that is uninstalled loses our files; its data stays.
   - Out of reach: Qt and KDE apps keep their runtime's style (Breeze), light or dark as they start, without Grassfield's palette, accent or colour
