@@ -132,6 +132,9 @@ TestCase {
         Appearance.reduceTransparency = true;
         compare(preview.tint, Tokens.mistLevelOpaque, "Reduce Transparency: the Opaque Mist");
         verify(preview.tint >= Appearance.mistAlpha("panel", preview.transparency, "", none) - 1e-9, "never clearer");
+        // Its caption stands in the middle of its band: it sat on the picture's bottom edge (VQ-106).
+        const caption = find(preview, it => it.text === "Welcome to Grassfield");
+        fuzzyCompare(caption.y + caption.height / 2, caption.parent.height / 2, 1);
     }
 
     // Software Update's files on the same rules (ADR-0039 step 26): its sheet's lists are groups (radius.group), its page and its

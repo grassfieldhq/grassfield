@@ -34,8 +34,7 @@ reason for any value.
   keys') says its title in the name's place, up to `overview.labelMaxWidth`; a name that plate would cover steps aside while it shows. To a
   screen reader a window is named by its title and described by its app.
 - **Rename in place**: a double click on a name, or Return on the name stop (keyboard below), opens a field over the name
-  (`fieldFill` at `desktopIcon.renameFillOpacity`, `fieldText`, `radius.control`, the ring colour as border, at most
-  `overview.desktopNameMax` characters) holding the current name, selected. Return, Tab or leaving the field (a click
+  (the shared `TextField`, at most `overview.desktopNameMax` characters) holding the current name, selected. Return, Tab or leaving the field (a click
   elsewhere, the Overview closing) keeps what it holds; Esc keeps the old name (the next Esc closes the Overview); nothing, or
   the desktop's default label, gives the default back (it follows its position again). A single click on a name goes to that
   desktop once the double-click time has passed (`Application.styleHints.mouseDoubleClickInterval`); a click on the

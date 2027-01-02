@@ -21,7 +21,7 @@ sRGB, as Qt does. Backdrops:
   accent         the solid accent colour
   selection      the solid selection colour: the light appearance's accent in the light appearance, color.selectionDark in the dark one (Appearance.accentedDark/Light,
                  Accent.withSelection), the fill of a selected row, a default button or a checked box
-  rename-field   colors.fieldFill at desktopIcon.renameFillOpacity over the wallpaper (the inline rename field)
+  rename-field   colors.windowBackground, whole, over the wallpaper (a desktop icon's rename field)
   bar-light-tone / bar-dark-tone  the adaptive menu bar (shell/services/BarTone.qml): the opaque wallpaper itself, only for the
                  wallpaper colours the tone can be chosen for (light text up to menubar.toneDarkAbove, dark text from
                  menubar.toneLightBelow); the faint shadow is decoration and not counted
@@ -329,7 +329,7 @@ def backdrops(tok, role, appearance, t, wallpaper):
     if kind == "selection":
         return [tok.color(pal, appearance, "selection")]
     if kind == "rename-field":
-        return [over(tok.color("colors", appearance, "fieldFill"), tok.path("desktopIcon.renameFillOpacity"), wallpaper)]
+        return [tok.color("colors", appearance, "windowBackground")]
     if kind == "desktop-label":
         return [over(tok.color("darkColors", appearance, "shadow"), tok.path("desktopIcon.labelShadowOpacity"), wallpaper)]
     if kind == "lock-selection":

@@ -5,7 +5,7 @@
   "text alpha (numbers or token paths such as lock.focusRingOpacity). backdrop: material (every Highland Mist class with text at both levels,",
   "raised to its legibility floor over the backdrop unknown and known, shell/security's sheets and safe mode alert included since lot 6 (no glass is drawn any more); over a",
   "flat wallpaper colour, with and without a fill overlay), mist (the Mist classes alone), window (an opaque app window: windowBackground and sidebarFill, bare and under a rimmed capsule's fill and the search field's; window-pane: the same without the field), accent (solid accent), selection (solid selection: the light accent in both appearances), rename-field",
-  "(colors.fieldFill at desktopIcon.renameFillOpacity over the wallpaper), bar-light-tone and bar-dark-tone (the adaptive menu bar: the wallpaper itself, for the wallpaper colours the tone can be chosen for, see test_contrast_tokens.py), desktop-label (shadow colour at desktopIcon.labelShadowOpacity over the wallpaper: conservative core of",
+  "(colors.windowBackground, whole: a desktop icon's rename field), bar-light-tone and bar-dark-tone (the adaptive menu bar: the wallpaper itself, for the wallpaper colours the tone can be chosen for, see test_contrast_tokens.py), desktop-label (shadow colour at desktopIcon.labelShadowOpacity over the wallpaper: conservative core of",
   "the drop shadow), lock (lock screen, ADR-0068 lot 6: the near plane of its Highland Mist, the dark Mist tint at lock.mistBandAlpha over the lock class's density at both levels,",
   "mist.levelOpaque at transparency 0, over the sharp wallpaper, the same in both appearances), scrim (the shadow-colour scrim at lock.dimOpacity that the screen saver keeps), lock-field (lock + the dark password field fill at lock.fieldFillOpacity), lock-avatar (lock + the light avatar disc at",
   "lock.avatarFillOpacity), lock-submit (lock-field + the return arrow disc: text colour at lock.submitFillOpacity, x2 when hovered),",
@@ -126,7 +126,7 @@
   {"id": "desktop label error (opaque shadow core: ceiling)", "fg": "darkColors.danger", "backdrop": "desktop-label", "kind": "text", "sites": [
    {"file": "shell/desktop/DesktopIcon.qml", "class": "danger", "count": 1}
   ]},
-  {"id": "rename field text", "fg": "colors.fieldText", "backdrop": "rename-field", "kind": "text", "sites": []},
+  {"id": "rename field text", "fg": "colors.text", "backdrop": "rename-field", "kind": "text", "sites": []},
   {"id": "apps label, chip and field text", "fg": "colors.text", "backdrop": "material", "kind": "text", "sites": []},
   {"id": "apps selected chip text", "fg": "colors.selectionText", "backdrop": "selection", "kind": "text", "sites": []},
   {"id": "selection text on selection", "fg": "colors.selectionText", "backdrop": "selection", "kind": "text", "sites": []},

@@ -436,7 +436,8 @@ TestCase {
         compare((text.match(new RegExp("\\b" + data.type + " \\{", "g")) ?? []).length, data.count, data.path + ": the shared " + data.type);
         verify(!/\bTextInput \{/.test(text), data.path + ": no text input of its own");
         verify(text.indexOf("Accessible.EditableText") < 0, data.path + ": the field's role is the shared field's");
-        verify(text.indexOf("desktopIconRenameFillOpacity") < 0, data.path + ": no fill of its own");
+        // Only the desktop's stands on the wallpaper: a whole ground, never the dark appearance's veil (A2, VQ-105).
+        compare(/fieldColor: Appearance\.colors\.windowBackground\n/.test(text), data.path === "shell/desktop/DesktopIcon.qml", data.path + ": its ground");
     }
 
     // The item as an untyped object: FieldFrame, RimmedCapsule and the sheet's leaving image are not types a test can name (the
