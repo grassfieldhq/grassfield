@@ -171,7 +171,8 @@ at the menus' corner `ongoing.capsuleRadius` (`radius.menu`, 12; never a pill, n
 leading edge under the item's leading edge, shifted only to stay within the bar's insets (`menubar.insetLeft`, `insetRight`),
 never centred (`Ongoing.js` `capsuleX`). It follows its item while it is shown: the item's place is read again whenever the item
 or its row moves, or its delegate is rebuilt (its word changes as the activity ends, and the items to its right come and go;
-`OngoingCapsule.reanchor`). It is as wide as its row needs, at least the item's own width, at most
+`OngoingCapsule.reanchor`), until it folds: it goes back from where it is, to where it came from, and its row keeps its width, cut at the
+drop's sides, while it does (VQ-073). It is as wide as its row needs, at least the item's own width, at most
 `ongoing.capsuleMaxWidth` (300, the popover's width; `capsuleWidth`). The row: the publishing app's icon (the desktop entry the
 bridge verified, `ongoing.capsuleIconSize` 20; the kind's symbol when redacted), the title in 13/600 (elided, its whole
 text in the shared tooltip while the pointer rests on the capsule, R-8.5), then the time or the percent in tabular figures

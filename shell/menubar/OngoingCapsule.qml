@@ -282,8 +282,10 @@ PopupWindow {
         if (root.folding)
             return; // the fold's end syncs again
         if (root.drawn && w && w.id === root.drawn.id) {
-            if ((w.outcome ?? null) !== (root.drawn.outcome ?? null) || root.large !== (w.large === true) || root.ringOver)
+            if ((w.outcome ?? null) !== (root.drawn.outcome ?? null) || root.large !== (w.large === true) || root.ringOver) {
                 root.drawn = {id: w.id, outcome: w.outcome, large: w.large === true, item: root.liveItem ?? root.drawn.item};
+                root.reanchor();
+            }
             return;
         }
         // From the large capsule of one activity to that of the other: it flows from one's place to the other's.
@@ -328,9 +330,11 @@ PopupWindow {
             button.Accessible.announce(root.spoken);
     }
 
-    // Reads the item's place again: its delegate may have been rebuilt, so it is looked up by the activity's id.
+    // Reads the item's place again: its delegate may have been rebuilt, so it is looked up by the activity's id. Not once the capsule goes
+    // back: it goes to where it came from. An answered call's item says more than one that rings, so it grows to the left, and the
+    // capsule jumped with it before it folded (VQ-073).
     function reanchor(): void {
-        if (root.drawnId === "")
+        if (root.drawnId === "" || root.folding || root.ringOver || root.rangOver())
             return;
         const button = root.bar.ongoingButton(root.drawnId);
         if (!button)
@@ -392,10 +396,14 @@ PopupWindow {
         root.anchorItem = null;
     }
 
+    // As `ringOver`, which may be told after the item has moved.
+    function rangOver(): bool {
+        return root.drawn !== null && OngoingLogic.rings(root.drawn.item) && !OngoingLogic.rings(root.bar.capsuleItem(root.drawnId));
+    }
+
     // The last state of a live activity, kept for its fold when it goes.
     onLiveItemChanged: {
-        // Read here: `ringOver` itself may be told after this.
-        if (root.drawn && OngoingLogic.rings(root.drawn.item) && !OngoingLogic.rings(root.liveItem)) {
+        if (root.rangOver()) {
             Qt.callLater(root.sync);
             return;
         }
@@ -584,155 +592,163 @@ PopupWindow {
             shapeRadius: root.shape.body.r
         }
 
-        // Small: the row, over the capsule's whole width.
+        // Small: the row, over the capsule's whole width. As the drop takes its shape or gathers, the row keeps the width it has at rest and is
+        // cut at the drop's sides: its words lost their end while they faded (VQ-073).
         Item {
-            id: row
-            objectName: "ongoingCapsuleRow"
             anchors.fill: parent
-            opacity: root.ink * root.rowShare
-            visible: !root.large || root.rowShare > 0
-            enabled: !root.large
+            clip: root.place < 1
 
-            // The row: the app's icon, the title, the time or the percent (a check when done, the word when stopped).
-            TintedIcon {
-                id: appIcon
-                x: root.pad
-                y: PixelGrid.snap((row.height - height) / 2, body.pixelRatio)
-                width: Tokens.ongoingCapsuleIconSize
-                height: Tokens.ongoingCapsuleIconSize
-                size: Tokens.ongoingCapsuleIconSize
-                visible: !root.unnamed
-                source: root.unnamed || !root.item ? "" : ThemeIcons.appIcon(root.entry ? root.entry.icon : root.item.app, "application-x-executable")
-                asynchronous: true
-                fallback: "app"
-                fallbackLabel: root.appName
-            }
+            Item {
+                id: row
+                objectName: "ongoingCapsuleRow"
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: root.place < 1 ? root.target.w : parent.width
+                height: parent.height
+                opacity: root.ink * root.rowShare
+                visible: !root.large || root.rowShare > 0
+                enabled: !root.large
 
-            // Locked (a defence in depth: the bar is not shown over the lock): the kind's symbol instead of the app's icon.
-            Icon {
-                x: root.pad
-                y: PixelGrid.snap((row.height - height) / 2, body.pixelRatio)
-                visible: root.unnamed
-                size: Tokens.ongoingCapsuleIconSize
-                color: Appearance.colors.text
-                name: OngoingLogic.glyphOf(root.item)
-            }
-
-            ElidedText {
-                id: titleText
-                objectName: "ongoingCapsuleTitle"
-                x: appIcon.x + Tokens.ongoingCapsuleIconSize + root.gap
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, row.width - x - root.pad - (root.endWidth > 0 ? root.gap + root.endWidth : 0))
-                host: hoverZone
-                hostHovered: hoverZoneHover.hovered
-                textFormat: Text.PlainText
-                text: root.title
-                color: Appearance.colors.text
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyMenuSize
-                font.weight: Tokens.typographyTitleWeight
-            }
-
-            Text {
-                id: trailingLabel
-                objectName: "ongoingCapsuleTrailing"
-                anchors.right: parent.right
-                anchors.rightMargin: root.pad
-                anchors.verticalCenter: parent.verticalCenter
-                width: root.trailingWidth
-                horizontalAlignment: Text.AlignRight
-                visible: root.trailingText !== "" && root.buttons.length === 0
-                textFormat: Text.PlainText
-                text: root.trailingText
-                color: Appearance.colors.textSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyMenuSize
-                font.weight: Tokens.typographyMenuWeight
-                // Tabular figures: the width stays while the digits change.
-                font.features: {
-                    "tnum": 1
+                // The row: the app's icon, the title, the time or the percent (a check when done, the word when stopped).
+                TintedIcon {
+                    id: appIcon
+                    x: root.pad
+                    y: PixelGrid.snap((row.height - height) / 2, body.pixelRatio)
+                    width: Tokens.ongoingCapsuleIconSize
+                    height: Tokens.ongoingCapsuleIconSize
+                    size: Tokens.ongoingCapsuleIconSize
+                    visible: !root.unnamed
+                    source: root.unnamed || !root.item ? "" : ThemeIcons.appIcon(root.entry ? root.entry.icon : root.item.app, "application-x-executable")
+                    asynchronous: true
+                    fallback: "app"
+                    fallbackLabel: root.appName
                 }
-            }
 
-            // Done: a check symbol, a shape besides any colour (R-8.4).
-            Icon {
-                id: check
-                objectName: "ongoingCapsuleCheck"
-                anchors.right: parent.right
-                anchors.rightMargin: root.pad
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.trailing.kind === "check"
-                size: Tokens.menubarIconSize
-                color: Appearance.colors.text
-                name: "checkmark"
-            }
+                // Locked (a defence in depth: the bar is not shown over the lock): the kind's symbol instead of the app's icon.
+                Icon {
+                    x: root.pad
+                    y: PixelGrid.snap((row.height - height) / 2, body.pixelRatio)
+                    visible: root.unnamed
+                    size: Tokens.ongoingCapsuleIconSize
+                    color: Appearance.colors.text
+                    name: OngoingLogic.glyphOf(root.item)
+                }
 
-            // The horizon line along the lower edge, on its straight run between the corners: its length the progress, in the horizon
-            // line's colour where it holds 3:1 on the Mist, else the text colour (as every line and ring on the Mist: Accent.focusRing).
-            // An activity that tells no amount: pale and pulsing as the Dock's launching line, still under Reduce Motion.
-            // (Drawn here with the tokens; Grassfield.Ui's shared horizon progress, when it lands, can take its place.)
-            Rectangle {
-                id: horizon
-                objectName: "ongoingCapsuleLine"
-                readonly property real run: Math.max(0, row.width - 2 * Tokens.ongoingCapsuleRadius)
-                readonly property real share: root.line.kind === "fill" ? root.line.value : root.line.kind === "pulse" ? 1 : 0
-                readonly property bool pulsing: root.line.kind === "pulse" && !Appearance.reduceMotion
-                readonly property real restOpacity: root.line.kind === "pulse" ? Tokens.dockLaunchingOpacity : 1
-                visible: root.line.kind !== "none" && width > 0
-                x: Tokens.ongoingCapsuleRadius
-                height: PixelGrid.stroke(Tokens.ongoingCapsuleLineThickness, body.pixelRatio)
-                y: row.height - height
-                width: PixelGrid.snap(horizon.run * horizon.share, body.pixelRatio)
-                radius: height / 2
-                color: Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
-                opacity: horizon.restOpacity
+                ElidedText {
+                    id: titleText
+                    objectName: "ongoingCapsuleTitle"
+                    x: appIcon.x + Tokens.ongoingCapsuleIconSize + root.gap
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(0, row.width - x - root.pad - (root.endWidth > 0 ? root.gap + root.endWidth : 0))
+                    host: hoverZone
+                    hostHovered: hoverZoneHover.hovered
+                    textFormat: Text.PlainText
+                    text: root.title
+                    color: Appearance.colors.text
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyMenuSize
+                    font.weight: Tokens.typographyTitleWeight
+                }
 
-                SequentialAnimation on opacity {
-                    running: horizon.pulsing && horizon.visible && root.visible
-                    loops: Animation.Infinite
-                    onStopped: horizon.opacity = Qt.binding(() => horizon.restOpacity)
-
-                    NumberAnimation {
-                        from: Tokens.dockLaunchingOpacity
-                        to: Tokens.dockLaunchingPulseLow
-                        duration: Tokens.dockLaunchingPulseMs / 2
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Tokens.motionCurveStandard
-                    }
-                    NumberAnimation {
-                        from: Tokens.dockLaunchingPulseLow
-                        to: Tokens.dockLaunchingOpacity
-                        duration: Tokens.dockLaunchingPulseMs / 2
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Tokens.motionCurveStandard
+                Text {
+                    id: trailingLabel
+                    objectName: "ongoingCapsuleTrailing"
+                    anchors.right: parent.right
+                    anchors.rightMargin: root.pad
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: root.trailingWidth
+                    horizontalAlignment: Text.AlignRight
+                    visible: root.trailingText !== "" && root.buttons.length === 0
+                    textFormat: Text.PlainText
+                    text: root.trailingText
+                    color: Appearance.colors.textSecondary
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyMenuSize
+                    font.weight: Tokens.typographyMenuWeight
+                    // Tabular figures: the width stays while the digits change.
+                    font.features: {
+                        "tnum": 1
                     }
                 }
-            }
 
-            // Decline and Answer of a call that rings, in the popover's order.
-            Row {
-                id: buttonRow
-                objectName: "ongoingCapsuleButtons"
-                anchors.right: parent.right
-                anchors.rightMargin: root.pad
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: root.gap
-                visible: root.buttons.length > 0
-                enabled: !root.folding && !root.ringOver
+                // Done: a check symbol, a shape besides any colour (R-8.4).
+                Icon {
+                    id: check
+                    objectName: "ongoingCapsuleCheck"
+                    anchors.right: parent.right
+                    anchors.rightMargin: root.pad
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.trailing.kind === "check"
+                    size: Tokens.menubarIconSize
+                    color: Appearance.colors.text
+                    name: "checkmark"
+                }
 
-                Repeater {
-                    model: root.buttons
+                // The horizon line along the lower edge, on its straight run between the corners: its length the progress, in the horizon
+                // line's colour where it holds 3:1 on the Mist, else the text colour (as every line and ring on the Mist: Accent.focusRing).
+                // An activity that tells no amount: pale and pulsing as the Dock's launching line, still under Reduce Motion.
+                // (Drawn here with the tokens; Grassfield.Ui's shared horizon progress, when it lands, can take its place.)
+                Rectangle {
+                    id: horizon
+                    objectName: "ongoingCapsuleLine"
+                    readonly property real run: Math.max(0, row.width - 2 * Tokens.ongoingCapsuleRadius)
+                    readonly property real share: root.line.kind === "fill" ? root.line.value : root.line.kind === "pulse" ? 1 : 0
+                    readonly property bool pulsing: root.line.kind === "pulse" && !Appearance.reduceMotion
+                    readonly property real restOpacity: root.line.kind === "pulse" ? Tokens.dockLaunchingOpacity : 1
+                    visible: root.line.kind !== "none" && width > 0
+                    x: Tokens.ongoingCapsuleRadius
+                    height: PixelGrid.stroke(Tokens.ongoingCapsuleLineThickness, body.pixelRatio)
+                    y: row.height - height
+                    width: PixelGrid.snap(horizon.run * horizon.share, body.pixelRatio)
+                    radius: height / 2
+                    color: Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
+                    opacity: horizon.restOpacity
 
-                    delegate: Button {
-                        required property var modelData
+                    SequentialAnimation on opacity {
+                        running: horizon.pulsing && horizon.visible && root.visible
+                        loops: Animation.Infinite
+                        onStopped: horizon.opacity = Qt.binding(() => horizon.restOpacity)
 
-                        objectName: "ongoingCapsule-" + modelData.id
-                        push: true
-                        primary: modelData.id === "answer"
-                        destructive: modelData.id === "decline"
-                        text: modelData.label
-                        onClicked: root.acted(root.drawnId, modelData.id)
+                        NumberAnimation {
+                            from: Tokens.dockLaunchingOpacity
+                            to: Tokens.dockLaunchingPulseLow
+                            duration: Tokens.dockLaunchingPulseMs / 2
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Tokens.motionCurveStandard
+                        }
+                        NumberAnimation {
+                            from: Tokens.dockLaunchingPulseLow
+                            to: Tokens.dockLaunchingOpacity
+                            duration: Tokens.dockLaunchingPulseMs / 2
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Tokens.motionCurveStandard
+                        }
+                    }
+                }
+
+                // Decline and Answer of a call that rings, in the popover's order.
+                Row {
+                    id: buttonRow
+                    objectName: "ongoingCapsuleButtons"
+                    anchors.right: parent.right
+                    anchors.rightMargin: root.pad
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: root.gap
+                    visible: root.buttons.length > 0
+                    enabled: !root.folding && !root.ringOver
+
+                    Repeater {
+                        model: root.buttons
+
+                        delegate: Button {
+                            required property var modelData
+
+                            objectName: "ongoingCapsule-" + modelData.id
+                            push: true
+                            primary: modelData.id === "answer"
+                            destructive: modelData.id === "decline"
+                            text: modelData.label
+                            onClicked: root.acted(root.drawnId, modelData.id)
+                        }
                     }
                 }
             }
