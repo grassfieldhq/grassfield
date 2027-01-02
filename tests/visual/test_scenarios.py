@@ -118,6 +118,12 @@ class Helpers(unittest.TestCase):
         gone = self.run_lib("a11y_find() { return 1; }; vs_point 77 button Back click")
         self.assertEqual((gone.returncode, gone.stderr), (1, ""))
 
+    def test_the_lock_is_readable_when_it_is_read(self):
+        # The security process outlives a restart of the shell: a scenario that finds the lock's field needs one that was started readable.
+        said = re.search(r"^a11y_session\(\) \{\n  export (\w+)=1$", "\n".join(code(os.path.join(HERE, "a11y-lib.sh"))), re.M)
+        signature = re.search(r"^security_sig=.*$", "\n".join(code(os.path.join(HERE, "../../scripts/dev/shell-run.sh"))), re.M)
+        self.assertIn("${%s:-}" % said[1], signature[0])
+
     def test_the_day_whatever_the_hour(self):
         self.run_lib("vs_reset")
         with open(os.path.join(self.dir.name, "ipc.log"), encoding="utf-8") as log:

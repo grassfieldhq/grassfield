@@ -3,7 +3,7 @@
 # panel-KIND, KIND being the Overlay's (shell/services/PopupKinds.js).
 # Not here, each for what it is about (tests/visual/test_scenarios.py holds this list to PopupKinds.js):
 #   another scenario takes it: system app appfile controlcenter ongoing
-#   its figures change at each run: systemstats
+#   what it says changes at each run (figures, the hour, a code made for the occasion): systemstats worldclock phoneCamera
 #   it needs what this session does not have (a battery, a player, a share, a program that asks, an item that does not fit, a second
 #   layout, a session to take up again, a window just placed): battery nowplaying agentusage screenshare inputuse stayawake statusmore
 #   input tray appbridge sharePicker resume agentRequest notice josebeside dockstack tilingSuggest
@@ -24,7 +24,6 @@ while read -r kind open; do
 done <<LIST
 volume menubar open volume $VS_OUTPUT
 network menubar open network $VS_OUTPUT
-worldclock menubar open worldclock $VS_OUTPUT
 jose menubar open jose $VS_OUTPUT
 emoji emoji toggle
 dock dock menu 0 $VS_OUTPUT
@@ -33,13 +32,12 @@ shortcuts menubar panel shortcuts $VS_OUTPUT
 help menubar panel help $VS_OUTPUT
 windowsets menubar panel windowsets $VS_OUTPUT
 wirelessDisplay wirelessDisplay open
-phoneCamera phonecamera open camera
 LIST
 
 # With an app there: what is said of it, its window's menu, the apps to stop and the question before, a set to save, and the choice of a
 # place, which comes when the pointer rests on the zoom button.
 vs_spawn "$VS_DEV/build/grassfield-files" "$VS_FILES"
-vs_wait_clients 1
+VS_MUST=20 vs_must "Files" vs_window_pid org.grassfield.Files
 files=$(vs_window_pid org.grassfield.Files)
 vs_ipc menubar open app "$VS_OUTPUT"
 about=$(vs_name 'About %1')
