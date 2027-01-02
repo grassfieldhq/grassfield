@@ -31,7 +31,7 @@ DATED = re.compile(r"^docs/testing/(?:ui-audit-|finish-plan-|decisions-|user-rep
 GONE = re.compile(r"\b(?:gone|went|go with|retired?|removed?|deleted?|dropped|renamed?|replaced|former(?:ly)?|was the|used to|no longer|not built|"
                   r"proposed|planned|not kept|in no tree|names? (?:it|them|the keys)|requested name)\b|→", re.I)
 NOT_OURS = {
-    "Hyprland's events and actions": ["window.open", "window.close", "window.destroy", "window.active", "window.activate", "window.urgent",
+    "Hyprland's events and actions": ["window.open", "window.openLate", "window.close", "window.destroy", "window.active", "window.activate", "window.urgent",
                                       "window.updateRules", "window.move"],
     "systemd's units": ["session.slice"],
     "polkit's and NetworkManager's names": ["settings.modify.system"],
