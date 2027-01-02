@@ -300,7 +300,7 @@ FocusScope {
                 id: identityColumn
                 width: identityList.width
                 // Room for the focus ring outside a row (FocusRing's outset: the gap, then the ring), so the list never cuts it.
-                padding: Tokens.controlFocusOutline + Tokens.controlFocusGap
+                padding: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
 
                 Repeater {
                     model: root.model.identities.length > 1 ? root.model.identities : []

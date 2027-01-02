@@ -621,12 +621,14 @@ Item {
 
         // The keyboard's ring, outside the capsule, in the lock face's own white (the login screen's foot).
         Rectangle {
+            id: changeUserRing
+            readonly property real ratio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
             anchors.fill: parent
-            anchors.margins: -(Tokens.controlFocusOutline + Tokens.controlFocusGap)
+            anchors.margins: -PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, changeUserRing.ratio)
             radius: height / 2
             visible: changeUserButton.activeFocus
             color: "transparent"
-            border.width: Tokens.controlFocusOutline
+            border.width: PixelGrid.stroke(Tokens.controlFocusOutline, changeUserRing.ratio)
             border.color: Appearance.withAlpha(root.colors.text, Tokens.lockFocusRingOpacity)
         }
 
