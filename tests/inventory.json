@@ -1004,6 +1004,7 @@
  {"path": "tests/integration/qt_platform_theme.sh", "layer": "headless", "runner": "bare"},
  {"path": "tests/integration/screencast_restore.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/integration/print_cups.sh", "layer": "headless", "runner": "test.sh"},
+ {"path": "tests/integration/gtk_controls.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/gtk_themes.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/libadwaita_sheet.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/flatpak_look.sh", "layer": "logic", "runner": "test.sh"},

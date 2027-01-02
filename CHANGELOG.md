@@ -4,6 +4,16 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+Apps that are not Grassfield's look like the system, asked for by the owner (Q-196: an exception to "no new feature before the 1.0").
+
+- **GTK apps look like Grassfield's own.** Apps made with GTK 3, GTK 4 and libadwaita draw their switches, boxes, sliders and scroll bars, and now their buttons, fields, menus, tabs, header bars, sidebars, tables, calendars and messages, as Grassfield's own
+  do, in every accent, in light, in dark and with Increase Contrast. In a header bar the buttons are capsules as high as the window's. A button that destroys says it in red letters, and the window you are not using goes grey, as everywhere else. A selected
+  row no longer turns blue under the pointer, and the progress shown in a text field no longer hides its text. Apps installed as Flatpak keep their own shapes (`docs/specs/system-dialogs.md` AP4).
+- **Text that was too faint reads well.** The tabs you are not on in Files and Terminal, and in the dark appearance the chosen one of a few choices side by side (in Settings, the Store, Files, the widgets and the sharing panels), now hold the contrast
+  every text of Grassfield holds (`docs/specs/ui.md`, gate A2).
+
 ## 1.0.0-rc25 (release candidate, 2027-01-01)
 
 José's face and what she does by herself, asked for by the owner (Q-192 to Q-195: an exception to "no new feature before the 1.0"), and files that come sooner in Search.
