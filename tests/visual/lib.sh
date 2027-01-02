@@ -423,9 +423,10 @@ vs_windows_over() {
 # Number of client windows in the nested compositor (read-only query).
 vs_client_count() { "$VS_ROOT/scripts/nestctl" clients -j | jq 'length'; }
 
+# vs_wait_clients COUNT: at least that many, within 20 s, or VS_MUST when it is longer.
 vs_wait_clients() {
-  local want=$1 i
-  for i in $(seq 1 40); do
+  local want=$1 end=$((SECONDS + (${VS_MUST:-0} > 20 ? ${VS_MUST:-0} : 20)))
+  while ((SECONDS < end)); do
     [[ $(vs_client_count) -ge $want ]] && { sleep 1; return 0; }
     sleep 0.5
   done
