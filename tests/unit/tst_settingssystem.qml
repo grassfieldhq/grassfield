@@ -601,6 +601,17 @@ TestCase {
         compare(rowsOf(page, []).length, 3);
     }
 
+    // Without a card the switch is off and off limits, whatever the radio's state says, as Bluetooth's without an adapter (VQ-106).
+    function test_wifiSwitchWithoutACard() {
+        const t = makeService(false);
+        const page = openPage("WifiPage.qml", t);
+        t.backend.finished("wifi.state", true, wifiJson([], [], true, null));
+        const sw = findChild(page, null, i => i.accessibleName === "Wi-Fi" && i.checked !== undefined);
+        verify(sw !== null && !sw.enabled && !sw.checked);
+        t.backend.finished("wifi.state", true, wifiJson([], [], true));
+        verify(sw.enabled && sw.checked);
+    }
+
     function test_wifiAsksOneStateOverDBus() {
         const t = makeService(false);
         const page = openPage("WifiPage.qml", t);

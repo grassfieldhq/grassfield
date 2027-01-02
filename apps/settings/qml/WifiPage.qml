@@ -353,9 +353,10 @@ SettingsPage {
             title: qsTr("Wi-Fi")
             symbol: "wifi-3"
             Toggle {
+                // Without a card the radio's state means nothing: off and off limits, as Bluetooth's without an adapter.
                 accessibleName: qsTr("Wi-Fi")
-                enabled: root.available
-                checked: root.radio === true
+                enabled: root.available && root.device !== null
+                checked: root.radio === true && root.device !== null
                 onToggled: c => root.system.act("wifi " + (c ? "on" : "off"), System.wifiRadio(c), "wifi.act")
             }
         }
