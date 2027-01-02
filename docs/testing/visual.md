@@ -21,6 +21,7 @@ the dev scripts as child processes).
 | `just visual --only menubar,dock --lang en --keep` | Subset; `--keep` leaves the nested session up. |
 | `just contrast` / `tests/visual/contrast.sh` | A2: capture 5 wallpapers x light/dark x transparency 0.25/0.6 (four glyph modes each), print the contrast table. |
 | `tests/visual/scenarios/<name>.sh` | One scenario on its own (shot in `.dev/visual/shots/<name>.<lang>.png`; `VISUAL_LANG=fr`). |
+| `tests/visual/settings-pages.sh [SECTION...]` | Every page of Settings (`settings-SECTION`), from the accessibility inventory's list. For a person to look at, never compared: the pages show the computer's own displays, disks and date. |
 | `tests/visual/f1-audit.sh [--only a,b]` | F1 audit captures, not a regression run: every scenario plus extra states (Dock tooltip and icon menu, desktop widgets and menu, volume overlay, four more Settings panes) in the **light** appearance of the macOS references, and the f2c.sh banners, Search states, alerts and widget gallery; shots in `.dev/f1-audit/` and `.dev/f2c/*-f1audit-*`. `VISUAL_APPEARANCE` (light/dark) sets the default of `vs_reset`. |
 | `tests/visual/ipc.sh <target> <fn> [args]` | `qs ipc --pid <.dev/shell.pid> call` against the nested shell only (refuses the owner's socket/instance). |
 | `python3 -I tests/visual/test_contrast.py` | Unit tests of the contrast tooling on synthetic images (also run by `scripts/dev/test.sh`). |
@@ -214,7 +215,7 @@ fails a test). `tests/visual/matrix.sh` makes the candidates; the owner reviews 
 Commands (reference machine, bare commands, never against a real session):
 
 ```sh
-tests/visual/matrix.sh                                    # 12 combinations x 20 scenarios x en, fr: .dev/visual/matrix/
+tests/visual/matrix.sh                                    # 12 combinations x 27 scenarios x en, fr: .dev/visual/matrix/
 tests/visual/matrix.sh --scales 1.25 --appearances dark   # one column at a time
 tests/visual/matrix.sh --only menubar,dock,titlebar       # some scenarios
 # review .dev/visual/matrix/<scale>-<appearance>-<normal|reduced>/ side by side with the previous version (step 3), then copy
@@ -225,9 +226,14 @@ The scenarios (`tests/visual/scenarios/`) and the surfaces of section 16.3 they 
 `audit-menus` (menu bar and menus); `dock`; `titlebar` (window chrome); `controlcenter`, `controlcenter-detail`,
 `controlcenter-reopen` (Quick Settings); `notificationcenter` (the Feed and banners); `overview`, `overview-desktops`,
 `plateaus` (Overview and Plateaus); `search`, `apps` (Search and Apps); `settings`; `files`; `lock` (lock and login, R12);
-`audit-interact`. Surfaces without a scenario yet: the desktop and its widgets, the Switcher, the OSD, the capture toolbar,
-What's New, the Store, Activity, Memos, the Viewer and Capture, the portals' panels and sheets, third-party apps, the cursors,
-Software Update, boot and login. Each needs a scenario before it can be declared finished.
+`audit-interact`; `panels` (the other menus, panels and dialogs, but those that need what the session does not have: volume, network, world clock, José, emoji, a
+Dock tile's menu, power, shortcuts, help, sets of windows, wireless display, phone as a camera, About an app, Stop an App, the choice
+of a place); `switcher`; `desktop` (widgets, the capture toolbar); `covers` (Layout Editor, screen saver, the end of a session); `safe-mode`
+(R12); `windows` (Memos, Messages, Phone, Passwords, Store, Terminal, Viewer, Capture's editor, About Grassfield); `portal` (open, save, choose an
+app, authorize, print, and a passkey's question). `settings-pages.sh` takes the other pages of Settings, for a person. Without a scenario, and why:
+what moves (the OSD, the pointer's marks, the dim before sleep: their flows and frame captures), what changes at each run (Activity, System
+Stats, What's New), what another program must ask for (the password prompts, a share, an agent), other people's apps, and boot and login, which
+are outside the session (`docs/testing/vm-bench.md`).
 
 ## A2 contrast
 

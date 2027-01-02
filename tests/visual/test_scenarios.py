@@ -47,6 +47,17 @@ class Scenarios(unittest.TestCase):
                         self.assertTrue(looked, "nothing says that the state is there: vs_must")
                     looked = False
 
+    def test_every_popup_has_its_capture(self):
+        """Each kind the Overlay draws is opened by a scenario, or panels.sh says why it is not."""
+        with open(os.path.join(HERE, "..", "..", "shell", "services", "PopupKinds.js"), encoding="utf-8") as script:
+            kinds = set(re.findall(r'"(\w+)"', re.search(r"const kinds = \[(.*?)\]", script.read(), re.S)[1]))
+        with open(os.path.join(HERE, "scenarios", "panels.sh"), encoding="utf-8") as script:
+            text = script.read()
+        opened = set(re.findall(r"vs_popup_is (\w+)", text)) | set(re.findall(r"^(\w+) .+", text.split("<<LIST")[1].split("\nLIST")[0], re.M))
+        said = set(re.findall(r"\w+", text.split("# Not here")[1].split("\nsource ")[0]))
+        self.assertEqual(kinds - opened - said, set())
+        self.assertEqual(opened - kinds, set())
+
 
 class Helpers(unittest.TestCase):
     def setUp(self):
