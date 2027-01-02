@@ -17,6 +17,9 @@ ShellRoot {
     property var failures: []
     property int at: 0
     property bool shooting: false
+    // The frames in which the welcome goes, and those that show it with the conversation, text on text (VQ-069).
+    property int leaving: 0
+    property int overlaid: 0
     property bool opened: false
     readonly property string shots: Quickshell.env("JOSE_SHOTS") ?? ""
 
@@ -508,6 +511,19 @@ ShellRoot {
             then();
     }
 
+    FrameAnimation {
+        running: true
+        onTriggered: {
+            const welcome = root.named("joseWelcome", null);
+            const talk = root.named("joseTalk", null);
+            if (!panel.home && welcome.visible && welcome.opacity > 0) {
+                root.leaving++;
+                if (talk.visible && talk.opacity > 0)
+                    root.overlaid++;
+            }
+        }
+    }
+
     Timer {
         // Longer than the panel takes to grow.
         interval: Tokens.motionNormal + 80
@@ -520,6 +536,8 @@ ShellRoot {
             const step = root.steps[root.at];
             if (step === undefined) {
                 stop();
+                root.check("the welcome is seen leaving (" + root.leaving + " frames)", root.leaving > 0);
+                root.check("and is gone before the conversation comes (" + root.overlaid + " frames of both)", root.overlaid === 0);
                 console.info(root.failures.length === 0 ? "jose-panel: PASS" : "jose-panel: FAIL " + root.failures.join("; "));
                 Qt.quit();
                 return;

@@ -38,6 +38,8 @@ FocusScope {
 
     readonly property bool overflows: !root.home && Tokens.joseHeadHeight + said.implicitHeight + Tokens.spacingMd + root.footHeight > root.tallest
 
+    // How far the conversation has come in, once the welcome is gone.
+    readonly property real came: Math.max(0, 1 - 2 * welcome.stay)
     // From the welcome to a conversation it grows; a text that comes line by line is followed at once.
     property real shown: root.wanted
     Behavior on shown {
@@ -198,10 +200,13 @@ FocusScope {
         gives: drop
         still: root.listening
         doing: root.doing
-        opacity: root.home ? 1 : 0
-        visible: opacity > 0
+        // It is gone before the conversation comes, in the time of one fade: together they were text on text (VQ-069). Back from a
+        // conversation, which is cleared at once, it takes the whole fade.
+        property real stay: root.home ? 1 : 0
+        opacity: root.home ? stay : Math.max(0, 2 * stay - 1)
+        visible: stay > 0
         enabled: root.home
-        Behavior on opacity {
+        Behavior on stay {
             NumberAnimation {
                 duration: Appearance.reduceMotion ? Tokens.motionReducedMax : Tokens.motionFast
                 easing.type: Easing.BezierSpline
@@ -234,6 +239,7 @@ FocusScope {
         width: parent.width
         height: Tokens.joseHeadHeight
         visible: !root.home
+        opacity: root.came
 
         // Her face, and her name beside it (Q-195): José, whoever answers. Which model that is, and how to change it, are in Settings and never here (Q-193).
         JosePortrait {
@@ -324,6 +330,7 @@ FocusScope {
         contentHeight: said.implicitHeight + Tokens.spacingMd
         clip: true
         visible: !root.home
+        opacity: root.came
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
         onMovementStarted: root.follows = false
