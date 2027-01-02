@@ -111,7 +111,7 @@ check "G6 the refusal is never scheduled" $MG \
 check "G2 only the request in the sheet is guarded (not one waiting behind a secret sheet)" $MG \
   "readonly property bool refusesUnseen: !answerable && pamTalks(request)" "readonly property bool refusesUnseen: !answerable && pamTalks(flow)"
 check "G3 a password prompt is refused too (the password rule lost)" $MG \
-  "        return !!f && f.isResponseRequired !== true && " "        return !!f && "
+  "        return !!f && (f.isResponseRequired !== true || f === priv.switched) && " "        return !!f && "
 check "G4 answerable until the agent says otherwise (fails open)" $MG \
   "    property bool answerable: false" "    property bool answerable: true"
 check "G5 an answer sent shields the request from the reader" $MG \
