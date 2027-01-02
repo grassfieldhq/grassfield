@@ -833,6 +833,7 @@ ShellRoot {
     DesktopWidgets {}
     MenuBar {
         searchActive: root.searchSurface ? root.searchSurface.open : false
+        searchScreenName: root.searchSurface ? root.searchSurface.screenName : ""
         onSearchRequested: {
             if (root.searchSurface)
                 root.searchSurface.toggle();

@@ -28,8 +28,10 @@ import "../platform/Ongoing.js" as OngoingLogic
 Scope {
     id: root
 
-    // The Search status item asks the shell to toggle Search (shell.qml owns it); `searchActive` lights the item while open.
+    // The Search status item asks the shell to toggle Search (shell.qml owns it); `searchActive` lights the item while open,
+    // on the display Search is on (VQ-053).
     property bool searchActive: false
+    property string searchScreenName: ""
     signal searchRequested
     // The Screen Capture item (menubar.showScreenCapture) asks the shell to open the capture toolbar on its display (shell.qml owns
     // it, as Shift-Super-5; Esc or the toolbar's Close button dismisses it); `captureActive` lights the item while it is open.
@@ -2777,7 +2779,7 @@ Scope {
                             padding: Tokens.menubarStatusItemPadding
                             visible: Settings.menubarShowSearch && !win.hiddenStatus.search
                             accessibleName: qsTr("Search")
-                            active: root.searchActive
+                            active: root.searchActive && root.searchScreenName === win.outputName
                             onActivated: root.searchRequested()
 
                             Icon {

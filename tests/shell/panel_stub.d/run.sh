@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs an offscreen harness on a staged shell (stage.sh): [STAGE_SED=...] run.sh NAME MODULE...  runs tests/shell/NAME.d/harness.qml with the
-# modules named staged, on an offscreen output with a name (OFF-1, 1920x1080), as a dev session with scratch state. Prints the
+# Runs an offscreen harness on a staged shell (stage.sh): [STAGE_SED=...] [STAGE_SCREENS=N] run.sh NAME MODULE...  runs
+# tests/shell/NAME.d/harness.qml with the modules named staged, on an offscreen output with a name (OFF-1, 1920x1080; with STAGE_SCREENS
+# as many, side by side: OFF-2…), as a dev session with scratch state. Prints the
 # harness's "NAME: PASS ..." as PASS, anything else as FAIL; exits non-zero on failure.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -21,9 +22,11 @@ for extra in "$tmp"/shell/*/qmldir.extra; do
   cat "$extra" >>"${extra%.extra}"
   rm "$extra"
 done
-cat >"$tmp/screens.json" <<'JSON'
-{"screens": [{"name": "OFF-1", "x": 0, "y": 0, "width": 1920, "height": 1080, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}
-JSON
+screens=
+for ((n = 0; n < ${STAGE_SCREENS:-1}; n++)); do
+  screens+="${screens:+, }{\"name\": \"OFF-$((n + 1))\", \"x\": $((1920 * n)), \"y\": 0, \"width\": 1920, \"height\": 1080, \"logicalDpi\": 96, \"logicalBaseDpi\": 96, \"dpr\": 1}"
+done
+printf '{"screens": [%s]}\n' "$screens" >"$tmp/screens.json"
 mkdir -p "$tmp/share"
 [[ ! -d $tmp/shell/applications ]] || mv "$tmp/shell/applications" "$tmp/share/"
 mkdir -p -m 700 "$tmp/runtime" "$tmp/cache" "$tmp/state" "$tmp/config"

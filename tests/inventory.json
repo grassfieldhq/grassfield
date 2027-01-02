@@ -1200,6 +1200,7 @@
  {"path": "tests/shell/overview_keyed.sh", "layer": "headless"},
  {"path": "tests/shell/overview_desktops.sh", "layer": "headless"},
  {"path": "tests/shell/menubar_desktop.sh", "layer": "headless"},
+ {"path": "tests/shell/menubar_displays.sh", "layer": "headless"},
  {"path": "tests/shell/menubar_jose.sh", "layer": "headless"},
  {"path": "tests/shell/menubar_keyboard.sh", "layer": "headless"},
  {"path": "tests/shell/wallpaper_retarget.sh", "layer": "headless"},
