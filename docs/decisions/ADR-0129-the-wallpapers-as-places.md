@@ -1,7 +1,6 @@
 # ADR-0129: The Grassfield wallpapers as real places
 
-Status: Proposed (asked by the owner on 2027-01-02: list the animated wallpapers, then take their realism as far as it goes, "as if they were real pictures"; the
-look of the first scene waits for the owner's word, and nothing in the session uses it yet) · Date: 2027-01-02 · Decider: owner ·
+Status: Accepted for the Grassfield hills (owner, 2027-01-02, Q-196: by default everywhere, in 1.0.0-rc26); the other three artworks wait (section "Decision", 6) · Date: 2027-01-02 · Decider: owner ·
 Related: ADR-0016 (wallpapers), ADR-0040 (ID-1, IQ-W1, IQ-W3, steps 2, 4a and 9), ADR-0075 (the Mist follows the hour), ADR-0006 (gates), ADR-0109 (D1c)
 
 ## Context
@@ -27,30 +26,43 @@ Ways looked at for the Grassfield hills:
 | Photographs | They exist beside the artworks; they cannot be the same place at four hours, nor move |
 | **The place rendered once, in layers, put together and moved by a small shader** | The light is computed where time does not count; what runs in the session is texture reads |
 
-## Decision (proposed)
+## Decision
 
 1. **The same picture, real.** The composition stays the artwork's: its four hill lines (`HILL_X`, `HILL_KNOTS`, `HILLS`) are the crests of a land carved by simulated water, its sun and its moon
    stand where the artwork's do (by day, beside the picture), its hours keep the hues of their palettes.
 2. **Everything is made here** (`branding/wallpapers/`): the land, the grass blade by blade, the gallery forests, the clouds, the stars. No photograph, no model and no texture from elsewhere.
    Blender's renderer (the Python module `bpy`) is a tool of the drawing, as FontForge is for the typeface: it is no dependency of the session or of the package's build.
 3. **Layers** (`plates.py`): the land and its coverage, the bare sky, the clouds on a band wider than the picture, the mist's colour, and the distance of every pixel.
-4. **One fragment shader** (`scene.frag`) moves three things, each by that distance: the clouds slide, the mist flows between the hills, the near grass bends; by day the clouds' shadows cross the land.
+4. **One fragment shader** (`ui/Grassfield/Ui/shaders/hills.frag`) moves three things, each by that distance: the clouds slide, the mist flows between the hills, the near grass bends; by day the clouds' shadows cross the land.
    The dark appearance is the same hour with less of its light, from the same layers.
 5. **The rules of motion do not change**: still on the desktop, moving on the lock screen and in the saver, never every frame, still with Reduce Motion, on battery and with the displays off.
-6. **The other three follow** once the first is accepted, in this order: Meadow, Ridgeline, Field Rows.
+6. **The other three follow**, in this order: Meadow, Ridgeline, Field Rows. Not before the 1.0 (Q-163): nobody asked for them in rc26.
 
-## What the integration has to settle
+## How it is in the session (Q-196)
 
-- **Security (R12).** The lock and the login screen draw `GrassfieldArtwork`. New types there (`Image`, `ShaderEffect`) change what `tests/security/lock_palette.py` allows: a dedicated review first. The
-  drawn artwork stays as the picture shown when a layer does not load.
-- **The bar's tone and the Mist.** `hillGrid`, `tone` and `ground` read the palette's geometry: they have to come from the layers, computed when these are written. Gate A2 is then measured again for each hour.
-- **Weight.** Four hours of layers, and where they live: in the repository, or fetched at the package's build as the photographs are.
-- **P1, P3 and the battery**, measured on the reference machine with the scene moving and still.
+- **A still, and layers for the movement.** What a screen shows at rest is one picture (`ui/Grassfield/Ui/hills/<hour>-<set>.webp`, 2560 x 1440; 640 x 360 for a tile), cut at the sky and never at the land. The
+  layers (the hour's four, and the distance and the grain they share) are read only while the picture moves or rests where the lock left it: on the lock with "Moving clouds", and in the "Clouds" saver.
+- **Read at once, not aside.** A screen's first frame has its hills. The lock reads its own ahead, as it does a photograph (`LockStill.qml`).
+- **Measured once.** `ship.py` writes the luminance of each picture beside it (`HillsSeen.js`), the clouds taken at 48 places of their way round; the desktop, the menu bar and the Mist read that, as they read a
+  photograph's statistics. `tests/unit/tst_hills.qml` holds the numbers to the pixels.
+- **The drawing stays** for a file that cannot be read, for a slot that is not on screen, and for the other uses of its hills (empty states, José's panel).
+- **`wallpaper.movingFrameMs` is 50** (100 before): ten steps a second showed the grass as jerks.
+- **The grounds do not change**: the boot screen, the login screen's compositor and the exit cover keep `session.ground`, the drawing's.
+
+## What the integration had to settle
+
+- **Security (R12).** The lock and the login screen draw `GrassfieldArtwork`, so they now decode the package's WebP and PNG files and run one more shader. `tests/security/lock_palette.py` allows the new types for that one
+  file. The record of the review is in `docs/release/1.0.0-rc26-notes.md`.
+- **The bar's tone and the Mist.** From the measure above. Gate A2 holds on the eight pictures without the frosted band on 16:9, 16:10 and upright screens, clouds anywhere; a 21:9 or 32:9 screen cuts the sky down to the
+  clouds and gets the band in some hours, as it does over a photograph. The dark Day and Evening were developed darker for that.
+- **Weight.** 6.0 MB in the repository and in the package, beside the code that reads them.
+- **P1, P3, P5 and the battery.** Not measured on the reference machine: the owner chose to release the candidate first (Q-196). Each screen holds its picture, 8 to 15 MB in the shell and as much in the lock's process.
 - **Gate D1b.** A realistic landscape is also what other systems show by default. The picture has to read as the Grassfields (rounded grass hills, gallery forests, mist in the valleys), and the recognition test is run with it.
-- **No new feature before the 1.0 (Q-163).** This replaces a drawing that exists; whether it goes in before or after the 1.0 is the owner's to say, and is written in the cahier § 13 then.
+- **No new feature before the 1.0 (Q-163).** The owner made the exception (Q-196).
 
 ## Verified, and not
 
-- Verified on 2027-01-02: the shader, with Qt's own header in place of the browser's, goes through `qsb --qt6` and draws in a `ShaderEffect` (Qt Quick 6.12.1, OpenGL drawn by the processor); the
-  picture is the one the browser shows (WebGL 2).
-- Not verified: nothing of this ran in a Grassfield session or under Quickshell. The shader's cost on a real graphics processor is not measured, and neither are P1, P3 and the battery.
+- Verified on 2027-01-02, in an Arch container with the project's pinned Qt 6.12.1, OpenGL drawn by the processor: the sixteen stills load at their sizes; the moving layers start as the still (1 to 6 of 255 apart on average
+  over the eight pictures, the edges of the clouds most; the still fades over them for 1 s); the clouds move; the measures hold the pixels; A2 as above.
+- Found on the way: a sampler named `noise` is never bound by Qt (GLSL has functions of that name, `qsb` writes `_noise`), so the mist read whatever texture came last. It is `grain`, and a test holds the names.
+- Not verified: the look on a real screen, at 1.25 and on 4K (the picture is 2560 wide, so a little soft there); the shader's cost on a real graphics processor; P1, P3, P5, memory and the battery on the reference machine.

@@ -131,16 +131,18 @@ Rectangle {
 
         GrassfieldArtwork {
             anchors.fill: parent
+            pictured: root.effectiveKind === "artwork"
         }
     }
 
-    // ---- the moving Grassfield artwork (ADR-0040 IQ-W3 A, step 9): its clouds drift and its light changes while the saver
-    // is shown, without the pan; held still with Reduce Motion ----
+    // ---- the moving Grassfield artwork (ADR-0040 IQ-W3 A, step 9): its clouds, its mist and its near grass move while the
+    // saver is shown, without the pan; held still with Reduce Motion ----
     GrassfieldArtwork {
         anchors.fill: parent
         visible: root.effectiveKind === "moving"
         moving: true
         playing: root.drifting && visible
+        pictured: root.effectiveKind === "moving"
     }
 
     // ---- the wallpaper with a clock, a new place every minute ----
@@ -158,6 +160,7 @@ Rectangle {
         GrassfieldArtwork {
             anchors.fill: parent
             visible: wallpaperClock.backdrop.kind === "art"
+            pictured: root.effectiveKind === "wallpaperClock" && wallpaperClock.backdrop.kind === "art"
         }
 
         Rectangle {

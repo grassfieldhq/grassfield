@@ -872,8 +872,10 @@ Scope {
                 // flight the wallpaper the new one covers is the one under it.
                 const base = under !== null ? under : shown;
                 const baseDesc = under !== null ? underDesc : shownDesc;
-                if (baseDesc.kind === "art" && pendingDesc.kind === "art" && win.modelData && win.fullHeight > 0)
-                    BarTone.reportArtFade(win.modelData.name, Qt.color(base.art.skyTop), Qt.color(base.art.skyMid), Tokens.menubarHeight / (base.artPalette.tone.at * win.fullHeight), Qt.color(incoming.art.skyTop), Qt.color(incoming.art.skyMid), Tokens.menubarHeight / (incoming.artPalette.tone.at * win.fullHeight), win.toneSwitchAt);
+                if (baseDesc.kind === "art" && pendingDesc.kind === "art" && win.modelData && win.fullHeight > 0) {
+                    const from = win.topOf(base), to = win.topOf(incoming);
+                    BarTone.reportArtFade(win.modelData.name, from.top, from.next, from.reach, to.top, to.next, to.reach, win.toneSwitchAt, to.strip);
+                }
                 // The bar's tone follows the new wallpaper once it dominates: from the fade's own progress (the incoming
                 // slot's opacity reaching 60 %), not from a timer (a fade is frame-driven, a timer is not).
                 toneDone = false;
@@ -1005,14 +1007,30 @@ Scope {
                 win.settled(shownDesc, shown);
             }
 
+            // What the hills' pictures give under the bar and the glass on this output; null for a drawing.
+            function seenIn(slot: WallpaperSlot): var {
+                return win.width > 0 && win.fullHeight > 0 ? slot.seenOn(win.width, win.fullHeight, Tokens.menubarHeight) : null;
+            }
+
+            // An artwork's top for a crossfade (BarTone.reportArtFade): the strip's darkest and lightest greys of the hills' pictures, a
+            // drawing's own gradient.
+            function topOf(slot: WallpaperSlot): var {
+                const seen = win.seenIn(slot);
+                if (seen !== null)
+                    return {top: Qt.color(seen.low), next: Qt.color(seen.high), reach: 1, strip: seen.strip};
+                return {top: Qt.color(slot.art.skyTop), next: Qt.color(slot.art.skyMid), reach: Tokens.menubarHeight / (slot.artPalette.tone.at * win.fullHeight), strip: null};
+            }
+
             function reportTone(desc: var): void {
                 if (!win.modelData)
                     return;
                 // The backdrop of the adaptive glass (ADR-0024 G-3): the luminance range of what is on screen, when known.
                 const slot = desc === win.pendingDesc && win.incoming !== null ? win.incoming : (desc === win.underDesc && win.under !== null ? win.under : win.shown);
                 // (Under the dev image override the probe canvas reports the range once it has read the image.)
+                // The hills are pictures (ADR-0129): what was measured of them, never the drawing's palette.
+                const seen = desc && desc.kind === "art" ? win.seenIn(slot) : null;
                 if (VisualFixtures.wallpaperFile === "")
-                    Backdrop.reportWallpaper(win.modelData.name, Backdrop.rangeOf(desc, slot.art));
+                    Backdrop.reportWallpaper(win.modelData.name, seen !== null ? seen.range : Backdrop.rangeOf(desc, slot.art));
                 win.measureGrid(desc, slot);
                 if (VisualFixtures.wallpaperFile !== "")
                     return;
@@ -1025,6 +1043,8 @@ Scope {
                     BarTone.reportColor(win.modelData.name, Qt.color(desc.color));
                 else if (source === "none")
                     BarTone.reportUnmeasured(win.modelData.name);
+                else if (seen !== null)
+                    BarTone.reportStrip(win.modelData.name, seen.strip);
                 else if (win.fullHeight > 0)
                     BarTone.reportGradient(win.modelData.name, Qt.color(slot.art.skyTop), Qt.color(slot.art.skyMid), Tokens.menubarHeight / (slot.artPalette.tone.at * win.fullHeight));
             }

@@ -6,7 +6,8 @@ import "../../shell/dock/Indicators.js" as Indicators
 
 // The Grassfield artworks (ADR-0040 step 2, ID-1): every palette from the `artwork.*` tokens, the default unchanged (the dark
 // Evening is the picture the lock and the screen saver keep until step 4a), the seeded geometry the same at every start, and
-// the component built for each artwork and variant.
+// the component built for each artwork and variant. Since ADR-0129 the Grassfield hills show as pictures (tst_hills.qml); their drawing,
+// which stands in where a picture is not read (`pictured: false`), is held here.
 TestCase {
     id: testCase
     name: "Artwork"
@@ -137,8 +138,9 @@ TestCase {
     // phase and in both sets.
     function test_theGridFromTheGeometryHoldsThePixels() {
         for (const [phase, set] of [["day", "light"], ["evening", "dark"], ["dawn", "light"]]) {
-            const item = createTemporaryObject(artComponent, testCase, {artwork: "grassfield", variant: phase + "." + set, width: 320, height: 180});
-            const grid = item.luminanceGrid(Tokens.mistGridColumns, Tokens.mistGridRows, 1366, 768);
+            const item = createTemporaryObject(artComponent, testCase, {artwork: "grassfield", variant: phase + "." + set, width: 320, height: 180, pictured: false});
+            verify(item.drawn);
+            const grid = Artwork.hillGrid(item.artPalette, Tokens.mistGridColumns, Tokens.mistGridRows, 1366, 768, c => GlassTint.luminance(GlassTint.channels(c)));
             const shot = grabImage(item);
             let out = 0;
             for (let y = 1; y < 180; y += 3) {
@@ -224,14 +226,16 @@ TestCase {
             })(item);
             return out;
         }
-        const item = createTemporaryObject(artComponent, testCase, {artwork: "grassfield", variant: "day.light", moving: true});
+        const item = createTemporaryObject(artComponent, testCase, {artwork: "grassfield", variant: "day.light", moving: true, pictured: false});
         const one = layers(item);
         compare(one.length, 1);
         compare(one[0].opacity, Tokens.wallpaperMovingCloudOpacityLight);
         compare(one[0].y, item.height * 0.1);
         compare(one[0].height, item.height * 0.4);
         compare(one[0].layer.textureSize, Qt.size(Math.ceil(item.width / 2), Math.ceil(item.height * 0.4 / 2)));
-        compare(layers(createTemporaryObject(artComponent, testCase, {artwork: "grassfield", variant: "day.light"})).length, 0);
+        compare(layers(createTemporaryObject(artComponent, testCase, {artwork: "grassfield", variant: "day.light", pictured: false})).length, 0);
+        // The pictures draw none of it.
+        compare(layers(createTemporaryObject(artComponent, testCase, {artwork: "grassfield", variant: "day.light", moving: true})).length, 0);
     }
 
     Component {
@@ -249,6 +253,15 @@ TestCase {
             compare(item.artPalette.artwork, a);
             compare(item.art.skyTop, item.artPalette.tone.top);
         }
+        // The hills as pictures, and the drawing where they are not read; the other artworks are always drawn.
+        const pictured = createTemporaryObject(artComponent, testCase, {variant: "day.light"});
+        verify(pictured.asPicture && !pictured.drawn);
+        verify(pictured.seenOn(1920, 1080, Tokens.menubarHeight).strip.all.p5 > 0);
+        pictured.pictured = false;
+        verify(pictured.drawn);
+        const meadow = createTemporaryObject(artComponent, testCase, {artwork: "meadow", variant: "light"});
+        verify(meadow.drawn && !meadow.asPicture);
+        compare(meadow.seenOn(1920, 1080, Tokens.menubarHeight), null);
         // Without parameters: the default.
         const plain = createTemporaryObject(artComponent, testCase);
         compare(plain.artPalette.phase, "evening");

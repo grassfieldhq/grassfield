@@ -158,6 +158,20 @@ Item {
         }
     }
 
+    // The hills' picture (ADR-0129), decoded ahead as the still below is, for an output that shows the Grassfield artwork: the package's
+    // own file, one of sixteen fixed names and never a path from the record, by the component and at the size the lock draws it with (the
+    // pixmap cache key). No decision waits for it: without it the lock reads the file as it shows. Never drawn here.
+    GrassfieldHills {
+        objectName: "hillsAhead"
+        visible: false
+        asynchronous: true
+        active: root.modelData !== null && root.backdrop !== null && root.backdrop.kind === "art" && root.backdrop.artwork === "grassfield"
+        variant: active ? root.backdrop.variant : ""
+        width: root.modelData ? root.modelData.width : 0
+        height: root.modelData ? root.modelData.height : 0
+        pixelRatio: root.modelData ? root.modelData.devicePixelRatio : 1 // pixel-ok: the screen's own, as GrassfieldHills takes it on the lock
+    }
+
     // The decoded still, kept while the output shows it (one per output: gate P2). Never drawn here.
     Image {
         id: image

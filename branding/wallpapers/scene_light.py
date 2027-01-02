@@ -23,7 +23,7 @@ LOOKS = {
                 haze=(0.235, 0.330, 0.470), haze_sun=(0.12, 0.11, 0.09), haze_density=3.2e-5,
                 mist=(0.42, 0.50, 0.60), mist_sun=(0.16, 0.15, 0.12), mist_density=2.2e-4, mist_top=-95.0, mist_relief=40.0, mist_lid=24.0),
     "evening": dict(exposure=1.15, even=0.30, sun_gain=1.25, sky_gain=0.9, saturation=1.05, disc=10.0, rays=0.24,
-                    sky_top=(0.26, 0.36, 0.60), sky_low=(1.18, 0.66, 0.36), balance=(1.10, 0.97, 0.84),
+                    sky_top=(0.29, 0.40, 0.66), sky_low=(1.18, 0.66, 0.36), balance=(1.10, 0.97, 0.84),
                     cloud_sun=(0.62, 0.25, 0.085), cloud_sky=(0.115, 0.100, 0.145), cloud_haze=2.2e-5, wind=2.0e-4,
                     haze=(0.125, 0.100, 0.115), haze_sun=(0.34, 0.16, 0.065), haze_density=3.4e-5,
                     mist=(0.170, 0.130, 0.135), mist_sun=(0.52, 0.25, 0.10), mist_density=1.8e-3, mist_top=-42.0, mist_relief=34.0, mist_lid=10.0),
@@ -33,8 +33,9 @@ LOOKS = {
                   haze=(0.0085, 0.0125, 0.0210), haze_sun=(0.006, 0.007, 0.010), haze_density=4.5e-5,
                   mist=(0.0210, 0.0270, 0.0390), mist_sun=(0.012, 0.015, 0.020), mist_density=3.5e-3, mist_top=-26.0, mist_relief=30.0, mist_lid=8.0),
 }
-# The dark appearance shows the same place, held darker, as its hour would be a little later.
-DARK = {"dawn": (0.38, 0.92), "day": (0.34, 0.86), "evening": (0.36, 0.92), "night": (0.62, 0.92)}
+# The dark appearance shows the same place, held darker, as its hour would be a little later: dark enough for the menu bar's light text
+# (gate A2, 4.5:1 over the top of the sky; measured by ship.py).
+DARK = {"dawn": (0.38, 0.92), "day": (0.29, 0.86), "evening": (0.32, 0.92), "night": (0.62, 0.92)}
 
 
 def look_for(phase, appearance="light"):
