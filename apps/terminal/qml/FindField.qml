@@ -17,7 +17,9 @@ SearchField {
     placeholderText: root.expanded ? qsTr("Find") : ""
     Accessible.name: qsTr("Find")
 
+    // Under Reduce Motion the field is there at once (R-7.3: nothing moves).
     Behavior on width {
+        enabled: !Appearance.reduceMotion
         NumberAnimation {
             duration: Appearance.duration(Tokens.motionNormal)
             easing.type: Easing.BezierSpline
