@@ -112,7 +112,7 @@ Settings > Search > Commands.
 - The results list is keyed (`Search.rowModel`, `KeyedRows.js`): a result that stays from one keystroke to the next keeps its row delegate, only new results make one (audit B-05). What only a clipboard row shows (its page or picture, its app's badge, its two buttons) is made for a clipboard row alone: on every row it was half of the cost of a search's list. The panel's height glides, its legibility floor judged over its height at rest.
 - Rows (lot 5, cahier § 6.6, `docs/design-system.md` § 12.8): one row per result; **the first row of each group draws the
   group's header above itself**: the group's title in 13/600 (`typography.headlineSize`, `typography.titleWeight`) in the
-  secondary text colour, level with the icons, in a band `search.groupHeaderHeight` 32 tall (the text on its bottom, `spacing.xs`
+  text colour (`docs/design-system.md` § 12.21), level with the icons, in a band `search.groupHeaderHeight` 32 tall (the text on its bottom, `spacing.xs`
   above the row), an accessible Heading; each row also says its group (its accessible description). The headers are a role of
   the keyed rows (`header`, `KeyedRows.headers`), so the row index stays the result index: Page Down and Page Up move between
   the groups as before and bring a group's header to the top with its first row, `status()` reports the groups, the list scrolls

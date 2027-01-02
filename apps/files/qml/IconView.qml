@@ -489,7 +489,8 @@ FocusScope {
                             text: section.title
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
+                            font.pixelSize: Tokens.typographyHeadlineSize
+                            font.variableAxes: Appearance.axes(Tokens.typographyHeadlineSize)
                             font.weight: Tokens.typographyTitleWeight
                             Accessible.role: Accessible.Heading
                             Accessible.name: text

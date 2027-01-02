@@ -1113,7 +1113,7 @@ Variants {
                             text: row.header
                             textFormat: Text.PlainText
                             maximumLineCount: 1
-                            color: Appearance.colors.textSecondary
+                            color: Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyHeadlineSize
                             font.weight: Tokens.typographyTitleWeight

@@ -105,6 +105,28 @@ TestCase {
         }
     }
 
+    // The headers of a list's groups keep one line of their list's grid, so they are not this component; they have its form (VQ-091).
+    function test_theListsGroupHeadersHaveItsForm_data() {
+        return [
+            {tag: "search", file: "shell/search/SearchPanel.qml", mark: "text: row.header\n"},
+            {tag: "emoji", file: "shell/overlay/EmojiPanel.qml", mark: "text: row.header ? row.modelData.title : \"\"\n"},
+            {tag: "files list", file: "apps/files/qml/FileList.qml", mark: "text: groupHeader.section\n"},
+            {tag: "files icons", file: "apps/files/qml/IconView.qml", mark: "text: section.title\n"},
+            {tag: "duplicates", file: "apps/files/qml/DuplicatesWindow.qml", mark: "text: root.duplicates.groupText(header.section)\n"},
+        ];
+    }
+    function test_theListsGroupHeadersHaveItsForm(row) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + row.file), false);
+        xhr.send();
+        const at = xhr.responseText.indexOf(row.mark);
+        verify(at > 0);
+        const block = xhr.responseText.slice(at, xhr.responseText.indexOf("}", at));
+        for (const part of ["color: Appearance.colors.text\n", "font.pixelSize: Tokens.typographyHeadlineSize\n",
+                "font.variableAxes: Appearance.axes(Tokens.typographyHeadlineSize)\n", "font.weight: Tokens.typographyTitleWeight\n"])
+            verify(block.indexOf(part) > 0, row.file + ": " + part);
+    }
+
     function test_followsTextSize() {
         const title = find(plain, "sectionTitle");
         Appearance.textScale = 1.3;

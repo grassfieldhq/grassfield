@@ -1763,8 +1763,8 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
 - SectionHeader adopted (2026-12-10): Settings' group captions and Wallpaper's sections, Quick Settings' Output/Input, Files'
   print sheet, preview pane and Show Card, the Store's settings; the header sets `baselineOffset` and its title wraps
   (R-8.5); tokens retired: `settings.captionToGroup`, `settings.captionDetailGap`, `settings.captionDetailLineHeight`. The In
-  Progress popover is on `Popover` with its tail (`radius.popover`, the tail's blur region). Left: Files' Group By headers,
-  Search's group headers, the Emoji categories (content views). Tests: tst_sectionheader, tst_settingsrow, tst_printsheet,
+  Progress popover is on `Popover` with its tail (`radius.popover`, the tail's blur region). The headers of a list's groups (Files' Group By
+  and duplicates, Search, the Emoji picker) keep one line of their list's grid and take the same form, 13/600 in the text colour (VQ-091). Tests: tst_sectionheader, tst_settingsrow, tst_printsheet,
   tst_overlayblur, tst_glassclasses.
 - Cut text (lot E, R-8.5): `ElidedText` is the one cut label; 153 sites converted (the R12 surfaces, the Apps cell and
   the Settings rows follow); `tst_elidedtext`; `qml_scan.py` and `check-textformat.py` read it as text. Menu bar keyboard
