@@ -1156,18 +1156,23 @@ Window {
             }
 
             Text {
+                objectName: "keysHint"
                 anchors.left: parent.left
                 anchors.leftMargin: Tokens.panelSheetPadding
+                anchors.right: trailingButtons.left
+                anchors.rightMargin: Tokens.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
                 visible: panel.keysHeld
                 textFormat: Text.PlainText
                 text: qsTr("Click the panel to use the keyboard in it.")
+                wrapMode: Text.Wrap
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
             }
 
             Row {
+                id: trailingButtons
                 anchors.right: parent.right
                 anchors.rightMargin: Tokens.panelSheetPadding
                 anchors.verticalCenter: parent.verticalCenter

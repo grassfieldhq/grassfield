@@ -971,13 +971,18 @@ Window {
                 onClicked: sheetItem.openInViewer()
             }
 
+            // In the place of the two buttons that keep the document, never under them (VQ-080).
             Text {
+                objectName: "keysHint"
                 anchors.left: parent.left
                 anchors.leftMargin: Tokens.panelSheetPadding
+                anchors.right: trailingButtons.left
+                anchors.rightMargin: Tokens.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
                 visible: sheetItem.keysHeld
                 textFormat: Text.PlainText
                 text: qsTr("Click the panel to use the keyboard in it.")
+                wrapMode: Text.Wrap
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
@@ -991,18 +996,21 @@ Window {
                 spacing: Tokens.spacingSm
 
                 Button {
-                    visible: sheetItem.request.canSavePdf === true
-                    enabled: sheetItem.canKeep && !sheetItem.keysHeld
+                    id: savePdfButton
+                    visible: sheetItem.request.canSavePdf === true && !sheetItem.keysHeld
+                    enabled: sheetItem.canKeep
                     text: qsTr("Save as PDF…")
                     onClicked: sheetItem.savePdf()
                 }
 
                 Button {
+                    id: cancelButton
                     text: qsTr("Cancel")
                     onClicked: sheetItem.cancel()
                 }
 
                 Button {
+                    id: printButton
                     text: sheetItem.acceptText
                     primary: true
                     enabled: sheetItem.canPrint
@@ -1010,11 +1018,13 @@ Window {
                 }
             }
 
-            // The width the footer's buttons need side by side, with a large gap between the two ends.
+            // The width the footer's buttons need side by side, with a large gap between the two ends. Those that wait for a click count: the
+            // sheet does not change its width when they come.
             Item {
                 id: footerButtons
                 visible: false
-                implicitWidth: (viewerButton.visible ? viewerButton.implicitWidth + Tokens.spacingXxl : 0) + trailingButtons.implicitWidth
+                implicitWidth: (sheetItem.request.canSavePdf === true ? viewerButton.implicitWidth + Tokens.spacingXxl + savePdfButton.implicitWidth + Tokens.spacingSm : 0)
+                    + cancelButton.implicitWidth + Tokens.spacingSm + printButton.implicitWidth
             }
         }
     }

@@ -614,11 +614,21 @@ TestCase {
         sheet.requestActivate();
         tryVerify(() => sheet.everActive, 1000);
         verify(sheet.keysHeld, "held");
+        // It says so beside the buttons, not under one (VQ-080), and keeps its width when the others come back.
+        const hint = test.find(sheet.contentItem, i => i.objectName === "keysHint");
+        const held = {width: sheet.width, right: hint.mapToItem(sheet.contentItem, hint.width, 0).x};
+        verify(hint.visible && hint.contentWidth <= hint.width, "whole");
+        for (const name of ["Save as PDF…", "Cancel", "Print"]) {
+            const other = test.button(sheet, name);
+            verify(other === null || !other.visible || other.mapToItem(sheet.contentItem, 0, 0).x >= held.right, name + " is not over the words");
+        }
         keyClick(Qt.Key_Return);
         compare(fakeHost.answers.length, 0, "a Return meant for another window prints nothing");
         mousePress(sheet.contentItem, 10, 10);
         mouseRelease(sheet.contentItem, 10, 10);
         verify(!sheet.keysHeld);
+        verify(!hint.visible && test.button(sheet, "Save as PDF…").visible && test.button(sheet, "Open in Viewer").visible);
+        compare(sheet.width, held.width, "the sheet does not jump");
         keyClick(Qt.Key_Return);
         compare(fakeHost.answers.length, 1);
     }
