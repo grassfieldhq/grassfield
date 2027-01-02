@@ -43,6 +43,7 @@
 - **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-175)** : les codes à usage unique dans l'app Mots de passe, dans la rc22.
 - **Décision du propriétaire du 31 décembre 2026 (§ 13, Q-192, Q-195)** : José a un visage, qui bouge quand il se passe quelque chose, et sa propre page dans Réglages (§ 6.1, § 6.15, ADR-0128).
 - **Décision du propriétaire du 2 janvier 2027 (§ 13, Q-196)** : les apps GTK, Qt, KDE et Flatpak prennent les formes de Grassfield, avant la 1.0 (ADR-0129, ADR-0130).
+- **Décision du propriétaire du 2 janvier 2027 (§ 13, Q-199)** : une suite bureautique, Writer, Tables et Presenter, avec la disposition de Word, Excel et PowerPoint (§ 0, R-0.4), après la 1.0 (§ 10).
 - **Décision du propriétaire du 31 décembre 2026 (§ 13, Q-188)** : quitter une app qui a plusieurs fenêtres le demande d'abord (§ 7, R-7.8), avant la 1.0.
 - **30 décembre 2026** : les clés d'accès dans les navigateurs (§ 6.21, ADR-0117), une des neuf idées de Q-174.
 - **30 décembre 2026** : les mots de passe d'un appareil à l'autre, par un fichier KeePass que la personne choisit (§ 6.20, R-6.20.7, ADR-0120), demandés avec Q-174.
@@ -65,7 +66,7 @@
 - **R-0.1** Ce document et l'ADR-0068 priment sur toute ADR antérieure qui vise la ressemblance avec macOS. Les autres ADR restent valides : sécurité, stabilité, architecture, empaquetage, coexistence avec Omarchy, i18n, accessibilité, performance.
 - **R-0.2** Règle de délégation des agents et de l'intégrateur. L'ancienne règle « le plus proche de macOS 27 » est **abolie**. La nouvelle : *le plus proche de ce cahier des charges ; s'il ne dit rien, l'option la plus Grassfield qui garde l'habitude macOS*. Elle est écrite dans `CLAUDE.md`.
 - **R-0.3** Toute pull request qui touche l'apparence cite les règles concernées (par exemple « R-4.2, R-5.4 ») et joint ses captures `just shot`, en clair et en sombre, à l'échelle 1 et 1,25.
-- **R-0.4** Pour toute décision de design, on pose la question : « Est-ce familier dans l'habitude et différent dans la forme ? » Si la réponse est non, la proposition est refusée.
+- **R-0.4** Pour toute décision de design, on pose la question : « Est-ce familier dans l'habitude et différent dans la forme ? » Si la réponse est non, la proposition est refusée. Une exception, décidée par le propriétaire : la disposition des trois apps de la suite bureautique (Q-199). Elle ne vaut pour rien d'autre.
 - **R-0.5** **Ordre des documents** :
   1. ce cahier ;
   2. l'ADR-0068 ;
@@ -685,6 +686,7 @@ Décisions Q-131 à Q-139, ADR-0103.
   - les widgets tiers ;
   - l'assistant de premier démarrage dans le shell (il relève de l'ISO) ;
   - l'ISO, l'installateur, le SDK et les extensions (décision Q-161 : après la 1.0) ;
+  - la suite bureautique (décision Q-199 : après la 1.0) ;
   - l'indépendance vis-à-vis d'Omarchy : une étude de coût d'abord, aucun code avant la réponse du propriétaire (décision Q-162) ;
   - cinq outils sans place ici (décision Q-75) : un éditeur de registre, un éditeur du fichier hosts, un éditeur de variables d'environnement, les suggestions de paquets dans le terminal, le partage du clavier et de la souris entre ordinateurs. Le lot C6 de Connect (§ 6.16, ADR-0103) apporte ce dernier depuis, éteint d'origine et permis appareil par appareil : *à confirmer par le propriétaire*.
 
@@ -954,6 +956,7 @@ D1b n'attend pas les lots 8 à 14 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-194 | 1er janv. | José à l'œuvre : tout ce que montre la maquette de ses vingt scènes | **Oui, tout, et avant la 1.0.** Elle fait ou répond d'elle-même ce qu'une règle sait faire, sans modèle ; une seule forme de réponse, dans un panneau refait ; la journée en paysage, ce qui a été manqué, la météo quand on la demande ; retenir ce qu'on lui dit de retenir ; montrer où est un réglage ; venir au texte sélectionné et corriger mot par mot ; venir près du Dock quand on tient sa touche ; recevoir ce qu'on dépose ; préparer un message que la personne envoie ; six couleurs de foulard. Exception à Q-163, dans le lot 14. **Ce qu'une règle comprend est fait aussitôt et s'annule d'un bouton ; ce qu'un modèle comprend est toujours montré avant** (Q-81 ne change pas). Restent au propriétaire : un mot de bienvenue dans une autre langue, et un son à elle (ADR-0127). |
 | Q-195 | 31 déc. | Un visage pour José | **Oui, et partout dans le système** : une femme africaine avec un foulard sur la tête, en hommage à une mère qui portait ce nom. Un portrait en couleurs et un symbole en silhouette ; le symbole à la place du mot dans la barre de menus ; « elle » dans tous les textes ; une page José dans Réglages ; une dédicace dans cette page et dans À propos. Modifie Q-179 (elle n'avait pas de visage) ; Q-181 reste : la barre de menus, pas le Dock. Rien de nouveau n'est lu, gardé ni envoyé. Exception à Q-163, avant la 1.0 (ADR-0128). |
 | Q-196 | 2 janv. | L'apparence des apps qui ne sont pas de Grassfield | **Toutes comme celles de Grassfield, autant que leur boîte à outils le permet**, et avant la 1.0 : GTK 3, GTK 4 et libadwaita en entier, contraste renforcé compris ; un style pour les apps Qt et KDE (ADR-0129) ; les apps Flatpak faites avec GTK, sans autorisation de plus (ADR-0130 ; GTK 4 à partir de la version 4.20), celles de Qt et de KDE gardant leur style. Une app qui dessine elle-même ses contrôles (Electron, un site, un jeu) garde les siens : elle reçoit l'apparence, parfois l'accent, et le cadre de sa fenêtre. Demande du propriétaire, exception à Q-163. |
+| Q-199 | 2 janv. | Une suite bureautique | **Oui : Grassfield Writer, Grassfield Tables et Grassfield Presenter**, faites à partir de WordCraft, GridCraft et DeckCraft (MIT ou Apache-2.0). **Elles gardent la disposition et les raccourcis de Word, Excel et PowerPoint**, pour que la personne qui vient de Windows ou de macOS ne soit pas dépaysée. Les noms, les icônes, les couleurs et les polices sont ceux de Grassfield : aucun nom, logo ni icône de Microsoft. Exception à R-0.4, limitée à ces trois apps, sans valeur de précédent. **Un dépôt par app** dans l'organisation (`grassfield-writer`, `grassfield-tables`, `grassfield-presenter`), comme Sanaga et Notes (ADR-0055). Après la 1.0 (Q-163), et seulement si l'essai de fidélité sur de vrais fichiers passe (`docs/release/1.0-plan.md` § 5). |
 
 Toutes les questions de direction sont tranchées.
 
