@@ -2,6 +2,7 @@
 // look while a shell menu or the Control Center holds the keyboard, and only another window taking the focus makes it inactive.
 // Here because this binary is the apps' offscreen QML suite with Qt's private window-system API, which is how a test takes the
 // focus away as the compositor does when a shell layer takes the keyboard. The shell's side: tests/unit/tst_keywindowfile.qml.
+#include "dragpicture.h"
 #include "inputcolors.h"
 #include "inputsecrets.h"
 #include "keywindow.h"
@@ -12,6 +13,7 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
+#include <QRasterWindow>
 #include <QTemporaryDir>
 #include <QtGui/qpa/qwindowsysteminterface.h>
 
@@ -248,6 +250,46 @@ TEST(InputSecrets, TheLettersOfAPasswordKeepTheirOrder)
     key(Qt::Key_Return, QStringLiteral("\r"));
     commit(QStringLiteral("ï"));
     EXPECT_EQ(root->property("typed").toString(), QStringLiteral("gone"));
+}
+
+// ui/i18n/dragpicture.h: Qt keeps where a drag's picture goes for the next time it paints it, so the picture is painted once more, and
+// once only, after it opened. Another window is painted as it was.
+class CountedWindow : public QRasterWindow
+{
+public:
+    int paints = 0;
+
+protected:
+    void paintEvent(QPaintEvent *) override { ++paints; }
+};
+
+// Qt's window for that picture is a class it does not export: this one answers to its name.
+class CountedPicture : public CountedWindow
+{
+public:
+    void *qt_metacast(const char *name) override { return qstrcmp(name, "QShapedPixmapWindow") == 0 ? this : CountedWindow::qt_metacast(name); }
+};
+
+TEST(DragPicture, IsPaintedOnceMoreWhenItsDragRuns)
+{
+    GrassfieldDrag::keepPicture();
+    CountedPicture picture;
+    picture.resize(32, 32);
+    picture.setVisible(true);
+    QWindowSystemInterface::flushWindowSystemEvents();
+    EXPECT_EQ(picture.paints, 1); // as Qt opens it, before the drag starts
+    spin(200);
+    EXPECT_EQ(picture.paints, 2);
+    QWindowSystemInterface::handleExposeEvent(&picture, QRect(QPoint(), picture.size()));
+    QWindowSystemInterface::flushWindowSystemEvents();
+    spin(200);
+    EXPECT_EQ(picture.paints, 3); // what Qt asks itself, and no more
+
+    CountedWindow window;
+    window.resize(32, 32);
+    window.setVisible(true);
+    spin(200);
+    EXPECT_EQ(window.paints, 1);
 }
 
 } // namespace

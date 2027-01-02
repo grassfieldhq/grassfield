@@ -2104,6 +2104,11 @@ message leaves at the first comparison), adds them up and leaves the sum in the 
 client are watched this way (stability audit of 2026-12-30, ST-P03; core `kMaxWatchedPerClient`): the oldest that is no drag's picture goes first. Without the plugin the picture
 is drawn as Hyprland does.
 
+The offset must also be sent. Qt (6.12) paints the picture when its window opens, starts the drag, and only then keeps the offset, for the next time it
+paints (`QWaylandDrag::startDrag`); at 100 % nothing makes it paint again, and the picture hung from the pointer by its corner, most of the time (audit of
+file drags, 2027-01-02). The shell, Files and Terminal have it painted once more when the drag runs (`ui/i18n/dragpicture.h`; test
+`DragPicture.IsPaintedOnceMoreWhenItsDragRuns`). Other Qt apps keep their corner until Qt sends it: the compositor is not told where they hold it.
+
 ## Known limitations (honest, user-visible gaps vs macOS)
 
 - Activation: a request with an old serial, or of an X11 application, still takes the front when the person is not typing (Activation requests

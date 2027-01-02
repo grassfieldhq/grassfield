@@ -1,4 +1,5 @@
 #include "globalmenu.h"
+#include "dragpicture.h"
 #include "inputcolors.h"
 #include "inputsecrets.h"
 #include "keywindow.h"
@@ -165,6 +166,7 @@ int main(int argc, char *argv[])
     new grassfield::apps::KeyWindow(&engine);
     GrassfieldInput::keepSecrets(); // a password being typed is not the input method's (inputsecrets.h)
     GrassfieldInput::followColors(&engine);
+    GrassfieldDrag::keepPicture(); // a tab held follows the pointer where it was taken (dragpicture.h)
     engine.setUiLanguage(grassfield::i18n::uiLocale().name()); // the words' language; the default locale follows the region
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH (the tree's ui/ in a dev session) is added
     // after it in reverse, so that its first entry is searched first (as the other apps).

@@ -5,6 +5,7 @@
 #include <QtQml/qqmlextensionplugin.h>
 #include <QtQml/qqmlengine.h>
 
+#include "dragpicture.h"
 #include "iconsearchpaths.h"
 #include "inputcolors.h"
 #include "inputsecrets.h"
@@ -30,6 +31,7 @@ public:
         Translator::installCatalog();
         GrassfieldInput::keepSecrets();
         GrassfieldInput::followColors(engine);
+        GrassfieldDrag::keepPicture();
     }
 };
 

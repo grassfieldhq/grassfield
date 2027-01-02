@@ -19,6 +19,7 @@
 #include "filesapp.h"
 #include "filesinstance.h"
 #include "globalmenu.h"
+#include "dragpicture.h"
 #include "inputcolors.h"
 #include "inputsecrets.h"
 #include "keywindow.h"
@@ -285,6 +286,7 @@ int main(int argc, char *argv[])
     new grassfield::apps::KeyWindow(&engine);
     GrassfieldInput::keepSecrets();
     GrassfieldInput::followColors(&engine);
+    GrassfieldDrag::keepPicture(); // the files held follow the pointer where they were taken (dragpicture.h)
     // The folder of each window, for whoever goes on with it on another computer (docs/specs/connect.md CN-14, CN-15).
     (new grassfield::apps::ShownWindows(&engine))->serve(QDBusConnection::sessionBus());
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH adds the repo in dev.
