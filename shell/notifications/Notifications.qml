@@ -790,15 +790,23 @@ Singleton {
         syncBannerTimers();
     }
 
-    // Hover or drag on a banner pauses its expiry.
+    // Hover, a drag or an answer on a banner pauses its expiry, and that of the banners above it: one that left by itself would slide
+    // the next one under the pointer (VQ-086).
     function holdBanner(key: string, held: bool): void {
         if (held)
             heldKeys[key] = true;
         else
             delete heldKeys[key];
-        const t = bannerTimers[key];
-        if (t)
-            t.held = held;
+        syncBannerTimers();
+    }
+
+    // The lowest shown banner that is held, -1 without one: nothing comes or leaves above it by itself.
+    function lastHeld(): int {
+        for (let i = Math.min(bannerStore.count, Tokens.notificationBannerMaxVisible) - 1; i >= 0; i--) {
+            if (heldKeys[bannerKeys[i]] === true)
+                return i;
+        }
+        return -1;
     }
 
     // User dismissed the banner (x or drag): tell the sender, keep the history entry.
@@ -1224,7 +1232,11 @@ Singleton {
 
     // ---- banners ----
 
+    // The newest banner comes first, but never above one that is held (the pointer is on it, or an answer is typed in it): it takes its
+    // place under that one, so a click lands on the banner it was meant for (VQ-086). One that replaces the held banner takes its place.
     function showBanner(entry: var, timeoutMs: int): void {
+        const held = lastHeld();
+        const heldKey = held >= 0 ? bannerKeys[held] : "";
         const old = indexOfKey(bannerStore, entry.key);
         if (old >= 0) {
             bannerStore.remove(old);
@@ -1233,8 +1245,10 @@ Singleton {
         dropTimer(entry.key);
         if (timeoutMs === 0)
             dropRepeated(entry);
-        bannerStore.insert(0, Object.assign(rowOf(entry), {timeout: timeoutMs}));
-        bannerKeys.unshift(entry.key);
+        const under = bannerKeys.indexOf(heldKey);
+        const at = held < 0 ? 0 : under >= 0 ? under + 1 : Math.min(held, bannerStore.count);
+        bannerStore.insert(at, Object.assign(rowOf(entry), {timeout: timeoutMs}));
+        bannerKeys.splice(at, 0, entry.key);
         trimBannerQueue();
         syncBannerTimers();
     }
@@ -1290,11 +1304,15 @@ Singleton {
     function syncBannerTimers(): void {
         const wanted = {};
         const n = root.bannersHeld ? 0 : Math.min(bannerStore.count, Tokens.notificationBannerMaxVisible);
+        const last = lastHeld();
         for (let i = 0; i < n; i++) {
             const row = bannerStore.get(i);
             wanted[row.key] = true;
-            if (!bannerTimers[row.key] && row.timeout > 0)
-                bannerTimers[row.key] = bannerTimer.createObject(root, {key: row.key, interval: row.timeout, held: heldKeys[row.key] === true});
+            const held = i <= last;
+            if (bannerTimers[row.key])
+                bannerTimers[row.key].held = held;
+            else if (row.timeout > 0)
+                bannerTimers[row.key] = bannerTimer.createObject(root, {key: row.key, interval: row.timeout, held: held});
         }
         for (const k in bannerTimers) {
             if (!wanted[k])

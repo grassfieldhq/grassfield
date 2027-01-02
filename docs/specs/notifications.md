@@ -24,7 +24,9 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   audit of 2026-12-12, T7 and T11), relative
   time ("now", "2m ago") at the trailing edge. They stay 5 s (alerts stay until acted on), hovering pauses the expiry, a drag to
   the right dismisses, a round x shows on hover at the top-left corner, actions as equal-width capsules. Several stack with
-  `notification.bannerGap` between them. Entrance (section 8): from the right over `motion.panel` on the panel curve; the exit
+  `notification.bannerGap` between them, the newest first. **Nothing moves under the pointer** (VQ-086): while the pointer is on a banner, or
+  an answer is typed in it, a new one takes its place under it, and the ones above it wait with it instead of leaving by themselves
+  (`Notifications.lastHeld`; `tests/shell/banner_stack`). Entrance (section 8): from the right over `motion.panel` on the panel curve; the exit
   slides out to the right and fades over `motion.normal` (220 ms) on `motion.curveExit` while the slot closes on the move curve
   (`BannerStack.qml`, `exit` and `demote`; `tests/unit/tst_feedform.qml`); under Reduce Motion a fade in place within `motion.reducedMax`. Calm holds them back but critical ones and those of its
   allowed apps.
