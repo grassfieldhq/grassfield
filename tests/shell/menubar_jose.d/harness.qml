@@ -65,6 +65,14 @@ ShellRoot {
     function drop(): Item {
         return root.find(root.win.contentItem, c => c.objectName === "joseDrop");
     }
+    property var said: []
+    Connections {
+        target: Failures
+
+        function onReported(title: string): void {
+            root.said.push(title);
+        }
+    }
     function landed(list: string): var {
         const seen = {action: -1};
         root.drop().land({formats: ["text/uri-list"], getDataAsString: () => list, accept: action => seen.action = action});
@@ -150,6 +158,7 @@ ShellRoot {
                 break;
             case 8:
                 root.check("two files are not taken", root.landed("file:///tmp/a.txt\r\nfile:///tmp/b.txt\r\n") === Qt.IgnoreAction && Jose.given === null && Popups.kind === "");
+                root.check("and said, when the mark could not (" + root.said.join(", ") + ")", root.said.length === 1 && root.said[0] === "José takes one file at a time");
                 root.check("one is given to her", root.landed("file:///tmp/une%20note.txt\r\n") === Qt.CopyAction && Jose.given?.name === "une note.txt" && Popups.kind === "jose");
                 break;
             default:

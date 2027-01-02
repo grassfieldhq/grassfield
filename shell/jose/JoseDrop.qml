@@ -69,14 +69,17 @@ Item {
 
         function land(drop: var): void {
             spring.leave();
-            const takes = area.takes;
-            drop.accept(takes ? Qt.CopyAction : Qt.IgnoreAction);
+            const marked = !area.takes; // the no-entry mark has said no already
+            let taken = !marked;
             reader.drop(drop, (dropped, elsewhere) => {
-                if (dropped.length === 1)
+                taken = dropped.length === 1;
+                if (taken)
                     Jose.askAbout(dropped[0]);
-                else if (takes && dropped.length === 0)
-                    Failures.report(elsewhere ? "dropElsewhere" : "dropUnread", "", "a drop on José named no file");
+                else if (!marked)
+                    Failures.report(dropped.length > 1 ? "dropMany" : elsewhere ? "dropElsewhere" : "dropUnread", "", dropped.length > 1 ? "a drop on José named several files" : "a drop on José named no file");
             });
+            // By what was read, when it could be read at once.
+            drop.accept(taken ? Qt.CopyAction : Qt.IgnoreAction);
         }
     }
 }

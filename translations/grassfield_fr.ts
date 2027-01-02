@@ -13218,6 +13218,14 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Enregistrez-le d’abord, puis faites glisser le fichier.</translation>
     </message>
     <message>
+        <source>José takes one file at a time</source>
+        <translation>José ne prend qu’un fichier à la fois</translation>
+    </message>
+    <message>
+        <source>Drop only the one you want to ask about.</source>
+        <translation>Ne déposez que celui sur lequel porte votre question.</translation>
+    </message>
+    <message>
         <source>“%1” does not open files of this kind</source>
         <translation>«&#xa0;%1&#xa0;» n’ouvre pas ce type de fichier</translation>
     </message>

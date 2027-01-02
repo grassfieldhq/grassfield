@@ -63,6 +63,9 @@ function notice(kind, subject) {
     // What was let go is no file of this computer (a web address, a picture of a page).
     case "dropElsewhere":
         return {title: qsTr("Only files on this computer can be dropped here"), body: qsTr("Save it first, then drag the file."), section: ""};
+    // Several files let go on José before it was known how many they are.
+    case "dropMany":
+        return {title: qsTr("José takes one file at a time"), body: qsTr("Drop only the one you want to ask about."), section: ""};
     // Files let go on an app's tile before their types were known; `subject` the app.
     case "dropRefused":
         return {title: qsTr("“%1” does not open files of this kind").arg(name), body: qsTr("Nothing was changed. In Files, right-click one and choose Open With."), section: ""};
