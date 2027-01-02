@@ -663,6 +663,8 @@ Variants {
             y: win.height - Settings.dockFootprintFor(win.name, false).bottom - Tokens.captureToolbarBottomGap - height
             Accessible.role: Accessible.ToolBar
             Accessible.name: qsTr("Capture")
+            // Esc from a control of the bar (Tab puts the keyboard there): `keys`, beside the bar, hears only the keys given to it.
+            Keys.onEscapePressed: root.controller.hide()
 
             // The pointer over the bar keeps the arrow, never the window pick's camera.
             HoverHandler {

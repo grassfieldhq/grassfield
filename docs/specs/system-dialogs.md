@@ -1773,7 +1773,7 @@ Other… opens the Choose Application panel. No progress window opens for Undo.
 
 ### Habit kept (cahier des charges R-0.4)
 Shift-Super-3 captures the screen and Shift-Super-4 an area or a window; Shift-Super-5 opens a capture toolbar near the bottom
-of the screen, over the Dock, to choose what is made and of what, the options and the action; Esc closes it, Return captures. A
+of the screen, over the Dock, to choose what is made and of what, the options and the action; Esc closes it, from a control of the bar too (an open Options menu first), Return captures. A
 recording shows a stop item in the menu bar until it is stopped. The forms and the words are Grassfield's (SC7, SC9; UI audit
 of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
 
