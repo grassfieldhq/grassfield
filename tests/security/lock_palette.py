@@ -92,7 +92,7 @@ ALLOWED_TYPES = {
     CUE: {"NumberAnimation", "QtObject", "SequentialAnimation"},
     "shell/security/lock/LockViewLoader.qml": {"Loader", "Timer"},
     "shell/security/lock/LockStills.qml": {"Image", "LockStill", "LockWallpaper", "Scope", "Variants"},
-    "shell/security/lock/LockStill.qml": {"Component", "Image", "Item", "Process", "StdioCollector", "Timer"},
+    "shell/security/lock/LockStill.qml": {"Component", "GrassfieldHills", "Image", "Item", "Process", "StdioCollector", "Timer"},
     "shell/security/lock/LockAvatar.qml": {"Process", "Scope"},
     # Draw nothing: pam_faillock's count (two files read), the keyboard layout in use and "Change User" (fixed commands; ADR-0096).
     "shell/security/Faillock.qml": {"FileView", "QtObject"},
@@ -105,8 +105,11 @@ ALLOWED_TYPES = {
     FIELD: {"FieldFrame", "FocusScope", "Icon", "Item", "MouseArea", "QtObject", "Rectangle", "Text", "TextInput"},
     DIM: {"NumberAnimation", "PanelWindow", "Rectangle", "Region", "Scope", "Variants"},
     "shell/security/LockController.qml": {"Connections", "Private", "QtObject", "Timer"},
-    "ui/Grassfield/Ui/GrassfieldArtwork.qml": {"Gradient", "GradientStop", "Item", "PathAngleArc", "PathCubic", "PathLine", "PathSvg",
+    "ui/Grassfield/Ui/GrassfieldArtwork.qml": {"Gradient", "GradientStop", "GrassfieldHills", "Item", "PathAngleArc", "PathCubic", "PathLine", "PathSvg",
                                               "RadialGradient", "Rectangle", "Repeater", "Shape", "ShapePath", "Timer"},
+    # ADR-0131: the hills' pictures, the package's own files, and the shader that moves them; no colour of their own. Part and
+    # MovingHills are its own inline components (an Image, an Item).
+    "ui/Grassfield/Ui/GrassfieldHills.qml": {"Image", "Item", "Loader", "MovingHills", "NumberAnimation", "Part", "ShaderEffect"},
     "shell/services/WallClock.qml": {"QtObject", "Timer"},
     # Lot 6 (ADR-0068): the clock in the heading face and the Mist's grain, both palette-free (their host gives the colour).
     "ui/Grassfield/Ui/ClockText.qml": {"FontMetrics", "Item", "Text"},
@@ -631,6 +634,8 @@ def main(argv):
               "shell/lib/RunMode.js": lambda s: s + "\nfunction probe(a) {\n    return a.Appearance.highlight;\n}\n"}),
             ("MINOR-1: GrassfieldArtwork (an allowed type that draws) reading the palette",
              {"ui/Grassfield/Ui/GrassfieldArtwork.qml": lambda s: s.replace("import QtQuick.Shapes\n", "import QtQuick.Shapes\nimport Grassfield.Ui\n", 1).rstrip("\n").rstrip("}") + "    readonly property color probe: Appearance.colors.text\n}\n"}),
+            ("ADR-0131: GrassfieldHills (the pictures) drawing in the accent colour", {"ui/Grassfield/Ui/GrassfieldHills.qml": lambda s: s.rstrip("\n").rstrip("}") + "    readonly property color planted: Appearance.accent\n}\n"}),
+            ("ADR-0131: GrassfieldHills instantiating an Icon", {"ui/Grassfield/Ui/GrassfieldHills.qml": lambda s: s.rstrip("\n").rstrip("}") + "    Icon {\n    }\n}\n"}),
             ("MINOR-1: GrassfieldArtwork instantiating an Icon", {"ui/Grassfield/Ui/GrassfieldArtwork.qml": lambda s: s.rstrip("\n").rstrip("}") + "    Icon {\n    }\n}\n"}),
             ("NIT-1: Qt's palette in LockView", {VIEW: lambda s: s.replace(anchor, "    readonly property color probe: palette.windowText\n" + anchor, 1)}),
             ("NIT-2: createQmlObject of an Icon in LockView", {VIEW: lambda s: s.replace(anchor, "    property var made: Qt.createQmlObject(\"import Grassfield.Ui; Icon {}\", root)\n" + anchor, 1)}),

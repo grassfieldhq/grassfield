@@ -324,6 +324,7 @@
  {"path": "tests/unit/tst_sessionexit.qml", "layer": "headless"},
  {"path": "tests/unit/tst_entrance.qml", "layer": "headless"},
  {"path": "tests/unit/tst_artwork.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_hills.qml", "layer": "headless"},
  {"path": "tests/unit/tst_timeofday.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsstore.qml", "layer": "headless"},
  {"path": "tests/unit/tst_storemain.qml", "layer": "headless"},

@@ -1,0 +1,3 @@
+The Grassfield hills look real, from dawn to night, on every screen.
+GTK, Qt and KDE apps draw their buttons, fields and menus in our shapes.
+Moving clouds, on the lock screen, now also moves the mist and the grass.

@@ -4,10 +4,16 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
-## Unreleased
+## 1.0.0-rc26 (release candidate, 2027-01-02)
 
-Apps that are not Grassfield's look like the system, asked for by the owner (Q-196: an exception to "no new feature before the 1.0").
+The hills of Grassfield as a real place, and the apps that are not Grassfield's in its shapes, both asked for by the owner (Q-196, Q-197: exceptions to "no new feature before the 1.0").
 
+- **The Grassfield wallpaper looks real.** Its four hills are now grass, trees, mist, clouds and a sky with its stars, at dawn, by day, in the evening and at night, in light and in dark. You see them on the desktop, the lock screen, the login
+  screen, the screen savers and in Settings, if you had kept the Grassfield wallpaper: there is nothing to choose. A wallpaper you chose yourself stays as it is. The pictures are computed by the project from the lines of the former drawing; no
+  photograph is in them (ADR-0131, `docs/specs/desktop.md`).
+- **"Moving clouds" moves more than clouds.** On the lock screen, when you have turned it on, and in the Clouds screen saver, the clouds cross the sky and change shape, the mist flows between the hills, the near grass bends and, by day, the clouds' shadows cross
+  the land. It stays off until you turn it on, and nothing moves on the desktop. Reduce Motion keeps it still.
+- **The package is 6 MB larger**, for these pictures.
 - **GTK apps look like Grassfield's own.** Apps made with GTK 3, GTK 4 and libadwaita draw their switches, boxes, sliders and scroll bars, and now their buttons, fields, menus, tabs, header bars, sidebars, tables, calendars and messages, as Grassfield's own
   do, in every accent, in light, in dark and with Increase Contrast. In a header bar the buttons are capsules as high as the window's. A button that destroys says it in red letters, and the window you are not using goes grey, as everywhere else. A selected
   row no longer turns blue under the pointer, and the progress shown in a text field no longer hides its text. Apps installed as

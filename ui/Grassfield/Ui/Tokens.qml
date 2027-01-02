@@ -1476,8 +1476,8 @@ QtObject {
     readonly property int saverDriftMs: 40000
     // ADR-0032: the artwork and the slideshow's pictures are scaled up this much while they pan, so no edge shows
     readonly property real saverDriftScale: 1.08
-    // ADR-0032: the drift of the artwork and of the slideshow's pictures advances in steps of the moving artwork's period, never every frame (under 1 px a step at its fastest on a 1920 px display), and stands still while the displays are off (UI audit of 2026-12-09, 10.3; gate P1) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032; ADR-0040]
-    readonly property int saverDriftFrameMs: wallpaperMovingFrameMs
+    // ADR-0032: the drift of the artwork and of the slideshow's pictures advances in steps of this period, never every frame (the moving artwork's was the same until ADR-0131, whose grass needs a shorter one; under 1 px a step at its fastest on a 1920 px display), and stands still while the displays are off (UI audit of 2026-12-09, 10.3; gate P1) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0032; ADR-0040]
+    readonly property int saverDriftFrameMs: 100
 
     // the authorization alert (docs/design-system.md section 12.10; UI audit of 2026-12-09, section 10.5): the icon the polkit action names, drawn on its own at the end of the symbol row, the Grassfield lock in the alert's symbol frame at the start; the size of an app's icon in a banner (section 12.11), half the symbol frame, so it reads as the subject and never as the alert's own symbol (no badge on it) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int polkitIconSize: 32
@@ -3355,8 +3355,10 @@ QtObject {
     readonly property int wallpaperVideoToolTimeoutMs: 2400000
     // the width of the About This Wallpaper card of the desktop menu, px: the wallpaper's name, author and licence in one column (a floating card, docs/design-system.md section 6.1); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Wallpaper]
     readonly property int wallpaperAboutWidth: 360
-    // ADR-0040 IQ-W3 A (step 9): the moving Grassfield artwork advances on a timer of this period while it plays (the lock screen and the screen saver; the desktop draws it still, the integrator's review of e067f26f), never every frame (a cloud crossing a 1920 px sky in wallpaper.movingCloudMs moves under 1 px per step)
-    readonly property int wallpaperMovingFrameMs: 100
+    // ADR-0040 IQ-W3 A (step 9), ADR-0131: the moving Grassfield artwork advances on a timer of this period while it plays (the lock screen and the screen saver; the desktop draws it still, the integrator's review of e067f26f), never every frame. 100 until the hills became pictures: their near grass bends in under a second, which ten steps a second showed as jerks; twenty do not (estimate; its cost on a real graphics card is not measured) [ref: docs/decisions/ADR-0131-the-wallpapers-as-places.md]
+    readonly property int wallpaperMovingFrameMs: 50
+    // ADR-0131: the time the clouds of the Grassfield hills' pictures take to come round (some 21 minutes: 2 px a second on a 1920 px display, a light wind at their distance; estimate) [ref: docs/decisions/ADR-0131-the-wallpapers-as-places.md; docs/specs/desktop.md]
+    readonly property int wallpaperHillsCloudMs: 1250000
     // ADR-0040 IQ-W3 A (step 9): the time a cloud of speed 1 takes to cross the sky of the moving Grassfield artwork (slow, as clouds; estimate)
     readonly property int wallpaperMovingCloudMs: 240000
     // ADR-0040 IQ-W3 A (step 9): the period over which the sun's glow of the moving Grassfield artwork brightens and softens ("the light changes slowly"; estimate)

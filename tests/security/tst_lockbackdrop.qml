@@ -216,6 +216,14 @@ TestCase {
         compare(block(v, "onMotionPlaysChanged: {").replace(/\s+/g, " "), "onMotionPlaysChanged: { if (root.motionPlays) Qt.callLater(() => { root.motionTaken = true; }); }");
         compare(block(v, "onMotionStartChanged: {").replace(/\s+/g, " "), "onMotionStartChanged: { if (root.frozenMoving && !root.motionTaken) lockArt.motionMs = root.motionStart; }");
         const art = block(v, "GrassfieldArtwork {");
+        // The hills' pictures (ADR-0131): read only for an output that shows them, or whose own still failed; never for one whose still is
+        // about to come. They are read ahead by the component the lock draws, for the whole output and hidden; nothing waits for them.
+        verify(/pictured: root\.backdrop !== null && \(root\.backdrop\.kind === "art" \|\| still\.status === Image\.Error\)/.test(art), art);
+        const ahead = block(source("shell/security/lock/LockStill.qml"), "GrassfieldHills {");
+        verify(/visible: false/.test(ahead) && /asynchronous: true/.test(ahead), ahead);
+        verify(/active: root\.modelData !== null && root\.backdrop !== null && root\.backdrop\.kind === "art" && root\.backdrop\.artwork === "grassfield"\n/.test(ahead), ahead);
+        verify(!/\bon[A-Z]\w*:/.test(ahead), "it decides nothing");
+        verify(/width: root\.modelData \? root\.modelData\.width : 0/.test(ahead) && /height: root\.modelData \? root\.modelData\.height : 0/.test(ahead));
         verify(/id: lockArt/.test(art) && /moving: root\.frozenMoving/.test(art) && /playing: root\.motionPlays/.test(art), art);
         // The slow-down: within the fade (the controller's releaseMs), from where they are, and stopped when a lock request
         // interrupts the release. The whole handler, so that nothing else (input, focus, the controller) can be added to it.

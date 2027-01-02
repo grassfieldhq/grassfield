@@ -43,6 +43,10 @@ Item {
     function luminanceGrid(cols: int, rows: int, outW: real, outH: real): var {
         return artworkItem.luminanceGrid(cols, rows, outW, outH);
     }
+    // What the bar and the glass over the hills' pictures go by; null for a drawing (GrassfieldArtwork.seenOn).
+    function seenOn(outW: real, outH: real, barHeight: real): var {
+        return artworkItem.seenOn(outW, outH, barHeight);
+    }
     // The picture is decoded and shown (never true for an empty or failed source).
     readonly property bool pictureReady: image.status === Image.Ready && root.url !== ""
 
@@ -61,6 +65,8 @@ Item {
         variant: root.variant
         moving: root.moving
         motionMs: root.motionMs
+        // A slot that is not on screen holds no picture (up to 15 MB each); the one that comes in reads its own as it starts to show.
+        pictured: root.visible && root.kind === "art"
     }
 
     Rectangle {
