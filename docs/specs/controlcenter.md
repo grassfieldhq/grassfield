@@ -51,7 +51,7 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
      noise), "Nothing playing" with its controls disabled if the player goes while it is shown. The artwork and the title open the app that plays. The Now Playing status item's popover
      shows the same tile on the one popover form, Grassfield.Ui's `Popover` (the panel class, `radius.popover`, no tail; `NowPlayingPopover.qml`, the corner the blur takes: `PopupKinds.blurCorner`; docs/design-system.md section 12.10).
   4. The battery's line, as text on the panel (only with a laptop battery): its glyph, the charge (13/600) and where the
-     power comes from (`Battery.description`, wrapping to two lines); then the dev guard's note ("dev: not applied", or why
+     power comes from, then its state (`Battery.description`, wrapping to two lines; "On battery" alone while there is no estimate); then the dev guard's note ("dev: not applied", or why
      Airplane Mode used its fallback) for `panel.ccNoteTimeout`.
 - **A toggle tile** (`ToggleTile.qml`: a `Tile` holding a `RadioRow`). The disk (`quicksettings.iconDisk` 36) sits in the
   tile's rounded end, concentric with it (13.5 from the edges): the disk, the name (13/600, the headline role) and

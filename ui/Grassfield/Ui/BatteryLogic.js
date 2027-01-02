@@ -96,6 +96,11 @@ function stateText(state, timeToEmpty, timeToFull, onBattery) {
     return t !== "" ? t : stateWord(s.kind, onBattery);
 }
 
+// Whether `words` (stateText) say where the power comes from and nothing else: a line that leads with the source has nothing to add to them.
+function saysSource(words) {
+    return words === stateWord("discharging", true);
+}
+
 // The power that goes into the battery while it charges, in whole watts ("45 W"); "" when it does not charge or the battery does not say
 // (UPower then answers 0). `watts` is UPower's rate; its sign is not read, the state tells the way.
 function chargePower(state, watts) {
