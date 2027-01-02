@@ -249,6 +249,14 @@ TestCase {
         verify(Tiers.shown(true, 2, true, true));
         verify(!Tiers.shown(true, 0, false, false));
         verify(!Tiers.shown(false, 2, false, false));
+        // VQ-047: the plates showed through the Layout Editor's zones.
+        verify(!Tiers.shown(true, 2, false, false, true));
+        verify(!Tiers.shown(true, 2, true, true, true), "nor when the pointer had revealed them");
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/shell.qml"), false);
+        xhr.send();
+        const shell = xhr.responseText;
+        verify(/Plateaus \{\n\s*coveredScreen: layoutEditor\.open \? layoutEditor\.screenName : ""/.test(shell), "the editor says which display it covers");
     }
 
     function test_theInputRegionIsNeverEmptyWhileOn() {

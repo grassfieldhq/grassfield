@@ -855,7 +855,9 @@ ShellRoot {
         }
     }
     Overlay {}
-    Plateaus {}
+    Plateaus {
+        coveredScreen: layoutEditor.open ? layoutEditor.screenName : ""
+    }
     // What's New (cahier des charges section 6.11, docs/specs/updates.md U40): after an update, the signed notes of the version
     // now running, once; its window is built only then.
     WhatsNew {

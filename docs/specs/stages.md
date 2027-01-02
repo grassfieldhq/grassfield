@@ -682,6 +682,8 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   anywhere else nothing; a press that became a drag is never a click. The thumbnail cannot follow the pointer (the plugin
   draws it in the window layer): a ghost with the group's icon follows it and the target tier gets the ring in the accent
   (during a drag only the target has a ring: not colour alone). The plate's name never dims (A2 holds throughout).
+- **Under the Layout Editor.** While it is open on a display (`coveredScreen`, shell.qml), that display's tiers go: its zones are Mist, and the
+  plates showed through them (VQ-047).
 - **Overlap and reveal.** `overlap` true: `hidden:true`, input region shrinks to the thin edge zone (`plateaus.revealZone`); the
   pointer resting there for `plateaus.revealDwell` reveals the tiers (`hidden:false`); leaving them for `plateaus.hideGrace`
   hides them again. The keyboard mode reveals them too, until it ends. With no group but the current one the tiers are hidden.

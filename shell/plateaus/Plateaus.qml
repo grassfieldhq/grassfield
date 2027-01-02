@@ -54,6 +54,9 @@ Scope {
 
     // Per output: the pointer (at the edge) or the keyboard revealed the tiers while a window overlaps them.
     property var revealed: ({})
+    // The output whose whole area another surface draws on (shell.qml: the Layout Editor), "" for none: its tiers go meanwhile. The
+    // editor's zones are Mist, and the plates showed through them (VQ-047).
+    property string coveredScreen: ""
 
     // The plateaus of `keyboardScreen` have the keyboard (R-8.3): until Escape, a group brought forward or the lock; and, so that
     // the keyboard of the whole session is never held by tiers nobody is looking at (the stability audit of 2026-12-30, ST-V05),
@@ -124,7 +127,7 @@ Scope {
         if (!screen)
             return false;
         const mon = StagesLink.monitorState(screen.name);
-        return Tiers.shown(StagesLink.on, groupCount(screen.name), !!mon && mon.overlap, !!revealed[screen.name]);
+        return Tiers.shown(StagesLink.on, groupCount(screen.name), !!mon && mon.overlap, !!revealed[screen.name], screen.name === root.coveredScreen);
     }
 
     // What the plugin is asked for: the tiles of every output (all in one request, the update replaces them).
