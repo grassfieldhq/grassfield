@@ -13,6 +13,9 @@ Apps that are not Grassfield's look like the system, asked for by the owner (Q-1
   row no longer turns blue under the pointer, and the progress shown in a text field no longer hides its text. Apps installed as
   Flatpak have the same look, with no permission more: GTK 3 apps, and those of GTK 4 and libadwaita on a recent runtime (GNOME 49 or later). Older
   ones, and Qt and KDE apps installed as Flatpak, keep their own (`docs/specs/system-dialogs.md` AP4, AP4c, ADR-0130).
+- **Qt and KDE apps too.** Their buttons, fields, menus, tabs, sliders, lists and scroll bars have Grassfield's shapes and no longer Fusion's or Breeze's, with the keyboard's
+  ring round the control, in every accent, in light, in dark and with Increase Contrast. They follow Text Size while they are open, labels and buttons
+  included. A style you chose in an app stays, and an app that draws its own controls keeps them (`docs/specs/system-dialogs.md` AP6c, ADR-0129).
 - **Text that was too faint reads well.** The tabs you are not on in Files and Terminal, and in the dark appearance the chosen one of a few choices side by side (in Settings, the Store, Files, the widgets and the sharing panels), now hold the contrast
   every text of Grassfield holds (`docs/specs/ui.md`, gate A2).
 
