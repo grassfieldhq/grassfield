@@ -541,6 +541,7 @@ Each requirement says what is built. The payloads and the token values are fixed
   a copy of its active one. The lock, a full-attention surface or the display going away closes it; its changes wait and the next
   opening goes on with them, unless the stored layouts changed meanwhile. It does not open under a security sheet, and one that comes closes it, the changes kept the same way. Entry points:
   the layout menu and the Window menu (Edit Layouts…), Search, Settings › Windows (IPC `layouts edit`).
+  The question's Mist and its blur grow with it, from the middle of its fade (VQ-063).
   `tests/shell/layout_editor_service.sh` runs the host offscreen. Not verified yet on a compositor: the layer order, the blur, the work area.
 - **TL38** The active layout (8b). One per desktop: the desktop's own (by workspace id, gone with the desktop unless it has a name and so stays, ADR-0070),
   else its display's (by `DisplayRole.identity`, ADR-0044), else the first of the output class. `windows.activeLayouts`. Changed from

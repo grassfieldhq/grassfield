@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import Grassfield.Ui
 import qs.lib
 import qs.services
@@ -101,6 +102,7 @@ ShellRoot {
             case 2:
                 root.check(first.shown && first.built, "b: the window is up once the session is unlocked and settled");
                 root.check(first.window !== null && first.window.visible && first.window.settled, "b: its panel sprouted in and settled");
+                root.check(root.blurWrong === "" && root.blurWhole > 0, "b: the blur is the alert as drawn (" + root.blurGrowing + " frames while it grew, " + root.blurWhole + " after" + (root.blurWrong === "" ? "" : "; " + root.blurWrong) + ")");
                 root.check(first.view !== null && first.view.items.length === 3 && first.view.items[0] === "Windows sprout as they open."
                     && first.view.items[2] === "What's New shows once after an update.", "b: three new things, the first lines without their marks");
                 first.continued();
@@ -122,6 +124,48 @@ ShellRoot {
             }
             root.step++;
             tick.restart();
+        }
+    }
+
+    // The blur behind the alert as it enters (VQ-063): none before the middle of its fade, then the alert as it is drawn, in numbers, at
+    // every size it takes.
+    property int blurGrowing: 0
+    property string blurWrong: ""
+    property int blurWhole: 0
+    function alertOf(item: Item): var {
+        for (const c of item.children) {
+            if (c.drawnRadius !== undefined && c.footerY !== undefined)
+                return c;
+            const found = root.alertOf(c);
+            if (found !== null)
+                return found;
+        }
+        return null;
+    }
+
+    FrameAnimation {
+        running: root.step <= 2
+        onTriggered: {
+            const w = first.window;
+            const frame = w ? root.alertOf(w.contentItem) : null;
+            if (frame === null)
+                return;
+            const region = w.BackgroundEffect.blurRegion;
+            // As drawn: the frame's fade in, in a panel that is transparent until it is shown.
+            const drawn = frame.opacity * frame.parent.opacity;
+            if (drawn < Tokens.materialBlurThreshold) {
+                if (region !== null)
+                    root.blurWrong = "a blur under an alert drawn at " + drawn.toFixed(2);
+                return;
+            }
+            const at = frame.mapToItem(null, 0, 0);
+            const width = frame.width * frame.scale;
+            if (region === null || region.item !== null || Math.abs(region.x - at.x) > 1 || Math.abs(region.y - at.y) > 1 || Math.abs(region.width - width) > 1)
+                root.blurWrong = region === null ? "no blur under an alert drawn at " + drawn.toFixed(2) : region.x + "+" + region.width + " for " + at.x.toFixed(1) + "+" + width.toFixed(1);
+            if (frame.scale < 1)
+                root.blurGrowing++;
+            else
+                root.blurWhole++;
         }
     }
 

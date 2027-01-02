@@ -580,7 +580,8 @@ What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
     things, and the button.
   - Motion: it opens with the sprout (R-7.2: from `motion.sproutFrom`, past its size by `motion.sproutOvershoot`, settling
     over `motion.sproutDuration` on `motion.curveSprout`) while it fades in (`motion.normal`, enter curve); it leaves with a
-    fade (`motion.fast`, exit curve). Reduce Motion: no growth, fades of at most `motion.reducedMax` (R-7.3).
+    fade (`motion.fast`, exit curve). Reduce Motion: no growth, fades of at most `motion.reducedMax` (R-7.3). The panel's own
+    fade is the way out only: on the way in it would fade over the alert's (VQ-063). The blur is the alert's box as it is drawn.
   - Continue records the version as presented (`seen`) and drops the kept notes: it never shows again for that version.
   - No IPC function: the window adds nothing to the shell's IPC surface (docs/specs/security.md "IPC surface"); the journal
     says `whats-new: presenting <version>` and `whats-new: <version> presented`.

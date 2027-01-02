@@ -47,14 +47,20 @@ PanelWindow {
     // qmllint disable missing-type
     // Every click lands here while it is shown; none once it leaves (a click then belongs to the window under it).
     mask: win.shown ? null : passThrough
-    // The blur from the middle of the alert's fade, in and out (owner decision Q-47; UI audit of 2026-12-12, C3).
-    BackgroundEffect.blurRegion: panel.surface.blurActive && Appearance.blurShown(panel.opacity) ? blur : null
+    // The blur from the middle of the alert's fade, in (its frame's) and out (the panel's; owner decision Q-47; UI audit of 2026-12-12, C3).
+    BackgroundEffect.blurRegion: panel.surface.blurActive && Appearance.blurShown(panel.opacity * panel.frameItem.opacity) ? blur : null
     // qmllint enable missing-type
 
+    // The alert as drawn (AlertFrame.drawn), as numbers: a Region that follows an item does not hear the item grow, and the blur
+    // stayed as small as the alert was when it began to enter, with a clear rim round it (audit of January 2027, VQ-063).
     Region {
         id: blur
-        item: panel.surface
-        radius: panel.cornerRadius
+        readonly property rect box: panel.frameItem.drawn
+        x: Math.round(panel.x + box.x)
+        y: Math.round(panel.y + box.y)
+        width: Math.round(box.width)
+        height: Math.round(box.height)
+        radius: panel.cornerRadius * panel.frameItem.scale
     }
 
     Region {

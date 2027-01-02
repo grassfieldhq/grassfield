@@ -216,6 +216,32 @@ TestCase {
             compare(seen[name], 0.01, name + " keeps its blur");
     }
 
+    // Visual audit of January 2027, VQ-063: a Region that follows an item hears the item's own place and size, not its scale nor its
+    // parents' moves. Quick Settings (placed once its window has its width), the Dock's veil (its tile glides) and the alerts that grow
+    // as they enter give theirs in numbers, built from what does change; the alerts only from the middle of their fade (Q-47).
+    // Behaviour: tests/shell/quick_settings_blur.sh, dock_forms.sh, whats_new_service.sh, tst_layouteditor.qml, tst_alertframe.qml.
+    function test_aSurfaceThatItsParentsMoveOrThatGrowsIsBlurredWhereItIsDrawn_data() {
+        return [
+            {tag: "Quick Settings", file: "shell/overlay/Overlay.qml", region: "id: quickSettingsRegion", place: "holder.x + panel.x"},
+            {tag: "the Dock's veil", file: "shell/dock/Dock.qml", region: "id: veilRegion", place: "win.veilItem.place"},
+            {tag: "What's New", file: "shell/whatsnew/WhatsNewWindow.qml", region: "id: blur\n", place: "panel.frameItem.drawn", fade: "Appearance.blurShown(panel.opacity * panel.frameItem.opacity)"},
+            {tag: "the layout editor's question", file: "shell/layouts/LayoutEditorWindow.qml", region: "x: Math.round(editorItem.questionBox.x)", place: "editorItem.questionBox.x"}
+        ];
+    }
+
+    function test_aSurfaceThatItsParentsMoveOrThatGrowsIsBlurredWhereItIsDrawn(data) {
+        const text = source(data.file);
+        const at = text.indexOf(data.region);
+        verify(at >= 0, data.region);
+        const region = text.slice(at, text.indexOf("}", at));
+        verify(region.indexOf(data.place) >= 0, region);
+        verify(!/^\s*item:/m.test(region), "no item to follow");
+        for (const side of ["x", "y", "width", "height"])
+            verify(new RegExp("^\\s*" + side + ": ", "m").test("  " + region), side);
+        if (data.fade)
+            verify(text.indexOf(data.fade) >= 0, "from the middle of its fade");
+    }
+
     // A surface whose rule blurs from 0.01 gives the shape to blur (BackgroundEffect); without it the rule blurs everything it draws, its
     // shadow and its hover included (VQ-046, VQ-048).
     function test_aSurfaceBlurredFromTheFirstPixelGivesItsShape() {

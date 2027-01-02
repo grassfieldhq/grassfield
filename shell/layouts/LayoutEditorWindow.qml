@@ -158,8 +158,12 @@ Scope {
                 radius: Tokens.radiusMenu
             }
 
+            // As numbers: a Region that follows an item does not hear it grow (VQ-063). The editor fills the window.
             Region {
-                item: editorItem.questionSurface
+                x: Math.round(editorItem.questionBox.x)
+                y: Math.round(editorItem.questionBox.y)
+                width: Math.round(editorItem.questionBox.width)
+                height: Math.round(editorItem.questionBox.height)
                 radius: Tokens.radiusAlert
             }
         }

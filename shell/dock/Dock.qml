@@ -29,6 +29,15 @@ import "TileGraph.js" as TileGraph
 Scope {
     id: root
 
+    // The veil behind a hovered icon, and where it is drawn in the Dock's window: the blur under it goes there.
+    component DockVeil: Material {
+        property rect place: Qt.rect(0, 0, 0, 0)
+        objectName: "dockVeil"
+        mistClass: "dock"
+        radius: Tokens.dockVeilRadius
+        shadowEnabled: false
+    }
+
     // [{kind, key, name, icon, entry, windows, pinned}], rebuilt when apps/toplevels/pins change.
     property var items: []
 
@@ -1447,7 +1456,7 @@ Scope {
             // From an icon's edge to the middle of the lines: the thin horizon line and the thick indicator share a middle.
             readonly property real lineMiddle: Indicators.across(Tokens.dockIndicatorGap, Tokens.dockIndicatorThickness)
             // The veil showing now (the hovered tile's), for the blur region; null when none shows.
-            property Item veilItem: null
+            property DockVeil veilItem: null
             function refreshIconDark(): void {
                 const d = IconModes.surfaceIsDark(win.iconDark, win.surfaceLuma, Appearance.dark, Tokens);
                 if (d !== win.iconDark)
@@ -1746,9 +1755,15 @@ Scope {
                 radius: shelf.radius
             }
 
+            // As numbers: a Region that follows an item does not hear its tile glide (an app that opens while the pointer rests on an
+            // icon moves the row), and the blur stayed where the veil had been (audit of January 2027, VQ-063).
             Region {
                 id: veilRegion
-                item: win.veilItem
+                readonly property rect box: win.veilItem ? win.veilItem.place : Qt.rect(0, 0, 0, 0)
+                x: Math.round(box.x)
+                y: Math.round(box.y)
+                width: Math.round(box.width)
+                height: Math.round(box.height)
                 radius: Tokens.dockVeilRadius
             }
 
@@ -2265,6 +2280,7 @@ Scope {
                                 // from under a pointer resting at the icon's edge.)
                                 readonly property real collapseShift: -win.dragCollapse * win.pitch / 2
                                 transform: Translate {
+                                    id: slide
                                     x: tile.dragging ? win.dragDx + (win.vertical ? 0 : tile.collapseShift) : tile.glide + (win.vertical ? 0 : tile.shiftAnim)
                                     y: tile.dragging ? win.dragDy + (win.vertical ? tile.collapseShift : 0) : tile.glideY + (win.vertical ? tile.shiftAnim : 0)
                                 }
@@ -2432,12 +2448,9 @@ Scope {
                                         if (tile.veilWanted)
                                             win.veilItem = item;
                                     }
-                                    sourceComponent: Material {
-                                        objectName: "dockVeil"
-                                        mistClass: "dock"
-                                        radius: Tokens.dockVeilRadius
-                                        shadowEnabled: false
+                                    sourceComponent: DockVeil {
                                         opacity: tile.veilAmount * Tokens.dockVeilOpacity
+                                        place: Qt.rect(shelf.x + tiles.x + tile.x + slide.x + veilLoader.x, shelf.y + tiles.y + tile.y + slide.y + veilLoader.y, veilLoader.width, veilLoader.height)
                                     }
                                 }
 

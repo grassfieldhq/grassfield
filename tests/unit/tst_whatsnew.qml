@@ -369,6 +369,7 @@ TestCase {
         host.lowScale = 2;
         host.highScale = 0;
         p.shown = true;
+        compare(p.opacity, 1, "one fade in, the alert's own");
         tryCompare(p, "settled", true, Tokens.motionNormal * 6);
         verify(Math.abs(host.lowScale - Tokens.motionAlertFrom) < 1e-6, "from motion.alertFrom: " + host.lowScale);
         verify(host.highScale <= 1, "no overshoot: " + host.highScale);

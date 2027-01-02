@@ -22,7 +22,7 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
 `shell/overlay/QuickSettings.qml` + `shell/overlay/controlcenter/*` (pure logic in `Model.js`, tests `tests/unit/tst_ccmodel.qml`).
 - **One panel** (§ 6.7 keeps "un panneau unifié"): one Material of Highland Mist, the panel class, `radius.panel` (R-4.5.1),
   the "menu" elevation (a popover's shadow, section 7), `quicksettings.panelPadding` (one gap) round its content. It is the
-  only surface: `QuickSettings.surfaces` is `[panel]` and the Overlay gives it one blur region on the panel itself. The tiles
+  only surface: `QuickSettings.surfaces` is `[panel]` and the Overlay gives it one blur region, the panel's place in numbers. The tiles
   are its near plane (cahier § 5.2, "Deux reliefs"), never surfaces of their own (no blur, grain or shadow: `Tile.qml`).
   Position: under the menu bar at the right edge (`quicksettings.edgeMargin`, `topGap`, set in `Overlay.qml`), 16 from both,
   the Feed's and the banners' inset (`notification.centerInset`; UI audit 2026-12-09, 5.4).
@@ -215,9 +215,11 @@ Missing service → tile hidden with a note in the spec, never a fake toggle.
 
 ## Known limitations
 - Lot 6 (2026-12-02) was checked offscreen only (`tests/unit/tst_quicksettings.qml`, `tst_cclabels.qml`, `tst_ccmodel.qml`,
-  `tests/shell/quick_feed`, a dev render under Xvfb in light and dark, English and French): NOT on a compositor. Not verified: that
-  Quickshell's blur region follows the panel's own `x` frame by frame while it slides in (the region names the panel item), the
+  `tests/shell/quick_feed`, a dev render under Xvfb in light and dark, English and French): NOT on a compositor. Not verified: the
   slide's frames and P3, the pointer on the tiles and their tooltips, `just shot`.
+- The blur region is four numbers (`Overlay.qml`, `quickSettingsRegion`), not the panel item (VQ-063, 2027-01-02, seen on Hyprland
+  0.57.2): a Quickshell `Region { item }` is read again only when that item's own place or size changes, and from the second opening
+  on, under Reduce Motion, only the panel's holder had moved. The blur then stood where the panel was not. `tests/shell/quick_settings_blur.sh`.
 - Wi-Fi Enterprise (802.1X) and hidden networks are set up in Settings › Wi-Fi (docs/specs/settings.md). The captive portal's
   state and notification were run without a portal (the dev guard, `tests/shell/network_details`): NOT VERIFIED on a real one.
 - An external display has a slider only when it answers DDC/CI (DDC/CI on in its menu, the `i2c-dev` module, access to

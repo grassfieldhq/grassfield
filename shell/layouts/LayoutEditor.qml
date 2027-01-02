@@ -54,7 +54,8 @@ FocusScope {
     readonly property var plates: zonePlates.instancesShown
     readonly property Item panelSurface: panel
     readonly property Item menuSurface: newMenu.visible ? newMenu.surface : null
-    readonly property Item questionSurface: root.asking ? question.surface : null
+    // The question as drawn, from the middle of its fade (owner decision Q-47): it grows as it enters (AlertFrame.drawn).
+    readonly property rect questionBox: root.asking && Appearance.blurShown(question.opacity) ? question.drawn : Qt.rect(0, 0, 0, 0)
     readonly property real zoneRadius: Tokens.radiusSheet
 
     Accessible.role: Accessible.Dialog
@@ -930,10 +931,14 @@ FocusScope {
 
     // ---- leaving with changes ----
 
+    // It comes in with the question, never a whole plate under an alert that is not drawn yet.
     Backing {
+        objectName: "questionBacking"
         anchors.fill: question
         visible: root.asking
         radius: question.cornerRadius
+        scale: question.scale
+        opacity: question.opacity
         z: 2
     }
 

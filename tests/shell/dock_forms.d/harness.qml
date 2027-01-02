@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import Grassfield.Ui
 import qs.dock
 import qs.platform
@@ -172,6 +173,14 @@ ShellRoot {
     }
 
     // ---- hover: the veil ----
+    // The region the compositor is asked to blur is where the veil is drawn, in numbers (a region that follows an item does not hear
+    // its tile move).
+    function blurIsUnder(veil: Item, where: string): void {
+        const region = root.win.BackgroundEffect.blurRegion;
+        const at = veil.mapToItem(null, 0, 0);
+        root.check("the blur is the veil's place " + where + " (" + (region ? region.x + "," + region.y + " " + region.width + "x" + region.height : "none") + " for " + at.x + "," + at.y + " " + veil.width + "x" + veil.height + ")",
+            region !== null && region.item === null && Math.abs(region.x - at.x) <= 0.5 && Math.abs(region.y - at.y) <= 0.5 && Math.abs(region.width - veil.width) <= 0.5 && Math.abs(region.height - veil.height) <= 0.5);
+    }
     property var hoverTile: null
     function hover(): void {
         root.hoverTile = root.tiles().find(c => c.modelData.kind === "app" || c.modelData.kind === "files");
@@ -192,6 +201,13 @@ ShellRoot {
                 root.check("the icon inset in it", veil.width === w.iconSize + 2 * Math.round(Tokens.dockVeilInset / 2));
             }
             root.check("the Dock blurs under the veil", w.veilItem !== null);
+            if (veil) {
+                root.blurIsUnder(veil, "under a tile at rest");
+                // An app that opens meanwhile moves the row under the pointer: the blur goes with the veil (VQ-063).
+                root.hoverTile.glide = 24;
+                root.blurIsUnder(veil, "under a tile that glides");
+                root.hoverTile.glide = 0;
+            }
             root.check("the horizon line keeps the icon still", root.hoverTile.hoverLift === 0);
             // Over another icon, then back before the first veil has faded: the Dock still blurs under the hovered icon's veil
             // once the other one has gone.

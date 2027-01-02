@@ -36,7 +36,7 @@ FocusScope {
 
     readonly property Material surface: frame.surface as Material
     // The alert's frame (its entrance's scale; tests).
-    readonly property Item frameItem: frame
+    readonly property AlertFrame frameItem: frame
     readonly property real cornerRadius: frame.cornerRadius
 
     onShownChanged: {
@@ -53,9 +53,10 @@ FocusScope {
     opacity: root.shown ? 1 : 0
 
     Behavior on opacity {
-        enabled: !root.shown
+        id: fade
         NumberAnimation {
-            duration: Appearance.duration(Tokens.motionFast)
+            // The way out only: read from where it goes, since `shown` turns after the opacity does (the alert came in through two fades).
+            duration: fade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Appearance.curveExit
         }

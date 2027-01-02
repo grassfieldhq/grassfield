@@ -43,6 +43,21 @@ TestCase {
         }
     }
 
+    // Where the alert is drawn while it grows, for the blur under it: a region that follows the item itself keeps the size the alert had
+    // when it began to enter (audit of January 2027, VQ-063).
+    function test_theAlertSaysWhereItIsDrawnAsItGrows() {
+        const frame = createTemporaryObject(frameC, test, {x: 40, y: 30, entrance: false});
+        for (const scale of [Tokens.motionAlertFrom, 0.98, 1]) {
+            frame.scale = scale;
+            const at = frame.mapToItem(test, 0, 0);
+            const end = frame.mapToItem(test, frame.width, frame.height);
+            fuzzyCompare(frame.drawn.x, at.x, 0.01, "x at " + scale);
+            fuzzyCompare(frame.drawn.y, at.y, 0.01, "y at " + scale);
+            fuzzyCompare(frame.drawn.x + frame.drawn.width, end.x, 0.01, "right at " + scale);
+            fuzzyCompare(frame.drawn.y + frame.drawn.height, end.y, 0.01, "bottom at " + scale);
+        }
+    }
+
     Component {
         id: symbolC
 
