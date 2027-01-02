@@ -180,6 +180,9 @@ namespace gf::tiling {
         shape.picture     = 0.F;
         shape.outside     = 0.F;
         shape.mist        = 1.F;
+        // The two windows never melt into each other, which two sides nearer than the melt would do along their whole length: only the
+        // necks hold them.
+        shape.melt = std::min(drop::kMelt, gap);
         if (gap < kJoinHold) {
             const double thin  = gap / kJoinHold;
             shape.necks[0]     = drop::Neck{.a = at(a - (way * sunk)), .b = at(b + (way * sunk)), .ra = wide, .rb = wide, .pinch = (wide - 2) * thin * thin};

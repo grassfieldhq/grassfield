@@ -996,7 +996,7 @@ The forms of the custom layouts. Their tokens name this section as their source.
 - **The test** (R-0.4): the habit is to drop a window in a place; the form is plates of Mist with Grassfield's rings, never a sheet of grey
   tiles pinned to the screen's top edge.
 - **The bridge and the tab of joined windows** (tiling.md TL43, TL44; Q-190; ADR-0126). The bridge is the panel class's Mist between two
-  sides that come together, waisted like the drop, `tiling.joinMist` strong; it touches both windows and covers neither. It says "let go and they hold":
+  sides that come together, waisted like the drop, `tiling.joinMist` strong; it touches both windows and covers neither, and its own curve ends it however close they are. It says "let go and they hold":
   the two outlines move together at the release, so nothing rests on the colour. The tab is one plate of Mist (menu class, `radius.menu`)
   as high as a compact tool button and its margins, `spacing.xs` above the group and centred on it, with a grip of six dots
   (`tiling.gripDot`), one word, a layout miniature (`TileGlyph`) and the minimize sign. It is a tool that stays out of the way: one tab at

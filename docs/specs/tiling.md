@@ -617,6 +617,7 @@ Each requirement says what is built. The payloads and the token values are fixed
   window of fixed size, a dialog, a window in full screen, zoomed, or on a special workspace. A place of the screen (an edge, a zone, the
   strip) comes first: the bridge shows only where nothing else would be taken. The bridge is the only drop shape outside the Dock and the
   capsule; it is drawn between the two sides, over nothing, with the drop's program (`tiling.joinMist`), and it lasts as long as the hold.
+  Only its necks hold the two windows: how far its parts melt into each other follows the gap, or two close sides would melt along their length.
   Without the shader, with Reduce Transparency or with Increase Contrast it is a plain strip.
   The record of each says `joined`, no place, no zone; TL10 holds: dragged away, tiled elsewhere or made Free, a window leaves the group, and
   what no longer touches is no longer joined (core `partJoined`: a group cut in two makes two, a window left alone is Free). One of them taken
