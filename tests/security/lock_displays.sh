@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The password typed at the lock is one, whatever the display (docs/specs/security.md, "Several displays"; visual audit of January 2027,
-# VQ-060): lock_displays.d/shell.qml shows the lock's real view twice, in two windows offscreen, and moves the keyboard between them. Then
+# VQ-060): lock_displays.d/displays.qml shows the lock's real view twice, in two windows offscreen, and moves the keyboard between them. Then
 # the wiring of Lock.qml, which holds the session lock and is never loaded here, and mutants of the three files, each of which must fail.
 # Plain shell test: PASS/FAIL lines, non-zero on failure.
 set -euo pipefail
@@ -24,7 +24,7 @@ tree() {
   cp -a ui "$dir/ui"
   ln -s "$root/branding" "$dir/branding"
   rm -f "$dir/cfg/security.qml"
-  cp tests/security/lock_displays.d/shell.qml "$dir/cfg/shell.qml"
+  cp tests/security/lock_displays.d/displays.qml "$dir/cfg/shell.qml"
   [[ $# -eq 1 ]] || python3 -I - "$dir/$2" "$3" "$4" <<'PY'
 import sys
 path, old, new = sys.argv[1:4]
